@@ -9,7 +9,8 @@ namespace GymApp.Modules.Training.Application.TrainingPlans;
 /// pt.starter_plan: what a coach may give a member under the pair's limit
 /// (<see cref="PlanAccess.GetPlanLimitAsync"/>). Starter: a 3-day plan built in the builder
 /// (no template). After a staff unlock: one week, or up to 4 weeks for 30 days, from a template or
-/// ready program. With the flag off anything goes.
+/// ready program. With the flag off: the plan length the coach chose (3 days, one week or 4 weeks),
+/// from scratch, a template or a ready program.
 /// </summary>
 internal static class PlanLimitPolicy
 {

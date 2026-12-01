@@ -71,12 +71,12 @@ class _NoPlan extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(strings.noPlan, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(limit == PlanLimit.none ? strings.noPlanHint : strings.limitHint(limit)),
+            Text(limit.isStarterFlow ? strings.limitHint(limit) : strings.noPlanHint),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: onGive,
               icon: const Icon(Icons.add_task),
-              label: Text(limit == PlanLimit.none ? strings.givePlan : strings.limitTitle(limit)),
+              label: Text(limit.isStarterFlow ? strings.limitTitle(limit) : strings.givePlan),
             ),
           ]),
         ),

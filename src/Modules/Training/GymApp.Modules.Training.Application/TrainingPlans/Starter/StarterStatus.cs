@@ -13,12 +13,14 @@ internal static class StarterStatus
             ? new LimitedPlanStatusDto(plan.Id, plan.Limit.ToString(), plan.StartDate, endsOn, plan.HasEndedOn(TrainingCalendar.Today()))
             : null;
 
-    public static CoachPlanAccessDto Access(TrainingPlanLimit limit, TrainingPlan? active) =>
+    /// <param name="lengths">The plan lengths the coach may pick; empty while pt.starter_plan is on.</param>
+    public static CoachPlanAccessDto Access(TrainingPlanLimit limit, TrainingPlan? active, IReadOnlyList<PlanLength> lengths) =>
         new(limit.ToString(), Of(active))
         {
             LengthDays = PlanLimitRules.LengthDays(limit),
             MaxWeeks = PlanLimitRules.MaxWeeks(limit),
             MaxDaysPerWeek = PlanLimitRules.MaxDaysPerWeek(limit),
+            AllowedLengths = lengths.Select(l => l.ToString()).ToList(),
         };
 
     public static ProgramUnlockDto Row(Guid trainerId, string trainerName, PlanProgramUnlock? unlock, TrainingPlan? active) => new(
@@ -27,5 +29,9 @@ internal static class StarterStatus
         unlock?.IsUnlocked ?? false,
         (unlock?.Length ?? UnlockLength.OneWeek).ToString(),
         unlock?.LockedAt ?? unlock?.UnlockedAt,
-        active?.TrainerId == trainerId ? Of(active) : null);
+        active?.TrainerId == trainerId && IsStarterFlow(active.Limit) ? Of(active) : null);
+
+    /// The desk's card knows only pt.starter_plan limits; plans of a chosen length are not shown there.
+    private static bool IsStarterFlow(TrainingPlanLimit limit) =>
+        limit is TrainingPlanLimit.Starter or TrainingPlanLimit.OneWeek or TrainingPlanLimit.ThirtyDays;
 }

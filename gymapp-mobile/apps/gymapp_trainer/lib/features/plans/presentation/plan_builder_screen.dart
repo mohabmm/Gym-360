@@ -83,6 +83,10 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         403 when e.errorCode == starterOnlyErrorCode => s.starterOnlyError,
         403 when e.errorCode == weekOnlyErrorCode => s.weekOnlyError,
         403 when e.errorCode == monthOnlyErrorCode => s.monthOnlyError,
+        403 when e.errorCode == threeDayOnlyErrorCode => s.lengthOnlyError(PlanLimit.threeDayPlan),
+        403 when e.errorCode == weekPlanOnlyErrorCode => s.lengthOnlyError(PlanLimit.weekPlan),
+        403 when e.errorCode == fourWeekOnlyErrorCode => s.lengthOnlyError(PlanLimit.fourWeekPlan),
+        403 when e.errorCode == lengthNotEnabledErrorCode => s.lengthNotEnabledError,
         403 => s.notYourClient,
         _ => s.saveFailed,
       };
@@ -95,6 +99,14 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   /// pt.starter_plan: the desk unlocked 30 days (up to 4 weeks).
   static const monthOnlyErrorCode = 'Training.MonthProgram.Forbidden';
+
+  /// Plan lengths: the content does not fit the 3-day, one-week or 4-week plan.
+  static const threeDayOnlyErrorCode = 'Training.ThreeDayPlan.Forbidden';
+  static const weekPlanOnlyErrorCode = 'Training.WeekPlan.Forbidden';
+  static const fourWeekOnlyErrorCode = 'Training.FourWeekPlan.Forbidden';
+
+  /// Plan lengths: the gym has not switched this length on.
+  static const lengthNotEnabledErrorCode = 'Training.PlanLength.Forbidden';
 
   String _buttonLabel(TrainerPlanStrings s) => switch (_mode) {
         PlanBuilderMode.assign => '${s.assign} · ${s.workouts(_draft.workoutCount)}',

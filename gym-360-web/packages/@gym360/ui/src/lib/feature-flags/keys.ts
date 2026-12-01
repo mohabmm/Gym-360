@@ -16,6 +16,8 @@ export const FEATURE_FLAG_KEYS = {
   // Opt-in pilots — OFF in every preset; the Super Admin turns them on per gym.
   MEM_FIRST_MONTH_CHALLENGE: 'mem.first_month_challenge',
   PT_STARTER_PLAN: 'pt.starter_plan',
+  PT_PLAN_FOUR_WEEKS: 'pt.plan_four_weeks',
+  PT_PLAN_THREE_DAYS: 'pt.plan_three_days',
   // PT later phase — OFF in pt_module.
   PT_MONTHLY_REPORT: 'pt.monthly_report',
   PT_COACH_RATINGS: 'pt.coach_ratings',

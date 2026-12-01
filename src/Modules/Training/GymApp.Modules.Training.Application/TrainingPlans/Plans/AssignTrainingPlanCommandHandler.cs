@@ -43,7 +43,10 @@ internal sealed class AssignTrainingPlanCommandHandler : ICommandHandler<AssignT
         if (content.IsFailure)
             return Result.Failure<TrainingPlanDto>(content.Error);
         var pair = new CoachTrainee(request.Actor.GymId, request.Actor.UserId, request.TraineeId);
-        var limit = await _access.GetPlanLimitAsync(pair, cancellationToken);
+        var limitResult = await _access.GetPlanLimitAsync(pair, request.Length, cancellationToken);
+        if (limitResult.IsFailure)
+            return Result.Failure<TrainingPlanDto>(limitResult.Error);
+        var limit = limitResult.Value;
         var allowed = PlanLimitPolicy.Check(limit, request.TemplateId, content.Value);
         if (allowed.IsFailure)
             return Result.Failure<TrainingPlanDto>(allowed.Error);

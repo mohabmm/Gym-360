@@ -148,4 +148,53 @@ void main() {
       expect(draft.isValid, isTrue);
     });
   });
+
+  group('plan lengths', () {
+    PlanDraft program(int weeks) => PlanDraft.fromDocument(
+        PlanDocumentModel(weeks: [
+          for (var w = 1; w <= weeks; w++)
+            PlanWeekModel(week: w, days: [for (final d in ['a', 'b', 'c', 'd', 'e']) _day('w$w-$d', 'Day $d')])
+        ]),
+        name: '5x5');
+
+    test('a 12-week program given as a one-week plan keeps week 1', () {
+      final draft = program(12)..limitTo(PlanLimit.weekPlan);
+
+      expect(draft.durationWeeks, 1);
+      expect(draft.firstWeek, hasLength(5));
+      expect(draft.isValid, isTrue);
+    });
+
+    test('a 12-week program given as a 4-week plan keeps 4 weeks', () {
+      final draft = program(12)..limitTo(PlanLimit.fourWeekPlan);
+
+      expect(draft.durationWeeks, 4);
+      expect(draft.isValid, isTrue);
+    });
+
+    test('a 3-day plan keeps the first 3 days of week 1', () {
+      final draft = program(12)..limitTo(PlanLimit.threeDayPlan);
+
+      expect(draft.durationWeeks, 1);
+      expect(draft.firstWeek.map((d) => d.key), ['w1-a', 'w1-b', 'w1-c']);
+      expect(draft.isValid, isTrue);
+    });
+
+    test('server limit names parse', () {
+      expect([for (final n in ['ThreeDayPlan', 'WeekPlan', 'FourWeekPlan']) PlanLimit.parse(n)],
+          [PlanLimit.threeDayPlan, PlanLimit.weekPlan, PlanLimit.fourWeekPlan]);
+    });
+
+    test('allowed lengths parse and map back to the assign length', () {
+      expect(PlanLimit.parseLength('FourWeeks'), PlanLimit.fourWeekPlan);
+      expect(PlanLimit.parseLength('Nope'), isNull);
+      expect([for (final l in [PlanLimit.threeDayPlan, PlanLimit.weekPlan, PlanLimit.starter]) l.apiLength],
+          ['ThreeDays', 'OneWeek', null]);
+    });
+
+    test('plan lengths are not the starter flow', () {
+      expect(PlanLimit.weekPlan.isStarterFlow, isFalse);
+      expect(PlanLimit.oneWeek.isStarterFlow, isTrue);
+    });
+  });
 }

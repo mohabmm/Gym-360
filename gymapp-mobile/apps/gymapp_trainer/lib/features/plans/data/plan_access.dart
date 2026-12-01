@@ -4,7 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../core/providers.dart';
 import 'plan_draft.dart';
 
-/// pt.starter_plan: the client's active 3-day plan or one-week program, if any.
+/// The client's active plan when it ends on a date (starter plan, unlocked program or plan length).
 class LimitedPlanStatus {
   final String planId;
   final PlanLimit limit;
@@ -25,19 +25,27 @@ class LimitedPlanStatus {
   }
 }
 
-/// pt.starter_plan: what the coach may give this client now — a 3-day starter plan, one week
-/// from a template or ready program (each staff unlock allows one), or anything (flag off).
+/// What the coach may give this client now. pt.starter_plan on: a 3-day starter plan, then one
+/// week or 30 days from a template or ready program (each staff unlock allows one). Off: a plan of
+/// one of [lengths] — one week by default, 3 days and 4 weeks when the gym switched them on.
 class CoachPlanAccess {
   final PlanLimit limit;
   final LimitedPlanStatus? limitedPlan;
 
-  const CoachPlanAccess({this.limit = PlanLimit.none, this.limitedPlan});
+  /// Plan lengths the coach may pick, shortest first; empty while pt.starter_plan is on.
+  final List<PlanLimit> lengths;
+
+  const CoachPlanAccess({this.limit = PlanLimit.none, this.limitedPlan, this.lengths = const []});
 
   bool get isStarter => limit == PlanLimit.starter;
 
   factory CoachPlanAccess.fromJson(Map<String, dynamic> json) => CoachPlanAccess(
         limit: PlanLimit.parse(json['limit'] as String?),
         limitedPlan: LimitedPlanStatus.fromJson(json['limitedPlan']),
+        lengths: [
+          for (final l in (json['allowedLengths'] as List?) ?? const [])
+            if (PlanLimit.parseLength(l as String?) case final length?) length,
+        ],
       );
 }
 

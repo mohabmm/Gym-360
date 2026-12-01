@@ -19,13 +19,14 @@ public sealed record GetMemberProgramUnlocksQuery(Guid GymId, Guid TraineeId) : 
 public sealed record SetProgramUnlockCommand(CoachTrainee Pair, Guid StaffUserId, bool Unlocked, UnlockLength Length = UnlockLength.OneWeek)
     : ICommand<ProgramUnlockDto>;
 
-/// <summary>The member's active plan when it is a 3-day starter plan or an unlocked program.</summary>
-/// <param name="Limit"><c>Starter</c>, <c>OneWeek</c> or <c>ThirtyDays</c>.</param>
+/// <summary>The member's active plan when it ends on a date: a starter plan, an unlocked program or a plan of a chosen length.</summary>
+/// <param name="Limit"><c>Starter</c>, <c>OneWeek</c>, <c>ThirtyDays</c>, <c>ThreeDayPlan</c>, <c>WeekPlan</c> or <c>FourWeekPlan</c>.</param>
 public sealed record LimitedPlanStatusDto(Guid PlanId, string Limit, DateOnly StartDate, DateOnly EndsOn, bool HasEnded);
 
 /// <param name="Limit">
 /// <c>Starter</c>: a 3-day plan built in the builder (no template). <c>OneWeek</c> / <c>ThirtyDays</c>:
-/// from a template or ready program, as the staff unlocked it. <c>None</c>: pt.starter_plan is off, anything goes.
+/// from a template or ready program, as the staff unlocked it. pt.starter_plan off: <c>WeekPlan</c>,
+/// the default length; the coach may pick another of <see cref="AllowedLengths"/>.
 /// </param>
 /// <param name="LimitedPlan">The client's active limited plan, if any.</param>
 public sealed record CoachPlanAccessDto(string Limit, LimitedPlanStatusDto? LimitedPlan)
@@ -36,6 +37,11 @@ public sealed record CoachPlanAccessDto(string Limit, LimitedPlanStatusDto? Limi
     public int MaxWeeks { get; init; }
     /// <summary>Most workout days a week.</summary>
     public int MaxDaysPerWeek { get; init; }
+    /// <summary>
+    /// pt.starter_plan off: the lengths the coach may pick (<c>ThreeDays</c>, <c>OneWeek</c>,
+    /// <c>FourWeeks</c>), shortest first. Empty while pt.starter_plan is on.
+    /// </summary>
+    public IReadOnlyList<string> AllowedLengths { get; init; } = [];
 }
 
 public sealed record ProgramUnlockDto(

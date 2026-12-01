@@ -85,6 +85,18 @@ public class FeatureRegistryTests
         def.InBusiness.Should().BeFalse("pilots are switched on per gym by the Super Admin");
     }
 
+    [Theory]
+    [InlineData(FeatureKeys.PtPlanFourWeeks)]
+    [InlineData(FeatureKeys.PtPlanThreeDays)]
+    public void Plan_length_flags_are_opt_in_off_in_every_preset(string key)
+    {
+        var def = FeatureRegistry.Find(key)!;
+        def.Kind.Should().Be(FeatureKind.Feature);
+        def.Module.Should().Be("pt");
+        def.InPtModule.Should().BeFalse();
+        def.InBusiness.Should().BeFalse("plans are one week unless the Super Admin turns a length on");
+    }
+
     [Fact]
     public void Every_key_constant_is_registered()
     {
