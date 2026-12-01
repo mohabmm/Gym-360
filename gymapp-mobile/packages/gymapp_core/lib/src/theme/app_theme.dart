@@ -59,7 +59,9 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
         foregroundColor: AppColors.white,
-        shape: const CircleBorder(),
+        // Stadium, not Circle: a plain FAB stays round, an extended FAB (icon + label, e.g.
+        // "اضافة مدرب") becomes a pill instead of being clipped to a circle.
+        shape: const StadiumBorder(),
       ),
       snackBarTheme: _snackBarTheme,
       dialogTheme: _dialogTheme,
