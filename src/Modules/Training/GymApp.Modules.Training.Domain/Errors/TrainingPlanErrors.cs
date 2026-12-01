@@ -32,11 +32,32 @@ public static class TrainingPlanErrors
     public static readonly Error ThirtyDaysOnly = new("Training.MonthProgram.Forbidden",
         "The staff unlocked 30 days: give at most 4 weeks.");
 
-    /// <summary>The plan's content does not fit its starter, one-week or 30-day limit.</summary>
+    public static readonly Error ThreeDayPlanOnly = new("Training.ThreeDayPlan.Forbidden",
+        "A 3-day plan has one week of at most 3 workout days.");
+
+    public static readonly Error WeekPlanOnly = new("Training.WeekPlan.Forbidden",
+        "A one-week plan has one week of at most 7 workout days.");
+
+    public static readonly Error FourWeekPlanOnly = new("Training.FourWeekPlan.Forbidden",
+        "A 4-week plan has at most 4 weeks.");
+
+    /// <summary>The coach picked a plan length the gym has not switched on.</summary>
+    public static Error PlanLengthNotEnabled(Enums.PlanLength length) => new("Training.PlanLength.Forbidden",
+        length switch
+        {
+            Enums.PlanLength.ThreeDays => "3-day plans are not switched on for this gym.",
+            Enums.PlanLength.FourWeeks => "4-week plans are not switched on for this gym.",
+            _ => "This plan length is not switched on for this gym.",
+        });
+
+    /// <summary>The plan's content does not fit its limit.</summary>
     public static Error PlanTooLong(Enums.TrainingPlanLimit limit) => limit switch
     {
         Enums.TrainingPlanLimit.Starter => StarterPlanOnly,
         Enums.TrainingPlanLimit.ThirtyDays => ThirtyDaysOnly,
+        Enums.TrainingPlanLimit.ThreeDayPlan => ThreeDayPlanOnly,
+        Enums.TrainingPlanLimit.WeekPlan => WeekPlanOnly,
+        Enums.TrainingPlanLimit.FourWeekPlan => FourWeekPlanOnly,
         _ => WeekProgramOnly,
     };
 

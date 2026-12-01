@@ -103,6 +103,7 @@ class PlanApi {
           'startDate': _date(startDate),
           'templateId': templateId,
           'content': draft.toContentJson(),
+          if (draft.limit.apiLength case final length?) 'length': length,
         },
         parser: _plan);
     _ref.invalidate(traineePlansProvider(clientId));

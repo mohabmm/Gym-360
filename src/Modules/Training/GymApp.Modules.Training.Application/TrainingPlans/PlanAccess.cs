@@ -36,16 +36,39 @@ internal sealed class PlanAccess
             : Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtStarterPlan));
 
     /// <summary>
-    /// pt.starter_plan: <see cref="TrainingPlanLimit.Starter"/> until the staff unlock this
-    /// coach–member pair, then one week or 30 days as the staff chose; <see cref="TrainingPlanLimit.None"/>
-    /// while the flag is off. See <see cref="PlanLimitPolicy"/>.
+    /// The limit for a new plan of this coach–member pair.
+    /// pt.starter_plan on: <see cref="TrainingPlanLimit.Starter"/> until the staff unlock this pair,
+    /// then one week or 30 days as the staff chose (<paramref name="length"/> is ignored).
+    /// pt.starter_plan off: the plan length the coach chose (one week when null), if the gym has it
+    /// switched on (see <see cref="GetAllowedLengthsAsync"/>). See <see cref="PlanLimitPolicy"/>.
     /// </summary>
-    public async Task<TrainingPlanLimit> GetPlanLimitAsync(CoachTrainee pair, CancellationToken cancellationToken)
+    public async Task<Result<TrainingPlanLimit>> GetPlanLimitAsync(CoachTrainee pair, PlanLength? length, CancellationToken cancellationToken)
     {
-        if ((await EnsureStarterPlanEnabledAsync(pair.GymId, cancellationToken)).IsFailure)
-            return TrainingPlanLimit.None;
-        var length = await _unlocks.GetOpenLengthAsync(pair, cancellationToken);
-        return length is { } open ? PlanLimitRules.For(open) : TrainingPlanLimit.Starter;
+        if ((await EnsureStarterPlanEnabledAsync(pair.GymId, cancellationToken)).IsSuccess)
+        {
+            var open = await _unlocks.GetOpenLengthAsync(pair, cancellationToken);
+            return Result.Success(open is { } unlocked ? PlanLimitRules.For(unlocked) : TrainingPlanLimit.Starter);
+        }
+        var chosen = length ?? PlanLength.OneWeek;
+        var allowed = await GetAllowedLengthsAsync(pair.GymId, cancellationToken);
+        return allowed.Contains(chosen)
+            ? Result.Success(PlanLimitRules.For(chosen))
+            : Result.Failure<TrainingPlanLimit>(TrainingPlanErrors.PlanLengthNotEnabled(chosen));
+    }
+
+    /// <summary>
+    /// Plan lengths the coach may pick, shortest first: one week always; 3 days with
+    /// pt.plan_three_days; 4 weeks with pt.plan_four_weeks. Not used while pt.starter_plan is on.
+    /// </summary>
+    public async Task<IReadOnlyList<PlanLength>> GetAllowedLengthsAsync(Guid gymId, CancellationToken cancellationToken)
+    {
+        var lengths = new List<PlanLength>();
+        if (await _featureFlags.IsEnabledAsync(gymId, FeatureKeys.PtPlanThreeDays, cancellationToken))
+            lengths.Add(PlanLength.ThreeDays);
+        lengths.Add(PlanLength.OneWeek);
+        if (await _featureFlags.IsEnabledAsync(gymId, FeatureKeys.PtPlanFourWeeks, cancellationToken))
+            lengths.Add(PlanLength.FourWeeks);
+        return lengths;
     }
 
     /// <summary>The unlocked program uses up the staff's unlock; saved with the plan.</summary>

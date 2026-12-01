@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Tests.Integration.Abstractions;
 using GymApp.Tests.Integration.Pt;
@@ -29,6 +30,7 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
     public async Task Coach_assigns_a_gym_sample_template_and_editing_the_plan_leaves_the_template_alone()
     {
         var (_, coach, trainee) = await StartWithFreeSessionsAsync();
+        await SetFlagAsync(FeatureKeys.PtPlanFourWeeks, enabled: true);
 
         var templates = (await PtTestGym.DataAsync(coach, Templates)).EnumerateArray().ToList();
         templates.Should().HaveCount(3, "every gym starts with three Arabic sample templates");
@@ -38,7 +40,7 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
         var templateId = fullBody.GetProperty("id").GetGuid();
         var templateBefore = await TemplateDocumentAsync(coach, templateId);
 
-        var plan = await AssignAsync(coach, new { traineeId = _traineeId, templateId });
+        var plan = await AssignAsync(coach, new { traineeId = _traineeId, templateId, length = "FourWeeks" });
         plan.GetProperty("summary").GetProperty("durationWeeks").GetInt32().Should().Be(4);
         plan.GetProperty("summary").GetProperty("workoutCount").GetInt32().Should().Be(12);
         plan.GetProperty("summary").GetProperty("sourceTemplateId").GetGuid().Should().Be(templateId);
@@ -59,8 +61,9 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
     public async Task Coach_builds_a_plan_from_scratch_with_week_one_copied_to_four_weeks()
     {
         var (_, coach, _) = await StartWithFreeSessionsAsync();
+        await SetFlagAsync(FeatureKeys.PtPlanFourWeeks, enabled: true);
 
-        var plan = await AssignAsync(coach, new { traineeId = _traineeId, content = Content("Ahmed's own plan", weeks: 1, repeatFor: 4) });
+        var plan = await AssignAsync(coach, new { traineeId = _traineeId, length = "FourWeeks", content = Content("Ahmed's own plan", weeks: 1, repeatFor: 4) });
 
         plan.GetProperty("summary").GetProperty("sourceTemplateId").ValueKind.Should().Be(JsonValueKind.Null);
         plan.GetProperty("document").GetProperty("weeks").GetArrayLength().Should().Be(4);
@@ -179,9 +182,9 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
         var plan = await AssignAsync(coach, new
         {
             traineeId = _traineeId,
-            content = new { name = split.GetProperty("name").GetString(), nameAr = split.GetProperty("nameAr").GetString(), goal = "MuscleGain", document },
+            content = new { name = split.GetProperty("name").GetString(), nameAr = split.GetProperty("nameAr").GetString(), goal = "MuscleGain", document = FirstWeeks(document, 1) },
         });
-        plan.GetProperty("summary").GetProperty("workoutCount").GetInt32().Should().Be(40);
+        plan.GetProperty("summary").GetProperty("workoutCount").GetInt32().Should().Be(5, "plans are one week unless the gym switches on 4 weeks");
         (await PtTestGym.DataAsync(trainee, "api/v1/training/me/plan")).ValueKind.Should().NotBe(JsonValueKind.Null, "the member sees it at once");
         (await PtTestGym.DataAsync(coach, Templates)).GetArrayLength().Should().Be(3, "using a program does not add templates");
         (await coach.GetAsync("api/v1/training/plan-programs/nope")).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -203,7 +206,7 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
         file.Headers.CacheControl!.MaxAge.Should().BeGreaterThan(TimeSpan.FromDays(1));
 
         var detail = await PtTestGym.DataAsync(coach, "api/v1/training/plan-programs/strength_5x5_3d");
-        var plan = await AssignAsync(coach, new { traineeId = _traineeId, content = new { name = "5x5", goal = "MuscleGain", document = detail.GetProperty("document") } });
+        var plan = await AssignAsync(coach, new { traineeId = _traineeId, content = new { name = "5x5", goal = "MuscleGain", document = FirstWeeks(detail.GetProperty("document"), 1) } });
         var squatKey = plan.GetProperty("document").GetProperty("weeks")[0].GetProperty("days")[0].GetProperty("exercises")[0].GetProperty("key").GetString()!;
 
         var mine = await PtTestGym.DataAsync(trainee, "api/v1/training/me/plan");
@@ -211,6 +214,16 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>A ready program's document cut to its first <paramref name="weeks"/> weeks, as the coach app does.</summary>
+    private static JsonNode FirstWeeks(JsonElement document, int weeks)
+    {
+        var node = JsonNode.Parse(document.GetRawText())!;
+        var all = node["weeks"]!.AsArray();
+        while (all.Count > weeks)
+            all.RemoveAt(all.Count - 1);
+        return node;
+    }
 
     private static object Content(string name, int weeks, int? repeatFor = null) => new
     {

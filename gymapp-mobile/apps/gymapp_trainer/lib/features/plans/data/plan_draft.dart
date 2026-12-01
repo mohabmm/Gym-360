@@ -267,7 +267,13 @@ enum PlanLimit {
   none(lengthDays: 0, maxWeeks: PlanDraft.maxWeeks, maxDaysPerWeek: PlanDraft.maxDaysPerWeek),
   starter(lengthDays: 3, maxWeeks: 1, maxDaysPerWeek: 3),
   oneWeek(lengthDays: 7, maxWeeks: 1, maxDaysPerWeek: PlanDraft.maxDaysPerWeek),
-  thirtyDays(lengthDays: 30, maxWeeks: 4, maxDaysPerWeek: PlanDraft.maxDaysPerWeek);
+  thirtyDays(lengthDays: 30, maxWeeks: 4, maxDaysPerWeek: PlanDraft.maxDaysPerWeek),
+
+  /// Plan lengths the coach picks while pt.starter_plan is off: 3 days (pt.plan_three_days),
+  /// one week (the default) and 4 weeks (pt.plan_four_weeks).
+  threeDayPlan(lengthDays: 3, maxWeeks: 1, maxDaysPerWeek: 3),
+  weekPlan(lengthDays: 7, maxWeeks: 1, maxDaysPerWeek: PlanDraft.maxDaysPerWeek),
+  fourWeekPlan(lengthDays: 28, maxWeeks: 4, maxDaysPerWeek: PlanDraft.maxDaysPerWeek);
 
   /// Calendar days the plan lasts (0 = never ends by date).
   final int lengthDays;
@@ -279,10 +285,35 @@ enum PlanLimit {
   /// The staff unlocked a program (one week or 30 days) that the coach may now give.
   bool get isUnlocked => this == oneWeek || this == thirtyDays;
 
+  /// pt.starter_plan decides this limit (a starter plan or a staff unlock).
+  bool get isStarterFlow => this == starter || isUnlocked;
+
+  /// A plan length the coach picked (pt.starter_plan off).
+  bool get isLength => this == threeDayPlan || this == weekPlan || this == fourWeekPlan;
+
+  /// The `length` the server expects on assign, for a plan length; null otherwise.
+  String? get apiLength => switch (this) {
+        threeDayPlan => 'ThreeDays',
+        weekPlan => 'OneWeek',
+        fourWeekPlan => 'FourWeeks',
+        _ => null,
+      };
+
   static PlanLimit parse(String? api) => switch (api) {
         'Starter' => PlanLimit.starter,
         'OneWeek' => PlanLimit.oneWeek,
         'ThirtyDays' => PlanLimit.thirtyDays,
+        'ThreeDayPlan' => PlanLimit.threeDayPlan,
+        'WeekPlan' => PlanLimit.weekPlan,
+        'FourWeekPlan' => PlanLimit.fourWeekPlan,
         _ => PlanLimit.none,
+      };
+
+  /// A plan length from plan-access `allowedLengths` (`ThreeDays`, `OneWeek`, `FourWeeks`).
+  static PlanLimit? parseLength(String? api) => switch (api) {
+        'ThreeDays' => PlanLimit.threeDayPlan,
+        'OneWeek' => PlanLimit.weekPlan,
+        'FourWeeks' => PlanLimit.fourWeekPlan,
+        _ => null,
       };
 }

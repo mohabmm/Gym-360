@@ -14,14 +14,15 @@ import '../../nutrition/diet/diet_flow.dart';
 /// "Give a plan": pick blank, a ready program or a template, then the builder opens ready to assign.
 /// pt.starter_plan: a 3-day starter plan (blank or a ready program's first days, no template)
 /// until the desk unlocks this client; each unlock allows one week from a template or program.
+/// Otherwise the plan has the length the coach picked (one week by default), cut to fit.
 Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) async {
   final access = await ref.read(coachPlanAccessProvider(clientId).future);
   if (!context.mounted) return;
-  final choice = await showStartPlanSheet(context, limit: access.limit);
+  final choice = await showStartPlanSheet(context, limit: access.limit, lengths: access.lengths);
   if (choice == null || !context.mounted) return;
   final draft = await _draftFor(ref, choice);
   if (!context.mounted) return;
-  draft.limitTo(access.limit);
+  draft.limitTo(choice.length ?? access.limit);
   await _assign(
       context,
       ref,
@@ -50,8 +51,8 @@ Future<void> _assign(BuildContext context, WidgetRef ref, String clientId, PlanB
   if (given == true && context.mounted) await offerDietAfterPlan(context, ref, clientId);
 }
 
-/// Opens the client's active plan in the builder to edit it. A 3-day plan or one-week program
-/// stays within its limit.
+/// Opens the client's active plan in the builder to edit it. A limited plan (starter, unlocked
+/// program or plan length) stays within its limit.
 Future<void> editClientPlan(BuildContext context, TrainingPlanModel plan) {
   final draft = PlanDraft.fromPlan(plan)..limitTo(PlanLimit.parse(plan.summary.limit));
   return context.push(AppRoutes.planBuilder,

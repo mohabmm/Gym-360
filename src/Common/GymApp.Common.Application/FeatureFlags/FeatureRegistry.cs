@@ -79,6 +79,16 @@ public static class FeatureRegistry
                 "The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.",
                 "يصل للمدرب إشعار عند تعيين عضو له ويبدأ بخطة ٣ أيام. ولما العضو يغيب، يفتح الموظفون أسبوع أو ٣٠ يوم من القوالب والبرامج الجاهزة (خطة وأكل) عشان يرجع الجيم."),
             FeatureApps.Trainer | Staff, InPtModule: false, OptIn: true),
+        new(K.PtPlanFourWeeks, "pt",
+            new FeatureText("4-week plans", "خطط ٤ أسابيع",
+                "Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.",
+                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة ٤ أسابيع، والبرامج الجاهزة تتقص لـ ٤ أسابيع."),
+            FeatureApps.Trainer | FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
+        new(K.PtPlanThreeDays, "pt",
+            new FeatureText("3-day plans", "خطط ٣ أيام",
+                "Plans are one week by default. When on, the coach can also give a 3-day plan of at most 3 workout days.",
+                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة ٣ أيام بحد أقصى ٣ أيام تمرين."),
+            FeatureApps.Trainer | FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
         // ---- PT later phase (OFF) ----
         Off(K.PtMonthlyReport, "pt", FeatureApps.All, new(
             "Monthly progress report", "تقرير التقدم الشهري",

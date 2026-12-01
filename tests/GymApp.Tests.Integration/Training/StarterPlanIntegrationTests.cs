@@ -121,12 +121,13 @@ public sealed class StarterPlanIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task With_the_flag_off_coaches_work_as_before_and_the_unlock_endpoints_are_closed()
+    public async Task With_the_flag_off_coaches_give_one_week_plans_and_the_unlock_endpoints_are_closed()
     {
         var (coach, desk, _) = await StartAsync(flagOn: false);
 
-        await AccessShouldBeAsync(coach, ExpectedAccess.None);
-        (await AssignAsync(coach, new PlanRequest(new Shape(4, 4)))).StatusCode.Should().Be(HttpStatusCode.OK);
+        await AccessShouldBeAsync(coach, ExpectedAccess.WeekPlan);
+        await ShouldBeRefusedAsync(await AssignAsync(coach, new PlanRequest(new Shape(4, 4))), TrainingPlanErrors.WeekPlanOnly);
+        (await AssignAsync(coach, new PlanRequest(new Shape(1, 4)))).StatusCode.Should().Be(HttpStatusCode.OK);
         var closed = await desk.GetAsync($"{Unlocks}?traineeId={_traineeId}");
         closed.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await closed.Content.ReadAsStringAsync()).Should().Contain("FEATURE_DISABLED");
@@ -180,7 +181,7 @@ public sealed class StarterPlanIntegrationTests : BaseIntegrationTest
         public static readonly ExpectedAccess Starter = new("Starter", 3, 1);
         public static readonly ExpectedAccess OneWeek = new("OneWeek", 7, 1);
         public static readonly ExpectedAccess ThirtyDays = new("ThirtyDays", 30, 4);
-        public static readonly ExpectedAccess None = new("None", 0, 0);
+        public static readonly ExpectedAccess WeekPlan = new("WeekPlan", 7, 1);
     }
 
     private static object Document(Shape shape) => new

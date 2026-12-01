@@ -7,44 +7,62 @@ import '../data/plan_draft.dart';
 import 'ready_programs_section.dart';
 import 'trainer_plan_strings.dart';
 
-/// What the coach picked to start a plan from: nothing (blank), a ready program or a template.
+/// What the coach picked to start a plan from: nothing (blank), a ready program or a template,
+/// and the plan length when the coach could pick one ([length], null otherwise).
 class StartChoice {
   final PlanTemplateSummaryModel? template;
   final PlanProgramSummaryModel? program;
+  final PlanLimit? length;
 
-  const StartChoice.blank()
+  const StartChoice.blank({this.length})
       : template = null,
         program = null;
 
-  const StartChoice.template(PlanTemplateSummaryModel this.template) : program = null;
+  const StartChoice.template(PlanTemplateSummaryModel this.template, {this.length}) : program = null;
 
-  const StartChoice.program(PlanProgramSummaryModel this.program) : template = null;
+  const StartChoice.program(PlanProgramSummaryModel this.program, {this.length}) : template = null;
 }
 
 /// "Start blank" first, then the ready programs, then the gym's and the coach's templates.
 /// pt.starter_plan [limit]: a starter plan is built blank or from a ready program's first days
 /// and the templates show as locked; an unlocked one-week or 30-day program uses any template or
 /// program, cut to fit.
-Future<StartChoice?> showStartPlanSheet(BuildContext context, {PlanLimit limit = PlanLimit.none}) =>
+/// Plan lengths ([lengths], pt.starter_plan off): with more than one, the coach picks 3 days,
+/// one week or 4 weeks first; the program or template is cut to that length.
+Future<StartChoice?> showStartPlanSheet(BuildContext context,
+        {PlanLimit limit = PlanLimit.none, List<PlanLimit> lengths = const []}) =>
     showModalBottomSheet<StartChoice>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: _StartPlanSheet(limit: limit)),
+      builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: _StartPlanSheet(limit: limit, lengths: lengths)),
     );
 
-class _StartPlanSheet extends ConsumerWidget {
+class _StartPlanSheet extends ConsumerStatefulWidget {
   final PlanLimit limit;
+  final List<PlanLimit> lengths;
 
-  const _StartPlanSheet({required this.limit});
+  const _StartPlanSheet({required this.limit, required this.lengths});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_StartPlanSheet> createState() => _StartPlanSheetState();
+}
+
+class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
+  late PlanLimit _length = widget.lengths.contains(widget.limit)
+      ? widget.limit
+      : (widget.lengths.isEmpty ? widget.limit : widget.lengths.first);
+
+  PlanLimit? get _chosen => widget.lengths.isEmpty ? null : _length;
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
+    final limit = _chosen ?? widget.limit;
     final starter = limit == PlanLimit.starter;
-    final limited = limit != PlanLimit.none;
+    final limited = limit.isStarterFlow;
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
@@ -52,19 +70,32 @@ class _StartPlanSheet extends ConsumerWidget {
         children: [
           Text(limited ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
           if (limited) Text(s.limitHint(limit)),
+          if (widget.lengths.length > 1) ...[
+            const SizedBox(height: 12),
+            Text(s.planLengthLabel, style: Theme.of(context).textTheme.labelLarge),
+            Wrap(spacing: 8, children: [
+              for (final l in widget.lengths)
+                ChoiceChip(
+                  key: ValueKey('plan-length-${l.apiLength}'),
+                  label: Text(s.lengthName(l)),
+                  selected: _length == l,
+                  onSelected: (_) => setState(() => _length = l),
+                ),
+            ]),
+          ],
           const SizedBox(height: 12),
           Card(
             child: ListTile(
               key: const ValueKey('start-blank'),
               leading: const Icon(Icons.edit_note),
               title: Text(limited ? s.limitBlank(limit) : s.startBlank),
-              subtitle: Text(limited ? s.limitRules(limit) : s.startBlankHint),
-              onTap: () => Navigator.pop(context, const StartChoice.blank()),
+              subtitle: Text(limited || limit.isLength ? s.limitRules(limit) : s.startBlankHint),
+              onTap: () => Navigator.pop(context, StartChoice.blank(length: _chosen)),
             ),
           ),
           const SizedBox(height: 16),
           if (starter) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
-          ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p))),
+          ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p, length: _chosen))),
           const SizedBox(height: 16),
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
           if (starter) _ProgramsLocked(strings: s) else templates.when(
@@ -87,7 +118,8 @@ class _StartPlanSheet extends ConsumerWidget {
         padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
         child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: Theme.of(context).textTheme.labelLarge)),
       ),
-      for (final t in items) PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t))),
+      for (final t in items)
+        PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t, length: _chosen))),
     ];
   }
 }

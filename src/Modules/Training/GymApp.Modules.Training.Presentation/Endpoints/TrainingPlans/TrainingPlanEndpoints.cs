@@ -5,6 +5,7 @@ using GymApp.Modules.Training.Application.DTOs;
 using GymApp.Modules.Training.Application.Queries.GetExercises;
 using GymApp.Modules.Training.Application.TrainingPlans;
 using GymApp.Modules.Training.Application.TrainingPlans.Plans;
+using GymApp.Modules.Training.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -17,7 +18,7 @@ namespace GymApp.Modules.Training.Presentation.Endpoints.TrainingPlans;
 /// <summary>pt.training_plan — a coach assigns and edits a trainee's plan.</summary>
 internal sealed class TrainingPlanEndpoints : IEndpoint
 {
-    internal sealed record AssignRequest(Guid TraineeId, DateOnly? StartDate, Guid? TemplateId, PlanContentInput? Content);
+    internal sealed record AssignRequest(Guid TraineeId, DateOnly? StartDate, Guid? TemplateId, PlanContentInput? Content, PlanLength? Length = null);
 
     internal sealed record UpdateRequest(int? ExpectedVersion, PlanContentInput Content);
 
@@ -37,10 +38,10 @@ internal sealed class TrainingPlanEndpoints : IEndpoint
         coach.MapPost("plans", async (AssignRequest request, HttpContext http, ISender sender) =>
             TryGetActor(http, out var actor, out var problem)
                 ? ToResult(await sender.Send(new AssignTrainingPlanCommand(
-                    actor, request.TraineeId, request.StartDate ?? DateOnly.FromDateTime(DateTime.UtcNow), request.TemplateId, request.Content)))
+                    actor, request.TraineeId, request.StartDate ?? DateOnly.FromDateTime(DateTime.UtcNow), request.TemplateId, request.Content, request.Length)))
                 : problem!)
         .WithSummary("Give a trainee a plan (from a template or built from scratch)")
-        .WithDescription("The trainee must have an active package with the coach (free sessions included). Replaces their active plan; the old one stays in history. Start date defaults to today.")
+        .WithDescription("The trainee must have an active package with the coach (free sessions included). Replaces their active plan; the old one stays in history. Start date defaults to today. length: OneWeek (default), ThreeDays (pt.plan_three_days) or FourWeeks (pt.plan_four_weeks); the plan ends on its own when the length is over.")
         .Produces<ApiResponse<TrainingPlanDto>>(StatusCodes.Status200OK);
 
         coach.MapPut("plans/{planId:guid}", async (Guid planId, UpdateRequest request, HttpContext http, ISender sender) =>

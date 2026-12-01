@@ -81,9 +81,20 @@ class TrainerPlanStrings extends PlanStrings {
   String get weekTitle => _t('برنامج أسبوع', 'One-week program');
   String get monthTitle => _t('برنامج ٣٠ يوم', '30-day program');
 
+  // Plan lengths (pt.starter_plan off): one week by default; 3 days and 4 weeks when switched on.
+  String get planLengthLabel => _t('مدة الخطة', 'Plan length');
+  String lengthName(PlanLimit limit) => switch (limit) {
+        PlanLimit.threeDayPlan => _t('٣ أيام', '3 days'),
+        PlanLimit.fourWeekPlan => _t('٤ أسابيع', '4 weeks'),
+        _ => _t('أسبوع', '1 week'),
+      };
+
   String limitTitle(PlanLimit limit) => switch (limit) {
         PlanLimit.oneWeek => weekTitle,
         PlanLimit.thirtyDays => monthTitle,
+        PlanLimit.threeDayPlan => _t('خطة ٣ أيام', '3-day plan'),
+        PlanLimit.weekPlan => _t('خطة أسبوع', 'One-week plan'),
+        PlanLimit.fourWeekPlan => _t('خطة ٤ أسابيع', '4-week plan'),
         _ => starterTitle,
       };
   String limitHint(PlanLimit limit) => switch (limit) {
@@ -96,12 +107,17 @@ class TrainerPlanStrings extends PlanStrings {
   String limitBlank(PlanLimit limit) => limit == PlanLimit.starter ? starterBlank : _t('ابنِ من الصفر', 'Build from scratch');
   String limitRules(PlanLimit limit) => switch (limit) {
         PlanLimit.oneWeek => _t('برنامج أسبوع: لحد ٧ أيام تمرين، وينتهي بعد ٧ أيام.', 'One-week program: up to 7 workout days, ends after 7 days.'),
+        PlanLimit.threeDayPlan => _t('خطة ٣ أيام: لحد ٣ أيام تمرين، وتنتهي بعد ٣ أيام.', '3-day plan: up to 3 workout days, ends after 3 days.'),
+        PlanLimit.weekPlan => _t('خطة أسبوع: لحد ٧ أيام تمرين، وتنتهي بعد ٧ أيام.', 'One-week plan: up to 7 workout days, ends after 7 days.'),
+        PlanLimit.fourWeekPlan => _t('خطة ٤ أسابيع: لحد ٤ أسابيع، وتنتهي بعد ٢٨ يوم.', '4-week plan: up to 4 weeks, ends after 28 days.'),
         PlanLimit.thirtyDays => _t('برنامج ٣٠ يوم: لحد ٤ أسابيع، وينتهي بعد ٣٠ يوم.', '30-day program: up to 4 weeks, ends after 30 days.'),
         _ => _t('خطة البداية: أسبوع واحد و٣ أيام تمرين بالكتير، وتنتهي بعد ٣ أيام.',
             'Starter plan: one week, up to 3 workout days, ends after 3 days.'),
       };
   String limitEnds(PlanLimit limit, String date) => _t('${limitTitle(limit)} · آخر يوم $date', '${limitTitle(limit)} · last day $date');
-  String limitEnded(PlanLimit limit) => limit.isUnlocked
+  String limitEnded(PlanLimit limit) => limit.isLength
+      ? _t('خلصت ${limitTitle(limit)}. ادّي العميل خطة جديدة.', 'The ${limitTitle(limit).toLowerCase()} is over. Give your client a new plan.')
+      : limit.isUnlocked
       ? _t('خلص ${limitTitle(limit)}. لو العضو لسه غايب، اطلب من الاستقبال برنامج تاني.',
           'The ${limitTitle(limit).toLowerCase()} is over. If the member is still away, ask the desk for another.')
       : _t('خلصت خطة البداية. لو العضو غاب، اطلب من الاستقبال يفتح لك برنامج أسبوع أو ٣٠ يوم.',
@@ -109,6 +125,8 @@ class TrainerPlanStrings extends PlanStrings {
   String get starterOnlyError => _t('القوالب لسه مقفولة: اعطِ خطة ٣ أيام بس.', 'Templates are still locked: give a 3-day plan only.');
   String get weekOnlyError => _t('الاستقبال فتح أسبوع واحد بس: اعطِ أسبوع لحد ٧ أيام تمرين.',
       'The desk unlocked one week only: give one week of up to 7 workout days.');
+  String get lengthNotEnabledError => _t('المدة دي مش متاحة في الجيم.', 'This plan length is not switched on for the gym.');
+  String lengthOnlyError(PlanLimit limit) => limitRules(limit);
   String get monthOnlyError => _t('الاستقبال فتح ٣٠ يوم: اعطِ لحد ٤ أسابيع.', 'The desk unlocked 30 days: give up to 4 weeks.');
 
   // Exercise sheet
