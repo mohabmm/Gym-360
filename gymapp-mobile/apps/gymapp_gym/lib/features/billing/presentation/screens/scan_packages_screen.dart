@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../../../../core/error_text.dart';
+import '../../../../core/providers.dart';
+import '../../data/package_sheet_parser.dart';
+import '../../data/package_sheet_reader.dart';
+import '../package_numbers.dart';
+import '../providers/billing_provider.dart';
+import 'package_templates_screen.dart';
+
+bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
+String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
+
+/// "Scan price sheet": pick camera or gallery, then review what was read. Returns when the
+/// staff member cancels or the review screen closes.
+Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
+  final source = await showModalBottomSheet<ImageSource>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          key: const Key('scan_source_camera'),
+          leading: const Icon(Icons.photo_camera_outlined),
+          title: Text(_t(sheet, 'صوّر ورقة الأسعار', 'Take a photo of the price sheet')),
+          onTap: () => Navigator.pop(sheet, ImageSource.camera),
+        ),
+        ListTile(
+          key: const Key('scan_source_gallery'),
+          leading: const Icon(Icons.photo_library_outlined),
+          title: Text(_t(sheet, 'اختار صورة من المعرض', 'Choose a photo')),
+          onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+        ),
+      ]),
+    ),
+  );
+  if (source == null || !context.mounted) return;
+  final path = await ref.read(sheetPhotoPickerProvider)(source);
+  if (path == null || !context.mounted) return;
+  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path)));
+}
+
+/// One row read off the sheet, as the staff member edits it.
+class _Draft {
+  final TextEditingController name;
+  final TextEditingController sessions;
+  final TextEditingController price;
+  final TextEditingController days;
+  bool include;
+  final bool duplicate;
+
+  _Draft(ScannedPackage p, {required this.duplicate})
+      : name = TextEditingController(text: p.name),
+        sessions = TextEditingController(text: '${p.sessions}'),
+        price = TextEditingController(text: p.totalPrice == null ? '' : _plain(p.totalPrice!)),
+        days = TextEditingController(text: p.validityDays?.toString() ?? ''),
+        include = !duplicate;
+
+  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  int get sessionCount => PackageNumbers.sessions(sessions.text) ?? 0;
+  double get totalPrice => PackageNumbers.price(price.text) ?? 0;
+  int? get validityDays => PackageNumbers.sessions(days.text);
+  bool get isComplete => name.text.trim().isNotEmpty && sessionCount > 0 && totalPrice > 0;
+
+  Map<String, dynamic> body(String gymId) => {
+        'gymId': gymId,
+        'name': name.text.trim(),
+        'sessionCount': sessionCount,
+        'pricePerSession': totalPrice / sessionCount,
+        if (validityDays case final d? when d > 0) 'validityDays': d,
+      };
+
+  void dispose() {
+    for (final c in [name, sessions, price, days]) {
+      c.dispose();
+    }
+  }
+}
+
+/// Review the packages read off the price sheet, fix anything misread, and add them in one go.
+/// Rows matching a package the gym already has start unticked.
+class ScanPackagesScreen extends ConsumerStatefulWidget {
+  final String imagePath;
+
+  const ScanPackagesScreen({super.key, required this.imagePath});
+
+  @override
+  ConsumerState<ScanPackagesScreen> createState() => _ScanPackagesScreenState();
+}
+
+class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
+  List<_Draft>? _drafts;
+  bool _failed = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  Future<void> _read() async {
+    try {
+      final rows = await ref.read(packageSheetReaderProvider).read(widget.imagePath);
+      final existing = await ref.read(managedPackageTemplatesProvider.future).catchError((_) => <SessionPackageTemplateModel>[]);
+      final taken = {for (final t in existing) if (t.isActive) t.sessionCount};
+      if (mounted) setState(() => _drafts = [for (final r in rows) _Draft(r, duplicate: taken.contains(r.sessions))]);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final d in _drafts ?? const <_Draft>[]) {
+      d.dispose();
+    }
+    super.dispose();
+  }
+
+  List<_Draft> get _chosen => (_drafts ?? const <_Draft>[]).where((d) => d.include).toList();
+
+  Future<void> _save() async {
+    final chosen = _chosen;
+    if (chosen.any((d) => !d.isComplete)) {
+      _snack(_t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages'));
+      return;
+    }
+    setState(() => _saving = true);
+    final gymId = ref.read(currentGymIdProvider);
+    final api = ref.read(apiClientProvider);
+    final failed = <String>[];
+    for (final d in chosen) {
+      try {
+        await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {});
+        d.include = false;
+      } catch (e) {
+        failed.add('${d.name.text.trim()}: ${staffErrorText(e)}');
+      }
+    }
+    refreshPackageTemplates(ref);
+    if (!mounted) return;
+    final added = chosen.length - failed.length;
+    if (failed.isEmpty) {
+      Navigator.pop(context);
+      _snack(_t(context, 'تمت إضافة $added باقة', added == 1 ? '1 package added' : '$added packages added'));
+      return;
+    }
+    setState(() => _saving = false);
+    _snack([_t(context, 'اتضاف $added، وفشل:', '$added added, failed:'), ...failed].join('\n'));
+  }
+
+  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(_t(context, 'الباقات من ورقة الأسعار', 'Packages from the price sheet'))),
+      body: _body(context),
+      bottomNavigationBar: (_drafts?.isNotEmpty ?? false)
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: FilledButton(
+                  key: const Key('scan_save'),
+                  onPressed: _saving || _chosen.isEmpty ? null : _save,
+                  child: Text(_t(context, 'أضف ${_chosen.length} باقة', 'Add ${_chosen.length} packages')),
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final drafts = _drafts;
+    if (_failed || (drafts != null && drafts.isEmpty)) return _NothingFound(failed: _failed);
+    if (drafts == null) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 12),
+          Text(_t(context, 'بنقرا الورقة…', 'Reading the sheet…')),
+        ]),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          _t(context, 'راجع اللي اتقرا وعدّل أي حاجة غلط قبل الإضافة.', 'Check what was read and fix anything wrong before adding.'),
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < drafts.length; i++)
+          _DraftCard(index: i, draft: drafts[i], onChanged: () => setState(() {})),
+      ],
+    );
+  }
+}
+
+class _DraftCard extends StatelessWidget {
+  final int index;
+  final _Draft draft;
+  final VoidCallback onChanged;
+
+  const _DraftCard({required this.index, required this.draft, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget field(String key, TextEditingController c, String label, {bool number = true, bool required = true}) => Expanded(
+          child: AppTextField(
+            key: Key('scan_${key}_$index'),
+            controller: c,
+            label: label,
+            keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            errorText: required && draft.include && c.text.trim().isEmpty ? _t(context, 'مطلوب', 'Required') : null,
+            onChanged: (_) => onChanged(),
+          ),
+        );
+    return AppCard(
+      key: Key('scan_row_$index'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Checkbox(
+            key: Key('scan_include_$index'),
+            value: draft.include,
+            onChanged: (v) {
+              draft.include = v ?? false;
+              onChanged();
+            },
+          ),
+          field('name', draft.name, _t(context, 'اسم الباقة', 'Package name'), number: false),
+        ]),
+        if (draft.duplicate)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6),
+            child: Text(
+              _t(context, 'عندك باقة ${draft.sessionCount} حصة بالفعل', 'You already have a ${draft.sessionCount}-session package'),
+              key: Key('scan_duplicate_$index'),
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning),
+            ),
+          ),
+        const SizedBox(height: 8),
+        Row(children: [
+          field('sessions', draft.sessions, _t(context, 'الحصص', 'Sessions')),
+          const SizedBox(width: 8),
+          field('price', draft.price, _t(context, 'السعر (جنيه)', 'Price (EGP)')),
+          const SizedBox(width: 8),
+          field('days', draft.days, _t(context, 'صالحة (يوم)', 'Valid (days)'), required: false),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _NothingFound extends StatelessWidget {
+  final bool failed;
+
+  const _NothingFound({required this.failed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer(
+      builder: (context, ref, _) => EmptyState(
+        key: const Key('scan_empty'),
+        icon: Icons.document_scanner_outlined,
+        title: failed
+            ? _t(context, 'تعذر قراءة الصورة', "Couldn't read the photo")
+            : _t(context, 'مفيش باقات في الصورة', 'No packages found in the photo'),
+        subtitle: _t(
+          context,
+          'صوّر جدول الباقات قريب وواضح (مثلاً «10 Sessions  1800 L.E»)، أو أضف الباقة بنفسك.',
+          'Photograph the packages table close up and sharp (e.g. "10 Sessions  1800 L.E"), or add the package yourself.',
+        ),
+        actionLabel: _t(context, 'أضف باقة بنفسك', 'Add manually'),
+        onAction: () => showPackageTemplateForm(context, ref),
+      ),
+    );
+  }
+}

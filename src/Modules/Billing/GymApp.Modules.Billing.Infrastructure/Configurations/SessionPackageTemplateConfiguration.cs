@@ -53,6 +53,8 @@ internal sealed class SessionPackageTemplateConfiguration : IEntityTypeConfigura
                 .IsRequired();
         });
 
+        builder.Property(spt => spt.ValidityDays);
+
         builder.Property(spt => spt.IsActive)
             .IsRequired();
 

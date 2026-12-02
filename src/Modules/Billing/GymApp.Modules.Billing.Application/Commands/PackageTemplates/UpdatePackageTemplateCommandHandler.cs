@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 
@@ -26,20 +27,30 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
         if (template is null || template.GymId != request.GymId)
             return Result.Failure(new Error("Billing.PackageTemplateNotFound", "Package template not found."));
 
-        var name = request.Name ?? template.Name;
-        var sessionCount = request.SessionCount ?? template.SessionCount;
-        var pricePerSession = request.PricePerSession.HasValue
-            ? Money.Create(request.PricePerSession.Value)
-            : template.PricePerSession;
-        var totalPrice = Money.Create(pricePerSession.Amount * sessionCount);
-
-        template.Update(name, sessionCount, pricePerSession, totalPrice);
-
-        if (request.IsActive == true) template.Activate();
-        else if (request.IsActive == false) template.Deactivate();
+        template.Update(TermsAfter(request, template));
+        SetShown(template, request.IsActive);
 
         _templateRepository.Update(template);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    // Fields the request leaves out keep their current value; the total follows the new terms.
+    private static PackageTerms TermsAfter(UpdatePackageTemplateCommand request, SessionPackageTemplate template)
+    {
+        var sessionCount = request.SessionCount ?? template.SessionCount;
+        var pricePerSession = request.PricePerSession is { } price ? Money.Create(price) : template.PricePerSession;
+        return new PackageTerms(
+            request.Name ?? template.Name,
+            sessionCount,
+            pricePerSession,
+            Money.Create(pricePerSession.Amount * sessionCount),
+            request.ValidityDays ?? template.ValidityDays);
+    }
+
+    private static void SetShown(SessionPackageTemplate template, bool? isActive)
+    {
+        if (isActive == true) template.Activate();
+        else if (isActive == false) template.Deactivate();
     }
 }

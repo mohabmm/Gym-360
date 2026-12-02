@@ -56,6 +56,7 @@ Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) a
     overrides: [
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
+      isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptPackageScan),
       memberSearchProvider.overrideWith((ref, q) async => q.contains('mon') || q.contains('12') ? [_mona] : []),
       memberDetailProvider.overrideWith((ref, id) async => _mona),
       memberCurrentCoachProvider.overrideWith((ref, id) async => desk.currentCoach),
@@ -163,6 +164,7 @@ void _coachAndPackage() {
     await _pump(tester, const _Desk(templates: [], role: AppConstants.roleReceptionist));
 
     expect(find.textContaining('Ask a manager or the owner'), findsNothing);
+    expect(find.byKey(const ValueKey('scan-package-sheet')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('create-package-template')));
     await tester.pumpAndSettle();
 

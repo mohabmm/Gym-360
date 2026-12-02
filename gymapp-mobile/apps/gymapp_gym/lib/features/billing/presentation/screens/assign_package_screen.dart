@@ -12,6 +12,7 @@ import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../providers/billing_provider.dart';
 import '../widgets/assign_package_sections.dart';
 import 'package_templates_screen.dart';
+import 'scan_packages_screen.dart';
 
 /// Sell a session package at the desk: 1) find the member, 2) the coach (locked to the member's
 /// current coach while they have sessions left), 3) the package; then confirm.
@@ -94,15 +95,15 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     try {
       // The backend records the signed-in staff member as "assigned by".
       await ref.read(apiClientProvider).post<void>(
-        ApiEndpoints.assignPackage,
-        data: {
-          'gymId': ref.read(currentGymIdProvider),
-          'memberId': _member!.id,
-          'trainerId': _trainerId,
-          'templateId': _templateId,
-        },
-        parser: (_) {},
-      );
+            ApiEndpoints.assignPackage,
+            data: {
+              'gymId': ref.read(currentGymIdProvider),
+              'memberId': _member!.id,
+              'trainerId': _trainerId,
+              'templateId': _templateId,
+            },
+            parser: (_) {},
+          );
       ref.invalidate(memberCurrentCoachProvider(_member!.id));
       messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
       navigator.pop();
@@ -214,6 +215,15 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           label: Text(_ar ? 'إنشاء باقة' : 'Create package'),
           onPressed: _openTemplates,
         ),
+        if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackageScan))) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('scan-package-sheet'),
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: Text(_ar ? 'امسح ورقة الأسعار' : 'Scan price sheet'),
+            onPressed: () => scanPackageSheet(context, ref),
+          ),
+        ],
       ],
     );
   }

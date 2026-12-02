@@ -19,6 +19,7 @@ export const FEATURE_FLAG_KEYS = {
   PT_STARTER_PLAN: 'pt.starter_plan',
   PT_PLAN_FOUR_WEEKS: 'pt.plan_four_weeks',
   PT_PLAN_THREE_DAYS: 'pt.plan_three_days',
+  PT_PACKAGE_SCAN: 'pt.package_scan',
   // PT later phase — OFF in pt_module.
   PT_MONTHLY_REPORT: 'pt.monthly_report',
   PT_COACH_RATINGS: 'pt.coach_ratings',

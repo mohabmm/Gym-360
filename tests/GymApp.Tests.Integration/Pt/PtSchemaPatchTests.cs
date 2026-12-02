@@ -28,9 +28,11 @@ public sealed class PtSchemaPatchTests : BaseIntegrationTest
 EXEC('CREATE SCHEMA [{prefix}_billing]');
 EXEC('CREATE SCHEMA [{prefix}_scheduling]');
 CREATE TABLE [{prefix}_billing].[session_packages] (Id uniqueidentifier NOT NULL PRIMARY KEY, Name nvarchar(50) NOT NULL);
+CREATE TABLE [{prefix}_billing].[session_package_templates] (Id uniqueidentifier NOT NULL PRIMARY KEY, Name nvarchar(50) NOT NULL);
 CREATE TABLE [{prefix}_scheduling].[sessions] (Id uniqueidentifier NOT NULL PRIMARY KEY, Focus nvarchar(50) NULL);
 CREATE TABLE [{prefix}_scheduling].[session_exercise_logs] (Id uniqueidentifier NOT NULL PRIMARY KEY, Reps nvarchar(50) NOT NULL);
 INSERT INTO [{prefix}_billing].[session_packages] VALUES (NEWID(), N'old package');
+INSERT INTO [{prefix}_billing].[session_package_templates] VALUES (NEWID(), N'old offer');
 INSERT INTO [{prefix}_scheduling].[sessions] VALUES (NEWID(), N'old session');
 INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,8,8');");
 
@@ -39,6 +41,7 @@ INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,
 
         var packageColumns = await ColumnsAsync(db, $"{prefix}_billing", "session_packages");
         packageColumns.Should().Contain(new[] { "IsTrial", "ExhaustedAt", "MilestonesSent", "RecapNote", "RecommendedSessions", "RecapSentAt", "Name" });
+        (await ColumnsAsync(db, $"{prefix}_billing", "session_package_templates")).Should().Contain(new[] { "ValidityDays", "Name" });
         (await ColumnsAsync(db, $"{prefix}_billing", "package_interests"))
             .Should().Contain(new[] { "Id", "GymId", "MemberId", "TrainerId", "SourcePackageId", "Source", "Status", "CreatedAt",
                 "RequestedTemplateId", "RequestedSessions", "RequestedPackageName" });
@@ -48,6 +51,8 @@ INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,
             .Should().Contain(new[] { "TargetSets", "TargetReps", "TargetWeight", "Reps" });
 
         (await ScalarAsync(db, $"SELECT COUNT(*) AS Value FROM [{prefix}_billing].[session_packages] WHERE Name = N'old package' AND IsTrial = 0 AND MilestonesSent = 0"))
+            .Should().Be(1);
+        (await ScalarAsync(db, $"SELECT COUNT(*) AS Value FROM [{prefix}_billing].[session_package_templates] WHERE Name = N'old offer' AND ValidityDays IS NULL"))
             .Should().Be(1);
         (await ScalarAsync(db, $"SELECT COUNT(*) AS Value FROM [{prefix}_scheduling].[sessions] WHERE Focus = N'old session' AND MemberConfirmation = 0 AND IsQuickLog = 0"))
             .Should().Be(1);

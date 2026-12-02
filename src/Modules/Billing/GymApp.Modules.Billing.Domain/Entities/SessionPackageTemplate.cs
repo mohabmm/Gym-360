@@ -12,6 +12,8 @@ public sealed class SessionPackageTemplate : Entity
     public int SessionCount { get; private set; }
     public Money PricePerSession { get; private set; } = default!;
     public Money TotalPrice { get; private set; } = default!;
+    /// <summary>Days a bought package stays valid; null when the gym sets no limit.</summary>
+    public int? ValidityDays { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
@@ -25,17 +27,19 @@ public sealed class SessionPackageTemplate : Entity
             SessionCount = details.SessionCount,
             PricePerSession = details.PricePerSession,
             TotalPrice = details.TotalPrice,
+            ValidityDays = details.ValidityDays,
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
     }
 
-    public void Update(string name, int sessionCount, Money pricePerSession, Money totalPrice)
+    public void Update(PackageTerms terms)
     {
-        Name = name;
-        SessionCount = sessionCount;
-        PricePerSession = pricePerSession;
-        TotalPrice = totalPrice;
+        Name = terms.Name;
+        SessionCount = terms.SessionCount;
+        PricePerSession = terms.PricePerSession;
+        TotalPrice = terms.TotalPrice;
+        ValidityDays = terms.ValidityDays;
     }
 
     public void Activate() => IsActive = true;

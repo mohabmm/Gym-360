@@ -27,7 +27,8 @@ internal sealed class GetPackageTemplatesQueryHandler : IQueryHandler<GetPackage
             t.TotalPrice.Amount,
             t.PricePerSession.Currency,
             t.IsActive,
-            t.CreatedAt)).ToList();
+            t.CreatedAt,
+            t.ValidityDays)).ToList();
 
         return Result.Success(dtos);
     }

@@ -42,17 +42,14 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         if (await HasOtherCoachAsync(request, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
 
-        // While pt.auto_expiry is off (default) packages never expire, so none gets an expiry date.
-        var expiresAt = await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtAutoExpiry, cancellationToken)
-            ? request.ExpiresAt
-            : null;
-
         var template = await _templateRepository.GetByIdAsync(request.TemplateId, cancellationToken);
 
         if (template is null)
         {
             return Result.Failure<Guid>(BillingErrors.TemplateNotFound);
         }
+
+        var expiresAt = await ExpiryAsync(request, template, cancellationToken);
 
         var package = SessionPackage.Create(new SessionPackageDetails
         {
@@ -73,6 +70,18 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(package.Id);
+    }
+
+    /// <summary>
+    /// While pt.auto_expiry is off (default) packages never expire. When it is on, the desk's date
+    /// wins, else the package's "valid for N days" counts from today.
+    /// </summary>
+    private async Task<DateTime?> ExpiryAsync(
+        AssignSessionPackageCommand request, SessionPackageTemplate template, CancellationToken cancellationToken)
+    {
+        if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtAutoExpiry, cancellationToken))
+            return null;
+        return request.ExpiresAt ?? (template.ValidityDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
     }
 
     /// <summary>
