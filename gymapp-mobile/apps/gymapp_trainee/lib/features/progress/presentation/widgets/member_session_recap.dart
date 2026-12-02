@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+
+import '../../../../core/router.dart';
 
 import '../providers/exercise_progress_providers.dart';
 import 'session_recap_actions.dart';
@@ -43,12 +46,21 @@ class MemberSessionRecap extends ConsumerWidget {
       session: session,
       strings: strings,
       coachName: ref.watch(myCoachNameProvider),
+      forMember: true,
       onShare: () => showSessionShareSheet(context, shareCard(ref, board, session, strings)),
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SessionFeelRow(sessionId: session.sessionId, alreadySent: feedbackSent),
           TrialProgressStrip(summary: board.summary, strings: strings),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('recap_see_my_progress'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: () => context.go(AppRoutes.progress),
+            icon: const Icon(Icons.trending_up),
+            label: Text(strings.seeMyProgress),
+          ),
         ],
       ),
     );

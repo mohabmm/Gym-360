@@ -60,55 +60,119 @@ class SessionShareCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(gymName.toUpperCase(),
-                  key: const Key('share_gym_name'),
-                  textAlign: TextAlign.center,
-                  style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-              const SizedBox(height: 4),
-              Text(strings.longDate(session.date), textAlign: TextAlign.center, style: text.bodySmall?.copyWith(color: muted)),
+              Row(children: [
+                Expanded(
+                  child: Text(gymName.toUpperCase(),
+                      key: const Key('share_gym_name'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleSmall
+                          ?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, letterSpacing: 1.4)),
+                ),
+                Text('${strings.session(session.sessionNumber)} · ${strings.longDate(session.date)}',
+                    style: text.bodySmall?.copyWith(color: muted)),
+              ]),
               const Spacer(),
               if (record != null) ...[
-                const Icon(Icons.emoji_events, color: AppColors.accentGold, size: 56),
-                const SizedBox(height: 8),
-                Text(strings.shareRecordTitle,
-                    textAlign: TextAlign.center,
-                    style: text.titleMedium?.copyWith(color: AppColors.accentGold, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Container(
+                    key: const Key('share_new_record'),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.emoji_events, size: 14, color: AppColors.secondary),
+                      const SizedBox(width: 6),
+                      Text(strings.newRecordBadge.toUpperCase(),
+                          style: text.labelSmall
+                              ?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(record.exercise.displayName(strings.isArabic),
-                    textAlign: TextAlign.center, style: text.titleLarge?.copyWith(color: Colors.white)),
+                    style: text.titleLarge?.copyWith(color: const Color(0xFFCBD5E1), fontWeight: FontWeight.w700)),
                 FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(strings.recordValue(PersonalRecord(exercise: record.exercise, entry: record.entry)),
                       style: text.displayMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                 ),
+                if (!record.delta.isFirstTime && record.delta.isUp)
+                  Text(strings.delta(record.delta),
+                      key: const Key('share_record_gain'),
+                      style: text.titleMedium?.copyWith(color: const Color(0xFF6EE7A8), fontWeight: FontWeight.w700)),
               ] else ...[
                 Text(strings.shareSessionTitle,
-                    textAlign: TextAlign.center,
                     style: text.titleMedium?.copyWith(color: AppColors.accentGold, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Text(strings.dayLabel(session.dayLabel),
-                    textAlign: TextAlign.center, style: text.titleLarge?.copyWith(color: Colors.white)),
+                    style: text.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
               ],
-              if (h.totals.volume > 0) ...[
-                const SizedBox(height: 16),
-                FittedBox(
-                  child: Text(strings.thousands(h.totals.volume),
-                      style: text.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
-                ),
-                Text(strings.kgLifted, textAlign: TextAlign.center, style: text.bodyMedium?.copyWith(color: muted)),
-                if (strings.sessionCars(h.totals.volume) != null)
-                  Text(strings.sessionCars(h.totals.volume)!,
-                      textAlign: TextAlign.center, style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
+              const SizedBox(height: 20),
+              Row(children: [
+                if (h.totals.volume > 0)
+                  _ShareTile(label: strings.liftedToday, value: strings.kg(h.totals.volume.roundToDouble())),
+                if (h.recap.rows.isNotEmpty)
+                  _ShareTile(label: strings.wentUp, value: strings.ofTotal(h.recap.improved, h.recap.rows.length)),
+              ]),
+              if (strings.sessionCars(h.totals.volume) != null) ...[
+                const SizedBox(height: 8),
+                Text(strings.sessionCars(h.totals.volume)!,
+                    style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
               ],
               const Spacer(),
-              const Divider(color: Color(0x33FFFFFF)),
-              const SizedBox(height: 8),
-              Text(strings.trainedAt(gymName, coachName),
-                  key: const Key('share_trained_at'),
-                  textAlign: TextAlign.center,
-                  style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                  child: Column(
+                    key: const Key('share_trained_at'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(strings.trainedAtLabel, style: text.bodySmall?.copyWith(color: muted)),
+                      Text(gymName,
+                          style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      if (coachName?.trim().isNotEmpty == true)
+                        Text(strings.withCoach(coachName!.trim()),
+                            style: text.bodySmall?.copyWith(color: const Color(0xFFCBD5E1))),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: Text(strings.personalTrainingAt(gymName),
+                      textAlign: TextAlign.end,
+                      style: text.labelSmall?.copyWith(color: muted, fontWeight: FontWeight.w700)),
+                ),
+              ]),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ShareTile extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ShareTile({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsetsDirectional.only(end: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: text.labelSmall?.copyWith(color: const Color(0xFF94A3B8))),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+          ),
+        ]),
       ),
     );
   }
