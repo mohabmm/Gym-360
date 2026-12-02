@@ -106,12 +106,14 @@ void _savesTheCheckIn() {
 }
 
 void _surfacesConflicts() {
-  testWidgets('409 duplicate keeps the coach on the form with a clear message', (tester) async {
+  testWidgets('after the first check-in the coach is told the member logs the next ones', (tester) async {
     t.adapter.onPost(
       ApiEndpoints.bodyMetricsForClient,
-      respond: (_) => t.adapter.rawResponse(409, {
-        'success': false,
-        'error': {'code': 'Progress.DuplicateMetricEntry', 'message': 'Duplicate'},
+      respond: (_) => t.adapter.rawResponse(403, {
+        'data': null,
+        'errors': [
+          {'code': 'Progress.CoachMeasurement.Forbidden', 'message': 'First session only'},
+        ],
       }),
     );
     await _pumpScreen(tester);
@@ -120,7 +122,8 @@ void _surfacesConflicts() {
     await tester.tap(find.byKey(const ValueKey('save-measurements')));
     await tester.pumpAndSettle();
 
-    expect(find.text('A check-in already exists on this day. Pick another date.'), findsOneWidget);
+    expect(find.text('Coaches record measurements at the first session only. The member logs the next ones.'),
+        findsOneWidget);
     expect(find.byKey(const ValueKey('metric-weight')), findsOneWidget);
   });
 }

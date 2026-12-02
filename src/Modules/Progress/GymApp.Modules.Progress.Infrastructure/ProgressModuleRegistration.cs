@@ -31,6 +31,7 @@ public static class ProgressModuleRegistration
         services.AddScoped<IProgressUnitOfWork>(sp => sp.GetRequiredService<ProgressDbContext>());
 
         services.AddScoped<IBodyMetricEntryRepository, BodyMetricEntryRepository>();
+        services.AddScoped<GymApp.Modules.Progress.Application.Commands.Shared.BodyMetricWriter>();
         services.AddScoped<IProgressPhotoRepository, ProgressPhotoRepository>();
         services.AddScoped<IStreakRepository, StreakRepository>();
         services.AddScoped<IProgressGoalRepository, ProgressGoalRepository>();

@@ -40,22 +40,32 @@ public sealed class ProgressJourneyIntegrationTests : BaseIntegrationTest
             sessionCount = 2, assignedBy = _deskId, isTrial = true,
         })).StatusCode.Should().Be(HttpStatusCode.Created);
 
-        // Coach: day 1 and day 30 measurements, goal = lose fat to 80 kg.
+        // Coach: the first check-in (day 1) and the goal = lose fat to 80 kg.
         await CoachMeasuresAsync(coach, daysAgo: 30, weight: 95m, waist: 102m);
-        await CoachMeasuresAsync(coach, daysAgo: 0, weight: 91m, waist: 97m);
         (await coach.PutAsJsonAsync($"api/v1/progress/clients/{_traineeId}/goal", new { goal = "LoseFat", targetWeight = 80m }))
             .StatusCode.Should().Be(HttpStatusCode.OK);
+        // After that the member logs measurements, not the coach.
+        var later = await coach.PostAsJsonAsync("api/v1/progress/body-metrics/client", new
+        {
+            clientId = _traineeId, gymId = _gymId, date = Day(0), weight = 91m, weightUnit = "kg",
+        });
+        later.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await later.Content.ReadAsStringAsync()).Should().Contain("Progress.CoachMeasurement.Forbidden");
 
         // Member logs their own weight and claims it was coach-measured: stored as self-reported.
         (await trainee.PostAsJsonAsync("api/v1/progress/body-metrics", new
         {
             date = Day(15), weight = 93m, weightUnit = "kg", source = "TrainerMeasured",
         })).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await trainee.PostAsJsonAsync("api/v1/progress/body-metrics", new
+        {
+            date = Day(0), weight = 91m, weightUnit = "kg", measurements = new { waist = 97m, measurementUnit = "Cm" },
+        })).StatusCode.Should().Be(HttpStatusCode.Created);
 
         var journey = await PtTestGym.DataAsync(trainee, "api/v1/progress/journey");
         var entries = journey.GetProperty("entries").EnumerateArray().ToList();
         entries.Select(e => e.GetProperty("weight").GetDecimal()).Should().Equal(95m, 93m, 91m);
-        entries.Select(e => e.GetProperty("source").GetString()).Should().Equal("TrainerMeasured", "SelfReported", "TrainerMeasured");
+        entries.Select(e => e.GetProperty("source").GetString()).Should().Equal("TrainerMeasured", "SelfReported", "SelfReported");
         entries[0].GetProperty("measurements").GetProperty("waist").GetDecimal().Should().Be(102m);
         journey.GetProperty("goal").GetProperty("goal").GetString().Should().Be("LoseFat");
         journey.GetProperty("goal").GetProperty("targetWeight").GetDecimal().Should().Be(80m);

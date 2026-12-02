@@ -41,7 +41,7 @@ internal sealed class GetClientProgressQueryHandler : IQueryHandler<GetClientPro
             return Result.Failure<ClientProgressResponse>(denied);
 
         var allMetrics = await _metricRepository.GetByUserAsync(
-            request.ClientId, request.GymId, new DateRange(DateOnly.MinValue, DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken);
+            request.ClientId, request.GymId, ProgressDates.AllTime(), cancellationToken);
 
         var ordered = allMetrics.OrderBy(m => m.Date).ToList();
 

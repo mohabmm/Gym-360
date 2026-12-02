@@ -13,6 +13,7 @@ abstract final class FeatureFlagKeys {
   static const ptTrialFollowUps = 'pt.trial_followups';
   static const ptExerciseProgress = 'pt.exercise_progress';
   static const ptTrainingPlan = 'pt.training_plan';
+  static const ptPlanAssignment = 'pt.plan_assignment';
 
   // Opt-in pilots — OFF in every preset; the Super Admin turns them on per gym.
   static const memFirstMonthChallenge = 'mem.first_month_challenge';
@@ -69,5 +70,6 @@ abstract final class FeatureFlagKeys {
     ptTrialFollowUps,
     ptExerciseProgress,
     ptTrainingPlan,
+    ptPlanAssignment,
   };
 }

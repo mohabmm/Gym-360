@@ -8,6 +8,7 @@ import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
 import 'exercise_row_editor.dart';
 import 'session_exercises_draft.dart';
+import 'session_template_picker.dart';
 
 /// pt.exercise_progress: the coach records what the client did this session — day label,
 /// sets × reps @ weight, a note and the next target per exercise. Picking a day the client
@@ -16,7 +17,9 @@ import 'session_exercises_draft.dart';
 ///
 /// When the member has a training plan (pt.training_plan) the coach chooses where the exercises
 /// come from: the member's plan (default — the day counted when recording, [planDayKey], or the
-/// member's next day) or from scratch, and can switch between them at any time, with Undo.
+/// member's next day), a template or ready program from the coach's library (pt.training_plan,
+/// pick one then a day), or from scratch; the coach can switch at any time, with Undo, and every
+/// exercise stays editable.
 class SessionExercisesScreen extends ConsumerStatefulWidget {
   final String sessionId;
   final String clientId;
@@ -29,10 +32,10 @@ class SessionExercisesScreen extends ConsumerStatefulWidget {
 }
 
 /// Where the session's exercises come from.
-enum ExerciseSource { plan, scratch }
+enum ExerciseSource { plan, template, scratch }
 
 /// The screen as it was, so a change can be undone (the form, and where it came from).
-typedef _Snapshot = ({SessionExercisesSnapshot draft, ExerciseSource source, String? planKey});
+typedef _Snapshot = ({SessionExercisesSnapshot draft, ExerciseSource source, String? planKey, SessionTemplate? template});
 
 class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen> {
   final _draft = SessionExercisesDraft();
@@ -41,6 +44,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   bool _showErrors = false;
   ExerciseSource _source = ExerciseSource.scratch;
   String? _planKey;
+  SessionTemplate? _template;
   bool _planOffered = false;
 
   @override
@@ -71,7 +75,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
 
   SessionPlanDays? get _planDays => ref.read(sessionPlanDaysProvider(widget.clientId)).valueOrNull;
 
-  _Snapshot _snap() => (draft: _draft.snapshot(), source: _source, planKey: _planKey);
+  _Snapshot _snap() => (draft: _draft.snapshot(), source: _source, planKey: _planKey, template: _template);
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -112,13 +116,13 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   /// The coach already wrote exercises: replace them with last time's (true), keep them (false)?
-  Future<bool?> _confirmReplace(String label, {bool fromPlan = false}) => showDialog<bool>(
+  Future<bool?> _confirmReplace(String label, {String? from}) => showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_t('استبدال التمارين؟', 'Replace exercises?')),
-        content: Text(fromPlan
-            ? _t('هنستبدل التمارين اللي كتبتها بتمارين «$label» من خطة العضو. تقدر تتراجع بعدها.',
-                'Your exercises will be replaced with "$label" from the member\'s plan. You can undo it.')
+        content: Text(from != null
+            ? _t('هنستبدل التمارين اللي كتبتها بتمارين «$label» من $from. تقدر تتراجع بعدها.',
+                'Your exercises will be replaced with "$label" from $from. You can undo it.')
             : _t('هنستبدل التمارين اللي كتبتها بتمارين آخر ${_dayName(label)}. تقدر تتراجع بعدها.',
                 "Your exercises will be replaced with last ${_dayName(label)}'s. You can undo it.")),
         actions: [
@@ -146,28 +150,52 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     _undoable(before, _t('بدأت من غير قالب', 'Started without a template'));
   }
 
+  /// The days shown for [source]: the member's plan or the picked template.
+  SessionPlanDays? _daysFor(ExerciseSource source) =>
+      source == ExerciseSource.template ? _template?.days : _planDays;
+
+  /// Where [source]'s days come from, for messages.
+  String _fromName(ExerciseSource source) => source == ExerciseSource.template
+      ? _t('القالب «${_template?.name}»', 'the template "${_template?.name}"')
+      : _t('خطة العضو', "the member's plan");
+
   /// From the member's plan: fills that plan day's exercises (asks first if the coach wrote their own).
-  Future<void> _choosePlanDay(String key) async {
-    final days = _planDays;
+  Future<void> _choosePlanDay(String key) => _chooseDay(ExerciseSource.plan, key);
+
+  /// Fills [key]'s exercises from [source] (asks first if the coach wrote their own).
+  Future<void> _chooseDay(ExerciseSource source, String key) async {
+    final days = _daysFor(source);
     if (days == null) return;
     final day = _slot(days, key).day;
     final before = _snap();
+    final from = _fromName(source);
     var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
     if (pick == DayPick.needsConfirm) {
-      final replace = await _confirmReplace(day.displayTitle(_isArabic), fromPlan: true);
+      final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
       if (replace == null || !mounted) return;
       pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
       if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
     }
     setState(() {
-      _source = ExerciseSource.plan;
+      _source = source;
       _planKey = key;
       _showErrors = false;
     });
     if (pick == DayPick.filled) {
-      _undoable(before, _t('تمت تعبئة تمارين «${day.displayTitle(true)}» من خطة العضو',
-          'Filled in "${day.displayTitle(false)}" from the member\'s plan'));
+      _undoable(before, _t('تمت تعبئة تمارين «${day.displayTitle(true)}» من $from',
+          'Filled in "${day.displayTitle(false)}" from $from'));
     }
+  }
+
+  /// Template: the coach picks a ready program or template, then its first day fills the form.
+  Future<void> _chooseTemplate() async {
+    final picked = await pickSessionTemplate(context, ref, isArabic: _isArabic);
+    if (picked == null || !mounted) return;
+    final before = _template;
+    setState(() => _template = picked);
+    await _chooseDay(ExerciseSource.template, picked.days.slots.first.day.key);
+    // Backed out of replacing the coach's own exercises: keep the source as it was.
+    if (mounted && _source != ExerciseSource.template) setState(() => _template = before);
   }
 
   /// From scratch: no template, one empty exercise — the coach writes their own.
@@ -184,6 +212,10 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   void _chooseSource(ExerciseSource source) {
+    if (source == ExerciseSource.template) {
+      _chooseTemplate();
+      return;
+    }
     if (source == _source) return;
     if (source == ExerciseSource.scratch) return _chooseScratch();
     final days = _planDays;
@@ -203,6 +235,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
             _draft.restore(before.draft);
             _source = before.source;
             _planKey = before.planKey;
+            _template = before.template;
           }),
         ),
       ));
@@ -256,6 +289,10 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     // Warm the board so picking a day can pre-fill last time's numbers.
     final board = ref.watch(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
     final planDays = ref.watch(sessionPlanDaysProvider(widget.clientId)).valueOrNull;
+    final hasPlan = planDays != null && planDays.slots.isNotEmpty;
+    // The coach's library (templates and ready programs) is there whenever plans are on.
+    final hasLibrary = ref.watch(sessionLibraryAvailableProvider);
+    final shownDays = _daysFor(_source);
     return RtlScaffold(
       isArabic: _isArabic,
       appBar: AppBar(
@@ -278,12 +315,26 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (planDays != null && planDays.slots.isNotEmpty) ...[
-              _SourceSwitch(source: _source, isArabic: _isArabic, onChanged: _chooseSource),
+            if (hasPlan || hasLibrary) ...[
+              _SourceSwitch(
+                source: _source,
+                withPlan: hasPlan,
+                withTemplate: hasLibrary,
+                isArabic: _isArabic,
+                onChanged: _chooseSource,
+              ),
               const SizedBox(height: 16),
             ],
-            if (_source == ExerciseSource.plan && planDays != null)
-              _PlanDayPicker(days: planDays, selected: _planKey, isArabic: _isArabic, onPick: _choosePlanDay)
+            if (_source != ExerciseSource.scratch && shownDays != null)
+              _PlanDayPicker(
+                key: ValueKey('days-${_source.name}-${_template?.name}'),
+                days: shownDays,
+                selected: _planKey,
+                title: _source == ExerciseSource.template ? _template!.name : null,
+                onChangeTemplate: _source == ExerciseSource.template ? _chooseTemplate : null,
+                isArabic: _isArabic,
+                onPick: (key) => _chooseDay(_source, key),
+              )
             else ...[
               Text(_t('أي يوم تمرين؟', 'Which training day?'), style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
@@ -327,31 +378,41 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 }
 
-/// "From the member's plan" or "From scratch" — the coach can switch at any time.
+/// "From the member's plan", "Template" or "From scratch" — the coach can switch at any time.
+/// Tapping Template again picks another one.
 class _SourceSwitch extends StatelessWidget {
   final ExerciseSource source;
+  final bool withPlan;
+  final bool withTemplate;
   final bool isArabic;
   final ValueChanged<ExerciseSource> onChanged;
 
-  const _SourceSwitch({required this.source, required this.isArabic, required this.onChanged});
+  const _SourceSwitch({
+    required this.source,
+    required this.withPlan,
+    required this.withTemplate,
+    required this.isArabic,
+    required this.onChanged,
+  });
+
+  ButtonSegment<ExerciseSource> _segment(ExerciseSource value, IconData icon, String ar, String en) => ButtonSegment(
+        value: value,
+        icon: Icon(icon),
+        label: Text(isArabic ? ar : en, key: ValueKey('source-${value.name}')),
+      );
 
   @override
   Widget build(BuildContext context) => SegmentedButton<ExerciseSource>(
         key: const ValueKey('exercise-source'),
         showSelectedIcon: false,
         segments: [
-          ButtonSegment(
-            value: ExerciseSource.plan,
-            icon: const Icon(Icons.event_note_outlined),
-            label: Text(isArabic ? 'من خطة العضو' : "Member's plan", key: const ValueKey('source-plan')),
-          ),
-          ButtonSegment(
-            value: ExerciseSource.scratch,
-            icon: const Icon(Icons.edit_outlined),
-            label: Text(isArabic ? 'من البداية' : 'From scratch', key: const ValueKey('source-scratch')),
-          ),
+          if (withPlan) _segment(ExerciseSource.plan, Icons.event_note_outlined, 'من خطة العضو', "Member's plan"),
+          if (withTemplate) _segment(ExerciseSource.template, Icons.library_books_outlined, 'من قالب', 'Template'),
+          _segment(ExerciseSource.scratch, Icons.edit_outlined, 'من البداية', 'From scratch'),
         ],
         selected: {source},
+        // Re-tapping the selected Template segment does nothing in SegmentedButton, so the
+        // day picker has its own "Change" button for that.
         onSelectionChanged: (picked) => onChanged(picked.first),
       );
 }
@@ -364,7 +425,21 @@ class _PlanDayPicker extends StatefulWidget {
   final bool isArabic;
   final ValueChanged<String> onPick;
 
-  const _PlanDayPicker({required this.days, required this.selected, required this.isArabic, required this.onPick});
+  /// The template's name; null for the member's plan.
+  final String? title;
+
+  /// Picks another template; null for the member's plan.
+  final VoidCallback? onChangeTemplate;
+
+  const _PlanDayPicker({
+    super.key,
+    required this.days,
+    required this.selected,
+    required this.isArabic,
+    required this.onPick,
+    this.title,
+    this.onChangeTemplate,
+  });
 
   @override
   State<_PlanDayPicker> createState() => _PlanDayPickerState();
@@ -390,8 +465,15 @@ class _PlanDayPickerState extends State<_PlanDayPicker> {
       children: [
         Row(children: [
           Expanded(
-            child: Text(ar ? 'يوم الخطة' : 'Plan day', style: Theme.of(context).textTheme.titleSmall),
+            child: Text(widget.title ?? (ar ? 'يوم الخطة' : 'Plan day'),
+                style: Theme.of(context).textTheme.titleSmall, overflow: TextOverflow.ellipsis),
           ),
+          if (widget.onChangeTemplate != null)
+            TextButton(
+              key: const ValueKey('change-template'),
+              onPressed: widget.onChangeTemplate,
+              child: Text(ar ? 'غيّر القالب' : 'Change'),
+            ),
           if (_weeks.length > 1)
             DropdownButton<int>(
               key: const ValueKey('plan-week'),

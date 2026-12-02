@@ -56,6 +56,24 @@ public sealed class BodyMetricEntry : Entity
     }
 
     /// <summary>
+    /// A new reading for the same day replaces this one (latest wins), so a second save that day
+    /// corrects the entry instead of failing.
+    /// </summary>
+    public Result Revise(BodyMetricReading reading, MetricSource source, Guid loggedBy)
+    {
+        if (Validate(reading) is { } error)
+        {
+            return Result.Failure(error);
+        }
+
+        ApplyReading(reading);
+        Source = source;
+        LoggedBy = loggedBy;
+
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Applies an InBody scan to an entry that already exists for the same day. The scan's weight,
     /// body fat and composition replace the day's values; tape measurements already logged are kept
     /// when the scan has none. The entry becomes an InBody entry logged by <paramref name="loggedBy"/>.

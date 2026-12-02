@@ -410,7 +410,7 @@ List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
       (Icons.inventory_2_outlined, ar ? 'الباقات' : 'Packages', ar ? 'عرض باقات العملاء' : 'View client packages',
           AppRoutes.clientPackages, FeatureFlagKeys.ptPackages),
       (Icons.groups_outlined, ar ? 'خطط عملائي' : "My clients' plans", ar ? 'مين محتاج متابعة' : 'Who needs a nudge',
-          AppRoutes.clientPlans, FeatureFlagKeys.ptTrainingPlan),
+          AppRoutes.clientPlans, FeatureFlagKeys.ptPlanAssignment),
       (Icons.event_note_outlined, ar ? 'قوالب الخطط' : 'Plan templates', ar ? 'قوالب النادي وقوالبك' : 'Gym templates and yours',
           AppRoutes.planTemplates, FeatureFlagKeys.ptTrainingPlan),
       (Icons.monetization_on_outlined, ar ? 'الارباح' : 'Earnings', ar ? 'عرض الارباح والجلسات' : 'View earnings & sessions',

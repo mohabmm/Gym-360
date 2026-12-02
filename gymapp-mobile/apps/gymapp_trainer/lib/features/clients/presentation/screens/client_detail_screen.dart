@@ -38,7 +38,8 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         'Overview',
         (d) => _OverviewTab(data: d, isArabic: isArabic)
       ),
-      if (on(FeatureFlagKeys.ptTrainingPlan))
+      // pt.plan_assignment off: plans are the coach's library only, members get none.
+      if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))
         (
           'الخطة',
           'Plan',
@@ -529,6 +530,10 @@ class _ProgressTab extends ConsumerWidget {
 
   const _ProgressTab({required this.clientId, required this.isArabic});
 
+  /// Opens Record measurements while the coach may still measure (first check-in); else null.
+  VoidCallback? _record(BuildContext context, ProgressJourney journey) =>
+      journey.coachMayMeasure(DateTime.now()) ? () => context.push(measurementsRoute(clientId)) : null;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final coachId = ref.watch(authProvider).user?.id ?? '';
@@ -538,13 +543,19 @@ class _ProgressTab extends ConsumerWidget {
             data: (journey) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // After the first check-in the member logs measurements, not the coach.
+                if (!journey.coachMayMeasure(DateTime.now())) ...[
+                  Text(ProgressJourneyStrings(isArabic).memberLogsNext,
+                      key: const ValueKey('member-logs-next'), style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                ],
                 // Coach view of the rhythm and the client's wins: talking points for the session.
                 if (!journey.isEmpty) ...[
                   NextCheckInCard(
                     journey: journey,
                     strings: ProgressJourneyStrings(isArabic),
                     now: DateTime.now(),
-                    onLog: () => context.push(measurementsRoute(clientId)),
+                    onLog: _record(context, journey),
                     forCoach: true,
                   ),
                   const SizedBox(height: 12),
@@ -561,7 +572,7 @@ class _ProgressTab extends ConsumerWidget {
                   isArabic: isArabic,
                   viewer: CoachViewer(coachId: coachId),
                   onEditGoal: () => _editGoal(context, ref, journey),
-                  onRecordMeasurements: () => context.push(measurementsRoute(clientId)),
+                  onRecordMeasurements: _record(context, journey),
                 ),
               ],
             ),
@@ -950,7 +961,8 @@ class _PtActionBar extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final flags = ref.watch(featureFlagsProvider);
     final canLog = flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging);
-    final canMeasure = flags.isEnabled(FeatureFlagKeys.ptProgressMeasurements);
+    final canMeasure =
+        flags.isEnabled(FeatureFlagKeys.ptProgressMeasurements) && ref.watch(coachMayMeasureProvider(clientId));
     if (!canLog && !canMeasure) return const SizedBox.shrink();
 
     return SafeArea(

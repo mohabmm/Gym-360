@@ -43,8 +43,8 @@ class MeasurementFormStrings {
   String get checkInDate => _t('تاريخ القياس', 'Check-in date');
   String get today => _t('اليوم', 'Today');
   String get alreadyRecorded => _t(
-        'يوجد قياس مسجل في هذا اليوم بالفعل. اختر تاريخًا آخر.',
-        'A check-in already exists on this day. Pick another date.',
+        'فيه قياس متسجل في اليوم ده. القيم ظاهرة تحت، والحفظ هيحدّثه.',
+        'This day already has a check-in. Its values are filled in below; saving updates it.',
       );
   String get bigChange => _t('تغيير كبير عن آخر مرة — تأكد من الرقم', 'Big change since last time — double-check');
   String get enterOne => _t('أدخل قياسًا واحدًا على الأقل', 'Enter at least one measurement');

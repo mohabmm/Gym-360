@@ -13,7 +13,8 @@ class NextCheckInCard extends StatelessWidget {
   final ProgressJourney journey;
   final ProgressJourneyStrings strings;
   final DateTime now;
-  final VoidCallback onLog;
+  /// null: no log button (a coach after the first check-in; the member logs).
+  final VoidCallback? onLog;
 
   /// Coach app: the due card talks about the client.
   final bool forCoach;
@@ -59,8 +60,10 @@ class NextCheckInCard extends StatelessWidget {
             Text(forCoach ? strings.clientCheckInDueBody : strings.checkInDueBody, style: theme.textTheme.bodySmall),
           ]),
         ),
-        const SizedBox(width: 8),
-        FilledButton(onPressed: onLog, child: Text(strings.logNow)),
+        if (onLog != null) ...[
+          const SizedBox(width: 8),
+          FilledButton(onPressed: onLog, child: Text(strings.logNow)),
+        ],
       ]),
     );
   }

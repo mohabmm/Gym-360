@@ -31,6 +31,9 @@ internal sealed class UpdateTrainingPlanCommandHandler : ICommandHandler<UpdateT
         var enabled = await _access.EnsureEnabledAsync(request.Actor.GymId, cancellationToken);
         if (enabled.IsFailure)
             return Result.Failure<TrainingPlanDto>(enabled.Error);
+        var assignment = await _access.EnsureAssignmentEnabledAsync(request.Actor.GymId, cancellationToken);
+        if (assignment.IsFailure)
+            return Result.Failure<TrainingPlanDto>(assignment.Error);
         var plan = await _plans.GetByIdAsync(request.Actor.GymId, request.PlanId, cancellationToken);
         if (plan is null)
             return Result.Failure<TrainingPlanDto>(TrainingPlanErrors.PlanNotFound);

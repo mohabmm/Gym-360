@@ -67,6 +67,10 @@ class ProgressJourneyStrings {
         'Record measurements in the first session to set the baseline.',
       );
   String get recordMeasurements => _t('تسجيل القياسات', 'Record measurements');
+  String get memberLogsNext => _t('القياسات الجاية بيسجلها العضو من التطبيق بتاعه.',
+      'The member logs the next measurements from their app.');
+  String get coachFirstOnly => _t('المدرب بيسجل القياسات في أول حصة بس. القياسات الجاية بيسجلها العضو.',
+      'Coaches record measurements at the first session only. The member logs the next ones.');
 
   // Wins, milestones and check-in rhythm (member Progress tab).
   String get yourWins => _t('إنجازاتك منذ اليوم الأول', 'Your wins since day one');

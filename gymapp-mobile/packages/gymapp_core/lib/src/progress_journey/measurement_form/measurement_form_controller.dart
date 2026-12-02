@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../models/body_metric_model.dart';
 import '../progress_journey.dart';
 import '../progress_journey_model.dart';
 import '../progress_metric.dart';
@@ -54,6 +55,23 @@ class MeasurementFormController extends ChangeNotifier {
       if (before != null && field.text.trim().isEmpty) field.text = before.value.compact;
     }
   }
+
+  /// The day already has a check-in: fill the empty fields with it, so saving again (which
+  /// replaces that day's entry) keeps what was recorded and only changes what is edited.
+  void fillFromDay(ProgressJourney? journey, DateTime day) {
+    final entry = (journey?.entries ?? const <BodyMetricEntryModel>[])
+        .where((e) => _sameDay(ProgressJourney.dateOf(e), day))
+        .lastOrNull;
+    if (entry == null) return;
+    for (final m in checkInMetrics) {
+      final v = m.valueOf(entry);
+      final field = fields[m]!;
+      if (v != null && field.text.trim().isEmpty) field.text = v.compact;
+    }
+    if (notes.text.trim().isEmpty && (entry.notes?.trim().isNotEmpty ?? false)) notes.text = entry.notes!.trim();
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// Adds a ready-made note on its own line (once).
   void addNote(String text) {

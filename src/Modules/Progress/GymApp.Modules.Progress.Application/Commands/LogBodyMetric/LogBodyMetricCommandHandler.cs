@@ -1,30 +1,23 @@
+using GymApp.Modules.Progress.Application.Commands.Shared;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Application.Mappers;
 using GymApp.Modules.Progress.Domain;
-using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
-using GymApp.Modules.Progress.Domain.Repositories;
-using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.LogBodyMetric;
 
 internal sealed class LogBodyMetricCommandHandler : ICommandHandler<LogBodyMetricCommand, Guid>
 {
-    private readonly IBodyMetricEntryRepository _repository;
-    private readonly IProgressUnitOfWork _unitOfWork;
+    private readonly BodyMetricWriter _writer;
     private readonly IGymPlanService _planService;
 
-    public LogBodyMetricCommandHandler(
-        IBodyMetricEntryRepository repository,
-        IProgressUnitOfWork unitOfWork,
-        IGymPlanService planService)
+    public LogBodyMetricCommandHandler(BodyMetricWriter writer, IGymPlanService planService)
     {
-        _repository = repository;
-        _unitOfWork = unitOfWork;
+        _writer = writer;
         _planService = planService;
     }
 
@@ -46,18 +39,8 @@ internal sealed class LogBodyMetricCommandHandler : ICommandHandler<LogBodyMetri
         if (!Enum.TryParse<MetricSource>(request.Source, true, out var source))
             source = MetricSource.SelfReported;
 
-        // Unique index (user_id, date) — surface as CONFLICT instead of a DB crash.
-        var existing = await _repository.GetByUserAndDateAsync(
-            request.UserId, request.GymId, request.Date, cancellationToken);
-
-        if (existing is not null)
-        {
-            return Result.Failure<Guid>(ProgressErrors.DuplicateMetricEntry);
-        }
-
-        var measurements = ProgressMapper.ToDomain(request.Measurements);
-
-        var result = BodyMetricEntry.Create(new BodyMetricEntryDetails
+        // One entry per day: a second save that day replaces the first (latest wins).
+        return await _writer.SaveAsync(new BodyMetricEntryDetails
         {
             UserId = request.UserId,
             GymId = request.GymId,
@@ -69,19 +52,9 @@ internal sealed class LogBodyMetricCommandHandler : ICommandHandler<LogBodyMetri
                 Weight = request.Weight,
                 WeightUnit = weightUnit,
                 BodyFatPercentage = request.BodyFatPercentage,
-                Measurements = measurements,
+                Measurements = ProgressMapper.ToDomain(request.Measurements),
                 Notes = request.Notes
             }
-        });
-
-        if (result.IsFailure)
-        {
-            return Result.Failure<Guid>(result.Error);
-        }
-
-        await _repository.AddAsync(result.Value, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success(result.Value.Id);
+        }, cancellationToken);
     }
 }

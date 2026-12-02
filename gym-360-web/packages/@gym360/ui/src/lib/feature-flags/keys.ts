@@ -13,6 +13,7 @@ export const FEATURE_FLAG_KEYS = {
   PT_TRIAL_FOLLOWUPS: 'pt.trial_followups',
   PT_EXERCISE_PROGRESS: 'pt.exercise_progress',
   PT_TRAINING_PLAN: 'pt.training_plan',
+  PT_PLAN_ASSIGNMENT: 'pt.plan_assignment',
   // Opt-in pilots — OFF in every preset; the Super Admin turns them on per gym.
   MEM_FIRST_MONTH_CHALLENGE: 'mem.first_month_challenge',
   PT_STARTER_PLAN: 'pt.starter_plan',
@@ -72,4 +73,5 @@ export const PT_MODULE_DEFAULTS: readonly string[] = [
   K.PT_TRIAL_FOLLOWUPS,
   K.PT_EXERCISE_PROGRESS,
   K.PT_TRAINING_PLAN,
+  K.PT_PLAN_ASSIGNMENT,
 ];

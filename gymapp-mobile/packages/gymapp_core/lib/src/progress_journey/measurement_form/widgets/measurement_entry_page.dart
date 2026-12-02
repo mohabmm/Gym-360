@@ -73,12 +73,17 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   void initState() {
     super.initState();
     _form.useJourney(widget.journey);
+    _form.fillFromDay(widget.journey, _date);
   }
 
   @override
   void didUpdateWidget(MeasurementEntryPage old) {
     super.didUpdateWidget(old);
-    if (!identical(old.journey, widget.journey)) _form.useJourney(widget.journey);
+    if (!identical(old.journey, widget.journey)) {
+      _form
+        ..useJourney(widget.journey)
+        ..fillFromDay(widget.journey, _date);
+    }
   }
 
   @override
@@ -88,7 +93,6 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   }
 
   String? get _blockedReason {
-    if (_alreadyRecorded) return _strings.alreadyRecorded;
     if (_form.hasErrors) return _strings.fixErrors;
     if (_form.filledCount == 0) return _strings.enterOne;
     return null;
@@ -171,7 +175,10 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         date: _date,
         now: _now,
         alreadyRecorded: _alreadyRecorded,
-        onDate: (d) => setState(() => _date = d),
+        onDate: (d) => setState(() {
+          _date = d;
+          _form.fillFromDay(widget.journey, d);
+        }),
       ),
       gap,
       if (widget.leading != null) ...[widget.leading!, gap],
