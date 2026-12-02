@@ -14,7 +14,14 @@ void main() {
   test('GET /scheduling/clients/{id}/exercise-progress parses the board', () async {
     t.adapter.onGet(
       ApiEndpoints.clientExerciseProgress(const ClientId('c1')),
-      respond: (_) => t.adapter.ok(trialBoardJson()),
+      respond: (_) => t.adapter.ok(trialBoardJson()
+        ..['sessions'] = [
+          {'sessionId': 's1', 'sessionNumber': 1, 'date': '2026-11-01', 'dayLabel': 'Push Day', 'durationMinutes': 55},
+        ]
+        ..update('exercises', (list) => [
+              {...(list as List).first as Map<String, dynamic>, 'muscleGroups': ['Chest', 'Triceps']},
+              ...list.skip(1),
+            ])),
     );
 
     final board = await t.apiClient.get<ExerciseProgressModel>(
@@ -25,6 +32,9 @@ void main() {
     expect(t.onlyRequest.path, '/api/v1/scheduling/clients/c1/exercise-progress');
     expect(board.days.first.label, 'Push Day');
     expect(board.exercises.first.nextTarget?.weight, 65);
+    expect(board.exercises.first.muscleGroups, ['Chest', 'Triceps']);
+    expect(board.exercises.last.muscleGroups, isEmpty);
+    expect(board.sessions.single.durationMinutes, 55);
   });
 
   test('POST /scheduling/sessions/{id}/exercise-logs sends the day label, numbers and target', () async {

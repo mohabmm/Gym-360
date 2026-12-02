@@ -7,17 +7,45 @@ import '../../../../core/router.dart';
 
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
+import '../providers/milestone_memory.dart';
 import '../providers/progress_providers.dart';
+import '../widgets/my_progress_widgets.dart';
 
-/// pt.exercise_progress: "My training" — what the coach recorded, session by session (default)
-/// or exercise by exercise, read against the member's goal. During the free trial it holds the
-/// trial sessions and leads with the "keep training" card once they are used; after paying it
-/// keeps every session.
-class ExerciseProgressScreen extends ConsumerWidget {
+/// pt.exercise_progress: "My training" — what the coach recorded, as the month's story (sessions,
+/// kilos, streak, records, consistency, muscle balance) then session by session or exercise by
+/// exercise, read against the member's goal. During the free trial it holds the trial sessions and
+/// leads with the "keep training" card once they are used; a paid package running low shows the
+/// renew card. Crossing a milestone (10 sessions, 5 tonnes, …) is celebrated once.
+class ExerciseProgressScreen extends ConsumerStatefulWidget {
   const ExerciseProgressScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExerciseProgressScreen> createState() => _ExerciseProgressScreenState();
+}
+
+class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen> {
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(myExerciseProgressProvider, (_, next) {
+      final board = next.valueOrNull;
+      if (board != null) _celebrate(board);
+    }, fireImmediately: true);
+  }
+
+  Future<void> _celebrate(ExerciseProgressModel board) async {
+    final memory = ref.read(milestoneMemoryProvider);
+    if (memory == null || board.isEmpty) return;
+    final milestone = await takeNewMilestone(memory, board);
+    if (milestone == null || !mounted) return;
+    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showMilestoneSheet(context, milestone: milestone, strings: strings);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final strings = ExerciseProgressStrings(isArabic);
     final goal = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)
@@ -38,8 +66,10 @@ class ExerciseProgressScreen extends ConsumerWidget {
                     goal: goal,
                     isArabic: isArabic,
                     header: board.summary.isTrialView ? _ConversionHeader(board: board, strings: strings) : null,
-                    footer: board.summary.isTrialView ? _TrialFooter(strings: strings) : null,
-                    onOpenSession: (id) => context.push(AppRoutes.sessionDetail.replaceFirst(':sessionId', id)),
+                    cta: PackageRenewCard(strings: strings),
+                    footer: board.summary.isTrialView && !board.isEmpty ? _TrialFooter(strings: strings) : null,
+                    empty: FirstSessionInfo(summary: board.summary, strings: strings),
+                    onOpenSession: (id) => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', id)),
                   ),
                 ],
               ),

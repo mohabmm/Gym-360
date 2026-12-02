@@ -6,45 +6,14 @@ import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
-import 'session_card.dart';
-
-/// The board by session: what the coach lined up for next time, then every session newest
-/// first — the latest open, older ones folded.
-class SessionTimeline extends StatelessWidget {
-  final ExerciseProgressModel board;
-  final ExerciseProgressStrings strings;
-  final ValueChanged<String>? onOpenSession;
-
-  const SessionTimeline({super.key, required this.board, required this.strings, this.onOpenSession});
-
-  @override
-  Widget build(BuildContext context) {
-    final plan = NextSessionPlan.of(board);
-    final newestFirst = board.sessions.reversed.toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (plan != null) _NextSessionCard(plan: plan, summary: board.summary, strings: strings),
-        for (final (i, session) in newestFirst.indexed)
-          SessionCard(
-            key: ValueKey(session.sessionId),
-            recap: SessionRecap.of(board, session),
-            strings: strings,
-            initiallyExpanded: i == 0,
-            onOpenSession: onOpenSession,
-          ),
-      ],
-    );
-  }
-}
 
 /// "Your next session — Free session 3 of 3 · Your coach set 2 targets for you".
-class _NextSessionCard extends StatelessWidget {
+class NextSessionPlanCard extends StatelessWidget {
   final NextSessionPlan plan;
   final ExerciseProgressSummaryModel summary;
   final ExerciseProgressStrings strings;
 
-  const _NextSessionCard({required this.plan, required this.summary, required this.strings});
+  const NextSessionPlanCard({super.key, required this.plan, required this.summary, required this.strings});
 
   @override
   Widget build(BuildContext context) {

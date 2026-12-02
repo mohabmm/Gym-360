@@ -17,6 +17,10 @@ class ExerciseLibraryScreen extends ConsumerWidget {
     final assignmentsAsync = ref.watch(workoutAssignmentsProvider);
     final exercisesAsync = ref.watch(exerciseLibraryProvider);
     final searchQuery = ref.watch(exerciseSearchQueryProvider);
+    // Coach-logged sessions live in "My training"; the self-log history is the fallback.
+    final historyRoute = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress)
+        ? AppRoutes.exerciseProgress
+        : AppRoutes.workoutHistory;
 
     return Scaffold(
       appBar: AppBar(
@@ -25,7 +29,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: isArabic ? 'السجل' : 'History',
-            onPressed: () => context.push(AppRoutes.workoutHistory),
+            onPressed: () => context.push(historyRoute),
           ),
         ],
       ),
@@ -183,7 +187,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                                 horizontal: 16, vertical: 4),
                             child: TextButton(
                               onPressed: () =>
-                                  context.push(AppRoutes.workoutHistory),
+                                  context.push(historyRoute),
                               child: Text(
                                 isArabic ? 'عرض الكل' : 'View all',
                               ),

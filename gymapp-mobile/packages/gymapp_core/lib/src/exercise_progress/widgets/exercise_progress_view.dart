@@ -2,49 +2,72 @@ import 'package:flutter/material.dart';
 
 import '../../progress_journey/progress_journey_model.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/rtl_scaffold.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
+import '../progress_stats.dart';
+import '../progress_strings.dart';
+import '../session_insights.dart';
 import '../session_strings.dart';
 import 'board_insight_card.dart';
 import 'exercise_card.dart';
-import 'session_timeline.dart';
+import 'progress_cards.dart';
+import 'progress_hero.dart';
+import 'session_feed.dart';
+import 'session_recap_view.dart';
+import 'next_session_plan_card.dart';
 
 /// How the board is read: session by session (default) or exercise by exercise.
 enum ExerciseBoardTab { sessions, exercises }
 
-/// pt.exercise_progress: the member's board — goal story, then either every session (newest
-/// first, with the coach's recap) or day tabs (Push / Pull / Legs …) with one card per exercise.
-/// Shared by the trainee app (own board) and the trainer app (a client's).
+/// pt.exercise_progress — "My Progress": the month on a navy hero (sessions, kilos, streak, time),
+/// the goal story, a consistency heatmap, the month's records and muscle balance, then either the
+/// month's sessions by week or day tabs with one card per exercise.
+/// Shared by the trainee app (own board) and the trainer app (a client's, [audience] = coach).
 class ExerciseProgressView extends StatefulWidget {
   final ExerciseProgressModel board;
   final ProgressGoalType? goal;
   final bool isArabic;
+  final ProgressAudience audience;
 
   /// Shown above everything, e.g. the trainee's "keep training" card once the trial is over.
   final Widget? header;
 
+  /// Shown between the month's highlights and the session list, e.g. the member's "renew" card.
+  final Widget? cta;
+
   /// Shown under the cards, e.g. the trainee's "keep tracking" line during the trial.
   final Widget? footer;
 
-  /// Empty-state text; defaults to the trainee wording.
+  /// Replaces the empty-board message, e.g. the member's "what happens at your first session".
+  final Widget? empty;
+
+  /// Empty-state text when no [empty] widget is given; defaults to the trainee wording.
   final String? emptyBody;
 
   final ExerciseBoardTab initialTab;
 
-  /// Opens a session's full details; session cards show no link when null.
+  /// Opens a session's recap; defaults to a page with [SessionRecapView].
   final ValueChanged<String>? onOpenSession;
+
+  /// "Today", for the streak and the "This week" heading; injectable for tests.
+  final DateTime? now;
 
   const ExerciseProgressView({
     super.key,
     required this.board,
     required this.goal,
     required this.isArabic,
+    this.audience = ProgressAudience.member,
     this.header,
+    this.cta,
     this.footer,
+    this.empty,
     this.emptyBody,
     this.initialTab = ExerciseBoardTab.sessions,
     this.onOpenSession,
+    this.now,
   });
 
   @override
@@ -53,7 +76,21 @@ class ExerciseProgressView extends StatefulWidget {
 
 class _ExerciseProgressViewState extends State<ExerciseProgressView> {
   late ExerciseBoardTab _tab = widget.initialTab;
+  late ProgressMonth _month = _latestMonth;
   TrainingDayModel? _day;
+
+  DateTime get _now => widget.now ?? DateTime.now();
+
+  /// The month of the latest session (so a quiet month never opens on zeros), else this month.
+  ProgressMonth get _latestMonth => ProgressMonth.of(widget.board.latestSession?.date ?? _now);
+
+  ProgressMonth get _firstMonth => ProgressMonth.of(widget.board.sessions.firstOrNull?.date ?? _now);
+
+  @override
+  void didUpdateWidget(covariant ExerciseProgressView old) {
+    super.didUpdateWidget(old);
+    if (old.board.sessions.length != widget.board.sessions.length) _month = _latestMonth;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,20 +101,67 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
       children: [
         if (widget.header != null) widget.header!,
         if (board.isEmpty)
-          EmptyState(icon: Icons.fitness_center, title: strings.emptyTitle, subtitle: widget.emptyBody ?? strings.emptyBody)
-        else ...[
-          BoardInsightCard(board: board, goal: widget.goal, strings: strings),
-          const SizedBox(height: 12),
-          _TabSwitch(tab: _tab, strings: strings, onChanged: (tab) => setState(() => _tab = tab)),
-          const SizedBox(height: 12),
-          if (_tab == ExerciseBoardTab.sessions)
-            SessionTimeline(board: board, strings: strings, onOpenSession: widget.onOpenSession)
-          else
-            ..._exercises(board, strings),
-        ],
+          widget.empty ?? EmptyState(icon: Icons.fitness_center, title: strings.emptyTitle, subtitle: widget.emptyBody ?? strings.emptyBody)
+        else
+          ..._board(board, strings),
         if (widget.footer != null) widget.footer!,
       ],
     );
+  }
+
+  List<Widget> _board(ExerciseProgressModel board, ExerciseProgressStrings strings) {
+    final records = PersonalRecord.inMonth(board, _month);
+    final muscles = MuscleBalance.of(board, _month);
+    return [
+      ProgressHero(
+        recap: MonthlyRecap.of(board, _month),
+        streak: WeeklyStreak.of(board, _now),
+        strings: strings,
+        audience: widget.audience,
+        onPrevious: _month.isAfter(_firstMonth) ? () => setState(() => _month = _month.previous) : null,
+        onNext: ProgressMonth.of(_now).isAfter(_month) ? () => setState(() => _month = _month.next) : null,
+      ),
+      const SizedBox(height: 12),
+      BoardInsightCard(board: board, goal: widget.goal, strings: strings),
+      const SizedBox(height: 12),
+      ConsistencyHeatmap(heatmap: HeatmapMonth.of(board, _month, firstWeekday: strings.firstWeekday), strings: strings),
+      if (records.isNotEmpty) ...[const SizedBox(height: 16), PersonalRecordWall(records: records, strings: strings)],
+      if (muscles.isMeaningful) ...[
+        const SizedBox(height: 16),
+        MuscleBalanceCard(balance: muscles, strings: strings, audience: widget.audience),
+      ],
+      if (widget.cta != null) ...[const SizedBox(height: 16), widget.cta!],
+      const SizedBox(height: 16),
+      _TabSwitch(tab: _tab, strings: strings, onChanged: (tab) => setState(() => _tab = tab)),
+      const SizedBox(height: 12),
+      if (_tab == ExerciseBoardTab.sessions) ..._sessions(board, strings) else ..._exercises(board, strings),
+    ];
+  }
+
+  List<Widget> _sessions(ExerciseProgressModel board, ExerciseProgressStrings strings) {
+    final plan = NextSessionPlan.of(board);
+    return [
+      if (plan != null) NextSessionPlanCard(plan: plan, summary: board.summary, strings: strings),
+      SessionFeed(board: board, month: _month, strings: strings, onOpenSession: _open, now: _now),
+    ];
+  }
+
+  void _open(String sessionId) {
+    final open = widget.onOpenSession;
+    if (open != null) return open(sessionId);
+    final session = widget.board.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
+    if (session == null) return;
+    final strings = ExerciseProgressStrings(widget.isArabic);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RtlScaffold(
+        isArabic: widget.isArabic,
+        appBar: AppBar(title: Text(strings.sessionDetails)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [SessionRecapView(board: widget.board, session: session, strings: strings)],
+        ),
+      ),
+    ));
   }
 
   List<Widget> _exercises(ExerciseProgressModel board, ExerciseProgressStrings strings) {

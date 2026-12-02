@@ -20,6 +20,9 @@ Future<void> pump(WidgetTester tester, Widget child, {bool arabic = false}) asyn
 
 const byExercise = ExerciseBoardTab.exercises;
 
+/// [text] inside the per-exercise cards (names also appear on the records wall above).
+Finder inCards(String text) => find.descendant(of: find.byType(ExerciseCard), matching: find.text(text));
+
 void main() {
   testWidgets('member: goal story, trial progress, day chips and exercise cards', (tester) async {
     await pump(tester, ExerciseProgressView(board: trialBoard(), goal: ProgressGoalType.buildMuscle, isArabic: false, initialTab: byExercise));
@@ -29,9 +32,9 @@ void main() {
     expect(find.text('Trial sessions: 3 of 20'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.text('Push Day · 2'), findsOneWidget);
-    expect(find.text('Bench press'), findsOneWidget);
+    expect(inCards('Bench press'), findsOneWidget);
     expect(find.text('3 × 10,10,10 @ 62.5 kg'), findsOneWidget);
-    expect(find.text('New best'), findsOneWidget);
+    expect(inCards('New best'), findsOneWidget);
     expect(find.text("Hit coach's target"), findsOneWidget);
     expect(find.text('Next target: 3 × 10 @ 65 kg'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -43,14 +46,14 @@ void main() {
     await tester.tap(find.text('Pull Day · 1'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Barbell row'), findsOneWidget);
-    expect(find.text('Bench press'), findsNothing);
+    expect(inCards('Barbell row'), findsOneWidget);
+    expect(inCards('Bench press'), findsNothing);
   });
 
   testWidgets('tapping an exercise opens its history with the coach note', (tester) async {
     await pump(tester, ExerciseProgressView(board: trialBoard(), goal: ProgressGoalType.loseFat, isArabic: false, initialTab: byExercise));
 
-    await tester.tap(find.text('Bench press'));
+    await tester.tap(inCards('Bench press'));
     await tester.pumpAndSettle();
 
     expect(find.text('Coach note: Elbows in'), findsOneWidget);
@@ -64,11 +67,11 @@ void main() {
       arabic: true,
     );
 
-    expect(find.text('ضغط صدر'), findsOneWidget);
+    expect(inCards('ضغط صدر'), findsOneWidget);
     expect(find.text('الحصص التجريبية: 3 من 20'), findsOneWidget);
-    expect(find.text('رقم قياسي'), findsOneWidget);
+    expect(inCards('رقم قياسي'), findsOneWidget);
     expect(find.text('يوم الدفع · 2'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.text('ضغط صدر'))), TextDirection.rtl);
+    expect(Directionality.of(tester.element(inCards('ضغط صدر'))), TextDirection.rtl);
     expect(tester.takeException(), isNull);
   });
 

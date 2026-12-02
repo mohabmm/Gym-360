@@ -1258,7 +1258,8 @@
           "GymApp.Modules.Billing.Shared": "[1.0.0, )",
           "GymApp.Modules.Identity.IntegrationEvents": "[1.0.0, )",
           "GymApp.Modules.Scheduling.Domain": "[1.0.0, )",
-          "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )"
+          "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )",
+          "GymApp.Modules.Training.Shared": "[1.0.0, )"
         }
       },
       "gymapp.modules.scheduling.domain": {
@@ -1297,6 +1298,9 @@
         "dependencies": {
           "GymApp.Common.Domain": "[1.0.0, )"
         }
+      },
+      "gymapp.modules.training.shared": {
+        "type": "Project"
       },
       "FluentValidation": {
         "type": "CentralTransitive",

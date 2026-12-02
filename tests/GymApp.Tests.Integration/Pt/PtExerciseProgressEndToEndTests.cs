@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
+using GymApp.Modules.Training.Domain.Enums;
+using GymApp.Modules.Training.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -151,6 +153,38 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
         var trend = plank.GetProperty("trend");
         trend.GetProperty("latestIsPersonalBest").GetBoolean().Should().BeTrue();
         trend.GetProperty("hitPreviousTarget").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Library_exercises_bring_their_muscle_groups_and_sessions_their_length()
+    {
+        var (desk, coach, trainee) = await StartAsync();
+        (await QuickAssignAsync(desk, new Sale(Sessions: 1, IsTrial: true))).StatusCode.Should().Be(HttpStatusCode.Created);
+        var (libraryId, libraryName, muscles) = await LibraryExerciseAsync();
+
+        var session = await QuickLogAsync(coach);
+        await LogExercisesAsync(coach, new SessionLog(session, "Full Body",
+            new { exerciseId = libraryId, exerciseName = libraryName, orderIndex = 0, sets = 3, reps = "8", weight = 40m },
+            new { exerciseName = "Coach's own finisher", orderIndex = 1, sets = 2, reps = "15" }));
+
+        await EventuallyAsync(async () => (await BoardAsync(trainee)).GetProperty("summary").GetProperty("sessionsLogged").GetInt32() == 1,
+            "the session is on the board");
+        var board = await BoardAsync(trainee);
+
+        Exercise(board, libraryName).GetProperty("muscleGroups").EnumerateArray().Select(m => m.GetString())
+            .Should().Equal(muscles);
+        Exercise(board, "Coach's own finisher").GetProperty("muscleGroups").GetArrayLength().Should().Be(0);
+        board.GetProperty("sessions")[0].GetProperty("durationMinutes").GetInt32().Should().BePositive();
+    }
+
+    /// <summary>A seeded global library exercise that works at least one muscle group.</summary>
+    private async Task<(Guid Id, string Name, string[] Muscles)> LibraryExerciseAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TrainingDbContext>();
+        var exercises = await db.Exercises.AsNoTracking().Where(e => e.Scope == ExerciseScope.Global).ToListAsync();
+        var exercise = exercises.First(e => e.MuscleGroups.Count > 0);
+        return (exercise.Id, exercise.Name, exercise.MuscleGroups.Select(m => m.ToString()).ToArray());
     }
 
     [Fact]

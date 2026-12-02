@@ -20,6 +20,7 @@ import '../features/workouts/presentation/screens/log_workout_screen.dart';
 import '../features/workouts/presentation/screens/workout_history_screen.dart';
 import '../features/progress/presentation/screens/progress_dashboard_screen.dart';
 import '../features/progress/presentation/screens/exercise_progress_screen.dart';
+import '../features/progress/presentation/screens/session_progress_screen.dart';
 import '../features/progress/presentation/screens/log_weight_screen.dart';
 import '../features/progress/presentation/screens/log_measurements_screen.dart';
 import '../features/progress/presentation/screens/inbody_scan_screen.dart';
@@ -91,6 +92,7 @@ class AppRoutes {
   static const String checkin = '/more/checkin';
   static const String membership = '/more/membership';
   static const String exerciseProgress = '/more/exercise-progress';
+  static const String exerciseProgressSession = '/more/exercise-progress/session/:sessionId';
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -345,6 +347,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'exercise-progress',
                 builder: (context, state) => const ExerciseProgressScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'session/:sessionId',
+                    builder: (context, state) => SessionProgressScreen(sessionId: state.pathParameters['sessionId']!),
+                  ),
+                ],
               ),
             ],
           ),

@@ -8,8 +8,8 @@ import '../../../../core/router.dart';
 import '../../../sessions/presentation/pt/exercises/exercise_progress_providers.dart';
 import '../providers/client_providers.dart';
 
-/// pt.exercise_progress: the client's board as they see it, plus a shortcut to record the
-/// exercises of their latest completed session.
+/// pt.exercise_progress: the client's board as they see it (worded for the coach, no renew card;
+/// a session card opens its full recap), plus a shortcut to record the latest completed session.
 class ClientExerciseProgressTab extends ConsumerWidget {
   final String clientId;
   final List<SessionModel> sessions;
@@ -33,6 +33,7 @@ class ClientExerciseProgressTab extends ConsumerWidget {
                   board: board,
                   goal: goal,
                   isArabic: isArabic,
+                  audience: ProgressAudience.coach,
                   emptyBody: ExerciseProgressStrings(isArabic).coachEmptyBody,
                 ),
               ],

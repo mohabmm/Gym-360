@@ -147,6 +147,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GymApp.Modules.Billing.Shar
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GymApp.Modules.Gamification.Shared", "src\Modules\Gamification\GymApp.Modules.Gamification.Shared\GymApp.Modules.Gamification.Shared.csproj", "{FAB7D56C-660A-428D-89C1-48999967C7D8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GymApp.Modules.Training.Shared", "src\Modules\Training\GymApp.Modules.Training.Shared\GymApp.Modules.Training.Shared.csproj", "{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -865,11 +867,24 @@ Global
 		{FAB7D56C-660A-428D-89C1-48999967C7D8}.Release|x64.Build.0 = Release|Any CPU
 		{FAB7D56C-660A-428D-89C1-48999967C7D8}.Release|x86.ActiveCfg = Release|Any CPU
 		{FAB7D56C-660A-428D-89C1-48999967C7D8}.Release|x86.Build.0 = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|x64.Build.0 = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Debug|x86.Build.0 = Debug|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|x64.ActiveCfg = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|x64.Build.0 = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|x86.ActiveCfg = Release|Any CPU
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{9207E17B-9EEA-4E29-A00F-1FA84A14D3CB} = {804F4A8B-8AF5-4C4B-A29B-01F3F4508C6E}
 		{69BCC04C-2437-485C-B941-1C15B7D89CE7} = {5109F0E4-1EC3-44C6-A617-8FAC37BEC3B3}
 		{F9F421AC-C5F8-48F6-90C2-3995B9988CDF} = {5109F0E4-1EC3-44C6-A617-8FAC37BEC3B3}
 		{6DC6BE75-2ABE-4740-AA90-8195583A48C6} = {5109F0E4-1EC3-44C6-A617-8FAC37BEC3B3}

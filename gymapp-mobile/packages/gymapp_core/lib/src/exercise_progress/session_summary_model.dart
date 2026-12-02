@@ -16,6 +16,9 @@ class SessionSummaryModel {
   /// The coach's post-session log; null until they write one.
   final SessionCoachRecapModel? coachRecap;
 
+  /// How long the session was booked for; null from older servers.
+  final int? durationMinutes;
+
   const SessionSummaryModel({
     required this.sessionId,
     required this.sessionNumber,
@@ -24,6 +27,7 @@ class SessionSummaryModel {
     this.isTrialSession = false,
     this.exerciseKeys = const [],
     this.coachRecap,
+    this.durationMinutes,
   });
 
   factory SessionSummaryModel.fromJson(Map<String, dynamic> json) => SessionSummaryModel(
@@ -34,6 +38,7 @@ class SessionSummaryModel {
         isTrialSession: json['isTrialSession'] == true,
         exerciseKeys: (json['exerciseKeys'] as List? ?? const []).map((e) => e.toString()).toList(),
         coachRecap: SessionCoachRecapModel.tryFromJson(json['coachRecap']),
+        durationMinutes: (json['durationMinutes'] as num?)?.toInt(),
       );
 
   /// Older servers send no `sessions`: rebuild them from the exercise entries (no coach recap).

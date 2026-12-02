@@ -109,6 +109,7 @@
     <ProjectReference Include="..\..\src\Modules\Identity\GymApp.Modules.Identity.Shared\GymApp.Modules.Identity.Shared.csproj" />
     <ProjectReference Include="..\..\src\Modules\Billing\GymApp.Modules.Billing.Shared\GymApp.Modules.Billing.Shared.csproj" />
     <ProjectReference Include="..\..\src\Modules\Gamification\GymApp.Modules.Gamification.Shared\GymApp.Modules.Gamification.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Training\GymApp.Modules.Training.Shared\GymApp.Modules.Training.Shared.csproj" />
   </ItemGroup>
 
 </Project>

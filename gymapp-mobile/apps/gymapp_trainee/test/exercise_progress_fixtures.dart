@@ -36,6 +36,7 @@ Map<String, dynamic> trialBoardJson({bool paid = false}) => {
             'hitPreviousTarget': true,
           },
           'nextTarget': {'sets': 3, 'reps': '10', 'weight': 65},
+          'muscleGroups': ['Chest', 'Triceps'],
         },
         {
           'key': 'barbell row',
@@ -43,8 +44,26 @@ Map<String, dynamic> trialBoardJson({bool paid = false}) => {
           'entries': [_entry(2, '2026-11-03', 'Pull Day', '10', 50, 1500, 66.5)],
           'trend': {'firstWeight': 50, 'latestWeight': 50, 'bestWeight': 50, 'latestIsPersonalBest': false},
           'nextTarget': null,
+          'muscleGroups': ['Back'],
         },
       ],
+      'sessions': [
+        _session(1, '2026-11-01', 'Push Day', ['bench press']),
+        _session(2, '2026-11-03', 'Pull Day', ['barbell row']),
+        _session(3, '2026-11-08', 'Push Day', ['bench press'],
+            recap: {'feedback': 'Great energy today', 'nextSessionFocus': 'Add 2.5 kg on bench', 'effortRating': 4}),
+      ],
+    };
+
+Map<String, dynamic> _session(int n, String date, String day, List<String> keys, {Map<String, dynamic>? recap}) => {
+      'sessionId': 's$n',
+      'sessionNumber': n,
+      'date': date,
+      'dayLabel': day,
+      'isTrialSession': true,
+      'exerciseKeys': keys,
+      'coachRecap': recap,
+      'durationMinutes': 55,
     };
 
 Map<String, dynamic> _entry(int n, String date, String day, String reps, num weight, num volume, num oneRm,
@@ -63,6 +82,7 @@ Map<String, dynamic> _entry(int n, String date, String day, String reps, num wei
       'estimatedOneRepMax': oneRm,
       'notes': notes,
       'target': target,
+      'isPersonalBest': n == 3,
     };
 
 ExerciseProgressModel trialBoard({bool paid = false}) => ExerciseProgressModel.fromJson(trialBoardJson(paid: paid));

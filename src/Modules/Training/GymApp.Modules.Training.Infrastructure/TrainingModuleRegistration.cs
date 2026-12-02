@@ -9,6 +9,7 @@ using GymApp.Modules.Training.Domain.Repositories;
 using GymApp.Modules.Training.Infrastructure.Data;
 using GymApp.Modules.Training.Infrastructure.Repositories;
 using GymApp.Modules.Training.Infrastructure.Services;
+using GymApp.Modules.Training.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +49,7 @@ public static class TrainingModuleRegistration
         services.AddScoped<GymApp.Modules.Training.Application.TrainingPlans.PlanAccess>();
 
         services.AddScoped<ITrainingQueryService, TrainingQueryService>();
+        services.AddScoped<IExerciseMuscleGroupLookup, ExerciseMuscleGroupLookup>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Training.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.TrainingUserDataEraser>();
 

@@ -54,6 +54,30 @@ public sealed class ExerciseProgressCalculatorTests
     }
 
     [Fact]
+    public void Muscle_groups_follow_the_library_id_and_the_latest_linked_log()
+    {
+        var squatId = Guid.NewGuid();
+        var typed = Logged(new On(1), Lift("Squat") with { Weight = 80m });
+        var linked = Logged(new On(5), Lift("Squat") with { ExerciseId = squatId, Weight = 85m });
+        var muscles = new Dictionary<Guid, IReadOnlyList<string>> { [squatId] = new[] { "Legs", "Glutes" } };
+
+        var board = ExerciseProgressCalculator.Build(new[] { typed, linked }, TrialOf(typed, linked), muscles);
+
+        board.Exercises.Single(e => e.Key == squatId.ToString()).MuscleGroups.Should().Equal("Legs", "Glutes");
+        board.Exercises.Single(e => e.Key == "squat").MuscleGroups.Should().BeEmpty();
+        ExerciseProgressCalculator.ExerciseIdsOf(new[] { typed, linked }).Should().Equal(squatId);
+    }
+
+    [Fact]
+    public void Without_a_lookup_every_exercise_has_no_muscle_groups_and_sessions_keep_their_length()
+    {
+        var board = Board(Logged(new On(2), BenchPress with { Weight = 60m })).Dto;
+
+        board.Exercises.Single().MuscleGroups.Should().BeEmpty();
+        board.Sessions.Single().DurationMinutes.Should().Be(60);
+    }
+
+    [Fact]
     public void Sessions_are_grouped_by_day_label_with_their_exercises()
     {
         var push = Logged(new On(1, "Push Day"), BenchPress with { Weight = 60m }, Lift("Shoulder press") with { Weight = 30m });
