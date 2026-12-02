@@ -93,6 +93,7 @@ public static class InfrastructureExtensions
                 .UseTenantSchemaResolution());
 
         builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection("Outbox"));
+        var outboxIntervalSeconds = Math.Max(1, builder.Configuration.GetValue("Outbox:IntervalInSeconds", 10));
 
         // --- Quartz (Outbox processor) ---
         builder.Services.AddQuartz(q =>
@@ -103,7 +104,7 @@ public static class InfrastructureExtensions
                 .ForJob(jobKey)
                 .WithIdentity($"{nameof(ProcessOutboxMessagesJob)}-trigger")
                 .WithSimpleSchedule(schedule => schedule
-                    .WithIntervalInSeconds(10)
+                    .WithIntervalInSeconds(outboxIntervalSeconds)
                     .RepeatForever()));
         });
         builder.Services.AddQuartzHostedService();
