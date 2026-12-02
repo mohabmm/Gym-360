@@ -13,6 +13,7 @@ public sealed record ExerciseProgressDto(
 /// <param name="SessionNumber">1-based position of the session on the member's board.</param>
 /// <param name="ExerciseKeys">Keys into <see cref="ExerciseProgressDto.Exercises"/>, in the coach's order.</param>
 /// <param name="CoachRecap">The coach's post-session log; null until they write one.</param>
+/// <param name="DurationMinutes">How long the session was booked for.</param>
 public sealed record SessionSummaryDto(
     Guid SessionId,
     int SessionNumber,
@@ -20,7 +21,8 @@ public sealed record SessionSummaryDto(
     string? DayLabel,
     bool IsTrialSession,
     IReadOnlyList<string> ExerciseKeys,
-    SessionCoachRecapDto? CoachRecap);
+    SessionCoachRecapDto? CoachRecap,
+    int DurationMinutes);
 
 /// <param name="EffortRating">How hard the member worked, 1–5.</param>
 public sealed record SessionCoachRecapDto(
@@ -46,13 +48,15 @@ public sealed record TrainingDayDto(
     DateOnly LastTrained,
     IReadOnlyList<string> ExerciseKeys);
 
+/// <param name="MuscleGroups">Muscles the library exercise works (Chest, Back, …); empty for exercises the coach typed in by name.</param>
 public sealed record ExerciseHistoryDto(
     string Key,
     string Name,
     string? NameAr,
     IReadOnlyList<ExerciseEntryDto> Entries,
     ExerciseTrendDto Trend,
-    ExerciseTarget? NextTarget);
+    ExerciseTarget? NextTarget,
+    IReadOnlyList<string> MuscleGroups);
 
 /// <param name="SessionNumber">1-based position of the session on the member's board.</param>
 /// <param name="Weight">Top-set weight (kg); null for timed exercises.</param>

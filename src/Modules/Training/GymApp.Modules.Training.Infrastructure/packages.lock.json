@@ -609,6 +609,9 @@
           "GymApp.Common.Domain": "[1.0.0, )"
         }
       },
+      "gymapp.modules.training.shared": {
+        "type": "Project"
+      },
       "FluentValidation": {
         "type": "CentralTransitive",
         "requested": "[11.9.0, )",

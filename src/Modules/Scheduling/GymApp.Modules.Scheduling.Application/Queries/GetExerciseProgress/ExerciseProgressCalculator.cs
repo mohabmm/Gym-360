@@ -10,8 +10,15 @@ namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 /// </summary>
 internal static class ExerciseProgressCalculator
 {
-    public static ExerciseProgressDto Build(IReadOnlyList<Session> sessions, PtProgressScope scope)
+    private static readonly IReadOnlyDictionary<Guid, IReadOnlyList<string>> NoMuscleGroups =
+        new Dictionary<Guid, IReadOnlyList<string>>();
+
+    public static ExerciseProgressDto Build(
+        IReadOnlyList<Session> sessions,
+        PtProgressScope scope,
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? muscleGroups = null)
     {
+        muscleGroups ??= NoMuscleGroups;
         var numbered = sessions
             .Select((s, i) => new ProgressSession(s, i + 1, scope.TrialSessionIds.Contains(s.Id)))
             .ToList();
@@ -19,7 +26,7 @@ internal static class ExerciseProgressCalculator
         var exercises = numbered
             .SelectMany(ps => ps.Session.ExerciseLogs.Select(log => (Key: KeyOf(log), Log: log, Session: ps)))
             .GroupBy(x => x.Key)
-            .Select(g => ToHistory(g.Key, g.Select(x => (x.Log, x.Session)).ToList()))
+            .Select(g => ToHistory(g.Key, g.Select(x => (x.Log, x.Session)).ToList(), muscleGroups))
             .OrderBy(h => h.Entries[0].SessionNumber)
             .ToList();
 
@@ -31,7 +38,17 @@ internal static class ExerciseProgressCalculator
         log.ExerciseId?.ToString()
         ?? string.Join(' ', log.ExerciseName.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static ExerciseHistoryDto ToHistory(string key, List<(SessionExerciseLog Log, ProgressSession Session)> rows)
+    /// <summary>Library exercise ids across the sessions, for the muscle-group lookup.</summary>
+    internal static IReadOnlyCollection<Guid> ExerciseIdsOf(IEnumerable<Session> sessions) =>
+        sessions.SelectMany(s => s.ExerciseLogs)
+            .Where(l => l.ExerciseId.HasValue)
+            .Select(l => l.ExerciseId!.Value)
+            .ToHashSet();
+
+    private static ExerciseHistoryDto ToHistory(
+        string key,
+        List<(SessionExerciseLog Log, ProgressSession Session)> rows,
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>> muscleGroups)
     {
         var entries = ExerciseTrendCalculator.FlagEachSession(
             rows.Select(r => ExerciseEntryFactory.Create(r.Log, r.Session)).ToList());
@@ -43,7 +60,19 @@ internal static class ExerciseProgressCalculator
             latest.ExerciseNameAr,
             entries,
             ExerciseTrendCalculator.Calculate(entries),
-            entries[^1].Target);
+            entries[^1].Target,
+            MusclesOf(rows, muscleGroups));
+    }
+
+    // The latest log that points at the library decides; free-text exercises have none.
+    private static IReadOnlyList<string> MusclesOf(
+        List<(SessionExerciseLog Log, ProgressSession Session)> rows,
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>> muscleGroups)
+    {
+        var exerciseId = rows.Select(r => r.Log.ExerciseId).LastOrDefault(id => id.HasValue);
+        return exerciseId is { } id && muscleGroups.TryGetValue(id, out var muscles)
+            ? muscles
+            : Array.Empty<string>();
     }
 
     private static SessionSummaryDto ToSummary(ProgressSession ps) =>
@@ -54,7 +83,8 @@ internal static class ExerciseProgressCalculator
             ps.Session.DayLabel,
             ps.IsTrial,
             ps.Session.ExerciseLogs.OrderBy(l => l.OrderIndex).Select(KeyOf).Distinct().ToList(),
-            ToRecap(ps.Session.TrainerLog));
+            ToRecap(ps.Session.TrainerLog),
+            ps.Session.DurationMinutes);
 
     private static SessionCoachRecapDto? ToRecap(TrainerLog? log) =>
         log is null ? null : new(log.Feedback, log.NextSessionFocus, log.ClientEffortRating);

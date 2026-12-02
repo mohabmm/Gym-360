@@ -6,6 +6,7 @@ using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Training.Shared;
 
 namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 
@@ -15,17 +16,20 @@ internal sealed class GetExerciseProgressQueryHandler : IQueryHandler<GetExercis
     private readonly IPtProgressScopeLookup _scopeLookup;
     private readonly ITrainerAssignmentLookup _assignments;
     private readonly IFeatureFlagService _featureFlags;
+    private readonly IExerciseMuscleGroupLookup _muscleGroups;
 
     public GetExerciseProgressQueryHandler(
         ISessionRepository sessions,
         IPtProgressScopeLookup scopeLookup,
         ITrainerAssignmentLookup assignments,
-        IFeatureFlagService featureFlags)
+        IFeatureFlagService featureFlags,
+        IExerciseMuscleGroupLookup muscleGroups)
     {
         _sessions = sessions;
         _scopeLookup = scopeLookup;
         _assignments = assignments;
         _featureFlags = featureFlags;
+        _muscleGroups = muscleGroups;
     }
 
     public async Task<Result<ExerciseProgressDto>> Handle(GetExerciseProgressQuery request, CancellationToken cancellationToken)
@@ -40,7 +44,8 @@ internal sealed class GetExerciseProgressQueryHandler : IQueryHandler<GetExercis
             new MemberInGym(request.GymId, request.MemberId), cancellationToken);
         var scope = await _scopeLookup.GetScopeAsync(request.MemberId, request.GymId, cancellationToken);
 
-        return Result.Success(ExerciseProgressCalculator.Build(sessions, scope));
+        var muscles = await _muscleGroups.GetAsync(ExerciseProgressCalculator.ExerciseIdsOf(sessions), cancellationToken);
+        return Result.Success(ExerciseProgressCalculator.Build(sessions, scope, muscles));
     }
 
     // The member, a coach who trained them here, or the coach of their active package.

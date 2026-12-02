@@ -7,6 +7,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Training.Shared;
 
 namespace GymApp.Tests.Application.Scheduling;
 
@@ -21,6 +22,7 @@ public sealed class GetExerciseProgressQueryHandlerTests
     private readonly IPtProgressScopeLookup _scope = Substitute.For<IPtProgressScopeLookup>();
     private readonly ITrainerAssignmentLookup _assignments = Substitute.For<ITrainerAssignmentLookup>();
     private readonly IFeatureFlagService _flags = Substitute.For<IFeatureFlagService>();
+    private readonly IExerciseMuscleGroupLookup _muscles = Substitute.For<IExerciseMuscleGroupLookup>();
     private readonly GetExerciseProgressQueryHandler _sut;
 
     public GetExerciseProgressQueryHandlerTests()
@@ -30,7 +32,9 @@ public sealed class GetExerciseProgressQueryHandlerTests
         _sessions.GetCompletedWithExerciseLogsByMemberAsync(new MemberInGym(Gym, Member), Arg.Any<CancellationToken>())
             .Returns(new List<Session> { LoggedSession() });
         _assignments.GetClientsForTrainerAsync(Arg.Any<Guid>(), Gym, Arg.Any<CancellationToken>()).Returns(new List<Guid>());
-        _sut = new GetExerciseProgressQueryHandler(_sessions, _scope, _assignments, _flags);
+        _muscles.GetAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, IReadOnlyList<string>>());
+        _sut = new GetExerciseProgressQueryHandler(_sessions, _scope, _assignments, _flags, _muscles);
     }
 
     private static Session LoggedSession()
@@ -61,6 +65,24 @@ public sealed class GetExerciseProgressQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Exercises.Should().ContainSingle(e => e.Name == "Squat");
+    }
+
+    [Fact]
+    public async Task Library_exercises_carry_their_muscle_groups_and_typed_ones_none()
+    {
+        var benchId = Guid.NewGuid();
+        var session = LoggedSession();
+        session.AddExerciseLog(new ExerciseLogDetails { ExerciseId = benchId, ExerciseName = "Bench press", OrderIndex = 1, Sets = 3, Reps = "8", Weight = 70m });
+        _sessions.GetCompletedWithExerciseLogsByMemberAsync(new MemberInGym(Gym, Member), Arg.Any<CancellationToken>())
+            .Returns(new List<Session> { session });
+        _muscles.GetAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(benchId)), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, IReadOnlyList<string>> { [benchId] = new[] { "Chest", "Triceps" } });
+
+        var result = await _sut.Handle(new GetExerciseProgressQuery(Member, Member, Gym), CancellationToken.None);
+
+        result.Value.Exercises.Single(e => e.Name == "Bench press").MuscleGroups.Should().Equal("Chest", "Triceps");
+        result.Value.Exercises.Single(e => e.Name == "Squat").MuscleGroups.Should().BeEmpty();
+        result.Value.Sessions.Single().DurationMinutes.Should().Be(60);
     }
 
     [Fact]

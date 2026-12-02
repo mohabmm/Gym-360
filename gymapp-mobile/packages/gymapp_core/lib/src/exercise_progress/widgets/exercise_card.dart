@@ -10,7 +10,7 @@ import '../session_strings.dart';
 import 'exercise_history_sheet.dart';
 import 'exercise_sparkline.dart';
 import 'progress_badge.dart';
-import 'session_card.dart';
+import 'delta_badge.dart';
 
 /// One exercise: latest numbers, change for the goal, badges, next target and a trend line.
 class ExerciseCard extends StatelessWidget {

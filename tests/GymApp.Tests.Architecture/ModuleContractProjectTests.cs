@@ -15,7 +15,7 @@ public class ModuleContractProjectTests : BaseTest
     /// <summary>
     /// Modules that currently expose a cross-module sync contract via a <c>.Shared</c> project.
     /// </summary>
-    private static readonly string[] ContractModules = { "Gyms", "Identity", "Billing", "Gamification" };
+    private static readonly string[] ContractModules = { "Gyms", "Identity", "Billing", "Gamification", "Training" };
 
     private static readonly string[] InternalLayers = { "Domain", "Application", "Infrastructure" };
 

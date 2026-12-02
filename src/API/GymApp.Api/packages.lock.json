@@ -1327,7 +1327,8 @@
           "GymApp.Modules.Billing.Shared": "[1.0.0, )",
           "GymApp.Modules.Identity.IntegrationEvents": "[1.0.0, )",
           "GymApp.Modules.Scheduling.Domain": "[1.0.0, )",
-          "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )"
+          "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )",
+          "GymApp.Modules.Training.Shared": "[1.0.0, )"
         }
       },
       "gymapp.modules.scheduling.domain": {
@@ -1383,6 +1384,7 @@
           "GymApp.Common.Infrastructure": "[1.0.0, )",
           "GymApp.Modules.Training.Application": "[1.0.0, )",
           "GymApp.Modules.Training.Domain": "[1.0.0, )",
+          "GymApp.Modules.Training.Shared": "[1.0.0, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[8.0.8, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[8.0.1, )"
         }
@@ -1399,6 +1401,9 @@
           "GymApp.Common.Presentation": "[1.0.0, )",
           "GymApp.Modules.Training.Application": "[1.0.0, )"
         }
+      },
+      "gymapp.modules.training.shared": {
+        "type": "Project"
       },
       "BCrypt.Net-Next": {
         "type": "CentralTransitive",

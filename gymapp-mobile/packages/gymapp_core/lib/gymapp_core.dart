@@ -94,6 +94,15 @@ export 'src/exercise_progress/exercise_insights.dart';
 export 'src/exercise_progress/exercise_progress_strings.dart';
 export 'src/exercise_progress/session_strings.dart';
 export 'src/exercise_progress/widgets/exercise_progress_view.dart';
+export 'src/exercise_progress/progress_stats.dart';
+export 'src/exercise_progress/progress_strings.dart';
+export 'src/exercise_progress/widgets/progress_hero.dart';
+export 'src/exercise_progress/widgets/progress_cards.dart';
+export 'src/exercise_progress/widgets/session_feed.dart';
+export 'src/exercise_progress/widgets/session_recap_view.dart';
+export 'src/exercise_progress/widgets/milestone_sheet.dart';
+export 'src/exercise_progress/widgets/next_session_plan_card.dart';
+export 'src/exercise_progress/widgets/exercise_card.dart';
 
 // Network
 export 'src/network/api_base_url.dart';

@@ -101,6 +101,9 @@ class ExerciseHistoryModel {
   final ExerciseTrendModel trend;
   final ExerciseTargetModel? nextTarget;
 
+  /// Muscles the library exercise works ("Chest", "Back", …); empty for exercises the coach typed in.
+  final List<String> muscleGroups;
+
   const ExerciseHistoryModel({
     required this.key,
     required this.name,
@@ -108,6 +111,7 @@ class ExerciseHistoryModel {
     required this.entries,
     required this.trend,
     this.nextTarget,
+    this.muscleGroups = const [],
   });
 
   factory ExerciseHistoryModel.fromJson(Map<String, dynamic> json) => ExerciseHistoryModel(
@@ -117,6 +121,7 @@ class ExerciseHistoryModel {
         entries: _list(json['entries'], ExerciseEntryModel.fromJson),
         trend: ExerciseTrendModel.fromJson(_map(json['trend'])),
         nextTarget: ExerciseTargetModel.tryFromJson(json['nextTarget']),
+        muscleGroups: (json['muscleGroups'] as List? ?? const []).map((e) => e.toString()).toList(),
       );
 
   String displayName(bool isArabic) =>
