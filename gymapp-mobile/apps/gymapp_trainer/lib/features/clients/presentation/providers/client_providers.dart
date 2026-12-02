@@ -317,3 +317,8 @@ Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selecti
       );
   ref.invalidate(clientJourneyProvider(clientId));
 }
+
+/// The coach may record this client's measurements: first check-in only (and that day); later
+/// ones come from the member. True while the journey loads — the server enforces the rule.
+final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
+    ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? true);

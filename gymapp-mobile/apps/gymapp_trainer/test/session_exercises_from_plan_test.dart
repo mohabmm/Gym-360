@@ -7,6 +7,7 @@ import 'package:gymapp_trainer/features/plans/data/session_plan_days.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/exercise_progress_providers.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_exercises_draft.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_exercises_screen.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_template_picker.dart';
 
 import 'exercise_progress_fixtures.dart';
 
@@ -37,6 +38,7 @@ Future<void> _pump(WidgetTester tester, {SessionPlanDays? plan, String? planDayK
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      sessionLibraryAvailableProvider.overrideWith((ref) => false),
       clientExerciseProgressProvider('c1').overrideWith((ref) async => trialBoard()),
       sessionPlanDaysProvider('c1').overrideWith((ref) async => plan),
     ],

@@ -38,6 +38,18 @@ const traineeRouteGuard = FeatureRouteGuard(
   },
 );
 
+/// The member's plan needs plans on and coaches allowed to give them (pt.plan_assignment).
+bool memberPlanVisible(FeatureFlags flags) =>
+    flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment);
+
+/// Redirect target for [location] when it belongs to a disabled feature.
+String? traineeFeatureRedirect(String location, FeatureFlags flags) {
+  final path = Uri.parse(location).path;
+  final isPlan = path == PlanRoutes.plan || path.startsWith('${PlanRoutes.plan}/');
+  if (isPlan && !memberPlanVisible(flags)) return AppRoutes.home;
+  return traineeRouteGuard.redirect(location, flags);
+}
+
 /// Loads cached flags at start, refreshes after login / gym link, and forgets them on logout.
 class TraineeFeatureFlagsSync extends ConsumerStatefulWidget {
   final Widget child;

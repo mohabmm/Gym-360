@@ -19,7 +19,7 @@ internal sealed class GetBodyMetricsQueryHandler : IQueryHandler<GetBodyMetricsQ
     public async Task<Result<List<BodyMetricDto>>> Handle(GetBodyMetricsQuery request, CancellationToken cancellationToken)
     {
         var from = request.From ?? DateOnly.MinValue;
-        var to = request.To ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var to = request.To ?? ProgressDates.LatestRecordable();
 
         var entries = await _repository.GetByUserAsync(
             request.UserId, request.GymId, new DateRange(from, to), cancellationToken);

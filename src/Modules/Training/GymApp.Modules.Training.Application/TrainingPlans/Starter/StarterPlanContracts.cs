@@ -42,6 +42,8 @@ public sealed record CoachPlanAccessDto(string Limit, LimitedPlanStatusDto? Limi
     /// <c>FourWeeks</c>), shortest first. Empty while pt.starter_plan is on.
     /// </summary>
     public IReadOnlyList<string> AllowedLengths { get; init; } = [];
+    /// <summary>pt.plan_assignment: false when coaches cannot give this gym's members plans.</summary>
+    public bool CanAssign { get; init; } = true;
 }
 
 public sealed record ProgramUnlockDto(

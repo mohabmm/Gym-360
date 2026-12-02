@@ -93,6 +93,16 @@ class ProgressJourney {
   ProgressGoalType? get goalType => goal?.goal;
   bool get isEmpty => baseline == null;
 
+  /// The coach measures at the member's first check-in only (and may redo it that day); the
+  /// member logs the next ones. Mirrors the server rule (Progress.CoachMeasurement.Forbidden).
+  bool coachMayMeasure(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    return entries.every((e) {
+      final d = dateOf(e);
+      return !DateTime(d.year, d.month, d.day).isBefore(today);
+    });
+  }
+
   /// Entries from day one on (earlier self-logged entries are kept in the timeline only).
   List<BodyMetricEntryModel> get fromDayOne {
     final start = baseline;

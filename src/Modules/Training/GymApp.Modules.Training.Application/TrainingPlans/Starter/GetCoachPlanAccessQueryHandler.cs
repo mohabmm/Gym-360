@@ -37,6 +37,7 @@ internal sealed class GetCoachPlanAccessQueryHandler : IQueryHandler<GetCoachPla
         if (limit.IsFailure)
             return Result.Failure<CoachPlanAccessDto>(limit.Error);
         var active = await _plans.GetActiveForTraineeAsync(pair.GymId, pair.TraineeId, cancellationToken);
-        return Result.Success(StarterStatus.Access(limit.Value, active, lengths));
+        var canAssign = (await _access.EnsureAssignmentEnabledAsync(pair.GymId, cancellationToken)).IsSuccess;
+        return Result.Success(StarterStatus.Access(limit.Value, active, lengths) with { CanAssign = canAssign });
     }
 }

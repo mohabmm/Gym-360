@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/feature_flags.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/home_providers.dart';
@@ -75,9 +76,11 @@ class HomeScreen extends ConsumerWidget {
             // Every section belongs to a feature; disabled ones are not built at all,
             // so a PT gym sees packages, sessions to confirm and progress, with no gaps.
             // The coach's plan comes first: it is what the member does on the days without the coach.
-            ...section(pagePad, FeatureFlagKeys.ptTrainingPlan, const PlanTodayCard(), top: 4),
-            if (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan))
+            // pt.plan_assignment off: coaches keep plans as their own library, members get none.
+            if (memberPlanVisible(flags)) ...[
+              ...section(pagePad, FeatureFlagKeys.ptTrainingPlan, const PlanTodayCard(), top: 4),
               ...section(pagePad, FeatureFlagKeys.memFirstMonthChallenge, const ChallengeCard()),
+            ],
             // The coach's diet sits next to the plan: both are what the member follows between sessions.
             ...section(pagePad, FeatureFlagKeys.nutrition, const TodayMealsCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.ptTrialSessions, const TrialConversionCard(), top: 4),

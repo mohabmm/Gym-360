@@ -18,6 +18,7 @@ public class FeatureRegistryTests
         FeatureKeys.PtTrialFollowUps,
         FeatureKeys.PtExerciseProgress,
         FeatureKeys.PtTrainingPlan,
+        FeatureKeys.PtPlanAssignment,
     };
 
     [Fact]
@@ -27,7 +28,7 @@ public class FeatureRegistryTests
     }
 
     [Fact]
-    public void Pt_module_turns_on_exactly_the_twelve_pt_features()
+    public void Pt_module_turns_on_exactly_the_thirteen_pt_features()
     {
         FeatureRegistry.PtModuleDefaults.Should().BeEquivalentTo(PtModuleOn);
     }

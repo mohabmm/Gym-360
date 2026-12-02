@@ -20,6 +20,7 @@ public static class FeatureKeys
     public const string PtTrialFollowUps = "pt.trial_followups";
     public const string PtExerciseProgress = "pt.exercise_progress";
     public const string PtTrainingPlan = "pt.training_plan";
+    public const string PtPlanAssignment = "pt.plan_assignment";
 
     // --- Opt-in pilots: OFF in every preset, switched on per gym by the Super Admin ---
     public const string MemFirstMonthChallenge = "mem.first_month_challenge";

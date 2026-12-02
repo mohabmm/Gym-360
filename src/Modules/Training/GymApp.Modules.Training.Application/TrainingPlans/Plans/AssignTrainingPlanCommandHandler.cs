@@ -37,6 +37,9 @@ internal sealed class AssignTrainingPlanCommandHandler : ICommandHandler<AssignT
         var enabled = await _access.EnsureEnabledAsync(request.Actor.GymId, cancellationToken);
         if (enabled.IsFailure)
             return Result.Failure<TrainingPlanDto>(enabled.Error);
+        var assignment = await _access.EnsureAssignmentEnabledAsync(request.Actor.GymId, cancellationToken);
+        if (assignment.IsFailure)
+            return Result.Failure<TrainingPlanDto>(assignment.Error);
         if (!await _access.IsCoachOfAsync(request.Actor, request.TraineeId, cancellationToken))
             return PlanAccess.Forbidden<TrainingPlanDto>();
         var content = await ResolveContentAsync(request, cancellationToken);

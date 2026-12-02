@@ -116,7 +116,8 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
   NextSteps _nextSteps(GoRouter router, RecordedSession result, String? planDayKey) {
     final canExercises = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress)) &&
         result.sessionId.isNotEmpty;
-    final canMeasure = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements));
+    final canMeasure = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements)) &&
+        ref.read(coachMayMeasureProvider(widget.memberId));
     return NextSteps(
       exercises: canExercises
           ? () => router.push(AppRoutes.sessionExercisesFor(result.sessionId, widget.memberId, planDay: planDayKey))

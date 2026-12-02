@@ -17,6 +17,9 @@ class RecordMeasurementsScreen extends ConsumerStatefulWidget {
   ConsumerState<RecordMeasurementsScreen> createState() => _RecordMeasurementsScreenState();
 }
 
+/// The coach measures at the first check-in only; the member logs the next ones.
+const coachFirstOnlyCode = 'Progress.CoachMeasurement.Forbidden';
+
 class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScreen> {
   final _target = TextEditingController();
   ProgressGoalType? _goal;
@@ -43,8 +46,8 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
     } on FeatureDisabledException {
       return strings.saveFailed;
     } on ApiException catch (e) {
-      final duplicate = (e.errorCode ?? '').contains('Duplicate') || e.statusCode == 409;
-      return duplicate ? strings.alreadyRecorded : strings.saveFailed;
+      if (e.errorCode == coachFirstOnlyCode) return ProgressJourneyStrings(_isArabic).coachFirstOnly;
+      return strings.saveFailed;
     }
     await _saveGoalIfChosen();
     ref.invalidate(clientDetailProvider(widget.clientId));

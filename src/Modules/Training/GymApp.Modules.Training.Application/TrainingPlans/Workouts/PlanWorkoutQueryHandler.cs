@@ -31,6 +31,9 @@ internal sealed class PlanWorkoutQueryHandler
         var enabled = await _access.EnsureEnabledAsync(request.Actor.GymId, cancellationToken);
         if (enabled.IsFailure)
             return Result.Failure<MyPlanDto?>(enabled.Error);
+        // pt.plan_assignment off: members get no plan, even one given before it was switched off.
+        if ((await _access.EnsureAssignmentEnabledAsync(request.Actor.GymId, cancellationToken)).IsFailure)
+            return Result.Success<MyPlanDto?>(null);
         var plan = await _plans.GetActiveForTraineeAsync(request.Actor.GymId, request.Actor.UserId, cancellationToken);
         // A 3-day starter plan is over once its last day has passed (pt.starter_plan).
         if (plan is null || plan.HasEndedOn(TrainingCalendar.Today()))

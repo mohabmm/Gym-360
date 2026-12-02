@@ -23,10 +23,11 @@ class SessionPlanDays {
   Map<String, dynamic> payload(String dayKey) => {'planId': planId, 'dayKey': dayKey};
 }
 
-/// null when plans are off or the client has no active plan. Never fails the session sheet:
+/// null when plans are off, members get no plans (pt.plan_assignment), or the client has no active plan. Never fails the session sheet:
 /// if the next day cannot be loaded, the days are offered without a suggestion.
 final sessionPlanDaysProvider = FutureProvider.autoDispose.family<SessionPlanDays?, String>((ref, clientId) async {
   if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrainingPlan))) return null;
+  if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPlanAssignment))) return null;
   final plans = await ref.watch(traineePlansProvider(clientId).future);
   final active = plans.active;
   if (active == null) return null;

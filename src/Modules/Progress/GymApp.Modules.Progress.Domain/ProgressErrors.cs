@@ -20,6 +20,11 @@ public static class ProgressErrors
         "Progress.DuplicateMetricEntry",
         "A body metric entry already exists for this user on this date.");
 
+    /// <summary>The coach records measurements at the member's first check-in only; later ones come from the member.</summary>
+    public static readonly Error CoachFirstMeasurementOnly = new(
+        "Progress.CoachMeasurement.Forbidden",
+        "The coach records measurements at the first session only. The member logs the next ones from their app.");
+
     public static readonly Error PhotoLimitReached = new(
         "Progress.PhotoLimitReached",
         "The photo storage limit has been reached.");

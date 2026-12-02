@@ -36,7 +36,7 @@ internal sealed class GetProgressDashboardQueryHandler : IQueryHandler<GetProgre
 
         // Get all metrics to compute weight/body fat change from first entry
         var allMetrics = await _metricRepository.GetByUserAsync(
-            request.UserId, request.GymId, new DateRange(DateOnly.MinValue, DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken);
+            request.UserId, request.GymId, ProgressDates.AllTime(), cancellationToken);
 
         var changes = BodyMetricChanges.Between(allMetrics.OrderBy(m => m.Date).ToList());
 

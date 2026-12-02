@@ -96,7 +96,8 @@ class TrainerHomeScreen extends ConsumerWidget {
                       onAction: () => context.go(AppRoutes.clients),
                     ),
                     const PtClientsPanel(),
-                    if (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan)) const QuietClientsCard(),
+                    if (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment))
+                      const QuietClientsCard(),
                     if (flags.isEnabled(FeatureFlagKeys.ptTrialRecap)) ...[
                       const SizedBox(height: 8),
                       const FinishedTrialsPanel(),

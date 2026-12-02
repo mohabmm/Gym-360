@@ -146,13 +146,15 @@ void _validationTests() {
     expect(find.widgetWithText(TextField, '82.5'), findsOneWidget);
   });
 
-  testWidgets('a check-in already on today blocks Save before the coach types anything', (tester) async {
+  testWidgets("a check-in already on today is filled in and saving updates it", (tester) async {
     await _pump(tester, entries: [_entry(_today, weight: 80)]);
 
-    expect(find.text('A check-in already exists on this day. Pick another date.'), findsNWidgets(2));
+    expect(find.text('This day already has a check-in. Its values are filled in below; saving updates it.'),
+        findsOneWidget);
+    expect(tester.widget<TextField>(_field(ProgressMetric.weight)).controller!.text, '80');
     await tester.enterText(_field(ProgressMetric.weight), '79');
     await tester.pump();
-    expect(_saveButton(tester).onPressed, isNull);
+    expect(_saveButton(tester).onPressed, isNotNull);
   });
 
   testWidgets('leaving with unsaved values asks before discarding', (tester) async {

@@ -1,32 +1,27 @@
+using GymApp.Modules.Progress.Application.Commands.Shared;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Application.Mappers;
 using GymApp.Modules.Progress.Domain;
-using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
-using GymApp.Modules.Progress.Domain.Repositories;
-using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.LogBodyMetricForClient;
 
 internal sealed class LogBodyMetricForClientCommandHandler : ICommandHandler<LogBodyMetricForClientCommand, Guid>
 {
-    private readonly IBodyMetricEntryRepository _repository;
-    private readonly IProgressUnitOfWork _unitOfWork;
+    private readonly BodyMetricWriter _writer;
     private readonly IGymPlanService _planService;
     private readonly ITrainerAssignmentLookup _assignments;
 
     public LogBodyMetricForClientCommandHandler(
-        IBodyMetricEntryRepository repository,
-        IProgressUnitOfWork unitOfWork,
+        BodyMetricWriter writer,
         IGymPlanService planService,
         ITrainerAssignmentLookup assignments)
     {
-        _repository = repository;
-        _unitOfWork = unitOfWork;
+        _writer = writer;
         _planService = planService;
         _assignments = assignments;
     }
@@ -52,20 +47,12 @@ internal sealed class LogBodyMetricForClientCommandHandler : ICommandHandler<Log
         if (!Enum.TryParse<WeightUnit>(request.WeightUnit, true, out var weightUnit))
             weightUnit = WeightUnit.Kg;
 
-        // The entry table has a unique index on (user_id, date). Checking here lets us
-        // surface a clean CONFLICT to the client instead of letting SaveChanges throw
-        // a DbUpdateException that maps to 500.
-        var existing = await _repository.GetByUserAndDateAsync(
-            request.ClientId, request.GymId, request.Date, cancellationToken);
+        // The coach measures at the first check-in only (and may correct it that day); the member
+        // logs the next ones from their app.
+        if (!await _writer.IsFirstCheckInAsync(request.ClientId, request.GymId, request.Date, cancellationToken))
+            return Result.Failure<Guid>(ProgressErrors.CoachFirstMeasurementOnly);
 
-        if (existing is not null)
-        {
-            return Result.Failure<Guid>(ProgressErrors.DuplicateMetricEntry);
-        }
-
-        var measurements = ProgressMapper.ToDomain(request.Measurements);
-
-        var result = BodyMetricEntry.Create(new BodyMetricEntryDetails
+        return await _writer.SaveAsync(new BodyMetricEntryDetails
         {
             UserId = request.ClientId,
             GymId = request.GymId,
@@ -77,19 +64,9 @@ internal sealed class LogBodyMetricForClientCommandHandler : ICommandHandler<Log
                 Weight = request.Weight,
                 WeightUnit = weightUnit,
                 BodyFatPercentage = request.BodyFatPercentage,
-                Measurements = measurements,
+                Measurements = ProgressMapper.ToDomain(request.Measurements),
                 Notes = request.Notes
             }
-        });
-
-        if (result.IsFailure)
-        {
-            return Result.Failure<Guid>(result.Error);
-        }
-
-        await _repository.AddAsync(result.Value, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return Result.Success(result.Value.Id);
+        }, cancellationToken);
     }
 }

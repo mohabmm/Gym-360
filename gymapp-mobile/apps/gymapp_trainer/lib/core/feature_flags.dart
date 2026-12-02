@@ -48,6 +48,11 @@ String? trainerFeatureRedirect(String location, FeatureFlags flags) {
     final flag = _clientSubPageFlags[segments[2]];
     if (flag != null && !flags.isEnabled(flag)) return AppRoutes.home;
   }
+  // Clients' plans need plans on (guard) and members allowed plans (pt.plan_assignment).
+  final path = Uri.parse(location).path;
+  if (path.startsWith(AppRoutes.clientPlans) && !flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) {
+    return AppRoutes.home;
+  }
   return trainerRouteGuard.redirect(location, flags);
 }
 

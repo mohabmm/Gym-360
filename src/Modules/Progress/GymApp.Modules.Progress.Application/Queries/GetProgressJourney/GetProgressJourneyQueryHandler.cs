@@ -36,7 +36,7 @@ internal sealed class GetProgressJourneyQueryHandler : IQueryHandler<GetProgress
         if (denied != Error.None)
             return Result.Failure<ProgressJourneyResponse>(denied);
 
-        var allTime = new DateRange(DateOnly.MinValue, DateOnly.FromDateTime(DateTime.UtcNow));
+        var allTime = ProgressDates.AllTime();
         var entries = await _metrics.GetByUserAsync(request.MemberId, request.GymId, allTime, cancellationToken);
         var goal = await _goals.FindAsync(request.MemberId, request.GymId, cancellationToken);
 

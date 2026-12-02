@@ -1,5 +1,6 @@
 using FluentValidation;
 using GymApp.Modules.Progress.Application.DTOs;
+using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.Shared;
 
@@ -51,10 +52,10 @@ internal sealed class BodyMetricReadingValidator : AbstractValidator<IBodyMetric
     private static bool IsPounds(string? unit) =>
         unit is not null && unit.StartsWith("lb", StringComparison.OrdinalIgnoreCase);
 
-    // One day of slack for clients ahead of UTC (Egypt is UTC+2/+3).
+    // One day of slack for clients ahead of UTC (Egypt is UTC+2/+3); reads use the same latest day.
     private static bool BeWithinRecordableWindow(DateOnly date)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        return date <= today.AddDays(1) && date >= today.AddDays(-MaxDaysBack);
+        var latest = ProgressDates.LatestRecordable();
+        return date <= latest && date >= latest.AddDays(-1 - MaxDaysBack);
     }
 }

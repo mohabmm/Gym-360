@@ -86,6 +86,15 @@ internal sealed class PlanAccess
             : Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtTrainingPlan));
 
     /// <summary>
+    /// <c>FEATURE_DISABLED:pt.plan_assignment</c> when members do not get plans in this gym: plans
+    /// are then the coach's own library (templates and ready programs for session exercises).
+    /// </summary>
+    public async Task<Result> EnsureAssignmentEnabledAsync(Guid gymId, CancellationToken cancellationToken) =>
+        await _featureFlags.IsEnabledAsync(gymId, FeatureKeys.PtPlanAssignment, cancellationToken)
+            ? Result.Success()
+            : Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtPlanAssignment));
+
+    /// <summary>
     /// A coach works with a trainee who has an active package with them — free sessions included.
     /// The coach who assigned a plan keeps access to it.
     /// </summary>

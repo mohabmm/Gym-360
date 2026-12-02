@@ -68,6 +68,10 @@ public static class FeatureRegistry
             "Training plans", "خطط التدريب",
             "Coach assigns a multi-week plan from a template; the trainee follows today's workout on the days without the coach, even offline.",
             "يعطي المدرب المتدرب خطة لعدة أسابيع من قالب، ويتابع المتدرب تمرين اليوم في الأيام التي لا يحضر فيها المدرب، حتى بدون إنترنت.")),
+        Pt(K.PtPlanAssignment, FeatureApps.Trainer | FeatureApps.Trainee, new(
+            "Give plans to members", "إعطاء الخطط للأعضاء",
+            "When on, coaches give members a plan they follow in the app. When off, plans are the coach's own library: they start a session's exercises from one, but members get no plan.",
+            "عند التفعيل يدّي المدرب للعضو خطة يتابعها في التطبيق. عند الإيقاف الخطط مكتبة للمدرب بس: يبدأ منها تمارين الحصة، والعضو ما ياخدش خطة.")),
         // ---- Opt-in pilots (OFF in every preset) ----
         new(K.MemFirstMonthChallenge, "mem",
             new FeatureText("First-month challenge", "تحدي الشهر الأول",

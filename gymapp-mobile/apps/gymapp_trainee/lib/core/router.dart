@@ -144,7 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       // Disabled features: redirect to home (covers deep links too).
-      return traineeRouteGuard.redirect(state.uri.toString(), ref.read(featureFlagsProvider));
+      return traineeFeatureRedirect(state.uri.toString(), ref.read(featureFlagsProvider));
     },
     routes: [
       // Auth routes (no shell)
@@ -407,7 +407,10 @@ class _MoreScreen extends ConsumerWidget {
     final user = authState.valueOrNull?.user;
     final flags = ref.watch(featureFlagsProvider);
     // Only features that are on for this gym are listed (no greyed-out entries).
-    final visible = _moreFeatures.where((d) => d.$5 == null || flags.isEnabled(d.$5!)).toList();
+    final visible = _moreFeatures
+        .where((d) => d.$5 == null || flags.isEnabled(d.$5!))
+        .where((d) => d.$4 != PlanRoutes.plan || memberPlanVisible(flags))
+        .toList();
 
     Widget tile(_MoreDestination d) {
       final (icon, ar, en, route, _) = d;
