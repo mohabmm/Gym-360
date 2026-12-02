@@ -159,11 +159,14 @@ void _coachAndPackage() {
     expect(find.text('Session Packages'), findsOneWidget, reason: 'Package Templates opens on top');
   });
 
-  testWidgets('no packages yet: the desk is told who can create one', (tester) async {
+  testWidgets('no packages yet: the front desk can create one from here too', (tester) async {
     await _pump(tester, const _Desk(templates: [], role: AppConstants.roleReceptionist));
 
-    expect(find.byKey(const ValueKey('create-package-template')), findsNothing);
-    expect(find.textContaining('Ask a manager or the owner'), findsOneWidget);
+    expect(find.textContaining('Ask a manager or the owner'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('create-package-template')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session Packages'), findsOneWidget);
   });
 
   testWidgets('member, coach and package → confirm → POST without assignedBy', (tester) async {

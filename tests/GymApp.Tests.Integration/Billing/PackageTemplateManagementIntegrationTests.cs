@@ -8,7 +8,7 @@ namespace GymApp.Tests.Integration.Billing;
 
 /// <summary>
 /// The gym's PT packages (sessions + price) are what members see on the trial-complete screen,
-/// so only the owner or a manager of that gym may create, edit, hide or show them.
+/// so only that gym's staff (owner, manager or front desk) may create, edit, hide or show them.
 /// </summary>
 public sealed class PackageTemplateManagementIntegrationTests : BaseIntegrationTest
 {
@@ -58,32 +58,31 @@ public sealed class PackageTemplateManagementIntegrationTests : BaseIntegrationT
         ids.Should().Contain(shown).And.NotContain(hidden);
     }
 
-    [Fact]
-    public async Task Manager_can_create_a_package()
+    [Theory]
+    [InlineData("Manager")]
+    [InlineData("Receptionist")]
+    public async Task Gym_staff_can_create_and_edit_a_package(string subRole)
     {
         var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
-        var manager = Scoped(CreateAuthenticatedClient(
-            new TestPrincipal("gym_staff") { GymId = gymId, StaffRole = "staff", StaffSubRole = "Manager" }), gymId);
+        var staff = Scoped(CreateAuthenticatedClient(
+            new TestPrincipal("gym_staff") { GymId = gymId, StaffRole = "staff", StaffSubRole = subRole }), gymId);
 
-        await CreateAsync(manager, gymId, new Offer("12 sessions", 12, 150m));
+        var id = await CreateAsync(staff, gymId, new Offer("12 sessions", 12, 150m));
+
+        (await staff.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { pricePerSession = 140m })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(staff, gymId, id)).GetProperty("pricePerSession").GetDecimal().Should().Be(140m);
     }
 
     [Theory]
     [InlineData("trainee")]
     [InlineData("trainer")]
-    [InlineData("receptionist")]
-    public async Task Others_cannot_create_or_edit_packages(string who)
+    public async Task Members_and_coaches_cannot_create_or_edit_packages(string who)
     {
         var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
         var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
         var id = await CreateAsync(owner, gymId, new Offer("8 sessions", 8, 200m));
 
-        var caller = Scoped(who switch
-        {
-            "trainee" => CreateTraineeClient(gymId: gymId),
-            "trainer" => CreateTrainerClient(gymId: gymId),
-            _ => CreateAuthenticatedClient(new TestPrincipal("gym_staff") { GymId = gymId, StaffRole = "staff", StaffSubRole = "Receptionist" }),
-        }, gymId);
+        var caller = Scoped(who == "trainee" ? CreateTraineeClient(gymId: gymId) : CreateTrainerClient(gymId: gymId), gymId);
 
         (await caller.PostAsJsonAsync(TemplatesUrl, new { gymId, name = "Free", sessionCount = 50, pricePerSession = 1m }))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);

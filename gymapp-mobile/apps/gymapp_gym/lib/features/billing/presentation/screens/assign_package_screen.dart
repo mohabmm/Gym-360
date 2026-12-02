@@ -193,7 +193,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
         error: (_, __) => StepHint(_ar ? 'تعذر تحميل الباقات' : "Couldn't load packages"),
       );
 
-  /// No package to sell yet: owners and managers create one right here; the desk is told who can.
+  /// No package to sell yet: staff who manage packages create one right here; anyone else is told who can.
   Widget _noTemplates() {
     final role = ref.watch(staffRoleProvider) ?? '';
     if (!StaffPermissions.hasPermission(role, StaffPermission.managePackageTemplates)) {

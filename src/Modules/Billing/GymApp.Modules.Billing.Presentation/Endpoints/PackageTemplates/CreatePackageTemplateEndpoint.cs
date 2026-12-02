@@ -42,7 +42,7 @@ internal sealed class CreatePackageTemplateEndpoint : IEndpoint
                 ? ApiResults.Created(result.Value, $"api/v1/billing/package-templates/{result.Value}")
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_owner_or_manager")
+        .RequireAuthorization("gym_staff")
         .WithSummary("Create a session package template")
         .WithDescription("Creates a reusable session package template for a gym, defining session count and per-session price.")
         .WithTags("Billing")
