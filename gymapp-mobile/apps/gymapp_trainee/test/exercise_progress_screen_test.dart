@@ -223,6 +223,9 @@ void _recapTests() {
       find.byKey(const Key('recap_share_appbar')),
     ]);
     expect(find.text('TODAY'), findsNothing); // sets folded
+    for (final k in ['recap_today_you_lifted', 'recap_what_you_did', 'recap_see_my_progress']) {
+      expect(find.byKey(Key(k)), findsOneWidget, reason: k);
+    }
   });
 
 }
@@ -297,6 +300,7 @@ void _recapActionTests() {
 
     expect(find.byKey(const Key('share_gym_name')), findsOneWidget);
     expect(find.byKey(const Key('share_trained_at')), findsOneWidget);
+    expect(find.text('Lifted today'), findsOneWidget);
     expect(find.byKey(const Key('share_card_send')), findsOneWidget);
   });
 

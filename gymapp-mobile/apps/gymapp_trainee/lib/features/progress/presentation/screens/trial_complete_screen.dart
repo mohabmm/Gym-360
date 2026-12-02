@@ -1,26 +1,14 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
-
-/// The gym's active PT packages (what the owner set up in the staff app), fewest sessions first.
-final gymPackageTemplatesProvider = FutureProvider.autoDispose<List<SessionPackageTemplateModel>>((ref) async {
-  final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
-  return ref.watch(apiClientProvider).get<List<SessionPackageTemplateModel>>(
-        ApiEndpoints.packageTemplates,
-        queryParameters: {if (gymId != null) 'gymId': gymId},
-        parser: (data) {
-          final list = data is Map ? (data['items'] as List? ?? const []) : data as List;
-          return list.map((e) => SessionPackageTemplateModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-        },
-      );
-});
 
 /// The package the member's "I'm interested" is raised from: the finished trial, else the trial
 /// the coach's plan is about, else any trial package.
@@ -55,6 +43,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
     final templates = ref.watch(gymPackageTemplatesProvider);
     final source = ref.watch(trialSourcePackageIdProvider);
+    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
 
     return RtlScaffold(
@@ -68,27 +57,37 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
             const SizedBox(height: 12),
             _CoachPlan(recap: recap, coach: coach),
           ],
+          if (board != null && board.exercises.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _LockedForecast(board: board),
+          ],
           const SizedBox(height: 16),
-          Text(_t(context, 'اختار باقتك', 'Pick your package'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(_t(context, 'اختار باقتك', 'Pick your package'),
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           templates.when(
-            loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+            loading: () =>
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
             error: (_, __) => AppErrorWidget(
               message: "Couldn't load the packages",
               messageAr: 'تعذر تحميل الباقات',
               onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
             ),
             data: (list) {
-              final active = list.where((t) => t.isActive).toList()..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
+              final active = list.where((t) => t.isActive).toList()
+                ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
               if (active.isEmpty) {
-                return Text(_t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
+                return Text(
+                    _t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
                     key: const Key('trial_no_packages'));
               }
               final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
-              final selected = _selected ?? pick?.id ?? active[active.length ~/ 2].id;
+              final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
+              final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
               return Column(children: [
                 for (final t in active)
-                  _PackageOption(
+                  GymPackageOption(
+                    keyPrefix: 'trial_package_',
                     template: t,
                     selected: t.id == selected,
                     coachPick: identical(t, pick),
@@ -100,9 +99,13 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                     key: const Key('trial_continue'),
                     packageId: source,
                     templateId: selected,
-                    label: coach == null
-                        ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
-                        : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach'),
+                    label: () {
+                      final base = coach == null
+                          ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
+                          : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
+                      final chosen = active.where((t) => t.id == selected).firstOrNull;
+                      return chosen == null ? base : '$base · ${chosen.name}';
+                    }(),
                   ),
               ]);
             },
@@ -174,75 +177,19 @@ class _CoachPlan extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          coach == null ? _t(context, 'خطة مدربك', "Your coach's plan") : _t(context, 'خطة كابتن $coach', "Coach $coach's plan"),
+          coach == null
+              ? _t(context, 'خطة مدربك', "Your coach's plan")
+              : _t(context, 'خطة كابتن $coach', "Coach $coach's plan"),
           style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text('“${recap.note}”', style: text.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
         const SizedBox(height: 8),
-        Text(_t(context, 'المقترح: ${recap.recommendedSessions} حصة', 'Recommended: ${recap.recommendedSessions} sessions'),
+        Text(
+            _t(context, 'المقترح: ${recap.recommendedSessions} حصة',
+                'Recommended: ${recap.recommendedSessions} sessions'),
             style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
       ]),
-    );
-  }
-}
-
-class _PackageOption extends StatelessWidget {
-  final SessionPackageTemplateModel template;
-  final bool selected;
-  final bool coachPick;
-  final VoidCallback onTap;
-
-  const _PackageOption({required this.template, required this.selected, required this.coachPick, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        key: Key('trial_package_${template.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.grey300, width: selected ? 2 : 1),
-            color: selected ? AppColors.primary.withValues(alpha: 0.05) : null,
-          ),
-          child: Row(children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? AppColors.primary : AppColors.grey500),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(child: Text(template.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
-                  if (coachPick) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      key: const Key('trial_coach_pick'),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
-                      child: Text(_t(context, 'اختيار المدرب', "Coach's pick"),
-                          style: text.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ]),
-                Text(
-                  _t(context, '${template.sessionCount} حصة · ${NumberFormatter.formatCurrency(Egp(perSession))} للحصة',
-                      '${template.sessionCount} sessions · ${NumberFormatter.formatCurrency(Egp(perSession))} / session'),
-                  style: text.bodySmall,
-                ),
-              ]),
-            ),
-            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
-                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.success)),
-          ]),
-        ),
-      ),
     );
   }
 }
@@ -256,9 +203,13 @@ class _CarryOver extends StatelessWidget {
     final lines = [
       _t(context, 'كل أرقامك وأرقامك القياسية بتكمل معاك', 'All your numbers and records carry over'),
       _t(context, 'نفس المدرب ونفس الخطة', 'Same coach, same plan'),
+      _t(context, 'ملخصات مدربك وأهدافك الجاية', "Your coach's recaps and next targets"),
       _t(context, 'الدفع في الجيم مع الاستقبال', 'You pay at the gym desk'),
     ];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(key: const Key('trial_keep_everything'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(_t(context, 'احتفظ بكل اللي بنيته', "Keep everything you've built"),
+          style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
       for (final l in lines)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -270,4 +221,85 @@ class _CarryOver extends StatelessWidget {
         ),
     ]);
   }
+}
+
+/// "Your 3-month strength forecast", locked: a blurred rising line over the member's most-trained
+/// lift, opened by continuing with a package. No numbers are promised.
+class _LockedForecast extends StatelessWidget {
+  final ExerciseProgressModel board;
+
+  const _LockedForecast({required this.board});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final lift = ([...board.exercises]..sort((a, b) => b.entries.length.compareTo(a.entries.length))).first;
+    final name = lift.displayName(isArabic);
+    return AppCard(
+      key: const Key('trial_locked_forecast'),
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(_t(context, 'توقع قوتك في 3 شهور', 'Your 3-month strength forecast'),
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 110,
+          child: Stack(fit: StackFit.expand, children: [
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+              child: const CustomPaint(painter: _RisingLinePainter()),
+            ),
+            Container(color: Colors.white.withValues(alpha: 0.45)),
+            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppColors.secondary,
+                  child: Icon(Icons.lock_outline, color: Colors.white, size: 18)),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  _t(context, 'للمشتركين: شوف $name هيوصل لفين في 3 شهور',
+                      'Members only: see where your $name will be in 3 months'),
+                  textAlign: TextAlign.center,
+                  style: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _RisingLinePainter extends CustomPainter {
+  const _RisingLinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final done = Paint()
+      ..color = AppColors.secondary
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    final ahead = Paint()
+      ..color = AppColors.primary
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    Offset at(double x, double y) => Offset(size.width * x, size.height * y);
+    final path = Path()..moveTo(at(0.03, 0.86).dx, at(0.03, 0.86).dy);
+    for (final p in [at(0.2, 0.8), at(0.35, 0.72)]) {
+      path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(path, done);
+    final next = Path()..moveTo(at(0.35, 0.72).dx, at(0.35, 0.72).dy);
+    for (final p in [at(0.5, 0.6), at(0.65, 0.45), at(0.8, 0.32), at(0.97, 0.14)]) {
+      next.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(next, ahead);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -94,14 +94,17 @@ void main() {
     expect(find.byKey(const Key('trial_package_t4')), findsNothing); // hidden by the owner
     expect(find.descendant(of: find.byKey(const Key('trial_package_t12')), matching: find.byKey(const Key('trial_coach_pick'))),
         findsOneWidget);
-    expect(find.text('Continue with Coach Ahmed'), findsOneWidget);
+    // The button names the picked package, as in the design.
+    expect(find.text('Continue with Coach Ahmed · 12 sessions'), findsOneWidget);
+    expect(find.byKey(const Key('trial_locked_forecast')), findsOneWidget);
+    expect(find.text("Keep everything you've built"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('continue sends the trial package and the picked template', (tester) async {
     final api = await _pump(tester, recap: _recap);
 
-    await tester.tap(find.text('Continue with Coach Ahmed'));
+    await tester.tap(find.text('Continue with Coach Ahmed · 12 sessions'));
     await tester.pumpAndSettle();
     expect(api.posted, {'sourcePackageId': 'trial-1', 'templateId': 't12'});
   });
@@ -111,7 +114,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('trial_package_t20')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue with Coach Ahmed'));
+    await tester.tap(find.text('Continue with Coach Ahmed · 20 sessions'));
     await tester.pumpAndSettle();
     expect(api.posted?['templateId'], 't20');
   });

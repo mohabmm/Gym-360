@@ -29,6 +29,10 @@ class SessionRecapView extends StatelessWidget {
   /// Shows a Share button on the record banner (member app: share card).
   final VoidCallback? onShare;
 
+  /// The member's own session: "Today you lifted" over the kilos and "What you did" over the
+  /// exercises (the trainer app reads the same view about someone else).
+  final bool forMember;
+
   const SessionRecapView({
     super.key,
     required this.board,
@@ -37,6 +41,7 @@ class SessionRecapView extends StatelessWidget {
     this.actions,
     this.coachName,
     this.onShare,
+    this.forMember = false,
   });
 
   @override
@@ -48,11 +53,18 @@ class SessionRecapView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(highlights: highlights, strings: strings),
+        _Header(highlights: highlights, strings: strings, forMember: forMember),
         const SizedBox(height: 14),
         if (record != null) ...[_RecordBanner(row: record, strings: strings, onShare: onShare), const SizedBox(height: 12)],
         if (recap != null && (recap.hasFeedback || recap.hasFocus))
           _CoachRecapCard(recap: recap, strings: strings, coachName: coachName),
+        if (forMember && highlights.recap.rows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Text(strings.whatYouDid,
+                key: const Key('recap_what_you_did'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ),
         for (final row in highlights.recap.rows)
           RecapExerciseCard(row: row, strings: strings, showTrend: identical(row, trendRow)),
         if (actions != null) ...[const SizedBox(height: 4), actions!],
@@ -64,8 +76,9 @@ class SessionRecapView extends StatelessWidget {
 class _Header extends StatelessWidget {
   final SessionHighlights highlights;
   final ExerciseProgressStrings strings;
+  final bool forMember;
 
-  const _Header({required this.highlights, required this.strings});
+  const _Header({required this.highlights, required this.strings, this.forMember = false});
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +112,11 @@ class _Header extends StatelessWidget {
           ],
           if (volume > 0) ...[
             const SizedBox(height: 14),
-            _VolumeHeadline(volume: volume, changePercent: pct, strings: strings),
+            if (forMember)
+              Text(strings.todayYouLifted,
+                  key: const Key('recap_today_you_lifted'),
+                  style: text.labelLarge?.copyWith(color: const Color(0xFFCBD5E1), fontWeight: FontWeight.w600)),
+            _VolumeHeadline(volume: volume, changePercent: pct, strings: strings, shortUnit: forMember),
             if (cars != null) Text(cars, key: const Key('recap_cars'), style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
           ],
           const SizedBox(height: 14),
@@ -122,7 +139,10 @@ class _VolumeHeadline extends StatelessWidget {
   final double? changePercent;
   final ExerciseProgressStrings strings;
 
-  const _VolumeHeadline({required this.volume, required this.changePercent, required this.strings});
+  /// "kg" alone, under a "Today you lifted" label.
+  final bool shortUnit;
+
+  const _VolumeHeadline({required this.volume, required this.changePercent, required this.strings, this.shortUnit = false});
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +159,7 @@ class _VolumeHeadline extends StatelessWidget {
                 key: const Key('recap_volume'),
                 style: text.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
-            Flexible(child: Text(strings.kgLifted, style: text.bodyMedium?.copyWith(color: const Color(0xFFCBD5E1)))),
+            Flexible(child: Text(shortUnit ? (strings.isArabic ? 'كجم' : 'kg') : strings.kgLifted, style: text.bodyMedium?.copyWith(color: const Color(0xFFCBD5E1)))),
           ],
         ),
         if (pct != null)
