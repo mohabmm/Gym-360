@@ -34,7 +34,7 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
                 ? Results.Ok(new ApiResponse<object>(null))
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_owner_or_manager")
+        .RequireAuthorization("gym_staff")
         .WithSummary("Update a session package template")
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(200)

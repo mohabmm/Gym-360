@@ -149,8 +149,9 @@ class StaffPermissions {
     StaffPermission.kioskMode,
     StaffPermission.recordPayment,
     StaffPermission.viewPayments,
-    // Receptionist assigns a template to a member at the desk when they pay
-    // (story 75). Creating/pricing templates stays manager+.
+    // The desk sets up the gym's PT packages (name, sessions, price) and
+    // assigns them to members when they pay (story 75).
+    StaffPermission.managePackageTemplates,
     StaffPermission.assignPackage,
     StaffPermission.viewClasses,
     StaffPermission.viewExercises,
