@@ -93,6 +93,11 @@ public static class FeatureRegistry
                 "Plans are one week by default. When on, the coach can also give a 3-day plan of at most 3 workout days.",
                 "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة ٣ أيام بحد أقصى ٣ أيام تمرين."),
             FeatureApps.Trainer | FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
+        new(K.PtPackageScan, "pt",
+            new FeatureText("Scan the price sheet", "مسح ورقة الأسعار",
+                "Staff photograph the gym's printed price sheet; the PT packages on it (sessions, price, valid days) are read on the phone and added after review.",
+                "الموظف يصوّر ورقة أسعار الجيم، والتطبيق يقرا باقات التدريب الشخصي منها (الحصص والسعر ومدة الصلاحية) ويضيفها بعد المراجعة."),
+            Staff, InPtModule: false, OptIn: true),
         // ---- PT later phase (OFF) ----
         Off(K.PtMonthlyReport, "pt", FeatureApps.All, new(
             "Monthly progress report", "تقرير التقدم الشهري",

@@ -2,8 +2,8 @@ namespace GymApp.Common.Infrastructure.Tenancy.Provisioning;
 
 /// <summary>
 /// Schema-agnostic, idempotent T-SQL that adds the PT-module columns to every
-/// <c>session_packages</c>, <c>sessions</c> and <c>session_exercise_logs</c> table (legacy and
-/// per-gym schemas). Mirrors the EF model in SessionPackageConfiguration / SessionConfiguration /
+/// <c>session_packages</c>, <c>session_package_templates</c>, <c>sessions</c> and <c>session_exercise_logs</c> table (legacy and
+/// per-gym schemas). Mirrors the EF model in SessionPackageConfiguration / SessionPackageTemplateConfiguration / SessionConfiguration /
 /// SessionExerciseLogConfiguration.
 /// </summary>
 public static class PtSchemaPatch
@@ -31,6 +31,7 @@ IF COL_LENGTH(' + QUOTENAME(s.name + N'.{0}', '''') + N', ''{1}'') IS NULL
         ("session_exercise_logs", "TargetSeconds", "int NULL"),
         ("session_exercise_logs", "Measure", "int NOT NULL CONSTRAINT ' + QUOTENAME(N'DF_' + s.name + N'_session_exercise_logs_Measure') + N' DEFAULT 0"),
         ("session_exercise_logs", "SetEntries", "nvarchar(max) NULL"),
+        ("session_package_templates", "ValidityDays", "int NULL"),
         ("package_interests", "RequestedTemplateId", "uniqueidentifier NULL"),
         ("package_interests", "RequestedSessions", "int NULL"),
         ("package_interests", "RequestedPackageName", "nvarchar(100) NULL"),

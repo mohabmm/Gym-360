@@ -8,4 +8,5 @@ public sealed record SessionPackageTemplateDetails
     public required int SessionCount { get; init; }
     public required Money PricePerSession { get; init; }
     public required Money TotalPrice { get; init; }
+    public int? ValidityDays { get; init; }
 }

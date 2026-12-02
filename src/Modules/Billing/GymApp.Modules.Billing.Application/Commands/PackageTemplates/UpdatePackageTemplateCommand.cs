@@ -8,4 +8,5 @@ public sealed record UpdatePackageTemplateCommand(
     string? Name,
     int? SessionCount,
     decimal? PricePerSession,
-    bool? IsActive) : ICommand;
+    bool? IsActive,
+    int? ValidityDays = null) : ICommand;

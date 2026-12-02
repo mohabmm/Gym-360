@@ -28,7 +28,7 @@ type SessionPackageTemplate = {
   sessionCount: number;
   pricePerSession: number;
   totalPrice: number;
-  validityDays: number;
+  validityDays: number | null;
   isActive: boolean;
 };
 
@@ -51,6 +51,11 @@ interface SaveEntityOptions<T> {
   close: () => void;
   update: (entity: T, cbs: MutationCallbacks) => void;
   create: (entity: T, cbs: MutationCallbacks) => void;
+}
+
+/** "Valid for N days": a whole number from 1 to 730, else no limit (sent as null). */
+function validDays(days: number | null | undefined): number | null {
+  return days && Number.isInteger(days) && days >= 1 && days <= 730 ? days : null;
 }
 
 // Shared create-or-update flow for plans and package templates: an empty id means "new".
@@ -214,7 +219,7 @@ export default function BillingPage() {
   }
 
   function openNewTemplate() {
-    setEditingTemplate({ id: '', name: '', sessionCount: 10, pricePerSession: 0, totalPrice: 0, validityDays: 90, isActive: true });
+    setEditingTemplate({ id: '', name: '', sessionCount: 10, pricePerSession: 0, totalPrice: 0, validityDays: null, isActive: true });
     setShowTemplateModal(true);
   }
   function openEditTemplate(t: SessionPackageTemplate) {
@@ -229,11 +234,11 @@ export default function BillingPage() {
         setEditingTemplate(null);
       },
       update: (t, cbs) => updateTemplate.mutate(
-        { id: t.id, name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession },
+        { id: t.id, name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: validDays(t.validityDays) },
         cbs,
       ),
       create: (t, cbs) => createTemplate.mutate(
-        { name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession },
+        { name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: validDays(t.validityDays) },
         cbs,
       ),
     });
@@ -397,7 +402,7 @@ export default function BillingPage() {
                     </div>
                     <div>
                       <div className="text-muted-foreground">Valid</div>
-                      <div className="font-semibold">{t.validityDays} days</div>
+                      <div className="font-semibold">{t.validityDays ? `${t.validityDays} days` : 'No limit'}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -545,7 +550,7 @@ export default function BillingPage() {
               </label>
               <label className="block">
                 <span className="text-sm font-medium">Valid (days)</span>
-                <input type="number" value={editingTemplate.validityDays} onChange={(e) => setEditingTemplate({ ...editingTemplate, validityDays: Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
+                <input type="number" min={1} max={730} placeholder="No limit" value={editingTemplate.validityDays ?? ''} onChange={(e) => setEditingTemplate({ ...editingTemplate, validityDays: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
               </label>
             </div>
             <div className="rounded-lg bg-muted px-3 py-2 text-sm">

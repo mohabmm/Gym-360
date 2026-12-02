@@ -5,18 +5,9 @@
 /// always reviews and edits the values before they are saved.
 library;
 
-/// One line of recognised text with its position on the photo (pixels).
-class OcrLine {
-  final String text;
-  final double top;
-  final double bottom;
-  final double left;
+import 'package:gymapp_core/gymapp_core.dart' show OcrLine;
 
-  const OcrLine(this.text, {required this.top, required this.bottom, required this.left});
-
-  double get centerY => (top + bottom) / 2;
-  double get height => bottom - top;
-}
+export 'package:gymapp_core/gymapp_core.dart' show OcrLine;
 
 /// How sure the parser is about a value. [low] values are highlighted for the member to check.
 enum ReadConfidence { high, low }

@@ -103,6 +103,42 @@ public sealed class PackageTemplateManagementIntegrationTests : BaseIntegrationT
     }
 
     [Fact]
+    public async Task A_package_keeps_how_many_days_it_stays_valid()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
+
+        var created = await owner.PostAsJsonAsync(TemplatesUrl,
+            new { gymId, name = "10 Sessions", sessionCount = 10, pricePerSession = 180m, validityDays = 20 });
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetGuid();
+        (await FindAsync(owner, gymId, id)).GetProperty("validityDays").GetInt32().Should().Be(20);
+
+        (await owner.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { validityDays = 40 })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(owner, gymId, id)).GetProperty("validityDays").GetInt32().Should().Be(40);
+
+        // An edit that leaves it out keeps it.
+        (await owner.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { pricePerSession = 170m })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(owner, gymId, id)).GetProperty("validityDays").GetInt32().Should().Be(40);
+
+        (await owner.PostAsJsonAsync(TemplatesUrl, new { gymId, name = "Bad", sessionCount = 5, pricePerSession = 100m, validityDays = 0 }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await owner.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { validityDays = 731 }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task A_package_without_a_validity_reads_back_empty()
+    {
+        var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        var owner = Scoped(CreateGymOwnerClient(gymId: gymId), gymId);
+
+        var id = await CreateAsync(owner, gymId, new Offer("8 sessions", 8, 200m));
+
+        (await FindAsync(owner, gymId, id)).GetProperty("validityDays").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task Editing_a_package_that_does_not_exist_is_not_found()
     {
         var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);

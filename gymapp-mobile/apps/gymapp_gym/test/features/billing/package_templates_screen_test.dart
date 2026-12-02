@@ -39,6 +39,7 @@ Future<TestApiClient> _pump(WidgetTester tester) async {
     overrides: [
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
+      isFeatureEnabledProvider.overrideWith((ref, key) => false),
       managedPackageTemplatesProvider.overrideWith((ref) async => [_twelve, _hidden]),
     ],
     child: MaterialApp(
@@ -53,6 +54,11 @@ Future<TestApiClient> _pump(WidgetTester tester) async {
 }
 
 void main() {
+  _listTests();
+  _formTests();
+}
+
+void _listTests() {
   testWidgets('hidden packages are listed and labelled; active ones are not', (tester) async {
     await _pump(tester);
     expect(find.text('12 sessions'), findsOneWidget);
@@ -93,6 +99,9 @@ void main() {
     expect((put.body as Map)['isActive'], true);
   });
 
+}
+
+void _formTests() {
   testWidgets('add creates with gymId and per-session price', (tester) async {
     final t = await _pump(tester);
     await tester.tap(find.byKey(const Key('packages_add')));
@@ -109,5 +118,47 @@ void main() {
     expect(body['gymId'], 'gym-1');
     expect(body['sessionCount'], 20);
     expect(body['pricePerSession'], 150);
+  });
+
+  testWidgets('valid-for days is optional, sent when typed, and checked', (tester) async {
+    final t = await _pump(tester);
+    await tester.tap(find.byKey(const Key('packages_add')));
+    await tester.pumpAndSettle();
+    Finder field(String key) =>
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
+    await tester.enterText(field('package_form_name'), '10 Sessions');
+    await tester.enterText(field('package_form_sessions'), '10');
+    await tester.enterText(field('package_form_price'), '1800');
+    await tester.enterText(field('package_form_validity'), '0');
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Valid days must be 1 to 730'), findsOneWidget);
+    expect(t.adapter.recorded.where((r) => r.method == 'POST'), isEmpty);
+
+    await tester.enterText(field('package_form_validity'), '٢٠');
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+    final body = t.requestWhere(method: 'POST', path: ApiEndpoints.packageTemplates).body as Map;
+    expect(body['validityDays'], 20);
+  });
+
+  testWidgets('a package with a validity shows it on its row', (tester) async {
+    final t = buildTestApiClient();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(t.apiClient),
+        currentGymIdProvider.overrideWithValue('gym-1'),
+      isFeatureEnabledProvider.overrideWith((ref, key) => false),
+        managedPackageTemplatesProvider.overrideWith((ref) async => [_twelve.copyWith(validityDays: 40)]),
+      ],
+      child: const MaterialApp(locale: Locale('en'), home: PackageTemplatesScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('valid 40 days'), findsOneWidget);
+  });
+
+  testWidgets('without pt.package_scan there is no scan button', (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const Key('packages_scan')), findsNothing);
   });
 }

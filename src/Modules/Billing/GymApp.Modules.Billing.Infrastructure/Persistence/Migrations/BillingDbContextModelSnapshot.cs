@@ -583,6 +583,9 @@ namespace GymApp.Modules.Billing.Infrastructure.Persistence.Migrations
                     b.Property<int>("SessionCount")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ValidityDays")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("GymId");

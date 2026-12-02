@@ -11,6 +11,7 @@ internal sealed class UpdatePackageTemplateCommandValidator : AbstractValidator<
             RuleFor(x => x.SessionCount!.Value).GreaterThan(0).LessThanOrEqualTo(1000));
         When(x => x.PricePerSession.HasValue, () =>
             RuleFor(x => x.PricePerSession!.Value).GreaterThanOrEqualTo(0));
+        RuleFor(x => x.ValidityDays).InclusiveBetween(1, PackageTemplateRules.MaxValidityDays).When(x => x.ValidityDays.HasValue);
         When(x => !string.IsNullOrEmpty(x.Name), () =>
             RuleFor(x => x.Name!).MaximumLength(200));
     }

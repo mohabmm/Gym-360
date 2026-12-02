@@ -31,6 +31,7 @@ public class AssignSessionPackageCommandHandlerTests
         SessionCount = 12,
         PricePerSession = Money.Create(150),
         TotalPrice = Money.Create(1800),
+        ValidityDays = 40,
     });
 
     public AssignSessionPackageCommandHandlerTests()
@@ -131,5 +132,41 @@ public class AssignSessionPackageCommandHandlerTests
         await _sut.Handle(Assign(Guid.NewGuid()), CancellationToken.None);
 
         _events.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    [Fact]
+    public async Task Without_auto_expiry_the_package_never_expires_even_with_a_validity()
+    {
+        SessionPackage? saved = null;
+        await _packages.AddAsync(Arg.Do<SessionPackage>(p => saved = p), Arg.Any<CancellationToken>());
+
+        await _sut.Handle(Assign(CoachId), CancellationToken.None);
+
+        saved!.ExpiresAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task With_auto_expiry_the_package_lasts_the_template_validity()
+    {
+        _flags.IsEnabledAsync(GymId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+        SessionPackage? saved = null;
+        await _packages.AddAsync(Arg.Do<SessionPackage>(p => saved = p), Arg.Any<CancellationToken>());
+
+        await _sut.Handle(Assign(CoachId), CancellationToken.None);
+
+        saved!.ExpiresAt.Should().BeCloseTo(DateTime.UtcNow.AddDays(40), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public async Task With_auto_expiry_the_desk_date_wins_over_the_validity()
+    {
+        _flags.IsEnabledAsync(GymId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+        SessionPackage? saved = null;
+        await _packages.AddAsync(Arg.Do<SessionPackage>(p => saved = p), Arg.Any<CancellationToken>());
+        var deskDate = DateTime.UtcNow.AddDays(10);
+
+        await _sut.Handle(Assign(CoachId) with { ExpiresAt = deskDate }, CancellationToken.None);
+
+        saved!.ExpiresAt.Should().Be(deskDate);
     }
 }

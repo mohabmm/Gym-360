@@ -9,4 +9,5 @@ public sealed record PackageTemplateDto(
     decimal TotalPrice,
     string Currency,
     bool IsActive,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int? ValidityDays);

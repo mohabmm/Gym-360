@@ -514,6 +514,17 @@ FROM sys.schemas s
 WHERE OBJECT_ID(s.name + N'.package_interests', 'U') IS NOT NULL;
 IF LEN(@pickPatch) > 0 EXEC sp_executesql @pickPatch;
 
+-- 0.13) session_package_templates.ValidityDays: "valid for N days" on a PT
+--       package (filled from a scanned price sheet or typed). Same column
+--       PtSchemaPatch adds on API start. Nullable, additive, idempotent.
+DECLARE @validityPatch nvarchar(max) = N'';
+SELECT @validityPatch = @validityPatch + N'
+IF COL_LENGTH(' + QUOTENAME(s.name + N'.session_package_templates', '''') + N', ''ValidityDays'') IS NULL
+    ALTER TABLE ' + QUOTENAME(s.name) + N'.session_package_templates ADD [ValidityDays] int NULL;'
+FROM sys.schemas s
+WHERE OBJECT_ID(s.name + N'.session_package_templates', 'U') IS NOT NULL;
+IF LEN(@validityPatch) > 0 EXEC sp_executesql @validityPatch;
+
 -- ============================================================================
 -- 1) CONSTANTS
 -- ============================================================================

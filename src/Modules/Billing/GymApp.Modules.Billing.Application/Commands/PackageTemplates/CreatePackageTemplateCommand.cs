@@ -6,4 +6,5 @@ public sealed record CreatePackageTemplateCommand(
     Guid GymId,
     string Name,
     int SessionCount,
-    decimal PricePerSession) : ICommand<Guid>;
+    decimal PricePerSession,
+    int? ValidityDays = null) : ICommand<Guid>;

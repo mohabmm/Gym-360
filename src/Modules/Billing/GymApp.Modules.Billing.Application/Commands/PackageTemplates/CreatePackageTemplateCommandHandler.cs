@@ -45,7 +45,8 @@ internal sealed class CreatePackageTemplateCommandHandler : ICommandHandler<Crea
             Name = request.Name,
             SessionCount = request.SessionCount,
             PricePerSession = pricePerSession,
-            TotalPrice = totalPrice
+            TotalPrice = totalPrice,
+            ValidityDays = request.ValidityDays
         });
 
         await _templateRepository.AddAsync(template, cancellationToken);

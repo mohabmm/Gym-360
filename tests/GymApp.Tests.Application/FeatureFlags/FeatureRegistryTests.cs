@@ -86,6 +86,16 @@ public class FeatureRegistryTests
         def.InBusiness.Should().BeFalse("pilots are switched on per gym by the Super Admin");
     }
 
+    [Fact]
+    public void Price_sheet_scan_is_a_staff_only_opt_in_pilot()
+    {
+        var def = FeatureRegistry.Find(FeatureKeys.PtPackageScan)!;
+        def.Module.Should().Be("pt");
+        def.InPtModule.Should().BeFalse();
+        def.InBusiness.Should().BeFalse("the Super Admin turns it on per gym");
+        def.Apps.Should().Be(FeatureApps.StaffMobile | FeatureApps.StaffWeb);
+    }
+
     [Theory]
     [InlineData(FeatureKeys.PtPlanFourWeeks)]
     [InlineData(FeatureKeys.PtPlanThreeDays)]

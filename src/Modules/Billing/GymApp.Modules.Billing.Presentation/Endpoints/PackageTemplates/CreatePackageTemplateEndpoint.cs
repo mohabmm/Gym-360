@@ -13,7 +13,8 @@ internal sealed class CreatePackageTemplateEndpoint : IEndpoint
         Guid GymId,
         string Name,
         int SessionCount,
-        decimal PricePerSession);
+        decimal PricePerSession,
+        int? ValidityDays);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -34,7 +35,8 @@ internal sealed class CreatePackageTemplateEndpoint : IEndpoint
                 gymId,
                 request.Name,
                 request.SessionCount,
-                request.PricePerSession);
+                request.PricePerSession,
+                request.ValidityDays);
 
             var result = await sender.Send(command);
 

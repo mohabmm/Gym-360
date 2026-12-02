@@ -11,7 +11,7 @@ export interface MembershipPlan {
 
 export interface SessionPackageTemplate {
   id: string; name: string; sessionCount: number; pricePerSession: number;
-  totalPrice: number; validityDays: number; isActive: boolean;
+  totalPrice: number; validityDays: number | null; isActive: boolean;
 }
 
 export interface ActivePackage {
@@ -141,12 +141,13 @@ export function useUpdateMembershipPlan() {
 
 export function useCreatePackageTemplate() {
   return useGymMutation(
-    (data: { name: string; sessionCount: number; pricePerSession: number }, { gymId }) =>
+    (data: { name: string; sessionCount: number; pricePerSession: number; validityDays?: number | null }, { gymId }) =>
       postData('/billing/package-templates', {
         gymId,
         name: data.name,
         sessionCount: data.sessionCount,
         pricePerSession: data.pricePerSession,
+        validityDays: data.validityDays ?? null,
       }),
     () => ['package-templates'],
   );
@@ -165,7 +166,7 @@ export function useVoidPayment() {
 
 export function useUpdatePackageTemplate() {
   return useGymMutation(
-    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; isActive?: boolean }) =>
+    ({ id, ...data }: { id: string; name?: string; sessionCount?: number; pricePerSession?: number; validityDays?: number | null; isActive?: boolean }) =>
       putData(`/billing/package-templates/${id}`, data),
     () => ['package-templates'],
   );

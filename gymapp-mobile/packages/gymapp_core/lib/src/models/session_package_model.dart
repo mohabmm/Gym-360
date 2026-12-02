@@ -83,7 +83,7 @@ class SessionPackageTemplateModel with _$SessionPackageTemplateModel {
     required int sessionCount,
     required double totalPrice,
     required String currency,
-    int? expiryDays,
+    int? validityDays,
     @Default(true) bool isActive,
     DateTime? createdAt,
   }) = _SessionPackageTemplateModel;
