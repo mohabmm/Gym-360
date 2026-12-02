@@ -43,6 +43,12 @@ public sealed class IntegrationTestWebAppFactory
         Environment.SetEnvironmentVariable(
             "Jwt__SecretKey",
             "integration-tests-only-jwt-secret-key-not-for-production-use");
+
+        // The whole suite shares one outbox. At the production pace (20 messages every 10 s) the
+        // backlog from earlier tests outgrows the 60 s that outbox-driven tests wait, so drain it
+        // fast. The Quartz trigger is built before Build(), so this too must be an env var.
+        Environment.SetEnvironmentVariable("Outbox__IntervalInSeconds", "1");
+        Environment.SetEnvironmentVariable("Outbox__BatchSize", "200");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
