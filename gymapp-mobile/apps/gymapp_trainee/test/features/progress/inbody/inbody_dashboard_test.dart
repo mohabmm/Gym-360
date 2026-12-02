@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/progress_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/progress_dashboard_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import '../../../progress_tabs_helper.dart';
 
 class _Flags implements FeatureFlagService {
   @override
@@ -61,6 +62,7 @@ Future<void> _pump(WidgetTester tester, FeatureFlags flags) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      emptyBoardOverride,
       featureFlagServiceProvider.overrideWithValue(_Flags(flags)),
       progressJourneyProvider.overrideWith(
           (ref) async => ProgressJourney.from(ProgressJourneyModel(userId: 'm1', entries: [_scan]))),
@@ -74,6 +76,7 @@ Future<void> _pump(WidgetTester tester, FeatureFlags flags) async {
     ),
   ));
   await tester.pumpAndSettle();
+  await openBodyTab(tester);
 }
 
 void main() {

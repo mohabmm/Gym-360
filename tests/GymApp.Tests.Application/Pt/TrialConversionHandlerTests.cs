@@ -30,6 +30,7 @@ public class TrialConversionHandlerTests
     private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly IBillingUnitOfWork _uow = Substitute.For<IBillingUnitOfWork>();
+    private readonly ISessionPackageTemplateRepository _templates = Substitute.For<ISessionPackageTemplateRepository>();
 
     public TrialConversionHandlerTests()
     {
@@ -108,7 +109,7 @@ public class TrialConversionHandlerTests
 
     // ---- pt.package_interest ----
 
-    private ExpressPackageInterestCommandHandler InterestHandler() => new(_packages, _interests, _flags, _events, _clock, _uow);
+    private ExpressPackageInterestCommandHandler InterestHandler() => new(_packages, _interests, _templates, _flags, _events, _clock, _uow);
 
     [Fact]
     public async Task Trainee_interest_creates_a_lead_and_notifies()
@@ -137,6 +138,76 @@ public class TrialConversionHandlerTests
 
         result.Value.Should().Be(new PackageInterestReceipt(pending.Id, AlreadyPending: true));
         await _interests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        _events.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    private SessionPackageTemplate Offer(int sessions, Guid? gym = null, bool active = true)
+    {
+        var template = SessionPackageTemplate.Create(new SessionPackageTemplateDetails
+        {
+            GymId = gym ?? Gym,
+            Name = $"{sessions} sessions",
+            SessionCount = sessions,
+            PricePerSession = Money.Create(150m),
+            TotalPrice = Money.Create(150m * sessions),
+        });
+        if (!active) template.Deactivate();
+        _templates.GetByIdAsync(template.Id, Arg.Any<CancellationToken>()).Returns(template);
+        return template;
+    }
+
+    [Fact]
+    public async Task Picking_a_package_puts_it_on_the_lead_and_in_the_desk_notice()
+    {
+        var trial = Stored(Package(2, isTrial: true));
+        var offer = Offer(16);
+        PackageInterest? saved = null;
+        await _interests.AddAsync(Arg.Do<PackageInterest>(i => saved = i), Arg.Any<CancellationToken>());
+
+        var result = await InterestHandler().Handle(
+            new ExpressPackageInterestCommand(Gym, trial.MemberId, trial.Id, offer.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        saved!.RequestedTemplateId.Should().Be(offer.Id);
+        saved.RequestedSessions.Should().Be(16);
+        saved.RequestedPackageName.Should().Be("16 sessions");
+        _events.Received(1).Enqueue(Arg.Is<PackageInterestCreatedIntegrationEvent>(e =>
+            e.RequestedSessions == 16 && e.RequestedPackageName == "16 sessions"));
+    }
+
+    [Fact]
+    public async Task A_hidden_or_other_gyms_package_cannot_be_picked()
+    {
+        var trial = Stored(Package(2, isTrial: true));
+
+        foreach (var offer in new[] { Offer(8, active: false), Offer(8, gym: Guid.NewGuid()) })
+        {
+            var result = await InterestHandler().Handle(
+                new ExpressPackageInterestCommand(Gym, trial.MemberId, trial.Id, offer.Id), CancellationToken.None);
+            result.Error.Should().Be(BillingErrors.PackageInterestTemplateUnavailable);
+        }
+        var unknown = await InterestHandler().Handle(
+            new ExpressPackageInterestCommand(Gym, trial.MemberId, trial.Id, Guid.NewGuid()), CancellationToken.None);
+        unknown.Error.Should().Be(BillingErrors.PackageInterestTemplateUnavailable);
+        await _interests.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task A_new_pick_on_a_pending_lead_replaces_the_old_one()
+    {
+        var trial = Stored(Package(2, isTrial: true));
+        var pending = PackageInterest.ForPackage(trial, Now.AddHours(-1));
+        pending.ChoosePackage(Offer(8)).IsSuccess.Should().BeTrue();
+        _interests.GetByMemberAsync(Arg.Any<PackageOwner>(), Arg.Any<CancellationToken>()).Returns(new[] { pending });
+        _interests.GetByIdAsync(pending.Id, Arg.Any<CancellationToken>()).Returns(pending); // tracked reload
+        var bigger = Offer(16);
+
+        var result = await InterestHandler().Handle(
+            new ExpressPackageInterestCommand(Gym, trial.MemberId, trial.Id, bigger.Id), CancellationToken.None);
+
+        result.Value.AlreadyPending.Should().BeTrue();
+        pending.RequestedSessions.Should().Be(16);
+        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         _events.DidNotReceiveWithAnyArgs().Enqueue(default!);
     }
 

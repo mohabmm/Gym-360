@@ -41,6 +41,7 @@ class StorageKeys {
 
   /// Last progress milestone totals the member was shown (`progress_milestone:{userId}`).
   static String progressMilestoneFor(String userId) => 'progress_milestone:$userId';
+  static String trialCompleteSeenFor(String userId) => 'trial_complete_seen:$userId';
   static const String gymBranding = 'gym_branding';
   static const String notificationPreferences = 'notification_preferences';
   static const String testMode = 'test_mode';

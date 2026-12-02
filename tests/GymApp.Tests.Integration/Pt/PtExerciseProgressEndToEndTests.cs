@@ -106,6 +106,39 @@ public sealed class PtExerciseProgressEndToEndTests : BaseIntegrationTest
             .StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task First_exercise_log_tells_the_member_their_recap_is_ready_once()
+    {
+        var (desk, coach, trainee) = await StartAsync();
+        (await QuickAssignAsync(desk, new Sale(Sessions: 2, IsTrial: true))).StatusCode.Should().Be(HttpStatusCode.Created);
+        var session = await QuickLogAsync(coach);
+
+        await LogExercisesAsync(coach, new SessionLog(session, "Push Day", Bench(new Lift("10,8,8", 60m))));
+
+        await EventuallyAsync(async () => (await RecapNotificationsAsync(trainee, session)).Count == 1,
+            "the member hears their recap is ready");
+        var note = (await RecapNotificationsAsync(trainee, session)).Single();
+        note.GetProperty("data").GetProperty("route").GetString()
+            .Should().Be($"/more/exercise-progress/session/{session}");
+
+        // A second log on the same session (coach adds an exercise) does not notify again.
+        await LogExercisesAsync(coach, new SessionLog(session, "Push Day",
+            new { exerciseName = "Barbell row", orderIndex = 1, sets = 3, reps = "10", weight = 50m }));
+        await Task.Delay(TimeSpan.FromSeconds(4)); // give the outbox a few drains
+        (await RecapNotificationsAsync(trainee, session)).Should().HaveCount(1);
+    }
+
+    private static async Task<List<JsonElement>> RecapNotificationsAsync(HttpClient member, Guid sessionId)
+    {
+        var data = await DataAsync(member, "api/v1/communication/notifications?page=1&pageSize=100");
+        var items = data.ValueKind == JsonValueKind.Array ? data : data.GetProperty("items");
+        return items.EnumerateArray()
+            .Where(n => n.GetProperty("data").ValueKind == JsonValueKind.Object
+                && n.GetProperty("data").TryGetProperty("type", out var t) && t.GetString() == "session_recap"
+                && n.GetProperty("data").TryGetProperty("sessionId", out var id) && id.GetString() == sessionId.ToString())
+            .ToList();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private async Task TurnOffExerciseProgressAsync()

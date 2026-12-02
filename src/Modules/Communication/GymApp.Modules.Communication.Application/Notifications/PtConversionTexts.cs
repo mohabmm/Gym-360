@@ -17,17 +17,28 @@ internal static class PtConversionTexts
         "Your coach's plan is ready",
         $"{coachName} sent you your training plan after the trial. Tap to see it.");
 
-    public static NotificationText InterestForStaff(string memberName, int? sessions) => sessions is { } n
-        ? new(
+    public static NotificationText InterestForStaff(string memberName, int? sessions, string? packageName = null)
+    {
+        if (sessions is not { } n)
+            return new(
+                "عميل مهتم بباقة",
+                $"{memberName} مهتم بالاشتراك في باقة تدريب شخصي. تواصل معه.",
+                "Interested in a package",
+                $"{memberName} is interested in a PT package. Contact them.");
+
+        if (!string.IsNullOrWhiteSpace(packageName))
+            return new(
+                "عميل اختار باقة",
+                $"{memberName} اختار باقة «{packageName}» ({n.ToString(Inv)} حصة). تواصل معه لإتمام الاشتراك.",
+                "Package picked",
+                $"{memberName} picked \"{packageName}\" ({n.ToString(Inv)} sessions). Contact them to close it.");
+
+        return new(
             "عميل مهتم بباقة",
             $"{memberName} مهتم بباقة {n.ToString(Inv)} حصة. تواصل معه لإتمام الاشتراك.",
             "Interested in a package",
-            $"{memberName} is interested in a {n.ToString(Inv)}-session package. Contact them to close it.")
-        : new(
-            "عميل مهتم بباقة",
-            $"{memberName} مهتم بالاشتراك في باقة تدريب شخصي. تواصل معه.",
-            "Interested in a package",
-            $"{memberName} is interested in a PT package. Contact them.");
+            $"{memberName} is interested in a {n.ToString(Inv)}-session package. Contact them to close it.");
+    }
 
     public static NotificationText TrialFinishedForMember(string coachName) => new(
         "انتهت حصصك التجريبية",

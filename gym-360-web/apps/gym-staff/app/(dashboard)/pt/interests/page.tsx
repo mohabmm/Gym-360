@@ -9,6 +9,7 @@ import { PtCell, PtState, PtTable } from '@/components/pt/PtTable';
 
 function requestLabel(t: PtText, lead: PackageInterestLead): string {
   const what = lead.source === 'Renewal' ? t.sourceRenewal : t.sourceAfterTrial;
+  if (lead.requestedSessions) return `${what} · ${t.wantsPackage(lead.requestedSessions, lead.requestedPackageName)}`;
   return lead.recommendedSessions ? `${what} · ${t.sessionsCount(lead.recommendedSessions)}` : what;
 }
 

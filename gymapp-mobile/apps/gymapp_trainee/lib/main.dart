@@ -10,7 +10,9 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/feature_flags.dart';
 import 'core/providers.dart';
+import 'core/push_tap_navigator.dart';
 import 'core/router.dart';
+import 'core/trial_complete_auto_open.dart';
 import 'features/plan/data/plan_workout_queue.dart';
 
 Future<void> main() async {
@@ -146,6 +148,10 @@ class GymAppTrainee extends ConsumerWidget {
     // it auto-connects after login, re-subscribes on reconnect, and invalidates
     // gymBrandingProvider on every server-pushed branding_updated event.
     ref.watch(brandingHubServiceProvider);
+    // Tapped pushes open their screen (data.route).
+    ref.watch(pushTapNavigatorProvider);
+    // The finished free trial opens "Trial complete" once.
+    ref.watch(trialCompleteAutoOpenProvider);
 
     final isArabic = locale.languageCode == 'ar';
     final brandingTheme = branding.when(

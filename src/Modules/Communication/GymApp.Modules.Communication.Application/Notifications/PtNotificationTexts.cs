@@ -41,6 +41,12 @@ internal static class PtNotificationTexts
         "Trial finished",
         $"{memberName} finished the free trial and has not bought a package yet.");
 
+    public static NotificationText SessionRecapReady(string coachName) => new(
+        "ملخص حصتك جاهز 💪",
+        $"سجّل كابتن {coachName} حصتك. شوف رفعت كام وإيه اللي اتحسن.",
+        "Your session recap is ready 💪",
+        $"Coach {coachName} logged your session. See what you lifted and what went up.");
+
     public static NotificationText SessionConfirmRequest() => new(
         "أكّد حصتك",
         "سجّل مدربك حصة تدريبية لك. اضغط للتأكيد.",

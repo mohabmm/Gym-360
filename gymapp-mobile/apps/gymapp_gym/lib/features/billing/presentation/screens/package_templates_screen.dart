@@ -2,27 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../package_numbers.dart';
 import '../providers/billing_provider.dart';
-import '../../../../core/error_text.dart';
 
+/// Owner/manager screen for the gym's PT session packages: what members see (and pick
+/// after their trial) and what the desk assigns. Add, edit, and hide/show packages.
 class PackageTemplatesScreen extends ConsumerWidget {
   const PackageTemplatesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final templates = ref.watch(packageTemplatesProvider);
+    final templates = ref.watch(managedPackageTemplatesProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'باقات الحصص' : 'Session Packages'),
         actions: [
           IconButton(
+            key: const Key('packages_add'),
             icon: const Icon(Icons.add),
-            onPressed: () => _showCreateDialog(context, ref, isArabic),
+            tooltip: isArabic ? 'باقة جديدة' : 'New package',
+            onPressed: () => showPackageTemplateForm(context, ref),
           ),
         ],
       ),
@@ -36,155 +39,300 @@ class PackageTemplatesScreen extends ConsumerWidget {
             );
           }
           return RefreshIndicator(
-            onRefresh: () => ref.refresh(packageTemplatesProvider.future),
+            onRefresh: () => ref.refresh(managedPackageTemplatesProvider.future),
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
-              itemBuilder: (context, index) {
-                final pkg = items[index];
-                return AppCard(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withOpacity(0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.fitness_center,
-                          color: theme.colorScheme.primary),
-                    ),
-                    title: Text(
-                      pkg.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${pkg.sessionCount} ${isArabic ? 'حصة' : 'sessions'}',
-                    ),
-                    trailing: Text(
-                      NumberFormatter.formatCurrency(Egp(pkg.totalPrice)),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.success,
-                      ),
-                    ),
-                  ),
-                );
-              },
+              itemBuilder: (context, index) => _PackageRow(template: items[index]),
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic ? 'خطأ في التحميل' : 'Error loading packages',
-          onRetry: () => ref.invalidate(packageTemplatesProvider),
+          onRetry: () => ref.invalidate(managedPackageTemplatesProvider),
         ),
       ),
     );
   }
+}
 
-  void _showCreateDialog(BuildContext context, WidgetRef ref, bool isArabic) {
-    final nameCtrl = TextEditingController();
-    final sessionsCtrl = TextEditingController();
-    final priceCtrl = TextEditingController();
+class _PackageRow extends ConsumerStatefulWidget {
+  const _PackageRow({required this.template});
+  final SessionPackageTemplateModel template;
 
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'باقة جديدة' : 'New Package'),
-        content: Column(
+  @override
+  ConsumerState<_PackageRow> createState() => _PackageRowState();
+}
+
+class _PackageRowState extends ConsumerState<_PackageRow> {
+  bool _busy = false;
+
+  Future<void> _setActive(bool active) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(apiClientProvider).put<void>(
+            '${ApiEndpoints.packageTemplates}/${widget.template.id}',
+            data: {'isActive': active},
+            parser: (_) {},
+          );
+      _refreshPackages(ref);
+      messenger.showSnackBar(SnackBar(
+        content: Text(active
+            ? (isArabic ? 'الباقة ظاهرة للأعضاء' : 'Package visible to members')
+            : (isArabic ? 'الباقة مخفية عن الأعضاء' : 'Package hidden from members')),
+      ));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pkg = widget.template;
+    final theme = Theme.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final perSession = pkg.sessionCount > 0 ? pkg.totalPrice / pkg.sessionCount : 0.0;
+
+    return Opacity(
+      opacity: pkg.isActive ? 1 : 0.6,
+      child: AppCard(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          key: Key('package_row_${pkg.id}'),
+          onTap: () => showPackageTemplateForm(context, ref, existing: pkg),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.fitness_center, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(pkg.name,
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${pkg.sessionCount} ${isArabic ? 'حصة' : 'sessions'} · '
+                      '${NumberFormatter.formatCurrency(Egp(perSession))} ${isArabic ? 'للحصة' : '/ session'}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      NumberFormatter.formatCurrency(Egp(pkg.totalPrice)),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    if (!pkg.isActive)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          isArabic ? 'مخفية عن الأعضاء' : 'Hidden from members',
+                          key: Key('package_hidden_${pkg.id}'),
+                          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.error),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: Key('package_active_${pkg.id}'),
+                value: pkg.isActive,
+                onChanged: _busy ? null : _setActive,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _refreshPackages(WidgetRef ref) {
+  ref.invalidate(managedPackageTemplatesProvider);
+  ref.invalidate(packageTemplatesProvider);
+}
+
+/// Add (no [existing]) or edit a package. The staff types the package's TOTAL price —
+/// that's how Egyptian gyms quote packages — and the form shows the per-session price live;
+/// the API stores price per session.
+Future<void> showPackageTemplateForm(
+  BuildContext context,
+  WidgetRef ref, {
+  SessionPackageTemplateModel? existing,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => _PackageFormDialog(parentRef: ref, existing: existing, hostContext: context),
+  );
+}
+
+class _PackageFormDialog extends StatefulWidget {
+  const _PackageFormDialog({required this.parentRef, required this.hostContext, this.existing});
+  final WidgetRef parentRef;
+  final BuildContext hostContext;
+  final SessionPackageTemplateModel? existing;
+
+  @override
+  State<_PackageFormDialog> createState() => _PackageFormDialogState();
+}
+
+class _PackageFormDialogState extends State<_PackageFormDialog> {
+  late final TextEditingController _name;
+  late final TextEditingController _sessions;
+  late final TextEditingController _price;
+  bool _saving = false;
+
+  bool get _isEdit => widget.existing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _name = TextEditingController(text: e?.name ?? '');
+    _sessions = TextEditingController(text: e == null ? '' : '${e.sessionCount}');
+    _price = TextEditingController(text: e == null ? '' : _plain(e.totalPrice));
+  }
+
+  static String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _sessions.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save(bool isArabic) async {
+    final ref = widget.parentRef;
+    final messenger = ScaffoldMessenger.of(widget.hostContext);
+    final name = _name.text.trim();
+    final sessionCount = PackageNumbers.sessions(_sessions.text) ?? 0;
+    final totalPrice = PackageNumbers.price(_price.text) ?? 0;
+    final gymId = ref.read(currentGymIdProvider);
+
+    String? error;
+    if (gymId.isEmpty) {
+      error = isArabic ? 'تعذر تحديد النادي الحالي' : 'Current gym is not set';
+    } else if (name.isEmpty) {
+      error = isArabic ? 'ادخل اسم الباقة' : 'Enter a package name';
+    } else if (sessionCount <= 0) {
+      error = isArabic ? 'عدد الحصص يجب ان يكون اكبر من صفر' : 'Sessions must be greater than 0';
+    } else if (totalPrice <= 0) {
+      error = isArabic ? 'السعر يجب ان يكون اكبر من صفر' : 'Price must be greater than 0';
+    }
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final api = ref.read(apiClientProvider);
+      final body = {
+        'name': name,
+        'sessionCount': sessionCount,
+        'pricePerSession': totalPrice / sessionCount,
+      };
+      if (_isEdit) {
+        await api.put<void>('${ApiEndpoints.packageTemplates}/${widget.existing!.id}',
+            data: body, parser: (_) {});
+      } else {
+        await api.post<void>(ApiEndpoints.packageTemplates,
+            data: {'gymId': gymId, ...body}, parser: (_) {});
+      }
+      _refreshPackages(ref);
+      if (mounted) Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(
+        content: Text(_isEdit
+            ? (isArabic ? 'تم حفظ الباقة' : 'Package saved')
+            : (isArabic ? 'تم انشاء الباقة' : 'Package created')),
+      ));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final theme = Theme.of(context);
+    final sessions = PackageNumbers.sessions(_sessions.text) ?? 0;
+    final total = PackageNumbers.price(_price.text) ?? 0;
+
+    return AlertDialog(
+      title: Text(_isEdit
+          ? (isArabic ? 'تعديل الباقة' : 'Edit Package')
+          : (isArabic ? 'باقة جديدة' : 'New Package')),
+      content: SingleChildScrollView(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(
-              controller: nameCtrl,
+              key: const Key('package_form_name'),
+              controller: _name,
               label: isArabic ? 'اسم الباقة' : 'Package Name',
             ),
             const SizedBox(height: 12),
             AppTextField(
-              controller: sessionsCtrl,
+              key: const Key('package_form_sessions'),
+              controller: _sessions,
               label: isArabic ? 'عدد الحصص' : 'Sessions',
               keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             AppTextField(
-              controller: priceCtrl,
-              label: isArabic ? 'السعر (جنيه)' : 'Price (EGP)',
+              key: const Key('package_form_price'),
+              controller: _price,
+              label: isArabic ? 'سعر الباقة (جنيه)' : 'Package price (EGP)',
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() {}),
             ),
+            if (sessions > 0 && total > 0) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  isArabic
+                      ? '$sessions حصة · ${NumberFormatter.formatCurrency(Egp(total / sessions))} للحصة'
+                      : '$sessions sessions · ${NumberFormatter.formatCurrency(Egp(total / sessions))} per session',
+                  key: const Key('package_form_summary'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
+                ),
+              ),
+            ],
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final name = nameCtrl.text.trim();
-              final sessionCount = PackageNumbers.sessions(sessionsCtrl.text) ?? 0;
-              final totalPrice = PackageNumbers.price(priceCtrl.text) ?? 0;
-              final gymId = ref.read(currentGymIdProvider);
-
-              String? validationError;
-              if (gymId.isEmpty) {
-                validationError = isArabic
-                    ? 'تعذر تحديد النادي الحالي'
-                    : 'Current gym is not set';
-              } else if (name.isEmpty) {
-                validationError =
-                    isArabic ? 'ادخل اسم الباقة' : 'Enter a package name';
-              } else if (sessionCount <= 0) {
-                validationError = isArabic
-                    ? 'عدد الحصص يجب ان يكون اكبر من صفر'
-                    : 'Sessions must be greater than 0';
-              } else if (totalPrice <= 0) {
-                validationError = isArabic
-                    ? 'السعر يجب ان يكون اكبر من صفر'
-                    : 'Price must be greater than 0';
-              }
-
-              if (validationError != null) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text(validationError)),
-                );
-                return;
-              }
-
-              Navigator.pop(ctx);
-              try {
-                final apiClient = ref.read(apiClientProvider);
-                await apiClient.post<void>(
-                  ApiEndpoints.packageTemplates,
-                  data: {
-                    'gymId': gymId,
-                    'name': name,
-                    'sessionCount': sessionCount,
-                    'pricePerSession': totalPrice / sessionCount,
-                  },
-                  parser: (_) {},
-                );
-                ref.invalidate(packageTemplatesProvider);
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isArabic ? 'تم انشاء الباقة' : 'Package created',
-                    ),
-                  ),
-                );
-              } catch (e) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text(staffErrorText(e))),
-                );
-              }
-            },
-            child: Text(isArabic ? 'اضافة' : 'Add'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: Text(isArabic ? 'الغاء' : 'Cancel'),
+        ),
+        TextButton(
+          key: const Key('package_form_save'),
+          onPressed: _saving ? null : () => _save(isArabic),
+          child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'اضافة' : 'Add')),
+        ),
+      ],
     );
   }
 }

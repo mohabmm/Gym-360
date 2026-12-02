@@ -36,6 +36,20 @@ final packageTemplatesProvider =
   );
 });
 
+/// Every package the gym has, hidden ones included — for the owner/manager screen that
+/// edits them. Members and the assign flow only ever see active ones ([packageTemplatesProvider]).
+final managedPackageTemplatesProvider =
+    FutureProvider.autoDispose<List<SessionPackageTemplateModel>>((ref) async {
+  final apiClient = ref.watch(apiClientProvider);
+  return apiClient.get<List<SessionPackageTemplateModel>>(
+    ApiEndpoints.packageTemplates,
+    queryParameters: const {'includeInactive': true},
+    parser: (data) => (data as List)
+        .map((e) => SessionPackageTemplateModel.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+});
+
 final activePackagesProvider =
     FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);

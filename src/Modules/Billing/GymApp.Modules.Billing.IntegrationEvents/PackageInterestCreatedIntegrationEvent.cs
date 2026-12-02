@@ -12,4 +12,6 @@ public sealed record PackageInterestCreatedIntegrationEvent(
     Guid MemberId,
     Guid TrainerId,
     string Source,
-    int? RecommendedSessions) : IIntegrationEvent;
+    int? RecommendedSessions,
+    int? RequestedSessions = null,
+    string? RequestedPackageName = null) : IIntegrationEvent;

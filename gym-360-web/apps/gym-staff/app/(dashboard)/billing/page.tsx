@@ -203,6 +203,16 @@ export default function BillingPage() {
     deactivate(updateTemplate, t.id, `Deactivate package "${t.name}"? Active member packages keep working; new purchases won't see it.`, 'template');
   }
 
+  function reactivateTemplate(t: SessionPackageTemplate) {
+    updateTemplate.mutate(
+      { id: t.id, isActive: true },
+      {
+        onSuccess: () => toast.success(`"${t.name}" is visible to members again.`),
+        onError: (err) => showApiError(err, 'Failed to show package.'),
+      },
+    );
+  }
+
   function openNewTemplate() {
     setEditingTemplate({ id: '', name: '', sessionCount: 10, pricePerSession: 0, totalPrice: 0, validityDays: 90, isActive: true });
     setShowTemplateModal(true);
@@ -366,10 +376,11 @@ export default function BillingPage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {templates.map((t) => (
-                <div key={t.id} className="rounded-xl border bg-card p-4 shadow-sm">
+                <div key={t.id} className={`rounded-xl border bg-card p-4 shadow-sm ${t.isActive ? '' : 'opacity-60'}`}>
                   <div className="flex items-center gap-2 mb-2">
                     <Package className="h-4 w-4 text-primary" />
-                    <h4 className="text-sm font-semibold">{t.name}</h4>
+                    <h4 className="text-sm font-semibold flex-1">{t.name}</h4>
+                    {!t.isActive && <StatusBadge variant="inactive" label="Hidden from members" />}
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs mb-3">
                     <div>
@@ -400,6 +411,15 @@ export default function BillingPage() {
                         className="inline-flex items-center justify-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-xs text-red-700 hover:bg-red-100 disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" /> Deactivate
+                      </button>
+                    )}
+                    {!t.isActive && (
+                      <button
+                        onClick={() => reactivateTemplate(t)}
+                        disabled={updateTemplate.isPending}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs hover:bg-accent disabled:opacity-50"
+                      >
+                        Show to members
                       </button>
                     )}
                   </div>

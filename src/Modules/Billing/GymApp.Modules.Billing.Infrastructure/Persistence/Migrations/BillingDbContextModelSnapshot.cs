@@ -271,6 +271,16 @@ namespace GymApp.Modules.Billing.Infrastructure.Persistence.Migrations
                     b.Property<int?>("RecommendedSessions")
                         .HasColumnType("int");
 
+                    b.Property<string>("RequestedPackageName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("RequestedSessions")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("RequestedTemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(20)

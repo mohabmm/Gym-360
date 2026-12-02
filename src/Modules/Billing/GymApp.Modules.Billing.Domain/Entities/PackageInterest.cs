@@ -19,6 +19,11 @@ public sealed class PackageInterest : Entity
     public Guid SourcePackageId { get; private set; }
     public PackageInterestSource Source { get; private set; }
     public int? RecommendedSessions { get; private set; }
+
+    /// <summary>The package the member picked in the app (e.g. after the trial), if any.</summary>
+    public Guid? RequestedTemplateId { get; private set; }
+    public int? RequestedSessions { get; private set; }
+    public string? RequestedPackageName { get; private set; }
     public PackageInterestStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? DismissedAt { get; private set; }
@@ -59,6 +64,23 @@ public sealed class PackageInterest : Entity
         { RecapSentAt: not null } => PackageInterestSource.TrialRecap,
         _ => PackageInterestSource.TrialFollowUp,
     };
+
+    /// <summary>
+    /// The member picked one of the gym's active packages; the desk sees it on the lead. A later
+    /// pick replaces the earlier one while the lead is open.
+    /// </summary>
+    public Result ChoosePackage(SessionPackageTemplate template)
+    {
+        if (!template.IsActive || template.GymId != GymId)
+            return Result.Failure(BillingErrors.PackageInterestTemplateUnavailable);
+        if (Status != PackageInterestStatus.Open)
+            return Result.Failure(BillingErrors.PackageInterestNotOpen);
+
+        RequestedTemplateId = template.Id;
+        RequestedSessions = template.SessionCount;
+        RequestedPackageName = template.Name;
+        return Result.Success();
+    }
 
     /// <summary>Converted = the trainee has a paid package created at or after this lead.</summary>
     public bool IsConvertedBy(IEnumerable<DateTime> paidPackageCreatedAts) =>

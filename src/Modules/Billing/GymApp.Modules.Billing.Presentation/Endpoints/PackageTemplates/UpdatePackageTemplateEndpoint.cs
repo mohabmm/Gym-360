@@ -17,21 +17,30 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPut("api/v1/billing/package-templates/{id:guid}", async (Guid id, Request request, ISender sender) =>
+        app.MapPut("api/v1/billing/package-templates/{id:guid}", async (
+            Guid id,
+            Request request,
+            HttpContext httpContext,
+            ISender sender) =>
         {
+            var gymId = GymContext.Resolve(httpContext);
+            if (gymId is null)
+                return GymContext.Required();
+
             var command = new UpdatePackageTemplateCommand(
-                id, request.Name, request.SessionCount, request.PricePerSession, request.IsActive);
+                id, gymId.Value, request.Name, request.SessionCount, request.PricePerSession, request.IsActive);
             var result = await sender.Send(command);
             return result.IsSuccess
                 ? Results.Ok(new ApiResponse<object>(null))
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Update a session package template")
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(200)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
+        .Produces<ApiResponse<object>>(403)
         .Produces<ApiResponse<object>>(404);
     }
 }

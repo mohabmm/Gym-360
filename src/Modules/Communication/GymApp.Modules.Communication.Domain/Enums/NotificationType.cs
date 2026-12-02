@@ -43,5 +43,8 @@ public enum NotificationType
     NewClientAssigned = 24,
 
     /// <summary>pt.starter_plan: the staff opened the monthly programs for one of the coach's members.</summary>
-    PlanProgramsUnlocked = 25
+    PlanProgramsUnlocked = 25,
+
+    /// <summary>pt.exercise_progress: the coach logged the member's session; their recap is ready.</summary>
+    SessionRecap = 26
 }

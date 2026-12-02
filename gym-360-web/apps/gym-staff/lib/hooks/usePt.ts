@@ -48,6 +48,9 @@ export interface PackageInterestLead {
   trainerName: string;
   source: 'TrialRecap' | 'TrialFollowUp' | 'Renewal' | string;
   recommendedSessions?: number | null;
+  /** The package the member picked in the app (trial-complete screen), if any. */
+  requestedSessions?: number | null;
+  requestedPackageName?: string | null;
   state: 'pending' | 'converted' | 'dismissed' | string;
   createdAt: string;
 }

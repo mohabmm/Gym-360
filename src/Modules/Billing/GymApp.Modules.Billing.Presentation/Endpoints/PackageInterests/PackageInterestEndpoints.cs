@@ -20,7 +20,7 @@ namespace GymApp.Modules.Billing.Presentation.Endpoints.PackageInterests;
 /// </summary>
 internal sealed class PackageInterestEndpoints : IEndpoint
 {
-    internal sealed record ExpressInterestRequest(Guid SourcePackageId);
+    internal sealed record ExpressInterestRequest(Guid SourcePackageId, Guid? TemplateId = null);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -37,7 +37,7 @@ internal sealed class PackageInterestEndpoints : IEndpoint
             if (gymId is null)
                 return GymContext.Required();
 
-            var result = await sender.Send(new ExpressPackageInterestCommand(gymId.Value, memberId, request.SourcePackageId));
+            var result = await sender.Send(new ExpressPackageInterestCommand(gymId.Value, memberId, request.SourcePackageId, request.TemplateId));
             return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("trainee")

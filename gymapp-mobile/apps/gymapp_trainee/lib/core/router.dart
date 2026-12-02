@@ -48,6 +48,7 @@ import '../features/plan/presentation/my_plan_screen.dart';
 import '../features/plan/presentation/plan_routes.dart';
 import '../features/plan/presentation/plan_workout_screen.dart';
 import 'shell_screen.dart';
+import '../features/progress/presentation/screens/trial_complete_screen.dart';
 
 // Route paths
 class AppRoutes {
@@ -71,6 +72,7 @@ class AppRoutes {
   static const String logMeasurements = '/progress/measurements';
   static const String progressPhotos = '/progress/photos';
   static const String inBodyScan = '/progress/inbody';
+  static const String trialComplete = '/progress/trial-complete';
 
   static const String schedule = '/schedule';
   static const String bookSession = '/schedule/book';
@@ -249,6 +251,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'photos',
                 builder: (context, state) => const ProgressPhotosScreen(),
+              ),
+              GoRoute(
+                path: 'trial-complete',
+                builder: (context, state) => const TrialCompleteScreen(),
               ),
             ],
           ),

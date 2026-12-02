@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.Commands.LogSessionExercises;
@@ -121,7 +122,7 @@ public sealed class GetExerciseProgressQueryHandlerTests
             new SessionSchedule(new DateOnly(2026, 11, 10), new TimeOnly(18, 0), 60),
             notes: null);
         _sessions.GetByIdAsync(session.Id, Arg.Any<CancellationToken>()).Returns(session);
-        var handler = new LogSessionExercisesCommandHandler(_sessions, Substitute.For<ISchedulingUnitOfWork>());
+        var handler = new LogSessionExercisesCommandHandler(_sessions, Substitute.For<ISchedulingUnitOfWork>(), Substitute.For<IIntegrationEventPublisher>());
         var item = new ExerciseLogItem(null, "Bench press", null, 0, 3, "8", 60m, null, new ExerciseTarget(3, "8", 62.5m));
 
         var result = await handler.Handle(

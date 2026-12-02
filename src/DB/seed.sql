@@ -499,6 +499,21 @@ END
 CLOSE phf_cursor;
 DEALLOCATE phf_cursor;
 
+-- 0.12) package_interests: the package the member picked in the app (trial
+--       complete screen). Same columns PtSchemaPatch adds on API start, for DBs
+--       seeded without a restart. Nullable, additive, idempotent.
+DECLARE @pickPatch nvarchar(max) = N'';
+SELECT @pickPatch = @pickPatch + N'
+IF COL_LENGTH(' + QUOTENAME(s.name + N'.package_interests', '''') + N', ''RequestedTemplateId'') IS NULL
+    ALTER TABLE ' + QUOTENAME(s.name) + N'.package_interests ADD [RequestedTemplateId] uniqueidentifier NULL;
+IF COL_LENGTH(' + QUOTENAME(s.name + N'.package_interests', '''') + N', ''RequestedSessions'') IS NULL
+    ALTER TABLE ' + QUOTENAME(s.name) + N'.package_interests ADD [RequestedSessions] int NULL;
+IF COL_LENGTH(' + QUOTENAME(s.name + N'.package_interests', '''') + N', ''RequestedPackageName'') IS NULL
+    ALTER TABLE ' + QUOTENAME(s.name) + N'.package_interests ADD [RequestedPackageName] nvarchar(100) NULL;'
+FROM sys.schemas s
+WHERE OBJECT_ID(s.name + N'.package_interests', 'U') IS NOT NULL;
+IF LEN(@pickPatch) > 0 EXEC sp_executesql @pickPatch;
+
 -- ============================================================================
 -- 1) CONSTANTS
 -- ============================================================================

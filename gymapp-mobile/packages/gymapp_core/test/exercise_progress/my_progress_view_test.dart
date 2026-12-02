@@ -93,7 +93,7 @@ void _monthTests() {
     expect(find.text('NEW PERSONAL RECORD'), findsOneWidget);
     expect(find.text('Bench press 62.5 kg'), findsOneWidget);
     expect(find.text('Previous best: 60 kg'), findsOneWidget);
-    expect(find.text('Great energy today'), findsOneWidget);
+    expect(find.text('“Great energy today”'), findsOneWidget);
     expect(find.text('NEXT SESSION FOCUS'), findsOneWidget);
     expect(find.text('Add 2.5 kg on bench'), findsOneWidget);
     expect(find.text('+2.5 kg'), findsOneWidget);

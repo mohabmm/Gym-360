@@ -9,7 +9,14 @@ namespace GymApp.Modules.Billing.Application.Queries.PackageInterests;
 public sealed record GetMyPackageInterestQuery(Guid GymId, Guid MemberId) : IQuery<MyPackageInterestDto>;
 
 /// <param name="Pending">True while the desk has not yet followed up (open and not converted).</param>
-public sealed record MyPackageInterestDto(bool Pending, Guid? InterestId, Guid? SourcePackageId, DateTime? CreatedAt)
+/// <param name="RequestedSessions">Size of the package the member picked, if they picked one.</param>
+public sealed record MyPackageInterestDto(
+    bool Pending,
+    Guid? InterestId,
+    Guid? SourcePackageId,
+    DateTime? CreatedAt,
+    int? RequestedSessions = null,
+    string? RequestedPackageName = null)
 {
     public static readonly MyPackageInterestDto None = new(false, null, null, null);
 }

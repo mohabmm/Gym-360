@@ -12,6 +12,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'integration/helpers/sample_payloads.dart';
 import 'integration/helpers/test_api_client.dart';
+import 'progress_tabs_helper.dart';
 
 class _PtFlags implements FeatureFlagService {
   @override
@@ -83,6 +84,7 @@ Future<void> _pump(WidgetTester tester, Widget home, _Scenario scenario) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      emptyBoardOverride,
       featureFlagServiceProvider.overrideWithValue(_PtFlags()),
       progressJourneyProvider.overrideWith((ref) async => _journey(entries)),
       assignedCoachProvider.overrideWithValue((id: 'coach-1', name: 'Ahmed')),
@@ -98,6 +100,7 @@ Future<void> _pump(WidgetTester tester, Widget home, _Scenario scenario) async {
     ),
   ));
   await tester.pumpAndSettle();
+  await openBodyTab(tester);
 }
 
 void main() {

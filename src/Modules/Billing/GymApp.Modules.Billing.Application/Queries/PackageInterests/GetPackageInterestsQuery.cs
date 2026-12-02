@@ -18,7 +18,9 @@ public sealed record PackageInterestDto(
     string Source,
     int? RecommendedSessions,
     string State,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    int? RequestedSessions = null,
+    string? RequestedPackageName = null);
 
 public static class PackageInterestStates
 {

@@ -22,7 +22,8 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
     public async Task<Result> Handle(UpdatePackageTemplateCommand request, CancellationToken cancellationToken)
     {
         var template = await _templateRepository.GetByIdAsync(request.TemplateId, cancellationToken);
-        if (template is null)
+        // Another gym's template reads as not found, never as editable.
+        if (template is null || template.GymId != request.GymId)
             return Result.Failure(new Error("Billing.PackageTemplateNotFound", "Package template not found."));
 
         var name = request.Name ?? template.Name;
@@ -34,10 +35,8 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
 
         template.Update(name, sessionCount, pricePerSession, totalPrice);
 
-        if (request.IsActive.HasValue)
-        {
-            if (!request.IsActive.Value) template.Deactivate();
-        }
+        if (request.IsActive == true) template.Activate();
+        else if (request.IsActive == false) template.Deactivate();
 
         _templateRepository.Update(template);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

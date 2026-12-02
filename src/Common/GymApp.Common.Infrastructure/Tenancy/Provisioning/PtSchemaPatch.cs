@@ -31,6 +31,9 @@ IF COL_LENGTH(' + QUOTENAME(s.name + N'.{0}', '''') + N', ''{1}'') IS NULL
         ("session_exercise_logs", "TargetSeconds", "int NULL"),
         ("session_exercise_logs", "Measure", "int NOT NULL CONSTRAINT ' + QUOTENAME(N'DF_' + s.name + N'_session_exercise_logs_Measure') + N' DEFAULT 0"),
         ("session_exercise_logs", "SetEntries", "nvarchar(max) NULL"),
+        ("package_interests", "RequestedTemplateId", "uniqueidentifier NULL"),
+        ("package_interests", "RequestedSessions", "int NULL"),
+        ("package_interests", "RequestedPackageName", "nvarchar(100) NULL"),
     };
 
     public static string Sql { get; } = Build();

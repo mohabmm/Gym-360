@@ -74,7 +74,10 @@ public sealed class StaffAssignPackageIntegrationTests : BaseIntegrationTest
         var desk = CreateStaffClient(_deskId, gymId);
         desk.DefaultRequestHeaders.Add("X-Gym-Id", gymId.ToString());
 
-        var created = await desk.PostAsJsonAsync(TemplatesUrl, new
+        // Pricing a package is owner/manager work; the desk only assigns it.
+        var owner = CreateGymOwnerClient(gymId: gymId);
+        owner.DefaultRequestHeaders.Add("X-Gym-Id", gymId.ToString());
+        var created = await owner.PostAsJsonAsync(TemplatesUrl, new
         {
             gymId,
             name = "12 sessions",

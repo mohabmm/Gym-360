@@ -6,6 +6,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Modules.Scheduling.Application.Commands.LogSessionExercises;
 
@@ -14,13 +15,16 @@ internal sealed class LogSessionExercisesCommandHandler
 {
     private readonly ISessionRepository _sessionRepository;
     private readonly ISchedulingUnitOfWork _unitOfWork;
+    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public LogSessionExercisesCommandHandler(
         ISessionRepository sessionRepository,
-        ISchedulingUnitOfWork unitOfWork)
+        ISchedulingUnitOfWork unitOfWork,
+        IIntegrationEventPublisher integrationEvents)
     {
         _sessionRepository = sessionRepository;
         _unitOfWork = unitOfWork;
+        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<IReadOnlyList<SessionExerciseLogDto>>> Handle(
@@ -39,8 +43,29 @@ internal sealed class LogSessionExercisesCommandHandler
         if (labelled.IsFailure)
             return Result.Failure<IReadOnlyList<SessionExerciseLogDto>>(labelled.Error);
 
+        var firstLog = session.ExerciseLogs.Count == 0;
+        var added = AddLogs(session, request.Items);
+        if (added.IsFailure)
+            return Result.Failure<IReadOnlyList<SessionExerciseLogDto>>(added.Error);
+        var created = added.Value;
+
+        _sessionRepository.Update(session);
+        if (firstLog)
+            AnnounceRecap(session, created.Count);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        IReadOnlyList<SessionExerciseLogDto> dtos = created
+            .OrderBy(l => l.OrderIndex)
+            .Select(SessionExerciseLogMapper.ToDto)
+            .ToList();
+
+        return Result.Success(dtos);
+    }
+
+    private static Result<List<SessionExerciseLog>> AddLogs(Session session, IEnumerable<ExerciseLogItem> items)
+    {
         var created = new List<SessionExerciseLog>();
-        foreach (var item in request.Items)
+        foreach (var item in items)
         {
             var addResult = session.AddExerciseLog(new ExerciseLogDetails
             {
@@ -58,19 +83,22 @@ internal sealed class LogSessionExercisesCommandHandler
             });
 
             if (addResult.IsFailure)
-                return Result.Failure<IReadOnlyList<SessionExerciseLogDto>>(addResult.Error);
+                return Result.Failure<List<SessionExerciseLog>>(addResult.Error);
 
             created.Add(addResult.Value);
         }
+        return Result.Success(created);
+    }
 
-        _sessionRepository.Update(session);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        IReadOnlyList<SessionExerciseLogDto> dtos = created
-            .OrderBy(l => l.OrderIndex)
-            .Select(SessionExerciseLogMapper.ToDto)
-            .ToList();
-
-        return Result.Success(dtos);
+    /// <summary>
+    /// First time the coach logs this session: the member's recap is ready. Enqueued before
+    /// SaveChanges so it commits to the outbox with the logs.
+    /// </summary>
+    private void AnnounceRecap(Session session, int exerciseCount)
+    {
+        if (exerciseCount == 0)
+            return;
+        _integrationEvents.Enqueue(new SessionExercisesLoggedIntegrationEvent(
+            session.Id, session.GymId, session.TrainerId, session.MemberId, exerciseCount));
     }
 }

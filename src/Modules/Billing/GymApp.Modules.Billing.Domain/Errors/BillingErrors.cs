@@ -47,6 +47,9 @@ public static class BillingErrors
     public static readonly Error PackageInterestNotFound = new(
         "Billing.PackageInterestNotFound", "The specified package interest was not found.");
 
+    public static readonly Error PackageInterestTemplateUnavailable = new(
+        "Billing.PackageInterest.TemplateUnavailable", "This package is not offered by the gym right now.");
+
     public static readonly Error PackageInterestNotOpen = new(
         "Billing.PackageInterest.NotOpen", "This lead is already closed.");
 
