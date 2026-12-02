@@ -17,7 +17,10 @@ import '../widgets/my_progress_widgets.dart';
 /// leads with the "keep training" card once they are used; a paid package running low shows the
 /// renew card. Crossing a milestone (10 sessions, 5 tonnes, …) is celebrated once.
 class ExerciseProgressScreen extends ConsumerStatefulWidget {
-  const ExerciseProgressScreen({super.key});
+  /// Inside the Progress tab's "Strength" tab: the body only, no app bar.
+  final bool embedded;
+
+  const ExerciseProgressScreen({super.key, this.embedded = false});
 
   @override
   ConsumerState<ExerciseProgressScreen> createState() => _ExerciseProgressScreenState();
@@ -52,10 +55,7 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
         ? ref.watch(progressJourneyProvider).valueOrNull?.goalType
         : null;
 
-    return RtlScaffold(
-      isArabic: isArabic,
-      appBar: AppBar(title: Text(strings.title)),
-      body: RefreshIndicator(
+    final body = RefreshIndicator(
         onRefresh: () => ref.refresh(myExerciseProgressProvider.future),
         child: ref.watch(myExerciseProgressProvider).when(
               data: (board) => ListView(
@@ -80,8 +80,9 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
                 onRetry: () => ref.invalidate(myExerciseProgressProvider),
               ),
             ),
-      ),
     );
+    if (widget.embedded) return body;
+    return RtlScaffold(isArabic: isArabic, appBar: AppBar(title: Text(strings.title)), body: body);
   }
 }
 

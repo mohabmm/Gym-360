@@ -16,6 +16,8 @@ internal sealed class GetPackageTemplatesEndpoint : IEndpoint
         app.MapGet("api/v1/billing/package-templates", async (
             [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
             [FromQuery(Name = "gymId")] Guid? queryGymId,
+            [FromQuery(Name = "includeInactive")] bool? includeInactive,
+            HttpContext httpContext,
             ISender sender) =>
         {
             var resolved = headerGymId ?? queryGymId;
@@ -25,7 +27,9 @@ internal sealed class GetPackageTemplatesEndpoint : IEndpoint
                     "The X-Gym-Id header (or gymId query parameter) is required.",
                     400);
 
-            var query = new GetPackageTemplatesQuery(resolved.Value);
+            // Hidden packages are for the gym's staff managing them; members only ever see active ones.
+            var isStaff = httpContext.User.HasClaim(c => c.Type == "staffRole");
+            var query = new GetPackageTemplatesQuery(resolved.Value, includeInactive == true && isStaff);
             var result = await sender.Send(query);
 
             return result.IsSuccess
@@ -34,7 +38,7 @@ internal sealed class GetPackageTemplatesEndpoint : IEndpoint
         })
         .RequireAuthorization()
         .WithSummary("Get session package templates")
-        .WithDescription("Returns all session package templates configured for a gym, used when assigning packages to members.")
+        .WithDescription("Returns the gym's active session package templates (fewest sessions first). Staff may pass includeInactive=true to also see hidden ones.")
         .WithTags("Billing")
         .Produces<ApiResponse<List<PackageTemplateDto>>>(200)
         .Produces<ApiResponse<object>>(401);

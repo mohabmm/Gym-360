@@ -36,6 +36,7 @@ internal sealed class GetMyPackageInterestQueryHandler
 
         return Result.Success(pending is null
             ? MyPackageInterestDto.None
-            : new MyPackageInterestDto(true, pending.Id, pending.SourcePackageId, pending.CreatedAt));
+            : new MyPackageInterestDto(
+                true, pending.Id, pending.SourcePackageId, pending.CreatedAt, pending.RequestedSessions, pending.RequestedPackageName));
     }
 }

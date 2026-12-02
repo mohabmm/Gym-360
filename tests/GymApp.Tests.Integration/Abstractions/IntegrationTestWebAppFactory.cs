@@ -61,6 +61,9 @@ public sealed class IntegrationTestWebAppFactory
                 ["FeatureFlags:DefaultPreset"] = "business",
                 // Shared secret for the CI-only release-settings endpoint.
                 ["Ci:ReleaseToken"] = CiReleaseToken,
+                // One shared (Soft) outbox serves the whole suite: drain it in bigger batches so a
+                // test's event isn't stuck behind every earlier test's backlog.
+                ["Outbox:BatchSize"] = "200",
                 // Jwt:SecretKey is set via env var in the ctor — Program.cs validates
                 // it before Build(), so an in-memory override here is too late.
             });

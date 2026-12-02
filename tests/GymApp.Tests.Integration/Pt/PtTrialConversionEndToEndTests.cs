@@ -108,6 +108,58 @@ public sealed class PtTrialConversionEndToEndTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task Picked_package_reaches_the_desk_lead_and_a_hidden_one_is_refused()
+    {
+        var (desk, _, trainee) = await StartFinishedTrialAsync();
+        var owner = CreateGymOwnerClient(gymId: _gymId);
+        owner.DefaultRequestHeaders.Add("X-Gym-Id", _gymId.ToString());
+        var sixteen = await CreateTemplateAsync(owner, 16);
+        var hidden = await CreateTemplateAsync(owner, 4);
+        (await owner.PutAsJsonAsync($"api/v1/billing/package-templates/{hidden}", new { isActive = false }))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var trialId = await TrialIdAsync(trainee);
+
+        var refused = await trainee.PostAsJsonAsync("api/v1/billing/package-interest", new { sourcePackageId = trialId, templateId = hidden });
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest, await refused.Content.ReadAsStringAsync());
+
+        await PostDataAsync(trainee, "api/v1/billing/package-interest", new { sourcePackageId = trialId, templateId = sixteen });
+
+        var mine = await DataAsync(trainee, "api/v1/billing/package-interest/mine");
+        mine.GetProperty("requestedSessions").GetInt32().Should().Be(16);
+        mine.GetProperty("requestedPackageName").GetString().Should().Be("16 sessions");
+        var lead = (await DataAsync(desk, "api/v1/billing/package-interest?state=pending")).EnumerateArray().Single();
+        lead.GetProperty("requestedSessions").GetInt32().Should().Be(16);
+        lead.GetProperty("requestedPackageName").GetString().Should().Be("16 sessions");
+    }
+
+    [Fact]
+    public async Task A_new_pick_replaces_the_old_one_on_the_same_lead()
+    {
+        var (desk, _, trainee) = await StartFinishedTrialAsync();
+        var owner = CreateGymOwnerClient(gymId: _gymId);
+        owner.DefaultRequestHeaders.Add("X-Gym-Id", _gymId.ToString());
+        var eight = await CreateTemplateAsync(owner, 8);
+        var sixteen = await CreateTemplateAsync(owner, 16);
+        var trialId = await TrialIdAsync(trainee);
+
+        await PostDataAsync(trainee, "api/v1/billing/package-interest", new { sourcePackageId = trialId, templateId = eight });
+        var again = await PostDataAsync(trainee, "api/v1/billing/package-interest", new { sourcePackageId = trialId, templateId = sixteen });
+
+        again.GetProperty("alreadyPending").GetBoolean().Should().BeTrue();
+        var lead = (await DataAsync(desk, "api/v1/billing/package-interest?state=pending")).EnumerateArray().Single();
+        lead.GetProperty("requestedSessions").GetInt32().Should().Be(16);
+    }
+
+    /// <summary>An "N sessions" package at 150 EGP a session in the owner's gym.</summary>
+    private static async Task<Guid> CreateTemplateAsync(HttpClient owner, int sessions)
+    {
+        var gymId = Guid.Parse(owner.DefaultRequestHeaders.GetValues("X-Gym-Id").Single());
+        var created = await PostDataAsync(owner, "api/v1/billing/package-templates",
+            new { gymId, name = $"{sessions} sessions", sessionCount = sessions, pricePerSession = 150m });
+        return created.ValueKind == JsonValueKind.Object && created.TryGetProperty("id", out var id) ? id.GetGuid() : created.GetGuid();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private async Task<(HttpClient Desk, HttpClient Coach, HttpClient Trainee)> StartFinishedTrialAsync()

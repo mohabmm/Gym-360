@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/core/providers.dart';
+import 'package:gymapp_gym/features/billing/presentation/providers/billing_provider.dart';
+import 'package:gymapp_gym/features/billing/presentation/screens/package_templates_screen.dart';
+
+import '../../integration/helpers/test_api_client.dart';
+
+const _twelve = SessionPackageTemplateModel(
+  id: 'tpl-12',
+  gymId: 'gym-1',
+  name: '12 sessions',
+  sessionCount: 12,
+  totalPrice: 1800,
+  currency: 'EGP',
+);
+const _hidden = SessionPackageTemplateModel(
+  id: 'tpl-old',
+  gymId: 'gym-1',
+  name: 'Old 8',
+  sessionCount: 8,
+  totalPrice: 1000,
+  currency: 'EGP',
+  isActive: false,
+);
+
+Future<TestApiClient> _pump(WidgetTester tester) async {
+  final t = buildTestApiClient();
+  t.adapter.onPut('${ApiEndpoints.packageTemplates}/tpl-12', respond: (_) => t.adapter.noContent());
+  t.adapter.onPut('${ApiEndpoints.packageTemplates}/tpl-old', respond: (_) => t.adapter.noContent());
+  t.adapter.onPost(ApiEndpoints.packageTemplates, respond: (_) => t.adapter.created('tpl-new'));
+  tester.view.physicalSize = const Size(1200, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      apiClientProvider.overrideWithValue(t.apiClient),
+      currentGymIdProvider.overrideWithValue('gym-1'),
+      managedPackageTemplatesProvider.overrideWith((ref) async => [_twelve, _hidden]),
+    ],
+    child: MaterialApp(
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const PackageTemplatesScreen(),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return t;
+}
+
+void main() {
+  testWidgets('hidden packages are listed and labelled; active ones are not', (tester) async {
+    await _pump(tester);
+    expect(find.text('12 sessions'), findsOneWidget);
+    expect(find.text('Old 8'), findsOneWidget);
+    expect(find.byKey(const Key('package_hidden_tpl-old')), findsOneWidget);
+    expect(find.byKey(const Key('package_hidden_tpl-12')), findsNothing);
+  });
+
+  testWidgets('tap a package → form prefilled → save sends PUT with per-session price', (tester) async {
+    final t = await _pump(tester);
+    await tester.tap(find.byKey(const Key('package_row_tpl-12')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit Package'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '1800'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '12'), findsOneWidget);
+
+    await tester.enterText(find.descendant(of: find.byKey(const Key('package_form_price')), matching: find.byType(TextField)), '2400');
+    await tester.pump();
+    expect(find.textContaining('per session'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+
+    final put = t.requestWhere(method: 'PUT', path: '${ApiEndpoints.packageTemplates}/tpl-12');
+    final body = put.body as Map;
+    expect(body['sessionCount'], 12);
+    expect(body['pricePerSession'], 200);
+    expect(body['name'], '12 sessions');
+    expect(find.text('Edit Package'), findsNothing);
+  });
+
+  testWidgets('switch on a hidden package sends isActive=true', (tester) async {
+    final t = await _pump(tester);
+    await tester.tap(find.byKey(const Key('package_active_tpl-old')));
+    await tester.pumpAndSettle();
+    final put = t.requestWhere(method: 'PUT', path: '${ApiEndpoints.packageTemplates}/tpl-old');
+    expect((put.body as Map)['isActive'], true);
+  });
+
+  testWidgets('add creates with gymId and per-session price', (tester) async {
+    final t = await _pump(tester);
+    await tester.tap(find.byKey(const Key('packages_add')));
+    await tester.pumpAndSettle();
+    Finder field(String key) =>
+        find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
+    await tester.enterText(field('package_form_name'), '20 sessions');
+    await tester.enterText(field('package_form_sessions'), '٢٠');
+    await tester.enterText(field('package_form_price'), '3,000');
+    await tester.tap(find.byKey(const Key('package_form_save')));
+    await tester.pumpAndSettle();
+    final post = t.requestWhere(method: 'POST', path: ApiEndpoints.packageTemplates);
+    final body = post.body as Map;
+    expect(body['gymId'], 'gym-1');
+    expect(body['sessionCount'], 20);
+    expect(body['pricePerSession'], 150);
+  });
+}

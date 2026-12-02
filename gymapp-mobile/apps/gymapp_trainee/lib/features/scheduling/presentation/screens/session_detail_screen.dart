@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../progress/presentation/providers/exercise_progress_providers.dart';
+import '../../../progress/presentation/widgets/member_session_recap.dart';
 import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
@@ -29,10 +31,63 @@ class SessionDetailScreen extends ConsumerWidget {
           message: e.toString(),
           onRetry: () => ref.invalidate(sessionDetailProvider(sessionId)),
         ),
-        data: (s) => _Body(session: s, isArabic: isArabic),
+        data: (s) => _RecapOrDetail(session: s, isArabic: isArabic),
       ),
     );
   }
+}
+
+/// A completed session the coach logged (pt.exercise_progress on) opens as the full recap —
+/// the same one "My training" shows; anything else keeps the detail rows below.
+class _RecapOrDetail extends ConsumerWidget {
+  final SessionDetailModel session;
+  final bool isArabic;
+
+  const _RecapOrDetail({required this.session, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = _Body(session: session, isArabic: isArabic);
+    final recapOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
+    if (!recapOn || session.status.toLowerCase() != 'completed') return detail;
+    return ref.watch(myExerciseProgressProvider).when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => detail,
+          data: (board) {
+            final summary = board.sessions.where((s) => s.sessionId == session.id).firstOrNull;
+            if (summary == null) return detail;
+            final strings = ExerciseProgressStrings(isArabic);
+            final meta = [
+              DateFormat(isArabic ? 'EEEE d MMMM · HH:mm' : 'EEE, MMM d · HH:mm', isArabic ? 'ar' : 'en')
+                  .format(session.scheduledAt),
+              '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'}',
+              sessionTypeLabel(session.sessionType, isArabic),
+            ].join(' · ');
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(meta, key: const Key('session_meta_line'), style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 10),
+                MemberSessionRecap(
+                  board: board,
+                  session: summary,
+                  strings: strings,
+                  feedbackSent: session.memberLog != null,
+                ),
+                if (_hasExtraNotes(session.trainerLog)) ...[
+                  const SizedBox(height: 12),
+                  _TrainerLogCard(log: session.trainerLog!, isArabic: isArabic),
+                ],
+              ],
+            );
+          },
+        );
+  }
+
+  /// Technique notes / areas to improve: coach notes the recap card doesn't already show.
+  static bool _hasExtraNotes(SessionTrainerLogModel? log) =>
+      log != null &&
+      ((log.techniqueNotes?.trim().isNotEmpty ?? false) || (log.areasToImprove?.trim().isNotEmpty ?? false));
 }
 
 class _Body extends ConsumerWidget {
@@ -155,21 +210,6 @@ class _Body extends ConsumerWidget {
                 ? (isArabic ? 'تم التقييم' : 'Already rated')
                 : (isArabic ? 'أضف تقييمك' : 'Add feedback')),
           ),
-          if (session.memberLog != null) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                isArabic
-                    ? 'تم تسجيل تقييمك مسبقاً ولا يمكن تعديله'
-                    : 'You already submitted feedback for this session and it cannot be changed',
-              ),
-            ),
-          ],
         ],
       ],
     );

@@ -25,6 +25,9 @@ internal sealed class PackageInterestConfiguration : IEntityTypeConfiguration<Pa
             .IsRequired();
 
         builder.Property(pi => pi.RecommendedSessions);
+        builder.Property(pi => pi.RequestedTemplateId);
+        builder.Property(pi => pi.RequestedSessions);
+        builder.Property(pi => pi.RequestedPackageName).HasMaxLength(100);
 
         builder.Property(pi => pi.Status)
             .HasConversion<string>()

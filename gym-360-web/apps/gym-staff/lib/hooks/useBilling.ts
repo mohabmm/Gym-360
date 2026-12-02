@@ -33,7 +33,7 @@ export function useSessionPackageTemplates() {
   return useQuery<SessionPackageTemplate[]>({
     queryKey: ['package-templates'],
     queryFn: async () => {
-      const res = await apiClient.get('/billing/package-templates', { params: { page: 1, pageSize: 50 } });
+      const res = await apiClient.get('/billing/package-templates', { params: { page: 1, pageSize: 50, includeInactive: true } });
       return res.data.data?.items ?? res.data.data ?? [];
     },
   });

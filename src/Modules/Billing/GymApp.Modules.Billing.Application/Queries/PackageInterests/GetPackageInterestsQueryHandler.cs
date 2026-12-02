@@ -93,7 +93,9 @@ internal sealed class GetPackageInterestsQueryHandler
             interest.Source.ToString(),
             interest.RecommendedSessions,
             state,
-            interest.CreatedAt);
+            interest.CreatedAt,
+            interest.RequestedSessions,
+            interest.RequestedPackageName);
     }
 
     private static string FullName(UserProfileInfo? profile) =>

@@ -60,12 +60,18 @@ class _LeadTile extends ConsumerWidget {
 
   String _subtitle() {
     final when = DateFormat('d MMM · HH:mm', isArabic ? 'ar' : 'en').format(lead.createdAt.toLocal());
-    final size = lead.recommendedSessions;
+    final size = lead.requestedSessions ?? lead.recommendedSessions;
     final what = switch (lead.source) {
       'Renewal' => isArabic ? 'تجديد' : 'Renewal',
       _ => isArabic ? 'بعد التجربة' : 'After trial',
     };
-    final sizeText = size == null ? '' : (isArabic ? ' · $size حصة' : ' · $size sessions');
+    final picked = lead.requestedSessions != null;
+    final named = (lead.requestedPackageName ?? '').trim().isEmpty ? '' : ' (${lead.requestedPackageName!.trim()})';
+    final sizeText = size == null
+        ? ''
+        : picked
+            ? (isArabic ? ' · عايز $size حصة$named' : ' · Wants $size sessions$named')
+            : (isArabic ? ' · $size حصة' : ' · $size sessions');
     return isArabic
         ? '$what$sizeText · المدرب: ${lead.trainerName} · $when'
         : '$what$sizeText · Coach: ${lead.trainerName} · $when';

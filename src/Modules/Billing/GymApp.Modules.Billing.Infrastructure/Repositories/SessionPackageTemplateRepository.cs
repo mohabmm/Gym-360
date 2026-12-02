@@ -20,12 +20,14 @@ internal sealed class SessionPackageTemplateRepository : ISessionPackageTemplate
             .FirstOrDefaultAsync(spt => spt.Id == id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SessionPackageTemplate>> GetByGymIdAsync(Guid gymId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SessionPackageTemplate>> GetByGymIdAsync(Guid gymId, bool includeInactive = false, CancellationToken cancellationToken = default)
     {
         return await _dbContext.SessionPackageTemplates
             .AsNoTracking()
-            .Where(spt => spt.GymId == gymId && spt.IsActive)
-            .OrderBy(spt => spt.Name)
+            .Where(spt => spt.GymId == gymId && (includeInactive || spt.IsActive))
+            .OrderByDescending(spt => spt.IsActive)
+            .ThenBy(spt => spt.SessionCount)
+            .ThenBy(spt => spt.Name)
             .ToListAsync(cancellationToken);
     }
 

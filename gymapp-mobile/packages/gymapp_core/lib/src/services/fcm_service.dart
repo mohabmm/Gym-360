@@ -196,7 +196,7 @@ class FCMService {
     );
     // Android: FCM won't draw it in the foreground, so re-post it locally.
     _presenter.initialize(
-      onTap: (data) => _messageController.add({...data, '_tapped': true}),
+      onTap: _emitTap,
     );
 
     // Foreground messages
@@ -242,9 +242,22 @@ class FCMService {
     }
   }
 
-  void _handleMessageTap(RemoteMessage message) {
-    final data = message.data;
-    _messageController.add({...data, '_tapped': true});
+  void _handleMessageTap(RemoteMessage message) => _emitTap(message.data);
+
+  Map<String, dynamic>? _pendingTap;
+
+  void _emitTap(Map<String, dynamic> data) {
+    final tap = {...data, '_tapped': true};
+    _pendingTap = tap;
+    _messageController.add(tap);
+  }
+
+  /// The last notification tap not yet handled, returned once. A tap that cold-starts the app
+  /// fires before the app shell listens to [onMessage]; the shell reads it here on start.
+  Map<String, dynamic>? takePendingTap() {
+    final tap = _pendingTap;
+    _pendingTap = null;
+    return tap;
   }
 
   void dispose() {

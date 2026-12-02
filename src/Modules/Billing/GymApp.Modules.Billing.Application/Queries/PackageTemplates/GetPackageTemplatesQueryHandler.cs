@@ -16,7 +16,7 @@ internal sealed class GetPackageTemplatesQueryHandler : IQueryHandler<GetPackage
 
     public async Task<Result<List<PackageTemplateDto>>> Handle(GetPackageTemplatesQuery request, CancellationToken cancellationToken)
     {
-        var templates = await _templateRepository.GetByGymIdAsync(request.GymId, cancellationToken);
+        var templates = await _templateRepository.GetByGymIdAsync(request.GymId, request.IncludeInactive, cancellationToken);
 
         var dtos = templates.Select(t => new PackageTemplateDto(
             t.Id,

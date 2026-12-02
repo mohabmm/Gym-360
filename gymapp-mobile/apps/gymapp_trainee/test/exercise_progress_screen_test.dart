@@ -9,7 +9,10 @@ import 'package:gymapp_trainee/features/progress/presentation/providers/progress
 import 'package:gymapp_trainee/features/home/presentation/providers/home_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/milestone_memory.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/exercise_progress_screen.dart';
+import 'package:gymapp_trainee/features/progress/presentation/screens/progress_dashboard_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/session_progress_screen.dart';
+import 'package:gymapp_trainee/features/scheduling/data/repositories/scheduling_repository.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/providers/scheduling_providers.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import 'exercise_progress_fixtures.dart';
@@ -57,6 +60,7 @@ class _Setup {
   final List<SessionModel> upcoming;
   final MilestoneMemory? memory;
   final Widget home;
+  final SchedulingRepository? repo;
 
   const _Setup({
     this.member = _defaultMember,
@@ -64,11 +68,23 @@ class _Setup {
     this.upcoming = const [],
     this.memory,
     this.home = const ExerciseProgressScreen(),
+    this.repo,
   });
 }
 
+/// Records the member feedback the recap's "How did it feel?" row sends.
+class _FeedbackRepo implements SchedulingRepository {
+  final sent = <(String, Map<String, dynamic>)>[];
+
+  @override
+  Future<void> logMemberFeedback(String sessionId, Map<String, dynamic> body) async => sent.add((sessionId, body));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 Future<void> _pump(WidgetTester tester, ExerciseProgressModel board, {_Setup setup = const _Setup()}) async {
-  final _Setup(:member, :packages, :upcoming, :memory, :home) = setup;
+  final _Setup(:member, :packages, :upcoming, :memory, :home, :repo) = setup;
   final (:goal, :locale, :finishedTrial) = member;
   await tester.pumpWidget(const SizedBox()); // fresh ProviderScope, so new overrides apply
   tester.view.physicalSize = const Size(1080, 6000);
@@ -85,6 +101,8 @@ Future<void> _pump(WidgetTester tester, ExerciseProgressModel board, {_Setup set
       activePackagesProvider.overrideWith((ref) async => packages),
       upcomingSessionsProvider.overrideWith((ref) async => upcoming),
       milestoneMemoryProvider.overrideWithValue(memory),
+      sessionDetailProvider.overrideWith((ref, id) async => throw StateError('not loaded in tests')),
+      if (repo != null) schedulingRepositoryProvider.overrideWithValue(repo),
     ],
     child: MaterialApp(
       locale: Locale(locale),
@@ -99,6 +117,16 @@ Future<void> _pump(WidgetTester tester, ExerciseProgressModel board, {_Setup set
 void main() {
   _boardTests();
   _nextStepTests();
+  _recapTests();
+  _overviewTests();
+  _recapActionTests();
+}
+
+/// Every finder matches exactly one widget.
+void _expectAllOnce(List<Finder> finders) {
+  for (final f in finders) {
+    expect(f, findsOneWidget);
+  }
 }
 
 void _boardTests() {
@@ -177,14 +205,99 @@ void _nextStepTests() {
     expect(find.byType(OutlinedButton), findsNothing);
   });
 
-  testWidgets('a card opens the session screen: record, set table, coach recap', (tester) async {
+}
+
+void _recapTests() {
+  testWidgets('a card opens the session screen: record, coach recap, folded sets, feel row, trial strip', (tester) async {
     await _pump(tester, trialBoard(), setup: const _Setup(home: SessionProgressScreen(sessionId: 's3')));
 
-    expect(find.text('Session details'), findsOneWidget);
-    expect(find.text('NEW PERSONAL RECORD'), findsOneWidget);
-    expect(find.text('TODAY'), findsOneWidget);
-    expect(find.text('Great energy today'), findsOneWidget);
-    expect(find.text('Add 2.5 kg on bench'), findsOneWidget);
+    _expectAllOnce([
+      find.text('Session details'),
+      find.text('NEW PERSONAL RECORD'),
+      find.text('“Great energy today”'),
+      find.text('Add 2.5 kg on bench'),
+      find.text('How did it feel?'),
+      find.byKey(const Key('trial_strip')),
+      find.text('Free session 3 of 20'),
+      find.byKey(const Key('recap_share_record')),
+      find.byKey(const Key('recap_share_appbar')),
+    ]);
+    expect(find.text('TODAY'), findsNothing); // sets folded
+  });
+
+}
+
+void _overviewTests() {
+  testWidgets('Progress tab: Overview leads with the win and totals; Strength holds the coach board', (tester) async {
+    await _pump(tester, trialBoard(), setup: const _Setup(home: ProgressDashboardScreen()));
+
+    _expectAllOnce([
+      for (final k in ['progress_tab_overview', 'overview_hero', 'overview_milestones', 'overview_week']) find.byKey(Key(k)),
+      find.textContaining("You're already stronger: Bench press +2.5 kg"),
+    ]);
+    expect(tester.widget<Text>(find.byKey(const Key('overview_sessions'))).data, '3');
+    expect(find.byKey(const Key('overview_projection')), findsNothing); // < 3 bench sessions
+
+    await tester.tap(find.byKey(const Key('progress_tab_strength')));
+    await tester.pumpAndSettle();
+    expect(find.text('Coached sessions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Overview shows "where you\'re heading" once a lift has 3 rising sessions', (tester) async {
+    final json = trialBoardJson();
+    final bench = (json['exercises'] as List).first as Map;
+    final entries = bench['entries'] as List;
+    entries.add(<String, dynamic>{...(entries.last as Map<String, dynamic>), 'sessionId': 's9', 'date': '2026-11-15', 'sessionNumber': 9, 'weight': 65});
+    await _pump(tester, ExerciseProgressModel.fromJson(json), setup: const _Setup(home: ProgressDashboardScreen()));
+
+    expect(find.byKey(const Key('overview_projection')), findsOneWidget);
+    expect(find.text("Where you're heading"), findsOneWidget);
+  });
+
+}
+
+void _recapActionTests() {
+  testWidgets('one tap on "Tough" sends RPE 7 with default rating/satisfaction, then thanks', (tester) async {
+    final repo = _FeedbackRepo();
+    await _pump(tester, trialBoard(), setup: _Setup(home: const SessionProgressScreen(sessionId: 's3'), repo: repo));
+
+    await tester.tap(find.byKey(const Key('feel_7')));
+    await tester.pumpAndSettle();
+
+    expect(repo.sent.single.$1, 's3');
+    expect(repo.sent.single.$2, {'rating': 5, 'satisfaction': 5, 'perceivedExertion': 7});
+    expect(find.byKey(const Key('feel_thanks')), findsOneWidget);
+  });
+
+  testWidgets('a paid member gets book/renew, not the trial strip', (tester) async {
+    await _pump(tester, trialBoard(paid: true),
+        setup: _Setup(home: const SessionProgressScreen(sessionId: 's3'), packages: [_paid(2)]));
+
+    expect(find.byKey(const Key('trial_strip')), findsNothing);
+    expect(find.textContaining('sessions left in your package'), findsOneWidget);
+  });
+
+  testWidgets('trial used up: the strip leads to the packages', (tester) async {
+    final json = trialBoardJson();
+    (json['summary'] as Map)['trialSessionsTotal'] = 3;
+    await _pump(tester, ExerciseProgressModel.fromJson(json),
+        setup: const _Setup(home: SessionProgressScreen(sessionId: 's3')));
+
+    expect(find.text('Free sessions done 🎉'), findsOneWidget);
+    expect(find.text('Keep going with your coach'), findsOneWidget);
+    expect(find.byKey(const Key('trial_book_next')), findsNothing);
+  });
+
+  testWidgets('share opens the story card with the gym name', (tester) async {
+    await _pump(tester, trialBoard(), setup: const _Setup(home: SessionProgressScreen(sessionId: 's3')));
+
+    await tester.tap(find.byKey(const Key('recap_share_appbar')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('share_gym_name')), findsOneWidget);
+    expect(find.byKey(const Key('share_trained_at')), findsOneWidget);
+    expect(find.byKey(const Key('share_card_send')), findsOneWidget);
   });
 
   testWidgets('a milestone is celebrated once; the first look only records', (tester) async {

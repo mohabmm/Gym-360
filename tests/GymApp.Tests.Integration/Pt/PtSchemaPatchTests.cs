@@ -40,7 +40,8 @@ INSERT INTO [{prefix}_scheduling].[session_exercise_logs] VALUES (NEWID(), N'10,
         var packageColumns = await ColumnsAsync(db, $"{prefix}_billing", "session_packages");
         packageColumns.Should().Contain(new[] { "IsTrial", "ExhaustedAt", "MilestonesSent", "RecapNote", "RecommendedSessions", "RecapSentAt", "Name" });
         (await ColumnsAsync(db, $"{prefix}_billing", "package_interests"))
-            .Should().Contain(new[] { "Id", "GymId", "MemberId", "TrainerId", "SourcePackageId", "Source", "Status", "CreatedAt" });
+            .Should().Contain(new[] { "Id", "GymId", "MemberId", "TrainerId", "SourcePackageId", "Source", "Status", "CreatedAt",
+                "RequestedTemplateId", "RequestedSessions", "RequestedPackageName" });
         var sessionColumns = await ColumnsAsync(db, $"{prefix}_scheduling", "sessions");
         sessionColumns.Should().Contain(new[] { "IsQuickLog", "MemberConfirmation", "MemberRespondedAt", "DisputeReason", "DayLabel", "Focus" });
         (await ColumnsAsync(db, $"{prefix}_scheduling", "session_exercise_logs"))

@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
@@ -81,10 +84,26 @@ class TrialPlanCard extends StatelessWidget {
             packageId: recap.packageId,
             label: isArabic ? 'مهتم بالباقة' : "I'm interested",
           ),
+          const _SeePackagesLink(),
         ],
       ),
     );
   }
+}
+
+/// Opens the trial-complete screen with the gym's packages and prices.
+class _SeePackagesLink extends StatelessWidget {
+  const _SeePackagesLink();
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          key: const Key('see_packages_link'),
+          onPressed: () => context.push(AppRoutes.trialComplete),
+          child: Text(_isArabic(context) ? 'شوف الباقات والأسعار' : 'See packages & prices'),
+        ),
+      );
 }
 
 class _RecommendedChip extends StatelessWidget {
@@ -127,6 +146,7 @@ class _KeepTrainingCard extends StatelessWidget {
               style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
           InterestButton(packageId: trial.id, label: isArabic ? 'مهتم بالاستمرار' : "I'm interested"),
+          const _SeePackagesLink(),
         ],
       ),
     );
@@ -153,7 +173,11 @@ final myPackageInterestProvider = FutureProvider<MyPackageInterest>((ref) async 
 class InterestButton extends ConsumerStatefulWidget {
   final String packageId;
   final String label;
-  const InterestButton({super.key, required this.packageId, required this.label});
+
+  /// The gym package the member picked (trial-complete screen); sent so the desk sees it.
+  final String? templateId;
+
+  const InterestButton({super.key, required this.packageId, required this.label, this.templateId});
 
   @override
   ConsumerState<InterestButton> createState() => _InterestButtonState();
@@ -169,7 +193,7 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
     try {
       await ref.read(apiClientProvider).post<PackageInterestReceipt>(
             ApiEndpoints.packageInterest,
-            data: {'sourcePackageId': widget.packageId},
+            data: {'sourcePackageId': widget.packageId, if (widget.templateId != null) 'templateId': widget.templateId},
             parser: (data) => PackageInterestReceipt.fromJson(data as Map<String, dynamic>),
           );
       ref.invalidate(myPackageInterestProvider);

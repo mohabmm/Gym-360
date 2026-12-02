@@ -54,13 +54,19 @@ class MyPackageInterest {
   final bool pending;
   final DateTime? createdAt;
 
-  const MyPackageInterest({required this.pending, this.createdAt});
+  /// The package the member picked (trial-complete screen), if they picked one.
+  final int? requestedSessions;
+  final String? requestedPackageName;
+
+  const MyPackageInterest({required this.pending, this.createdAt, this.requestedSessions, this.requestedPackageName});
 
   static const none = MyPackageInterest(pending: false);
 
   factory MyPackageInterest.fromJson(Map<String, dynamic> j) => MyPackageInterest(
         pending: j['pending'] == true,
         createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal(),
+        requestedSessions: (j['requestedSessions'] as num?)?.toInt(),
+        requestedPackageName: j['requestedPackageName'] as String?,
       );
 }
 
@@ -77,6 +83,10 @@ class PackageInterestLead {
   final String source;
   final int? recommendedSessions;
 
+  /// The package the member picked in the app, if any.
+  final int? requestedSessions;
+  final String? requestedPackageName;
+
   /// pending | converted | dismissed.
   final String state;
   final DateTime createdAt;
@@ -90,6 +100,8 @@ class PackageInterestLead {
     required this.trainerName,
     required this.source,
     this.recommendedSessions,
+    this.requestedSessions,
+    this.requestedPackageName,
     required this.state,
     required this.createdAt,
   });
@@ -105,6 +117,8 @@ class PackageInterestLead {
         trainerName: j['trainerName'] as String? ?? '',
         source: j['source'] as String? ?? '',
         recommendedSessions: (j['recommendedSessions'] as num?)?.toInt(),
+        requestedSessions: (j['requestedSessions'] as num?)?.toInt(),
+        requestedPackageName: j['requestedPackageName'] as String?,
         state: j['state'] as String? ?? 'pending',
         createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
       );

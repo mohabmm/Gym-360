@@ -2,27 +2,42 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
-import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
 import '../session_insights.dart';
+import '../recap_strings.dart';
 import '../session_strings.dart';
 import '../session_summary_model.dart';
-import 'exercise_sparkline.dart';
+import 'recap_exercise_card.dart';
 import 'session_feed.dart';
 
-/// One logged session read back in full: the numbers, any record, every exercise set by set
-/// against last time, the top lift's trend and the coach's recap. [actions] sit at the bottom
-/// (the member app's "Book next session" / renew).
+/// One logged session read back in full, proof first: the kilos lifted (and vs last time), any
+/// record (shareable), the coach's words and next focus, then every exercise (top set, change,
+/// today vs last time; sets folded). [actions] sit at the bottom (the member app's feedback row,
+/// trial strip / renew).
 class SessionRecapView extends StatelessWidget {
   final ExerciseProgressModel board;
   final SessionSummaryModel session;
   final ExerciseProgressStrings strings;
   final Widget? actions;
 
-  const SessionRecapView({super.key, required this.board, required this.session, required this.strings, this.actions});
+  /// Coach's display name for the coach card; "Your coach" without one.
+  final String? coachName;
+
+  /// Shows a Share button on the record banner (member app: share card).
+  final VoidCallback? onShare;
+
+  const SessionRecapView({
+    super.key,
+    required this.board,
+    required this.session,
+    required this.strings,
+    this.actions,
+    this.coachName,
+    this.onShare,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,10 +50,11 @@ class SessionRecapView extends StatelessWidget {
       children: [
         _Header(highlights: highlights, strings: strings),
         const SizedBox(height: 14),
-        if (record != null) ...[_RecordBanner(row: record, strings: strings), const SizedBox(height: 12)],
+        if (record != null) ...[_RecordBanner(row: record, strings: strings, onShare: onShare), const SizedBox(height: 12)],
+        if (recap != null && (recap.hasFeedback || recap.hasFocus))
+          _CoachRecapCard(recap: recap, strings: strings, coachName: coachName),
         for (final row in highlights.recap.rows)
-          _ExerciseTable(row: row, strings: strings, showTrend: identical(row, trendRow)),
-        if (recap != null && (recap.hasFeedback || recap.hasFocus)) _CoachRecapCard(recap: recap, strings: strings),
+          RecapExerciseCard(row: row, strings: strings, showTrend: identical(row, trendRow)),
         if (actions != null) ...[const SizedBox(height: 4), actions!],
       ],
     );
@@ -56,7 +72,10 @@ class _Header extends StatelessWidget {
     final s = highlights.recap.session;
     final text = Theme.of(context).textTheme;
     final pct = highlights.volumeChangePercent;
+    final volume = highlights.totals.volume;
     final effort = s.coachRecap?.effortRating ?? 0;
+    final rows = highlights.recap.rows;
+    final cars = strings.sessionCars(volume);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: AppColors.secondary, borderRadius: BorderRadius.circular(24)),
@@ -64,25 +83,29 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            [strings.longDate(s.date), strings.session(s.sessionNumber), if (s.isTrialSession) strings.trial].join(' · '),
+            [
+              strings.longDate(s.date),
+              strings.session(s.sessionNumber),
+              if (s.durationMinutes != null) strings.minutesShort(s.durationMinutes!),
+              if (s.isTrialSession) strings.trial,
+            ].join(' · '),
             style: text.bodySmall?.copyWith(color: const Color(0xFF94A3B8)),
           ),
           const SizedBox(height: 4),
-          Text(strings.dayLabel(s.dayLabel), style: text.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+          Text(strings.dayLabel(s.dayLabel), style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
           if (highlights.muscles.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final m in highlights.muscles) _DarkChip(label: strings.muscle(m))]),
           ],
+          if (volume > 0) ...[
+            const SizedBox(height: 14),
+            _VolumeHeadline(volume: volume, changePercent: pct, strings: strings),
+            if (cars != null) Text(cars, key: const Key('recap_cars'), style: text.bodySmall?.copyWith(color: const Color(0xFFFCD34D))),
+          ],
           const SizedBox(height: 14),
           Row(
             children: [
-              _HeaderStat(
-                label: strings.volume,
-                value: highlights.totals.volume > 0 ? strings.thousands(highlights.totals.volume) : '-',
-                note: pct == null ? null : '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}%',
-                noteColor: (pct ?? 0) >= 0 ? const Color(0xFF6EE7A8) : const Color(0xFFFCD34D),
-              ),
-              _HeaderStat(label: strings.sessionLength, value: s.durationMinutes == null ? '-' : strings.minutesShort(s.durationMinutes!)),
+              _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, rows.length)),
               _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
               _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
             ],
@@ -93,13 +116,51 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// "4,820 kg lifted this session  ▲ 12% vs your last similar session".
+class _VolumeHeadline extends StatelessWidget {
+  final double volume;
+  final double? changePercent;
+  final ExerciseProgressStrings strings;
+
+  const _VolumeHeadline({required this.volume, required this.changePercent, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final pct = changePercent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(strings.thousands(volume),
+                key: const Key('recap_volume'),
+                style: text.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
+            const SizedBox(width: 8),
+            Flexible(child: Text(strings.kgLifted, style: text.bodyMedium?.copyWith(color: const Color(0xFFCBD5E1)))),
+          ],
+        ),
+        if (pct != null)
+          Text(
+            '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${strings.vsLastSameDay}',
+            style: text.labelMedium?.copyWith(
+              color: pct >= 0 ? const Color(0xFF6EE7A8) : const Color(0xFFFCD34D),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _HeaderStat extends StatelessWidget {
   final String label;
   final String value;
   final String? note;
-  final Color noteColor;
 
-  const _HeaderStat({required this.label, required this.value, this.note, this.noteColor = const Color(0xFFCBD5E1)});
+  const _HeaderStat({required this.label, required this.value, this.note});
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +179,7 @@ class _HeaderStat extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: Text(value, style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
             ),
-            if (note != null) Text(note!, style: text.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w600)),
+            if (note != null) Text(note!, style: text.labelSmall?.copyWith(color: const Color(0xFFCBD5E1), fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -142,8 +203,9 @@ class _DarkChip extends StatelessWidget {
 class _RecordBanner extends StatelessWidget {
   final SessionExerciseRow row;
   final ExerciseProgressStrings strings;
+  final VoidCallback? onShare;
 
-  const _RecordBanner({required this.row, required this.strings});
+  const _RecordBanner({required this.row, required this.strings, this.onShare});
 
   /// The best earlier time the exercise was done the same way (kilos, or longest hold).
   ExerciseEntryModel? _bestBefore() {
@@ -182,92 +244,18 @@ class _RecordBanner extends StatelessWidget {
               ],
             ),
           ),
+          if (onShare != null)
+            FilledButton.icon(
+              key: const Key('recap_share_record'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.secondary, visualDensity: VisualDensity.compact),
+              onPressed: onShare,
+              icon: const Icon(Icons.ios_share, size: 16),
+              label: Text(strings.share),
+            ),
         ],
       ),
     );
   }
-}
-
-/// "Bench press · +5 kg" then a set-by-set table: today against the time before.
-class _ExerciseTable extends StatelessWidget {
-  final SessionExerciseRow row;
-  final ExerciseProgressStrings strings;
-  final bool showTrend;
-
-  const _ExerciseTable({required this.row, required this.strings, required this.showTrend});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final entry = row.entry;
-    final previous = _previous();
-    final today = _sets(entry);
-    final before = previous == null ? const <String>[] : _sets(previous);
-    final trend = LeadChange.valuesOf(row.exercise, ExerciseLead.weight);
-    final points = trend.length > 6 ? trend.sublist(trend.length - 6) : trend;
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(row.exercise.displayName(strings.isArabic), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-              DeltaText(delta: row.delta, strings: strings),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Table(
-            columnWidths: const {0: FixedColumnWidth(44), 1: FlexColumnWidth(), 2: FlexColumnWidth()},
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              TableRow(children: [_head(strings.setColumn, text), _head(strings.todayColumn, text), _head(strings.lastTimeColumn, text)]),
-              for (var i = 0; i < today.length; i++)
-                TableRow(children: [
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: _SetNumber(n: i + 1)),
-                  Text(today[i], style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  Text(i < before.length ? before[i] : '-', style: text.bodyMedium?.copyWith(color: AppColors.grey500)),
-                ]),
-            ],
-          ),
-          for (final note in strings.setNotes(entry)) _Note(note),
-          if (entry.notes?.trim().isNotEmpty ?? false) _Note('${strings.coachNote}: ${entry.notes!.trim()}'),
-          if (showTrend && points.length >= 2) ...[
-            const Divider(height: 20),
-            Text(strings.trendOver(points.length), style: text.labelSmall?.copyWith(color: AppColors.grey500)),
-            const SizedBox(height: 6),
-            ExerciseSparkline(values: points, color: AppColors.primary, height: 56),
-          ],
-        ],
-      ),
-    );
-  }
-
-  ExerciseEntryModel? _previous() {
-    final entries = row.exercise.entries;
-    final i = entries.indexWhere((e) => e.sessionId == row.entry.sessionId);
-    return entries.take(i < 0 ? 0 : i).where((e) => e.isTimed == row.entry.isTimed).lastOrNull;
-  }
-
-  /// Each set as "80 × 6", "12", or "45s"; legacy logs (no per-set rows) as one summary line.
-  List<String> _sets(ExerciseEntryModel e) {
-    if (e.setEntries.isEmpty) return [strings.entryLine(e)];
-    return [
-      for (final s in e.setEntries)
-        if (e.isTimed)
-          strings.duration(s.seconds ?? 0)
-        else if (s.weight != null)
-          strings.topSetValue(s.weight!, s.reps)
-        else
-          '${s.reps ?? 0}',
-    ];
-  }
-
-  Widget _head(String label, TextTheme text) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
-      );
 }
 
 /// "+2.5 kg" in green when it went up, grey otherwise.
@@ -287,39 +275,18 @@ class DeltaText extends StatelessWidget {
       );
 }
 
-class _SetNumber extends StatelessWidget {
-  final int n;
-
-  const _SetNumber({required this.n});
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: CircleAvatar(
-          radius: 13,
-          backgroundColor: AppColors.grey100,
-          child: Text('$n', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700)),
-        ),
-      );
-}
-
-class _Note extends StatelessWidget {
-  final String text;
-
-  const _Note(this.text);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey600)),
-      );
-}
-
 class _CoachRecapCard extends StatelessWidget {
   final SessionCoachRecapModel recap;
   final ExerciseProgressStrings strings;
+  final String? coachName;
 
-  const _CoachRecapCard({required this.recap, required this.strings});
+  const _CoachRecapCard({required this.recap, required this.strings, this.coachName});
+
+  String get _initials {
+    final parts = (coachName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '';
+    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -332,13 +299,29 @@ class _CoachRecapCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.format_quote, color: AppColors.primary),
-              const SizedBox(width: 6),
-              Expanded(child: Text(strings.coachRecap, style: text.labelMedium?.copyWith(color: AppColors.grey600, fontWeight: FontWeight.w700))),
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                child: _initials.isEmpty
+                    ? const Icon(Icons.format_quote, color: AppColors.primary, size: 18)
+                    : Text(_initials, style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(coachName == null ? strings.coachRecap : strings.coachLabel(coachName),
+                        key: const Key('recap_coach_name'), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    if (coachName != null)
+                      Text(strings.coachRecap, style: text.labelSmall?.copyWith(color: AppColors.grey600)),
+                  ],
+                ),
+              ),
               if (recap.effortRating > 0) EffortDots(rating: recap.effortRating, label: strings.effort),
             ],
           ),
-          if (recap.hasFeedback) ...[const SizedBox(height: 6), Text(recap.feedback!, style: text.bodyMedium)],
+          if (recap.hasFeedback) ...[const SizedBox(height: 8), Text('“${recap.feedback!}”', style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic))],
           if (recap.hasFocus) ...[
             const SizedBox(height: 10),
             Container(

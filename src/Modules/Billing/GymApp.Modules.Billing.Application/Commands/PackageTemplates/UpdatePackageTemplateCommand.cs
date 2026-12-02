@@ -4,6 +4,7 @@ namespace GymApp.Modules.Billing.Application.Commands.PackageTemplates;
 
 public sealed record UpdatePackageTemplateCommand(
     Guid TemplateId,
+    Guid GymId,
     string? Name,
     int? SessionCount,
     decimal? PricePerSession,

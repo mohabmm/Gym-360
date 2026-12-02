@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/router.dart';
+import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/exercise_progress_providers.dart';
-import '../widgets/my_progress_widgets.dart';
+import '../widgets/member_session_recap.dart';
+import '../widgets/session_share_card.dart';
 
 /// One logged session in full (pt.exercise_progress): read from the board already loaded for
-/// "My training", so opening it costs no request. Ends with the next step: book the next session
-/// (gyms with self-booking) and, when the package is nearly used, renew.
+/// "My training", so opening it costs no extra board request. Proof first (kilos, record, coach),
+/// then "How did it feel?" and the next step (trial strip / book / renew). Share in the app bar.
 class SessionProgressScreen extends ConsumerWidget {
   final String sessionId;
 
@@ -19,48 +19,43 @@ class SessionProgressScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final strings = ExerciseProgressStrings(isArabic);
-    final canBook = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.schedulingBooking);
+    final boardAsync = ref.watch(myExerciseProgressProvider);
+    final board = boardAsync.valueOrNull;
+    final session = board?.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
+    final feedbackSent = ref.watch(sessionDetailProvider(sessionId)).valueOrNull?.memberLog != null;
     return RtlScaffold(
       isArabic: isArabic,
-      appBar: AppBar(title: Text(strings.sessionDetails)),
-      body: ref.watch(myExerciseProgressProvider).when(
-            data: (board) {
-              final session = board.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
-              if (session == null) {
-                return EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody);
-              }
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  SessionRecapView(
-                    board: board,
-                    session: session,
-                    strings: strings,
-                    actions: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (canBook) ...[
-                          FilledButton.icon(
-                            onPressed: () => context.push(AppRoutes.bookSession),
-                            icon: const Icon(Icons.event_available),
-                            label: Text(strings.bookNextSession),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        PackageRenewCard(strings: strings),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => AppErrorWidget(
-              message: "Couldn't load your exercise progress",
-              messageAr: 'تعذر تحميل تقدم التمارين',
-              onRetry: () => ref.invalidate(myExerciseProgressProvider),
+      appBar: AppBar(
+        title: Text(strings.sessionDetails),
+        actions: [
+          if (board != null && session != null)
+            IconButton(
+              key: const Key('recap_share_appbar'),
+              tooltip: strings.share,
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => showSessionShareSheet(context, MemberSessionRecap.shareCard(ref, board, session, strings)),
             ),
-          ),
+        ],
+      ),
+      body: boardAsync.when(
+        data: (board) {
+          if (session == null) {
+            return EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody);
+          }
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              MemberSessionRecap(board: board, session: session, strings: strings, feedbackSent: feedbackSent),
+            ],
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, __) => AppErrorWidget(
+          message: "Couldn't load your exercise progress",
+          messageAr: 'تعذر تحميل تقدم التمارين',
+          onRetry: () => ref.invalidate(myExerciseProgressProvider),
+        ),
+      ),
     );
   }
 }

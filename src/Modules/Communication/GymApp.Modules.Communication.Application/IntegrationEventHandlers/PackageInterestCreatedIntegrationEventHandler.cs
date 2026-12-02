@@ -44,7 +44,7 @@ internal sealed class PackageInterestCreatedIntegrationEventHandler
 
         await _notifier.SendAsync(
             new PtNotification(e.GymId, desk.Append(e.TrainerId).ToList(), NotificationType.PackageInterest,
-                PtConversionTexts.InterestForStaff(memberName, e.RecommendedSessions), data),
+                PtConversionTexts.InterestForStaff(memberName, e.RequestedSessions ?? e.RecommendedSessions, e.RequestedPackageName), data),
             cancellationToken);
     }
 }

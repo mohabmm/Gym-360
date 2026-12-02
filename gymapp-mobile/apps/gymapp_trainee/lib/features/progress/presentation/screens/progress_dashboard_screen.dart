@@ -8,11 +8,55 @@ import '../../../../core/router.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/inbody_card.dart';
 import '../widgets/progress_conversion_card.dart';
+import '../widgets/progress_overview.dart';
+import 'exercise_progress_screen.dart';
 
-/// pt.progress_measurements: the member's progress since day one (coach measurements are the
-/// baseline), plus the streak / check-in / photo sections when those features are on.
+/// The Progress tab. With pt.exercise_progress on it has three tabs — Overview (proof first,
+/// pitch last), Strength (the coach's numbers, as "My training") and Body (measurements since
+/// day one); otherwise just the Body view, without a tab bar.
 class ProgressDashboardScreen extends ConsumerWidget {
   const ProgressDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final showStrength = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
+    final title = Text(isArabic ? 'تقدمي' : 'My Progress');
+    final actions = [
+      IconButton(
+        icon: const Icon(Icons.add),
+        tooltip: isArabic ? 'تسجيل قياس' : 'Log Measurement',
+        onPressed: () => context.push(AppRoutes.logMeasurements),
+      ),
+    ];
+    if (!showStrength) {
+      return Scaffold(appBar: AppBar(title: title, actions: actions), body: const _BodyTab());
+    }
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: title,
+          actions: actions,
+          bottom: TabBar(tabs: [
+            Tab(key: const Key('progress_tab_overview'), text: isArabic ? 'نظرة عامة' : 'Overview'),
+            Tab(key: const Key('progress_tab_strength'), text: isArabic ? 'القوة' : 'Strength'),
+            Tab(key: const Key('progress_tab_body'), text: isArabic ? 'الجسم' : 'Body'),
+          ]),
+        ),
+        body: const TabBarView(children: [
+          ProgressOverview(),
+          ExerciseProgressScreen(embedded: true),
+          _BodyTab(),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Measurements since day one, plus the streak / check-in / photo sections when those are on.
+class _BodyTab extends ConsumerWidget {
+  const _BodyTab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,44 +67,32 @@ class ProgressDashboardScreen extends ConsumerWidget {
     final showPhotos = flags.isEnabled(FeatureFlagKeys.progressPhotos);
     final showInBody = flags.isEnabled(FeatureFlagKeys.progressInBody);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isArabic ? 'تقدمي' : 'My Progress'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'تسجيل قياس' : 'Log Measurement',
-            onPressed: () => context.push(AppRoutes.logMeasurements),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          refreshProgress(ref);
-          if (showPhotos) ref.invalidate(progressPhotosProvider);
-          await ref.read(progressJourneyProvider.future);
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (showStreaks || showCheckIns || showPhotos)
-              _ExtrasSection(
-                showStreaks: showStreaks,
-                showCheckIns: showCheckIns,
-                showPhotos: showPhotos,
-                isArabic: isArabic,
-              ),
-            const _MotivationSection(),
-            const _JourneySection(),
+    return RefreshIndicator(
+      onRefresh: () async {
+        refreshProgress(ref);
+        if (showPhotos) ref.invalidate(progressPhotosProvider);
+        await ref.read(progressJourneyProvider.future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (showStreaks || showCheckIns || showPhotos)
+            _ExtrasSection(
+              showStreaks: showStreaks,
+              showCheckIns: showCheckIns,
+              showPhotos: showPhotos,
+              isArabic: isArabic,
+            ),
+          const _MotivationSection(),
+          const _JourneySection(),
+          const SizedBox(height: 12),
+          if (showInBody) ...[
+            InBodyCard(isArabic: isArabic),
             const SizedBox(height: 12),
-            if (showInBody) ...[
-              InBodyCard(isArabic: isArabic),
-              const SizedBox(height: 12),
-            ],
-            _QuickActions(showPhotos: showPhotos, isArabic: isArabic),
-            const SizedBox(height: 24),
           ],
-        ),
+          _QuickActions(showPhotos: showPhotos, isArabic: isArabic),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }
