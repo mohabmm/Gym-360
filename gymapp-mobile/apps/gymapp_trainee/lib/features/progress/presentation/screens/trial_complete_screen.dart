@@ -3,24 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
-
-/// The gym's active PT packages (what the owner set up in the staff app), fewest sessions first.
-final gymPackageTemplatesProvider = FutureProvider.autoDispose<List<SessionPackageTemplateModel>>((ref) async {
-  final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
-  return ref.watch(apiClientProvider).get<List<SessionPackageTemplateModel>>(
-        ApiEndpoints.packageTemplates,
-        queryParameters: {if (gymId != null) 'gymId': gymId},
-        parser: (data) {
-          final list = data is Map ? (data['items'] as List? ?? const []) : data as List;
-          return list.map((e) => SessionPackageTemplateModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
-        },
-      );
-});
 
 /// The package the member's "I'm interested" is raised from: the finished trial, else the trial
 /// the coach's plan is about, else any trial package.
@@ -55,6 +41,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
     final templates = ref.watch(gymPackageTemplatesProvider);
     final source = ref.watch(trialSourcePackageIdProvider);
+    final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
 
     return RtlScaffold(
@@ -69,26 +56,32 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
             _CoachPlan(recap: recap, coach: coach),
           ],
           const SizedBox(height: 16),
-          Text(_t(context, 'اختار باقتك', 'Pick your package'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(_t(context, 'اختار باقتك', 'Pick your package'),
+              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           templates.when(
-            loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+            loading: () =>
+                const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
             error: (_, __) => AppErrorWidget(
               message: "Couldn't load the packages",
               messageAr: 'تعذر تحميل الباقات',
               onRetry: () => ref.invalidate(gymPackageTemplatesProvider),
             ),
             data: (list) {
-              final active = list.where((t) => t.isActive).toList()..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
+              final active = list.where((t) => t.isActive).toList()
+                ..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
               if (active.isEmpty) {
-                return Text(_t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
+                return Text(
+                    _t(context, 'الاستقبال هيعرض عليك الباقات.', 'The desk will walk you through the packages.'),
                     key: const Key('trial_no_packages'));
               }
               final pick = active.where((t) => t.sessionCount == recap?.recommendedSessions).firstOrNull;
-              final selected = _selected ?? pick?.id ?? active[active.length ~/ 2].id;
+              final asked = mine?.pending == true ? matchingTemplate(active, mine!) : null;
+              final selected = _selected ?? asked?.id ?? pick?.id ?? active[active.length ~/ 2].id;
               return Column(children: [
                 for (final t in active)
-                  _PackageOption(
+                  GymPackageOption(
+                    keyPrefix: 'trial_package_',
                     template: t,
                     selected: t.id == selected,
                     coachPick: identical(t, pick),
@@ -174,75 +167,19 @@ class _CoachPlan extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
-          coach == null ? _t(context, 'خطة مدربك', "Your coach's plan") : _t(context, 'خطة كابتن $coach', "Coach $coach's plan"),
+          coach == null
+              ? _t(context, 'خطة مدربك', "Your coach's plan")
+              : _t(context, 'خطة كابتن $coach', "Coach $coach's plan"),
           style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 6),
         Text('“${recap.note}”', style: text.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
         const SizedBox(height: 8),
-        Text(_t(context, 'المقترح: ${recap.recommendedSessions} حصة', 'Recommended: ${recap.recommendedSessions} sessions'),
+        Text(
+            _t(context, 'المقترح: ${recap.recommendedSessions} حصة',
+                'Recommended: ${recap.recommendedSessions} sessions'),
             style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
       ]),
-    );
-  }
-}
-
-class _PackageOption extends StatelessWidget {
-  final SessionPackageTemplateModel template;
-  final bool selected;
-  final bool coachPick;
-  final VoidCallback onTap;
-
-  const _PackageOption({required this.template, required this.selected, required this.coachPick, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        key: Key('trial_package_${template.id}'),
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? AppColors.primary : AppColors.grey300, width: selected ? 2 : 1),
-            color: selected ? AppColors.primary.withValues(alpha: 0.05) : null,
-          ),
-          child: Row(children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? AppColors.primary : AppColors.grey500),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(child: Text(template.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
-                  if (coachPick) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      key: const Key('trial_coach_pick'),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
-                      child: Text(_t(context, 'اختيار المدرب', "Coach's pick"),
-                          style: text.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
-                    ),
-                  ],
-                ]),
-                Text(
-                  _t(context, '${template.sessionCount} حصة · ${NumberFormatter.formatCurrency(Egp(perSession))} للحصة',
-                      '${template.sessionCount} sessions · ${NumberFormatter.formatCurrency(Egp(perSession))} / session'),
-                  style: text.bodySmall,
-                ),
-              ]),
-            ),
-            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
-                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.success)),
-          ]),
-        ),
-      ),
     );
   }
 }

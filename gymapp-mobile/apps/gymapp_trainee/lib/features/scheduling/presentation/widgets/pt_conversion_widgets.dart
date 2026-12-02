@@ -43,8 +43,8 @@ class TrialConversionCard extends ConsumerWidget {
     final flags = ref.watch(featureFlagsProvider);
     final finished = ref.watch(finishedTrialProvider);
     final recap = flags.isEnabled(FeatureFlagKeys.ptTrialRecap) ? ref.watch(myTrialRecapProvider).valueOrNull : null;
-    final hasPaid = (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[])
-        .any((p) => !p.isTrial);
+    final hasPaid =
+        (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]).any((p) => !p.isTrial);
 
     if (recap != null && !hasPaid) return TrialPlanCard(recap: recap);
     if (finished != null) return _KeepTrainingCard(trial: finished);
@@ -168,13 +168,15 @@ final myPackageInterestProvider = FutureProvider<MyPackageInterest>((ref) async 
   }
 });
 
-/// One tap tells the desk and coach the trainee wants a package. Renders nothing while the flag
-/// is off; shows the sent request instead of the button while one is pending.
+/// Tells the desk and coach the trainee wants a package. Without a [templateId] already chosen
+/// (trial-complete screen), it first asks which of the gym's packages: sessions, price and how
+/// long it lasts. Renders nothing while the flag is off; while a request is pending it shows the
+/// request, with the package asked about and a way to change it.
 class InterestButton extends ConsumerStatefulWidget {
   final String packageId;
   final String label;
 
-  /// The gym package the member picked (trial-complete screen); sent so the desk sees it.
+  /// The gym package the member already picked (trial-complete screen); sent so the desk sees it.
   final String? templateId;
 
   const InterestButton({super.key, required this.packageId, required this.label, this.templateId});
@@ -186,19 +188,39 @@ class InterestButton extends ConsumerStatefulWidget {
 class _InterestButtonState extends ConsumerState<InterestButton> {
   bool _busy = false;
 
-  Future<void> _send() async {
+  /// The gym's active packages; empty when it has none or they can't be loaded (then the
+  /// request goes without a pick and the desk walks the member through them).
+  Future<List<SessionPackageTemplateModel>> _offered() async {
+    try {
+      return activeTemplates(await ref.read(gymPackageTemplatesProvider.future));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Asks which package; null when the member closes the sheet. [current] is preselected.
+  Future<SessionPackageTemplateModel?> _ask(List<SessionPackageTemplateModel> offered, {String? current}) =>
+      showModalBottomSheet<SessionPackageTemplateModel>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => PackagePickerSheet(templates: offered, initialId: current),
+      );
+
+  Future<void> _post(String? templateId, {required bool change}) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
     try {
       await ref.read(apiClientProvider).post<PackageInterestReceipt>(
             ApiEndpoints.packageInterest,
-            data: {'sourcePackageId': widget.packageId, if (widget.templateId != null) 'templateId': widget.templateId},
+            data: {'sourcePackageId': widget.packageId, if (templateId != null) 'templateId': templateId},
             parser: (data) => PackageInterestReceipt.fromJson(data as Map<String, dynamic>),
           );
       ref.invalidate(myPackageInterestProvider);
       messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تم! سيتواصل معك الاستقبال قريبًا' : 'Done! The desk will contact you soon'),
+        content: Text(change
+            ? (isArabic ? 'تم تغيير الباقة' : 'Package updated')
+            : (isArabic ? 'تم! سيتواصل معك الاستقبال قريبًا' : 'Done! The desk will contact you soon')),
       ));
     } on FeatureDisabledException {
       // Flags refresh hides the button.
@@ -206,9 +228,39 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
       ));
+    }
+  }
+
+  /// Runs [work] with the button showing a spinner (network only, never while a sheet is open).
+  Future<T> _whileBusy<T>(Future<T> Function() work) async {
+    setState(() => _busy = true);
+    try {
+      return await work();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _send() async {
+    var templateId = widget.templateId;
+    if (templateId == null) {
+      final offered = await _whileBusy(_offered);
+      if (!mounted) return;
+      if (offered.isNotEmpty) {
+        final picked = await _ask(offered);
+        if (picked == null || !mounted) return;
+        templateId = picked.id;
+      }
+    }
+    await _whileBusy(() => _post(templateId, change: false));
+  }
+
+  Future<void> _change(MyPackageInterest mine) async {
+    final offered = await _whileBusy(_offered);
+    if (!mounted || offered.isEmpty) return;
+    final picked = await _ask(offered, current: matchingTemplate(offered, mine)?.id);
+    if (picked == null || !mounted) return;
+    await _whileBusy(() => _post(picked.id, change: true));
   }
 
   @override
@@ -217,7 +269,16 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
       return const SizedBox.shrink();
     }
     final mine = ref.watch(myPackageInterestProvider);
-    if (mine.valueOrNull?.pending == true) return RequestSentNote(sentAt: mine.value!.createdAt);
+    final pending = mine.valueOrNull;
+    if (pending?.pending == true) {
+      final canChange = (ref.watch(gymPackageTemplatesProvider).valueOrNull ?? const []).any((t) => t.isActive);
+      return RequestSentNote(
+        sentAt: pending!.createdAt,
+        packageName: pending.requestedPackageName,
+        sessions: pending.requestedSessions,
+        onChange: canChange && !_busy ? () => _change(pending) : null,
+      );
+    }
 
     // Wait for the status before offering the button, so it never flashes and disappears.
     final busy = _busy || (mine.isLoading && !mine.hasValue);
@@ -234,17 +295,26 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
   }
 }
 
-/// "Request sent · 18 Nov — the desk will contact you": replaces the button while pending.
+/// "Request sent · 18 Nov — 20 Sessions": replaces the button while pending. [onChange] offers
+/// "Change package" when the gym has packages to pick from.
 class RequestSentNote extends StatelessWidget {
   final DateTime? sentAt;
-  const RequestSentNote({super.key, this.sentAt});
+  final String? packageName;
+  final int? sessions;
+  final VoidCallback? onChange;
+
+  const RequestSentNote({super.key, this.sentAt, this.packageName, this.sessions, this.onChange});
 
   @override
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
     final when = sentAt == null ? '' : ' · ${DateFormat('d MMM', isArabic ? 'ar' : 'en').format(sentAt!)}';
+    final asked = packageName?.trim().isNotEmpty == true
+        ? packageName!.trim()
+        : (sessions != null ? (isArabic ? '$sessions حصة' : '$sessions sessions') : null);
     return Container(
+      key: const Key('interest_request_sent'),
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -258,11 +328,190 @@ class RequestSentNote extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${isArabic ? 'تم إرسال طلبك' : 'Request sent'}$when',
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+            if (asked != null)
+              Text(isArabic ? 'الباقة: $asked' : 'Package: $asked',
+                  key: const Key('interest_requested_package'),
+                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
             Text(isArabic ? 'سيتواصل معك الاستقبال لإتمام الباقة' : 'The desk will contact you to set up your package',
                 style: theme.textTheme.bodySmall),
           ]),
         ),
+        if (onChange != null)
+          TextButton(
+            key: const Key('interest_change_package'),
+            onPressed: onChange,
+            child: Text(asked == null ? (isArabic ? 'اختار باقة' : 'Pick a package') : (isArabic ? 'غيّر' : 'Change')),
+          ),
       ]),
+    );
+  }
+}
+
+/// The gym's PT packages (what the owner set up or scanned in the staff app).
+final gymPackageTemplatesProvider = FutureProvider.autoDispose<List<SessionPackageTemplateModel>>((ref) async {
+  final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
+  return ref.watch(apiClientProvider).get<List<SessionPackageTemplateModel>>(
+    ApiEndpoints.packageTemplates,
+    queryParameters: {if (gymId != null) 'gymId': gymId},
+    parser: (data) {
+      final list = data is Map ? (data['items'] as List? ?? const []) : data as List;
+      return list.map((e) => SessionPackageTemplateModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+    },
+  );
+});
+
+/// The packages a member can ask for, fewest sessions first.
+List<SessionPackageTemplateModel> activeTemplates(List<SessionPackageTemplateModel> all) =>
+    all.where((t) => t.isActive).toList()..sort((a, b) => a.sessionCount.compareTo(b.sessionCount));
+
+/// The offered package a pending request names (by name, else by session count); null if none.
+SessionPackageTemplateModel? matchingTemplate(List<SessionPackageTemplateModel> offered, MyPackageInterest mine) {
+  final name = mine.requestedPackageName?.trim();
+  if (name != null && name.isNotEmpty) {
+    final byName = offered.where((t) => t.name.trim() == name).firstOrNull;
+    if (byName != null) return byName;
+  }
+  final n = mine.requestedSessions;
+  return n == null ? null : offered.where((t) => t.sessionCount == n).firstOrNull;
+}
+
+/// "Which package are you interested in?": the gym's packages as a single choice.
+class PackagePickerSheet extends StatefulWidget {
+  final List<SessionPackageTemplateModel> templates;
+  final String? initialId;
+
+  const PackagePickerSheet({super.key, required this.templates, this.initialId});
+
+  @override
+  State<PackagePickerSheet> createState() => _PackagePickerSheetState();
+}
+
+class _PackagePickerSheetState extends State<PackagePickerSheet> {
+  late String? _selected = widget.initialId;
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = _isArabic(context);
+    final text = Theme.of(context).textTheme;
+    final picked = widget.templates.where((t) => t.id == _selected).firstOrNull;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Text(isArabic ? 'مهتم بأنهي باقة؟' : 'Which package are you interested in?',
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+                isArabic
+                    ? 'باقات الجيم المتاحة. الاستقبال هيتواصل معاك والدفع في الجيم.'
+                    : "This gym's packages. The desk will contact you; you pay at the gym.",
+                style: text.bodySmall),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final t in widget.templates)
+                  GymPackageOption(
+                    keyPrefix: 'interest_package_',
+                    template: t,
+                    selected: t.id == _selected,
+                    onTap: () => setState(() => _selected = t.id),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton(
+              key: const Key('interest_send_package'),
+              onPressed: picked == null ? null : () => Navigator.of(context).pop(picked),
+              child: Text(picked == null
+                  ? (isArabic ? 'اختار باقة' : 'Pick a package')
+                  : (isArabic ? 'ابعت: ${picked.name}' : 'Send: ${picked.name}')),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One gym package as a radio card: name, sessions, price per session, validity, total.
+class GymPackageOption extends StatelessWidget {
+  final SessionPackageTemplateModel template;
+  final bool selected;
+  final bool coachPick;
+  final VoidCallback onTap;
+  final String keyPrefix;
+
+  const GymPackageOption({
+    super.key,
+    required this.template,
+    required this.selected,
+    required this.onTap,
+    this.coachPick = false,
+    this.keyPrefix = 'package_',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = _isArabic(context);
+    final text = Theme.of(context).textTheme;
+    final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
+    final days = template.validityDays;
+    final detail = [
+      isArabic ? '${template.sessionCount} حصة' : '${template.sessionCount} sessions',
+      isArabic
+          ? '${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
+          : '${NumberFormatter.formatCurrency(Egp(perSession))} / session',
+      if (days != null && days > 0) isArabic ? 'صالحة $days يوم' : 'valid $days days',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        key: Key('$keyPrefix${template.id}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? AppColors.primary : AppColors.grey300, width: selected ? 2 : 1),
+            color: selected ? AppColors.primary.withValues(alpha: 0.05) : null,
+          ),
+          child: Row(children: [
+            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: selected ? AppColors.primary : AppColors.grey500),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Flexible(child: Text(template.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+                  if (coachPick) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: const Key('trial_coach_pick'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
+                      child: Text(isArabic ? 'اختيار المدرب' : "Coach's pick",
+                          style: text.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    ),
+                  ],
+                ]),
+                Text(detail, style: text.bodySmall),
+              ]),
+            ),
+            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.success)),
+          ]),
+        ),
+      ),
     );
   }
 }
