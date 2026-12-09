@@ -63,10 +63,14 @@ services:
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-gymapp-api}
+      # Uploaded images (progress photos, success stories) live on the gymapp-media volume.
+      - Media__StorageRoot=/app/media
+    volumes:
+      - gymapp-media:/app/media
     # FCM service-account mount disabled by default. The host file is gitignored
     # and missing on Dokploy hosts, which causes a bind-mount failure at start.
     # Re-enable locally once ./config/firebase-service-account.json exists.
-    # volumes:
+    # (add under volumes above):
     #   - ./config/firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
     depends_on:
       gymapp-db:
@@ -192,6 +196,7 @@ services:
       - "traefik.http.services.gym-360-staff-web.loadbalancer.server.port=3000"
 
 volumes:
+  gymapp-media:
   gymapp-db-data:
   gymapp-redis-data:
   gymapp-rabbitmq-data:

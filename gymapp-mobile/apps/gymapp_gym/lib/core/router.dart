@@ -23,6 +23,7 @@ import '../features/exercises/presentation/screens/exercise_library_screen.dart'
 import '../features/gamification/presentation/screens/coach_leaderboard_screen.dart';
 import '../features/gamification/presentation/screens/member_leaderboard_screen.dart';
 import '../features/gamification/presentation/screens/moderate_testimonials_screen.dart';
+import '../features/success_stories/presentation/screens/moderate_stories_screen.dart';
 import '../features/gamification/presentation/screens/trainer_ratings_detail_screen.dart';
 import '../features/members/presentation/screens/add_member_screen.dart';
 import '../features/members/presentation/screens/edit_member_screen.dart';
@@ -83,6 +84,7 @@ abstract class RoutePaths {
   static const String coachLeaderboard = '/gamification/coaches';
   static const String trainerRatings = '/gamification/ratings/:id';
   static const String moderateTestimonials = '/gamification/testimonials';
+  static const String moderateStories = '/progress/stories';
   static const String memberLeaderboard = '/gamification/members';
   static const String staff = '/staff';
   static const String addStaff = '/staff/add';
@@ -274,6 +276,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RoutePaths.moderateTestimonials,
             builder: (context, state) => const ModerateTestimonialsScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.moderateStories,
+            builder: (context, state) => const ModerateStoriesScreen(),
           ),
           GoRoute(
             path: RoutePaths.memberLeaderboard,
@@ -624,6 +630,17 @@ class _MainShellState extends ConsumerState<MainShell> {
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.moderateTestimonials);
+                  },
+                ),
+              if (StaffPermissions.hasPermission(
+                      role, StaffPermission.moderateTestimonials) &&
+                  on(FeatureFlagKeys.ptSuccessStories))
+                _MoreMenuItem(
+                  icon: Icons.auto_awesome_outlined,
+                  label: isArabic ? 'قصص النجاح' : 'Success stories',
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.push(RoutePaths.moderateStories);
                   },
                 ),
               if (on(FeatureFlagKeys.ptTrialEndAlerts))

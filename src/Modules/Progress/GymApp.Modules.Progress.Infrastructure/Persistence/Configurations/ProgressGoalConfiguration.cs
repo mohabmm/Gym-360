@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GymApp.Modules.Progress.Infrastructure.Persistence.Configurations;
 
-/// <summary>Mirrors <c>ProgressGoalsSchemaPatch</c>, which adds the table to existing per-gym schemas.</summary>
+/// <summary>Mirrors <c>ProgressGoalsSchemaPatch</c> (and <c>GoalRoadmapSchemaPatch</c> for the roadmap columns), which adds the table to existing per-gym schemas.</summary>
 internal sealed class ProgressGoalConfiguration : IEntityTypeConfiguration<ProgressGoal>
 {
     public void Configure(EntityTypeBuilder<ProgressGoal> builder)
@@ -25,6 +25,16 @@ internal sealed class ProgressGoalConfiguration : IEntityTypeConfiguration<Progr
         builder.Property(e => e.TargetWeight).HasPrecision(8, 2);
         builder.Property(e => e.SetBy).IsRequired();
         builder.Property(e => e.UpdatedAt).IsRequired();
+
+        // pt.goal_roadmap (mirrors GoalRoadmapSchemaPatch for existing per-gym schemas).
+        builder.Property(e => e.EventType).HasConversion<string>().HasMaxLength(20);
+        builder.Property(e => e.EventDate);
+        builder.Property(e => e.EventLabel).HasMaxLength(40);
+        builder.Property(e => e.ExpectedMinKg).HasPrecision(5, 2);
+        builder.Property(e => e.ExpectedMaxKg).HasPrecision(5, 2);
+        builder.Property(e => e.ExpectedSetBy);
+        builder.Ignore(e => e.Event);
+        builder.Ignore(e => e.Expected);
 
         builder.HasIndex(e => new { e.UserId, e.GymId })
             .IsUnique()

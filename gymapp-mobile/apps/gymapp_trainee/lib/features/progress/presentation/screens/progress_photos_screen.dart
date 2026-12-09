@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
+import '../../data/models/progress_photo_upload.dart';
 import '../providers/progress_providers.dart';
+
+final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.watch(apiClientProvider)));
 
 class ProgressPhotosScreen extends ConsumerWidget {
   const ProgressPhotosScreen({super.key});
@@ -19,6 +24,13 @@ class ProgressPhotosScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'صور التقدم' : 'Progress Photos'),
         actions: [
+          if (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptSuccessStories))
+            IconButton(
+              key: const Key('share_story_action'),
+              tooltip: isArabic ? 'شارك قصتك' : 'Share your story',
+              icon: const Icon(Icons.auto_awesome_outlined),
+              onPressed: () => context.push(AppRoutes.shareMyStory),
+            ),
           IconButton(
             icon: const Icon(Icons.add_a_photo),
             onPressed: () => _pickAndUpload(context, ref, isArabic),
@@ -58,15 +70,9 @@ class ProgressPhotosScreen extends ConsumerWidget {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.network(
-                          photo.thumbnailUrl ?? photo.imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceVariant,
-                            child: const Icon(Icons.image_not_supported),
-                          ),
+                        AuthImage(
+                          client: ref.read(apiClientProvider),
+                          url: photo.thumbnailUrl ?? photo.imageUrl,
                         ),
                         Positioned(
                           bottom: 4,
@@ -107,8 +113,9 @@ class ProgressPhotosScreen extends ConsumerWidget {
   Future<void> _pickAndUpload(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final picker = ImagePicker();
+    // Resized and re-encoded on the phone: smaller uploads, and the location (EXIF) is dropped.
     final XFile? file =
-        await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+        await picker.pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
     if (file == null) return;
 
     // Show type picker
@@ -143,20 +150,12 @@ class ProgressPhotosScreen extends ConsumerWidget {
         throw Exception('No authenticated user or active gym');
       }
       final now = DateTime.now();
-      final dateStr = '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}';
-
-      // In real impl would upload file bytes; here we post the path as URL.
-      final repo = ref.read(progressRepositoryProvider);
-      await repo.uploadProgressPhoto({
-        'userId': userId,
-        'gymId': gymId,
-        'photoUrl': file.path,
-        'thumbnailUrl': file.path,
-        'angle': type,
-        'date': dateStr,
-      });
+      await ref.read(_photoUploadApiProvider).upload(ProgressPhotoUpload(
+        bytes: await file.readAsBytes(),
+        fileName: file.name,
+        angle: type,
+        takenOn: now,
+      ));
       ref.invalidate(progressPhotosProvider);
     } catch (e) {
       if (context.mounted) {
@@ -244,14 +243,14 @@ class _PhotoDetailSheet extends StatelessWidget {
   }
 }
 
-class _PhotoView extends StatelessWidget {
+class _PhotoView extends ConsumerWidget {
   final ProgressPhotoModel photo;
   final String label;
 
   const _PhotoView({required this.photo, required this.label});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.all(4),
       child: Column(
@@ -259,14 +258,10 @@ class _PhotoView extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                photo.imageUrl,
-                fit: BoxFit.cover,
+              child: AuthImage(
+                client: ref.read(apiClientProvider),
+                url: photo.imageUrl,
                 width: double.infinity,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Theme.of(context).colorScheme.surfaceVariant,
-                  child: const Icon(Icons.image_not_supported),
-                ),
               ),
             ),
           ),

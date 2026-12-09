@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/inbody_card.dart';
 import '../widgets/progress_conversion_card.dart';
 import '../widgets/progress_overview.dart';
+import '../widgets/progress_pilot_cards.dart';
 import 'exercise_progress_screen.dart';
 
 /// The Progress tab. With pt.exercise_progress on it has three tabs — Overview (proof first,
@@ -138,7 +138,7 @@ class _JourneySection extends ConsumerWidget {
             journey: journey,
             isArabic: isArabic,
             viewer: MemberViewer(coachId: coach.id, coachName: coach.name),
-            onEditGoal: () => _editGoal(context, ref, journey, isArabic),
+            onEditGoal: () => editMyGoal(context, ref, journey),
           ),
           loading: () => const Column(children: [ShimmerCard(height: 160), ShimmerCard(height: 220)]),
           error: (_, __) => AppErrorWidget(
@@ -149,24 +149,6 @@ class _JourneySection extends ConsumerWidget {
         );
   }
 
-  Future<void> _editGoal(BuildContext context, WidgetRef ref, ProgressJourney journey, bool isArabic) async {
-    final selection = await showGoalPicker(
-      context,
-      strings: ProgressJourneyStrings(isArabic),
-      current: journey.goal,
-    );
-    final gymId = ref.read(authProvider).valueOrNull?.currentGymId;
-    if (selection == null || gymId == null) return;
-    try {
-      await ref.read(progressJourneyApiProvider).setGoal(GymId(gymId), selection);
-      refreshProgress(ref);
-    } on ApiException catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again."),
-      ));
-    }
-  }
 }
 
 /// Streak card and check-in / photo counters (each behind its own flag).
@@ -186,26 +168,39 @@ class _ExtrasSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(progressDashboardDetailProvider).when(
-          data: (dashboard) => Padding(
+          data: (dashboard) => _extras(
+            dashboard,
+            hideZeros: ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptStrengthWins),
+          ),
+          loading: () => const ShimmerCard(height: 80),
+          error: (_, __) => const SizedBox.shrink(),
+        );
+  }
+
+  /// pt.strength_wins hides cards that would only show a 0 (they read as "you did nothing").
+  Widget _extras(ProgressDashboardModel dashboard, {required bool hideZeros}) {
+    final noStreak = dashboard.currentWorkoutStreak == 0 && dashboard.longestWorkoutStreak == 0;
+    final streaks = showStreaks && !(hideZeros && noStreak);
+    final checkIns = showCheckIns && !(hideZeros && dashboard.currentCheckInStreak == 0);
+    final photos = showPhotos && !(hideZeros && dashboard.photoCount == 0);
+    if (!streaks && !checkIns && !photos) return const SizedBox.shrink();
+    return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Column(
               children: [
-                if (showStreaks)
+                if (streaks)
                   _StreakCard(
                     currentStreak: dashboard.currentWorkoutStreak,
                     longestStreak: dashboard.longestWorkoutStreak,
                     isArabic: isArabic,
                   ),
-                if (showCheckIns || showPhotos) ...[
-                  if (showStreaks) const SizedBox(height: 8),
-                  _Counters(dashboard: dashboard, showCheckIns: showCheckIns, showPhotos: showPhotos, isArabic: isArabic),
+                if (checkIns || photos) ...[
+                  if (streaks) const SizedBox(height: 8),
+                  _Counters(dashboard: dashboard, showCheckIns: checkIns, showPhotos: photos, isArabic: isArabic),
                 ],
               ],
             ),
-          ),
-          loading: () => const ShimmerCard(height: 80),
-          error: (_, __) => const SizedBox.shrink(),
-        );
+          );
   }
 }
 

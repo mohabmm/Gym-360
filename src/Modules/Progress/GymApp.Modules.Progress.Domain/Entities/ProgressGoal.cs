@@ -1,5 +1,6 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Domain.Enums;
+using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Domain.Entities;
 
@@ -26,6 +27,24 @@ public sealed class ProgressGoal : Entity
     public Guid SetBy { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
+    /// <summary>pt.goal_roadmap: what the member trains toward and when; null until they pick one.</summary>
+    public GoalEventType? EventType { get; private set; }
+    public DateOnly? EventDate { get; private set; }
+    public string? EventLabel { get; private set; }
+
+    /// <summary>pt.goal_roadmap: the coach's expected change in kg by the event date; null = not set.</summary>
+    public decimal? ExpectedMinKg { get; private set; }
+    public decimal? ExpectedMaxKg { get; private set; }
+    public Guid? ExpectedSetBy { get; private set; }
+
+    public GoalEvent? Event => EventType is { } type && EventDate is { } date
+        ? GoalEvent.Restore(type, date, EventLabel)
+        : null;
+
+    public ExpectedChange? Expected => ExpectedMinKg is { } min && ExpectedMaxKg is { } max
+        ? ExpectedChange.Restore(min, max)
+        : null;
+
     public static Result<ProgressGoal> Create(Guid userId, Guid gymId, ProgressGoalChoice choice)
     {
         var goal = new ProgressGoal(Guid.NewGuid(), userId, gymId);
@@ -43,6 +62,24 @@ public sealed class ProgressGoal : Entity
         SetBy = choice.SetBy;
         UpdatedAt = DateTime.UtcNow;
         return Result.Success();
+    }
+
+    /// <summary>Sets or clears (null) the event the member trains toward.</summary>
+    public void SetEvent(GoalEvent? goalEvent)
+    {
+        EventType = goalEvent?.Type;
+        EventDate = goalEvent?.Date;
+        EventLabel = goalEvent?.Label;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>The coach sets or clears (null) the expected change by the event date.</summary>
+    public void SetExpectedChange(ExpectedChange? expected, Guid coachId)
+    {
+        ExpectedMinKg = expected?.MinKg;
+        ExpectedMaxKg = expected?.MaxKg;
+        ExpectedSetBy = expected is null ? null : coachId;
+        UpdatedAt = DateTime.UtcNow;
     }
 }
 

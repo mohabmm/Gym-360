@@ -123,6 +123,28 @@ namespace GymApp.Modules.Progress.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateOnly?>("EventDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("EventLabel")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("EventType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("ExpectedMaxKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal?>("ExpectedMinKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<Guid?>("ExpectedSetBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Goal")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -186,6 +208,10 @@ namespace GymApp.Modules.Progress.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<string>("StorageKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("ThumbnailUrl")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -240,6 +266,77 @@ namespace GymApp.Modules.Progress.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("IX_streaks_user_gym_type");
 
                     b.ToTable("streaks", "progress");
+                });
+
+            modelBuilder.Entity("GymApp.Modules.Progress.Domain.Entities.SuccessStory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AfterPhotoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BeforePhotoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ConsentGrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConsentText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Goal")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModeratedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ModeratedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("TrainerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Weeks")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("WeightChangeKg")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GymId", "Status")
+                        .HasDatabaseName("IX_success_stories_gym_status");
+
+                    b.HasIndex("UserId", "GymId")
+                        .HasDatabaseName("IX_success_stories_user_gym");
+
+                    b.ToTable("success_stories", "progress");
                 });
 
             modelBuilder.Entity("GymApp.Modules.Progress.Domain.Entities.BodyMetricEntry", b =>

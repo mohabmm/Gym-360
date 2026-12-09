@@ -20,19 +20,59 @@ enum ProgressGoalType {
   }
 }
 
-/// Backend `ProgressGoalDto`.
+/// pt.goal_roadmap: what the member trains toward (backend `GoalEventType`).
+enum GoalEventType {
+  wedding('Wedding'),
+  summer('Summer'),
+  ramadan('Ramadan'),
+  health('Health'),
+  other('Other');
+
+  const GoalEventType(this.apiValue);
+
+  final String apiValue;
+
+  static GoalEventType? tryParse(String? raw) {
+    if (raw == null) return null;
+    for (final e in values) {
+      if (e.apiValue.toLowerCase() == raw.toLowerCase()) return e;
+    }
+    return null;
+  }
+}
+
+/// Backend `ProgressGoalDto`. The event and expected fields are pt.goal_roadmap.
 class ProgressGoalModel {
   final ProgressGoalType goal;
   final double? targetWeight;
   final String setBy;
   final DateTime? updatedAt;
 
+  final GoalEventType? eventType;
+  final DateTime? eventDate;
+  final String? eventLabel;
+
+  /// The coach's expected change by the event date, in kg (always positive); null = not set.
+  final double? expectedMinKg;
+  final double? expectedMaxKg;
+  final String? expectedSetBy;
+
   const ProgressGoalModel({
     required this.goal,
     this.targetWeight,
     this.setBy = '',
     this.updatedAt,
+    this.eventType,
+    this.eventDate,
+    this.eventLabel,
+    this.expectedMinKg,
+    this.expectedMaxKg,
+    this.expectedSetBy,
   });
+
+  bool get hasEvent => eventType != null && eventDate != null;
+
+  bool get hasCoachRange => expectedMinKg != null && expectedMaxKg != null;
 
   /// Null when the goal value is unknown (treated as "no goal").
   static ProgressGoalModel? tryFromJson(Object? json) {
@@ -44,7 +84,18 @@ class ProgressGoalModel {
       targetWeight: (json['targetWeight'] as num?)?.toDouble(),
       setBy: json['setBy']?.toString() ?? '',
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      eventType: GoalEventType.tryParse(json['eventType']?.toString()),
+      eventDate: DateTime.tryParse(json['eventDate']?.toString() ?? ''),
+      eventLabel: _text(json['eventLabel']),
+      expectedMinKg: (json['expectedMinKg'] as num?)?.toDouble(),
+      expectedMaxKg: (json['expectedMaxKg'] as num?)?.toDouble(),
+      expectedSetBy: _text(json['expectedSetBy']),
     );
+  }
+
+  static String? _text(Object? raw) {
+    final value = raw?.toString().trim();
+    return value == null || value.isEmpty ? null : value;
   }
 }
 
@@ -55,20 +106,14 @@ class ProgressJourneyModel {
   final List<BodyMetricEntryModel> entries;
   final ProgressGoalModel? goal;
 
-  const ProgressJourneyModel({
-    required this.userId,
-    required this.entries,
-    this.goal,
-  });
+  const ProgressJourneyModel({required this.userId, required this.entries, this.goal});
 
   factory ProgressJourneyModel.fromJson(Map<String, dynamic> json) {
     final raw = json['entries'];
     return ProgressJourneyModel(
       userId: json['userId']?.toString() ?? '',
       entries: raw is List
-          ? raw
-              .map((e) => BodyMetricEntryModel.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList()
+          ? raw.map((e) => BodyMetricEntryModel.fromJson(Map<String, dynamic>.from(e as Map))).toList()
           : const [],
       goal: ProgressGoalModel.tryFromJson(json['goal']),
     );

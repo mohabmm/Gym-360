@@ -37,6 +37,10 @@ RUN apt-get update \
 
 COPY --from=build /app/publish .
 
+# Uploaded images (progress photos, success stories): owned by the app user so the named
+# volume mounted here (docker-compose `gymapp-media`) starts writable.
+RUN mkdir -p /app/media && chown $APP_UID /app/media
+
 ENV ASPNETCORE_URLS=http://+:8080 \
     DOTNET_TieredPGO=1 \
     DOTNET_TC_QuickJitForLoops=1 \

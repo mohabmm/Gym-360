@@ -1,15 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../goal_roadmap_strings.dart';
 import '../progress_journey_model.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
+import 'goal_roadmap_fields.dart';
 
-/// What the user picked in [showGoalPicker].
+export 'goal_roadmap_fields.dart' show GoalRoadmapMode, GoalRoadmapSelection, ExpectedRangeInput;
+
+/// What the user picked in [showGoalPicker]. [roadmap] is set only when the picker showed the
+/// roadmap fields (pt.goal_roadmap); null leaves the server's event and range untouched.
 class GoalSelection {
   final ProgressGoalType goal;
   final double? targetWeight;
+  final GoalRoadmapSelection? roadmap;
 
-  const GoalSelection(this.goal, this.targetWeight);
+  const GoalSelection(this.goal, this.targetWeight, {this.roadmap});
+
+  /// Body of `PUT /progress/goal` and `PUT /progress/clients/{id}/goal`.
+  Map<String, dynamic> toJson() => {
+    'goal': goal.apiValue,
+    'targetWeight': targetWeight,
+    if (roadmap != null) 'roadmap': roadmap!.toJson(),
+  };
 }
 
 /// The optional target weight typed by the user: empty (no target) or 1–500 kg.
@@ -36,23 +49,25 @@ class TargetWeightInput {
 }
 
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
+/// [roadmap] adds the date fields (member) and the expected range (coach), for pt.goal_roadmap.
 Future<GoalSelection?> showGoalPicker(
   BuildContext context, {
   required ProgressJourneyStrings strings,
   ProgressGoalModel? current,
-}) =>
-    showModalBottomSheet<GoalSelection>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _GoalPicker(strings: strings, current: current),
-    );
+  GoalRoadmapMode roadmap = GoalRoadmapMode.off,
+}) => showModalBottomSheet<GoalSelection>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
+);
 
 class _GoalPicker extends StatefulWidget {
   final ProgressJourneyStrings strings;
   final ProgressGoalModel? current;
+  final GoalRoadmapMode roadmap;
 
-  const _GoalPicker({required this.strings, this.current});
+  const _GoalPicker({required this.strings, this.current, this.roadmap = GoalRoadmapMode.off});
 
   @override
   State<_GoalPicker> createState() => _GoalPickerState();
@@ -69,21 +84,37 @@ class _GoalPickerState extends State<_GoalPicker> {
   late final _target = TextEditingController(
     text: widget.current?.targetWeight == null ? '' : widget.current!.targetWeight!.compact,
   );
+  late final _draft = GoalRoadmapDraft(widget.current);
   String? _error;
+  String? _roadmapError;
+
+  bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
+  bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
 
   @override
   void dispose() {
     _target.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
   void _save() {
     final target = TargetWeightInput.parse(_target.text);
-    if (!target.isValid) {
-      setState(() => _error = widget.strings.invalidTarget);
+    final roadmap = _withRoadmap ? _draft.build(coach: _coach) : null;
+    final roadmapError = _withRoadmap && roadmap == null ? _roadmapMessage() : null;
+    if (!target.isValid || roadmapError != null) {
+      setState(() {
+        _error = target.isValid ? null : widget.strings.invalidTarget;
+        _roadmapError = roadmapError;
+      });
       return;
     }
-    Navigator.of(context).pop(GoalSelection(_goal!, target.kg));
+    Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
+  }
+
+  String _roadmapMessage() {
+    final s = GoalRoadmapStrings(widget.strings.isArabic);
+    return _draft.eventType != null && _draft.eventDate == null ? s.eventDateRequired : s.invalidRange;
   }
 
   @override
@@ -118,6 +149,15 @@ class _GoalPickerState extends State<_GoalPicker> {
               border: const OutlineInputBorder(),
             ),
           ),
+          if (_withRoadmap) ...[
+            const SizedBox(height: 16),
+            GoalRoadmapFields(
+              draft: _draft,
+              strings: GoalRoadmapStrings(s.isArabic),
+              coach: _coach,
+              error: _roadmapError,
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton(onPressed: _goal == null ? null : _save, child: Text(s.save)),
         ],

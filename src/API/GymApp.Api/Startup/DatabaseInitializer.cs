@@ -75,6 +75,8 @@ public static class DatabaseInitializer
             await PatchPtModuleColumnsAsync();
             await PatchProgressGoalsTableAsync();
             await PatchBodyCompositionColumnsAsync();
+            await PatchGoalRoadmapColumnsAsync();
+            await PatchSuccessStoriesAsync();
 
             var hardMode = IsHardMode;
             if (hardMode)
@@ -262,6 +264,16 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
         // reason as above. Idempotent (adds nullable columns only if missing).
         private Task PatchBodyCompositionColumnsAsync() =>
             ApplySchemaPatchAsync("InBody composition columns", BodyCompositionSchemaPatch.Sql, "InBody scans");
+
+        // Step 1a5 — pt.goal_roadmap columns on progress_goals. Same reason as above. Idempotent
+        // (adds nullable columns only if missing). Runs after the progress_goals table patch.
+        private Task PatchGoalRoadmapColumnsAsync() =>
+            ApplySchemaPatchAsync("Goal roadmap columns", GoalRoadmapSchemaPatch.Sql, "goal & date roadmaps");
+
+        // Step 1a6 — pt.success_stories: progress_photos.StorageKey and the success_stories table. Same
+        // reason as above. Idempotent (adds a nullable column / creates the table only if missing).
+        private Task PatchSuccessStoriesAsync() =>
+            ApplySchemaPatchAsync("Success stories", SuccessStoriesSchemaPatch.Sql, "photo uploads and success stories");
 
         // Step 2a — pt.training_plan tables (plans, templates, workouts, settings, challenge). Same
         // reason as above. Runs after the migrations so the legacy training schema's own

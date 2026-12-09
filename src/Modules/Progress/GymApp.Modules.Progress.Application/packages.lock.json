@@ -47,6 +47,12 @@
           "GymApp.Common.Domain": "[1.0.0, )"
         }
       },
+      "gymapp.modules.progress.integrationevents": {
+        "type": "Project",
+        "dependencies": {
+          "GymApp.Common.Domain": "[1.0.0, )"
+        }
+      },
       "gymapp.modules.training.integrationevents": {
         "type": "Project",
         "dependencies": {

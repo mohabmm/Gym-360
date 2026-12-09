@@ -1,5 +1,4 @@
 using GymApp.Modules.Billing.Shared;
-using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Domain;
@@ -29,23 +28,9 @@ internal sealed class UploadProgressPhotoCommandHandler : ICommandHandler<Upload
 
     public async Task<Result<Guid>> Handle(UploadProgressPhotoCommand request, CancellationToken cancellationToken)
     {
-        bool isEnabled = await _planService.IsFeatureEnabledAsync(
-            request.GymId, "progress_photos", cancellationToken);
-
-        if (!isEnabled)
-        {
-            var currentPlan = await _planService.GetPlanCodeAsync(request.GymId, cancellationToken);
-            return Result.Failure<Guid>(
-                PlanErrors.FeatureNotAvailable("progress_photos", currentPlan, "Pro"));
-        }
-
-        int photoLimit = await _planService.GetPhotoLimitPerMemberAsync(request.GymId, cancellationToken);
-        int currentCount = await _repository.GetCountAsync(request.UserId, request.GymId, cancellationToken);
-
-        if (photoLimit > 0 && currentCount >= photoLimit)
-        {
-            return Result.Failure<Guid>(ProgressErrors.PhotoLimitReached);
-        }
+        var denied = await PhotoUploadGate.CheckAsync(_planService, _repository, (request.UserId, request.GymId), cancellationToken);
+        if (denied != Error.None)
+            return Result.Failure<Guid>(denied);
 
         if (!Enum.TryParse<PhotoAngle>(request.Angle, true, out var angle))
             angle = PhotoAngle.Front;

@@ -369,6 +369,21 @@ class ApiClient {
     }
   }
 
+  /// Raw bytes of an authenticated file (e.g. a progress photo); the auth and gym interceptors
+  /// add the headers, so the URL never carries a token.
+  Future<List<int>> getBytes(String path, {CancelToken? cancelToken}) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        cancelToken: cancelToken,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data ?? const [];
+    } catch (e, st) {
+      _throwAsApi(e, st);
+    }
+  }
+
   /// Upload file with multipart.
   Future<T> upload<T>(
     String path, {

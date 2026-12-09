@@ -48,6 +48,12 @@ internal sealed class ProgressPhotoConfiguration : IEntityTypeConfiguration<Prog
         builder.Property(e => e.CreatedAt)
             .IsRequired();
 
+        // Mirrors SuccessStoriesSchemaPatch (adds the column to existing per-gym schemas).
+        builder.Property(e => e.StorageKey)
+            .HasMaxLength(120);
+
+        builder.Ignore(e => e.FilePath);
+
         builder.HasIndex(e => new { e.UserId, e.GymId })
             .HasDatabaseName("IX_progress_photos_user_gym");
 

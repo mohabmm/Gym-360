@@ -588,7 +588,14 @@ class _ProgressTab extends ConsumerWidget {
 
   Future<void> _editGoal(BuildContext context, WidgetRef ref, ProgressJourney journey) async {
     final messenger = ScaffoldMessenger.of(context);
-    final selection = await showGoalPicker(context, strings: ProgressJourneyStrings(isArabic), current: journey.goal);
+    final selection = await showGoalPicker(
+      context,
+      strings: ProgressJourneyStrings(isArabic),
+      current: journey.goal,
+      roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
+          ? GoalRoadmapMode.coach
+          : GoalRoadmapMode.off,
+    );
     if (selection == null) return;
     try {
       await setClientGoal(ref, clientId, selection);

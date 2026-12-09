@@ -21,6 +21,9 @@ abstract final class FeatureFlagKeys {
   static const ptPlanFourWeeks = 'pt.plan_four_weeks';
   static const ptPlanThreeDays = 'pt.plan_three_days';
   static const ptPackageScan = 'pt.package_scan';
+  static const ptStrengthWins = 'pt.strength_wins';
+  static const ptGoalRoadmap = 'pt.goal_roadmap';
+  static const ptSuccessStories = 'pt.success_stories';
 
   // PT later phase — OFF in pt_module.
   static const ptMonthlyReport = 'pt.monthly_report';

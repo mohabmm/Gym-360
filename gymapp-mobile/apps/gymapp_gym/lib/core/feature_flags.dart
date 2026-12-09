@@ -31,6 +31,7 @@ const staffRouteGuard = FeatureRouteGuard(
     RoutePaths.coachLeaderboard: FeatureFlagKeys.coachLeaderboard,
     '/gamification/ratings': FeatureFlagKeys.ptCoachRatings,
     RoutePaths.moderateTestimonials: FeatureFlagKeys.coachTestimonials,
+    RoutePaths.moderateStories: FeatureFlagKeys.ptSuccessStories,
     RoutePaths.memberLeaderboard: FeatureFlagKeys.gamificationMemberLeaderboard,
     RoutePaths.permissionMatrix: FeatureFlagKeys.staffCustomPermissions,
     RoutePaths.branding: FeatureFlagKeys.gymBranding,

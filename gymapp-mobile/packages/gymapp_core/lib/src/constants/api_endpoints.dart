@@ -179,6 +179,17 @@ class ApiEndpoints {
   static const String progressPhotos = '$basePrefix/progress/photos';
   static String progressPhotoById(ProgressPhotoId id) =>
       '$basePrefix/progress/photos/$id';
+  /// Multipart progress-photo upload (file, angle, date, notes).
+  static const String progressPhotoUpload = '$basePrefix/progress/photos/upload';
+
+  /// pt.success_stories.
+  static const String successStories = '$basePrefix/progress/stories';
+  static const String mySuccessStories = '$basePrefix/progress/stories/mine';
+  static const String pendingSuccessStories = '$basePrefix/progress/stories/pending';
+  static String successStory(String id) => '$basePrefix/progress/stories/$id';
+  static String approveSuccessStory(String id) => '$basePrefix/progress/stories/$id/approve';
+  static String rejectSuccessStory(String id) => '$basePrefix/progress/stories/$id/reject';
+
   static const String progressDashboard = '$basePrefix/progress/dashboard';
   static const String streaks = '$basePrefix/progress/streaks';
   static String clientProgress(ClientId clientId) =>

@@ -86,6 +86,19 @@ public class FeatureRegistryTests
         def.InBusiness.Should().BeFalse("pilots are switched on per gym by the Super Admin");
     }
 
+    [Theory]
+    [InlineData(FeatureKeys.PtStrengthWins)]
+    [InlineData(FeatureKeys.PtGoalRoadmap)]
+    [InlineData(FeatureKeys.PtSuccessStories)]
+    public void Progress_conversion_pilots_are_opt_in_and_off_in_every_preset(string key)
+    {
+        var def = FeatureRegistry.Find(key)!;
+        def.Module.Should().Be("pt");
+        def.InPtModule.Should().BeFalse();
+        def.InBusiness.Should().BeFalse("the Super Admin turns them on per gym");
+        def.Apps.Should().HaveFlag(FeatureApps.Trainee);
+    }
+
     [Fact]
     public void Price_sheet_scan_is_a_staff_only_opt_in_pilot()
     {

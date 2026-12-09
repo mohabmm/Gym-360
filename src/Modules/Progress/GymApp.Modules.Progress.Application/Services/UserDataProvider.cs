@@ -16,7 +16,7 @@ internal sealed class UserDataProvider : IUserDataProvider
         {
             UserId = userId,
             Note = "Progress data is gym-scoped. Use the Progress endpoints with X-Gym-Id header to retrieve per-gym data.",
-            DataCategories = new[] { "BodyMetrics", "ProgressPhotos", "Streaks" }
+            DataCategories = new[] { "BodyMetrics", "ProgressPhotos", "Streaks", "Goals", "SuccessStories" }
         });
     }
 }

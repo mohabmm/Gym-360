@@ -46,5 +46,8 @@ public enum NotificationType
     PlanProgramsUnlocked = 25,
 
     /// <summary>pt.exercise_progress: the coach logged the member's session; their recap is ready.</summary>
-    SessionRecap = 26
+    SessionRecap = 26,
+
+    /// <summary>pt.success_stories: a member shared a before/after (desk) or theirs was approved (member).</summary>
+    SuccessStory = 27
 }

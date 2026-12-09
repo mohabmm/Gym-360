@@ -18,7 +18,8 @@ namespace GymApp.Modules.Progress.Presentation.Endpoints;
 /// </summary>
 internal sealed class ProgressJourneyEndpoints : IEndpoint
 {
-    internal sealed record GoalRequest(string Goal, decimal? TargetWeight);
+    /// <summary>Roadmap (pt.goal_roadmap) is optional; null leaves the event and expected change as they are.</summary>
+    internal sealed record GoalRequest(string Goal, decimal? TargetWeight, GoalRoadmapInput? Roadmap = null);
 
     private sealed record Caller(Guid UserId, Guid GymId);
 
@@ -62,7 +63,7 @@ internal sealed class ProgressJourneyEndpoints : IEndpoint
     }
 
     private static SetProgressGoalCommand GoalCommand(Guid memberId, Guid gymId, Guid? trainerId, GoalRequest request) =>
-        new(memberId, gymId, trainerId, request.Goal, request.TargetWeight);
+        new(memberId, gymId, trainerId, request.Goal, request.TargetWeight, request.Roadmap);
 
     /// <summary>Resolves the caller (JWT user + gym), runs the request and maps the result.</summary>
     private static async Task<IResult> WithCaller<T>(

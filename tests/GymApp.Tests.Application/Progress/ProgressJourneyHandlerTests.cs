@@ -1,3 +1,5 @@
+using GymApp.Common.Application.Abstractions;
+using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Progress.Application.Abstractions;
@@ -26,6 +28,8 @@ public sealed class ProgressJourneyHandlerTests
     private readonly IProgressUnitOfWork _unitOfWork = Substitute.For<IProgressUnitOfWork>();
     private readonly IGymPlanService _plan = Substitute.For<IGymPlanService>();
     private readonly ITrainerAssignmentLookup _assignments = Substitute.For<ITrainerAssignmentLookup>();
+    private readonly IFeatureFlagService _flags = Substitute.For<IFeatureFlagService>();
+    private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
 
     public ProgressJourneyHandlerTests()
     {
@@ -35,7 +39,7 @@ public sealed class ProgressJourneyHandlerTests
     }
 
     private GetProgressJourneyQueryHandler Journey() => new(_metrics, _goals, _plan, _assignments);
-    private SetProgressGoalCommandHandler SetGoal() => new(_goals, _unitOfWork, _plan, _assignments);
+    private SetProgressGoalCommandHandler SetGoal() => new(_goals, _unitOfWork, _plan, _assignments, new GoalRoadmapWriter(_flags, _clock));
 
     private BodyMetricEntry Entry(string date, decimal weight, MetricSource source) =>
         BodyMetricEntry.Create(new BodyMetricEntryDetails

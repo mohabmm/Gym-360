@@ -18,7 +18,7 @@ class ProgressJourneyApi {
   Future<void> setGoal(GymId gymId, GoalSelection selection) => _apiClient.put<Object?>(
         ApiEndpoints.progressGoal,
         queryParameters: {'gymId': gymId},
-        data: {'goal': selection.goal.apiValue, 'targetWeight': selection.targetWeight},
+        data: selection.toJson(),
         parser: (data) => data,
       );
 }

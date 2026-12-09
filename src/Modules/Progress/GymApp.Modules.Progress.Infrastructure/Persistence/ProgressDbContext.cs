@@ -21,6 +21,7 @@ public sealed class ProgressDbContext : DbContext, IProgressUnitOfWork
     public DbSet<ProgressPhoto> ProgressPhotos => Set<ProgressPhoto>();
     public DbSet<Streak> Streaks => Set<Streak>();
     public DbSet<ProgressGoal> ProgressGoals => Set<ProgressGoal>();
+    public DbSet<SuccessStory> SuccessStories => Set<SuccessStory>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 

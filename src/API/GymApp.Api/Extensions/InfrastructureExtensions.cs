@@ -66,6 +66,8 @@ public static class InfrastructureExtensions
         // --- Common services ---
         builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        // Uploaded images (progress photos, success stories) on the Media:StorageRoot volume.
+        builder.Services.AddSingleton<GymApp.Common.Application.Media.IMediaStorage, GymApp.Common.Infrastructure.Media.LocalDiskMediaStorage>();
 
         // Integration-event outbox plumbing. The queue + interceptor are SCOPED so the interceptor
         // (resolved per-scope inside each module's AddDbContext lambda) shares the same queue instance

@@ -22,6 +22,7 @@ const traineeRouteGuard = FeatureRouteGuard(
     AppRoutes.guidedWorkout: FeatureFlagKeys.trainingRemoteWorkout,
     AppRoutes.progress: FeatureFlagKeys.ptProgressMeasurements,
     AppRoutes.progressPhotos: FeatureFlagKeys.progressPhotos,
+    AppRoutes.shareMyStory: FeatureFlagKeys.ptSuccessStories,
     AppRoutes.inBodyScan: FeatureFlagKeys.progressInBody,
     AppRoutes.schedule: FeatureFlagKeys.ptDualSessionLogging,
     AppRoutes.bookSession: FeatureFlagKeys.schedulingBooking,

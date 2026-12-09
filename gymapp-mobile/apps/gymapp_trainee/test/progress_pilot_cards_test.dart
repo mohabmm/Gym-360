@@ -1,0 +1,210 @@
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/providers/progress_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/providers/success_story_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/widgets/progress_pilot_cards.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+class _NoNetwork extends Fake implements ApiClient {
+  @override
+  Future<List<int>> getBytes(String path, {CancelToken? cancelToken}) async => throw StateError('offline');
+}
+
+ExerciseProgressModel _board(List<SessionSummaryModel> sessions) => ExerciseProgressModel(
+      summary: const ExerciseProgressSummaryModel(),
+      days: const [],
+      exercises: const [],
+      sessions: sessions,
+    );
+
+SessionSummaryModel _session(int n, {String? feedback, String? focus}) => SessionSummaryModel(
+      sessionId: 's$n',
+      sessionNumber: n,
+      date: DateTime(2026, 12, n),
+      coachRecap: feedback == null ? null : SessionCoachRecapModel(feedback: feedback, nextSessionFocus: focus),
+    );
+
+/// What the member has when a card is shown.
+class _Member {
+  final ProgressGoalModel? goal;
+  final List<SessionPackageModel> packages;
+  final List<SuccessStoryModel> stories;
+  final String locale;
+
+  const _Member({this.goal, this.packages = const [], this.stories = const [], this.locale = 'en'});
+}
+
+Future<void> _pump(WidgetTester tester, Widget child, [_Member member = const _Member()]) async {
+  final _Member(:goal, :packages, :stories, :locale) = member;
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 2.5;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      apiClientProvider.overrideWithValue(_NoNetwork()),
+      myCoachNameProvider.overrideWithValue('Ahmed'),
+      activePackagesProvider.overrideWith((ref) async => packages),
+      progressJourneyProvider.overrideWith((ref) async => ProgressJourney.from(ProgressJourneyModel(
+            userId: 'm1',
+            entries: [
+              BodyMetricEntryModel(
+                id: 'e1',
+                userId: 'm1',
+                gymId: 'g1',
+                date: '2026-12-01',
+                weight: 90,
+                weightUnit: 'Kg',
+                source: 'TrainerMeasured',
+                loggedBy: 'c1',
+                createdAt: DateTime(2026, 12, 1),
+              ),
+            ],
+            goal: goal,
+          ))),
+      successStoriesFeedProvider.overrideWith((ref) async => stories),
+    ],
+    child: MaterialApp(
+      locale: Locale(locale),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Scaffold(body: ListView(children: [child])),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('ar');
+    await initializeDateFormatting('en');
+  });
+
+  group('coach note', _coachNoteTests);
+  group('goal roadmap', _roadmapTests);
+  group('people like you', _peopleLikeYouTests);
+}
+
+void _coachNoteTests() {
+  {
+    testWidgets("shows the coach's latest written note and next focus", (tester) async {
+      await _pump(
+        tester,
+        LatestCoachNoteCard(
+          board: _board([
+            _session(1, feedback: 'Great start'),
+            _session(2, feedback: 'Squat form is solid', focus: 'Legs'),
+            _session(3)
+          ]),
+        ),
+      );
+      expect(find.text('Coach Ahmed'), findsOneWidget);
+      expect(find.text('After session 2'), findsOneWidget);
+      expect(find.text('«Squat form is solid»'), findsOneWidget);
+      expect(find.text('Next session: Legs'), findsOneWidget);
+    });
+
+    testWidgets('says the coach is writing until the first note, and hides before any session', (tester) async {
+      await _pump(tester, LatestCoachNoteCard(board: _board([_session(1)])));
+      expect(find.textContaining('writing the session recap'), findsOneWidget);
+
+      await _pump(tester, LatestCoachNoteCard(board: _board(const [])));
+      expect(find.byKey(const Key('coach_note_card')), findsNothing);
+    });
+  }
+}
+
+void _roadmapTests() {
+  {
+    testWidgets('without a date it asks for one', (tester) async {
+      await _pump(tester, GoalRoadmapCard(onEditGoal: () {}),
+          const _Member(goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82)));
+      expect(find.byKey(const Key('goal_roadmap_prompt')), findsOneWidget);
+      expect(find.text('Set the date'), findsOneWidget);
+    });
+
+    testWidgets("with a date: headline, phases, the coach's range and the packages button", (tester) async {
+      final event = DateTime.now().add(const Duration(days: 7 * 12));
+      await _pump(
+        tester,
+        GoalRoadmapCard(onEditGoal: () {}),
+        _Member(
+          goal: ProgressGoalModel(
+            goal: ProgressGoalType.loseFat,
+            targetWeight: 82,
+            eventType: GoalEventType.wedding,
+            eventDate: event,
+            eventLabel: "my sister's wedding",
+            expectedMinKg: 6,
+            expectedMaxKg: 8,
+          ),
+        ),
+      );
+      expect(find.text("Lose 8 kg before my sister's wedding"), findsOneWidget);
+      expect(find.text('Trial'), findsOneWidget);
+      expect(find.text('Final shape'), findsOneWidget);
+      expect(find.textContaining("Coach Ahmed's estimate: 6 – 8 kg loss"), findsOneWidget);
+      expect(find.text('An estimate, not a promise.'), findsOneWidget);
+      expect(find.byKey(const Key('roadmap_cta')), findsOneWidget);
+      expect(find.text('The other weeks open with a package'), findsOneWidget);
+    });
+
+    testWidgets('a paying member sees no lock and no packages button; Arabic renders', (tester) async {
+      await _pump(
+        tester,
+        GoalRoadmapCard(onEditGoal: () {}),
+        _Member(
+          goal: ProgressGoalModel(
+            goal: ProgressGoalType.loseFat,
+            eventType: GoalEventType.summer,
+            eventDate: DateTime.now().add(const Duration(days: 70)),
+          ),
+          packages: const [SessionPackageModel(id: 'p1', isTrial: false, status: 'Active')],
+          locale: 'ar',
+        ),
+      );
+      expect(find.byKey(const Key('roadmap_cta')), findsNothing);
+      expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+void _peopleLikeYouTests() {
+  {
+    testWidgets('hidden with no approved stories', (tester) async {
+      await _pump(tester, const PeopleLikeYouSection());
+      expect(find.byKey(const Key('people_like_you')), findsNothing);
+    });
+
+    testWidgets('shows the result, the name and the same-coach chip', (tester) async {
+      await _pump(
+        tester,
+        const PeopleLikeYouSection(),
+        const _Member(stories: [
+          SuccessStoryModel(
+            id: 's1',
+            status: SuccessStoryStatus.approved,
+            goal: ProgressGoalType.loseFat,
+            weeks: 12,
+            weightChangeKg: -9,
+            displayName: 'Mohamed A.',
+            isSameCoach: true,
+            beforePhotoUrl: 'api/v1/progress/stories/s1/before',
+            afterPhotoUrl: 'api/v1/progress/stories/s1/after',
+          ),
+        ]),
+      );
+      expect(find.text('People like you at this gym'), findsOneWidget);
+      expect(find.text('−9 kg in 12 weeks'), findsOneWidget);
+      expect(find.text('Mohamed A. · Fat loss'), findsOneWidget);
+      expect(find.text('Same coach'), findsOneWidget);
+    });
+  }
+}

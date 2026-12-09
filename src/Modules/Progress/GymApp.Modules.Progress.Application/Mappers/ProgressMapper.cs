@@ -85,5 +85,7 @@ internal static class ProgressMapper
             photo.CreatedAt);
 
     public static ProgressGoalDto ToDto(ProgressGoal goal) =>
-        new(goal.Goal.ToString(), goal.TargetWeight, goal.SetBy, goal.UpdatedAt);
+        new(goal.Goal.ToString(), goal.TargetWeight, goal.SetBy, goal.UpdatedAt,
+            goal.EventType?.ToString(), goal.EventDate, goal.EventLabel,
+            goal.ExpectedMinKg, goal.ExpectedMaxKg, goal.ExpectedSetBy);
 }

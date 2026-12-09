@@ -312,7 +312,7 @@ Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selecti
   await ref.read(apiClientProvider).put<Object?>(
         ApiEndpoints.clientProgressGoal(ClientId(clientId)),
         queryParameters: {'gymId': gymId},
-        data: {'goal': selection.goal.apiValue, 'targetWeight': selection.targetWeight},
+        data: selection.toJson(),
         parser: (data) => data,
       );
   ref.invalidate(clientJourneyProvider(clientId));

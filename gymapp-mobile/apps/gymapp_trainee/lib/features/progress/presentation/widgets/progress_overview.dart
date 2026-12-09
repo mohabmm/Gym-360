@@ -9,6 +9,7 @@ import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
 import 'overview_totals.dart';
+import 'progress_pilot_cards.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
@@ -42,6 +43,8 @@ class ProgressOverview extends ConsumerWidget {
           ),
           data: (board) {
             final projection = StrengthProjection.of(board);
+            final flags = ref.watch(featureFlagsProvider);
+            final journey = ref.watch(progressJourneyProvider).valueOrNull;
             return RefreshIndicator(
               onRefresh: () => ref.refresh(myExerciseProgressProvider.future),
               child: ListView(
@@ -49,6 +52,9 @@ class ProgressOverview extends ConsumerWidget {
                 children: [
                   _OverviewHero(board: board),
                   const SizedBox(height: 12),
+                  if (flags.isEnabled(FeatureFlagKeys.ptStrengthWins)) LatestCoachNoteCard(board: board),
+                  if (flags.isEnabled(FeatureFlagKeys.ptGoalRoadmap) && journey != null)
+                    GoalRoadmapCard(onEditGoal: () => editMyGoal(context, ref, journey)),
                   OverviewTotals(board: board),
                   if (projection != null) ...[const SizedBox(height: 12), _ProjectionCard(projection: projection)],
                   const SizedBox(height: 12),
@@ -58,6 +64,7 @@ class ProgressOverview extends ConsumerWidget {
                   const SizedBox(height: 12),
                   _ThisWeek(board: board),
                   const SizedBox(height: 12),
+                  if (flags.isEnabled(FeatureFlagKeys.ptSuccessStories)) const PeopleLikeYouSection(),
                   const TrialConversionCard(),
                   const SizedBox(height: 24),
                 ],

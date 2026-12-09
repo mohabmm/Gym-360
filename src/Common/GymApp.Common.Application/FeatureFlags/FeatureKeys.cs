@@ -28,6 +28,9 @@ public static class FeatureKeys
     public const string PtPlanFourWeeks = "pt.plan_four_weeks";
     public const string PtPlanThreeDays = "pt.plan_three_days";
     public const string PtPackageScan = "pt.package_scan";
+    public const string PtStrengthWins = "pt.strength_wins";
+    public const string PtGoalRoadmap = "pt.goal_roadmap";
+    public const string PtSuccessStories = "pt.success_stories";
 
     // --- PT, later phase: OFF in pt_module ---
     public const string PtMonthlyReport = "pt.monthly_report";

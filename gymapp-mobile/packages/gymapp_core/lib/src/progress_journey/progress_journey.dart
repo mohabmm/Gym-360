@@ -171,6 +171,9 @@ class ProgressJourney {
     return ((start - now) / distance).clamp(0.0, 1.0);
   }
 
+  /// The most recent weight (kg): the latest reading, or day one while it is the only one.
+  double? get currentWeight => change(ProgressMetric.weight)?.latest ?? _startWeight;
+
   /// Day-one weight (from the weight change, or the baseline entry while it is the only reading).
   double? get _startWeight {
     final fromChange = change(ProgressMetric.weight)?.first;

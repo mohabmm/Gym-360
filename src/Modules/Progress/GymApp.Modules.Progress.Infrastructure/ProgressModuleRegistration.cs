@@ -32,9 +32,13 @@ public static class ProgressModuleRegistration
 
         services.AddScoped<IBodyMetricEntryRepository, BodyMetricEntryRepository>();
         services.AddScoped<GymApp.Modules.Progress.Application.Commands.Shared.BodyMetricWriter>();
+        services.AddScoped<GymApp.Modules.Progress.Application.Commands.SetProgressGoal.GoalRoadmapWriter>();
+        services.AddScoped<GymApp.Modules.Progress.Application.SuccessStories.StoryFactsReader>();
+        services.AddScoped<GymApp.Modules.Progress.Application.SuccessStories.StorySubmissionBuilder>();
         services.AddScoped<IProgressPhotoRepository, ProgressPhotoRepository>();
         services.AddScoped<IStreakRepository, StreakRepository>();
         services.AddScoped<IProgressGoalRepository, ProgressGoalRepository>();
+        services.AddScoped<ISuccessStoryRepository, SuccessStoryRepository>();
 
         services.AddScoped<IProgressQueryService, ProgressQueryService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Progress.Application.Services.UserDataProvider>();
