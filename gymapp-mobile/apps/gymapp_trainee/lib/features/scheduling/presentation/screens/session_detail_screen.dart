@@ -455,7 +455,7 @@ class _TrainerLogCard extends StatelessWidget {
         log.nextSessionFocus);
     if (log.clientEffortRating != null) {
       add(isArabic ? 'تقييم المجهود' : 'Effort rating',
-          '${log.clientEffortRating}/10');
+          '${log.clientEffortRating}/5');
     }
 
     if (entries.isEmpty) {
