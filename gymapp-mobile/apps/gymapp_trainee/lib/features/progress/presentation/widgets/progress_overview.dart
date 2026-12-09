@@ -8,6 +8,7 @@ import '../../../home/presentation/providers/home_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
+import 'overview_totals.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
@@ -48,7 +49,7 @@ class ProgressOverview extends ConsumerWidget {
                 children: [
                   _OverviewHero(board: board),
                   const SizedBox(height: 12),
-                  _Totals(board: board),
+                  OverviewTotals(board: board),
                   if (projection != null) ...[const SizedBox(height: 12), _ProjectionCard(projection: projection)],
                   const SizedBox(height: 12),
                   _MilestonesPath(board: board),
@@ -80,7 +81,7 @@ class _OverviewHero extends ConsumerWidget {
     final first = board.summary.firstSessionDate;
     final day = first == null ? null : DateTime.now().difference(first).inDays + 1;
     final gain = biggestGain(board);
-    final goal = ref.watch(progressJourneyProvider).valueOrNull?.targetProgress;
+    final journey = ref.watch(progressJourneyProvider).valueOrNull;
     final title = day == null
         ? _t(context, 'رحلتك بدأت', 'Your journey starts here')
         : coach == null
@@ -111,54 +112,10 @@ class _OverviewHero extends ConsumerWidget {
               ],
             ),
           ),
-          if (goal != null) ...[
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 64,
-              height: 64,
-              child: Stack(alignment: Alignment.center, children: [
-                CircularProgressIndicator(
-                  value: goal.clamp(0.0, 1.0),
-                  strokeWidth: 7,
-                  backgroundColor: Colors.white12,
-                  valueColor: const AlwaysStoppedAnimation(AppColors.accentGold),
-                ),
-                Text('${(goal.clamp(0.0, 1.0) * 100).round()}%',
-                    style: text.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-              ]),
-            ),
-          ],
+          if (journey != null) ...[const SizedBox(width: 12), OverviewGoalBadge(journey: journey)],
         ],
       ),
     );
-  }
-}
-
-class _Totals extends StatelessWidget {
-  final ExerciseProgressModel board;
-
-  const _Totals({required this.board});
-
-  @override
-  Widget build(BuildContext context) {
-    final totals = Milestone.totalsOf(board);
-    final records = board.exercises.expand((e) => e.entries).where((e) => e.isPersonalBest).length;
-    Widget tile(String label, String value, Key key) => Expanded(
-          child: AppCard(
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(value,
-                  key: key, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-              Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey600)),
-            ]),
-          ),
-        );
-    return Row(children: [
-      tile(_t(context, 'حصص', 'Sessions'), '${totals.sessions}', const Key('overview_sessions')),
-      tile(_t(context, 'طن رفعته', 'Tonnes lifted'), totals.tonnes.toStringAsFixed(1), const Key('overview_tonnes')),
-      tile(_t(context, 'أرقام قياسية', 'Records'), '$records', const Key('overview_records')),
-    ]);
   }
 }
 

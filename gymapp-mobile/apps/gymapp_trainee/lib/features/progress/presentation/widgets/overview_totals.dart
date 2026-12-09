@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+/// One exercise's share of the "kg moved" total: what the coach logged and reps × kg added up.
+class LiftedLine {
+  final ExerciseHistoryModel exercise;
+  final ExerciseEntryModel entry;
+
+  const LiftedLine(this.exercise, this.entry);
+
+  /// Σ reps × kg over the sets; null for a timed exercise (plank), which is not counted.
+  double? get kg => entry.isTimed ? null : entry.volume;
+
+  /// Every logged exercise, oldest session first, in the coach's order.
+  static List<LiftedLine> of(ExerciseProgressModel board) {
+    final lines = [for (final e in board.exercises) for (final entry in e.entries) LiftedLine(e, entry)];
+    lines.sort((a, b) => a.entry.sessionNumber.compareTo(b.entry.sessionNumber));
+    return lines;
+  }
+}
+
+/// Personal bests need something to beat: none can exist until an exercise has been done twice.
+bool canHaveBests(ExerciseProgressModel board) => board.exercises.any((e) => e.entries.length > 1);
+
+/// Sessions · kg moved (tap for the per-exercise breakdown) · personal bests.
+class OverviewTotals extends StatelessWidget {
+  final ExerciseProgressModel board;
+
+  const OverviewTotals({super.key, required this.board});
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final kg = Milestone.totalsOf(board).tonnes * 1000;
+    final bests = board.exercises.expand((e) => e.entries).where((e) => e.isPersonalBest).length;
+    final bestsYet = canHaveBests(board);
+    return Row(children: [
+      _Tile(label: strings.sessionsTile, value: '${board.sessions.length}', valueKey: const Key('overview_sessions')),
+      _Tile(
+        label: strings.kgMovedTile,
+        value: '${strings.thousands(kg)} ${strings.kgUnit}',
+        valueKey: const Key('overview_kg_moved'),
+        onTap: () => showLiftedBreakdown(context, board, strings),
+      ),
+      _Tile(
+        label: bestsYet ? strings.bestsTile : strings.bestsFromSessionTwo,
+        value: bestsYet ? '$bests' : '—',
+        valueKey: const Key('overview_records'),
+      ),
+    ]);
+  }
+}
+
+class _Tile extends StatelessWidget {
+  final String label;
+  final String value;
+  final Key valueKey;
+  final VoidCallback? onTap;
+
+  const _Tile({required this.label, required this.value, required this.valueKey, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Expanded(
+      child: AppCard(
+        margin: const EdgeInsetsDirectional.only(end: 8),
+        padding: const EdgeInsets.all(12),
+        onTap: onTap,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, key: valueKey, maxLines: 1, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          Row(children: [
+            Flexible(child: Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey600))),
+            if (onTap != null) const Icon(Icons.info_outline, size: 14, color: AppColors.grey500),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Exercise by exercise: the sets the coach logged and the reps × kg they add up to.
+void showLiftedBreakdown(BuildContext context, ExerciseProgressModel board, ExerciseProgressStrings strings) {
+  final lines = LiftedLine.of(board);
+  final total = lines.fold(0.0, (sum, l) => sum + (l.kg ?? 0));
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (context) {
+      final text = Theme.of(context).textTheme;
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        builder: (context, controller) => ListView(
+          key: const Key('lifted_breakdown'),
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Text(strings.kgMovedTile, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(strings.kgMovedExplained, style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+            const Divider(height: 24),
+            for (final l in lines) _BreakdownRow(line: l, strings: strings),
+            const Divider(height: 24),
+            Row(children: [
+              Expanded(child: Text(strings.totalLabel, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+              Text('${strings.thousands(total)} ${strings.kgUnit}',
+                  key: const Key('lifted_breakdown_total'),
+                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ]),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _BreakdownRow extends StatelessWidget {
+  final LiftedLine line;
+  final ExerciseProgressStrings strings;
+
+  const _BreakdownRow({required this.line, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final kg = line.kg;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(line.exercise.displayName(strings.isArabic), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            Text('${strings.session(line.entry.sessionNumber)} · ${strings.entryLine(line.entry)}',
+                style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(kg == null ? strings.timedNotCounted : '${strings.thousands(kg)} ${strings.kgUnit}',
+            style: text.titleSmall?.copyWith(color: kg == null ? AppColors.grey500 : null)),
+      ]),
+    );
+  }
+}
+
+/// The hero's goal: a ring with "X% to 82 kg" once there is a second weigh-in, the target alone before.
+class OverviewGoalBadge extends StatelessWidget {
+  final ProgressJourney journey;
+
+  const OverviewGoalBadge({super.key, required this.journey});
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final target = journey.goal?.targetWeight;
+    final progress = journey.targetProgress;
+    if (target == null || progress == null) return const SizedBox.shrink();
+    final text = Theme.of(context).textTheme;
+    final label = TextStyle(color: Colors.white70, fontSize: text.labelSmall?.fontSize);
+    final targetText = strings.kg(target);
+    if (journey.change(ProgressMetric.weight) == null) {
+      return Column(key: const Key('overview_goal_target'), mainAxisSize: MainAxisSize.min, children: [
+        Text(strings.goalLabel, style: label),
+        Text(targetText, style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+      ]);
+    }
+    return Column(key: const Key('overview_goal_ring'), mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(
+        width: 64,
+        height: 64,
+        child: Stack(alignment: Alignment.center, children: [
+          CircularProgressIndicator(
+            value: progress,
+            strokeWidth: 7,
+            backgroundColor: Colors.white12,
+            valueColor: const AlwaysStoppedAnimation(AppColors.accentGold),
+          ),
+          Text('${(progress * 100).round()}%',
+              style: text.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+        ]),
+      ),
+      const SizedBox(height: 4),
+      Text(strings.toTarget(targetText), style: label),
+    ]);
+  }
+}
+
+extension on ExerciseProgressStrings {
+  String _o(String ar, String en) => isArabic ? ar : en;
+
+  String get sessionsTile => _o('حصص', 'Sessions');
+  String get kgMovedTile => _o('كجم اترفعت (عدات × وزن)', 'kg moved (reps × kg)');
+  String get kgMovedExplained => _o(
+        'كل جولة: العدات × الوزن، ومجموعهم لكل التمارين اللي سجلها مدربك. تمارين الوقت (زي البلانك) مش محسوبة.',
+        'Each set is reps × weight, added up over every exercise your coach logged. Timed exercises (like plank) are not counted.',
+      );
+  String get totalLabel => _o('الإجمالي', 'Total');
+  String get timedNotCounted => _o('وقت — مش محسوب', 'timed — not counted');
+  String get bestsTile => _o('أرقام قياسية جديدة', 'Personal bests');
+  String get bestsFromSessionTwo => _o('أرقام قياسية — من الحصة التانية', 'Personal bests — from session 2');
+  String get goalLabel => _o('هدفك', 'Goal');
+  String toTarget(String target) => _o('من الطريق لـ $target', 'of the way to $target');
+}
