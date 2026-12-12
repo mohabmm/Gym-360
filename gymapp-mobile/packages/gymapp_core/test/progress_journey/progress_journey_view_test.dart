@@ -37,6 +37,7 @@ void main() {
   group('layout (EN, AR, small phone)', _layoutTests);
   group('interaction and states', _stateTests);
   group('coach view, home card and goal picker', _extraTests);
+  group('goal picker on a phone screen', _goalPickerPhoneTests);
 }
 
 void _layoutTests() {
@@ -219,7 +220,9 @@ void _extraTests() {
     expect(picked?.goal, ProgressGoalType.buildMuscle);
     expect(picked?.targetWeight, 78.5);
   });
+}
 
+void _goalPickerPhoneTests() {
   testWidgets('coach goal picker with an occasion keeps Save on a phone screen and saves the roadmap', (tester) async {
     // A phone-sized screen: before the fix the coach's roadmap fields pushed Save off the bottom.
     tester.view.physicalSize = const Size(390 * 2.5, 700 * 2.5);
