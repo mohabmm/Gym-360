@@ -219,4 +219,48 @@ void _extraTests() {
     expect(picked?.goal, ProgressGoalType.buildMuscle);
     expect(picked?.targetWeight, 78.5);
   });
+
+  testWidgets('coach goal picker with an occasion keeps Save on a phone screen and saves the roadmap', (tester) async {
+    // A phone-sized screen: before the fix the coach's roadmap fields pushed Save off the bottom.
+    tester.view.physicalSize = const Size(390 * 2.5, 700 * 2.5);
+    tester.view.devicePixelRatio = 2.5;
+    addTearDown(tester.view.reset);
+    GoalSelection? picked;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => picked = await showGoalPicker(
+              context,
+              strings: const ProgressJourneyStrings(false),
+              current: ProgressGoalModel(
+                goal: ProgressGoalType.loseFat,
+                targetWeight: 80,
+                eventType: GoalEventType.wedding,
+                eventDate: DateTime.now().add(const Duration(days: 60)),
+              ),
+              roadmap: GoalRoadmapMode.coach,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('goal_event_label')), findsOneWidget);
+
+    final save = find.byKey(const Key('goal_picker_save'));
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(700));
+
+    await tester.ensureVisible(find.byKey(const Key('goal_event_label')));
+    await tester.enterText(find.byKey(const Key('goal_event_label')), "My sister's wedding");
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(picked?.goal, ProgressGoalType.loseFat);
+    expect(picked?.roadmap?.eventType, GoalEventType.wedding);
+    expect(picked?.roadmap?.eventLabel, "My sister's wedding");
+  });
 }

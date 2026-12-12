@@ -58,6 +58,7 @@ Future<GoalSelection?> showGoalPicker(
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   showDragHandle: true,
   builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
 );
@@ -120,46 +121,65 @@ class _GoalPickerState extends State<_GoalPicker> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    // The fields scroll and Save stays pinned under them: with the roadmap fields (an occasion,
+    // its date, its name and the coach's range) the sheet is taller than a phone, and an
+    // unscrollable column pushed Save off the bottom, so the coach could not save.
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s.goalTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          for (final g in ProgressGoalType.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _GoalOption(
-                icon: _icons[g]!,
-                label: s.goal(g),
-                selected: _goal == g,
-                onTap: () => setState(() => _goal = g),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    s.goalTitle,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  for (final g in ProgressGoalType.values)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _GoalOption(
+                        icon: _icons[g]!,
+                        label: s.goal(g),
+                        selected: _goal == g,
+                        onTap: () => setState(() => _goal = g),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _target,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: s.targetWeight,
+                      helperText: s.targetOptional,
+                      errorText: _error,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (_withRoadmap) ...[
+                    const SizedBox(height: 16),
+                    GoalRoadmapFields(
+                      draft: _draft,
+                      strings: GoalRoadmapStrings(s.isArabic),
+                      coach: _coach,
+                      error: _roadmapError,
+                    ),
+                  ],
+                ],
               ),
             ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _target,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: s.targetWeight,
-              helperText: s.targetOptional,
-              errorText: _error,
-              border: const OutlineInputBorder(),
-            ),
           ),
-          if (_withRoadmap) ...[
-            const SizedBox(height: 16),
-            GoalRoadmapFields(
-              draft: _draft,
-              strings: GoalRoadmapStrings(s.isArabic),
-              coach: _coach,
-              error: _roadmapError,
-            ),
-          ],
           const SizedBox(height: 16),
-          FilledButton(onPressed: _goal == null ? null : _save, child: Text(s.save)),
+          FilledButton(
+            key: const Key('goal_picker_save'),
+            onPressed: _goal == null ? null : _save,
+            child: Text(s.save),
+          ),
         ],
       ),
     );
