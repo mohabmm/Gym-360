@@ -182,7 +182,9 @@ class _SessionFeedbackScreenState
         'rating': _rating,
         'satisfaction': _satisfaction,
         'perceivedExertion': _rpe,
-        if (_notesController.text.isNotEmpty) 'notes': _notesController.text,
+        // Backend field is PersonalNotes (LogMemberSessionRequest).
+        if (_notesController.text.isNotEmpty)
+          'personalNotes': _notesController.text,
       });
       ref.invalidate(upcomingSessionsListProvider);
       ref.invalidate(mySessionsAllProvider);

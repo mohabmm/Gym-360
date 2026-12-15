@@ -52,7 +52,10 @@ final mySessionsAllProvider =
 final hasCoachAssignedProvider = Provider<bool?>((ref) {
   final packagesAsync = ref.watch(activePackagesProvider);
   final allAsync = ref.watch(mySessionsAllProvider);
-  if (packagesAsync.isLoading || allAsync.isLoading) return null;
+  // Only the first load counts as loading: a refresh keeps the previous value,
+  // and returning null then made CoachAssignedGate swap the screen for a
+  // spinner, rebuild it, and re-trigger the refresh in a loop.
+  if (_firstLoad(packagesAsync) || _firstLoad(allAsync)) return null;
   // A failed fetch must not hide a paying member's sessions; the screens show
   // their own error/retry state and the backend still enforces packages.
   if (packagesAsync.hasError || allAsync.hasError) return true;
@@ -61,6 +64,10 @@ final hasCoachAssignedProvider = Provider<bool?>((ref) {
     allAsync.valueOrNull ?? const <SessionModel>[],
   );
 });
+
+/// True only before the first value or error arrives (not during a refresh).
+bool _firstLoad(AsyncValue<Object?> value) =>
+    !value.hasValue && !value.hasError;
 
 bool hasAssignedCoach(List<SessionPackageModel> packages, List<SessionModel> sessions) =>
     sessions.isNotEmpty ||
@@ -77,7 +84,7 @@ bool hasAssignedCoach(List<SessionPackageModel> packages, List<SessionModel> ses
 final bookableSessionsProvider = Provider<int?>((ref) {
   final packagesAsync = ref.watch(activePackagesProvider);
   final allAsync = ref.watch(mySessionsAllProvider);
-  if (packagesAsync.isLoading || allAsync.isLoading) return null;
+  if (_firstLoad(packagesAsync) || _firstLoad(allAsync)) return null;
 
   final packages = packagesAsync.valueOrNull ?? const <SessionPackageModel>[];
   final totalRemaining = packages
@@ -157,8 +164,31 @@ final gymClassesProvider =
   final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
   if (gymId == null) return const <GymClassModel>[];
   final repo = ref.watch(schedulingRepositoryProvider);
-  return repo.getClasses(gymId: gymId, date: date);
+  final classes = await repo.getClasses(gymId: gymId, date: date);
+  // The backend returns every class regardless of `date`; each class carries
+  // its weekly day, so keep only the ones that run on the selected day.
+  return classesOnDay(classes, date);
 });
+
+const _weekdayNames = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
+/// Classes whose weekly slot falls on [date]'s weekday. A class whose day is
+/// missing or not a weekday name is kept so it never silently disappears.
+List<GymClassModel> classesOnDay(List<GymClassModel> classes, DateTime date) {
+  final day = _weekdayNames[date.weekday - 1];
+  return classes.where((c) {
+    final classDay = (c.schedule?.dayOfWeek ?? '').trim().toLowerCase();
+    return !_weekdayNames.contains(classDay) || classDay == day;
+  }).toList();
+}
 
 typedef _SlotParams = ({String trainerId, String gymId, DateTime date});
 
