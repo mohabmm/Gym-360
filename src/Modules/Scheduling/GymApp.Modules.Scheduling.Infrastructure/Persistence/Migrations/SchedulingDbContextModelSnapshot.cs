@@ -321,6 +321,64 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.ToTable("session_exercise_logs", "scheduling");
                 });
 
+            modelBuilder.Entity("GymApp.Modules.Scheduling.Domain.Entities.SessionVoiceNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("GymId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("TrainerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Transcript")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("TranscriptEdited")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TranscriptStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
+
+                    b.ToTable("session_voice_notes", "scheduling");
+                });
+
             modelBuilder.Entity("GymApp.Modules.Scheduling.Domain.Entities.TrainerAvailability", b =>
                 {
                     b.Property<Guid>("Id")
@@ -504,6 +562,15 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("GymApp.Modules.Scheduling.Domain.Entities.Session", null)
                         .WithMany("ExerciseLogs")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GymApp.Modules.Scheduling.Domain.Entities.SessionVoiceNote", b =>
+                {
+                    b.HasOne("GymApp.Modules.Scheduling.Domain.Entities.Session", null)
+                        .WithMany()
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

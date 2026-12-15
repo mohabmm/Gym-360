@@ -32,6 +32,9 @@ public static class SchedulingModuleRegistration
 
         services.AddScoped<ITrainerAvailabilityRepository, TrainerAvailabilityRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ISessionVoiceNoteRepository, SessionVoiceNoteRepository>();
+        services.AddScoped<GymApp.Modules.Scheduling.Application.VoiceNotes.SessionVoiceNoteAccess>();
+        services.AddScoped<GymApp.Modules.Scheduling.Application.VoiceNotes.SessionVoiceTranscription>();
         services.AddScoped<GymApp.Modules.Scheduling.Application.Commands.QuickLogSession.QuickLogStateLoader>();
 
         services.AddScoped<ISchedulingQueryService, SchedulingQueryService>();

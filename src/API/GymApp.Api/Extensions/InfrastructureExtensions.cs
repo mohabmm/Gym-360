@@ -68,6 +68,11 @@ public static class InfrastructureExtensions
         builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
         // Uploaded images (progress photos, success stories) on the Media:StorageRoot volume.
         builder.Services.AddSingleton<GymApp.Common.Application.Media.IMediaStorage, GymApp.Common.Infrastructure.Media.LocalDiskMediaStorage>();
+        // Voice recordings (coach session reports) on the same volume.
+        builder.Services.AddSingleton<GymApp.Common.Application.Media.IAudioStorage, GymApp.Common.Infrastructure.Media.LocalDiskAudioStorage>();
+        // Speech to text for voice reports. Reads Speech:OpenAI:ApiKey; empty key = audio only, no text.
+        builder.Services.AddHttpClient<GymApp.Common.Application.Speech.ISpeechTranscriber, GymApp.Common.Infrastructure.Speech.OpenAiSpeechTranscriber>(
+            client => client.Timeout = TimeSpan.FromSeconds(60));
 
         // Integration-event outbox plumbing. The queue + interceptor are SCOPED so the interceptor
         // (resolved per-scope inside each module's AddDbContext lambda) shares the same queue instance

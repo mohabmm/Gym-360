@@ -25,6 +25,7 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
     public DbSet<TrainerLog> TrainerLogs => Set<TrainerLog>();
     public DbSet<MemberLog> MemberLogs => Set<MemberLog>();
     public DbSet<SessionExerciseLog> SessionExerciseLogs => Set<SessionExerciseLog>();
+    public DbSet<SessionVoiceNote> SessionVoiceNotes => Set<SessionVoiceNote>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 

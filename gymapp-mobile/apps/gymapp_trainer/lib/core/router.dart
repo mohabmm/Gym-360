@@ -31,6 +31,7 @@ import '../features/scheduling/presentation/screens/recurring_session_screen.dar
 import '../features/scheduling/presentation/screens/leave_management_screen.dart';
 import '../features/sessions/presentation/screens/live_session_screen.dart';
 import '../features/sessions/presentation/pt/exercises/session_exercises_screen.dart';
+import '../features/sessions/presentation/pt/voice_note/session_voice_note_screen.dart';
 import '../features/sessions/presentation/screens/post_session_log_screen.dart';
 import '../features/communication/presentation/screens/chat_list_screen.dart';
 import '../features/communication/presentation/screens/chat_screen.dart';
@@ -83,6 +84,9 @@ class AppRoutes {
         'clientId': clientId,
         if (planDay != null && planDay.isNotEmpty) 'planDay': planDay,
       }).toString();
+  /// pt.voice_session_log — the coach's voice report on one session.
+  static const String sessionVoiceNote = '/pt-sessions/:sessionId/voice-note';
+  static String sessionVoiceNoteFor(String sessionId) => '/pt-sessions/$sessionId/voice-note';
   static const String more = '/more';
   static const String chatList = '/more/chat';
   static const String chat = '/more/chat/:conversationId';
@@ -313,6 +317,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           clientId: state.uri.queryParameters['clientId'] ?? '',
           planDayKey: state.uri.queryParameters['planDay'],
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.sessionVoiceNote,
+        builder: (context, state) => SessionVoiceNoteScreen(sessionId: state.pathParameters['sessionId']!),
       ),
       GoRoute(
         path: AppRoutes.postSessionLog,

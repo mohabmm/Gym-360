@@ -90,6 +90,7 @@ public class FeatureRegistryTests
     [InlineData(FeatureKeys.PtStrengthWins)]
     [InlineData(FeatureKeys.PtGoalRoadmap)]
     [InlineData(FeatureKeys.PtSuccessStories)]
+    [InlineData(FeatureKeys.PtVoiceSessionLog)]
     public void Progress_conversion_pilots_are_opt_in_and_off_in_every_preset(string key)
     {
         var def = FeatureRegistry.Find(key)!;

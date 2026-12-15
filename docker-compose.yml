@@ -65,6 +65,8 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-gymapp-api}
       # Uploaded images (progress photos, success stories) live on the gymapp-media volume.
       - Media__StorageRoot=/app/media
+      # Voice session report: speech to text key. Empty = coaches' recordings are kept as audio only.
+      - Speech__OpenAI__ApiKey=${SPEECH_OPENAI_API_KEY:-}
     volumes:
       - gymapp-media:/app/media
     # FCM service-account mount disabled by default. The host file is gitignored
