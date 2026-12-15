@@ -51,9 +51,11 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
         parser: (data) =>
             CheckInResultModel.fromJson(data as Map<String, dynamic>),
       );
-      setState(() => _result = result);
       ref.invalidate(checkInLogProvider);
+      if (!mounted) return;
+      setState(() => _result = result);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _result = CheckInResultModel(
             success: false,
             errorCode: 'error',

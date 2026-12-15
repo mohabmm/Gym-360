@@ -7,6 +7,7 @@ import '../../../../core/providers.dart';
 import '../providers/classes_provider.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
+import '../../../members/presentation/widgets/assign_trainer_form.dart';
 
 class CreateClassScreen extends ConsumerStatefulWidget {
   const CreateClassScreen({super.key});
@@ -172,7 +173,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                         labelText: isArabic ? 'المدرب' : 'Instructor',
                       ),
                       hint: Text(isArabic ? 'اختر المدرب' : 'Choose trainer'),
-                      items: items
+                      items: assignableTrainers(items)
                           .map((t) => DropdownMenuItem(
                                 value: t.id,
                                 child: Text('${t.firstName} ${t.lastName}'),
