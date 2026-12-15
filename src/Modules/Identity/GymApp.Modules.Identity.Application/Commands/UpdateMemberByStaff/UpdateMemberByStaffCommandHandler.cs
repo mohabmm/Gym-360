@@ -36,18 +36,23 @@ internal sealed class UpdateMemberByStaffCommandHandler : ICommandHandler<Update
                 return phoneResult;
         }
 
-        if (request.FirstName is not null || request.LastName is not null)
-        {
-            user.UpdateProfile(new UserProfile(
-                request.FirstName?.Trim() ?? user.FirstName,
-                request.LastName?.Trim() ?? user.LastName,
-                user.ProfilePhotoUrl,
-                user.DateOfBirth,
-                user.Language));
-        }
+        ApplyNames(user, request.FirstName, request.LastName);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    private static void ApplyNames(User user, string? firstName, string? lastName)
+    {
+        if (firstName is null && lastName is null)
+            return;
+
+        user.UpdateProfile(new UserProfile(
+            firstName?.Trim() ?? user.FirstName,
+            lastName?.Trim() ?? user.LastName,
+            user.ProfilePhotoUrl,
+            user.DateOfBirth,
+            user.Language));
     }
 
     private static bool IsTraineeAt(User user, Guid gymId) =>

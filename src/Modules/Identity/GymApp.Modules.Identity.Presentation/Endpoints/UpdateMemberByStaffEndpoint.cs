@@ -13,20 +13,21 @@ internal sealed class UpdateMemberByStaffEndpoint : IEndpoint
 {
     internal sealed record Request(string? FirstName, string? LastName, string? Phone);
 
+    internal sealed record MemberRoute(Guid GymId, Guid MemberId);
+
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut("api/v1/gyms/{gymId:guid}/members/{memberId:guid}", async (
-            Guid gymId,
-            Guid memberId,
+            [AsParameters] MemberRoute route,
             Request request,
             HttpContext http,
             ISender sender) =>
         {
-            if (!IsScopedToGym(http.User, gymId))
+            if (!IsScopedToGym(http.User, route.GymId))
                 return ApiResults.Problem("FORBIDDEN", "You can only edit members of your own gym.", StatusCodes.Status403Forbidden);
 
             var result = await sender.Send(new UpdateMemberByStaffCommand(
-                gymId, memberId, request.FirstName, request.LastName, request.Phone));
+                route.GymId, route.MemberId, request.FirstName, request.LastName, request.Phone));
 
             return result.IsSuccess
                 ? Results.Ok(new ApiResponse<object>(null))
