@@ -206,7 +206,8 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: Text(n.hasText ? s.editText : s.typeText),
             ),
-            if (n.status == VoiceTranscriptStatus.failed)
+            // Also after the key is added later: old recordings can be turned into text then.
+            if (n.status == VoiceTranscriptStatus.failed || n.status == VoiceTranscriptStatus.notConfigured)
               TextButton.icon(
                 key: const Key('voice_note_transcribe_again'),
                 onPressed: _busy ? null : () => _retry(s),
