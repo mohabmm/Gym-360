@@ -52,9 +52,13 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
       final gymId = ref.read(currentGymIdProvider);
       await apiClient.put<void>(
         ApiEndpoints.gymMemberById(GymId(gymId), MemberId(widget.memberId)),
+        // BE PUT /gyms/{gymId}/members/{memberId} takes one `name` (split
+        // into first and last on the server), `phone` and `section`.
         data: {
-          'firstName': _firstNameController.text.trim(),
-          'lastName': _lastNameController.text.trim(),
+          'name': [
+            _firstNameController.text.trim(),
+            _lastNameController.text.trim(),
+          ].where((part) => part.isNotEmpty).join(' '),
           'phone': _phoneController.text.trim(),
           // The email is the member's login, so it isn't changed here.
         },
