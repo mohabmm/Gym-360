@@ -9,7 +9,9 @@ class CheckInModel with _$CheckInModel {
     required String id,
     required String gymId,
     required String memberId,
-    required String memberName,
+    // The backend sends null when the member's profile can't be resolved; one
+    // such row must not fail the whole check-in list.
+    @Default('') String memberName,
     String? memberPhotoUrl,
     String? memberNumber,
     required String method,
