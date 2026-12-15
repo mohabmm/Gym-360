@@ -1,0 +1,40 @@
+import 'package:dio/dio.dart';
+
+/// Rewrites every timestamp in a response that carries a time zone (`Z` or
+/// `+hh:mm`) as the same moment in the device's local time, without a zone.
+///
+/// The API sends real UTC instants. Screens format `DateTime.hour` and compare
+/// with `DateTime.now()`, so a UTC value showed the wrong hour and session
+/// buttons opened 2-3 hours late. Converting once here means every model is
+/// parsed in local time.
+class DateTimeInterceptor extends Interceptor {
+  static final _zoned = RegExp(
+    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$',
+  );
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    response.data = toLocalTimes(response.data);
+    handler.next(response);
+  }
+
+  /// Walks maps and lists and converts zoned timestamps to local time.
+  static dynamic toLocalTimes(dynamic value) {
+    if (value is String) return _convert(value);
+    // Keep JSON's own types (Map<String, dynamic>, List<dynamic>) so model
+    // parsers that cast the body keep working.
+    if (value is Map) {
+      return <String, dynamic>{
+        for (final e in value.entries) e.key.toString(): toLocalTimes(e.value),
+      };
+    }
+    if (value is List) return <dynamic>[for (final v in value) toLocalTimes(v)];
+    return value;
+  }
+
+  static String _convert(String value) {
+    if (value.length < 16 || !_zoned.hasMatch(value)) return value;
+    final parsed = DateTime.tryParse(value);
+    return parsed == null ? value : parsed.toLocal().toIso8601String();
+  }
+}

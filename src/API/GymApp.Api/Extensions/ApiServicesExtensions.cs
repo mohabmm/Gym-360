@@ -23,13 +23,15 @@ public static class ApiServicesExtensions
             options.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
             options.SerializerOptions.Converters.Add(
                 new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase));
+            options.SerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
         });
 
         AddSwagger(builder.Services);
         AddClientLogsRateLimiter(builder.Services);
 
         // --- SignalR ---
-        builder.Services.AddSignalR();
+        builder.Services.AddSignalR()
+            .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter()));
         builder.Services.AddScoped<GymApp.Common.Application.Abstractions.IChatNotifier, GymApp.Api.Hubs.SignalRChatNotifier>();
 
         // --- Health Checks ---

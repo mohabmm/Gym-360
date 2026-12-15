@@ -101,6 +101,7 @@ void main() {
       ('20 Sessions', 20, 135, 40),
       ('30 Sessions', 30, 120, null),
     ]);
+    expect(posts.map((b) => b['totalPrice']), [2700, 3600]);
     expect(posts.every((b) => b['gymId'] == 'gym-1'), isTrue);
     expect(find.text('2 packages added'), findsOneWidget);
     expect(find.byKey(const Key('scan_save')), findsNothing, reason: 'back on Package Templates');

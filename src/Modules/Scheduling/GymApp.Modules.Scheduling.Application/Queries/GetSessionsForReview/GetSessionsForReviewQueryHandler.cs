@@ -1,3 +1,4 @@
+using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.DTOs;
@@ -31,7 +32,7 @@ internal sealed class GetSessionsForReviewQueryHandler
                 s.GymId,
                 s.TrainerId,
                 s.MemberId,
-                s.ScheduledDate.ToDateTime(s.ScheduledTime, DateTimeKind.Utc),
+                GymLocalTime.ToUtc(s.ScheduledDate, s.ScheduledTime),
                 s.DurationMinutes,
                 s.SessionType.ToString(),
                 s.Focus,

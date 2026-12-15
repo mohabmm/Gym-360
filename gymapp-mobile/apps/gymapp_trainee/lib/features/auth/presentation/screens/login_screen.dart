@@ -220,7 +220,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Register link
+                // Register link (only while self sign-up is on)
+                if (!kSelfSignupEnabled)
+                  Text(
+                    isArabic
+                        ? 'الجيم هو من ينشئ حسابك، اسأل موظف الاستقبال.'
+                        : 'Your gym creates your account. Ask at the front desk.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
+                  )
+                else
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [

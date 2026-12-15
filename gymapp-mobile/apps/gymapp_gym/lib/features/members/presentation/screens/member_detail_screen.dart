@@ -33,6 +33,8 @@ class MemberDetailScreen extends ConsumerWidget {
             flags.isEnabled(FeatureFlagKeys.gymMemberships);
     final canDelete =
         authState?.hasPermission(StaffPermission.deleteMember) ?? false;
+    final canEdit =
+        authState?.hasPermission(StaffPermission.editMember) ?? false;
     final canAssignTrainer =
         authState?.hasPermission(StaffPermission.assignPackage) ?? false;
     // One coach at a time: while the member has sessions left with a coach, show that
@@ -47,6 +49,17 @@ class MemberDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'ملف العضو' : 'Member Profile'),
+        actions: [
+          if (canEdit)
+            IconButton(
+              key: const Key('member_edit'),
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: isArabic ? 'تعديل العضو' : 'Edit Member',
+              onPressed: () => context.push(
+                RoutePaths.editMember.replaceFirst(':id', memberId),
+              ),
+            ),
+        ],
       ),
       body: member.when(
         data: (m) {

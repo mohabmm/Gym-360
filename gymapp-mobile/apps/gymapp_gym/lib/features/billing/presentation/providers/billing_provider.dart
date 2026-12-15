@@ -3,25 +3,77 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 
-final paymentsProvider =
-    FutureProvider.autoDispose<List<PaymentModel>>((ref) async {
+/// Period the revenue screen covers.
+enum RevenuePeriod { thisMonth, lastMonth, thisYear }
+
+final revenuePeriodProvider =
+    StateProvider<RevenuePeriod>((ref) => RevenuePeriod.thisMonth);
+
+/// First and last day of [period] as `yyyy-MM-dd`, relative to [now].
+({String from, String to}) revenuePeriodRange(RevenuePeriod period, DateTime now) {
+  String day(DateTime d) => d.toIso8601String().split('T').first;
+  switch (period) {
+    case RevenuePeriod.thisMonth:
+      return (from: day(DateTime(now.year, now.month)), to: day(now));
+    case RevenuePeriod.lastMonth:
+      return (
+        from: day(DateTime(now.year, now.month - 1)),
+        to: day(DateTime(now.year, now.month, 0)),
+      );
+    case RevenuePeriod.thisYear:
+      return (from: day(DateTime(now.year)), to: day(now));
+  }
+}
+
+/// Payments in the selected period, newest page first, with the period's full
+/// count. Totals used to be added up from the first 100 payments only, so the
+/// revenue figure stopped growing once a gym passed 100 payments.
+final paymentsProvider = FutureProvider.autoDispose<
+    ({List<PaymentModel> items, int totalCount})>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
-  return apiClient.get<List<PaymentModel>>(
+  final range =
+      revenuePeriodRange(ref.watch(revenuePeriodProvider), DateTime.now());
+  return apiClient.get<({List<PaymentModel> items, int totalCount})>(
     ApiEndpoints.payments,
-    queryParameters: {'page': 1, 'pageSize': 100},
+    queryParameters: {
+      'page': 1,
+      'pageSize': 100,
+      'from': range.from,
+      'to': range.to,
+    },
     parser: (data) {
       final List<dynamic> list;
+      var totalCount = 0;
       if (data is List) {
         list = data;
+        totalCount = list.length;
       } else if (data is Map<String, dynamic> && data['items'] is List) {
         list = data['items'] as List<dynamic>;
+        totalCount = (data['totalCount'] as num?)?.toInt() ?? list.length;
       } else {
-        return <PaymentModel>[];
+        list = const [];
       }
-      return list
-          .map((e) => PaymentModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return (
+        items: list
+            .map((e) => PaymentModel.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        totalCount: totalCount,
+      );
     },
+  );
+});
+
+/// Completed revenue for the selected period, added up by the server.
+final revenueTotalProvider = FutureProvider.autoDispose<double>((ref) async {
+  final apiClient = ref.watch(apiClientProvider);
+  final range =
+      revenuePeriodRange(ref.watch(revenuePeriodProvider), DateTime.now());
+  return apiClient.get<double>(
+    ApiEndpoints.revenue,
+    queryParameters: {'from': range.from, 'to': range.to},
+    parser: (data) =>
+        ((data as Map<String, dynamic>)['totalRevenue'] as num?)?.toDouble() ??
+        0,
   );
 });
 

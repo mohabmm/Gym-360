@@ -116,6 +116,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
           // Member list
           Expanded(
             child: members.when(
+              skipLoadingOnReload: true,
               data: (result) {
                 if (result.items.isEmpty) {
                   final isFiltered = filter.status != null ||
@@ -147,8 +148,18 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                   onRefresh: () => ref.refresh(membersProvider.future),
                   child: ListView.builder(
                     padding: const EdgeInsets.all(16),
-                    itemCount: result.items.length,
+                    itemCount: result.items.length +
+                        (result.meta.hasNextPage ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index == result.items.length) {
+                        return _LoadMoreButton(
+                          isArabic: isArabic,
+                          isLoading: members.isLoading,
+                          onPressed: () => ref
+                              .read(memberFilterProvider.notifier)
+                              .state = filter.copyWith(page: filter.page + 1),
+                        );
+                      }
                       final member = result.items[index];
                       return _MemberCard(
                         member: member,
@@ -331,6 +342,33 @@ class _StatusBadge extends StatelessWidget {
           fontWeight: FontWeight.w600,
           color: color,
         ),
+      ),
+    );
+  }
+}
+
+class _LoadMoreButton extends StatelessWidget {
+  const _LoadMoreButton({
+    required this.isArabic,
+    required this.isLoading,
+    required this.onPressed,
+  });
+
+  final bool isArabic;
+  final bool isLoading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Center(
+        child: isLoading
+            ? const CircularProgressIndicator()
+            : OutlinedButton(
+                onPressed: onPressed,
+                child: Text(isArabic ? 'عرض المزيد' : 'Load more'),
+              ),
       ),
     );
   }

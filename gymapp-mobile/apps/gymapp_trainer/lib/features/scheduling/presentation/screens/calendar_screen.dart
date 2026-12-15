@@ -26,7 +26,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
-    final sessionsAsync = ref.watch(upcomingSessionsProvider);
+    final sessionsAsync = ref.watch(calendarSessionsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -81,7 +81,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           sessionsAsync.when(
             data: (sessions) => TableCalendar(
               locale: isArabic ? 'ar' : 'en',
-              firstDay: DateTime.now().subtract(const Duration(days: 30)),
+              firstDay: DateTime.now().subtract(const Duration(days: calendarPastDays)),
               lastDay: DateTime.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
@@ -90,9 +90,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 CalendarFormat.month: isArabic ? 'شهر' : 'Month',
                 CalendarFormat.week: isArabic ? 'اسبوع' : 'Week',
               },
-              // scheduledAt is gym-local wall-clock (same frame the day list
-              // below uses). toLocal() shifted it by the UTC offset and put
-              // late-evening sessions' markers on the following day.
+              // scheduledAt is already device-local (the API client converts
+              // server times), the same frame the day list below uses.
               eventLoader: (day) => sessions
                   .where((s) => isSameDay(s.scheduledAt, day))
                   .toList(),

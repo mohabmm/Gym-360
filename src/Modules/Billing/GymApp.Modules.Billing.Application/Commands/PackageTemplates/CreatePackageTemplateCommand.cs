@@ -7,4 +7,5 @@ public sealed record CreatePackageTemplateCommand(
     string Name,
     int SessionCount,
     decimal PricePerSession,
-    int? ValidityDays = null) : ICommand<Guid>;
+    int? ValidityDays = null,
+    decimal? TotalPrice = null) : ICommand<Guid>;

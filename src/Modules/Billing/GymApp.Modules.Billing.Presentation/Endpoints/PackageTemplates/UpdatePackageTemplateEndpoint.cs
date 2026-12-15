@@ -14,7 +14,8 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
         int? SessionCount,
         decimal? PricePerSession,
         bool? IsActive,
-        int? ValidityDays);
+        int? ValidityDays,
+        decimal? TotalPrice = null);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -29,7 +30,7 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
                 return GymContext.Required();
 
             var command = new UpdatePackageTemplateCommand(
-                id, gymId.Value, request.Name, request.SessionCount, request.PricePerSession, request.IsActive, request.ValidityDays);
+                id, gymId.Value, request.Name, request.SessionCount, request.PricePerSession, request.IsActive, request.ValidityDays, request.TotalPrice);
             var result = await sender.Send(command);
             return result.IsSuccess
                 ? Results.Ok(new ApiResponse<object>(null))

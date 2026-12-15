@@ -1,7 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/settings_providers.dart';
@@ -268,8 +273,8 @@ class SettingsScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(isArabic ? 'تنزيل بياناتك' : 'Download Your Data'),
         content: Text(isArabic
-            ? 'سيتم إرسال نسخة من بياناتك إلى بريدك الإلكتروني. هل تريد المتابعة؟'
-            : 'A copy of your data will be sent to your email. Continue?'),
+            ? 'سنجهز نسخة من بياناتك كملف يمكنك حفظه أو مشاركته. هل تريد المتابعة؟'
+            : 'We will prepare a copy of your data as a file you can save or share. Continue?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -285,14 +290,18 @@ class SettingsScreen extends ConsumerWidget {
 
     try {
       final repo = ref.read(settingsRepositoryProvider);
-      await repo.downloadMyData();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic
-              ? 'تم إرسال بياناتك إلى بريدك الإلكتروني'
-              : 'Your data has been sent to your email'),
-        ));
-      }
+      final export = await repo.downloadMyData();
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/my_gymapp_data.json');
+      await file.writeAsString(
+          const JsonEncoder.withIndent('  ').convert(export));
+      if (!context.mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(file.path, mimeType: 'application/json')],
+        sharePositionOrigin:
+            box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      ));
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -724,6 +733,30 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
     for (final o in _consentOptions) o.type: false,
   };
   final Set<String> _saving = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  /// Shows the choices the member already saved, instead of all-off.
+  Future<void> _loadSaved() async {
+    try {
+      final saved = await ref.read(settingsRepositoryProvider).getConsents();
+      if (!mounted) return;
+      setState(() {
+        for (final c in saved) {
+          if (_state.containsKey(c.consentType) &&
+              !_saving.contains(c.consentType)) {
+            _state[c.consentType] = c.isGranted;
+          }
+        }
+      });
+    } catch (_) {
+      // Keep the defaults; the member can still change each choice.
+    }
+  }
 
   Future<void> _toggle(_ConsentOption option, bool value) async {
     setState(() {

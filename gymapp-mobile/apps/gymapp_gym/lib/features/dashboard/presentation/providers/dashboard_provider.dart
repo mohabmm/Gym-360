@@ -208,7 +208,16 @@ final dashboardProvider =
 
   final paymentsFuture = apiClient.get<List<PaymentModel>>(
     ApiEndpoints.payments,
-    queryParameters: {'page': 1, 'pageSize': 500},
+    // Only this month's payments: without `from` the 500 newest payments of
+    // all time came back and older months could crowd this month out.
+    queryParameters: {
+      'page': 1,
+      'pageSize': 500,
+      'from': DateTime(DateTime.now().year, DateTime.now().month)
+          .toIso8601String()
+          .split('T')
+          .first,
+    },
     parser: (data) {
       final List<dynamic> list;
       if (data is List) {

@@ -26,6 +26,8 @@ class RevenueDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final payments = ref.watch(paymentsProvider);
+    final total = ref.watch(revenueTotalProvider);
+    final period = ref.watch(revenuePeriodProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
 
@@ -34,22 +36,33 @@ class RevenueDashboardScreen extends ConsumerWidget {
         title: Text(isArabic ? 'لوحة الايرادات' : 'Revenue Dashboard'),
       ),
       body: payments.when(
-        data: (items) {
-          final total = items.fold<double>(0, (sum, p) => sum + p.amount);
-          final completed = items.where((p) => p.status.toLowerCase() == 'completed').toList();
-          final completedTotal = completed.fold<double>(0, (sum, p) => sum + p.amount);
-
+        data: (page) {
+          final items = page.items;
           return RefreshIndicator(
-            onRefresh: () => ref.refresh(paymentsProvider.future),
+            onRefresh: () {
+              ref.invalidate(revenueTotalProvider);
+              return ref.refresh(paymentsProvider.future);
+            },
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                _PeriodChips(
+                  period: period,
+                  isArabic: isArabic,
+                  onSelected: (p) =>
+                      ref.read(revenuePeriodProvider.notifier).state = p,
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: StatCard(
                         label: isArabic ? 'اجمالي المدفوعات' : 'Total Revenue',
-                        value: NumberFormatter.formatCurrency(Egp(completedTotal)),
+                        value: total.when(
+                          data: (v) => NumberFormatter.formatCurrency(Egp(v)),
+                          loading: () => '...',
+                          error: (_, __) => '-',
+                        ),
                         icon: Icons.attach_money,
                         iconColor: AppColors.success,
                       ),
@@ -58,7 +71,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                     Expanded(
                       child: StatCard(
                         label: isArabic ? 'عدد المعاملات' : 'Transactions',
-                        value: '${items.length}',
+                        value: '${page.totalCount}',
                         icon: Icons.receipt_long,
                         iconColor: AppColors.info,
                       ),
@@ -167,6 +180,44 @@ class _StatusBadge extends StatelessWidget {
         label,
         style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+class _PeriodChips extends StatelessWidget {
+  const _PeriodChips({
+    required this.period,
+    required this.isArabic,
+    required this.onSelected,
+  });
+
+  final RevenuePeriod period;
+  final bool isArabic;
+  final ValueChanged<RevenuePeriod> onSelected;
+
+  String _label(RevenuePeriod p) {
+    switch (p) {
+      case RevenuePeriod.thisMonth:
+        return isArabic ? 'هذا الشهر' : 'This month';
+      case RevenuePeriod.lastMonth:
+        return isArabic ? 'الشهر الماضي' : 'Last month';
+      case RevenuePeriod.thisYear:
+        return isArabic ? 'هذه السنة' : 'This year';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final p in RevenuePeriod.values)
+          ChoiceChip(
+            label: Text(_label(p)),
+            selected: p == period,
+            onSelected: (_) => onSelected(p),
+          ),
+      ],
     );
   }
 }

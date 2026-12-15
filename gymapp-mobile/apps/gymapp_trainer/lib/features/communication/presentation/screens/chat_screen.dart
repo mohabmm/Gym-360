@@ -91,7 +91,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _sendMessage() async {
     final content = _messageController.text.trim();
-    if (content.isEmpty) return;
+    // The keyboard's send key bypasses the disabled button, so guard here too.
+    if (content.isEmpty || _isSending) return;
 
     final myId = ref.read(authProvider).user?.id ?? '';
     final optimistic = MessageModel(
@@ -118,21 +119,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ApiEndpoints.messages(ConversationId(widget.conversationId)),
         data: {'content': content},
       );
-      // Wait for the fresh list so we only drop the optimistic copy once the
-      // confirmed message is present — avoids a flicker.
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
-      await ref
-          .read(conversationMessagesProvider(widget.conversationId).future);
-      if (!mounted) return;
-      setState(() => _pending.removeWhere((m) => m.id == optimistic.id));
-      ref.invalidate(conversationsProvider);
-      _scrollToBottom(animate: true);
     } catch (e) {
       if (!mounted) return;
-      // Rollback the optimistic bubble and restore the text for a retry.
+      // The send itself failed: roll back the bubble and restore the text
+      // for a retry.
       setState(() {
         _pending.removeWhere((m) => m.id == optimistic.id);
         _messageController.text = content;
+        _isSending = false;
       });
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -140,9 +134,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ? 'تعذر إرسال الرسالة. حاول مرة أخرى.'
             : 'Could not send the message. Try again.'),
       ));
-    } finally {
-      if (mounted) setState(() => _isSending = false);
+      return;
     }
+
+    // The message is sent. A failed refresh after this must not put the text
+    // back in the box, or the trainer sends it a second time.
+    try {
+      // Wait for the fresh list so we only drop the optimistic copy once the
+      // confirmed message is present — avoids a flicker.
+      ref.invalidate(conversationMessagesProvider(widget.conversationId));
+      await ref
+          .read(conversationMessagesProvider(widget.conversationId).future);
+    } catch (_) {
+      // The list refreshes on the next load or live update.
+    }
+    if (!mounted) return;
+    setState(() {
+      _pending.removeWhere((m) => m.id == optimistic.id);
+      _isSending = false;
+    });
+    ref.invalidate(conversationsProvider);
+    _scrollToBottom(animate: true);
   }
 
   @override

@@ -21,7 +21,9 @@ internal sealed class GetMyWorkoutAssignmentsQueryHandler
         var assignments = await _assignmentRepository.GetByClientAsync(
             request.ClientId, request.GymId, cancellationToken);
 
-        var dtos = assignments.Select(a => new WorkoutAssignmentDto(
+        var dtos = assignments
+            .Where(a => request.TrainerId is null || a.TrainerId == request.TrainerId)
+            .Select(a => new WorkoutAssignmentDto(
             a.Id,
             a.TrainerId,
             a.ClientId,

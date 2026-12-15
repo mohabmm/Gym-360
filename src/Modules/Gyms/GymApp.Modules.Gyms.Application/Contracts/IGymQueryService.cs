@@ -20,7 +20,7 @@ public interface IGymQueryService
     Task<GymClassDto?> GetClassByIdAsync(GymId gymId, Guid classId, CancellationToken cancellationToken = default);
     Task<List<MemberDto>?> GetClassWaitlistAsync(GymId gymId, Guid classId, CancellationToken cancellationToken = default);
     Task<List<MemberDto>?> GetClassAttendanceAsync(GymId gymId, Guid classId, CancellationToken cancellationToken = default);
-    Task<PagedResponse<CheckInDto>> GetCheckInHistoryAsync(GymId gymId, DateTime? from, DateTime? to, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<PagedResponse<CheckInDto>> GetCheckInHistoryAsync(GymId gymId, DateTime? from, DateTime? to, int page, int pageSize, Guid? memberId = null, CancellationToken cancellationToken = default);
     Task<PagedResponse<AnnouncementDto>> GetAnnouncementsAsync(GymId gymId, int page, int pageSize, CancellationToken cancellationToken = default);
     Task<GymAnalyticsResponse?> GetAnalyticsAsync(GymId gymId, CancellationToken cancellationToken = default);
     Task<PeakHoursAnalyticsResponse?> GetPeakHoursAsync(GymId gymId, DateTime from, DateTime to, int timezoneOffsetMinutes, CancellationToken cancellationToken = default);

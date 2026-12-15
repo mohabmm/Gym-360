@@ -7,6 +7,7 @@ import '../models/pagination_model.dart';
 import '../services/secure_storage_service.dart';
 import 'api_exceptions.dart';
 import 'interceptors/auth_interceptor.dart';
+import 'interceptors/date_time_interceptor.dart';
 import 'interceptors/gym_id_interceptor.dart';
 import 'interceptors/locale_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
@@ -72,6 +73,7 @@ class ApiClient {
     );
     _dio.interceptors.add(LocaleInterceptor());
     _dio.interceptors.add(ErrorInterceptor());
+    _dio.interceptors.add(DateTimeInterceptor());
   }
 
   Dio get dio => _dio;

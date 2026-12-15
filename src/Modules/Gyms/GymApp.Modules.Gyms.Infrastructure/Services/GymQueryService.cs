@@ -413,11 +413,14 @@ internal sealed class GymQueryService : IGymQueryService
 
     public async Task<PagedResponse<CheckInDto>> GetCheckInHistoryAsync(
         GymId gymId, DateTime? from, DateTime? to, int page, int pageSize,
-        CancellationToken cancellationToken = default)
+        Guid? memberId = null, CancellationToken cancellationToken = default)
     {
         var query = _dbContext.CheckIns
             .AsNoTracking()
             .Where(c => c.GymId == gymId.Value);
+
+        if (memberId.HasValue)
+            query = query.Where(c => c.MemberId == memberId.Value);
 
         if (from.HasValue)
             query = query.Where(c => c.CheckedInAt >= from.Value);

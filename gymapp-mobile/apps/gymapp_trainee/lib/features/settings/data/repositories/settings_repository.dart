@@ -25,7 +25,8 @@ class SettingsRepository {
       _remoteDataSource.updateConsent(consentType, isGranted,
           consentText: consentText);
 
-  Future<void> downloadMyData() => _remoteDataSource.downloadMyData();
+  Future<Map<String, dynamic>> downloadMyData() =>
+      _remoteDataSource.downloadMyData();
 
   Future<void> deleteAccount() => _remoteDataSource.deleteAccount();
 

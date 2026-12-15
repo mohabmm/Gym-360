@@ -14,7 +14,8 @@ internal sealed class CreatePackageTemplateEndpoint : IEndpoint
         string Name,
         int SessionCount,
         decimal PricePerSession,
-        int? ValidityDays);
+        int? ValidityDays,
+        decimal? TotalPrice = null);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -36,7 +37,8 @@ internal sealed class CreatePackageTemplateEndpoint : IEndpoint
                 request.Name,
                 request.SessionCount,
                 request.PricePerSession,
-                request.ValidityDays);
+                request.ValidityDays,
+                request.TotalPrice);
 
             var result = await sender.Send(command);
 

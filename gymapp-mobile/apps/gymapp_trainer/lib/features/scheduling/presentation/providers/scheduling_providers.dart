@@ -92,3 +92,50 @@ final upcomingSessionsProvider =
         .toList(),
   );
 });
+
+/// How far back the calendar can go. Matches the calendar's first day.
+const int calendarPastDays = 30;
+
+/// Sessions shown on the calendar: the past [calendarPastDays] days plus
+/// everything upcoming. The upcoming endpoint only returns future sessions,
+/// so past days used to look empty.
+final calendarSessionsProvider =
+    FutureProvider.autoDispose<List<SessionModel>>((ref) async {
+  final upcoming = await ref.watch(upcomingSessionsProvider.future);
+  final apiClient = ref.watch(apiClientProvider);
+  final gymId = ref.watch(activeGymIdProvider);
+  final trainerId = ref.watch(authProvider).user?.id;
+  if (gymId == null || trainerId == null) return upcoming;
+
+  String day(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  final now = DateTime.now();
+
+  List<SessionModel> past;
+  try {
+    past = await apiClient.get<List<SessionModel>>(
+      ApiEndpoints.sessions,
+      queryParameters: {
+        'gymId': gymId,
+        'trainerId': trainerId,
+        'from': day(now.subtract(const Duration(days: calendarPastDays))),
+        'to': day(now),
+        'page': 1,
+        'pageSize': 100,
+      },
+      parser: (data) => _asList(data)
+          .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  } catch (_) {
+    // Past days are a nice-to-have; never hide upcoming sessions over them.
+    past = const [];
+  }
+
+  final byId = <String, SessionModel>{
+    for (final s in past) s.id: s,
+    for (final s in upcoming) s.id: s,
+  };
+  return byId.values.toList()
+    ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
+});

@@ -58,6 +58,8 @@ class ApiEndpoints {
       '$basePrefix/gyms/$id/session-policy';
   static String gymAmenities(GymId id) => '$basePrefix/gyms/$id/amenities';
   static String gymStaff(GymId id) => '$basePrefix/gyms/$id/staff';
+  static String gymStaffCreate(GymId id) =>
+      '$basePrefix/gyms/$id/staff/create';
   static String gymSettings(GymId id) => '$basePrefix/gyms/$id/settings';
   static String gymTestingMode(GymId gymId) =>
       '$basePrefix/gyms/$gymId/settings/testing-mode';
@@ -69,6 +71,10 @@ class ApiEndpoints {
   static String checkIn(GymId gymId) => '$basePrefix/gyms/$gymId/check-in';
   static String checkInHistory(GymId gymId) =>
       '$basePrefix/gyms/$gymId/check-ins';
+
+  /// The signed-in member's own check-ins (member app).
+  static String myCheckInHistory(GymId gymId) =>
+      '$basePrefix/gyms/$gymId/check-ins/me';
 
   @Deprecated('Use checkIn(gymId). BE requires gymId in URL path.')
   static const String checkInQr = '$basePrefix/gyms/check-in/qr';

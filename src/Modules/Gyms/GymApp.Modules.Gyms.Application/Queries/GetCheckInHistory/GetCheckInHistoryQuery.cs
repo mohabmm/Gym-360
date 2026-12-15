@@ -8,4 +8,5 @@ public sealed record GetCheckInHistoryQuery(
     DateTime? From,
     DateTime? To,
     int Page,
-    int PageSize) : IQuery<PagedResponse<CheckInDto>>;
+    int PageSize,
+    Guid? MemberId = null) : IQuery<PagedResponse<CheckInDto>>;
