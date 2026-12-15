@@ -217,116 +217,127 @@ class _MealPlanBuilderScreenState
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => SingleChildScrollView(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isArabic ? 'خطة تغذية جديدة' : 'New Meal Plan',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              AppTextField(
-                label: isArabic ? 'اسم الخطة' : 'Plan Name',
-                controller: _nameController,
-              ),
-              const SizedBox(height: 12),
-              AppTextField(
-                label: isArabic ? 'الوصف' : 'Description',
-                controller: _descriptionController,
-                maxLines: 2,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isArabic ? 'المدة (ايام)' : 'Duration (days)',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove),
-                              onPressed: _durationDays > 1
-                                  ? () =>
-                                      setState(() => _durationDays--)
-                                  : null,
-                            ),
-                            Text('$_durationDays'),
-                            IconButton(
-                              icon: const Icon(Icons.add),
-                              onPressed: () =>
-                                  setState(() => _durationDays++),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isArabic ? 'السعرات' : 'Calories',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        Row(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove),
-                              onPressed: _targetCalories > 1200
-                                  ? () => setState(
-                                      () => _targetCalories -= 100)
-                                  : null,
-                            ),
-                            Text('$_targetCalories'),
-                            IconButton(
-                              icon: const Icon(Icons.add),
-                              onPressed: () => setState(
-                                  () => _targetCalories += 100),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              AppButton(
-                text: isArabic ? 'انشاء الخطة' : 'Create Plan',
-                onPressed: _isSaving ? null : () async {
-                  // Validate before dismissing — popping first meant an empty
-                  // name silently did nothing and the save error/loading state
-                  // could never reach the user.
-                  if (_nameController.text.trim().isEmpty) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                      content: Text(
-                          isArabic ? 'ادخل اسم الخطة' : 'Enter a plan name'),
-                    ));
-                    return;
-                  }
-                  final ok = await _save();
-                  if (ok && ctx.mounted) Navigator.pop(ctx);
-                },
-                isLoading: _isSaving,
-              ),
-              const SizedBox(height: 8),
-            ],
+      // StatefulBuilder: the sheet is its own route, so the screen's setState
+      // does not rebuild it; the steppers and the loading state use setSheet.
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SingleChildScrollView(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
           ),
-        ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isArabic ? 'خطة تغذية جديدة' : 'New Meal Plan',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: isArabic ? 'اسم الخطة' : 'Plan Name',
+                  controller: _nameController,
+                ),
+                const SizedBox(height: 12),
+                AppTextField(
+                  label: isArabic ? 'الوصف' : 'Description',
+                  controller: _descriptionController,
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isArabic ? 'المدة (ايام)' : 'Duration (days)',
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove),
+                                onPressed: _durationDays > 1
+                                    ? () =>
+                                        setSheet(() => _durationDays--)
+                                    : null,
+                              ),
+                              Text('$_durationDays'),
+                              IconButton(
+                                icon: const Icon(Icons.add),
+                                onPressed: () =>
+                                    setSheet(() => _durationDays++),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isArabic ? 'السعرات' : 'Calories',
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove),
+                                onPressed: _targetCalories > 1200
+                                    ? () => setSheet(
+                                        () => _targetCalories -= 100)
+                                    : null,
+                              ),
+                              Text('$_targetCalories'),
+                              IconButton(
+                                icon: const Icon(Icons.add),
+                                onPressed: () => setSheet(
+                                    () => _targetCalories += 100),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                AppButton(
+                  text: isArabic ? 'انشاء الخطة' : 'Create Plan',
+                  onPressed: _isSaving ? null : () async {
+                    // Validate before dismissing — popping first meant an empty
+                    // name silently did nothing and the save error/loading state
+                    // could never reach the user.
+                    if (_nameController.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                        content: Text(
+                            isArabic ? 'ادخل اسم الخطة' : 'Enter a plan name'),
+                      ));
+                      return;
+                    }
+                    final saving = _save();
+                    setSheet(() {});
+                    final ok = await saving;
+                    if (!ctx.mounted) return;
+                    if (ok) {
+                      Navigator.pop(ctx);
+                    } else {
+                      setSheet(() {});
+                    }
+                  },
+                  isLoading: _isSaving,
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+      ),
     );
   }
 }

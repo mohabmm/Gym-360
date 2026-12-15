@@ -24,24 +24,22 @@ final trainerEarningsProvider =
   final toStr =
       '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
-  try {
-    return await apiClient.get<TrainerEarningsSummary>(
-      ApiEndpoints.trainerEarnings(TrainerId(trainerId)),
-      queryParameters: {
-        'gymId': gymId,
-        'from': fromStr,
-        'to': toStr,
-      },
-      parser: (data) {
-        if (data is Map<String, dynamic>) {
-          return TrainerEarningsSummary.fromJson(data);
-        }
-        return TrainerEarningsSummary.empty();
-      },
-    );
-  } catch (_) {
-    return TrainerEarningsSummary.empty();
-  }
+  // Let failures reach the screen's error/retry state: returning an empty
+  // summary made a failed request look like a month with no earnings.
+  return apiClient.get<TrainerEarningsSummary>(
+    ApiEndpoints.trainerEarnings(TrainerId(trainerId)),
+    queryParameters: {
+      'gymId': gymId,
+      'from': fromStr,
+      'to': toStr,
+    },
+    parser: (data) {
+      if (data is Map<String, dynamic>) {
+        return TrainerEarningsSummary.fromJson(data);
+      }
+      return TrainerEarningsSummary.empty();
+    },
+  );
 });
 
 /// Client session packages (visible to trainer) — BE endpoint:

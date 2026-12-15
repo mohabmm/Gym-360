@@ -74,11 +74,16 @@ class _LeaveManagementScreenState
         throw Exception('No authenticated trainer or active gym');
       }
       final apiClient = ref.read(apiClientProvider);
+      final alreadyBlocked =
+          ref.read(_blockedDatesProvider).valueOrNull ?? const <DateTime>[];
 
       // BE endpoint blocks a single date at a time; iterate through the range.
       for (var day = picked.start;
           !day.isAfter(picked.end);
           day = day.add(const Duration(days: 1))) {
+        // A day that is already blocked answers 400 and would stop the loop,
+        // leaving the rest of the range unblocked; skip it.
+        if (alreadyBlocked.any((d) => _sameDay(d, day))) continue;
         final dateStr = day.toIso8601String().split('T')[0];
         await apiClient.postVoid(
           ApiEndpoints.blockDate,
@@ -90,6 +95,30 @@ class _LeaveManagementScreenState
           },
         );
       }
+      ref.invalidate(_blockedDatesProvider);
+    } catch (e) {
+      if (mounted) {
+        final msg = e is ApiException ? e.message : e.toString();
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _removeBlock(DateTime date) async {
+    setState(() => _isSaving = true);
+    try {
+      final gymId = ref.read(activeGymIdProvider);
+      if (gymId == null) throw Exception('No active gym');
+      await ref.read(apiClientProvider).postVoid(
+        ApiEndpoints.unblockDate,
+        data: {'gymId': gymId, 'date': date.toIso8601String().split('T')[0]},
+      );
       ref.invalidate(_blockedDatesProvider);
     } catch (e) {
       if (mounted) {
@@ -143,18 +172,7 @@ class _LeaveManagementScreenState
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline,
                         color: AppColors.error),
-                    onPressed: () {
-                      // BE exposes no unblock-date endpoint yet; show a hint.
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            isArabic
-                                ? 'الغاء الحجب غير متاح حاليا'
-                                : 'Removing a blocked date is not supported yet',
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed: _isSaving ? null : () => _removeBlock(date),
                   ),
                 ),
               );

@@ -55,6 +55,10 @@ class _PostSessionLogScreenState
     });
   }
 
+  /// Set once the trainer log (notes + rating) is saved. The backend rejects a
+  /// second one, so a retry after the exercise rows failed must skip it.
+  bool _trainerLogSaved = false;
+
   Future<void> _submit() async {
     setState(() => _isSubmitting = true);
     try {
@@ -64,16 +68,19 @@ class _PostSessionLogScreenState
       }
       final notes = _trainerNotesController.text.trim();
       final apiClient = ref.read(apiClientProvider);
-      await apiClient.postVoid(
-        ApiEndpoints.sessionTrainerLog(SessionId(widget.sessionId)),
-        data: {
-          'trainerId': trainerId,
-          'exercisesPerformed': notes.isEmpty ? '-' : notes,
-          'clientEffortRating': _trainerRating,
-          'nextSessionFocus': notes.isEmpty ? null : notes,
-          'attendanceConfirmed': true,
-        },
-      );
+      if (!_trainerLogSaved) {
+        await apiClient.postVoid(
+          ApiEndpoints.sessionTrainerLog(SessionId(widget.sessionId)),
+          data: {
+            'trainerId': trainerId,
+            'exercisesPerformed': notes.isEmpty ? '-' : notes,
+            'clientEffortRating': _trainerRating,
+            'nextSessionFocus': notes.isEmpty ? null : notes,
+            'attendanceConfirmed': true,
+          },
+        );
+        _trainerLogSaved = true;
+      }
 
       final items = _exercises
           .where((e) => e.nameController.text.trim().isNotEmpty)
