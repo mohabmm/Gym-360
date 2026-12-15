@@ -14,59 +14,83 @@ namespace GymApp.Modules.Scheduling.Application.VoiceNotes;
 internal sealed class SessionVoiceNoteAccess
 {
     private readonly ISessionRepository _sessions;
+    private readonly ISessionVoiceNoteRepository _notes;
     private readonly IFeatureFlagService _flags;
 
-    public SessionVoiceNoteAccess(ISessionRepository sessions, IFeatureFlagService flags)
+    public SessionVoiceNoteAccess(ISessionRepository sessions, ISessionVoiceNoteRepository notes, IFeatureFlagService flags)
     {
         _sessions = sessions;
+        _notes = notes;
         _flags = flags;
     }
 
-    public async Task<Result<Session>> ForTrainerAsync(Guid sessionId, Guid callerId, CancellationToken cancellationToken)
-    {
-        var session = await LoadAsync(sessionId, cancellationToken);
-        if (session.IsFailure)
-            return session;
-        if (session.Value.TrainerId != callerId)
-            return Result.Failure<Session>(SchedulingErrors.VoiceNoteNotTrainer);
-        return await EnabledAsync(session.Value, cancellationToken);
-    }
+    /// <summary>The session, when the caller is its coach and the gym has the pilot on.</summary>
+    public Task<Result<Session>> ForTrainerAsync(Guid sessionId, Guid callerId, CancellationToken cancellationToken) =>
+        CheckAsync(sessionId, s => s.TrainerId == callerId, SchedulingErrors.VoiceNoteNotTrainer, cancellationToken);
 
-    public async Task<Result<Session>> ForParticipantAsync(Guid sessionId, Guid callerId, CancellationToken cancellationToken)
-    {
-        var session = await LoadAsync(sessionId, cancellationToken);
-        if (session.IsFailure)
-            return session;
-        if (session.Value.TrainerId != callerId && session.Value.MemberId != callerId)
-            return Result.Failure<Session>(SchedulingErrors.VoiceNoteNotParticipant);
-        return await EnabledAsync(session.Value, cancellationToken);
-    }
+    /// <summary>The session's voice report, for its coach (changes).</summary>
+    public async Task<Result<SessionVoiceNote>> NoteForTrainerAsync(Guid sessionId, Guid callerId, CancellationToken cancellationToken) =>
+        await NoteAsync(await ForTrainerAsync(sessionId, callerId, cancellationToken), cancellationToken);
 
-    private async Task<Result<Session>> LoadAsync(Guid sessionId, CancellationToken cancellationToken)
+    /// <summary>The session's voice report, for its coach or its member (reads).</summary>
+    public async Task<Result<SessionVoiceNote>> NoteForParticipantAsync(Guid sessionId, Guid callerId, CancellationToken cancellationToken) =>
+        await NoteAsync(
+            await CheckAsync(sessionId, s => s.TrainerId == callerId || s.MemberId == callerId,
+                SchedulingErrors.VoiceNoteNotParticipant, cancellationToken),
+            cancellationToken);
+
+    /// <summary>The existing report for <paramref name="session"/>, or null.</summary>
+    public Task<SessionVoiceNote?> FindAsync(Session session, CancellationToken cancellationToken) =>
+        _notes.GetBySessionAsync(session.Id, cancellationToken);
+
+    public Task AddAsync(SessionVoiceNote note, CancellationToken cancellationToken) => _notes.AddAsync(note, cancellationToken);
+
+    private async Task<Result<Session>> CheckAsync(Guid sessionId, Func<Session, bool> allowed, Error denied, CancellationToken cancellationToken)
     {
         var session = await _sessions.GetByIdAsync(sessionId, cancellationToken);
-        return session is null
-            ? Result.Failure<Session>(SchedulingErrors.SessionNotFound(sessionId))
-            : Result.Success(session);
-    }
-
-    private async Task<Result<Session>> EnabledAsync(Session session, CancellationToken cancellationToken) =>
-        await _flags.IsEnabledAsync(session.GymId, FeatureKeys.PtVoiceSessionLog, cancellationToken)
+        if (session is null)
+            return Result.Failure<Session>(SchedulingErrors.SessionNotFound(sessionId));
+        if (!allowed(session))
+            return Result.Failure<Session>(denied);
+        return await _flags.IsEnabledAsync(session.GymId, FeatureKeys.PtVoiceSessionLog, cancellationToken)
             ? Result.Success(session)
             : Result.Failure<Session>(SchedulingErrors.VoiceNoteDisabled);
+    }
+
+    private async Task<Result<SessionVoiceNote>> NoteAsync(Result<Session> session, CancellationToken cancellationToken)
+    {
+        if (session.IsFailure)
+            return Result.Failure<SessionVoiceNote>(session.Error);
+        var note = await FindAsync(session.Value, cancellationToken);
+        return note is null
+            ? Result.Failure<SessionVoiceNote>(SchedulingErrors.VoiceNoteNotFound)
+            : Result.Success(note);
+    }
 }
 
-/// <summary>Turns saved audio into text. A failure never fails the request: the audio stays and the coach can retry or type.</summary>
+/// <summary>
+/// Turns saved audio into text and saves the report. A transcription failure never fails the
+/// request: the audio stays and the coach can retry or type.
+/// </summary>
 internal sealed class SessionVoiceTranscription
 {
     private readonly ISpeechTranscriber _transcriber;
+    private readonly ISchedulingUnitOfWork _unitOfWork;
 
-    public SessionVoiceTranscription(ISpeechTranscriber transcriber)
+    public SessionVoiceTranscription(ISpeechTranscriber transcriber, ISchedulingUnitOfWork unitOfWork)
     {
         _transcriber = transcriber;
+        _unitOfWork = unitOfWork;
     }
 
-    public async Task ApplyAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
+    public async Task<SessionVoiceNoteDto> ApplyAndSaveAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
+    {
+        await ApplyAsync(note, audio, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return SessionVoiceNoteDto.From(note);
+    }
+
+    private async Task ApplyAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
     {
         if (!_transcriber.IsConfigured)
         {
@@ -88,23 +112,14 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
     private const string Category = "voice-notes";
 
     private readonly SessionVoiceNoteAccess _access;
-    private readonly ISessionVoiceNoteRepository _notes;
     private readonly IAudioStorage _audio;
     private readonly SessionVoiceTranscription _transcription;
-    private readonly ISchedulingUnitOfWork _unitOfWork;
 
-    public RecordSessionVoiceNoteCommandHandler(
-        SessionVoiceNoteAccess access,
-        ISessionVoiceNoteRepository notes,
-        IAudioStorage audio,
-        SessionVoiceTranscription transcription,
-        ISchedulingUnitOfWork unitOfWork)
+    public RecordSessionVoiceNoteCommandHandler(SessionVoiceNoteAccess access, IAudioStorage audio, SessionVoiceTranscription transcription)
     {
         _access = access;
-        _notes = notes;
         _audio = audio;
         _transcription = transcription;
-        _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<SessionVoiceNoteDto>> Handle(RecordSessionVoiceNoteCommand request, CancellationToken cancellationToken)
@@ -123,25 +138,26 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
             return Result.Failure<SessionVoiceNoteDto>(stored.Error);
 
         var recording = new VoiceRecording(stored.Value.Key, stored.Value.ContentType, request.DurationSeconds);
-        var note = await _notes.GetBySessionAsync(session.Value.Id, cancellationToken);
-        string? replacedKey = null;
-        if (note is null)
-        {
-            note = SessionVoiceNote.Create(session.Value, recording);
-            await _notes.AddAsync(note, cancellationToken);
-        }
-        else
-        {
-            replacedKey = note.Replace(recording);
-        }
-
-        await _transcription.ApplyAsync(note, bytes.Value, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        var (note, replacedKey) = await UpsertAsync(session.Value, recording, cancellationToken);
+        var dto = await _transcription.ApplyAndSaveAsync(note, bytes.Value, cancellationToken);
 
         if (replacedKey is not null && replacedKey != stored.Value.Key)
             await _audio.DeleteAsync(replacedKey, cancellationToken);
 
-        return Result.Success(SessionVoiceNoteDto.From(note));
+        return Result.Success(dto);
+    }
+
+    /// <summary>Creates the session's report, or replaces its recording; returns the old file's key to delete.</summary>
+    private async Task<(SessionVoiceNote Note, string? ReplacedKey)> UpsertAsync(
+        Session session, VoiceRecording recording, CancellationToken cancellationToken)
+    {
+        var note = await _access.FindAsync(session, cancellationToken);
+        if (note is not null)
+            return (note, note.Replace(recording));
+
+        note = SessionVoiceNote.Create(session, recording);
+        await _access.AddAsync(note, cancellationToken);
+        return (note, null);
     }
 
     private static async Task<Result<byte[]>> ReadBoundedAsync(Stream content, CancellationToken cancellationToken)
@@ -163,129 +179,92 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
 internal sealed class UpdateSessionVoiceTranscriptCommandHandler : ICommandHandler<UpdateSessionVoiceTranscriptCommand, SessionVoiceNoteDto>
 {
     private readonly SessionVoiceNoteAccess _access;
-    private readonly ISessionVoiceNoteRepository _notes;
     private readonly ISchedulingUnitOfWork _unitOfWork;
 
-    public UpdateSessionVoiceTranscriptCommandHandler(
-        SessionVoiceNoteAccess access,
-        ISessionVoiceNoteRepository notes,
-        ISchedulingUnitOfWork unitOfWork)
+    public UpdateSessionVoiceTranscriptCommandHandler(SessionVoiceNoteAccess access, ISchedulingUnitOfWork unitOfWork)
     {
         _access = access;
-        _notes = notes;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<SessionVoiceNoteDto>> Handle(UpdateSessionVoiceTranscriptCommand request, CancellationToken cancellationToken)
     {
-        var session = await _access.ForTrainerAsync(request.SessionId, request.TrainerId, cancellationToken);
-        if (session.IsFailure)
-            return Result.Failure<SessionVoiceNoteDto>(session.Error);
+        var note = await _access.NoteForTrainerAsync(request.SessionId, request.TrainerId, cancellationToken);
+        if (note.IsFailure)
+            return Result.Failure<SessionVoiceNoteDto>(note.Error);
 
-        var note = await _notes.GetBySessionAsync(session.Value.Id, cancellationToken);
-        if (note is null)
-            return Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound);
-
-        note.EditTranscript(request.Transcript);
+        note.Value.EditTranscript(request.Transcript);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success(SessionVoiceNoteDto.From(note));
+        return Result.Success(SessionVoiceNoteDto.From(note.Value));
     }
 }
 
 internal sealed class RetrySessionVoiceTranscriptCommandHandler : ICommandHandler<RetrySessionVoiceTranscriptCommand, SessionVoiceNoteDto>
 {
     private readonly SessionVoiceNoteAccess _access;
-    private readonly ISessionVoiceNoteRepository _notes;
     private readonly IAudioStorage _audio;
     private readonly SessionVoiceTranscription _transcription;
-    private readonly ISchedulingUnitOfWork _unitOfWork;
 
-    public RetrySessionVoiceTranscriptCommandHandler(
-        SessionVoiceNoteAccess access,
-        ISessionVoiceNoteRepository notes,
-        IAudioStorage audio,
-        SessionVoiceTranscription transcription,
-        ISchedulingUnitOfWork unitOfWork)
+    public RetrySessionVoiceTranscriptCommandHandler(SessionVoiceNoteAccess access, IAudioStorage audio, SessionVoiceTranscription transcription)
     {
         _access = access;
-        _notes = notes;
         _audio = audio;
         _transcription = transcription;
-        _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<SessionVoiceNoteDto>> Handle(RetrySessionVoiceTranscriptCommand request, CancellationToken cancellationToken)
     {
-        var session = await _access.ForTrainerAsync(request.SessionId, request.TrainerId, cancellationToken);
-        if (session.IsFailure)
-            return Result.Failure<SessionVoiceNoteDto>(session.Error);
+        var note = await _access.NoteForTrainerAsync(request.SessionId, request.TrainerId, cancellationToken);
+        if (note.IsFailure)
+            return Result.Failure<SessionVoiceNoteDto>(note.Error);
 
-        var note = await _notes.GetBySessionAsync(session.Value.Id, cancellationToken);
-        if (note is null)
-            return Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound);
+        var bytes = await ReadAllAsync(note.Value.StorageKey, cancellationToken);
+        return bytes is null
+            ? Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound)
+            : Result.Success(await _transcription.ApplyAndSaveAsync(note.Value, bytes, cancellationToken));
+    }
 
-        var file = await _audio.OpenAsync(note.StorageKey, cancellationToken);
+    private async Task<byte[]?> ReadAllAsync(string key, CancellationToken cancellationToken)
+    {
+        var file = await _audio.OpenAsync(key, cancellationToken);
         if (file is null)
-            return Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound);
+            return null;
 
-        byte[] bytes;
         await using (file.Content)
         {
             using var memory = new MemoryStream();
             await file.Content.CopyToAsync(memory, cancellationToken);
-            bytes = memory.ToArray();
+            return memory.ToArray();
         }
-
-        await _transcription.ApplyAsync(note, bytes, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success(SessionVoiceNoteDto.From(note));
     }
 }
 
 internal sealed class GetSessionVoiceNoteQueryHandler : IQueryHandler<GetSessionVoiceNoteQuery, SessionVoiceNoteDto>
 {
     private readonly SessionVoiceNoteAccess _access;
-    private readonly ISessionVoiceNoteRepository _notes;
 
-    public GetSessionVoiceNoteQueryHandler(SessionVoiceNoteAccess access, ISessionVoiceNoteRepository notes)
-    {
-        _access = access;
-        _notes = notes;
-    }
+    public GetSessionVoiceNoteQueryHandler(SessionVoiceNoteAccess access) => _access = access;
 
     public async Task<Result<SessionVoiceNoteDto>> Handle(GetSessionVoiceNoteQuery request, CancellationToken cancellationToken)
     {
-        var session = await _access.ForParticipantAsync(request.SessionId, request.CallerId, cancellationToken);
-        if (session.IsFailure)
-            return Result.Failure<SessionVoiceNoteDto>(session.Error);
-
-        var note = await _notes.GetBySessionAsync(session.Value.Id, cancellationToken);
-        return note is null
-            ? Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound)
-            : Result.Success(SessionVoiceNoteDto.From(note));
+        var note = await _access.NoteForParticipantAsync(request.SessionId, request.CallerId, cancellationToken);
+        return note.IsSuccess
+            ? Result.Success(SessionVoiceNoteDto.From(note.Value))
+            : Result.Failure<SessionVoiceNoteDto>(note.Error);
     }
 }
 
 internal sealed class GetSessionVoiceAudioQueryHandler : IQueryHandler<GetSessionVoiceAudioQuery, SessionVoiceAudioRef>
 {
     private readonly SessionVoiceNoteAccess _access;
-    private readonly ISessionVoiceNoteRepository _notes;
 
-    public GetSessionVoiceAudioQueryHandler(SessionVoiceNoteAccess access, ISessionVoiceNoteRepository notes)
-    {
-        _access = access;
-        _notes = notes;
-    }
+    public GetSessionVoiceAudioQueryHandler(SessionVoiceNoteAccess access) => _access = access;
 
     public async Task<Result<SessionVoiceAudioRef>> Handle(GetSessionVoiceAudioQuery request, CancellationToken cancellationToken)
     {
-        var session = await _access.ForParticipantAsync(request.SessionId, request.CallerId, cancellationToken);
-        if (session.IsFailure)
-            return Result.Failure<SessionVoiceAudioRef>(session.Error);
-
-        var note = await _notes.GetBySessionAsync(session.Value.Id, cancellationToken);
-        return note is null
-            ? Result.Failure<SessionVoiceAudioRef>(SchedulingErrors.VoiceNoteNotFound)
-            : Result.Success(new SessionVoiceAudioRef(note.StorageKey));
+        var note = await _access.NoteForParticipantAsync(request.SessionId, request.CallerId, cancellationToken);
+        return note.IsSuccess
+            ? Result.Success(new SessionVoiceAudioRef(note.Value.StorageKey))
+            : Result.Failure<SessionVoiceAudioRef>(note.Error);
     }
 }

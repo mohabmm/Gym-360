@@ -172,17 +172,7 @@ public static class FeatureFlagSeeder
         TenantRegistryDbContext registry,
         CancellationToken cancellationToken)
     {
-        List<(Guid GymId, string Name)> gyms;
-        try
-        {
-            gyms = (await registry.Gyms.AsNoTracking().Select(g => new { g.GymId, g.Name }).ToListAsync(cancellationToken))
-                .Select(g => (g.GymId, g.Name)).ToList();
-        }
-        catch (Exception)
-        {
-            return 0;
-        }
-
+        var gyms = await RegistryGymsAsync(registry, cancellationToken);
         var now = DateTime.UtcNow;
         var count = 0;
 
@@ -190,39 +180,62 @@ public static class FeatureFlagSeeder
         {
             foreach (var gym in gyms.Where(g => NormalizeName(g.Name) == gymName))
             {
-                // Seed once only: any existing override or audit history means someone already decided.
-                var touched = await db.GymOverrides.AnyAsync(o => o.GymId == gym.GymId && o.FeatureKey == featureKey, cancellationToken)
-                    || await db.AuditLog.AnyAsync(a => a.GymId == gym.GymId && a.FeatureKey == featureKey, cancellationToken);
-                if (touched)
+                if (await AlreadyDecidedAsync(db, gym.GymId, featureKey, cancellationToken))
                     continue;
-
-                db.GymOverrides.Add(new GymOverrideRow
-                {
-                    GymId = gym.GymId,
-                    FeatureKey = featureKey,
-                    Enabled = true,
-                    Reason = "Pilot: on for the main gym",
-                    SetBy = SystemActor,
-                    SetAtUtc = now,
-                });
-                db.AuditLog.Add(new FlagAuditRow
-                {
-                    Id = Guid.NewGuid(),
-                    OccurredAtUtc = now,
-                    ActorUserId = SystemActor,
-                    ActorEmail = "system",
-                    GymId = gym.GymId,
-                    ChangeType = FlagChangeTypes.OverrideSet,
-                    FeatureKey = featureKey,
-                    OldValue = null,
-                    NewValue = "on (override)",
-                    Reason = "Pilot: on for the main gym",
-                });
+                AddPilotOverride(db, gym.GymId, featureKey, now);
                 count++;
             }
         }
 
         return count;
+    }
+
+    /// <summary>Registry gyms, or none when the registry can't be read (the pilot then waits for the next start).</summary>
+    private static async Task<List<(Guid GymId, string Name)>> RegistryGymsAsync(
+        TenantRegistryDbContext registry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rows = await registry.Gyms.AsNoTracking().Select(g => new { g.GymId, g.Name }).ToListAsync(cancellationToken);
+            return rows.Select(g => (g.GymId, g.Name)).ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>Seed once only: any existing override or audit history means someone already decided.</summary>
+    private static async Task<bool> AlreadyDecidedAsync(
+        FeatureFlagsDbContext db, Guid gymId, string featureKey, CancellationToken cancellationToken) =>
+        await db.GymOverrides.AnyAsync(o => o.GymId == gymId && o.FeatureKey == featureKey, cancellationToken)
+        || await db.AuditLog.AnyAsync(a => a.GymId == gymId && a.FeatureKey == featureKey, cancellationToken);
+
+    private static void AddPilotOverride(FeatureFlagsDbContext db, Guid gymId, string featureKey, DateTime now)
+    {
+        const string reason = "Pilot: on for the main gym";
+        db.GymOverrides.Add(new GymOverrideRow
+        {
+            GymId = gymId,
+            FeatureKey = featureKey,
+            Enabled = true,
+            Reason = reason,
+            SetBy = SystemActor,
+            SetAtUtc = now,
+        });
+        db.AuditLog.Add(new FlagAuditRow
+        {
+            Id = Guid.NewGuid(),
+            OccurredAtUtc = now,
+            ActorUserId = SystemActor,
+            ActorEmail = "system",
+            GymId = gymId,
+            ChangeType = FlagChangeTypes.OverrideSet,
+            FeatureKey = featureKey,
+            OldValue = null,
+            NewValue = "on (override)",
+            Reason = reason,
+        });
     }
 
     private static string NormalizeName(string? name) =>

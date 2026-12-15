@@ -16,95 +16,80 @@ internal sealed class SessionVoiceNoteEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/voice-note", UploadAsync)
-            .DisableAntiforgery()
-            .WithTags("Scheduling")
-            .WithSummary("Record the session's voice report (trainer)")
+        Pilot(app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/voice-note", UploadAsync)
+                .DisableAntiforgery(),
+                "Record the session's voice report (trainer)")
             .WithDescription("multipart/form-data: file (M4A/AAC/MP3/OGG/WebM/WAV, max 10 MB), durationSeconds. Replaces an earlier recording. The text is produced right away when speech to text is set up on the server.")
             .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status201Created)
             .Produces<ApiResponse<object>>(StatusCodes.Status403Forbidden)
-            .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
+            .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound);
+
+        Pilot(app.MapGet("api/v1/scheduling/sessions/{sessionId:guid}/voice-note", GetAsync),
+                "The session's voice report (trainer or member)")
+            .WithDescription("404 Scheduling.VoiceNoteNotFound when the coach has not recorded one.")
+            .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK)
+            .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound);
+
+        Pilot(app.MapGet("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/audio", AudioAsync),
+            "The voice report's audio (trainer or member)");
+
+        Pilot(app.MapPut("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcript", UpdateTranscriptAsync),
+                "Fix or type the voice report's text (trainer)")
+            .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK);
+
+        Pilot(app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcribe", RetryTranscriptAsync),
+                "Turn the saved recording into text again (trainer)")
+            .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK);
+    }
+
+    /// <summary>Every voice-report route: behind the pilot flag and signed in.</summary>
+    private static RouteHandlerBuilder Pilot(RouteHandlerBuilder route, string summary) =>
+        route
+            .WithTags("Scheduling")
+            .WithSummary(summary)
             .RequireFeature(FeatureKeys.PtVoiceSessionLog)
             .RequireAuthorization();
 
-        app.MapGet("api/v1/scheduling/sessions/{sessionId:guid}/voice-note", async (
-            Guid sessionId,
-            HttpContext httpContext,
-            ISender sender) =>
-        {
-            if (!CallerContext.TryGetUserId(httpContext, out var callerId))
-                return Results.Unauthorized();
+    private static IResult Reply<T>(GymApp.Common.Domain.Result<T> result) =>
+        result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
 
-            var result = await sender.Send(new GetSessionVoiceNoteQuery(sessionId, callerId));
-            return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
-        })
-        .WithTags("Scheduling")
-        .WithSummary("The session's voice report (trainer or member)")
-        .WithDescription("404 Scheduling.VoiceNoteNotFound when the coach has not recorded one.")
-        .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK)
-        .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireFeature(FeatureKeys.PtVoiceSessionLog)
-        .RequireAuthorization();
+    private static async Task<IResult> GetAsync(Guid sessionId, HttpContext httpContext, ISender sender)
+    {
+        if (!CallerContext.TryGetUserId(httpContext, out var callerId))
+            return Results.Unauthorized();
+        return Reply(await sender.Send(new GetSessionVoiceNoteQuery(sessionId, callerId)));
+    }
 
-        app.MapGet("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/audio", async (
-            Guid sessionId,
-            HttpContext httpContext,
-            ISender sender,
-            IAudioStorage audio) =>
-        {
-            if (!CallerContext.TryGetUserId(httpContext, out var callerId))
-                return Results.Unauthorized();
+    private static async Task<IResult> AudioAsync(Guid sessionId, HttpContext httpContext, ISender sender, IAudioStorage audio)
+    {
+        if (!CallerContext.TryGetUserId(httpContext, out var callerId))
+            return Results.Unauthorized();
 
-            var found = await sender.Send(new GetSessionVoiceAudioQuery(sessionId, callerId));
-            if (found.IsFailure)
-                return ApiResults.Problem(found.Error);
+        var found = await sender.Send(new GetSessionVoiceAudioQuery(sessionId, callerId));
+        if (found.IsFailure)
+            return ApiResults.Problem(found.Error);
 
-            var file = await audio.OpenAsync(found.Value.StorageKey, httpContext.RequestAborted);
-            if (file is null)
-                return ApiResults.Problem("Scheduling.VoiceNoteNotFound", "The recording file was not found.", StatusCodes.Status404NotFound);
+        var file = await audio.OpenAsync(found.Value.StorageKey, httpContext.RequestAborted);
+        if (file is null)
+            return ApiResults.Problem("Scheduling.VoiceNoteNotFound", "The recording file was not found.", StatusCodes.Status404NotFound);
 
-            httpContext.Response.Headers.CacheControl = "private, max-age=3600";
-            return Results.File(file.Content, file.ContentType, enableRangeProcessing: true);
-        })
-        .WithTags("Scheduling")
-        .WithSummary("The voice report's audio (trainer or member)")
-        .RequireFeature(FeatureKeys.PtVoiceSessionLog)
-        .RequireAuthorization();
+        httpContext.Response.Headers.CacheControl = "private, max-age=3600";
+        return Results.File(file.Content, file.ContentType, enableRangeProcessing: true);
+    }
 
-        app.MapPut("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcript", async (
-            Guid sessionId,
-            UpdateSessionVoiceTranscriptRequest request,
-            HttpContext httpContext,
-            ISender sender) =>
-        {
-            if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
-                return Results.Unauthorized();
+    private static async Task<IResult> UpdateTranscriptAsync(
+        Guid sessionId, UpdateSessionVoiceTranscriptRequest request, HttpContext httpContext, ISender sender)
+    {
+        if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
+            return Results.Unauthorized();
+        return Reply(await sender.Send(new UpdateSessionVoiceTranscriptCommand(sessionId, trainerId, request.Transcript ?? string.Empty)));
+    }
 
-            var result = await sender.Send(new UpdateSessionVoiceTranscriptCommand(sessionId, trainerId, request.Transcript ?? string.Empty));
-            return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
-        })
-        .WithTags("Scheduling")
-        .WithSummary("Fix or type the voice report's text (trainer)")
-        .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK)
-        .RequireFeature(FeatureKeys.PtVoiceSessionLog)
-        .RequireAuthorization();
-
-        app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/voice-note/transcribe", async (
-            Guid sessionId,
-            HttpContext httpContext,
-            ISender sender) =>
-        {
-            if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
-                return Results.Unauthorized();
-
-            var result = await sender.Send(new RetrySessionVoiceTranscriptCommand(sessionId, trainerId));
-            return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
-        })
-        .WithTags("Scheduling")
-        .WithSummary("Turn the saved recording into text again (trainer)")
-        .Produces<ApiResponse<SessionVoiceNoteDto>>(StatusCodes.Status200OK)
-        .RequireFeature(FeatureKeys.PtVoiceSessionLog)
-        .RequireAuthorization();
+    private static async Task<IResult> RetryTranscriptAsync(Guid sessionId, HttpContext httpContext, ISender sender)
+    {
+        if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
+            return Results.Unauthorized();
+        return Reply(await sender.Send(new RetrySessionVoiceTranscriptCommand(sessionId, trainerId)));
     }
 
     private static async Task<IResult> UploadAsync(Guid sessionId, HttpRequest request, ISender sender, CancellationToken cancellationToken)

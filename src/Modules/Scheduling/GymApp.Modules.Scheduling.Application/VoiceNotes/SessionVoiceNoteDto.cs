@@ -7,31 +7,34 @@ namespace GymApp.Modules.Scheduling.Application.VoiceNotes;
 /// <c>GET api/v1/scheduling/sessions/{sessionId}/voice-note/audio</c> to the trainer and member only.
 /// TranscriptStatus: Pending | Done | Failed | NotConfigured.
 /// </summary>
-public sealed record SessionVoiceNoteDto(
-    Guid Id,
-    Guid SessionId,
-    Guid TrainerId,
-    Guid MemberId,
-    int DurationSeconds,
-    string ContentType,
-    string? Transcript,
-    string TranscriptStatus,
-    bool TranscriptEdited,
-    DateTime CreatedAt,
-    DateTime? UpdatedAt)
+public sealed record SessionVoiceNoteDto
 {
-    internal static SessionVoiceNoteDto From(SessionVoiceNote note) => new(
-        note.Id,
-        note.SessionId,
-        note.TrainerId,
-        note.MemberId,
-        note.DurationSeconds,
-        note.ContentType,
-        note.Transcript,
-        note.TranscriptStatus.ToString(),
-        note.TranscriptEdited,
-        note.CreatedAt,
-        note.UpdatedAt);
+    public Guid Id { get; init; }
+    public Guid SessionId { get; init; }
+    public Guid TrainerId { get; init; }
+    public Guid MemberId { get; init; }
+    public int DurationSeconds { get; init; }
+    public string ContentType { get; init; } = string.Empty;
+    public string? Transcript { get; init; }
+    public string TranscriptStatus { get; init; } = string.Empty;
+    public bool TranscriptEdited { get; init; }
+    public DateTime CreatedAt { get; init; }
+    public DateTime? UpdatedAt { get; init; }
+
+    internal static SessionVoiceNoteDto From(SessionVoiceNote note) => new()
+    {
+        Id = note.Id,
+        SessionId = note.SessionId,
+        TrainerId = note.TrainerId,
+        MemberId = note.MemberId,
+        DurationSeconds = note.DurationSeconds,
+        ContentType = note.ContentType,
+        Transcript = note.Transcript,
+        TranscriptStatus = note.TranscriptStatus.ToString(),
+        TranscriptEdited = note.TranscriptEdited,
+        CreatedAt = note.CreatedAt,
+        UpdatedAt = note.UpdatedAt,
+    };
 }
 
 /// <summary>Where the audio file is, for the endpoint that streams it.</summary>
