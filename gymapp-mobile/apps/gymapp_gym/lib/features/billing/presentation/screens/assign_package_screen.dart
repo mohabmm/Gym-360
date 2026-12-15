@@ -6,6 +6,7 @@ import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../members/presentation/providers/members_provider.dart';
+import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../members/presentation/widgets/current_coach.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
@@ -167,7 +168,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
             initialValue: _pickedTrainerId,
             hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
             items: [
-              for (final t in trainers) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}')),
+              for (final t in assignableTrainers(trainers)) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}')),
             ],
             onChanged: (v) => setState(() => _pickedTrainerId = v),
           ),

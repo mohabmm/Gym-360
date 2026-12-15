@@ -31,9 +31,10 @@ const Map<String, (String, String)> kAssignPaymentMethods = {
 };
 
 /// Trainers the desk can assign: everyone except pending or rejected sign-ups.
+/// The backend sends the request status as `Pending` / `Approved` / `Rejected`.
 List<UserModel> assignableTrainers(List<UserModel> trainers) => trainers.where((t) {
       final status = (t.status ?? '').toLowerCase();
-      return status != 'pending_approval' && status != 'rejected';
+      return !const {'pending', 'pending_approval', 'rejected'}.contains(status);
     }).toList();
 
 /// What the desk picked: coach, session count, optional price, and trial mode.

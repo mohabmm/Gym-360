@@ -83,9 +83,13 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         parser: (data) => data as Map<String, dynamic>,
       );
     } on ApiException catch (e) {
-      // 409 = phone/email already belongs to an existing member. Offer to re-link
-      // them to this gym instead of creating a duplicate (matches staff web).
-      if (e.statusCode == 409) return _offerLinkExisting(phone);
+      // 409 User.Phone.AlreadyExists = the phone belongs to an existing member.
+      // Offer to re-link them to this gym instead of creating a duplicate
+      // (matches staff web). Other 409s (email taken, number reserved for
+      // another role) can't be resolved by a phone lookup: show their message.
+      if (e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists') {
+        return _offerLinkExisting(phone);
+      }
       rethrow;
     }
 

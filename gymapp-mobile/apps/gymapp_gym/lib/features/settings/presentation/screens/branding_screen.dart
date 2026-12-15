@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/error_text.dart';
@@ -142,11 +143,26 @@ Future<void> _updateLogo(
     final gymId = ref.read(currentGymIdProvider);
     if (gymId.isEmpty) return;
     final apiClient = ref.read(apiClientProvider);
+    // The backend replaces the whole branding record, so sending only the logo
+    // wiped the colours and cover photo. Read the current values first.
+    final current = await apiClient.get<GymBrandingModel>(
+      ApiEndpoints.gymBranding(GymId(gymId)),
+      parser: (data) =>
+          GymBrandingModel.fromJson(Map<String, dynamic>.from(data as Map)),
+    );
     await apiClient.put<void>(
       ApiEndpoints.gymBranding(GymId(gymId)),
-      data: {'logoUrl': url},
+      data: {
+        'logoUrl': url,
+        'primaryColor': current.primaryColor,
+        'secondaryColor': current.secondaryColor,
+        'coverPhotoUrl': current.coverPhotoUrl,
+      },
       parser: (_) {},
     );
+    // gymBrandingProvider serves the cached copy when there is one, so drop it
+    // or the screen keeps showing the old logo.
+    await Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding);
     ref.invalidate(gymBrandingProvider);
     messenger.showSnackBar(
       SnackBar(content: Text(isArabic ? 'تم تحديث الشعار' : 'Logo updated')),
