@@ -32,13 +32,14 @@ class SettingsRemoteDataSource {
     );
   }
 
-  /// NOTE: No dedicated GET /identity/consent endpoint on BE.
-  /// BE only has POST /identity/consent (RecordConsentEndpoint).
-  /// UserModel also lacks a `consents` field.
-  /// Returns empty list until BE adds a GET consent listing endpoint.
+  /// BE GET /identity/consent returns the caller's saved consent choices.
   Future<List<UserConsentModel>> getConsents() async {
-    // TODO: Implement when BE adds GET /identity/consent endpoint.
-    return const [];
+    return _apiClient.get<List<UserConsentModel>>(
+      ApiEndpoints.consent,
+      parser: (data) => (data as List)
+          .map((e) => UserConsentModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 
   /// BE POST /identity/consent expects consentType, isGranted, consentText.
@@ -57,10 +58,12 @@ class SettingsRemoteDataSource {
     );
   }
 
-  Future<void> downloadMyData() async {
-    await _apiClient.get<dynamic>(
+  /// BE GET /identity/my-data returns `{data: {module: ...}, generatedAt}`.
+  /// Returns the whole export so the app can save it as a JSON file.
+  Future<Map<String, dynamic>> downloadMyData() async {
+    return _apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.myData,
-      parser: (data) => data,
+      parser: (data) => Map<String, dynamic>.from(data as Map),
     );
   }
 

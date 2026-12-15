@@ -16,6 +16,7 @@ internal sealed class GetMyWorkoutAssignmentsEndpoint : IEndpoint
         app.MapGet("api/v1/training/workout-assignments", async (
             HttpContext httpContext,
             [FromHeader(Name = "X-Gym-Id")] Guid? gymId,
+            [FromQuery] Guid? clientId,
             ISender sender) =>
         {
             if (!UserContext.TryGetUserId(httpContext, out var userId))
@@ -24,7 +25,11 @@ internal sealed class GetMyWorkoutAssignmentsEndpoint : IEndpoint
             if (gymId is null || gymId == Guid.Empty)
                 return ApiResults.Problem("GYM_CONTEXT_REQUIRED", "The X-Gym-Id header is required.", 400);
 
-            var query = new GetMyWorkoutAssignmentsQuery(userId, gymId.Value);
+            // A trainer passes clientId to see the assignments they made for that
+            // client. Without it, the caller gets their own assignments.
+            var query = clientId is { } id && id != Guid.Empty && id != userId
+                ? new GetMyWorkoutAssignmentsQuery(id, gymId.Value, TrainerId: userId)
+                : new GetMyWorkoutAssignmentsQuery(userId, gymId.Value);
 
             var result = await sender.Send(query);
 
@@ -34,7 +39,7 @@ internal sealed class GetMyWorkoutAssignmentsEndpoint : IEndpoint
         })
         .WithTags("Training")
         .WithSummary("Get workout assignments for the authenticated trainee")
-        .WithDescription("Returns all workout and program assignments for the authenticated user at the specified gym.")
+        .WithDescription("Returns all workout and program assignments for the authenticated user at the specified gym. With clientId, returns the assignments the caller made for that client.")
         .Produces<ApiResponse<List<WorkoutAssignmentDto>>>(200)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)

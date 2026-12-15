@@ -106,6 +106,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiEndpoints.profile,
           parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
         );
+        _cacheUser(user);
         if (user.status?.toLowerCase() == 'pending') {
           state = AuthState(status: AuthStatus.pending, user: user);
         } else {
@@ -128,8 +129,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
         await storage.clearAll();
         state = const AuthState(status: AuthStatus.unauthenticated);
       } catch (e, st) {
+        // Offline or server unreachable: keep the trainer signed in with the
+        // last known profile instead of sending them to the login screen.
         debugPrint('auto-login /profile failed: $e\n$st');
-        state = const AuthState(status: AuthStatus.unauthenticated);
+        final cached = _cachedUser();
+        state = cached == null
+            ? const AuthState(status: AuthStatus.unauthenticated)
+            : AuthState(
+                status: cached.status?.toLowerCase() == 'pending'
+                    ? AuthStatus.pending
+                    : AuthStatus.authenticated,
+                user: cached,
+              );
       }
     } catch (e) {
       // Keychain/storage read failed (e.g. after keychain reset).
@@ -204,6 +215,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   void _applySignedInUser(UserModel user) {
+    _cacheUser(user);
     if (user.status?.toLowerCase() == 'pending') {
       state = AuthState(status: AuthStatus.pending, user: user);
       return;
@@ -242,7 +254,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   void updateUser(UserModel user) {
+    _cacheUser(user);
     state = state.copyWith(user: user);
+  }
+
+  /// The last profile fetched online, used when the app starts offline.
+  static UserModel? _cachedUser() {
+    try {
+      final json = Hive.box(StorageKeys.userBox).get(StorageKeys.cachedUser);
+      if (json == null) return null;
+      return UserModel.fromJson(Map<String, dynamic>.from(json as Map));
+    } catch (_) {
+      return null; // Box not open or cache unreadable.
+    }
+  }
+
+  static void _cacheUser(UserModel user) {
+    try {
+      Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, user.toJson());
+    } catch (_) {
+      // Cache write failure is non-fatal.
+    }
   }
 
   Future<void> refreshProfile() async {
@@ -252,6 +284,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         ApiEndpoints.profile,
         parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
       );
+      _cacheUser(user);
       if (user.status?.toLowerCase() == 'pending') {
         state = AuthState(status: AuthStatus.pending, user: user);
       } else {

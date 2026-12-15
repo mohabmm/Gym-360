@@ -112,6 +112,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
   }
 }
 
+/// Members can't sign up on their own yet: a self-registered account had no
+/// way to reach the link-gym screen, so it was stuck. Gyms create member
+/// accounts at the front desk. Turn this on once self sign-up links to a gym.
+const bool kSelfSignupEnabled = false;
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = _AuthChangeNotifier(ref);
   ref.onDispose(authNotifier.dispose);
@@ -135,6 +140,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       // While auth is loading (checking token/fetching profile), redirect
       // non-auth routes to login so the user never sees the home screen
       // before authentication is confirmed.
+      if (!kSelfSignupEnabled &&
+          (state.matchedLocation == AppRoutes.register ||
+              state.matchedLocation == AppRoutes.consent)) {
+        return AppRoutes.login;
+      }
+
       if (isLoading || auth == null || auth.status == AuthStatus.unknown) {
         return isAuthRoute ? null : AppRoutes.login;
       }

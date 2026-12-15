@@ -22,8 +22,11 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
   final _descController = TextEditingController();
   final _capacityController = TextEditingController(text: '20');
   String? _selectedTrainerId;
-  DateTime _startTime = DateTime.now().add(const Duration(hours: 1));
-  DateTime _endTime = DateTime.now().add(const Duration(hours: 2));
+  // A class is a weekly slot on the backend (day of week + time), so the
+  // screen asks for exactly that instead of a calendar date it can't keep.
+  int _dayOfWeek = DateTime.now().weekday % 7; // .NET Sun=0..Sat=6
+  TimeOfDay _start = const TimeOfDay(hour: 18, minute: 0);
+  TimeOfDay _end = const TimeOfDay(hour: 19, minute: 0);
   bool _loading = false;
 
   @override
@@ -34,21 +37,25 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
     super.dispose();
   }
 
+  static int _minutes(TimeOfDay t) => t.hour * 60 + t.minute;
+
   Future<void> _pickTime(bool isStart) async {
-    final picked = await showDateTimePicker(context, isStart ? _startTime : _endTime);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: isStart ? _start : _end,
+    );
     if (picked == null || !mounted) return;
     if (isStart) {
       setState(() {
-        _startTime = picked;
-        if (!_endTime.isAfter(_startTime)) {
-          _endTime = _startTime.add(const Duration(hours: 1));
+        _start = picked;
+        if (_minutes(_end) <= _minutes(_start)) {
+          final m = (_minutes(_start) + 60).clamp(0, 23 * 60 + 59);
+          _end = TimeOfDay(hour: m ~/ 60, minute: m % 60);
         }
       });
     } else {
-      // Guard: the end time must be strictly after the start time. Without
-      // this the negative difference was sent to the backend as
-      // durationMinutes.
-      if (!picked.isAfter(_startTime)) {
+      // Guard: the end time must be strictly after the start time.
+      if (_minutes(picked) <= _minutes(_start)) {
         final isArabic =
             Localizations.localeOf(context).languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -58,25 +65,8 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
         ));
         return;
       }
-      setState(() => _endTime = picked);
+      setState(() => _end = picked);
     }
-  }
-
-  Future<DateTime?> showDateTimePicker(BuildContext ctx, DateTime initial) async {
-    final date = await showDatePicker(
-      context: ctx,
-      initialDate: initial,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (date == null) return null;
-    if (!mounted) return null;
-    final time = await showTimePicker(
-      context: ctx,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null) return null;
-    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
   Future<void> _submit() async {
@@ -95,7 +85,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
         );
       }
       final trainerIdText = _selectedTrainerId!;
-      final duration = _endTime.difference(_startTime).inMinutes;
+      final duration = _minutes(_end) - _minutes(_start);
       if (duration <= 0) {
         throw Exception(
           Localizations.localeOf(context).languageCode == 'ar'
@@ -103,10 +93,8 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
               : 'End time must be after start time',
         );
       }
-      final startTime = TimeOfDay.fromDateTime(_startTime);
       final startStr =
-          '${startTime.hour.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')}:00';
-      final dayOfWeek = _startTime.weekday % 7; // Dart Mon=1..Sun=7 → .NET Sun=0..Sat=6
+          '${_start.hour.toString().padLeft(2, '0')}:${_start.minute.toString().padLeft(2, '0')}:00';
 
       final apiClient = ref.read(apiClientProvider);
       await apiClient.post<void>(
@@ -116,10 +104,10 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
           'description': _descController.text.trim(),
           'trainerId': trainerIdText,
           'schedule': {
-            'dayOfWeek': dayOfWeek,
+            'dayOfWeek': _dayOfWeek,
             'startTime': startStr,
             'durationMinutes': duration,
-            'isRecurring': false,
+            'isRecurring': true,
           },
           'capacity': int.tryParse(_capacityController.text) ?? 20,
           'waitlistEnabled': false,
@@ -211,56 +199,36 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                     maxLines: 3,
                   ),
                   const SizedBox(height: 16),
-                  InkWell(
-                    onTap: () => _pickTime(true),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(isArabic ? 'وقت البدء' : 'Start Time',
-                                    style: Theme.of(context).textTheme.bodyMedium),
-                                Text(
-                                  DateFormatter.formatDateTime(_startTime,
-                                      locale: isArabic ? 'ar' : 'en'),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.calendar_today),
-                        ],
-                      ),
+                  DropdownButtonFormField<int>(
+                    key: const Key('class_day'),
+                    value: _dayOfWeek,
+                    decoration: InputDecoration(
+                      labelText: isArabic ? 'اليوم (يتكرر كل أسبوع)' : 'Day (repeats weekly)',
                     ),
+                    items: [
+                      for (final d in _weekOrder)
+                        DropdownMenuItem(
+                          value: d,
+                          child: Text(isArabic ? _dayNamesAr[d] : _dayNamesEn[d]),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _dayOfWeek = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _TimeRow(
+                    key: const Key('class_start'),
+                    label: isArabic ? 'وقت البدء' : 'Start Time',
+                    value: _start.format(context),
+                    onTap: () => _pickTime(true),
                   ),
                   const Divider(),
-                  InkWell(
+                  _TimeRow(
+                    key: const Key('class_end'),
+                    label: isArabic ? 'وقت الانتهاء' : 'End Time',
+                    value: _end.format(context),
                     onTap: () => _pickTime(false),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(isArabic ? 'وقت الانتهاء' : 'End Time',
-                                    style: Theme.of(context).textTheme.bodyMedium),
-                                Text(
-                                  DateFormatter.formatDateTime(_endTime,
-                                      locale: isArabic ? 'ar' : 'en'),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.calendar_today),
-                        ],
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -275,6 +243,44 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// Saturday first, as Egyptian gyms plan their week. Values are .NET DayOfWeek
+// (Sun=0..Sat=6), which is what the backend expects.
+const _weekOrder = [6, 0, 1, 2, 3, 4, 5];
+const _dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const _dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+class _TimeRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  const _TimeRow({super.key, required this.label, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: Theme.of(context).textTheme.bodyMedium),
+                  Text(value, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const Icon(Icons.access_time),
+          ],
+        ),
       ),
     );
   }

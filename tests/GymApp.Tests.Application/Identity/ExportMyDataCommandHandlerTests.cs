@@ -38,7 +38,9 @@ public class ExportMyDataCommandHandlerTests
             UserRole.Trainee);
         _userRepository.GetByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(user);
 
-        var exportResponse = new DataExportResponse("https://storage.example.com/export.zip", DateTime.UtcNow.AddHours(24));
+        var exportResponse = new DataExportResponse(
+            new Dictionary<string, object> { ["Identity"] = new { FirstName = "John" } },
+            DateTime.UtcNow);
         _dataExportService.ExportUserDataAsync(userId, Arg.Any<CancellationToken>())
             .Returns(exportResponse);
 
@@ -49,7 +51,7 @@ public class ExportMyDataCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        result.Value.DownloadUrl.Should().Be("https://storage.example.com/export.zip");
+        result.Value.Data.Should().ContainKey("Identity");
     }
 
     [Fact]

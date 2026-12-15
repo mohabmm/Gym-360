@@ -28,6 +28,13 @@ internal static class GymLocalTime
     public static DateTime ToUtc(DateTime gymLocal) =>
         TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(gymLocal, DateTimeKind.Unspecified), EgyptTimeZone);
 
+    /// <summary>
+    /// The real UTC instant of a session's gym-local date and time. This is what
+    /// clients get as <c>scheduledAt</c>, so a phone in any zone can compare it
+    /// with its own clock and show it in local time.
+    /// </summary>
+    public static DateTime ToUtc(DateOnly date, TimeOnly time) => ToUtc(date.ToDateTime(time));
+
     private static TimeZoneInfo ResolveEgyptTimeZone()
     {
         // .NET 8 accepts both IANA and Windows IDs via the TZ data, but fall back

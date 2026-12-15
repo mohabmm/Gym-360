@@ -52,11 +52,15 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
       final gymId = ref.read(currentGymIdProvider);
       await apiClient.put<void>(
         ApiEndpoints.gymMemberById(GymId(gymId), MemberId(widget.memberId)),
+        // BE PUT /gyms/{gymId}/members/{memberId} takes one `name` (split
+        // into first and last on the server), `phone` and `section`.
         data: {
-          'firstName': _firstNameController.text.trim(),
-          'lastName': _lastNameController.text.trim(),
+          'name': [
+            _firstNameController.text.trim(),
+            _lastNameController.text.trim(),
+          ].where((part) => part.isNotEmpty).join(' '),
           'phone': _phoneController.text.trim(),
-          'email': _emailController.text.trim(),
+          // The email is the member's login, so it isn't changed here.
         },
         parser: (_) {},
       );
@@ -114,18 +118,10 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
                 AppTextField(
                   controller: _emailController,
                   label: isArabic ? 'البريد الالكتروني' : 'Email',
-                  keyboardType: TextInputType.emailAddress,
-                  // Match add-member: the backend rejects malformed emails with
-                  // a 400, so validate inline when one is provided.
-                  validator: (v) {
-                    final t = v?.trim() ?? '';
-                    if (t.isEmpty) return null;
-                    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)
-                        ? null
-                        : (isArabic
-                            ? 'بريد إلكتروني غير صالح'
-                            : 'Invalid email address');
-                  },
+                  enabled: false,
+                  hint: isArabic
+                      ? 'العضو يدخل به، فلا يمكن تغييره هنا'
+                      : 'The member signs in with it, so it can\'t be changed here',
                 ),
                 const SizedBox(height: 32),
                 AppButton(

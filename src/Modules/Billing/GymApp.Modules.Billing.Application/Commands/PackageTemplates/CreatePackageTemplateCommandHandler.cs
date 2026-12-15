@@ -36,8 +36,8 @@ internal sealed class CreatePackageTemplateCommandHandler : ICommandHandler<Crea
             return Result.Failure<Guid>(PlanErrors.FeatureNotAvailable("session_packages", currentPlan, "Pro"));
         }
 
-        var pricePerSession = Money.Create(request.PricePerSession);
-        var totalPrice = Money.Create(request.PricePerSession * request.SessionCount);
+        var (pricePerSession, totalPrice) = PackagePricing.From(
+            request.SessionCount, request.PricePerSession, request.TotalPrice);
 
         var template = SessionPackageTemplate.Create(new SessionPackageTemplateDetails
         {

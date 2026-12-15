@@ -71,9 +71,51 @@ final gymSectionsProvider =
 });
 
 // No dedicated seasonal-hours sub-resource endpoint exists on the backend.
+/// Seasonal hour overrides (Ramadan, holidays). The backend keeps them as one
+/// list: GET reads it, PUT replaces it.
 final gymSeasonalHoursProvider =
-    FutureProvider.autoDispose<List<Map<String, dynamic>>>((_) async =>
-        const <Map<String, dynamic>>[]);
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final apiClient = ref.watch(apiClientProvider);
+  final gymId = ref.watch(currentGymIdProvider);
+  return apiClient.get<List<Map<String, dynamic>>>(
+    ApiEndpoints.gymSeasonalHours(GymId(gymId)),
+    parser: (data) => data is List
+        ? data.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : const <Map<String, dynamic>>[],
+  );
+});
+
+/// Saves the whole list of seasonal overrides, in the shape PUT expects.
+Future<void> saveSeasonalHours(
+  ApiClient apiClient,
+  String gymId,
+  List<Map<String, dynamic>> overrides,
+) {
+  return apiClient.put<void>(
+    ApiEndpoints.gymSeasonalHours(GymId(gymId)),
+    data: {
+      'overrides': [
+        for (final o in overrides)
+          {
+            'name': o['name'],
+            'startDate': o['startDate'],
+            'endDate': o['endDate'],
+            'isActive': o['isActive'] ?? true,
+            'daySchedules': o['daySchedules'] ?? const [],
+          },
+      ],
+    },
+    parser: (_) {},
+  );
+}
+
+/// The same opening and closing time for every day of the week.
+List<Map<String, dynamic>> everyDaySchedule(String openTime, String closeTime) => [
+      for (final day in const [
+        'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+      ])
+        {'dayOfWeek': day, 'openTime': openTime, 'closeTime': closeTime, 'isClosed': false},
+    ];
 
 final gymSessionPoliciesProvider =
     FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {

@@ -23,6 +23,7 @@ internal sealed class GetCheckInHistoryQueryHandler : IQueryHandler<GetCheckInHi
             request.To,
             request.Page,
             request.PageSize,
+            request.MemberId,
             cancellationToken);
 
         return Result.Success(result);

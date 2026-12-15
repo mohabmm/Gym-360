@@ -9,4 +9,5 @@ public sealed record UpdatePackageTemplateCommand(
     int? SessionCount,
     decimal? PricePerSession,
     bool? IsActive,
-    int? ValidityDays = null) : ICommand;
+    int? ValidityDays = null,
+    decimal? TotalPrice = null) : ICommand;

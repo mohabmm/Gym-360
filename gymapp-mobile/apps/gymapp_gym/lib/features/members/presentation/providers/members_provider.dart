@@ -85,15 +85,26 @@ final membersProvider =
     queryParams['plan'] = filter.plan;
   }
 
-  return apiClient.getPaginated<UserModel>(
-    ApiEndpoints.gymMembers(GymId(gymId)),
-    params: PaginationParams(
-      page: filter.page,
-      pageSize: AppConstants.paginationPageSize,
-    ),
-    additionalParams: queryParams,
-    itemParser: (json) => UserModel.fromJson(_normalizeMemberJson(json)),
-  );
+  // Load every page up to filter.page so "Load more" adds to the list instead
+  // of replacing it. Only page 1 was ever fetched before, so gyms with more
+  // than 20 members couldn't see the rest without searching.
+  final items = <UserModel>[];
+  late PaginationMeta meta;
+  for (var page = 1; page <= filter.page; page++) {
+    final result = await apiClient.getPaginated<UserModel>(
+      ApiEndpoints.gymMembers(GymId(gymId)),
+      params: PaginationParams(
+        page: page,
+        pageSize: AppConstants.paginationPageSize,
+      ),
+      additionalParams: queryParams,
+      itemParser: (json) => UserModel.fromJson(_normalizeMemberJson(json)),
+    );
+    items.addAll(result.items);
+    meta = result.meta;
+    if (!meta.hasNextPage) break;
+  }
+  return PaginatedResult(items: items, meta: meta);
 });
 
 // ---------------------------------------------------------------------------

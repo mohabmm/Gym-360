@@ -39,12 +39,15 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
     private static PackageTerms TermsAfter(UpdatePackageTemplateCommand request, SessionPackageTemplate template)
     {
         var sessionCount = request.SessionCount ?? template.SessionCount;
-        var pricePerSession = request.PricePerSession is { } price ? Money.Create(price) : template.PricePerSession;
+        var (pricePerSession, totalPrice) = PackagePricing.From(
+            sessionCount,
+            request.PricePerSession ?? template.PricePerSession.Amount,
+            request.TotalPrice);
         return new PackageTerms(
             request.Name ?? template.Name,
             sessionCount,
             pricePerSession,
-            Money.Create(pricePerSession.Amount * sessionCount),
+            totalPrice,
             request.ValidityDays ?? template.ValidityDays);
     }
 

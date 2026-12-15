@@ -16,9 +16,9 @@ void main() {
     ds = CheckInRemoteDataSource(apiClient: t.apiClient);
   });
 
-  test('GET /gyms/{gymId}/check-ins returns paginated history', () async {
+  test('GET /gyms/{gymId}/check-ins/me returns my paginated history', () async {
     t.adapter.onGet(
-      ApiEndpoints.checkInHistory(const GymId('gym-1')),
+      ApiEndpoints.myCheckInHistory(const GymId('gym-1')),
       respond: (_) => t.adapter.ok([Samples.checkIn(), Samples.checkIn(id: 'ci-2')]),
     );
 

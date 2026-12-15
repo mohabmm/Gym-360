@@ -87,7 +87,7 @@ internal sealed class GetSessionsQueryHandler
             session.GymId,
             session.TrainerId,
             session.MemberId,
-            session.ScheduledDate.ToDateTime(session.ScheduledTime, DateTimeKind.Utc),
+            GymLocalTime.ToUtc(session.ScheduledDate, session.ScheduledTime),
             session.DurationMinutes,
             session.SessionType.ToString(),
             session.Focus,

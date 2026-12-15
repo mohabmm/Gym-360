@@ -273,6 +273,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
         'name': name,
         'sessionCount': sessionCount,
         'pricePerSession': totalPrice / sessionCount,
+        'totalPrice': totalPrice,
         if (validityDays != null) 'validityDays': validityDays,
       };
       if (_isEdit) {

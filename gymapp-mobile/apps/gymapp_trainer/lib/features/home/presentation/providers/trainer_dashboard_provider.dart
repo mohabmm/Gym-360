@@ -2,7 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../revenue/presentation/providers/revenue_providers.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+
+/// Clients whose first package with this trainer was created in [now]'s
+/// calendar month.
+int countNewClientsThisMonth(List<SessionPackageModel> packages, DateTime now) {
+  final firstPackage = <String, DateTime>{};
+  for (final p in packages) {
+    final created = p.createdAt;
+    if (p.memberId.isEmpty || created == null) continue;
+    final seen = firstPackage[p.memberId];
+    if (seen == null || created.isBefore(seen)) firstPackage[p.memberId] = created;
+  }
+  return firstPackage.values
+      .where((d) => d.year == now.year && d.month == now.month)
+      .length;
+}
+
+String _isoDay(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Dashboard data model for the trainer home screen.
 class TrainerDashboardData {
@@ -160,15 +179,29 @@ final trainerDashboardProvider =
     }
   } catch (_) {}
 
+  // "This month" is the calendar month. Without dates the backend counts the
+  // last 30 days instead.
+  final now = DateTime.now();
   int completedThisMonth = 0;
   try {
     final stats = await apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.sessionStats,
-      queryParameters: {'trainerId': trainerId, 'gymId': gymId},
+      queryParameters: {
+        'trainerId': trainerId,
+        'gymId': gymId,
+        'from': _isoDay(DateTime(now.year, now.month)),
+        'to': _isoDay(now),
+      },
       parser: (data) => data is Map<String, dynamic> ? data : {},
     );
     completedThisMonth =
         (stats['completedCount'] as num?)?.toInt() ?? 0;
+  } catch (_) {}
+
+  int newClients = 0;
+  try {
+    final packages = await ref.watch(allClientPackagesProvider.future);
+    newClients = countNewClientsThisMonth(packages, now);
   } catch (_) {}
 
   return TrainerDashboardData(
@@ -177,7 +210,7 @@ final trainerDashboardProvider =
     unreadMessages: unreadCount,
     totalClients: totalClients,
     sessionsCompletedThisMonth: completedThisMonth,
-    newClientsThisMonth: 0,
+    newClientsThisMonth: newClients,
     averageRating: avgRating,
     ratingCount: ratingCount,
   );

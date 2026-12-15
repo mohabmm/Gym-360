@@ -17,7 +17,6 @@ class _MealPlanBuilderScreenState
     extends ConsumerState<MealPlanBuilderScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
-  int _durationDays = 7;
   int _targetCalories = 2000;
   bool _isSaving = false;
 
@@ -247,36 +246,10 @@ class _MealPlanBuilderScreenState
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),
+                // Plans repeat weekly, so there is no duration to pick here;
+                // the dates come from each client's assignment.
                 Row(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isArabic ? 'المدة (ايام)' : 'Duration (days)',
-                            style: Theme.of(context).textTheme.labelMedium,
-                          ),
-                          Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove),
-                                onPressed: _durationDays > 1
-                                    ? () =>
-                                        setSheet(() => _durationDays--)
-                                    : null,
-                              ),
-                              Text('$_durationDays'),
-                              IconButton(
-                                icon: const Icon(Icons.add),
-                                onPressed: () =>
-                                    setSheet(() => _durationDays++),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

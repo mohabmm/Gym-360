@@ -20,18 +20,12 @@ class SeasonalHoursScreen extends ConsumerWidget {
         title: Text(isArabic ? 'ساعات موسمية' : 'Seasonal Hours'),
         actions: [
           IconButton(
+            key: const Key('seasonal_add'),
             icon: const Icon(Icons.add),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isArabic
-                        ? 'الساعات الموسمية غير متاحة حاليا'
-                        : 'Seasonal hours management not available',
-                  ),
-                ),
-              );
-            },
+            // The list must be loaded first, because saving replaces it whole.
+            onPressed: hoursAsync.hasValue
+                ? () => _showAddDialog(context, ref, isArabic, hoursAsync.value!)
+                : null,
           ),
         ],
       ),
@@ -65,27 +59,16 @@ class SeasonalHoursScreen extends ConsumerWidget {
                       ),
                     ),
                     subtitle: Text(
-                      '${h['startDate'] ?? ''} - ${h['endDate'] ?? ''}',
+                      '${h['startDate'] ?? ''} - ${h['endDate'] ?? ''}${_hoursText(h)}',
                       style: theme.textTheme.bodySmall,
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                      onPressed: () async {
-                        final gymId = ref.read(currentGymIdProvider);
-                        final apiClient = ref.read(apiClientProvider);
-                        try {
-                          await apiClient.delete(
-                            '${ApiEndpoints.gymSeasonalHours(GymId(gymId))}/${h['id']}',
-                          );
-                          ref.invalidate(gymSeasonalHoursProvider);
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(staffErrorText(e))),
-                            );
-                          }
-                        }
-                      },
+                      onPressed: () => _save(
+                        context,
+                        ref,
+                        [...hours]..removeAt(index),
+                      ),
                     ),
                   ),
                 );
@@ -102,62 +85,187 @@ class SeasonalHoursScreen extends ConsumerWidget {
     );
   }
 
-  void _showAddDialog(BuildContext context, WidgetRef ref, bool isArabic) {
-    final nameCtrl = TextEditingController();
-    final openCtrl = TextEditingController(text: '09:00');
-    final closeCtrl = TextEditingController(text: '22:00');
+  /// " · 10:00 - 02:00", taken from the season's first day schedule.
+  static String _hoursText(Map<String, dynamic> h) {
+    final days = (h['daySchedules'] as List?)?.whereType<Map>().toList() ?? const [];
+    if (days.isEmpty) return '';
+    final first = days.first;
+    String short(Object? t) {
+      final s = t?.toString() ?? '';
+      return s.length >= 5 ? s.substring(0, 5) : s;
+    }
 
-    showDialog(
+    return ' · ${short(first['openTime'])} - ${short(first['closeTime'])}';
+  }
+
+  static Future<void> _save(
+    BuildContext context,
+    WidgetRef ref,
+    List<Map<String, dynamic>> overrides,
+  ) async {
+    try {
+      await saveSeasonalHours(
+        ref.read(apiClientProvider),
+        ref.read(currentGymIdProvider),
+        overrides,
+      );
+      ref.invalidate(gymSeasonalHoursProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(staffErrorText(e))),
+        );
+      }
+    }
+  }
+
+  void _showAddDialog(
+    BuildContext context,
+    WidgetRef ref,
+    bool isArabic,
+    List<Map<String, dynamic>> current,
+  ) {
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'اضافة موسم' : 'Add Seasonal Hours'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(
-              controller: nameCtrl,
-              label: isArabic ? 'اسم الموسم' : 'Season Name',
-              hint: isArabic ? 'مثال: رمضان' : 'e.g. Ramadan',
-            ),
-            const SizedBox(height: 8),
-            AppTextField(
-              controller: openCtrl,
-              label: isArabic ? 'وقت الفتح' : 'Opening Time',
-            ),
-            const SizedBox(height: 8),
-            AppTextField(
-              controller: closeCtrl,
-              label: isArabic ? 'وقت الاغلاق' : 'Closing Time',
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                final gymId = ref.read(currentGymIdProvider);
-                final apiClient = ref.read(apiClientProvider);
-                await apiClient.post<void>(
-                  ApiEndpoints.gymSeasonalHours(GymId(gymId)),
-                  data: {
-                    'name': nameCtrl.text.trim(),
-                    'openTime': openCtrl.text.trim(),
-                    'closeTime': closeCtrl.text.trim(),
-                  },
-                  parser: (_) {},
-                );
-                ref.invalidate(gymSeasonalHoursProvider);
-              } catch (_) {}
-            },
-            child: Text(isArabic ? 'اضافة' : 'Add'),
-          ),
-        ],
+      builder: (ctx) => _AddSeasonDialog(
+        isArabic: isArabic,
+        onSave: (season) => _save(context, ref, [...current, season]),
       ),
     );
   }
+}
+
+class _AddSeasonDialog extends StatefulWidget {
+  final bool isArabic;
+  final Future<void> Function(Map<String, dynamic> season) onSave;
+
+  const _AddSeasonDialog({required this.isArabic, required this.onSave});
+
+  @override
+  State<_AddSeasonDialog> createState() => _AddSeasonDialogState();
+}
+
+class _AddSeasonDialogState extends State<_AddSeasonDialog> {
+  final _name = TextEditingController();
+  DateTime _start = DateTime.now();
+  DateTime _end = DateTime.now().add(const Duration(days: 30));
+  TimeOfDay _open = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay _close = const TimeOfDay(hour: 22, minute: 0);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  static String _date(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static String _time(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pickDate(bool isStart) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isStart ? _start : _end,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isStart) {
+        _start = picked;
+        if (_end.isBefore(_start)) _end = _start;
+      } else {
+        _end = picked.isBefore(_start) ? _start : picked;
+      }
+    });
+  }
+
+  Future<void> _pickTime(bool isOpen) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: isOpen ? _open : _close,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (isOpen) {
+        _open = picked;
+      } else {
+        _close = picked;
+      }
+    });
+  }
+
+  void _submit() {
+    final ar = widget.isArabic;
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ar ? 'اكتب اسم الموسم' : 'Enter a season name'),
+      ));
+      return;
+    }
+    Navigator.pop(context);
+    widget.onSave({
+      'name': name,
+      'startDate': _date(_start),
+      'endDate': _date(_end),
+      'isActive': true,
+      'daySchedules': everyDaySchedule(_time(_open), _time(_close)),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.isArabic;
+    return AlertDialog(
+      title: Text(ar ? 'اضافة موسم' : 'Add Seasonal Hours'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(
+              controller: _name,
+              label: ar ? 'اسم الموسم' : 'Season Name',
+              hint: ar ? 'مثال: رمضان' : 'e.g. Ramadan',
+            ),
+            const SizedBox(height: 8),
+            _PickRow(label: ar ? 'من' : 'From', value: _date(_start), onTap: () => _pickDate(true)),
+            _PickRow(label: ar ? 'إلى' : 'To', value: _date(_end), onTap: () => _pickDate(false)),
+            _PickRow(label: ar ? 'وقت الفتح' : 'Opening Time', value: _time(_open), onTap: () => _pickTime(true)),
+            _PickRow(label: ar ? 'وقت الاغلاق' : 'Closing Time', value: _time(_close), onTap: () => _pickTime(false)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(ar ? 'الغاء' : 'Cancel'),
+        ),
+        TextButton(
+          key: const Key('season_save'),
+          onPressed: _submit,
+          child: Text(ar ? 'اضافة' : 'Add'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PickRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  const _PickRow({required this.label, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text(label),
+        trailing: Text(value),
+        onTap: onTap,
+      );
 }

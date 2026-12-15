@@ -70,6 +70,7 @@ class _Draft {
         'name': name.text.trim(),
         'sessionCount': sessionCount,
         'pricePerSession': totalPrice / sessionCount,
+        'totalPrice': totalPrice,
         if (validityDays case final d? when d > 0) 'validityDays': d,
       };
 

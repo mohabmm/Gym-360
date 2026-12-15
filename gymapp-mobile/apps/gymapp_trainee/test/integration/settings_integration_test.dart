@@ -33,9 +33,24 @@ void main() {
     expect(t.adapter.recorded.map((r) => r.method).toList(), ['PUT', 'GET']);
   });
 
-  test('getConsents() returns empty list (no BE endpoint yet)', () async {
-    expect(await ds.getConsents(), isEmpty);
-    expect(t.adapter.recorded, isEmpty);
+  test('GET /identity/consent returns the saved choices', () async {
+    t.adapter.onGet(
+      ApiEndpoints.consent,
+      respond: (_) => t.adapter.ok([
+        {
+          'id': 'c-1',
+          'userId': 'user-1',
+          'consentType': 'Marketing',
+          'isGranted': true,
+          'consentedAt': '2026-12-01T10:00:00Z',
+          'consentText': 'v1',
+        },
+      ]),
+    );
+    final consents = await ds.getConsents();
+    expect(t.onlyRequest.method, 'GET');
+    expect(consents.single.consentType, 'Marketing');
+    expect(consents.single.isGranted, isTrue);
   });
 
   test('POST /identity/consent for PDPL toggles', () async {
@@ -54,10 +69,14 @@ void main() {
   test('GET /identity/my-data — PDPL export', () async {
     t.adapter.onGet(
       ApiEndpoints.myData,
-      respond: (_) => t.adapter.ok({'profile': Samples.user(), 'workouts': []}),
+      respond: (_) => t.adapter.ok({
+        'data': {'Identity': Samples.user()},
+        'generatedAt': '2026-12-15T10:00:00Z',
+      }),
     );
-    await ds.downloadMyData();
+    final export = await ds.downloadMyData();
     expect(t.onlyRequest.method, 'GET');
+    expect((export['data'] as Map).containsKey('Identity'), isTrue);
   });
 
   test('DELETE /identity/account — PDPL deletion', () async {

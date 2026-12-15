@@ -39,14 +39,9 @@ internal sealed class DataExportService : IDataExportService
             }
         }
 
-        // In a real implementation this would serialize moduleData to JSON, upload as a ZIP to blob storage,
-        // and return a signed download URL. For now we return a placeholder URL with the aggregated data logged.
-        var expiresAt = DateTime.UtcNow.AddHours(24);
-        var downloadUrl = $"https://storage.gymapp.eg/exports/{userId}/{Guid.NewGuid()}.zip";
-
         _logger.LogInformation("Data export prepared for user {UserId} with modules: {Modules}",
             userId, string.Join(", ", moduleData.Keys));
 
-        return new DataExportResponse(downloadUrl, expiresAt);
+        return new DataExportResponse(moduleData, DateTime.UtcNow);
     }
 }

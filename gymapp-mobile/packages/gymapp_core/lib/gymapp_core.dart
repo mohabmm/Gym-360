@@ -120,6 +120,7 @@ export 'src/network/interceptors/auth_interceptor.dart';
 export 'src/network/interceptors/gym_id_interceptor.dart';
 export 'src/network/interceptors/locale_interceptor.dart';
 export 'src/network/interceptors/logging_interceptor.dart';
+export 'src/network/interceptors/date_time_interceptor.dart';
 export 'src/network/interceptors/error_interceptor.dart';
 export 'src/network/api_exceptions.dart';
 
