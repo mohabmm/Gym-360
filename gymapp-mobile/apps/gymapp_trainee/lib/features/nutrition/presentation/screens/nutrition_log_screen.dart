@@ -261,7 +261,9 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     final searchQuery = ref.watch(foodSearchQueryProvider);
     final searchResults = ref.watch(foodSearchResultsProvider);
 
-    return Padding(
+    // Scrollable so the Add button stays reachable above the keyboard on
+    // small phones once a food is picked.
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
         left: 16,

@@ -22,12 +22,34 @@ class _GuidedWorkoutScreenState extends ConsumerState<GuidedWorkoutScreen> {
   double? _weight;
   int? _rpe;
 
+  /// True while a leftover guided workout for another id is being cleared.
+  bool _awaitingReset = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The guided state is global and survives a system-back exit, so a
+    // leftover workout must not stand in for the one this screen was opened
+    // for. Clear it once; the loader then starts the requested workout.
+    final current = ref.read(guidedWorkoutProvider);
+    _awaitingReset = current != null &&
+        widget.workoutId != null &&
+        current.workout.id != widget.workoutId;
+    if (_awaitingReset) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(guidedWorkoutProvider.notifier).endWorkout();
+        setState(() => _awaitingReset = false);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final guidedState = ref.watch(guidedWorkoutProvider);
 
-    if (guidedState == null) {
+    if (guidedState == null || _awaitingReset) {
       return _WorkoutLoader(workoutId: widget.workoutId, isArabic: isArabic);
     }
 
@@ -36,6 +58,16 @@ class _GuidedWorkoutScreenState extends ConsumerState<GuidedWorkoutScreen> {
     }
 
     final exercises = guidedState.workout.exercises;
+    if (exercises.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Text(isArabic
+              ? 'لا توجد تمارين في هذا التمرين'
+              : 'This workout has no exercises yet'),
+        ),
+      );
+    }
     final exercise = exercises[guidedState.currentExerciseIndex];
     final exerciseName = exercise.exercise?.name ?? 'Exercise';
 

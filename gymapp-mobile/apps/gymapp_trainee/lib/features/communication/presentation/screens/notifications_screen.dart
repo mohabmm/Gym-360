@@ -159,7 +159,10 @@ class _NotificationTile extends ConsumerWidget {
   /// Deep-link target per notification type. Returns null when there is no
   /// dedicated screen (the tile just marks itself read).
   String? _routeFor(NotificationModel n) {
-    switch (n.type) {
+    // An explicit screen from the backend wins over the type default.
+    final dataRoute = _dataRoute(n);
+    if (dataRoute != null) return dataRoute;
+    switch (_canonicalType(n.type)) {
       case NotificationType.newMessage:
         return '/more/chat';
       case NotificationType.announcement:
@@ -178,9 +181,27 @@ class _NotificationTile extends ConsumerWidget {
       case NotificationType.packageExhausted:
         return '/more/membership';
       default:
-        return _dataRoute(n);
+        return null;
     }
   }
+
+  /// The in-app list carries the backend enum name (e.g. `SessionReminder`,
+  /// `Message`), while push payloads use the snake_case [NotificationType]
+  /// values. Map the backend names onto those so both reach the same screen.
+  static String _canonicalType(String type) =>
+      _backendTypeNames[type.toLowerCase()] ?? type;
+
+  static const Map<String, String> _backendTypeNames = {
+    'sessionreminder': NotificationType.sessionReminder,
+    'sessionconfirmation': NotificationType.sessionBooked,
+    'classbooked': NotificationType.sessionBooked,
+    'announcement': NotificationType.announcement,
+    'message': NotificationType.newMessage,
+    'workoutassigned': NotificationType.workoutAssigned,
+    'membershipexpiry': NotificationType.membershipExpiring,
+    'packagelow': NotificationType.packageLow,
+    'paymentreceived': NotificationType.paymentRecorded,
+  };
 
   /// Newer notifications carry their screen in `data.route` (e.g. "/plan" for a training plan).
   static String? _dataRoute(NotificationModel n) {
@@ -189,7 +210,7 @@ class _NotificationTile extends ConsumerWidget {
   }
 
   IconData _iconFor(String type) {
-    switch (type) {
+    switch (_canonicalType(type)) {
       case NotificationType.newMessage:
         return Icons.chat_bubble_outline;
       case NotificationType.announcement:

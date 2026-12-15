@@ -319,116 +319,127 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
         ? counterpartName
         : (isArabic ? 'المحادثة' : 'Chat');
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(titleText),
-        leading: BackButton(
-          onPressed: () {
-            ref.read(activeConversationIdProvider.notifier).state = null;
-          },
+    // System back / swipe pops the whole chat route. Treat it like the AppBar
+    // back button (return to the list) so the next visit, or a new-message
+    // notification, does not reopen this conversation.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          ref.read(activeConversationIdProvider.notifier).state = null;
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(titleText),
+          leading: BackButton(
+            onPressed: () {
+              ref.read(activeConversationIdProvider.notifier).state = null;
+            },
+          ),
         ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async =>
-                  ref.invalidate(messagesProvider(widget.conversationId)),
-              child: messagesAsync.when(
-                data: (serverMessages) {
-                  final messages = [...serverMessages, ..._pending]
-                    ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
+        body: Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async =>
+                    ref.invalidate(messagesProvider(widget.conversationId)),
+                child: messagesAsync.when(
+                  data: (serverMessages) {
+                    final messages = [...serverMessages, ..._pending]
+                      ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
-                  if (messages.isEmpty) {
-                    return EmptyState(
-                      icon: Icons.chat_bubble_outline,
-                      title:
-                          isArabic ? 'لا توجد رسائل بعد' : 'No messages yet',
-                      subtitle: isArabic
-                          ? 'ابدأ المحادثة مع مدربك'
-                          : 'Start the conversation with your trainer',
+                    if (messages.isEmpty) {
+                      return EmptyState(
+                        icon: Icons.chat_bubble_outline,
+                        title:
+                            isArabic ? 'لا توجد رسائل بعد' : 'No messages yet',
+                        subtitle: isArabic
+                            ? 'ابدأ المحادثة مع مدربك'
+                            : 'Start the conversation with your trainer',
+                      );
+                    }
+
+                    if (!_didInitialScroll) {
+                      _didInitialScroll = true;
+                      _scrollToBottom();
+                    }
+
+                    return ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(16),
+                      itemCount: messages.length,
+                      itemBuilder: (context, index) {
+                        final msg = messages[index];
+                        final isMe = msg.senderId == myId;
+                        return _MessageBubble(message: msg, isMe: isMe);
+                      },
                     );
-                  }
-
-                  if (!_didInitialScroll) {
-                    _didInitialScroll = true;
-                    _scrollToBottom();
-                  }
-
-                  return ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = messages[index];
-                      final isMe = msg.senderId == myId;
-                      return _MessageBubble(message: msg, isMe: isMe);
-                    },
-                  );
-                },
-                loading: () =>
-                    const Center(child: CircularProgressIndicator()),
-                error: (e, _) => AppErrorWidget(
-                  message: isArabic
-                      ? 'تعذر تحميل الرسائل. يرجى المحاولة مرة أخرى.'
-                      : 'Could not load messages. Please try again.',
-                  onRetry: () => ref.invalidate(
-                      messagesProvider(widget.conversationId)),
+                  },
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (e, _) => AppErrorWidget(
+                    message: isArabic
+                        ? 'تعذر تحميل الرسائل. يرجى المحاولة مرة أخرى.'
+                        : 'Could not load messages. Please try again.',
+                    onRetry: () => ref.invalidate(
+                        messagesProvider(widget.conversationId)),
+                  ),
                 ),
               ),
             ),
-          ),
 
-          // Input — wrapped in SafeArea so the compose row clears the
-          // outer shell's bottom nav while the keyboard is open (BUG-10).
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                      color: Theme.of(context).colorScheme.outline),
+            // Input — wrapped in SafeArea so the compose row clears the
+            // outer shell's bottom nav while the keyboard is open (BUG-10).
+            SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  border: Border(
+                    top: BorderSide(
+                        color: Theme.of(context).colorScheme.outline),
+                  ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _messageController,
-                      decoration: InputDecoration(
-                        hintText:
-                            isArabic ? 'اكتب رسالتك...' : 'Type a message...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _messageController,
+                        decoration: InputDecoration(
+                          hintText:
+                              isArabic ? 'اكتب رسالتك...' : 'Type a message...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
+                        maxLines: null,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _sendMessage(),
                       ),
-                      maxLines: null,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendMessage(),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: _isSending ? null : _sendMessage,
-                    tooltip: isArabic ? 'إرسال' : 'Send',
-                    icon: _isSending
-                        ? const SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : Icon(Icons.send,
-                            semanticLabel: isArabic ? 'إرسال' : 'Send'),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      onPressed: _isSending ? null : _sendMessage,
+                      tooltip: isArabic ? 'إرسال' : 'Send',
+                      icon: _isSending
+                          ? const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : Icon(Icons.send,
+                              semanticLabel: isArabic ? 'إرسال' : 'Send'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
