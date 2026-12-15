@@ -33,8 +33,9 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                 final avg =
                     (data['displayRating'] as num?)?.toDouble() ??
                     (data['averageRating'] as num?)?.toDouble() ?? 0.0;
-                final count =
-                    (data['totalRatings'] as num?)?.toInt() ?? 0;
+                // The public profile has no ratings count today; only show
+                // one when the backend sends it, instead of a false "0".
+                final count = (data['totalRatings'] as num?)?.toInt();
                 final coachCount =
                     (data['coachOfTheMonthCount'] as num?)?.toInt() ?? 0;
 
@@ -43,7 +44,7 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                 // Treat both an explicit 0-count and a 0 average as "no
                 // ratings" — the BE public profile doesn't always return a
                 // ratings count, so `avg == 0` is our primary signal.
-                if (count == 0 && avg == 0) {
+                if ((count ?? 0) == 0 && avg == 0) {
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -119,11 +120,12 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Text(
-                          '$count ${isArabic ? 'تقييم' : 'ratings'}',
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: AppColors.grey500),
-                        ),
+                        if (count != null)
+                          Text(
+                            '$count ${isArabic ? 'تقييم' : 'ratings'}',
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.grey500),
+                          ),
                         if (coachCount > 0) ...[
                           const Divider(height: 24),
                           Row(
@@ -238,7 +240,8 @@ class _TestimonialCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final comment = testimonial['comment'] as String? ??
+    final comment = testimonial['commentText'] as String? ??
+        testimonial['comment'] as String? ??
         testimonial['text'] as String? ??
         '';
 

@@ -30,6 +30,9 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   static const List<int> _durationOptions = [15, 30, 45, 60, 75, 90, 120];
   static const List<int> _bufferOptions = [0, 5, 10, 15, 20, 30];
 
+  static int _nearestOption(List<int> options, int value) => options
+      .reduce((a, b) => (a - value).abs() <= (b - value).abs() ? a : b);
+
   @override
   void initState() {
     super.initState();
@@ -80,14 +83,11 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         _sessionDurationMinutes =
             (raw['sessionDurationMinutes'] as num?)?.toInt() ?? 60;
         _bufferMinutes = (raw['bufferMinutes'] as num?)?.toInt() ?? 15;
-        // Snap to picker options if BE returned a custom value.
-        if (!_durationOptions.contains(_sessionDurationMinutes)) {
-          _durationOptions
-              .reduce((a, b) => (a - _sessionDurationMinutes).abs() <
-                      (b - _sessionDurationMinutes).abs()
-                  ? a
-                  : b);
-        }
+        // Snap to picker options if BE returned a custom value; a dropdown
+        // whose value is not one of its items fails to build.
+        _sessionDurationMinutes =
+            _nearestOption(_durationOptions, _sessionDurationMinutes);
+        _bufferMinutes = _nearestOption(_bufferOptions, _bufferMinutes);
         for (final list in _slots.values) {
           list.clear();
         }

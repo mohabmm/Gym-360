@@ -274,30 +274,45 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                             return;
                           }
                           final apiClient = ref.read(apiClientProvider);
-                          if (isActive) {
-                            await apiClient.postVoid(
-                              ApiEndpoints.remoteWorkoutDeactivate,
-                              data: {
-                                'trainerId': trainerId,
-                                'clientId': widget.clientId,
-                                'gymId': gymId,
-                              },
-                            );
-                          } else {
-                            await apiClient.postVoid(
-                              ApiEndpoints.remoteWorkoutActivate,
-                              data: {
-                                'trainerId': trainerId,
-                                'clientId': widget.clientId,
-                                'gymId': gymId,
-                                if (reasonController.text.isNotEmpty)
-                                  'reason': reasonController.text,
-                              },
-                            );
+                          // A failed call used to throw out of the handler:
+                          // nothing happened and the dialog stayed open.
+                          try {
+                            if (isActive) {
+                              await apiClient.postVoid(
+                                ApiEndpoints.remoteWorkoutDeactivate,
+                                data: {
+                                  'trainerId': trainerId,
+                                  'clientId': widget.clientId,
+                                  'gymId': gymId,
+                                },
+                              );
+                            } else {
+                              await apiClient.postVoid(
+                                ApiEndpoints.remoteWorkoutActivate,
+                                data: {
+                                  'trainerId': trainerId,
+                                  'clientId': widget.clientId,
+                                  'gymId': gymId,
+                                  if (reasonController.text.isNotEmpty)
+                                    'reason': reasonController.text,
+                                },
+                              );
+                            }
+                            ref.invalidate(
+                                remoteWorkoutProvider(widget.clientId));
+                            ref.invalidate(clientDetailProvider(widget.clientId));
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                                content: Text(e is ApiException
+                                    ? e.message
+                                    : (isArabic
+                                        ? 'تعذر تحديث التمرين عن بعد'
+                                        : 'Could not update remote workout')),
+                              ));
+                            }
+                            return;
                           }
-                          ref.invalidate(
-                              remoteWorkoutProvider(widget.clientId));
-                          ref.invalidate(clientDetailProvider(widget.clientId));
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                         child: Text(isActive
