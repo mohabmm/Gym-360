@@ -34,7 +34,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
         ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))
             ? {
                 for (final p
-                    in ref.watch(activeClientPackagesProvider).valueOrNull ??
+                    in ref.watch(activeClientsProvider).valueOrNull ??
                         const <SessionPackageModel>[])
                   p.memberId: p,
               }

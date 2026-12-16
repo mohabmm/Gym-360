@@ -88,8 +88,7 @@ class ClientPackagesScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                displayName ??
-                                    (isArabic ? 'باقة' : 'Package'),
+                                packageDisplayName(displayName, isArabic),
                                 style: theme.textTheme.titleSmall
                                     ?.copyWith(
                                         fontWeight: FontWeight.w600),
@@ -182,6 +181,7 @@ class ClientPackagesScreen extends ConsumerWidget {
         return AppColors.success;
       case 'expired':
         return AppColors.error;
+      case 'exhausted':
       case 'depleted':
         return AppColors.grey500;
       default:
@@ -195,10 +195,29 @@ class ClientPackagesScreen extends ConsumerWidget {
         return isArabic ? 'نشط' : 'Active';
       case 'expired':
         return isArabic ? 'منتهي' : 'Expired';
+      case 'exhausted':
       case 'depleted':
-        return isArabic ? 'مستنفذ' : 'Depleted';
+        return isArabic ? 'خلصت' : 'Used up';
       default:
         return status ?? (isArabic ? 'غير معروف' : 'Unknown');
     }
+  }
+}
+
+/// The server names desk-assigned packages in English ("Free: 3 sessions",
+/// "Custom: 5 sessions", "Trial: 2 free sessions"); show those in Arabic.
+String packageDisplayName(String? name, bool isArabic) {
+  if (name == null || name.trim().isEmpty) return isArabic ? 'باقة' : 'Package';
+  if (!isArabic) return name;
+  final match = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$').firstMatch(name.trim());
+  if (match == null) return name;
+  final count = match.group(2)!;
+  switch (match.group(1)) {
+    case 'Free':
+      return 'مجانية: $count جلسات';
+    case 'Trial':
+      return 'تجريبية: $count جلسات مجانية';
+    default:
+      return 'مخصصة: $count جلسات';
   }
 }
