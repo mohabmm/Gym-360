@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -37,6 +40,29 @@ void main() {
       expect(DateTimeInterceptor.toLocalTimes('2026-12-15T18:30:00'),
           '2026-12-15T18:30:00');
       expect(DateTimeInterceptor.toLocalTimes(42), 42);
+    });
+  });
+
+  group('DateTimeInterceptor.onResponse', () {
+    Response<dynamic> run(ResponseType type, Object data) {
+      final response = Response<dynamic>(
+        requestOptions: RequestOptions(path: '/x', responseType: type),
+        data: data,
+      );
+      DateTimeInterceptor().onResponse(response, ResponseInterceptorHandler());
+      return response;
+    }
+
+    test('leaves a file download as bytes', () {
+      final bytes = Uint8List.fromList([0, 0, 0, 24, 102, 116, 121, 112]);
+      final out = run(ResponseType.bytes, bytes).data;
+      expect(out, isA<List<int>>());
+      expect(identical(out, bytes), isTrue);
+    });
+
+    test('still converts timestamps in a JSON body', () {
+      final out = run(ResponseType.json, {'at': '2026-12-15T16:00:00Z'}).data as Map;
+      expect(DateTime.parse(out['at'] as String), DateTime.utc(2026, 12, 15, 16).toLocal());
     });
   });
 }

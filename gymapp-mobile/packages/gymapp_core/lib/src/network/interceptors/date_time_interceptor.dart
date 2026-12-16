@@ -14,7 +14,12 @@ class DateTimeInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    response.data = toLocalTimes(response.data);
+    // Only JSON bodies carry timestamps. A file download (voice report, photo) arrives as
+    // bytes, and walking it as a list turned it into List<dynamic>, so getBytes failed with
+    // a parse error on every platform.
+    if (response.requestOptions.responseType == ResponseType.json) {
+      response.data = toLocalTimes(response.data);
+    }
     handler.next(response);
   }
 

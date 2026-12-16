@@ -45,6 +45,18 @@ public sealed class OpenAiSpeechTranscriberTests
     }
 
     [Fact]
+    public async Task An_arabic_report_is_sent_as_arabic_with_the_gym_terms_hint()
+    {
+        var handler = new RecordingHandler(HttpStatusCode.OK, """{"text":"3 في 10 بنش بريس"}""");
+        var transcriber = Create(handler, new() { ["Speech:OpenAI:BaseUrl"] = SelfHostedUrl });
+
+        await transcriber.TranscribeAsync(Audio());
+
+        handler.Body.Should().Contain(OpenAiSpeechTranscriber.ArabicHint);
+        OpenAiSpeechTranscriber.ArabicHint.Should().Contain("3 في 10 بنش بريس").And.Contain("لات بول داون");
+    }
+
+    [Fact]
     public async Task A_refusal_from_the_server_fails_the_report_text()
     {
         var handler = new RecordingHandler(HttpStatusCode.NotFound, """{"detail":"Model not found"}""");
