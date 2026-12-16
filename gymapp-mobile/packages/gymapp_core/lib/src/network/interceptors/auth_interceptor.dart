@@ -47,7 +47,15 @@ class AuthInterceptor extends Interceptor {
       return handler.next(options);
     }
 
-    final token = await _storage.getAccessToken();
+    // A storage error must not swallow the request: without handler.next the
+    // request never starts and the screen keeps loading. Send it without the
+    // token instead, so a 401 leads back to the login screen.
+    String? token;
+    try {
+      token = await _storage.getAccessToken();
+    } catch (_) {
+      token = null;
+    }
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
     }

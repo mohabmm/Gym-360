@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../types/auth_tokens.dart';
@@ -38,10 +39,11 @@ class SecureStorageService {
     required AccessToken accessToken,
     required RefreshToken refreshToken,
   }) async {
-    await Future.wait([
-      saveAccessToken(accessToken),
-      saveRefreshToken(refreshToken),
-    ]);
+    // One after the other: on the web the first write creates the browser's
+    // encryption key, and two writes at once each create their own, so one
+    // token could no longer be read back.
+    await saveAccessToken(accessToken);
+    await saveRefreshToken(refreshToken);
   }
 
   // Clear tokens on logout
@@ -79,7 +81,17 @@ class SecureStorageService {
   Future<void> clearAll() => _storage.deleteAll();
 
   // Generic read/write
-  Future<String?> read(SecureStorageKey key) => _storage.read(key: key.name);
+  Future<String?> read(SecureStorageKey key) async {
+    if (!kIsWeb) return _storage.read(key: key.name);
+    // On the web a value saved under an older browser key can't be decrypted
+    // and throws. Treat it as missing so callers sign in again instead of
+    // waiting forever on a request that never starts.
+    try {
+      return await _storage.read(key: key.name);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> write(SecureStorageKey key, String value) =>
       _storage.write(key: key.name, value: value);
