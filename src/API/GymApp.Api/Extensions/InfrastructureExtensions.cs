@@ -70,9 +70,12 @@ public static class InfrastructureExtensions
         builder.Services.AddSingleton<GymApp.Common.Application.Media.IMediaStorage, GymApp.Common.Infrastructure.Media.LocalDiskMediaStorage>();
         // Voice recordings (coach session reports) on the same volume.
         builder.Services.AddSingleton<GymApp.Common.Application.Media.IAudioStorage, GymApp.Common.Infrastructure.Media.LocalDiskAudioStorage>();
-        // Speech to text for voice reports. Reads Speech:OpenAI:ApiKey; empty key = audio only, no text.
+        // Speech to text for voice reports: OpenAI (Speech:OpenAI:ApiKey) or a self-hosted Whisper server
+        // (Speech:OpenAI:BaseUrl). Neither set = audio only. Runs in a background job, so a slow model on
+        // CPU may take minutes.
+        var speechTimeoutSeconds = Math.Clamp(builder.Configuration.GetValue("Speech:TimeoutSeconds", 900), 30, 3600);
         builder.Services.AddHttpClient<GymApp.Common.Application.Speech.ISpeechTranscriber, GymApp.Common.Infrastructure.Speech.OpenAiSpeechTranscriber>(
-            client => client.Timeout = TimeSpan.FromSeconds(60));
+            client => client.Timeout = TimeSpan.FromSeconds(speechTimeoutSeconds));
 
         // Integration-event outbox plumbing. The queue + interceptor are SCOPED so the interceptor
         // (resolved per-scope inside each module's AddDbContext lambda) shares the same queue instance

@@ -8,8 +8,10 @@ using Microsoft.Extensions.Logging;
 namespace GymApp.Common.Infrastructure.Speech;
 
 /// <summary>
-/// Speech to text through an OpenAI-compatible <c>/audio/transcriptions</c> endpoint.
-/// Settings: <c>Speech:OpenAI:ApiKey</c> (empty = off), <c>Speech:OpenAI:Model</c>, <c>Speech:OpenAI:BaseUrl</c>.
+/// Speech to text through an OpenAI-compatible <c>/audio/transcriptions</c> endpoint: OpenAI itself,
+/// or a free self-hosted Whisper server (Speaches / faster-whisper) on our own box.
+/// Settings under <c>Speech:OpenAI</c>: <c>BaseUrl</c> (empty = OpenAI), <c>ApiKey</c>, <c>Model</c>.
+/// On when an API key is set, or when <c>BaseUrl</c> points at a self-hosted server (key optional).
 /// </summary>
 public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
 {
@@ -35,7 +37,11 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
         _baseUrl = (string.IsNullOrWhiteSpace(configuration["Speech:OpenAI:BaseUrl"]) ? DefaultBaseUrl : configuration["Speech:OpenAI:BaseUrl"]!).TrimEnd('/');
     }
 
-    public bool IsConfigured => !string.IsNullOrWhiteSpace(_apiKey);
+    private bool HasKey => !string.IsNullOrWhiteSpace(_apiKey);
+
+    private bool SelfHosted => !string.Equals(_baseUrl, DefaultBaseUrl, StringComparison.OrdinalIgnoreCase);
+
+    public bool IsConfigured => HasKey || SelfHosted;
 
     public async Task<Result<string>> TranscribeAsync(SpeechAudio audio, CancellationToken cancellationToken = default)
     {
@@ -55,7 +61,8 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
                 form.Add(new StringContent(ArabicHint), "prompt");
 
             using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/audio/transcriptions") { Content = form };
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            if (HasKey)
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
 
             using var response = await _http.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)

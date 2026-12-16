@@ -32,6 +32,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   final _recorder = AudioRecorder();
   final _text = TextEditingController();
   Timer? _ticker;
+  Timer? _poll;
   int _seconds = 0;
   bool _recording = false;
   bool _busy = false;
@@ -44,6 +45,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   @override
   void dispose() {
     _ticker?.cancel();
+    _poll?.cancel();
     _recorder.dispose();
     _text.dispose();
     super.dispose();
@@ -134,11 +136,26 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     }
   }
 
+  /// The server turns the recording into text in the background, which can take a few
+  /// minutes on a self-hosted model, so refresh while the text is still on its way.
+  void _syncPolling(SessionVoiceNote? note) {
+    final waiting = note?.status == VoiceTranscriptStatus.pending;
+    if (!waiting) {
+      _poll?.cancel();
+      _poll = null;
+    } else {
+      _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        if (mounted) ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = VoiceNoteStrings.of(context);
     final theme = Theme.of(context);
     final note = ref.watch(coachSessionVoiceNoteProvider(widget.sessionId));
+    if (note.hasValue) _syncPolling(note.value);
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.recordTitle)),

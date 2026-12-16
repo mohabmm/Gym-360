@@ -8,4 +8,7 @@ public interface ISessionVoiceNoteRepository
     Task<SessionVoiceNote?> GetBySessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
 
     Task AddAsync(SessionVoiceNote note, CancellationToken cancellationToken = default);
+
+    /// <summary>Reports waiting for speech to text, oldest first.</summary>
+    Task<IReadOnlyList<SessionVoiceNote>> GetPendingAsync(int take, CancellationToken cancellationToken = default);
 }

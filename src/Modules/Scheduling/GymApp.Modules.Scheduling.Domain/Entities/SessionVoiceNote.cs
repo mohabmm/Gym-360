@@ -63,6 +63,13 @@ public sealed class SessionVoiceNote : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Queued for speech to text again; the coach's text stays until a new one arrives.</summary>
+    public void MarkTranscriptPending()
+    {
+        TranscriptStatus = VoiceTranscriptStatus.Pending;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void SetTranscriptionFailed(bool configured)
     {
         TranscriptStatus = configured ? VoiceTranscriptStatus.Failed : VoiceTranscriptStatus.NotConfigured;

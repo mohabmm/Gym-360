@@ -58,6 +58,18 @@ public sealed class SessionVoiceNoteTests
     }
 
     [Fact]
+    public void Retry_queues_the_report_again_and_keeps_the_coach_text()
+    {
+        var note = SessionVoiceNote.Create(NewSession(), Recording());
+        note.EditTranscript("نص المدرب");
+
+        note.MarkTranscriptPending();
+
+        note.TranscriptStatus.Should().Be(VoiceTranscriptStatus.Pending);
+        note.Transcript.Should().Be("نص المدرب");
+    }
+
+    [Fact]
     public void Recording_again_replaces_the_audio_clears_the_text_and_returns_the_old_key()
     {
         var note = SessionVoiceNote.Create(NewSession(), Recording("old.m4a"));

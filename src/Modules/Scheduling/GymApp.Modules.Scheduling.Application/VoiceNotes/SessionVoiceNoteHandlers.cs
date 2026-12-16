@@ -69,8 +69,9 @@ internal sealed class SessionVoiceNoteAccess
 }
 
 /// <summary>
-/// Turns saved audio into text and saves the report. A transcription failure never fails the
-/// request: the audio stays and the coach can retry or type.
+/// Speech to text for voice reports. Requests only queue the work (status Pending) so an upload
+/// never waits on a slow model; <c>SessionVoiceTranscriptionJob</c> does the transcription in the
+/// background. A failure never loses the recording: the coach can retry or type the text.
 /// </summary>
 internal sealed class SessionVoiceTranscription
 {
@@ -83,11 +84,27 @@ internal sealed class SessionVoiceTranscription
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<SessionVoiceNoteDto> ApplyAndSaveAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
+    public bool IsConfigured => _transcriber.IsConfigured;
+
+    /// <summary>Pending when speech to text is set up (the background job picks it up), NotConfigured otherwise. Saves.</summary>
+    public async Task<SessionVoiceNoteDto> QueueAndSaveAsync(SessionVoiceNote note, CancellationToken cancellationToken)
     {
-        await ApplyAsync(note, audio, cancellationToken);
+        if (_transcriber.IsConfigured)
+            note.MarkTranscriptPending();
+        else
+            note.SetTranscriptionFailed(configured: false);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return SessionVoiceNoteDto.From(note);
+    }
+
+    /// <summary>Background job: turns the audio into text now and saves the result.</summary>
+    public async Task TranscribeAndSaveAsync(SessionVoiceNote note, byte[]? audio, CancellationToken cancellationToken)
+    {
+        if (audio is null)
+            note.SetTranscriptionFailed(configured: true);
+        else
+            await ApplyAsync(note, audio, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private async Task ApplyAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
@@ -139,7 +156,7 @@ internal sealed class RecordSessionVoiceNoteCommandHandler : ICommandHandler<Rec
 
         var recording = new VoiceRecording(stored.Value.Key, stored.Value.ContentType, request.DurationSeconds);
         var (note, replacedKey) = await UpsertAsync(session.Value, recording, cancellationToken);
-        var dto = await _transcription.ApplyAndSaveAsync(note, bytes.Value, cancellationToken);
+        var dto = await _transcription.QueueAndSaveAsync(note, cancellationToken);
 
         if (replacedKey is not null && replacedKey != stored.Value.Key)
             await _audio.DeleteAsync(replacedKey, cancellationToken);
@@ -202,40 +219,20 @@ internal sealed class UpdateSessionVoiceTranscriptCommandHandler : ICommandHandl
 internal sealed class RetrySessionVoiceTranscriptCommandHandler : ICommandHandler<RetrySessionVoiceTranscriptCommand, SessionVoiceNoteDto>
 {
     private readonly SessionVoiceNoteAccess _access;
-    private readonly IAudioStorage _audio;
     private readonly SessionVoiceTranscription _transcription;
 
-    public RetrySessionVoiceTranscriptCommandHandler(SessionVoiceNoteAccess access, IAudioStorage audio, SessionVoiceTranscription transcription)
+    public RetrySessionVoiceTranscriptCommandHandler(SessionVoiceNoteAccess access, SessionVoiceTranscription transcription)
     {
         _access = access;
-        _audio = audio;
         _transcription = transcription;
     }
 
     public async Task<Result<SessionVoiceNoteDto>> Handle(RetrySessionVoiceTranscriptCommand request, CancellationToken cancellationToken)
     {
         var note = await _access.NoteForTrainerAsync(request.SessionId, request.TrainerId, cancellationToken);
-        if (note.IsFailure)
-            return Result.Failure<SessionVoiceNoteDto>(note.Error);
-
-        var bytes = await ReadAllAsync(note.Value.StorageKey, cancellationToken);
-        return bytes is null
-            ? Result.Failure<SessionVoiceNoteDto>(SchedulingErrors.VoiceNoteNotFound)
-            : Result.Success(await _transcription.ApplyAndSaveAsync(note.Value, bytes, cancellationToken));
-    }
-
-    private async Task<byte[]?> ReadAllAsync(string key, CancellationToken cancellationToken)
-    {
-        var file = await _audio.OpenAsync(key, cancellationToken);
-        if (file is null)
-            return null;
-
-        await using (file.Content)
-        {
-            using var memory = new MemoryStream();
-            await file.Content.CopyToAsync(memory, cancellationToken);
-            return memory.ToArray();
-        }
+        return note.IsSuccess
+            ? Result.Success(await _transcription.QueueAndSaveAsync(note.Value, cancellationToken))
+            : Result.Failure<SessionVoiceNoteDto>(note.Error);
     }
 }
 

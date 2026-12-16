@@ -1,4 +1,5 @@
 using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,4 +20,11 @@ internal sealed class SessionVoiceNoteRepository : ISessionVoiceNoteRepository
 
     public async Task AddAsync(SessionVoiceNote note, CancellationToken cancellationToken = default) =>
         await _dbContext.SessionVoiceNotes.AddAsync(note, cancellationToken);
+
+    public async Task<IReadOnlyList<SessionVoiceNote>> GetPendingAsync(int take, CancellationToken cancellationToken = default) =>
+        await _dbContext.SessionVoiceNotes
+            .Where(n => n.TranscriptStatus == VoiceTranscriptStatus.Pending)
+            .OrderBy(n => n.UpdatedAt ?? n.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
 }
