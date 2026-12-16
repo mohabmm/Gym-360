@@ -12,6 +12,9 @@ import 'core/providers.dart';
 import 'core/router.dart';
 
 Future<void> main() async {
+  // The web only: keep this app's login apart from the other apps on the same site.
+  SecureStorageService.useWebNamespace('gymapp-gym');
+
   final telemetry = TelemetryService(
     appName: 'gymapp-gym',
     baseUrl: ApiBaseUrl.resolve(),
@@ -43,6 +46,15 @@ Future<void> main() async {
     Hive.openBox(StorageKeys.settingsBox),
     Hive.openBox(StorageKeys.offlineQueueBox),
     Hive.openBox(StorageKeys.consentBox),
+  ]);
+  await WebCacheOwner.claim('gymapp-gym', const [
+    StorageKeys.userBox,
+    StorageKeys.gymBox,
+    StorageKeys.planFeaturesBox,
+    HiveFeatureFlagCache.boxName,
+    StorageKeys.offlineQueueBox,
+    StorageKeys.consentBox,
+    StorageKeys.telemetryQueueBox,
   ]);
 
   // Allow landscape for tablet kiosk mode, portrait for phone

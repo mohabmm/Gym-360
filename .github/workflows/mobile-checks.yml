@@ -1,0 +1,70 @@
+name: Mobile checks
+
+# Every change to the Flutter apps must keep working on phones and on the web.
+# For each app: analyze, run its tests, build an Android debug APK and a web build.
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "gymapp-mobile/**"
+      - ".github/workflows/mobile-checks.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "gymapp-mobile/**"
+      - ".github/workflows/mobile-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Shared package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: gymapp-mobile/packages/gymapp_core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.9"
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - run: flutter test
+
+  app:
+    name: ${{ matrix.app }} (Android + web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [gymapp_trainer, gymapp_trainee, gymapp_gym]
+    defaults:
+      run:
+        working-directory: gymapp-mobile/apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.9"
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - run: flutter test
+      - name: Android debug build
+        run: flutter build apk --debug
+      - name: Web build
+        run: flutter build web --release

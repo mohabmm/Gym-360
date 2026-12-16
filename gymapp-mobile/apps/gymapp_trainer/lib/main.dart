@@ -14,6 +14,9 @@ import 'core/push_routes.dart';
 import 'core/router.dart';
 
 Future<void> main() async {
+  // The web only: keep this app's login apart from the other apps on the same site.
+  SecureStorageService.useWebNamespace('gymapp-trainer');
+
   // Build telemetry first so the global error handlers wired by
   // runWithTelemetry can capture failures from the rest of startup too.
   final telemetry = TelemetryService(
@@ -48,6 +51,16 @@ Future<void> main() async {
   await Hive.openBox(StorageKeys.offlineQueueBox);
   await Hive.openBox(StorageKeys.settingsBox);
   await Hive.openBox(StorageKeys.workoutCacheBox);
+  await WebCacheOwner.claim('gymapp-trainer', const [
+    StorageKeys.userBox,
+    StorageKeys.gymBox,
+    StorageKeys.planFeaturesBox,
+    HiveFeatureFlagCache.boxName,
+    StorageKeys.offlineQueueBox,
+    StorageKeys.workoutCacheBox,
+    StorageKeys.consentBox,
+    StorageKeys.telemetryQueueBox,
+  ]);
 
     // Force portrait orientation
     await SystemChrome.setPreferredOrientations([

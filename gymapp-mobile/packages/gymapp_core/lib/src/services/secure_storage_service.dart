@@ -13,14 +13,50 @@ import 'secure_storage_key.dart';
 class SecureStorageService {
   final FlutterSecureStorage _storage;
 
+  /// The web only. The coach, member and staff web apps run on one site, so the browser
+  /// gives them one shared storage; each app sets its own name here, first thing in
+  /// `main`, so its login is kept apart from the others'. Phones already keep every
+  /// app's storage apart, so this changes nothing there.
+  static String? _webNamespace;
+
+  /// Logins saved before the web apps were kept apart, under the shared default key.
+  static Future<void>? _sharedLoginDropped;
+
   SecureStorageService({FlutterSecureStorage? storage})
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(encryptedSharedPreferences: true),
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.unlocked,
-              ),
-            );
+      : _storage = storage ?? _platformStorage();
+
+  /// Keeps this app's web login apart from the other apps on the same site (no-op on phones).
+  static void useWebNamespace(String appName) {
+    if (kIsWeb) _webNamespace = appName;
+  }
+
+  static FlutterSecureStorage _platformStorage() {
+    final namespace = _webNamespace;
+    return FlutterSecureStorage(
+      aOptions: const AndroidOptions(encryptedSharedPreferences: true),
+      iOptions: const IOSOptions(accessibility: KeychainAccessibility.unlocked),
+      webOptions: namespace == null
+          ? WebOptions.defaultOptions
+          : WebOptions(dbName: namespace, publicKey: namespace),
+    );
+  }
+
+  /// Deletes, once, a login an earlier web build left under the shared key, which any
+  /// of the apps on the site could have picked up.
+  static Future<void> _dropSharedWebLogin() async {
+    if (!kIsWeb || _webNamespace == null) return;
+    const shared = FlutterSecureStorage();
+    for (final key in SecureStorageKey.values) {
+      try {
+        await shared.delete(key: key.name);
+      } catch (_) {
+        // Nothing saved there, or the browser blocked storage: nothing to drop.
+      }
+    }
+  }
+
+  Future<void> _beforeWebAccess() =>
+      _sharedLoginDropped ??= _dropSharedWebLogin();
 
   // Access Token
   Future<String?> getAccessToken() => read(SecureStorageKey.accessToken);
@@ -77,8 +113,14 @@ class SecureStorageService {
   Future<void> saveFcmToken(String token) =>
       write(SecureStorageKey.fcmToken, token);
 
-  // Clear all on logout
-  Future<void> clearAll() => _storage.deleteAll();
+  // Clear all on logout. On the web the browser's deleteAll empties the whole site's
+  // storage, other apps' logins included, so delete this app's own keys instead.
+  Future<void> clearAll() async {
+    if (!kIsWeb) return _storage.deleteAll();
+    for (final key in SecureStorageKey.values) {
+      await deleteKey(key);
+    }
+  }
 
   // Generic read/write
   Future<String?> read(SecureStorageKey key) async {
@@ -87,17 +129,22 @@ class SecureStorageService {
     // and throws. Treat it as missing so callers sign in again instead of
     // waiting forever on a request that never starts.
     try {
+      await _beforeWebAccess();
       return await _storage.read(key: key.name);
     } catch (_) {
       return null;
     }
   }
 
-  Future<void> write(SecureStorageKey key, String value) =>
-      _storage.write(key: key.name, value: value);
+  Future<void> write(SecureStorageKey key, String value) async {
+    if (kIsWeb) await _beforeWebAccess();
+    await _storage.write(key: key.name, value: value);
+  }
 
-  Future<void> deleteKey(SecureStorageKey key) =>
-      _storage.delete(key: key.name);
+  Future<void> deleteKey(SecureStorageKey key) async {
+    if (kIsWeb) await _beforeWebAccess();
+    await _storage.delete(key: key.name);
+  }
 
   Future<bool> hasKey(SecureStorageKey key) async => await read(key) != null;
 }

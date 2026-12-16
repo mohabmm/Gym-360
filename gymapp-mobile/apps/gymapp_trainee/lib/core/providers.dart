@@ -99,6 +99,13 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         ApiEndpoints.profile,
         parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
       );
+      // A saved login of another role (e.g. one another app left on the same web
+      // site) never opens the member app: drop it and ask for a sign-in.
+      if (!_isTrainee(user)) {
+        await storage.clearAll();
+        await userBox.clear();
+        return const AuthState(status: AuthStatus.unauthenticated);
+      }
       try {
         await userBox.put(StorageKeys.cachedUser, user.toJson());
       } catch (_) {
@@ -123,6 +130,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           final user = UserModel.fromJson(
             Map<String, dynamic>.from(cachedUserJson as Map),
           );
+          if (!_isTrainee(user)) {
+            return const AuthState(status: AuthStatus.unauthenticated);
+          }
           return AuthState(
             status: AuthStatus.authenticated,
             user: user,
@@ -135,6 +145,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return const AuthState(status: AuthStatus.unauthenticated);
     }
   }
+
+  static bool _isTrainee(UserModel user) => user.role.toLowerCase() == 'trainee';
 
   Future<void> login(AuthResponse response) async {
     // App-gate: this is the trainee app — refuse non-Trainee principals at

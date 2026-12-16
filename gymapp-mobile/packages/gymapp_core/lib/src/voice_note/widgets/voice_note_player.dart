@@ -29,6 +29,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   bool _loaded = false;
   bool _loading = false;
   bool _failed = false;
+  String? _errorDetail;
 
   @override
   void initState() {
@@ -84,8 +85,10 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       }
       _loaded = true;
       return true;
-    } catch (_) {
+    } catch (e) {
       _failed = true;
+      _errorDetail = voiceNoteErrorDetail(e);
+      debugPrint('[VoiceNotePlayer] load failed: $e');
       return false;
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -166,6 +169,8 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
               TextButton(onPressed: _toggle, child: Text(s.retry)),
             ],
           ),
+        if (_failed && _errorDetail != null)
+          Text(_errorDetail!, key: const Key('voice_note_play_error_detail'), style: text.labelSmall?.copyWith(color: AppColors.grey500)),
       ],
     );
   }

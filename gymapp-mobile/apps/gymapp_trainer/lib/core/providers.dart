@@ -106,6 +106,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiEndpoints.profile,
           parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
         );
+        if (!_isTrainer(user)) {
+          await _signOutForeignLogin(storage);
+          return;
+        }
         _cacheUser(user);
         if (user.status?.toLowerCase() == 'pending') {
           state = AuthState(status: AuthStatus.pending, user: user);
@@ -133,7 +137,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         // last known profile instead of sending them to the login screen.
         debugPrint('auto-login /profile failed: $e\n$st');
         final cached = _cachedUser();
-        state = cached == null
+        state = cached == null || !_isTrainer(cached)
             ? const AuthState(status: AuthStatus.unauthenticated)
             : AuthState(
                 status: cached.status?.toLowerCase() == 'pending'
@@ -183,6 +187,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
       refreshToken: RefreshToken(authResponse.refreshToken),
     );
     await storage.saveUserId(UserId(authResponse.user.id));
+  }
+
+  static bool _isTrainer(UserModel user) => user.role.toLowerCase() == 'trainer';
+
+  /// A saved login that isn't a trainer's (e.g. one another app left on the same web
+  /// site) never opens this app: drop it and ask for a sign-in.
+  Future<void> _signOutForeignLogin(SecureStorageService storage) async {
+    await storage.clearAll();
+    try {
+      await Hive.box(StorageKeys.userBox).clear();
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
+    state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
   /// This app is for trainers only: wipe the just-saved session and fail.

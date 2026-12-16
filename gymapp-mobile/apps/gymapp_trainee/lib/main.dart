@@ -16,6 +16,9 @@ import 'core/trial_complete_auto_open.dart';
 import 'features/plan/data/plan_workout_queue.dart';
 
 Future<void> main() async {
+  // The web only: keep this app's login apart from the other apps on the same site.
+  SecureStorageService.useWebNamespace('gymapp-trainee');
+
   final telemetry = TelemetryService(
     appName: 'gymapp-trainee',
     baseUrl: ApiBaseUrl.resolve(),
@@ -78,6 +81,18 @@ Future<void> _initializePlatform() async {
     Hive.openBox(StorageKeys.offlineQueueBox),
     Hive.openBox(HivePlanWorkoutQueue.boxName),
     Hive.openBox(StorageKeys.consentBox),
+  ]);
+  await WebCacheOwner.claim('gymapp-trainee', const [
+    StorageKeys.userBox,
+    StorageKeys.gymBox,
+    StorageKeys.planFeaturesBox,
+    HiveFeatureFlagCache.boxName,
+    StorageKeys.exerciseCacheBox,
+    StorageKeys.workoutCacheBox,
+    StorageKeys.offlineQueueBox,
+    HivePlanWorkoutQueue.boxName,
+    StorageKeys.consentBox,
+    StorageKeys.telemetryQueueBox,
   ]);
 
   // Force portrait mode

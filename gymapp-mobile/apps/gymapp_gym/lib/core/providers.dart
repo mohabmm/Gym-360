@@ -150,6 +150,13 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         ApiEndpoints.profile,
         parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
       );
+      // A saved login of another role (e.g. one another app left on the same web
+      // site) never opens the staff app: drop it and ask for a sign-in.
+      if (!_isStaff(user)) {
+        await storage.clearAll();
+        await userBox.clear();
+        return const AuthState(status: AuthStatus.unauthenticated);
+      }
       await userBox.put(StorageKeys.cachedUser, user.toJson());
 
       // If secure storage doesn't yet hold the active gym (first launch after
@@ -190,6 +197,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           final user = UserModel.fromJson(
             Map<String, dynamic>.from(cachedUserJson as Map),
           );
+          if (!_isStaff(user)) {
+            return const AuthState(status: AuthStatus.unauthenticated);
+          }
           return AuthState(
             status: AuthStatus.authenticated,
             user: user,
@@ -206,6 +216,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   /// BE role claims admitted by the staff app (GymStaff, GymOwner).
   static const _allowedRoles = {'staff', 'owner'};
+
+  static bool _isStaff(UserModel user) => _allowedRoles.contains(user.role.toLowerCase());
 
   Future<void> login(AuthResponse response, {String? staffRole}) async {
     // App-gate: this is the gym staff app — only GymStaff (Receptionist /
