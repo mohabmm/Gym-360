@@ -32,8 +32,9 @@ Future<void> main() async {
 
   // Firebase initialization (gracefully skip if not configured in dev).
   // Without google-services.json this throws; FCMService treats that as "FCM off".
+  // Push is off on the web build, so it skips loading the Firebase JS SDK.
   try {
-    await Firebase.initializeApp();
+    if (!kIsWeb) await Firebase.initializeApp();
   } catch (e) {
     debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
   }
