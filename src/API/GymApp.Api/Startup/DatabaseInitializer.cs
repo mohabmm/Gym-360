@@ -91,6 +91,7 @@ public static class DatabaseInitializer
             }
 
             await PatchTrainingPlanTablesAsync();
+            await PatchSessionVoiceNotesAsync();
 
             await SeedFeatureFlagsAsync();
 
@@ -280,6 +281,11 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
         // migrations never find the tables already there. Idempotent (creates only if missing).
         private Task PatchTrainingPlanTablesAsync() =>
             ApplySchemaPatchAsync("Training plan tables", TrainingPlanSchemaPatch.Sql, "training plans and templates");
+
+        // Step 2b — pt.voice_session_log: session_voice_notes table. Same reason as above. Runs after
+        // the migrations (the legacy scheduling schema also gets it from its own idempotent migration).
+        private Task PatchSessionVoiceNotesAsync() =>
+            ApplySchemaPatchAsync("Session voice notes table", SessionVoiceNotesSchemaPatch.Sql, "voice session reports");
 
         /// <summary>Runs one idempotent schema patch across existing schemas. Failure is logged, never fatal.</summary>
         private async Task ApplySchemaPatchAsync(string patch, string sql, string affected)

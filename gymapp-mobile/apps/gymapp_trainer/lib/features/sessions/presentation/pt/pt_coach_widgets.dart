@@ -118,11 +118,14 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         result.sessionId.isNotEmpty;
     final canMeasure = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements)) &&
         ref.read(coachMayMeasureProvider(widget.memberId));
+    final canVoice = ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptVoiceSessionLog)) &&
+        result.sessionId.isNotEmpty;
     return NextSteps(
       exercises: canExercises
           ? () => router.push(AppRoutes.sessionExercisesFor(result.sessionId, widget.memberId, planDay: planDayKey))
           : null,
       measurements: canMeasure ? () => router.push(measurementsRoute(widget.memberId)) : null,
+      voiceNote: canVoice ? () => router.push(AppRoutes.sessionVoiceNoteFor(result.sessionId)) : null,
     );
   }
 

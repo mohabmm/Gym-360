@@ -113,6 +113,11 @@ public static class FeatureRegistry
                 "Members choose to share a before/after from their own progress photos; staff approve it, then new members with the same goal see it.",
                 "العضو يختار يشارك صورة قبل وبعد من صور تقدمه، والموظفين يوافقوا عليها، وبعدها الأعضاء الجدد بنفس الهدف يشوفوها."),
             FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
+        new(K.PtVoiceSessionLog, "pt",
+            new FeatureText("Voice session report", "تقرير الحصة بالصوت",
+                "After a session the coach records a short voice note; the member hears it and reads it as text inside the session pages.",
+                "بعد الحصة الكابتن يسجل رسالة صوتية قصيرة، والعضو يسمعها ويقراها مكتوبة جوه صفحات الحصة."),
+            FeatureApps.Trainer | FeatureApps.Trainee, InPtModule: false, OptIn: true),
         // ---- PT later phase (OFF) ----
         Off(K.PtMonthlyReport, "pt", FeatureApps.All, new(
             "Monthly progress report", "تقرير التقدم الشهري",

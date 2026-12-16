@@ -81,6 +81,18 @@ public static class SchedulingErrors
     public static readonly Error NotSessionTrainer =
         new("Scheduling.NotSessionTrainer.Forbidden", "Only the session's trainer can modify its exercise logs.");
 
+    public static readonly Error VoiceNoteNotFound =
+        new("Scheduling.VoiceNoteNotFound", "This session has no voice report yet.");
+
+    public static readonly Error VoiceNoteNotTrainer =
+        new("Scheduling.VoiceNoteNotTrainer.Forbidden", "Only the session's trainer can record or edit its voice report.");
+
+    public static readonly Error VoiceNoteNotParticipant =
+        new("Scheduling.VoiceNoteNotParticipant.Forbidden", "Only the session's trainer or member can hear its voice report.");
+
+    public static readonly Error VoiceNoteDisabled =
+        new("Scheduling.VoiceNoteDisabled.Forbidden", "Voice session reports are not turned on for this gym.");
+
     public static readonly Error NotSessionParticipant =
         new("Scheduling.NotSessionParticipant.Forbidden", "Only the session's trainer or member can read its exercise logs.");
 

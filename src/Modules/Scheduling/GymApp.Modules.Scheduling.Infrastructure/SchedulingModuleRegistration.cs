@@ -12,6 +12,7 @@ using GymApp.Modules.Scheduling.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 
 namespace GymApp.Modules.Scheduling.Infrastructure;
 
@@ -32,7 +33,22 @@ public static class SchedulingModuleRegistration
 
         services.AddScoped<ITrainerAvailabilityRepository, TrainerAvailabilityRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ISessionVoiceNoteRepository, SessionVoiceNoteRepository>();
+        services.AddScoped<GymApp.Modules.Scheduling.Application.VoiceNotes.SessionVoiceNoteAccess>();
+        services.AddScoped<GymApp.Modules.Scheduling.Application.VoiceNotes.SessionVoiceTranscription>();
         services.AddScoped<GymApp.Modules.Scheduling.Application.Commands.QuickLogSession.QuickLogStateLoader>();
+
+        // pt.voice_session_log: background speech to text for coaches' voice reports.
+        var voicePollSeconds = Math.Max(5, configuration.GetValue("Speech:PollSeconds", 15));
+        services.AddQuartz(q =>
+        {
+            var jobKey = new JobKey(nameof(Jobs.SessionVoiceTranscriptionJob));
+            q.AddJob<Jobs.SessionVoiceTranscriptionJob>(opts => opts.WithIdentity(jobKey));
+            q.AddTrigger(opts => opts
+                .ForJob(jobKey)
+                .WithIdentity($"{nameof(Jobs.SessionVoiceTranscriptionJob)}-trigger")
+                .WithSimpleSchedule(schedule => schedule.WithIntervalInSeconds(voicePollSeconds).RepeatForever()));
+        });
 
         services.AddScoped<ISchedulingQueryService, SchedulingQueryService>();
         services.AddScoped<IGymSessionPolicyService, GymSessionPolicyService>();

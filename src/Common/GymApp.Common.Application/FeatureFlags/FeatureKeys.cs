@@ -31,6 +31,7 @@ public static class FeatureKeys
     public const string PtStrengthWins = "pt.strength_wins";
     public const string PtGoalRoadmap = "pt.goal_roadmap";
     public const string PtSuccessStories = "pt.success_stories";
+    public const string PtVoiceSessionLog = "pt.voice_session_log";
 
     // --- PT, later phase: OFF in pt_module ---
     public const string PtMonthlyReport = "pt.monthly_report";

@@ -23,6 +23,7 @@ export const FEATURE_FLAG_KEYS = {
   PT_STRENGTH_WINS: 'pt.strength_wins',
   PT_GOAL_ROADMAP: 'pt.goal_roadmap',
   PT_SUCCESS_STORIES: 'pt.success_stories',
+  PT_VOICE_SESSION_LOG: 'pt.voice_session_log',
   // PT later phase — OFF in pt_module.
   PT_MONTHLY_REPORT: 'pt.monthly_report',
   PT_COACH_RATINGS: 'pt.coach_ratings',

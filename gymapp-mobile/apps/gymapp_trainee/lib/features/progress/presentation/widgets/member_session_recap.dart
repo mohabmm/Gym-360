@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/router.dart';
 
 import '../providers/exercise_progress_providers.dart';
+import 'member_voice_note_section.dart';
 import 'session_recap_actions.dart';
 import 'session_share_card.dart';
 
@@ -47,6 +48,7 @@ class MemberSessionRecap extends ConsumerWidget {
       strings: strings,
       coachName: ref.watch(myCoachNameProvider),
       forMember: true,
+      coachVoiceNote: MemberVoiceNoteSection(sessionId: session.sessionId),
       onShare: () => showSessionShareSheet(context, shareCard(ref, board, session, strings)),
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

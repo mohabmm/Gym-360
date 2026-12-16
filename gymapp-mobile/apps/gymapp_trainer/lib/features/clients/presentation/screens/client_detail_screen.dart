@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
@@ -719,6 +720,18 @@ class _SessionsTab extends StatelessWidget {
                     Text(session.focus!),
                   ],
                   const SizedBox(height: 16),
+                  // pt.voice_session_log: a voice report for a session logged earlier, too.
+                  if (s == 'completed' &&
+                      ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog))
+                    OutlinedButton.icon(
+                      key: const ValueKey('session-voice-note'),
+                      icon: const Icon(Icons.mic_none),
+                      label: Text(VoiceNoteStrings.of(ctx).recordTitle),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        context.push(AppRoutes.sessionVoiceNoteFor(session.id));
+                      },
+                    ),
                   if (canStart)
                     FilledButton.icon(
                       icon: const Icon(Icons.play_arrow),

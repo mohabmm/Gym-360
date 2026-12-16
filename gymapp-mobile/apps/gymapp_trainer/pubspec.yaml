@@ -35,6 +35,7 @@ dependencies:
   url_launcher: ^6.2.2
   table_calendar: ^3.0.9
   google_fonts: ^6.1.0
+  record: ^5.1.2  # pt.voice_session_log: the coach records the session report
 
 dev_dependencies:
   flutter_test:
