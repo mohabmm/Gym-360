@@ -31,6 +31,10 @@ final _overview = {
 Future<TestApiClient> _pump(WidgetTester tester, {int nudgeStatus = 200, String locale = 'ar'}) async {
   final t = buildTestApiClient();
   t.adapter.onGet(ApiEndpoints.coachPlanOverview, respond: (_) => t.adapter.ok(_overview));
+  t.adapter.onGet(ApiEndpoints.traineePlanAccess(_noPlan),
+      respond: (_) => t.adapter.ok({'limit': 'None', 'maxDays': 0, 'limitedPlan': null}));
+  t.adapter.onGet(ApiEndpoints.planTemplates, respond: (_) => t.adapter.ok(const []));
+  t.adapter.onGet(ApiEndpoints.planPrograms, respond: (_) => t.adapter.ok(const []));
   t.adapter.onPost(ApiEndpoints.planNudge(_quiet),
       respond: (_) => nudgeStatus == 200
           ? t.adapter.ok({'sentAt': '2026-11-20T10:00:00Z'})
@@ -94,6 +98,18 @@ void main() {
 
     expect(find.byKey(const ValueKey('whatsapp-$_quiet')), findsOneWidget);
     expect(find.byKey(const ValueKey('whatsapp-$_active')), findsNothing);
+  });
+
+  testWidgets('only a client without a plan gets Write a plan, which opens the start choices', (tester) async {
+    await _pump(tester, locale: 'en');
+
+    expect(find.byKey(const ValueKey('write-plan-$_noPlan')), findsOneWidget);
+    expect(find.byKey(const ValueKey('write-plan-$_quiet')), findsNothing);
+    expect(find.byKey(const ValueKey('write-plan-$_active')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('write-plan-$_noPlan')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('start-blank')), findsOneWidget);
   });
 
   test('Egyptian numbers become wa.me links with the message', () {

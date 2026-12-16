@@ -27,6 +27,18 @@ class ClientPlansStrings extends TrainerPlanStrings {
     return _t('$n عملاء محتاجين متابعة', n == 1 ? '1 client needs a nudge' : '$n clients need a nudge');
   }
 
+  /// Home card: "2 clients without a plan".
+  String noPlanCount(CoachPlanOverview overview) {
+    final n = overview.withoutPlan.length;
+    return _t(n == 1 ? 'عميل من غير خطة' : '$n عملاء من غير خطة', n == 1 ? '1 client without a plan' : '$n clients without a plan');
+  }
+
+  String get noPlanCardSubtitle =>
+      _t('اكتب له أيام التمرين (زي بوش، بول، رجل) عشان يشوف تمرين النهارده في التطبيق',
+          "Write their workout days (like push, pull, legs) so they see today's workout in the app");
+
+  String get writePlan => _t('اكتب خطة', 'Write a plan');
+
   String quietRule(CoachPlanOverview overview) => _t(
       'بيظهر هنا اللي عدّى عليه ${overview.inactiveDays} أيام من غير تمرين',
       'Clients show here after ${overview.inactiveDays} days without a workout');

@@ -13,7 +13,8 @@ class TraineePlanStrings extends PlanStrings {
   String get myPlan => _t('خطتي', 'My plan');
   String get planTab => _t('الخطة', 'Plan');
   String get progressTab => _t('تقدمي', 'Progress');
-  String get start => _t('ابدأ التمرين', 'Start workout');
+  String get seeExercises => _t('تفاصيل التمارين', 'Exercise details');
+  String get coachLogsIt => _t('الكابتن هو اللي بيسجّل الحصة معاك. دي عشان تبقى عارف هتتمرن إيه.', 'Your coach logs the session with you. This is so you know what is coming.');
   String get doneToday => _t('خلّصت تمرين النهارده 💪', "Today's workout is done 💪");
   /// "Week 1 · Day A – Upper body".
   String slotTitle(PlanSlot slot) => '${weekLabel(slot.week)} · ${slot.day.displayTitle(isArabic)}';
@@ -28,6 +29,12 @@ class TraineePlanStrings extends PlanStrings {
     final n = day.exercises.length;
     return _t('$n تمارين', n == 1 ? '1 exercise' : '$n exercises');
   }
+  /// "Squat · Bench press · Row and 2 more" (first three names).
+  String exerciseNames(PlanDayModel day) {
+    final names = day.exercises.take(3).map((e) => e.displayName(isArabic)).join(' · ');
+    final more = day.exercises.length - 3;
+    return more > 0 ? '$names ${_t('و$more كمان', '+$more more')}' : names;
+  }
   String exercisesAndMinutes(PlanDayModel day) {
     final minutes = WorkoutSession.estimatedMinutes(day);
     return '${exerciseCount(day)} · ${_t('حوالي $minutes دقيقة', 'about $minutes min')}';
@@ -41,27 +48,11 @@ class TraineePlanStrings extends PlanStrings {
   String get noPlan => _t('مدربك لسه ما بعتلكش خطة', 'Your coach has not sent you a plan yet');
   String get noPlanHint => _t('أول ما يبعتها هتلاقيها هنا وهيجيلك إشعار.', "When they do, it shows up here and you'll get a notification.");
   String get next => _t('التالي', 'Next');
-  String get done => _t('تم', 'Done');
-  String setLabel(CompletedSetModel set) => _t('مجموعة ${set.setNumber}', 'Set ${set.setNumber}');
-  String get kg => _t('كجم', 'kg');
-  String get reps => _t('عدّات', 'reps');
-  String get seconds => _t('ث', 's');
   String lastTime(double kg) => _t('آخر مرة: ${kgText(kg)} كجم', 'Last time: ${kgText(kg)} kg');
-  String finish(WorkoutSession w) => _t('خلّص التمرين (${w.doneCount}/${w.totalCount})', 'Finish workout (${w.doneCount}/${w.totalCount})');
-  String get tickASet => _t('علّم على مجموعة واحدة على الأقل', 'Tick at least one set');
-  String get savedOnline => _t('تمام! التمرين اتسجل 💪', 'Nice! Workout saved 💪');
-  String get savedOffline => _t('التمرين اتحفظ على الموبايل وهيتبعت أول ما النت يرجع', 'Saved on this phone – it will upload when you are back online');
-  String get notePlanChanged => _t('اتسجل، بس المدرب غيّر الخطة من ساعتها', 'Saved – your coach changed the plan since');
-  String get notePlanReplaced => _t('اتسجل على خطتك القديمة – مدربك بعتلك خطة جديدة', 'Saved on your old plan – your coach sent a new one');
-  String get noteDuplicate => _t('اليوم ده كان متسجل النهارده خلاص', 'This day was already logged today');
-  String get leaveTitle => _t('تسيب التمرين؟', 'Leave the workout?');
-  String get leaveBody => _t('المجموعات اللي علّمت عليها مش هتتحفظ.', "The sets you ticked won't be saved.");
-  String get stay => _t('كمّل', 'Stay');
-  String get leave => _t('اخرج', 'Leave');
   String get history => _t('التمارين اللي خلصتها', 'Workouts done');
   String get noHistory => _t('لسه ما خلصتش تمرين من الخطة', 'No plan workouts done yet');
   String get weights => _t('الأوزان', 'Weights');
-  String get noWeights => _t('سجّل الأوزان في تمرينك وهتشوف تقدمك هنا', 'Log your weights and your progress shows here');
+  String get noWeights => _t('أول ما الكابتن يسجّل أوزانك في الحصص هتشوف تقدمك هنا', 'Once your coach logs your weights in sessions, your progress shows here');
   String weightChange(PlanExerciseTrendModel t) {
     final first = kgText(t.first ?? 0);
     final latest = kgText(t.latest ?? 0);

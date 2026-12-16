@@ -11,7 +11,7 @@ import 'plan_today_card.dart';
 import 'trainee_plan_strings.dart';
 
 /// pt.training_plan: the trainee's plan week by week (done days ticked, the next one marked)
-/// and their progress. Any day can be opened, e.g. to swap today's day for another.
+/// and their progress. Any day opens read-only, to see its exercises.
 class MyPlanScreen extends ConsumerWidget {
   const MyPlanScreen({super.key});
 
@@ -94,7 +94,7 @@ class _WeekTile extends StatelessWidget {
               title: Text(slot.day.displayTitle(s.isArabic)),
               subtitle: Text(s.exerciseCount(slot.day)),
               trailing: slot.day.key == view.cursor.nextDayKey ? Chip(label: Text(s.next)) : null,
-              onTap: () => context.push(PlanRoutes.workout(slot.day.key)),
+              onTap: () => context.push(PlanRoutes.day(slot.day.key)),
             ),
         ],
       ),
@@ -103,7 +103,7 @@ class _WeekTile extends StatelessWidget {
 
   IconData _icon(PlanSlot slot, Set<String> done) {
     if (done.contains(slot.day.key)) return Icons.check_circle_rounded;
-    return slot.day.key == view.cursor.nextDayKey ? Icons.play_circle_fill_rounded : Icons.radio_button_unchecked;
+    return slot.day.key == view.cursor.nextDayKey ? Icons.today_rounded : Icons.radio_button_unchecked;
   }
 
   Color _color(BuildContext context, PlanSlot slot, Set<String> done) =>

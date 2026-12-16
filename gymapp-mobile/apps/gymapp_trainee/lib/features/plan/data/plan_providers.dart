@@ -3,7 +3,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../core/providers.dart';
-import 'challenge_providers.dart';
 import 'my_plan_view.dart';
 import 'plan_workout_queue.dart';
 import 'plan_workout_sync.dart';
@@ -23,7 +22,7 @@ final planWorkoutSyncProvider = Provider<PlanWorkoutSync>((ref) {
   );
 });
 
-/// The last plan the server sent, per user, so the card and the workout open offline.
+/// The last plan the server sent, per user, so the card and the plan open offline.
 abstract class MyPlanCache {
   Map<String, dynamic>? read(String userId);
   Future<void> write(String userId, Map<String, dynamic>? json);
@@ -99,31 +98,3 @@ final myPlanProgressProvider = FutureProvider.autoDispose<PlanProgressModel>((re
         parser: (data) => PlanProgressModel.fromJson(Map<String, dynamic>.from(data as Map)),
       );
 });
-
-/// What happened when the trainee pressed "Finish".
-class FinishResult {
-  final bool uploaded;
-  final PlanWorkoutOutcome? note;
-
-  const FinishResult({required this.uploaded, this.note});
-}
-
-/// Saves the finished workout on the phone first (so nothing is lost in a basement gym),
-/// then tries to upload it straight away.
-class PlanWorkoutRecorder {
-  final Ref _ref;
-
-  PlanWorkoutRecorder(this._ref);
-
-  Future<FinishResult> finish(PendingPlanWorkout workout) async {
-    await _ref.read(planWorkoutQueueProvider).add(workout);
-    final report = await _ref.read(planWorkoutSyncProvider).flush(workout.userId);
-    final stillPending = _ref.read(planWorkoutQueueProvider).all().any((w) => w.clientId == workout.clientId);
-    _ref.invalidate(myPlanProvider);
-    _ref.invalidate(myPlanProgressProvider);
-    _ref.invalidate(myChallengeProvider);
-    return FinishResult(uploaded: !stillPending, note: report.notes.lastOrNull);
-  }
-}
-
-final planWorkoutRecorderProvider = Provider<PlanWorkoutRecorder>(PlanWorkoutRecorder.new);

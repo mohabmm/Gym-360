@@ -3,7 +3,8 @@ class PlanRoutes {
   PlanRoutes._();
 
   static const String plan = '/plan';
-  static const String workoutPattern = '/plan/workout/:dayKey';
+  static const String dayPattern = '/plan/day/:dayKey';
 
-  static String workout(String dayKey) => '/plan/workout/${Uri.encodeComponent(dayKey)}';
+  /// One day of the plan, read-only.
+  static String day(String dayKey) => '/plan/day/${Uri.encodeComponent(dayKey)}';
 }

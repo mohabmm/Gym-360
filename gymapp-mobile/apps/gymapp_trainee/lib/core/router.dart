@@ -47,7 +47,7 @@ import '../features/checkin/presentation/screens/checkin_screen.dart';
 import '../features/membership/presentation/screens/membership_screen.dart';
 import '../features/plan/presentation/my_plan_screen.dart';
 import '../features/plan/presentation/plan_routes.dart';
-import '../features/plan/presentation/plan_workout_screen.dart';
+import '../features/plan/presentation/plan_day_screen.dart';
 import 'shell_screen.dart';
 import '../features/progress/presentation/screens/trial_complete_screen.dart';
 
@@ -197,15 +197,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
 
-          // pt.training_plan: my plan; a workout opens full screen.
+          // pt.training_plan: my plan; a day of it opens full screen, read-only.
           GoRoute(
             path: PlanRoutes.plan,
             builder: (context, state) => const MyPlanScreen(),
             routes: [
               GoRoute(
-                path: 'workout/:dayKey',
+                path: 'day/:dayKey',
                 parentNavigatorKey: _rootNavigatorKey,
-                builder: (context, state) => PlanWorkoutScreen(dayKey: state.pathParameters['dayKey']!),
+                builder: (context, state) => PlanDayScreen(dayKey: state.pathParameters['dayKey']!),
               ),
             ],
           ),

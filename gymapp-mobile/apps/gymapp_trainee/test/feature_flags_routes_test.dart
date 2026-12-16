@@ -43,7 +43,7 @@ void main() {
       AppRoutes.membership,
       AppRoutes.exerciseProgress,
       PlanRoutes.plan,
-      PlanRoutes.workout('d-1'),
+      PlanRoutes.day('d-1'),
       AppRoutes.notifications,
       AppRoutes.settings,
     ]) {
@@ -51,14 +51,14 @@ void main() {
     }
   });
 
-  test('with pt.training_plan off, the plan and a workout deep link go home', () {
+  test('with pt.training_plan off, the plan and a plan day deep link go home', () {
     final off = FeatureFlags(
       values: {...pt.values, FeatureFlagKeys.ptTrainingPlan: false},
       preset: 'pt_module',
       origin: FeatureFlagsOrigin.server,
     );
     expect(traineeRouteGuard.redirect(PlanRoutes.plan, off), AppRoutes.home);
-    expect(traineeRouteGuard.redirect(PlanRoutes.workout('d-1'), off), AppRoutes.home);
+    expect(traineeRouteGuard.redirect(PlanRoutes.day('d-1'), off), AppRoutes.home);
   });
 
   test('business preset opens everything', () {
