@@ -152,31 +152,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
       // A saved login of another role (e.g. one another app left on the same web
       // site) never opens the staff app: drop it and ask for a sign-in.
-      if (!_isStaff(user)) {
-        await storage.clearAll();
-        await userBox.clear();
-        return const AuthState(status: AuthStatus.unauthenticated);
-      }
+      if (!_isStaff(user)) return _signedOut(storage, userBox);
       await userBox.put(StorageKeys.cachedUser, user.toJson());
 
-      // If secure storage doesn't yet hold the active gym (first launch after
-      // a token-only restore, or storage was cleared), pick the first active
-      // membership from the profile so the rest of the app has a gym context.
-      var resolvedGymId = gymId;
-      if (resolvedGymId == null || resolvedGymId.isEmpty) {
-        final memberships = user.gymMemberships ?? const [];
-        final active = memberships.firstWhere(
-          (m) => m.isActive ?? true,
-          orElse: () => memberships.isNotEmpty
-              ? memberships.first
-              : const GymMembershipModel(gymId: ''),
-        );
-        if (active.gymId.isNotEmpty) {
-          resolvedGymId = active.gymId;
-          await storage.saveCurrentGymId(GymId(resolvedGymId));
-        }
-      }
-
+      final resolvedGymId = await _resolveGymId(user, gymId, storage);
       _initializeFcm(resolvedGymId);
       return AuthState(
         status: AuthStatus.authenticated,
@@ -186,31 +165,63 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
-      await storage.clearAll();
-      await userBox.clear();
-      return const AuthState(status: AuthStatus.unauthenticated);
+      return _signedOut(storage, userBox);
     } catch (_) {
       // Network / server unreachable — fall back to cached user so the user
       // can keep using the app offline. If we have no cache, require login.
-      if (cachedUserJson != null) {
-        try {
-          final user = UserModel.fromJson(
-            Map<String, dynamic>.from(cachedUserJson as Map),
-          );
-          if (!_isStaff(user)) {
-            return const AuthState(status: AuthStatus.unauthenticated);
-          }
-          return AuthState(
-            status: AuthStatus.authenticated,
-            user: user,
-            currentGymId: gymId,
-            staffRole: role,
-          );
-        } catch (_) {
-          // Corrupt cache — drop through to unauthenticated.
-        }
+      final cached = _cachedStaff(cachedUserJson);
+      if (cached == null) {
+        return const AuthState(status: AuthStatus.unauthenticated);
       }
-      return const AuthState(status: AuthStatus.unauthenticated);
+      return AuthState(
+        status: AuthStatus.authenticated,
+        user: cached,
+        currentGymId: gymId,
+        staffRole: role,
+      );
+    }
+  }
+
+  static Future<AuthState> _signedOut(
+    SecureStorageService storage,
+    Box<dynamic> userBox,
+  ) async {
+    await storage.clearAll();
+    await userBox.clear();
+    return const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// If secure storage doesn't yet hold the active gym (first launch after
+  /// a token-only restore, or storage was cleared), pick the first active
+  /// membership from the profile so the rest of the app has a gym context.
+  static Future<String?> _resolveGymId(
+    UserModel user,
+    String? gymId,
+    SecureStorageService storage,
+  ) async {
+    if (gymId != null && gymId.isNotEmpty) return gymId;
+    final memberships = user.gymMemberships ?? const [];
+    final active = memberships.firstWhere(
+      (m) => m.isActive ?? true,
+      orElse: () => memberships.isNotEmpty
+          ? memberships.first
+          : const GymMembershipModel(gymId: ''),
+    );
+    if (active.gymId.isEmpty) return gymId;
+    await storage.saveCurrentGymId(GymId(active.gymId));
+    return active.gymId;
+  }
+
+  /// The cached profile, when there is one, it reads and it belongs to staff.
+  static UserModel? _cachedStaff(Object? cachedUserJson) {
+    if (cachedUserJson == null) return null;
+    try {
+      final user = UserModel.fromJson(
+        Map<String, dynamic>.from(cachedUserJson as Map),
+      );
+      return _isStaff(user) ? user : null;
+    } catch (_) {
+      return null; // Corrupt cache.
     }
   }
 

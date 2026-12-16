@@ -47,10 +47,9 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
     /// </summary>
     public static string ResolveModel(string? configured, bool selfHosted)
     {
-        var unset = string.IsNullOrWhiteSpace(configured);
-        if (selfHosted && (unset || string.Equals(configured, DefaultModel, StringComparison.OrdinalIgnoreCase)))
-            return SelfHostedDefaultModel;
-        return unset ? DefaultModel : configured!.Trim();
+        var model = string.IsNullOrWhiteSpace(configured) ? DefaultModel : configured.Trim();
+        var openAiOnly = string.Equals(model, DefaultModel, StringComparison.OrdinalIgnoreCase);
+        return selfHosted && openAiOnly ? SelfHostedDefaultModel : model;
     }
 
     private bool HasKey => !string.IsNullOrWhiteSpace(_apiKey);

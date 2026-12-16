@@ -101,11 +101,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
       // A saved login of another role (e.g. one another app left on the same web
       // site) never opens the member app: drop it and ask for a sign-in.
-      if (!_isTrainee(user)) {
-        await storage.clearAll();
-        await userBox.clear();
-        return const AuthState(status: AuthStatus.unauthenticated);
-      }
+      if (!_isTrainee(user)) return _signedOut(storage, userBox);
       try {
         await userBox.put(StorageKeys.cachedUser, user.toJson());
       } catch (_) {
@@ -119,34 +115,45 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
-      await storage.clearAll();
-      await userBox.clear();
-      return const AuthState(status: AuthStatus.unauthenticated);
+      return _signedOut(storage, userBox);
     } catch (_) {
       // Network / server unreachable — fall back to cached user so the user
       // can keep using the app offline. If we have no cache, require login.
-      if (cachedUserJson != null) {
-        try {
-          final user = UserModel.fromJson(
-            Map<String, dynamic>.from(cachedUserJson as Map),
-          );
-          if (!_isTrainee(user)) {
-            return const AuthState(status: AuthStatus.unauthenticated);
-          }
-          return AuthState(
-            status: AuthStatus.authenticated,
-            user: user,
-            currentGymId: gymId,
-          );
-        } catch (_) {
-          // Corrupt cache — drop through to unauthenticated.
-        }
+      final cached = _cachedTrainee(cachedUserJson);
+      if (cached == null) {
+        return const AuthState(status: AuthStatus.unauthenticated);
       }
-      return const AuthState(status: AuthStatus.unauthenticated);
+      return AuthState(
+        status: AuthStatus.authenticated,
+        user: cached,
+        currentGymId: gymId,
+      );
     }
   }
 
   static bool _isTrainee(UserModel user) => user.role.toLowerCase() == 'trainee';
+
+  static Future<AuthState> _signedOut(
+    SecureStorageService storage,
+    Box<dynamic> userBox,
+  ) async {
+    await storage.clearAll();
+    await userBox.clear();
+    return const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// The cached profile, when there is one, it reads and it belongs to a trainee.
+  static UserModel? _cachedTrainee(Object? cachedUserJson) {
+    if (cachedUserJson == null) return null;
+    try {
+      final user = UserModel.fromJson(
+        Map<String, dynamic>.from(cachedUserJson as Map),
+      );
+      return _isTrainee(user) ? user : null;
+    } catch (_) {
+      return null; // Corrupt cache.
+    }
+  }
 
   Future<void> login(AuthResponse response) async {
     // App-gate: this is the trainee app — refuse non-Trainee principals at

@@ -58,13 +58,22 @@ void main() {
     return c;
   }
 
-  test('a saved trainee login is dropped and asks for a sign-in', () async {
+  /// Reopens the saved login. With no [profileRole] the server can't be reached.
+  Future<AuthState> restore({String? profileRole, String? cachedRole}) async {
+    if (cachedRole != null) {
+      await userBox.put(StorageKeys.cachedUser, _user(cachedRole));
+    }
     t.adapter.onGet(
       ApiEndpoints.profile,
-      respond: (_) => t.adapter.ok(_user('trainee')),
+      respond: (_) => profileRole == null
+          ? t.adapter.error(503, code: 'UNAVAILABLE')
+          : t.adapter.ok(_user(profileRole)),
     );
+    return _restore(container());
+  }
 
-    final state = await _restore(container());
+  test('a saved trainee login is dropped and asks for a sign-in', () async {
+    final state = await restore(profileRole: 'trainee');
 
     expect(state.status, AuthStatus.unauthenticated);
     expect(await t.storage.getAccessToken(), isNull);
@@ -73,26 +82,12 @@ void main() {
   });
 
   test('offline, a cached trainee profile does not sign in', () async {
-    await userBox.put(StorageKeys.cachedUser, _user('trainee'));
-    t.adapter.onGet(
-      ApiEndpoints.profile,
-      respond: (_) => t.adapter.error(503, code: 'UNAVAILABLE'),
-    );
-
-    final state = await _restore(container());
-
+    final state = await restore(cachedRole: 'trainee');
     expect(state.status, AuthStatus.unauthenticated);
   });
 
   test('offline, a cached trainer profile still signs in', () async {
-    await userBox.put(StorageKeys.cachedUser, _user('trainer'));
-    t.adapter.onGet(
-      ApiEndpoints.profile,
-      respond: (_) => t.adapter.error(503, code: 'UNAVAILABLE'),
-    );
-
-    final state = await _restore(container());
-
+    final state = await restore(cachedRole: 'trainer');
     expect(state.status, AuthStatus.authenticated);
     expect(state.user?.role, 'trainer');
   });

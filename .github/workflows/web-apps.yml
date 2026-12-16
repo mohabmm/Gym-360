@@ -46,6 +46,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate the shared package's model code
+        working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
       - name: Build the coach, member and staff apps
         working-directory: gymapp-mobile/apps
         run: |
