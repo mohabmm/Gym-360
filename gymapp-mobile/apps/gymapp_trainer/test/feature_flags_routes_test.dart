@@ -37,6 +37,7 @@ void main() {
       '/clients/c1',
       '/clients/c1/measurements',
       '/pt-sessions/s1/exercises?clientId=c1',
+      AppRoutes.clientPackages,
       AppRoutes.planTemplates,
       AppRoutes.planBuilder,
       AppRoutes.clientPlans,

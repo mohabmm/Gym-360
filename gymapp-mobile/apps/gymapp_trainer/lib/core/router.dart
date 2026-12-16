@@ -40,6 +40,7 @@ import '../features/communication/presentation/screens/broadcast_screen.dart';
 import '../features/communication/presentation/screens/form_check_screen.dart';
 import '../features/nutrition/presentation/screens/meal_plan_builder_screen.dart';
 import '../features/nutrition/presentation/screens/client_nutrition_view_screen.dart';
+import '../features/revenue/presentation/screens/client_packages_screen.dart';
 import '../features/revenue/presentation/screens/earnings_dashboard_screen.dart';
 import '../features/gamification/presentation/screens/my_ratings_dashboard_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
@@ -94,6 +95,7 @@ class AppRoutes {
   static const String formCheck = '/more/form-check';
   static const String mealPlanBuilder = '/more/nutrition/meal-plan-builder';
   static const String clientNutrition = '/more/nutrition/client/:clientId';
+  static const String clientPackages = '/more/packages';
   static const String planTemplates = '/plans';
   static const String planBuilder = '/plans/builder';
   static const String clientPlans = '/plans/clients';
@@ -366,6 +368,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: AppRoutes.clientPackages,
+        builder: (context, state) => const ClientPackagesScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.planTemplates,
         builder: (context, state) => const PlanTemplatesScreen(),
       ),
@@ -409,6 +415,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
 /// More-menu entries: icon, title, subtitle, route, owning flag.
 List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
+      (Icons.inventory_2_outlined, ar ? 'الباقات' : 'Packages', ar ? 'عرض باقات العملاء' : 'View client packages',
+          AppRoutes.clientPackages, FeatureFlagKeys.ptPackages),
       (Icons.groups_outlined, ar ? 'خطط عملائي' : "My clients' plans", ar ? 'مين محتاج متابعة' : 'Who needs a nudge',
           AppRoutes.clientPlans, FeatureFlagKeys.ptPlanAssignment),
       (Icons.event_note_outlined, ar ? 'قوالب الخطط' : 'Plan templates', ar ? 'قوالب النادي وقوالبك' : 'Gym templates and yours',
