@@ -2,24 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/one_entry_per_client.dart';
 
-SessionPackageModel _pkg(String id, String member,
-        {int left = 3, int total = 3, bool trial = false, DateTime? created, String? name}) =>
-    SessionPackageModel(
-      id: id,
-      memberId: member,
-      memberName: name,
-      remainingSessions: left,
-      totalSessions: total,
-      isTrial: trial,
-      createdAt: created,
-    );
-
 void main() {
   test('a client with two packages shows once, sessions added up', () {
     final entries = oneEntryPerClient([
-      _pkg('free', 'm1', left: 2, total: 3, created: DateTime(2026, 12, 1)),
-      _pkg('paid', 'm1', left: 8, total: 8, created: DateTime(2026, 12, 10), name: 'Osama Rashad'),
-      _pkg('other', 'm2', left: 5, total: 10, name: 'Loay Motaz'),
+      SessionPackageModel(
+          id: 'free', memberId: 'm1', remainingSessions: 2, totalSessions: 3,
+          createdAt: DateTime(2026, 12, 1)),
+      SessionPackageModel(
+          id: 'paid', memberId: 'm1', memberName: 'Osama Rashad', remainingSessions: 8,
+          totalSessions: 8, createdAt: DateTime(2026, 12, 10)),
+      const SessionPackageModel(
+          id: 'other', memberId: 'm2', memberName: 'Loay Motaz', remainingSessions: 5,
+          totalSessions: 10),
     ]);
 
     expect(entries.map((e) => e.memberId), ['m2', 'm1']);
@@ -32,13 +26,14 @@ void main() {
 
   test('a free trial is used before a paid package; trial badge only when all are trials', () {
     final mixed = oneEntryPerClient([
-      _pkg('paid', 'm1', created: DateTime(2026, 11, 1)),
-      _pkg('trial', 'm1', trial: true, created: DateTime(2026, 12, 1)),
+      SessionPackageModel(id: 'paid', memberId: 'm1', createdAt: DateTime(2026, 11, 1)),
+      SessionPackageModel(id: 'trial', memberId: 'm1', isTrial: true, createdAt: DateTime(2026, 12, 1)),
     ]).single;
     expect(mixed.id, 'trial');
     expect(mixed.isTrial, isFalse);
 
-    final trialsOnly = oneEntryPerClient([_pkg('t', 'm1', trial: true)]).single;
+    final trialsOnly =
+        oneEntryPerClient([const SessionPackageModel(id: 't', memberId: 'm1', isTrial: true)]).single;
     expect(trialsOnly.isTrial, isTrue);
   });
 }
