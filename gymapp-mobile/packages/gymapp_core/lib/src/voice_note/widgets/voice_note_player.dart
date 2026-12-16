@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -72,12 +73,11 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       _failed = false;
     });
     try {
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/voice_${widget.note.sessionId}_${widget.note.version}.${widget.note.fileExtension}');
-      if (!await file.exists()) {
-        await file.writeAsBytes(await widget.loadAudio(), flush: true);
+      if (kIsWeb) {
+        await _loadInMemory();
+      } else {
+        await _loadFromFile();
       }
-      await _player.setFilePath(file.path);
       _loaded = true;
       return true;
     } catch (_) {
@@ -86,6 +86,21 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// The web has no temp files: play the bytes as a data URI the browser decodes.
+  Future<void> _loadInMemory() async {
+    final bytes = await widget.loadAudio();
+    await _player.setAudioSource(AudioSource.uri(Uri.dataFromBytes(bytes, mimeType: widget.note.contentType)));
+  }
+
+  Future<void> _loadFromFile() async {
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/voice_${widget.note.sessionId}_${widget.note.version}.${widget.note.fileExtension}');
+    if (!await file.exists()) {
+      await file.writeAsBytes(await widget.loadAudio(), flush: true);
+    }
+    await _player.setFilePath(file.path);
   }
 
   @override

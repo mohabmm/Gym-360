@@ -55,6 +55,19 @@ Future<void> runWithTelemetry(
   };
 
   // 4. Root-isolate errors (e.g. errors in spawned compute callbacks bubbling up).
+  // The web has no isolates: Isolate.current throws there, before runApp, and
+  // the page stays blank. Zone + PlatformDispatcher already cover the web.
+  if (!kIsWeb) _listenToRootIsolateErrors(telemetry);
+
+  // 3. runZonedGuarded wraps everything else (sync + async app code).
+  await runZonedGuarded(() async {
+    await body();
+  }, (Object error, StackTrace stack) {
+    telemetry.recordError(error, stack, context: 'Zone');
+  });
+}
+
+void _listenToRootIsolateErrors(TelemetryService telemetry) {
   Isolate.current.addErrorListener(RawReceivePort((dynamic pair) {
     final List<dynamic> errorAndStack = pair as List<dynamic>;
     telemetry.recordError(
@@ -66,11 +79,4 @@ Future<void> runWithTelemetry(
       level: TelemetryLevel.fatal,
     );
   }).sendPort);
-
-  // 3. runZonedGuarded wraps everything else (sync + async app code).
-  await runZonedGuarded(() async {
-    await body();
-  }, (Object error, StackTrace stack) {
-    telemetry.recordError(error, stack, context: 'Zone');
-  });
 }

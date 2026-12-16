@@ -29,6 +29,8 @@ services:
       # Staging web hosts — always allowed so deployed admin/staff logins pass CORS.
       - Cors__AllowedOrigins__3=${CORS_ORIGIN_3:-https://staging-admin.gym-365.com}
       - Cors__AllowedOrigins__4=${CORS_ORIGIN_4:-https://staging-staff.gym-365.com}
+      # Coach web test build (GitHub Pages); its origin is the host only, no path
+      - Cors__AllowedOrigins__5=${CORS_ORIGIN_5:-https://mohabmm.github.io}
       # FCM disabled by default. To enable: set FCM_ENABLED=true and provide the
       # Firebase service-account key EITHER inline via FCM_SERVICE_ACCOUNT_JSON
       # (preferred on Dokploy — set it as a secret env var) OR as a file at
