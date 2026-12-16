@@ -72,6 +72,7 @@ jobs:
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
       - run: flutter test
       - name: Android debug build
-        run: flutter build apk --debug
+        # One ABI keeps Gradle within the runner's memory.
+        run: flutter build apk --debug --target-platform android-arm64
       - name: Web build
         run: flutter build web --release
