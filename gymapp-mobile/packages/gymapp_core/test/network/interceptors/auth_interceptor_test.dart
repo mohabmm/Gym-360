@@ -10,9 +10,13 @@ class _FakeStorage extends SecureStorageService {
   String? accessToken;
   String? refreshToken;
   int clearTokensCalls = 0;
+  bool failReads = false;
 
   @override
-  Future<String?> getAccessToken() async => accessToken;
+  Future<String?> getAccessToken() async {
+    if (failReads) throw StateError('stored token cannot be decrypted');
+    return accessToken;
+  }
 
   @override
   Future<String?> getRefreshToken() async => refreshToken;
@@ -95,5 +99,17 @@ void main() {
 
     expect(invalidatedCalls, 1);
     expect(storage.clearTokensCalls, 1);
+  });
+
+  test('a storage error still sends the request instead of hanging it',
+      () async {
+    storage.failReads = true;
+
+    await expectLater(
+      dio.get('/api/v1/trainers/me/dashboard')
+          .timeout(const Duration(seconds: 2)),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.paths, contains('/api/v1/trainers/me/dashboard'));
   });
 }
