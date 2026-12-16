@@ -106,25 +106,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
           ApiEndpoints.profile,
           parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
         );
-        _cacheUser(user);
-        if (user.status?.toLowerCase() == 'pending') {
-          state = AuthState(status: AuthStatus.pending, user: user);
-        } else {
-          final activeGymId = user.gymMemberships
-                  ?.firstWhere(
-                    (m) => m.isActive ?? false,
-                    orElse: () => user.gymMemberships!.first,
-                  )
-                  .gymId ??
-              user.gymId;
-          if (activeGymId != null && activeGymId.isNotEmpty) {
-            await _ref
-                .read(activeGymIdProvider.notifier)
-                .setInitialGym(activeGymId);
-          }
-          state = AuthState(status: AuthStatus.authenticated, user: user);
-          _initializeFcm();
+        if (!_isTrainer(user)) {
+          await _signOutForeignLogin(storage);
+          return;
         }
+        await _applyProfile(user);
       } on UnauthorizedException {
         await storage.clearAll();
         state = const AuthState(status: AuthStatus.unauthenticated);
@@ -132,15 +118,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         // Offline or server unreachable: keep the trainer signed in with the
         // last known profile instead of sending them to the login screen.
         debugPrint('auto-login /profile failed: $e\n$st');
-        final cached = _cachedUser();
-        state = cached == null
-            ? const AuthState(status: AuthStatus.unauthenticated)
-            : AuthState(
-                status: cached.status?.toLowerCase() == 'pending'
-                    ? AuthStatus.pending
-                    : AuthStatus.authenticated,
-                user: cached,
-              );
+        state = _offlineState();
       }
     } catch (e) {
       // Keychain/storage read failed (e.g. after keychain reset).
@@ -148,6 +126,42 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = const AuthState(status: AuthStatus.unauthenticated);
     }
   }
+
+  /// Signs in with the fresh profile: pending trainers wait for approval, the rest
+  /// start in their active gym.
+  Future<void> _applyProfile(UserModel user) async {
+    _cacheUser(user);
+    if (_isPending(user)) {
+      state = AuthState(status: AuthStatus.pending, user: user);
+      return;
+    }
+    final activeGymId = user.gymMemberships
+            ?.firstWhere(
+              (m) => m.isActive ?? false,
+              orElse: () => user.gymMemberships!.first,
+            )
+            .gymId ??
+        user.gymId;
+    if (activeGymId != null && activeGymId.isNotEmpty) {
+      await _ref.read(activeGymIdProvider.notifier).setInitialGym(activeGymId);
+    }
+    state = AuthState(status: AuthStatus.authenticated, user: user);
+    _initializeFcm();
+  }
+
+  /// The last known trainer profile when the server can't be reached.
+  static AuthState _offlineState() {
+    final cached = _cachedUser();
+    if (cached == null || !_isTrainer(cached)) {
+      return const AuthState(status: AuthStatus.unauthenticated);
+    }
+    return AuthState(
+      status: _isPending(cached) ? AuthStatus.pending : AuthStatus.authenticated,
+      user: cached,
+    );
+  }
+
+  static bool _isPending(UserModel user) => user.status?.toLowerCase() == 'pending';
 
   Future<void> login(String email, String password) async {
     final apiClient = _ref.read(apiClientProvider);
@@ -183,6 +197,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
       refreshToken: RefreshToken(authResponse.refreshToken),
     );
     await storage.saveUserId(UserId(authResponse.user.id));
+  }
+
+  static bool _isTrainer(UserModel user) => user.role.toLowerCase() == 'trainer';
+
+  /// A saved login that isn't a trainer's (e.g. one another app left on the same web
+  /// site) never opens this app: drop it and ask for a sign-in.
+  Future<void> _signOutForeignLogin(SecureStorageService storage) async {
+    await storage.clearAll();
+    try {
+      await Hive.box(StorageKeys.userBox).clear();
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
+    state = const AuthState(status: AuthStatus.unauthenticated);
   }
 
   /// This app is for trainers only: wipe the just-saved session and fail.

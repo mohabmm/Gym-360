@@ -1,0 +1,104 @@
+# Web test builds of the three Flutter apps, published to GitHub Pages on every push to
+# develop (free on a public repo; no signing keys or other secrets: the apps only carry the
+# public staging API address).
+#
+#   https://mohabmm.github.io/Gym-360/trainer/   coach app
+#   https://mohabmm.github.io/Gym-360/member/    member (trainee) app
+#   https://mohabmm.github.io/Gym-360/staff/     staff app
+#   https://mohabmm.github.io/Gym-360/           opens the coach app (the first link we shared)
+#
+# Pages serves the gh-pages branch; each run replaces that branch with one fresh commit.
+name: Web apps
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "gymapp-mobile/**"
+      - ".github/workflows/web-apps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-apps
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.44.9"
+  PAGES_PATH: /Gym-360
+
+jobs:
+  publish:
+    name: Build and publish the web apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate the shared package's model code
+        working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build the coach, member and staff apps
+        working-directory: gymapp-mobile/apps
+        run: |
+          set -euo pipefail
+          build() {
+            local app="$1" path="$2"
+            (cd "$app" && flutter pub get && flutter build web --release --base-href "$PAGES_PATH/$path/")
+            mkdir -p "$GITHUB_WORKSPACE/site/$path"
+            cp -r "$app/build/web/." "$GITHUB_WORKSPACE/site/$path/"
+          }
+          build gymapp_trainer trainer
+          build gymapp_trainee member
+          build gymapp_gym staff
+
+      - name: Add the front page
+        working-directory: site
+        run: |
+          set -euo pipefail
+          touch .nojekyll
+          # Clears the service worker an older build put on the front page.
+          cp trainer/flutter_service_worker.js .
+          cat > index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="ar" dir="rtl">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <meta http-equiv="refresh" content="0; url=trainer/">
+            <title>Gym 360</title>
+          </head>
+          <body style="font-family: sans-serif; padding: 24px">
+            <p><a href="trainer/">Gym 360 Coach</a></p>
+            <p><a href="member/">Gym 360 Member</a></p>
+            <p><a href="staff/">Gym 360 Staff</a></p>
+          </body>
+          </html>
+          HTML
+
+      - name: Publish to the gh-pages branch
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Web apps from develop ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

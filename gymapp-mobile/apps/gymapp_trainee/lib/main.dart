@@ -16,6 +16,9 @@ import 'core/trial_complete_auto_open.dart';
 import 'features/plan/data/plan_workout_queue.dart';
 
 Future<void> main() async {
+  // The web only: keep this app's login apart from the other apps on the same site.
+  SecureStorageService.useWebNamespace('gymapp-trainee');
+
   final telemetry = TelemetryService(
     appName: 'gymapp-trainee',
     baseUrl: ApiBaseUrl.resolve(),
@@ -55,10 +58,14 @@ Future<void> _initializePlatform() async {
 
   // Initialize Firebase (gracefully skip if not configured in dev).
   // Without google-services.json this throws; FCMService treats that as "FCM off".
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+  // Skipped on the web: there is no web Firebase config, and push
+  // notifications on the web test builds are not needed.
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+    }
   }
 
   // Initialize Hive for local cache
@@ -74,6 +81,18 @@ Future<void> _initializePlatform() async {
     Hive.openBox(StorageKeys.offlineQueueBox),
     Hive.openBox(HivePlanWorkoutQueue.boxName),
     Hive.openBox(StorageKeys.consentBox),
+  ]);
+  await WebCacheOwner.claim('gymapp-trainee', const [
+    StorageKeys.userBox,
+    StorageKeys.gymBox,
+    StorageKeys.planFeaturesBox,
+    HiveFeatureFlagCache.boxName,
+    StorageKeys.exerciseCacheBox,
+    StorageKeys.workoutCacheBox,
+    StorageKeys.offlineQueueBox,
+    HivePlanWorkoutQueue.boxName,
+    StorageKeys.consentBox,
+    StorageKeys.telemetryQueueBox,
   ]);
 
   // Force portrait mode

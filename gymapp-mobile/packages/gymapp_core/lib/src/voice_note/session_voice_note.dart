@@ -66,6 +66,15 @@ class SessionVoiceNote {
       };
 }
 
+/// A short, non-sensitive line on why a voice-report call failed (status and server error code),
+/// shown under the friendly message so a screenshot tells us where it broke.
+String voiceNoteErrorDetail(Object error) {
+  if (error is ApiException) {
+    return [error.statusCode?.toString() ?? 'no status', if (error.errorCode != null) error.errorCode!].join(' · ');
+  }
+  return error.runtimeType.toString();
+}
+
 /// Calls for the voice report of one session (trainer and trainee apps).
 class SessionVoiceNoteApi {
   final ApiClient _client;

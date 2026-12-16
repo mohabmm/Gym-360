@@ -135,6 +135,7 @@ export 'src/services/consent_service.dart';
 export 'src/services/offline_queue_service.dart';
 export 'src/services/secure_storage_key.dart';
 export 'src/services/secure_storage_service.dart';
+export 'src/services/web_cache_owner.dart';
 export 'src/services/connectivity_service.dart';
 export 'src/services/chat_service.dart';
 export 'src/services/chat_realtime.dart';

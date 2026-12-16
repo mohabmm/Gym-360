@@ -16,6 +16,17 @@ extension type const SecureStorageKey._(String name) {
   static const userRole = SecureStorageKey._(StorageKeys.userRole);
   static const fcmToken = SecureStorageKey._(StorageKeys.fcmToken);
 
+  /// The fixed keys above, for clearing a login key by key (the per-gym kiosk PIN
+  /// hashes are left alone).
+  static const values = [
+    accessToken,
+    refreshToken,
+    userId,
+    currentGymId,
+    userRole,
+    fcmToken,
+  ];
+
   /// Per-gym cached kiosk PIN hash (`kiosk_pin_hash:{gymId}`).
   SecureStorageKey.kioskPinHash(GymId gymId)
       : this._(StorageKeys.kioskPinHashFor(gymId));

@@ -12,6 +12,9 @@ import 'core/providers.dart';
 import 'core/router.dart';
 
 Future<void> main() async {
+  // The web only: keep this app's login apart from the other apps on the same site.
+  SecureStorageService.useWebNamespace('gymapp-gym');
+
   final telemetry = TelemetryService(
     appName: 'gymapp-gym',
     baseUrl: ApiBaseUrl.resolve(),
@@ -23,10 +26,14 @@ Future<void> main() async {
 
     // Initialize Firebase (gracefully skip if not configured in dev).
   // Without google-services.json this throws; FCMService treats that as "FCM off".
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+  // Skipped on the web: there is no web Firebase config, and push
+  // notifications on the web test builds are not needed.
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+    }
   }
 
   // Initialize Hive for local cache
@@ -39,6 +46,15 @@ Future<void> main() async {
     Hive.openBox(StorageKeys.settingsBox),
     Hive.openBox(StorageKeys.offlineQueueBox),
     Hive.openBox(StorageKeys.consentBox),
+  ]);
+  await WebCacheOwner.claim('gymapp-gym', const [
+    StorageKeys.userBox,
+    StorageKeys.gymBox,
+    StorageKeys.planFeaturesBox,
+    HiveFeatureFlagCache.boxName,
+    StorageKeys.offlineQueueBox,
+    StorageKeys.consentBox,
+    StorageKeys.telemetryQueueBox,
   ]);
 
   // Allow landscape for tablet kiosk mode, portrait for phone

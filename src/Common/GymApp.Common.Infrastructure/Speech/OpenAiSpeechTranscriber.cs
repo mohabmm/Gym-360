@@ -18,6 +18,9 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
     private const string DefaultModel = "gpt-4o-transcribe";
     private const string DefaultBaseUrl = "https://api.openai.com/v1";
 
+    /// <summary>The model the gymapp-speech container preloads (docker-compose.yml PRELOAD_MODELS).</summary>
+    public const string SelfHostedDefaultModel = "deepdml/faster-whisper-large-v3-turbo-ct2";
+
     /// <summary>Steers the model to Egyptian colloquial Arabic and gym vocabulary.</summary>
     private const string ArabicHint =
         "تقرير كابتن جيم بالعامية المصرية عن حصة تدريب: تمارين، عدات، أوزان، سكوات، بنش، ديدلفت، كارديو.";
@@ -33,8 +36,20 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
         _http = http;
         _logger = logger;
         _apiKey = configuration["Speech:OpenAI:ApiKey"];
-        _model = string.IsNullOrWhiteSpace(configuration["Speech:OpenAI:Model"]) ? DefaultModel : configuration["Speech:OpenAI:Model"]!;
         _baseUrl = (string.IsNullOrWhiteSpace(configuration["Speech:OpenAI:BaseUrl"]) ? DefaultBaseUrl : configuration["Speech:OpenAI:BaseUrl"]!).TrimEnd('/');
+        _model = ResolveModel(configuration["Speech:OpenAI:Model"], SelfHosted);
+    }
+
+    /// <summary>
+    /// The model to ask for. A self-hosted Whisper server has no OpenAI model, so when the model is
+    /// left out or still the OpenAI default there, ask for the model our speech container preloads;
+    /// otherwise every request fails with "model not found".
+    /// </summary>
+    public static string ResolveModel(string? configured, bool selfHosted)
+    {
+        var model = string.IsNullOrWhiteSpace(configured) ? DefaultModel : configured.Trim();
+        var openAiOnly = string.Equals(model, DefaultModel, StringComparison.OrdinalIgnoreCase);
+        return selfHosted && openAiOnly ? SelfHostedDefaultModel : model;
     }
 
     private bool HasKey => !string.IsNullOrWhiteSpace(_apiKey);
@@ -67,7 +82,8 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
             using var response = await _http.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("Speech to text failed with status {Status}", (int)response.StatusCode);
+                var reason = await ReadErrorAsync(response, cancellationToken);
+                _logger.LogWarning("Speech to text failed with status {Status} using model {Model}: {Reason}", (int)response.StatusCode, _model, reason);
                 return Result.Failure<string>(SpeechErrors.Failed);
             }
 
@@ -83,5 +99,12 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
             _logger.LogWarning(ex, "Speech to text call failed");
             return Result.Failure<string>(SpeechErrors.Failed);
         }
+    }
+
+    /// <summary>The start of the speech server's error body, so the logs say why it refused.</summary>
+    private static async Task<string> ReadErrorAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        return body.Length <= 300 ? body : body[..300];
     }
 }
