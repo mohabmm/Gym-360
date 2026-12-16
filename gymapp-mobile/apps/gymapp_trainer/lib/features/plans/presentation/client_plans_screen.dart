@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../clients/presentation/providers/client_providers.dart';
 import '../data/coach_overview.dart';
 import 'client_plans_strings.dart';
+import 'plan_flow.dart';
 
 /// Clients by id from the coach's roster (name and phone for WhatsApp).
 final _rosterByIdProvider = Provider.autoDispose<Map<String, UserModel>>((ref) =>
@@ -91,7 +92,7 @@ class ClientPlanTile extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(child: _Summary(client: client, name: name, s: s)),
-          if (client.hasPlan) _Actions(client: client, user: user, s: s),
+          if (client.hasPlan) _Actions(client: client, user: user, s: s) else _WritePlanButton(client: client, s: s),
         ],
       ),
     );
@@ -139,6 +140,25 @@ class _Actions extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+/// A client without a plan: start one right here (blank, a ready program or a template).
+class _WritePlanButton extends ConsumerWidget {
+  final CoachClientPlan client;
+  final ClientPlansStrings s;
+
+  const _WritePlanButton({required this.client, required this.s});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
+        key: ValueKey('write-plan-${client.traineeId}'),
+        onPressed: () async {
+          await startPlanForClient(context, ref, client.traineeId);
+          ref.invalidate(coachPlanOverviewProvider);
+        },
+        icon: const Icon(Icons.add_task),
+        label: Text(s.writePlan),
+      );
 }
 
 class _ActionsState extends ConsumerState<_Actions> {

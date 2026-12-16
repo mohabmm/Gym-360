@@ -69,6 +69,9 @@ class CoachPlanOverview {
 
   List<CoachClientPlan> get quiet => clients.where((c) => c.isInactive).toList();
 
+  /// Clients the coach has not given a plan yet, usually just assigned to them.
+  List<CoachClientPlan> get withoutPlan => clients.where((c) => !c.hasPlan).toList();
+
   factory CoachPlanOverview.fromJson(Map<String, dynamic> json) => CoachPlanOverview(
         inactiveDays: (json['inactiveDays'] as num?)?.toInt() ?? 5,
         clients: [
