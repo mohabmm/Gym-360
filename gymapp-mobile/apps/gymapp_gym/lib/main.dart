@@ -23,10 +23,14 @@ Future<void> main() async {
 
     // Initialize Firebase (gracefully skip if not configured in dev).
   // Without google-services.json this throws; FCMService treats that as "FCM off".
-  try {
-    await Firebase.initializeApp();
-  } catch (e) {
-    debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+  // Skipped on the web: there is no web Firebase config, and push
+  // notifications on the web test builds are not needed.
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+    } catch (e) {
+      debugPrint('[main] Firebase.initializeApp failed: $e — running without FCM.');
+    }
   }
 
   // Initialize Hive for local cache

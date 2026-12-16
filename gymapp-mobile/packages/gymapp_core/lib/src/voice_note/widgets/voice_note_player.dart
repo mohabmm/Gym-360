@@ -40,6 +40,9 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       }
       if (mounted) setState(() {});
     });
+    // iPhone Safari only starts sound straight from a tap. On the web, fetch the recording
+    // now so the tap itself only has to press play.
+    if (kIsWeb) unawaited(_load());
   }
 
   @override
@@ -48,6 +51,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     if (oldWidget.note.version != widget.note.version) {
       _player.stop();
       _loaded = false;
+      if (kIsWeb) unawaited(_load());
     }
   }
 
@@ -88,10 +92,14 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     }
   }
 
-  /// The web has no temp files: play the bytes as a data URI the browser decodes.
+  /// The web has no temp files: play the bytes as a data URI the browser decodes. Without
+  /// preload, because iPhone Safari loads no audio before a tap and the wait would never end.
   Future<void> _loadInMemory() async {
     final bytes = await widget.loadAudio();
-    await _player.setAudioSource(AudioSource.uri(Uri.dataFromBytes(bytes, mimeType: widget.note.contentType)));
+    await _player.setAudioSource(
+      AudioSource.uri(Uri.dataFromBytes(bytes, mimeType: widget.note.contentType)),
+      preload: false,
+    );
   }
 
   Future<void> _loadFromFile() async {
