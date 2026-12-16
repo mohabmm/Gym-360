@@ -4,7 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'helpers/sample_payloads.dart';
 import 'helpers/test_api_client.dart';
 
-/// Covers EarningsDashboardScreen and ClientPackagesScreen.
+/// Covers EarningsDashboardScreen and the coach's client packages endpoint.
 void main() {
   late TestApiClient t;
 
@@ -42,7 +42,7 @@ void main() {
     });
   });
 
-  group('ClientPackagesScreen', () {
+  group('client packages (my-clients)', () {
     test('GET /billing/packages/my-clients for trainer', () async {
       t.adapter.onGet(
         ApiEndpoints.myClientPackages,

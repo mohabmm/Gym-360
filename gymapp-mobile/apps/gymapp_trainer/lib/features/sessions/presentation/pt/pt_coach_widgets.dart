@@ -10,6 +10,7 @@ import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
 import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
+import 'one_entry_per_client.dart';
 import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
 import 'record_session/session_recorded_sheet.dart';
@@ -24,6 +25,11 @@ final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<Sessio
       .where((p) => p.status.toLowerCase() == 'active')
       .toList()
     ..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions)));
+});
+
+/// The coach's clients with an active package, one entry per client (see [oneEntryPerClient]).
+final activeClientsProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
+  return ref.watch(activeClientPackagesProvider).whenData(oneEntryPerClient);
 });
 
 /// Route of the coach's "record measurements" screen for a client.
@@ -151,7 +157,7 @@ class PtClientsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = _isArabic(context);
-    final packagesAsync = ref.watch(activeClientPackagesProvider);
+    final packagesAsync = ref.watch(activeClientsProvider);
     final names = ref.watch(clientNameByIdProvider);
 
     return packagesAsync.when(

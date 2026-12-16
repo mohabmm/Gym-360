@@ -17,4 +17,5 @@ public sealed record SessionPackageDto(
     List<PackageUsageDto> UsageHistory,
     Guid AssignedBy,
     DateTime CreatedAt,
-    bool IsTrial = false);
+    bool IsTrial = false,
+    string? MemberName = null);
