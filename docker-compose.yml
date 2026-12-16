@@ -65,6 +65,13 @@ services:
       - OTEL_SERVICE_NAME=${OTEL_SERVICE_NAME:-gymapp-api}
       # Uploaded images (progress photos, success stories) live on the gymapp-media volume.
       - Media__StorageRoot=/app/media
+      # Voice session report: speech to text. Two ways, both optional (neither = audio only):
+      #  - Free: run the gymapp-speech service below (COMPOSE_PROFILES=speech) and set
+      #    SPEECH_BASE_URL=http://gymapp-speech:8000/v1 and SPEECH_MODEL to the loaded model.
+      #  - Paid: set SPEECH_OPENAI_API_KEY for OpenAI and leave SPEECH_BASE_URL empty.
+      - Speech__OpenAI__ApiKey=${SPEECH_OPENAI_API_KEY:-}
+      - Speech__OpenAI__BaseUrl=${SPEECH_BASE_URL:-https://api.openai.com/v1}
+      - Speech__OpenAI__Model=${SPEECH_MODEL:-gpt-4o-transcribe}
     volumes:
       - gymapp-media:/app/media
     # FCM service-account mount disabled by default. The host file is gitignored
@@ -85,6 +92,25 @@ services:
       # The API joins it to reach signoz-otel-collector by name for OTLP. Deploy
       # SigNoz first so the network exists; no edit to SigNoz's compose required.
       - signoz-net
+
+  # Optional free speech to text for voice session reports: a self-hosted Whisper server
+  # (Speaches / faster-whisper) with an OpenAI-compatible API. Off unless COMPOSE_PROFILES=speech.
+  # CPU only; the turbo model needs about 3 GB RAM. Internal network only, no public port.
+  gymapp-speech:
+    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    container_name: gymapp-speech
+    profiles: ["speech"]
+    restart: unless-stopped
+    environment:
+      - WHISPER__INFERENCE_DEVICE=cpu
+      - WHISPER__COMPUTE_TYPE=int8
+      - PRELOAD_MODELS=["${SPEECH_MODEL:-deepdml/faster-whisper-large-v3-turbo-ct2}"]
+      - STT_MODEL_TTL=-1
+      - ENABLE_UI=false
+    volumes:
+      - gymapp-speech-models:/home/ubuntu/.cache/huggingface/hub
+    networks:
+      - gymapp-network
 
   gymapp-db:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -200,6 +226,7 @@ volumes:
   gymapp-db-data:
   gymapp-redis-data:
   gymapp-rabbitmq-data:
+  gymapp-speech-models:
 
 networks:
   gymapp-network:

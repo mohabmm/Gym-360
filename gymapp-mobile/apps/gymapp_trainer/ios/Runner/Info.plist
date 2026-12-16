@@ -38,7 +38,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Capture client progress photos and scan QR codes.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record voice messages in client chat.</string>
+	<string>Record voice messages in client chat and voice reports on client sessions.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Attach photos to client records and chat.</string>
 	<key>UIApplicationSceneManifest</key>

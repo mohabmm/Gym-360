@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import 'record_session_strings.dart';
 import 'session_time_draft.dart';
@@ -7,8 +8,9 @@ import 'session_time_draft.dart';
 class NextSteps {
   final VoidCallback? exercises;
   final VoidCallback? measurements;
+  final VoidCallback? voiceNote;
 
-  const NextSteps({this.exercises, this.measurements});
+  const NextSteps({this.exercises, this.measurements, this.voiceNote});
 }
 
 /// After recording: what was saved, sessions left, who confirms, and clear next steps.
@@ -71,6 +73,15 @@ class SessionRecordedSheet extends StatelessWidget {
                 onPressed: () => _go(context, go),
                 icon: const Icon(Icons.straighten),
                 label: Text(strings.recordMeasurements),
+              ),
+            ],
+            if (next.voiceNote case final go?) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('next-voice-note'),
+                onPressed: () => _go(context, go),
+                icon: const Icon(Icons.mic_none),
+                label: Text(VoiceNoteStrings.of(context).recordTitle),
               ),
             ],
             const SizedBox(height: 8),

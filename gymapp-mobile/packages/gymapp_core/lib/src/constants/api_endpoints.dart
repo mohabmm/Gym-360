@@ -226,6 +226,15 @@ class ApiEndpoints {
       '$basePrefix/scheduling/sessions/$sessionId/exercise-logs';
   static String sessionExerciseLogById(SessionId sessionId, ExerciseLogId logId) =>
       '$basePrefix/scheduling/sessions/$sessionId/exercise-logs/$logId';
+  // pt.voice_session_log: the coach's voice report on a session.
+  static String sessionVoiceNote(SessionId sessionId) =>
+      '$basePrefix/scheduling/sessions/$sessionId/voice-note';
+  static String sessionVoiceNoteAudio(SessionId sessionId) =>
+      '$basePrefix/scheduling/sessions/$sessionId/voice-note/audio';
+  static String sessionVoiceNoteTranscript(SessionId sessionId) =>
+      '$basePrefix/scheduling/sessions/$sessionId/voice-note/transcript';
+  static String sessionVoiceNoteTranscribe(SessionId sessionId) =>
+      '$basePrefix/scheduling/sessions/$sessionId/voice-note/transcribe';
   static const String upcomingSessions =
       '$basePrefix/scheduling/sessions/upcoming';
   static const String trainerAvailability =

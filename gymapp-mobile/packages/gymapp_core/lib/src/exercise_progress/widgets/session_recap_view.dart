@@ -23,6 +23,9 @@ class SessionRecapView extends StatelessWidget {
   final ExerciseProgressStrings strings;
   final Widget? actions;
 
+  /// pt.voice_session_log: the coach's voice report card, shown right after the coach's words.
+  final Widget? coachVoiceNote;
+
   /// Coach's display name for the coach card; "Your coach" without one.
   final String? coachName;
 
@@ -39,6 +42,7 @@ class SessionRecapView extends StatelessWidget {
     required this.session,
     required this.strings,
     this.actions,
+    this.coachVoiceNote,
     this.coachName,
     this.onShare,
     this.forMember = false,
@@ -58,6 +62,7 @@ class SessionRecapView extends StatelessWidget {
         if (record != null) ...[_RecordBanner(row: record, strings: strings, onShare: onShare), const SizedBox(height: 12)],
         if (recap != null && (recap.hasFeedback || recap.hasFocus))
           _CoachRecapCard(recap: recap, strings: strings, coachName: coachName),
+        if (coachVoiceNote != null) coachVoiceNote!,
         if (forMember && highlights.recap.rows.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 8),

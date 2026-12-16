@@ -38,6 +38,7 @@ dependencies:
   package_info_plus: ^8.0.0
   device_info_plus: ^10.1.0
   flutter_local_notifications: ^22.3.3  # 23.x needs Android compileSdk 37
+  just_audio: ^0.9.42  # pt.voice_session_log: plays the coach's voice report
 
 dev_dependencies:
   flutter_test:

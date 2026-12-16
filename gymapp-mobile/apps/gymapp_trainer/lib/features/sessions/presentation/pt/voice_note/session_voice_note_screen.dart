@@ -1,0 +1,335 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../../../../../core/providers.dart';
+
+/// The coach's voice report for one session (null when none was recorded yet).
+final coachSessionVoiceNoteProvider = FutureProvider.autoDispose.family<SessionVoiceNote?, String>((ref, sessionId) {
+  return SessionVoiceNoteApi(ref.watch(apiClientProvider)).get(SessionId(sessionId));
+});
+
+/// pt.voice_session_log — the coach records the session report by voice. The server keeps the
+/// audio, turns it into text when speech to text is set up, and the client hears and reads it on
+/// the session page. The coach can always type or fix the text.
+class SessionVoiceNoteScreen extends ConsumerStatefulWidget {
+  final String sessionId;
+  const SessionVoiceNoteScreen({super.key, required this.sessionId});
+
+  @override
+  ConsumerState<SessionVoiceNoteScreen> createState() => _SessionVoiceNoteScreenState();
+}
+
+class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen> {
+  /// The server refuses anything longer, so recording stops here by itself.
+  static const _maxSeconds = 600;
+
+  final _recorder = AudioRecorder();
+  final _text = TextEditingController();
+  Timer? _ticker;
+  Timer? _poll;
+  int _seconds = 0;
+  bool _recording = false;
+  bool _busy = false;
+  bool _editing = false;
+  String? _error;
+
+  SessionVoiceNoteApi get _api => SessionVoiceNoteApi(ref.read(apiClientProvider));
+  SessionId get _id => SessionId(widget.sessionId);
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _poll?.cancel();
+    _recorder.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start(VoiceNoteStrings s) async {
+    setState(() => _error = null);
+    if (!await _recorder.hasPermission()) {
+      setState(() => _error = s.micDenied);
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/voice-note-${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await _recorder.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 44100, bitRate: 64000, numChannels: 1),
+      path: path,
+    );
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _seconds++);
+      if (_seconds >= _maxSeconds) _stopAndSend(s);
+    });
+    setState(() {
+      _recording = true;
+      _seconds = 0;
+    });
+  }
+
+  Future<void> _cancel() async {
+    _ticker?.cancel();
+    final path = await _recorder.stop();
+    if (path != null) unawaited(File(path).delete().catchError((_) => File(path)));
+    if (mounted) setState(() => _recording = false);
+  }
+
+  Future<void> _stopAndSend(VoiceNoteStrings s) async {
+    if (!_recording) return;
+    _ticker?.cancel();
+    final path = await _recorder.stop();
+    setState(() {
+      _recording = false;
+      _busy = true;
+    });
+    if (path == null) {
+      setState(() {
+        _busy = false;
+        _error = s.sendFailed;
+      });
+      return;
+    }
+    try {
+      await _api.upload(_id, filePath: path, durationSeconds: _seconds);
+      ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent)));
+    } catch (_) {
+      if (mounted) setState(() => _error = s.sendFailed);
+    } finally {
+      unawaited(File(path).delete().catchError((_) => File(path)));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _saveText(VoiceNoteStrings s) async {
+    setState(() => _busy = true);
+    try {
+      await _api.updateTranscript(_id, _text.text);
+      ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+      if (mounted) {
+        setState(() => _editing = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.saved)));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = s.sendFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _retry(VoiceNoteStrings s) async {
+    setState(() => _busy = true);
+    try {
+      await _api.retryTranscript(_id);
+      ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+    } catch (_) {
+      if (mounted) setState(() => _error = s.failedNote);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The server turns the recording into text in the background, which can take a few
+  /// minutes on a self-hosted model, so refresh while the text is still on its way.
+  void _syncPolling(SessionVoiceNote? note) {
+    final waiting = note?.status == VoiceTranscriptStatus.pending;
+    if (!waiting) {
+      _poll?.cancel();
+      _poll = null;
+    } else {
+      _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        if (mounted) ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = VoiceNoteStrings.of(context);
+    final theme = Theme.of(context);
+    final note = ref.watch(coachSessionVoiceNoteProvider(widget.sessionId));
+    if (note.hasValue) _syncPolling(note.value);
+    return RtlScaffold(
+      isArabic: s.isArabic,
+      appBar: AppBar(title: Text(s.recordTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(s.recordHint, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 16),
+          _Recorder(
+            recording: _recording,
+            busy: _busy,
+            seconds: _seconds,
+            strings: s,
+            hasNote: note.valueOrNull != null,
+            onStart: () => _start(s),
+            onStop: () => _stopAndSend(s),
+            onCancel: _cancel,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, key: const Key('voice_note_error'), style: TextStyle(color: theme.colorScheme.error)),
+          ],
+          const SizedBox(height: 16),
+          note.when(
+            loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+            error: (_, __) => Text(s.loadFailed),
+            data: (n) => n == null
+                ? const SizedBox.shrink()
+                : CoachVoiceNoteCard(
+                    note: n,
+                    loadAudio: () => _api.audio(_id),
+                    footer: _editing ? _editor(s) : _actions(s, n),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actions(VoiceNoteStrings s, SessionVoiceNote n) {
+    final hint = switch (n.status) {
+      VoiceTranscriptStatus.notConfigured => s.noKeyNote,
+      VoiceTranscriptStatus.failed => s.failedNote,
+      _ => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hint != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(hint, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              key: const Key('voice_note_edit_text'),
+              onPressed: _busy
+                  ? null
+                  : () => setState(() {
+                        _text.text = n.transcript ?? '';
+                        _editing = true;
+                      }),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(n.hasText ? s.editText : s.typeText),
+            ),
+            // Also after the key is added later: old recordings can be turned into text then.
+            if (n.status == VoiceTranscriptStatus.failed || n.status == VoiceTranscriptStatus.notConfigured)
+              TextButton.icon(
+                key: const Key('voice_note_transcribe_again'),
+                onPressed: _busy ? null : () => _retry(s),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(s.transcribeAgain),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _editor(VoiceNoteStrings s) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('voice_note_text_field'),
+          controller: _text,
+          maxLines: 6,
+          maxLength: 4000,
+          decoration: InputDecoration(hintText: s.textHint, border: const OutlineInputBorder()),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(onPressed: _busy ? null : () => setState(() => _editing = false), child: Text(s.cancel)),
+            const SizedBox(width: 8),
+            FilledButton(
+              key: const Key('voice_note_save_text'),
+              onPressed: _busy ? null : () => _saveText(s),
+              child: Text(s.save),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Recorder extends StatelessWidget {
+  final bool recording;
+  final bool busy;
+  final bool hasNote;
+  final int seconds;
+  final VoiceNoteStrings strings;
+  final VoidCallback onStart;
+  final VoidCallback onStop;
+  final VoidCallback onCancel;
+
+  const _Recorder({
+    required this.recording,
+    required this.busy,
+    required this.hasNote,
+    required this.seconds,
+    required this.strings,
+    required this.onStart,
+    required this.onStop,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (busy) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 12),
+          Text(strings.sending),
+        ],
+      );
+    }
+    if (recording) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.fiber_manual_record, color: theme.colorScheme.error, size: 16),
+              const SizedBox(width: 8),
+              Text(strings.duration(seconds), key: const Key('voice_note_timer'), style: theme.textTheme.headlineSmall),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('voice_note_stop'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: onStop,
+            icon: const Icon(Icons.stop),
+            label: Text(strings.stop),
+          ),
+          TextButton(onPressed: onCancel, child: Text(strings.cancel)),
+        ],
+      );
+    }
+    return FilledButton.icon(
+      key: const Key('voice_note_start'),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      onPressed: onStart,
+      icon: const Icon(Icons.mic),
+      label: Text(hasNote ? strings.recordAgain : strings.start),
+    );
+  }
+}

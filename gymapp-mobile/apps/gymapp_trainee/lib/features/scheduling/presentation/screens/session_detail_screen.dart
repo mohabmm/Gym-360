@@ -8,6 +8,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../progress/presentation/widgets/member_session_recap.dart';
+import '../../../progress/presentation/widgets/member_voice_note_section.dart';
 import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
@@ -167,6 +168,10 @@ class _Body extends ConsumerWidget {
                 label: Text(isArabic ? 'شاهد تقدمك في كل تمرين' : 'See your progress on every exercise'),
               ),
             ),
+        ],
+        if (session.status.toLowerCase() == 'completed') ...[
+          const SizedBox(height: 16),
+          MemberVoiceNoteSection(sessionId: session.id),
         ],
         if (session.trainerLog != null) ...[
           const SizedBox(height: 24),

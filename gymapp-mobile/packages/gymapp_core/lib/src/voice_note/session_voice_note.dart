@@ -1,0 +1,114 @@
+import 'package:dio/dio.dart';
+
+import '../constants/api_endpoints.dart';
+import '../network/api_client.dart';
+import '../network/api_exceptions.dart';
+import '../types/entity_ids.dart';
+
+/// Where a voice report's text stands (server `TranscriptStatus`).
+enum VoiceTranscriptStatus { pending, done, failed, notConfigured }
+
+/// pt.voice_session_log: the coach's short voice report on one session, with its text.
+class SessionVoiceNote {
+  final String id;
+  final SessionId sessionId;
+  final int durationSeconds;
+  final String contentType;
+  final String? transcript;
+  final VoiceTranscriptStatus status;
+  final bool transcriptEdited;
+  final DateTime createdAt;
+  final DateTime? updatedAt;
+
+  const SessionVoiceNote({
+    required this.id,
+    required this.sessionId,
+    required this.durationSeconds,
+    required this.contentType,
+    required this.transcript,
+    required this.status,
+    required this.transcriptEdited,
+    required this.createdAt,
+    this.updatedAt,
+  });
+
+  bool get hasText => (transcript ?? '').trim().isNotEmpty;
+
+  /// Changes whenever the audio is replaced, so a cached file is never stale.
+  String get version => (updatedAt ?? createdAt).millisecondsSinceEpoch.toString();
+
+  String get fileExtension => switch (contentType) {
+        'audio/ogg' => 'ogg',
+        'audio/webm' => 'webm',
+        'audio/wav' => 'wav',
+        'audio/mpeg' => 'mp3',
+        'audio/aac' => 'aac',
+        _ => 'm4a',
+      };
+
+  factory SessionVoiceNote.fromJson(Map<String, dynamic> json) => SessionVoiceNote(
+        id: json['id'] as String,
+        sessionId: SessionId(json['sessionId'] as String),
+        durationSeconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
+        contentType: json['contentType'] as String? ?? 'audio/mp4',
+        transcript: json['transcript'] as String?,
+        status: _status(json['transcriptStatus'] as String?),
+        transcriptEdited: json['transcriptEdited'] as bool? ?? false,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
+      );
+
+  static VoiceTranscriptStatus _status(String? value) => switch (value) {
+        'Done' => VoiceTranscriptStatus.done,
+        'Failed' => VoiceTranscriptStatus.failed,
+        'NotConfigured' => VoiceTranscriptStatus.notConfigured,
+        _ => VoiceTranscriptStatus.pending,
+      };
+}
+
+/// Calls for the voice report of one session (trainer and trainee apps).
+class SessionVoiceNoteApi {
+  final ApiClient _client;
+
+  const SessionVoiceNoteApi(this._client);
+
+  /// The report, or null when the coach has not recorded one.
+  Future<SessionVoiceNote?> get(SessionId sessionId) async {
+    try {
+      return await _client.get(
+        ApiEndpoints.sessionVoiceNote(sessionId),
+        parser: (data) => SessionVoiceNote.fromJson(data as Map<String, dynamic>),
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  /// The coach's recording (multipart field "file"); replaces an earlier one.
+  Future<SessionVoiceNote> upload(SessionId sessionId, {required String filePath, required int durationSeconds}) async {
+    final name = filePath.split(RegExp(r'[\\/]')).last;
+    final form = FormData.fromMap({
+      'file': await MultipartFile.fromFile(filePath, filename: name),
+      'durationSeconds': durationSeconds.toString(),
+    });
+    return _client.upload(
+      ApiEndpoints.sessionVoiceNote(sessionId),
+      formData: form,
+      parser: (data) => SessionVoiceNote.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  Future<List<int>> audio(SessionId sessionId) => _client.getBytes(ApiEndpoints.sessionVoiceNoteAudio(sessionId));
+
+  Future<SessionVoiceNote> updateTranscript(SessionId sessionId, String transcript) => _client.put(
+        ApiEndpoints.sessionVoiceNoteTranscript(sessionId),
+        data: {'transcript': transcript},
+        parser: (data) => SessionVoiceNote.fromJson(data as Map<String, dynamic>),
+      );
+
+  Future<SessionVoiceNote> retryTranscript(SessionId sessionId) => _client.post(
+        ApiEndpoints.sessionVoiceNoteTranscribe(sessionId),
+        parser: (data) => SessionVoiceNote.fromJson(data as Map<String, dynamic>),
+      );
+}
