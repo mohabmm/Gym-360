@@ -155,7 +155,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       if (!_isStaff(user)) return _signedOut(storage, userBox);
       await userBox.put(StorageKeys.cachedUser, user.toJson());
 
-      final resolvedGymId = await _resolveGymId(user, gymId, storage);
+      final resolvedGymId = (gymId != null && gymId.isNotEmpty)
+          ? gymId
+          : await _gymFromProfile(user, storage);
       _initializeFcm(resolvedGymId);
       return AuthState(
         status: AuthStatus.authenticated,
@@ -194,12 +196,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// If secure storage doesn't yet hold the active gym (first launch after
   /// a token-only restore, or storage was cleared), pick the first active
   /// membership from the profile so the rest of the app has a gym context.
-  static Future<String?> _resolveGymId(
+  static Future<String?> _gymFromProfile(
     UserModel user,
-    String? gymId,
     SecureStorageService storage,
   ) async {
-    if (gymId != null && gymId.isNotEmpty) return gymId;
     final memberships = user.gymMemberships ?? const [];
     final active = memberships.firstWhere(
       (m) => m.isActive ?? true,
@@ -207,7 +207,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           ? memberships.first
           : const GymMembershipModel(gymId: ''),
     );
-    if (active.gymId.isEmpty) return gymId;
+    if (active.gymId.isEmpty) return null;
     await storage.saveCurrentGymId(GymId(active.gymId));
     return active.gymId;
   }
