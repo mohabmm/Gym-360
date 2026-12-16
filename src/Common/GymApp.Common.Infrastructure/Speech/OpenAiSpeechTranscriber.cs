@@ -21,9 +21,13 @@ public sealed class OpenAiSpeechTranscriber : ISpeechTranscriber
     /// <summary>The model the gymapp-speech container preloads (docker-compose.yml PRELOAD_MODELS).</summary>
     public const string SelfHostedDefaultModel = "deepdml/faster-whisper-large-v3-turbo-ct2";
 
-    /// <summary>Steers the model to Egyptian colloquial Arabic and gym vocabulary.</summary>
-    private const string ArabicHint =
-        "تقرير كابتن جيم بالعامية المصرية عن حصة تدريب: تمارين، عدات، أوزان، سكوات، بنش، ديدلفت، كارديو.";
+    /// <summary>
+    /// Steers the model to Egyptian colloquial Arabic, gym exercise names said in English, and sets
+    /// written as digits ("3 في 10"). Whisper copies the style of this text, so it reads like a real report.
+    /// </summary>
+    public const string ArabicHint =
+        "تقرير كابتن جيم بالعامية المصرية عن حصة تدريب. النهارده عملنا 3 في 10 بنش بريس، 3 في 10 لات بول داون، " +
+        "4 في 12 سكوات، 3 في 8 ديدلفت، 3 في 15 شولدر بريس، وعشر دقايق كارديو. المرة الجاية نزود الوزن 2.5 كيلو.";
 
     private readonly HttpClient _http;
     private readonly ILogger<OpenAiSpeechTranscriber> _logger;
