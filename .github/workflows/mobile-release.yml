@@ -1,0 +1,269 @@
+# Mobile release: builds the Flutter apps and uploads them to TestFlight (iOS)
+# and the Google Play *Internal testing* track (Android). Replaces Codemagic.
+#
+# Start a release by pushing a tag that starts with `mobile-release-`:
+#   git tag mobile-release-trainer-trainee-20261216 develop
+#   git push origin mobile-release-trainer-trainee-20261216
+# The tag name picks the apps: it builds every app whose name it contains
+# (`staff`, `trainee`, `trainer`). A tag with none of them builds all three.
+#
+# Only someone who can push to this repo can push a tag, so fork PRs can
+# never start this workflow or reach its secrets.
+#
+# Nothing is ever sent for App Review or to the Play production track:
+# iOS is uploaded only (internal TestFlight testers need no review) and
+# Android goes to `internal` only.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER,
+#   APP_STORE_CONNECT_PRIVATE_KEY (.p8 contents),
+#   CERTIFICATE_PRIVATE_KEY (PEM private key of the Apple Distribution certificate)
+#   GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (Play service-account JSON)
+#   STAFF_KEYSTORE_B64 / STAFF_KEYSTORE_PASSWORD
+#   TRAINEE_KEYSTORE_B64 / TRAINEE_KEYSTORE_PASSWORD
+#   TRAINER_KEYSTORE_B64 / TRAINER_KEYSTORE_PASSWORD
+#     (base64 upload keystore, alias `upload`, same password for store and key)
+
+name: Mobile Release
+
+on:
+  push:
+    tags:
+      - "mobile-release-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.44.9"
+
+jobs:
+  plan:
+    name: Pick apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - id: pick
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          all='[
+            {"name":"staff","dir":"gymapp-mobile/apps/gymapp_gym","id":"com.gym360.staff","prefix":"STAFF"},
+            {"name":"trainee","dir":"gymapp-mobile/apps/gymapp_trainee","id":"com.gym360.trainee","prefix":"TRAINEE"},
+            {"name":"trainer","dir":"gymapp-mobile/apps/gymapp_trainer","id":"com.gym360.trainer","prefix":"TRAINER"}
+          ]'
+          picked=$(jq -c --arg tag "$TAG" '[.[] | select($tag | test("(^|-)" + .name + "(-|$)"))]' <<<"$all")
+          if [ "$picked" = "[]" ]; then picked=$(jq -c . <<<"$all"); fi
+          echo "Building: $(jq -r 'map(.name) | join(", ")' <<<"$picked")"
+          echo "apps=$picked" >> "$GITHUB_OUTPUT"
+
+  android:
+    name: Android ${{ matrix.app.name }} → Play Internal testing
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.apps) }}
+    env:
+      APP_DIR: ${{ matrix.app.dir }}
+      PACKAGE_NAME: ${{ matrix.app.id }}
+      KEYSTORE_B64: ${{ secrets[format('{0}_KEYSTORE_B64', matrix.app.prefix)] }}
+      KEYSTORE_PASSWORD: ${{ secrets[format('{0}_KEYSTORE_PASSWORD', matrix.app.prefix)] }}
+      GCLOUD_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS }}
+    steps:
+      - name: Check secrets
+        env:
+          PREFIX: ${{ matrix.app.prefix }}
+        run: |
+          missing=()
+          [ -n "$KEYSTORE_B64" ] || missing+=("${PREFIX}_KEYSTORE_B64")
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=("${PREFIX}_KEYSTORE_PASSWORD")
+          [ -n "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" ] || missing+=("GCLOUD_SERVICE_ACCOUNT_CREDENTIALS")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Codemagic CLI tools (Play build number lookup)
+        run: pipx install codemagic-cli-tools
+
+      - name: Set up upload keystore
+        run: |
+          keystore="$RUNNER_TEMP/upload-keystore.jks"
+          printf "%s" "$KEYSTORE_B64" | openssl base64 -d -A > "$keystore"
+          # android/app/build.gradle signs release builds from these.
+          {
+            echo "CM_KEYSTORE_PATH=$keystore"
+            echo "CM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "CM_KEY_ALIAS=upload"
+            echo "CM_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate gymapp_core code
+        working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Get app packages
+        working-directory: ${{ matrix.app.dir }}
+        run: flutter pub get
+
+      - name: Run tests
+        working-directory: ${{ matrix.app.dir }}
+        run: flutter test
+
+      - name: Build signed AAB
+        id: build
+        working-directory: ${{ matrix.app.dir }}
+        run: |
+          # Next versionCode after whatever is already on the internal track.
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --tracks internal)
+          NEXT=$((LATEST + 1))
+          echo "Building $PACKAGE_NAME versionCode $NEXT"
+          echo "build_number=$NEXT" >> "$GITHUB_OUTPUT"
+          flutter build appbundle --release --build-number="$NEXT"
+
+      - name: Find R8 mapping file
+        id: mapping
+        run: |
+          f="$APP_DIR/build/app/outputs/mapping/release/mapping.txt"
+          if [ -f "$f" ]; then echo "path=$f" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload to Play Internal testing
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS }}
+          packageName: ${{ matrix.app.id }}
+          releaseFiles: ${{ matrix.app.dir }}/build/app/outputs/bundle/release/app-release.aab
+          mappingFile: ${{ steps.mapping.outputs.path }}
+          # Internal testing only — never production.
+          track: internal
+          status: completed
+
+      - name: Summary
+        run: echo "Android ${{ matrix.app.name }} versionCode ${{ steps.build.outputs.build_number }} uploaded to Play Internal testing" >> "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    name: iOS ${{ matrix.app.name }} → TestFlight
+    needs: plan
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.apps) }}
+    env:
+      APP_DIR: ${{ matrix.app.dir }}
+      BUNDLE_ID: ${{ matrix.app.id }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+    steps:
+      - name: Check secrets
+        run: |
+          missing=()
+          for v in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY CERTIFICATE_PRIVATE_KEY; do
+            [ -n "${!v}" ] || missing+=("$v")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Codemagic CLI tools (signing + upload)
+        run: pipx install codemagic-cli-tools
+
+      - name: Generate gymapp_core code
+        working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Get app packages
+        working-directory: ${{ matrix.app.dir }}
+        run: flutter pub get
+
+      - name: Set up code signing
+        run: |
+          set -euo pipefail
+          keychain initialize
+
+          # Push notifications need the Push capability on the App ID, or the
+          # profile lacks aps-environment and signing fails. No-op once enabled.
+          BUNDLE_RESOURCE_ID=$(app-store-connect bundle-ids list \
+            --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --platform IOS --json \
+            | python3 -c 'import json, sys; ids = json.load(sys.stdin); print(ids[0]["id"] if ids else "")')
+          if [ -z "$BUNDLE_RESOURCE_ID" ]; then
+            echo "App ID $BUNDLE_ID not found; it is created below without Push. Re-run once it exists." >&2
+          elif app-store-connect bundle-ids capabilities "$BUNDLE_RESOURCE_ID" --json \
+            | python3 -c 'import json, sys; sys.exit(0 if any(c["attributes"]["capabilityType"] == "PUSH_NOTIFICATIONS" for c in json.load(sys.stdin)) else 1)'; then
+            echo "Push Notifications already enabled for $BUNDLE_ID"
+          else
+            echo "Enabling Push Notifications for $BUNDLE_ID"
+            app-store-connect bundle-ids enable-capabilities "$BUNDLE_RESOURCE_ID" --capability "Push Notifications"
+          fi
+
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --strict-match-identifier \
+            --delete-stale-profiles \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles \
+            --project "$GITHUB_WORKSPACE/$APP_DIR/ios/Runner.xcodeproj" \
+            --export-options-plist "$RUNNER_TEMP/export_options.plist"
+
+      - name: Build IPA
+        id: build
+        working-directory: ${{ matrix.app.dir }}
+        run: |
+          # Date-prefixed, so it always exceeds earlier builds (Codemagic and manual).
+          # The run number keeps same-day builds unique and increasing.
+          BUILD_NUMBER="$(date -u +%Y%m%d).$((GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT))"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist="$RUNNER_TEMP/export_options.plist"
+
+      - name: Upload to TestFlight
+        working-directory: ${{ matrix.app.dir }}
+        # Upload only: internal testers need no Beta App Review, and nothing is
+        # submitted for App Store review.
+        run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
+
+      - name: Clean up keychain
+        if: always()
+        run: keychain use-login || true
+
+      - name: Summary
+        run: echo "iOS ${{ matrix.app.name }} build ${{ steps.build.outputs.build_number }} uploaded to TestFlight" >> "$GITHUB_STEP_SUMMARY"
