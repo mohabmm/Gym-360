@@ -8,7 +8,8 @@ import '../data/plan_providers.dart';
 import 'plan_routes.dart';
 import 'trainee_plan_strings.dart';
 
-/// pt.training_plan home card: the next workout day of the plan, with this week's count.
+/// pt.training_plan home card: the next day of the coach's plan and its exercises, with this
+/// week's count. Read-only: the coach logs the session, so there is no way to start it here.
 /// Renders nothing when the coach has not given a plan (or plans are off).
 class PlanTodayCard extends ConsumerWidget {
   const PlanTodayCard({super.key});
@@ -53,13 +54,15 @@ class _Card extends StatelessWidget {
             _OfflineNote(text: view.pendingCount > 0 ? s.pending(view) : s.offlineCopy),
           ],
           if (next != null && !view.cursor.doneToday) ...[
-            const SizedBox(height: 12),
-            AppButton(
-              key: const Key('plan-start-workout'),
-              text: s.start,
-              icon: Icons.play_arrow_rounded,
-              isGradient: true,
-              onPressed: () => context.push(PlanRoutes.workout(next.day.key)),
+            const SizedBox(height: 4),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('plan-see-exercises'),
+                onPressed: () => context.push(PlanRoutes.day(next.day.key)),
+                icon: const Icon(Icons.list_alt_rounded),
+                label: Text(s.seeExercises),
+              ),
             ),
           ],
         ],
@@ -115,6 +118,10 @@ class _NextDay extends StatelessWidget {
         if (doneToday) Text(s.doneToday, style: theme.textTheme.titleSmall?.copyWith(color: Colors.green.shade700)),
         Text(doneToday ? s.nextTime(slot) : title, style: theme.textTheme.titleSmall),
         Text(detail, style: theme.textTheme.bodySmall),
+        if (slot.day.exercises.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(s.exerciseNames(slot.day), key: const Key('plan-today-exercises'), style: theme.textTheme.bodyMedium),
+        ],
       ],
     );
   }
