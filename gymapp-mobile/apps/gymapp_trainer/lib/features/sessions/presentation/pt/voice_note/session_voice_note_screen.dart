@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cross_file/cross_file.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -37,6 +39,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   bool _recording = false;
   bool _busy = false;
   bool _editing = false;
+  AudioEncoder _encoder = AudioEncoder.aacLc;
   String? _error;
 
   SessionVoiceNoteApi get _api => SessionVoiceNoteApi(ref.read(apiClientProvider));
@@ -57,11 +60,10 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       setState(() => _error = s.micDenied);
       return;
     }
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/voice-note-${DateTime.now().millisecondsSinceEpoch}.m4a';
+    _encoder = await _pickEncoder();
     await _recorder.start(
-      const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 44100, bitRate: 64000, numChannels: 1),
-      path: path,
+      RecordConfig(encoder: _encoder, sampleRate: 44100, bitRate: 64000, numChannels: 1),
+      path: await _recordingPath(),
     );
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -77,8 +79,39 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   Future<void> _cancel() async {
     _ticker?.cancel();
     final path = await _recorder.stop();
-    if (path != null) unawaited(File(path).delete().catchError((_) => File(path)));
+    if (path != null) _discard(path);
     if (mounted) setState(() => _recording = false);
+  }
+
+  /// AAC (M4A) everywhere it records, which is every phone and Safari; browsers without it
+  /// (Chrome, Firefox) record Opus in WebM. The server accepts both.
+  Future<AudioEncoder> _pickEncoder() async {
+    if (!kIsWeb || await _recorder.isEncoderSupported(AudioEncoder.aacLc)) return AudioEncoder.aacLc;
+    return AudioEncoder.opus;
+  }
+
+  /// A temp file on a phone. The browser keeps the recording in memory and ignores the path.
+  Future<String> _recordingPath() async {
+    final name = 'voice-note-${DateTime.now().millisecondsSinceEpoch}.m4a';
+    if (kIsWeb) return name;
+    final dir = await getTemporaryDirectory();
+    return '${dir.path}/$name';
+  }
+
+  Future<void> _upload(String path) async {
+    if (!kIsWeb) {
+      await _api.upload(_id, filePath: path, durationSeconds: _seconds);
+      return;
+    }
+    final ext = _encoder == AudioEncoder.opus ? 'webm' : 'm4a';
+    final bytes = await XFile(path).readAsBytes();
+    await _api.uploadBytes(_id, bytes: bytes, fileName: 'voice-note.$ext', durationSeconds: _seconds);
+  }
+
+  /// Phones leave a temp file behind; the browser frees its in-memory recording itself.
+  void _discard(String path) {
+    if (kIsWeb) return;
+    unawaited(File(path).delete().catchError((_) => File(path)));
   }
 
   Future<void> _stopAndSend(VoiceNoteStrings s) async {
@@ -97,13 +130,13 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       return;
     }
     try {
-      await _api.upload(_id, filePath: path, durationSeconds: _seconds);
+      await _upload(path);
       ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent)));
     } catch (_) {
       if (mounted) setState(() => _error = s.sendFailed);
     } finally {
-      unawaited(File(path).delete().catchError((_) => File(path)));
+      _discard(path);
       if (mounted) setState(() => _busy = false);
     }
   }

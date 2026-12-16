@@ -88,10 +88,20 @@ class SessionVoiceNoteApi {
   /// The coach's recording (multipart field "file"); replaces an earlier one.
   Future<SessionVoiceNote> upload(SessionId sessionId, {required String filePath, required int durationSeconds}) async {
     final name = filePath.split(RegExp(r'[\\/]')).last;
-    final form = FormData.fromMap({
-      'file': await MultipartFile.fromFile(filePath, filename: name),
-      'durationSeconds': durationSeconds.toString(),
-    });
+    return _send(sessionId, await MultipartFile.fromFile(filePath, filename: name), durationSeconds);
+  }
+
+  /// Same as [upload], from bytes already in memory (the web, where a recording is no file).
+  Future<SessionVoiceNote> uploadBytes(
+    SessionId sessionId, {
+    required List<int> bytes,
+    required String fileName,
+    required int durationSeconds,
+  }) =>
+      _send(sessionId, MultipartFile.fromBytes(bytes, filename: fileName), durationSeconds);
+
+  Future<SessionVoiceNote> _send(SessionId sessionId, MultipartFile file, int durationSeconds) {
+    final form = FormData.fromMap({'file': file, 'durationSeconds': durationSeconds.toString()});
     return _client.upload(
       ApiEndpoints.sessionVoiceNote(sessionId),
       formData: form,
