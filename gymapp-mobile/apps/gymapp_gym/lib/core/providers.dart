@@ -152,12 +152,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
       // A saved login of another role (e.g. one another app left on the same web
       // site) never opens the staff app: drop it and ask for a sign-in.
-      if (!_isStaff(user)) return _signedOut(storage, userBox);
+      if (!_isStaff(user)) return _signedOut();
       await userBox.put(StorageKeys.cachedUser, user.toJson());
 
       final resolvedGymId = (gymId != null && gymId.isNotEmpty)
           ? gymId
-          : await _gymFromProfile(user, storage);
+          : await _gymFromProfile(user);
       _initializeFcm(resolvedGymId);
       return AuthState(
         status: AuthStatus.authenticated,
@@ -167,7 +167,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
-      return _signedOut(storage, userBox);
+      return _signedOut();
     } catch (_) {
       // Network / server unreachable — fall back to cached user so the user
       // can keep using the app offline. If we have no cache, require login.
@@ -184,22 +184,16 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  static Future<AuthState> _signedOut(
-    SecureStorageService storage,
-    Box<dynamic> userBox,
-  ) async {
-    await storage.clearAll();
-    await userBox.clear();
+  Future<AuthState> _signedOut() async {
+    await ref.read(secureStorageProvider).clearAll();
+    await Hive.box(StorageKeys.userBox).clear();
     return const AuthState(status: AuthStatus.unauthenticated);
   }
 
   /// If secure storage doesn't yet hold the active gym (first launch after
   /// a token-only restore, or storage was cleared), pick the first active
   /// membership from the profile so the rest of the app has a gym context.
-  static Future<String?> _gymFromProfile(
-    UserModel user,
-    SecureStorageService storage,
-  ) async {
+  Future<String?> _gymFromProfile(UserModel user) async {
     final memberships = user.gymMemberships ?? const [];
     final active = memberships.firstWhere(
       (m) => m.isActive ?? true,
@@ -208,7 +202,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           : const GymMembershipModel(gymId: ''),
     );
     if (active.gymId.isEmpty) return null;
-    await storage.saveCurrentGymId(GymId(active.gymId));
+    await ref.read(secureStorageProvider).saveCurrentGymId(GymId(active.gymId));
     return active.gymId;
   }
 
