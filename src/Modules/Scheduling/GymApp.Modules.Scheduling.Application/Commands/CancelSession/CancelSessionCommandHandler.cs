@@ -2,6 +2,7 @@ using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.Contracts;
+using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
@@ -49,7 +50,8 @@ internal sealed class CancelSessionCommandHandler : ICommandHandler<CancelSessio
         var sessionUtc = GymLocalTime.ToUtc(session.ScheduledDate.ToDateTime(session.ScheduledTime));
 
         var hoursUntilSession = (sessionUtc - _dateTimeProvider.UtcNow).TotalHours;
-        var isLateCancellation = hoursUntilSession < cancellationWindowHours;
+        var isLateCancellation = IsChargeableLateCancel(
+            session, request.CancelledBy, hoursUntilSession < cancellationWindowHours);
 
         var reason = request.Reason ?? "No reason provided";
 
@@ -77,4 +79,14 @@ internal sealed class CancelSessionCommandHandler : ICommandHandler<CancelSessio
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// A late cancel takes a session off the member's package, so it only counts when the
+    /// member cancels a session the coach already accepted. A coach declining a request or
+    /// cancelling, or a member withdrawing a request the coach never accepted, is a plain cancel.
+    /// </summary>
+    private static bool IsChargeableLateCancel(Session session, Guid cancelledBy, bool insideWindow) =>
+        insideWindow
+        && cancelledBy == session.MemberId
+        && session.Status == SessionStatus.Confirmed;
 }

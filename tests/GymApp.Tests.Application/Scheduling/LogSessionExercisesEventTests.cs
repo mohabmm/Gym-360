@@ -58,6 +58,17 @@ public sealed class LogSessionExercisesEventTests
     }
 
     [Fact]
+    public async Task Saving_the_session_exercises_again_replaces_them_instead_of_doubling()
+    {
+        var session = NewSession();
+        await _sut.Handle(new LogSessionExercisesCommand(session.Id, Coach, new[] { Item("Bench", 0), Item("Row", 1) }, null), CancellationToken.None);
+
+        await _sut.Handle(new LogSessionExercisesCommand(session.Id, Coach, new[] { Item("Bench", 0), Item("Row", 1) }, null), CancellationToken.None);
+
+        session.ExerciseLogs.Select(l => l.ExerciseName).Should().BeEquivalentTo("Bench", "Row");
+    }
+
+    [Fact]
     public async Task Adding_more_exercises_later_does_not_notify_again()
     {
         var session = NewSession();

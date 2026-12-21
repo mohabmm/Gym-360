@@ -181,7 +181,8 @@ internal sealed class SessionRepository : ISessionRepository
             .Where(s => s.Status != SessionStatus.CancelledByTrainer
                 && s.Status != SessionStatus.CancelledByMember
                 && s.Status != SessionStatus.LateCancelled
-                && s.Status != SessionStatus.NoShow);
+                && s.Status != SessionStatus.NoShow
+                && s.Status != SessionStatus.Completed);
     }
 
     // Sessions recorded "now" share the current quarter-hour slot: the one recorded first came first.

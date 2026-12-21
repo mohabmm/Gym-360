@@ -29,8 +29,13 @@ internal sealed class GetUpcomingSessionsEndpoint : IEndpoint
                     "The X-Gym-Id header (or gymId query parameter) is required.",
                     400);
 
+            // Coaches and members see their own upcoming sessions; only staff may ask for someone else's.
+            var subjectId = SessionAccess.IsStaffOrAdmin(httpContext.User)
+                ? userId ?? authenticatedUserId
+                : authenticatedUserId;
+
             var query = new GetUpcomingSessionsQuery(
-                userId ?? authenticatedUserId,
+                subjectId,
                 resolvedGymId.Value,
                 ResolveRole(httpContext, role));
 

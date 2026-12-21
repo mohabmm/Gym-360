@@ -44,6 +44,7 @@ internal sealed class LogSessionExercisesCommandHandler
             return Result.Failure<IReadOnlyList<SessionExerciseLogDto>>(labelled.Error);
 
         var firstLog = session.ExerciseLogs.Count == 0;
+        session.ClearExerciseLogs();
         var added = AddLogs(session, request.Items);
         if (added.IsFailure)
             return Result.Failure<IReadOnlyList<SessionExerciseLogDto>>(added.Error);
