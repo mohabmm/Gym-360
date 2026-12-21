@@ -112,15 +112,18 @@ public sealed class OpenAiSpeechTranscriberTests
         handler.Requests.Should().ContainSingle().Which.Should().Be("POST https://api.openai.com/v1/audio/transcriptions");
     }
 
-    [Theory]
-    [InlineData("http://gymapp-speech:8000/v1", "deepdml/faster-whisper-large-v3-turbo-ct2", "http://gymapp-speech:8000/v1/models/deepdml/faster-whisper-large-v3-turbo-ct2")]
-    [InlineData("http://gymapp-speech:8000/v1/", "Systran/faster-whisper-small", "http://gymapp-speech:8000/v1/models/Systran/faster-whisper-small")]
-    public void The_download_route_keeps_the_slash_in_the_model_id(string baseUrl, string model, string expected) =>
-        OpenAiSpeechTranscriber.ModelDownloadUrl(baseUrl, model).Should().Be(expected);
+    [Fact]
+    public void The_download_route_keeps_the_slash_in_the_model_id()
+    {
+        OpenAiSpeechTranscriber.ModelDownloadUrl(SelfHostedUrl, OpenAiSpeechTranscriber.SelfHostedDefaultModel)
+            .Should().Be($"{SelfHostedUrl}/models/deepdml/faster-whisper-large-v3-turbo-ct2");
+        OpenAiSpeechTranscriber.ModelDownloadUrl($"{SelfHostedUrl}/", OpenAiSpeechTranscriber.SelfHostedDefaultModel)
+            .Should().Be($"{SelfHostedUrl}/models/deepdml/faster-whisper-large-v3-turbo-ct2");
+    }
 
     private static SpeechAudio Audio() => new(new byte[] { 1, 2, 3 }, "audio/mp4", "report.m4a", "ar");
 
-    private static OpenAiSpeechTranscriber Create(RecordingHandler handler, Dictionary<string, string?> settings) =>
+    private static OpenAiSpeechTranscriber Create(HttpMessageHandler handler, Dictionary<string, string?> settings) =>
         new(
             new HttpClient(handler),
             new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
