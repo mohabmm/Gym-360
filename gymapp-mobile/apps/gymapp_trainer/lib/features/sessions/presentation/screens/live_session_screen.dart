@@ -117,9 +117,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     if (error is ApiException) {
       switch (error.errorCode) {
         case 'Scheduling.SessionTooEarly':
-          return isArabic
-              ? 'لا يمكن بدء الجلسة الآن. يمكنك البدء قبل موعدها بـ 15 دقيقة كحد أقصى.'
-              : 'This session cannot be started yet. You can start it up to 15 minutes before its scheduled time.';
+          return tooEarlyMessage(error.message, isArabic: isArabic);
         case 'Scheduling.InvalidStatusTransition':
           return isArabic
               ? 'لا يمكن بدء هذه الجلسة في حالتها الحالية.'
@@ -503,4 +501,18 @@ class _LiveSetLog {
     required this.reps,
     this.weight,
   }) : notes = null;
+}
+
+/// The gym sets how early a session may start; the backend's message carries
+/// that window ("within N minutes"), so the coach sees the gym's real number.
+String tooEarlyMessage(String backendMessage, {required bool isArabic}) {
+  final minutes = RegExp(r'within (\d+) minutes').firstMatch(backendMessage)?.group(1);
+  if (minutes == null) {
+    return isArabic
+        ? 'لا يمكن بدء الجلسة الآن. جرّب تاني قرب ميعادها.'
+        : 'This session cannot be started yet. Try again closer to its scheduled time.';
+  }
+  return isArabic
+      ? 'لا يمكن بدء الجلسة الآن. يمكنك البدء قبل موعدها بـ $minutes دقيقة كحد أقصى.'
+      : 'This session cannot be started yet. You can start it up to $minutes minutes before its scheduled time.';
 }

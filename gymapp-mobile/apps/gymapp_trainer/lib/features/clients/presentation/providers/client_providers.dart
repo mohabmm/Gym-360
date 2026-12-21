@@ -108,6 +108,7 @@ final clientRosterProvider =
       return list.map((e) {
         final json = Map<String, dynamic>.from(e as Map);
         json['id'] ??= json['memberId'];
+        json['phone'] ??= json['phoneNumber'];
         return UserModel.fromJson(json);
       }).toList();
     },
@@ -143,6 +144,7 @@ final clientDetailProvider =
       parser: (data) {
         final json = Map<String, dynamic>.from(data as Map);
         json['id'] ??= json['memberId'];
+        json['phone'] ??= json['phoneNumber'];
         return UserModel.fromJson(json);
       },
     );

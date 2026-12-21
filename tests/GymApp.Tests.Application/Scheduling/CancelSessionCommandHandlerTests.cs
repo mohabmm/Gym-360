@@ -147,4 +147,68 @@ public class CancelSessionCommandHandlerTests
         // The domain entity's Cancel method handles the late flag
         _sessionRepository.Received().Update(session);
     }
+
+    private (Session Session, Guid SessionId) SessionInTwoHours(bool confirmed)
+    {
+        var gymId = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var startsAt = now.AddHours(2);
+        var session = Session.Create(
+            new SessionParticipants(gymId, Guid.NewGuid(), Guid.NewGuid()),
+            new SessionSchedule(DateOnly.FromDateTime(startsAt), TimeOnly.FromDateTime(startsAt), 60),
+            SessionType.PersonalTraining,
+            "General");
+        if (confirmed)
+            session.Confirm(DateTime.MinValue);
+
+        var sessionId = Guid.NewGuid();
+        _sessionRepository.GetByIdAsync(sessionId, Arg.Any<CancellationToken>()).Returns(session);
+        _gymSessionPolicyService.GetPolicyAsync(gymId, Arg.Any<CancellationToken>()).Returns((GymSessionPolicyDto?)null);
+        _dateTimeProvider.UtcNow.Returns(now);
+        return (session, sessionId);
+    }
+
+    [Fact]
+    public async Task Handle_CoachDeclinesRequestInsideWindow_IsPlainCancelWithNoCharge()
+    {
+        var (session, sessionId) = SessionInTwoHours(confirmed: false);
+
+        var result = await _sut.Handle(new CancelSessionCommand(sessionId, session.TrainerId, "Busy"), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        session.Status.Should().Be(SessionStatus.CancelledByTrainer);
+        _integrationEvents.DidNotReceive().Enqueue(Arg.Any<IIntegrationEvent>());
+    }
+
+    [Fact]
+    public async Task Handle_CoachCancelsConfirmedSessionInsideWindow_IsPlainCancelWithNoCharge()
+    {
+        var (session, sessionId) = SessionInTwoHours(confirmed: true);
+
+        await _sut.Handle(new CancelSessionCommand(sessionId, session.TrainerId, "Sick"), CancellationToken.None);
+
+        session.Status.Should().Be(SessionStatus.CancelledByTrainer);
+        _integrationEvents.DidNotReceive().Enqueue(Arg.Any<IIntegrationEvent>());
+    }
+
+    [Fact]
+    public async Task Handle_MemberWithdrawsUnacceptedRequestInsideWindow_IsPlainCancel()
+    {
+        var (session, sessionId) = SessionInTwoHours(confirmed: false);
+
+        await _sut.Handle(new CancelSessionCommand(sessionId, session.MemberId, "Changed plans"), CancellationToken.None);
+
+        session.Status.Should().Be(SessionStatus.CancelledByMember);
+    }
+
+    [Fact]
+    public async Task Handle_MemberCancelsConfirmedSessionInsideWindow_IsLateCancel()
+    {
+        var (session, sessionId) = SessionInTwoHours(confirmed: true);
+
+        await _sut.Handle(new CancelSessionCommand(sessionId, session.MemberId, "Traffic"), CancellationToken.None);
+
+        session.Status.Should().Be(SessionStatus.LateCancelled);
+        _integrationEvents.Received(1).Enqueue(Arg.Any<IIntegrationEvent>());
+    }
 }

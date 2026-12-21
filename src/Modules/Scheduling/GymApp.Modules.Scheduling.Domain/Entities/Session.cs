@@ -320,6 +320,13 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
+    /// <summary>
+    /// pt.exercise_progress: every bulk save sends the session's whole exercise list (live
+    /// session, post-session log, "record last session"), so it replaces what was saved before
+    /// instead of adding a second copy of each exercise.
+    /// </summary>
+    public void ClearExerciseLogs() => _exerciseLogs.Clear();
+
     public Result RemoveExerciseLog(Guid logId)
     {
         var log = _exerciseLogs.FirstOrDefault(l => l.Id == logId);
