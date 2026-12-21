@@ -14,9 +14,7 @@ import '../features/auth/presentation/screens/profile_setup_screen.dart';
 import '../features/auth/presentation/screens/link_gym_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/workouts/presentation/screens/exercise_library_screen.dart';
-import '../features/workouts/presentation/screens/guided_workout_screen.dart';
-import '../features/workouts/presentation/screens/ad_hoc_workout_screen.dart';
-import '../features/workouts/presentation/screens/log_workout_screen.dart';
+import '../features/workouts/presentation/screens/workout_preview_screen.dart';
 import '../features/workouts/presentation/screens/workout_history_screen.dart';
 import '../features/progress/presentation/screens/progress_dashboard_screen.dart';
 import '../features/progress/presentation/screens/exercise_progress_screen.dart';
@@ -64,8 +62,7 @@ class AppRoutes {
   static const String home = '/';
   static const String workouts = '/workouts';
   static const String exerciseLibrary = '/workouts/exercises';
-  static const String guidedWorkout = '/workouts/guided';
-  static const String logWorkout = '/workouts/log';
+  static const String workoutPreview = '/workouts/view';
   static const String workoutHistory = '/workouts/history';
 
   static const String progress = '/progress';
@@ -221,19 +218,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'exercises',
                 builder: (context, state) => const ExerciseLibraryScreen(),
               ),
+              // A coach's workout, read-only. Members never start or log a
+              // workout alone; the coach logs the session.
               GoRoute(
-                path: 'guided',
-                builder: (context, state) => GuidedWorkoutScreen(
+                path: 'view',
+                builder: (context, state) => WorkoutPreviewScreen(
                   workoutId: state.uri.queryParameters['workoutId'],
                 ),
-              ),
-              GoRoute(
-                path: 'log',
-                builder: (context, state) => const LogWorkoutScreen(),
-              ),
-              GoRoute(
-                path: 'ad-hoc',
-                builder: (context, state) => const AdHocWorkoutScreen(),
               ),
               GoRoute(
                 path: 'history',

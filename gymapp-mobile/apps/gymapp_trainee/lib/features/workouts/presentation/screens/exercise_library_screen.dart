@@ -149,11 +149,6 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                             .titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      TextButton.icon(
-                        onPressed: () => context.push(AppRoutes.logWorkout),
-                        icon: const Icon(Icons.add, size: 18),
-                        label: Text(isArabic ? 'سجل تمرين' : 'Log Workout'),
-                      ),
                     ],
                   ),
                 ),
@@ -410,8 +405,8 @@ class _WorkoutAssignmentTile extends StatelessWidget {
         subtitle: Text(isArabic ? 'من المدرب' : 'From trainer'),
         trailing: FilledButton.tonal(
           onPressed: () => context
-              .push('${AppRoutes.workouts}/guided?workoutId=$workoutId'),
-          child: Text(isArabic ? 'ابدأ' : 'Start'),
+              .push('${AppRoutes.workoutPreview}?workoutId=$workoutId'),
+          child: Text(isArabic ? 'عرض' : 'View'),
         ),
       ),
     );

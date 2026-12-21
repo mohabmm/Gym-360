@@ -25,8 +25,8 @@ class TodaysWorkoutCard extends ConsumerWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: InkWell(
-            onTap: () => context.go(
-              '${AppRoutes.workouts}/guided?workoutId=${workout.id}',
+            onTap: () => context.push(
+              '${AppRoutes.workoutPreview}?workoutId=${workout.id}',
             ),
             borderRadius: BorderRadius.circular(AppConstants.borderRadius),
             child: Container(

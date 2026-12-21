@@ -35,7 +35,7 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
                 Description = null,
                 Address = new Address("Street", "Cairo", "Cairo", "Egypt", "11111"),
                 ContactInfo = new ContactInfo("gym@test.com", "+201234567890"),
-                GymCode = GymCode.Create($"AUZ{Guid.NewGuid().ToString("N")[..3]}")
+                GymCode = GymCode.Generate()
             });
         gym.Approve();
         _memberId = Guid.NewGuid();
