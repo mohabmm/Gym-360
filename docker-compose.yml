@@ -98,16 +98,18 @@ services:
   # Optional free speech to text for voice session reports: a self-hosted Whisper server
   # (Speaches / faster-whisper) with an OpenAI-compatible API. Off unless COMPOSE_PROFILES=speech.
   # CPU only; the turbo model needs about 3 GB RAM. Internal network only, no public port.
+  # Pinned: 0.8.3 is the image latest-cpu pointed to. It has no model preload, so the API asks
+  # it to download SPEECH_MODEL on the first voice report (a few minutes, once; kept on the volume).
   gymapp-speech:
-    image: ghcr.io/speaches-ai/speaches:latest-cpu
+    image: ghcr.io/speaches-ai/speaches:0.8.3-cpu
     container_name: gymapp-speech
     profiles: ["speech"]
     restart: unless-stopped
     environment:
       - WHISPER__INFERENCE_DEVICE=cpu
       - WHISPER__COMPUTE_TYPE=int8
-      - PRELOAD_MODELS=["${SPEECH_MODEL:-deepdml/faster-whisper-large-v3-turbo-ct2}"]
-      - STT_MODEL_TTL=-1
+      # Keep the model in memory once loaded (0.8.x setting name).
+      - WHISPER__TTL=-1
       - ENABLE_UI=false
     volumes:
       - gymapp-speech-models:/home/ubuntu/.cache/huggingface/hub
