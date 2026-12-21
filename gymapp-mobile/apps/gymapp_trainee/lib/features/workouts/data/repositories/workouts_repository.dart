@@ -19,9 +19,6 @@ class WorkoutsRepository {
   Future<List<WorkoutLogModel>> getWorkoutLogs() =>
       _remoteDataSource.getWorkoutLogs();
 
-  Future<String> logWorkout(Map<String, dynamic> body) =>
-      _remoteDataSource.logWorkout(body);
-
   Future<List<ExerciseModel>> getExercises({String? query, String? muscleGroup}) =>
       _remoteDataSource.getExercises(query: query, muscleGroup: muscleGroup);
 

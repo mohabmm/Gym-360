@@ -50,23 +50,6 @@ class WorkoutsRemoteDataSource {
     );
   }
 
-  /// Backend POST /training/workout-logs returns the created log's `Guid`
-  /// (bare string), not the full log object. Clients don't need the full log
-  /// here — they refresh the list right after — so we simply return the id.
-  Future<String> logWorkout(Map<String, dynamic> body) async {
-    return _apiClient.post<String>(
-      ApiEndpoints.workoutLogs,
-      data: body,
-      parser: (data) {
-        if (data is String) return data;
-        if (data is Map<String, dynamic> && data['id'] != null) {
-          return data['id'].toString();
-        }
-        return data.toString();
-      },
-    );
-  }
-
   Future<List<ExerciseModel>> getExercises({String? query, String? muscleGroup}) async {
     return _apiClient.get<List<ExerciseModel>>(
       ApiEndpoints.exercises,

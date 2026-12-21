@@ -19,7 +19,6 @@ const traineeRouteGuard = FeatureRouteGuard(
   homePath: AppRoutes.home,
   routeFlags: {
     AppRoutes.workouts: FeatureFlagKeys.trainingWorkouts,
-    AppRoutes.guidedWorkout: FeatureFlagKeys.trainingRemoteWorkout,
     AppRoutes.progress: FeatureFlagKeys.ptProgressMeasurements,
     AppRoutes.progressPhotos: FeatureFlagKeys.progressPhotos,
     AppRoutes.shareMyStory: FeatureFlagKeys.ptSuccessStories,

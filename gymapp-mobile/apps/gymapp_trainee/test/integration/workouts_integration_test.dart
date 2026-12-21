@@ -54,43 +54,6 @@ void main() {
     expect(logs.first.sets, hasLength(1));
   });
 
-  test('POST /training/workout-logs forwards set entries', () async {
-    t.adapter.onPost(
-      ApiEndpoints.workoutLogs,
-      respond: (_) => t.adapter.created(Samples.workoutLog(id: 'log-new')),
-    );
-    final logId = await ds.logWorkout({
-      'workoutId': 'workout-1',
-      'date': '2026-04-16',
-      'startedAt': '2026-04-16T09:00:00.000Z',
-      'completedAt': '2026-04-16T09:45:00.000Z',
-      'durationMinutes': 45,
-      'sets': [
-        {
-          'exerciseId': 'ex-1',
-          'setNumber': 1,
-          'reps': 10,
-          'weight': 60.0,
-          'weightUnit': 'kg',
-          'isCompleted': true,
-        },
-      ],
-      'perceivedExertion': 7,
-    });
-    expect(logId, 'log-new');
-    final body = t.onlyRequest.bodyAsMap!;
-    expect(body['date'], '2026-04-16');
-    expect(body['startedAt'], '2026-04-16T09:00:00.000Z');
-    final sets = body['sets'] as List;
-    expect(sets, hasLength(1));
-    final set = sets.first as Map<String, dynamic>;
-    expect(set['exerciseId'], 'ex-1');
-    expect(set['setNumber'], 1);
-    expect(set['reps'], 10);
-    expect(set['weightUnit'], 'kg');
-    expect(set['isCompleted'], true);
-  });
-
   test('GET /training/exercises forwards search + muscleGroup', () async {
     t.adapter.onGet(
       ApiEndpoints.exercises,
