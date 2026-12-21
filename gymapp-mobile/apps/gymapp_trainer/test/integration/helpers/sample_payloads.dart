@@ -219,14 +219,6 @@ class Samples {
         'createdAt': '2026-04-15T08:00:00.000Z',
       };
 
-  static Map<String, dynamic> remoteWorkoutStatus() => {
-        'clientId': 'client-1',
-        'trainerId': 'trainer-1',
-        'isActive': true,
-        'activatedAt': '2026-04-15T08:00:00.000Z',
-        'reason': 'Out of town',
-      };
-
   static Map<String, dynamic> sessionPackage() => {
         'id': 'pkg-1',
         'gymId': 'gym-1',

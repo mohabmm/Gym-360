@@ -7,7 +7,6 @@ import '../../../../core/feature_flags.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/home_providers.dart';
-import '../widgets/todays_workout_card.dart';
 import '../widgets/next_session_card.dart';
 import '../widgets/weekly_activity_chart.dart';
 import '../../../plan/data/plan_providers.dart';
@@ -51,7 +50,6 @@ class HomeScreen extends ConsumerWidget {
           ref.invalidate(allPackagesProvider);
           ref.invalidate(myTrialRecapProvider);
           ref.invalidate(myPackageInterestProvider);
-          ref.invalidate(todaysWorkoutProvider);
           ref.invalidate(todayMealsProvider);
           ref.invalidate(upcomingSessionsListProvider);
           ref.invalidate(progressDashboardProvider);
@@ -88,7 +86,6 @@ class HomeScreen extends ConsumerWidget {
             ...section(pagePad, FeatureFlagKeys.ptDualSessionLogging, const ConfirmSessionsCard()),
             ...section(pagePad, FeatureFlagKeys.ptProgressMeasurements, const _SinceDayOneSection()),
             ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const ExerciseProgressHomeCard()),
-            ...section(pagePad, FeatureFlagKeys.trainingWorkouts, const TodaysWorkoutCard(), top: 4),
             ...section(pagePad, FeatureFlagKeys.schedulingBooking, const NextSessionCard()),
             SliverToBoxAdapter(
               child: Padding(

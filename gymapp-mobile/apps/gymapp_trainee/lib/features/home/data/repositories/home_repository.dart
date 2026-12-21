@@ -8,12 +8,6 @@ class HomeRepository {
   HomeRepository({required HomeRemoteDataSource remoteDataSource})
       : _remoteDataSource = remoteDataSource;
 
-  Future<WorkoutModel?> getTodaysWorkout({
-    required String userId,
-    required String gymId,
-  }) =>
-      _remoteDataSource.getTodaysWorkout(userId: userId, gymId: gymId);
-
   Future<List<SessionModel>> getUpcomingSessions({
     required String userId,
     required String gymId,

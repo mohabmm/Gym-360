@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/features/plan/data/plan_providers.dart';
-import 'package:gymapp_trainee/features/plan/data/plan_workout_queue.dart';
 import 'package:gymapp_trainee/features/plan/presentation/my_plan_screen.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_day_screen.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
@@ -41,11 +40,8 @@ class _SignedIn extends AuthNotifier {
       AuthState(status: AuthStatus.authenticated, user: UserModel.fromJson(Samples.user()), currentGymId: 'gym-1');
 }
 
-final _put = RegExp(r'^/api/v1/training/me/plan-workouts/[0-9a-f-]{36}$');
-
 class _Harness {
   final TestApiClient api = buildTestApiClient();
-  final MemoryPlanWorkoutQueue queue = MemoryPlanWorkoutQueue();
   bool online = true;
 
   _Harness() {
@@ -53,13 +49,9 @@ class _Harness {
       if (!online) throw const SocketException('offline');
       return api.adapter.ok(myPlanJson());
     });
-    api.adapter.onPutMatching(_put, respond: (request) {
-      if (!online) throw const SocketException('offline');
-      return api.adapter.ok({'outcome': 'created', 'workout': {'id': 'w1', 'clientId': request.path.split('/').last}});
-    });
   }
 
-  List<RecordedRequest> get uploads => api.adapter.recorded.where((r) => r.method == 'PUT').toList();
+  List<RecordedRequest> get uploads => api.adapter.recorded.where((r) => r.method != 'GET').toList();
 
   Future<void> pump(WidgetTester tester, {String locale = 'ar'}) async {
     tester.view.physicalSize = const Size(1080, 4000);
@@ -78,7 +70,6 @@ class _Harness {
         apiClientProvider.overrideWithValue(api.apiClient),
         authProvider.overrideWith(_SignedIn.new),
         featureFlagServiceProvider.overrideWithValue(_PtFlags()),
-        planWorkoutQueueProvider.overrideWithValue(queue),
         myPlanCacheProvider.overrideWithValue(MemoryMyPlanCache()),
       ],
       child: MaterialApp.router(

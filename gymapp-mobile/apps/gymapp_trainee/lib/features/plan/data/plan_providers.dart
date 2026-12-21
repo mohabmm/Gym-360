@@ -4,23 +4,17 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../core/providers.dart';
 import 'my_plan_view.dart';
-import 'plan_workout_queue.dart';
-import 'plan_workout_sync.dart';
 
-final planWorkoutQueueProvider = Provider<PlanWorkoutQueue>((ref) =>
-    Hive.isBoxOpen(HivePlanWorkoutQueue.boxName) ? HivePlanWorkoutQueue() : MemoryPlanWorkoutQueue());
+/// A plain `Map<String, dynamic>` all the way down (Hive hands maps back as `Map<dynamic, dynamic>`).
+Map<String, dynamic> jsonMap(dynamic value) => {
+      for (final e in Map<String, dynamic>.from(value as Map).entries) e.key: _jsonValue(e.value),
+    };
 
-final planWorkoutSyncProvider = Provider<PlanWorkoutSync>((ref) {
-  final api = ref.watch(apiClientProvider);
-  return PlanWorkoutSync(
-    queue: ref.watch(planWorkoutQueueProvider),
-    upload: (w) => api.put<PlanWorkoutOutcome>(
-      ApiEndpoints.myPlanWorkout(w.clientId),
-      data: w.body,
-      parser: (data) => PlanWorkoutOutcome.parse((data as Map?)?['outcome'] as String?),
-    ),
-  );
-});
+dynamic _jsonValue(dynamic value) => switch (value) {
+      Map() => jsonMap(value),
+      List() => [for (final v in value) _jsonValue(v)],
+      _ => value,
+    };
 
 /// The last plan the server sent, per user, so the card and the plan open offline.
 abstract class MyPlanCache {
@@ -64,13 +58,11 @@ String _userId(Ref ref) => ref.watch(authProvider).valueOrNull?.user?.id ?? '';
 /// Offline it falls back to the cached plan. null = the coach has not given a plan.
 final myPlanProvider = FutureProvider.autoDispose<MyPlanView?>((ref) async {
   final userId = _userId(ref);
-  final queue = ref.watch(planWorkoutQueueProvider);
   final cache = ref.watch(myPlanCacheProvider);
-  await ref.read(planWorkoutSyncProvider).flush(userId);
 
   final (json, fromCache) = await _loadPlan(ref, cache, userId);
   if (json == null) return null;
-  return MyPlanView.build(MyPlanModel.fromJson(json), queue.all(), fromCache: fromCache);
+  return MyPlanView.build(MyPlanModel.fromJson(json), fromCache: fromCache);
 });
 
 Future<(Map<String, dynamic>?, bool)> _loadPlan(Ref ref, MyPlanCache cache, String userId) async {
@@ -89,10 +81,16 @@ Future<(Map<String, dynamic>?, bool)> _loadPlan(Ref ref, MyPlanCache cache, Stri
 }
 
 /// No connection or a server hiccup — not "plans are off" or "not allowed".
-bool _isOffline(ApiException e) => e is! FeatureDisabledException && PlanWorkoutSync.isRetryable(e);
+bool _isOffline(ApiException e) => e is! FeatureDisabledException && isRetryableApiError(e);
+
+/// No answer, signed-out, timeout, rate limit or a server error: worth showing the cached copy.
+bool isRetryableApiError(ApiException e) {
+  final status = e.statusCode;
+  if (status == null || e is FeatureDisabledException) return true;
+  return status == 401 || status == 408 || status == 429 || status >= 500;
+}
 
 final myPlanProgressProvider = FutureProvider.autoDispose<PlanProgressModel>((ref) async {
-  await ref.read(planWorkoutSyncProvider).flush(_userId(ref));
   return ref.watch(apiClientProvider).get<PlanProgressModel>(
         ApiEndpoints.myPlanProgress,
         parser: (data) => PlanProgressModel.fromJson(Map<String, dynamic>.from(data as Map)),

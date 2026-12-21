@@ -6,22 +6,11 @@ import 'package:gymapp_trainee/features/home/data/repositories/home_repository.d
 /// Minimal fake datasource that records calls and returns canned responses —
 /// lets us exercise HomeRepository without spinning up Dio.
 class _FakeHomeRemoteDataSource implements HomeRemoteDataSource {
-  WorkoutModel? workout;
   List<SessionModel> sessions = const [];
   ProgressDashboardModel? dashboard;
   WaterLogModel? water;
 
-  int workoutCalls = 0;
   int sessionCalls = 0;
-
-  @override
-  Future<WorkoutModel?> getTodaysWorkout({
-    required String userId,
-    required String gymId,
-  }) async {
-    workoutCalls++;
-    return workout;
-  }
 
   @override
   Future<List<SessionModel>> getUpcomingSessions({
@@ -55,16 +44,6 @@ void main() {
     setUp(() {
       fake = _FakeHomeRemoteDataSource();
       repo = HomeRepository(remoteDataSource: fake);
-    });
-
-    test('returns null when no workout is assigned (remote mode off)',
-        () async {
-      fake.workout = null;
-      expect(
-        await repo.getTodaysWorkout(userId: 'u1', gymId: 'g1'),
-        isNull,
-      );
-      expect(fake.workoutCalls, 1);
     });
 
     test('delegates getUpcomingSessions to datasource', () async {

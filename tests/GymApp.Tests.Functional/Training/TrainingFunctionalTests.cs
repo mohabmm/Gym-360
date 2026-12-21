@@ -101,68 +101,6 @@ public sealed class TrainingFunctionalTests : BaseFunctionalTest
 
     #endregion
 
-    #region POST /api/v1/training/remote-workout/activate
-
-    [Fact]
-    public async Task ActivateRemoteWorkout_AsTrainer_ProcessesRequest()
-    {
-        // Arrange
-        var trainerId = Guid.NewGuid();
-        var gymId = Guid.NewGuid();
-        var client = CreateTrainerClient(trainerId, gymId);
-
-        // Act
-        var response = await client.PostAsJsonAsync("api/v1/training/remote-workout/activate", new
-        {
-            TrainerId = trainerId,
-            ClientId = Guid.NewGuid(),
-            GymId = gymId,
-            Reason = "Client is traveling"
-        });
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task ActivateRemoteWorkout_NoToken_Returns401()
-    {
-        // Act
-        var response = await AnonymousClient.PostAsJsonAsync(
-            "api/v1/training/remote-workout/activate",
-            new { TrainerId = Guid.NewGuid(), ClientId = Guid.NewGuid(), GymId = Guid.NewGuid(), Reason = "Test" });
-
-        // Assert
-        AssertStatusCode(response, HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
-
-    #region GET /api/v1/training/todays-workout
-
-    [Fact]
-    public async Task GetTodaysWorkout_Authenticated_ProcessesRequest()
-    {
-        var userId = Guid.NewGuid();
-        var gymId = Guid.NewGuid();
-
-        AssertAuthenticated(await CreateTraineeClient(userId, gymId).GetAsync(
-            $"api/v1/training/todays-workout?userId={userId}&gymId={gymId}"));
-    }
-
-    [Fact]
-    public async Task GetTodaysWorkout_NoToken_Returns401()
-    {
-        // Act
-        var response = await AnonymousClient.GetAsync(
-            $"api/v1/training/todays-workout?userId={Guid.NewGuid()}&gymId={Guid.NewGuid()}");
-
-        // Assert
-        AssertStatusCode(response, HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
-
     #region Workout Logs
 
     [Fact]

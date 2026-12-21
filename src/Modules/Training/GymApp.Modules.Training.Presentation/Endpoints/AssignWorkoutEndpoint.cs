@@ -15,8 +15,7 @@ internal sealed class AssignWorkoutEndpoint : IEndpoint
         Guid WorkoutId,
         DateTime StartDate,
         DateTime? EndDate,
-        string? Notes,
-        bool IsRemoteMode);
+        string? Notes);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -38,7 +37,8 @@ internal sealed class AssignWorkoutEndpoint : IEndpoint
                 request.StartDate,
                 request.EndDate,
                 request.Notes,
-                request.IsRemoteMode);
+                // Remote (train-at-home) mode was removed: members train with their coach.
+                IsRemoteMode: false);
 
             var result = await sender.Send(command);
 

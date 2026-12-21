@@ -50,7 +50,6 @@ export 'src/models/streak_model.dart';
 export 'src/models/session_package_model.dart';
 export 'src/models/trainer_availability_model.dart';
 export 'src/models/weekly_availability_model.dart';
-export 'src/models/remote_workout_model.dart';
 export 'src/models/pt_conversion_models.dart';
 
 // Feature flags (per-gym presets + overrides)

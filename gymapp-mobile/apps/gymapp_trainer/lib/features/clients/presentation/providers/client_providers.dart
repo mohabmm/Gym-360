@@ -9,14 +9,12 @@ class ClientSummary {
   final SessionModel? lastSession;
   final SessionModel? nextSession;
   final List<String> goalTags;
-  final RemoteWorkoutStatusModel? remoteWorkoutStatus;
 
   const ClientSummary({
     required this.user,
     this.lastSession,
     this.nextSession,
     this.goalTags = const [],
-    this.remoteWorkoutStatus,
   });
 }
 
@@ -28,7 +26,6 @@ class ClientDetailData {
   final List<ProgressPhotoModel> progressPhotos;
   final StreakModel? streak;
   final SessionPackageModel? activePackage;
-  final RemoteWorkoutStatusModel? remoteWorkoutStatus;
   final List<ClientNote> notes;
 
   const ClientDetailData({
@@ -38,7 +35,6 @@ class ClientDetailData {
     this.progressPhotos = const [],
     this.streak,
     this.activePackage,
-    this.remoteWorkoutStatus,
     this.notes = const [],
   });
 }
@@ -201,19 +197,6 @@ final clientDetailProvider =
       } catch (_) {}
     }
 
-    // Fetch remote workout status
-    RemoteWorkoutStatusModel? remoteStatus;
-    if (flags.isEnabled(FeatureFlagKeys.trainingRemoteWorkout)) {
-      try {
-        remoteStatus = await apiClient.get<RemoteWorkoutStatusModel>(
-          ApiEndpoints.remoteWorkoutStatus,
-          queryParameters: {'clientId': clientId, 'gymId': gymId},
-          parser: (data) =>
-              RemoteWorkoutStatusModel.fromJson(data as Map<String, dynamic>),
-        );
-      } catch (_) {}
-    }
-
     // Fetch active package via generic packages endpoint filtered by memberId.
     SessionPackageModel? activePackage;
     try {
@@ -267,30 +250,11 @@ final clientDetailProvider =
       user: user,
       sessions: sessions,
       workoutAssignments: workouts,
-      remoteWorkoutStatus: remoteStatus,
       activePackage: activePackage,
       notes: notes,
     );
   },
 );
-
-/// Remote workout toggle provider per client.
-final remoteWorkoutProvider = FutureProvider.autoDispose
-    .family<RemoteWorkoutStatusModel?, String>((ref, clientId) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final gymId = ref.watch(activeGymIdProvider);
-  if (gymId == null) return null;
-  try {
-    return await apiClient.get<RemoteWorkoutStatusModel>(
-      ApiEndpoints.remoteWorkoutStatus,
-      queryParameters: {'clientId': clientId, 'gymId': gymId},
-      parser: (data) =>
-          RemoteWorkoutStatusModel.fromJson(data as Map<String, dynamic>),
-    );
-  } catch (_) {
-    return null;
-  }
-});
 
 /// pt.progress_measurements: the client's progress since day one + goal (own clients only;
 /// the API answers 403 otherwise).

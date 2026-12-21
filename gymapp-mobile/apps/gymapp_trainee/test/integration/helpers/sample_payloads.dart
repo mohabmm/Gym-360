@@ -24,19 +24,6 @@ class Samples {
         'expiresAt': '2026-05-16T10:00:00.000Z',
       };
 
-  // Mirrors BE TodaysWorkoutResponse — assignment summary, no exercises.
-  static Map<String, dynamic> todaysWorkoutResponse() => {
-        'assignmentId': 'asgn-1',
-        'workoutId': 'workout-1',
-        'workoutName': 'Push Day A',
-        'workoutDescription': 'Chest + triceps',
-        'estimatedDurationMinutes': 55,
-        'targetMuscleGroups': <String>['Chest', 'Triceps'],
-        'isRemoteMode': true,
-        'startDate': '2026-05-01',
-        'endDate': null,
-      };
-
   static Map<String, dynamic> workout({String id = 'workout-1'}) => {
         'id': id,
         'name': 'Push Day A',

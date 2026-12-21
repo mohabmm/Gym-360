@@ -142,7 +142,6 @@ class ApiEndpoints {
       '$basePrefix/training/workout-assignments';
   static String workoutAssignmentById(WorkoutAssignmentId id) =>
       '$basePrefix/training/workout-assignments/$id';
-  static const String todaysWorkout = '$basePrefix/training/todays-workout';
 
   // pt.training_plan
   static const String planTemplates = '$basePrefix/training/plan-templates';
@@ -165,19 +164,10 @@ class ApiEndpoints {
   static const String myChallenge = '$basePrefix/training/me/challenge';
   static const String challengeAwards = '$basePrefix/training/challenge/awards';
   static String challengeAwardDelivered(String awardId) => '$basePrefix/training/challenge/awards/$awardId/delivered';
-  static String myPlanWorkout(String clientId) => '$basePrefix/training/me/plan-workouts/$clientId';
   static String traineePlanProgress(String traineeId) => '$basePrefix/training/trainees/$traineeId/plan-progress';
   static String planNudge(String traineeId) => '$basePrefix/training/trainees/$traineeId/plan-nudge';
   static const String coachPlanOverview = '$basePrefix/training/coach/plan-overview';
   static const String planSettings = '$basePrefix/training/plan-settings';
-  static const String remoteWorkoutActivate =
-      '$basePrefix/training/remote-workout/activate';
-  static const String remoteWorkoutDeactivate =
-      '$basePrefix/training/remote-workout/deactivate';
-  static const String remoteWorkoutStatus =
-      '$basePrefix/training/remote-workout/status';
-  static String remoteWorkoutStatusForClient(ClientId clientId) =>
-      '$basePrefix/training/remote-workout/status/$clientId';
 
   // Progress
   static const String bodyMetrics = '$basePrefix/progress/body-metrics';

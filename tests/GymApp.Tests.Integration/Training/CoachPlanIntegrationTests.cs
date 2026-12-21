@@ -32,7 +32,7 @@ public sealed class CoachPlanIntegrationTests : BaseIntegrationTest
         var coach = await StartAsync();
         await AssignAsync(coach, _quietId, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-6)));
         var activePlan = await AssignAsync(coach, _activeId, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-6)));
-        await WorkOutAsync(_activeId, activePlan);
+        await CoachLogsPlanDayAsync(coach, _activeId, activePlan);
 
         var rows = await RowsAsync(coach);
         rows.Select(r => r.GetProperty("traineeId").GetGuid()).Should().Equal(_quietId, _activeId, _noPlanId);
@@ -132,18 +132,19 @@ public sealed class CoachPlanIntegrationTests : BaseIntegrationTest
         return JsonDocument.Parse(text).RootElement.GetProperty("data").Clone();
     }
 
-    private async Task WorkOutAsync(Guid traineeId, JsonElement plan)
+    /// <summary>The coach records a PT session on the plan's first day (members never log one alone).</summary>
+    private async Task CoachLogsPlanDayAsync(HttpClient coach, Guid traineeId, JsonElement plan)
     {
-        var trainee = Client(CreateTraineeClient(traineeId, _gymId));
         var dayKey = plan.GetProperty("document").GetProperty("weeks")[0].GetProperty("days")[0].GetProperty("key").GetString();
-        var response = await trainee.PutAsJsonAsync($"api/v1/training/me/plan-workouts/{Guid.NewGuid()}", new
+        var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new
         {
-            planId = plan.GetProperty("summary").GetProperty("id").GetGuid(),
-            dayKey,
-            completedAt = DateTime.UtcNow,
-            sets = Array.Empty<object>(),
+            memberId = traineeId,
+            planDay = new { planId = plan.GetProperty("summary").GetProperty("id").GetGuid(), dayKey },
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        await EventuallyAsync(
+            async () => (await RowsAsync(coach)).Any(r => r.GetProperty("traineeId").GetGuid() == traineeId && r.GetProperty("doneCount").GetInt32() == 1),
+            "the session counted for the plan");
     }
 
     private static async Task<List<JsonElement>> RowsAsync(HttpClient coach) =>

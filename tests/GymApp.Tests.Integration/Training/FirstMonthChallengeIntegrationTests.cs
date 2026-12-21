@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GymApp.Tests.Integration.Training;
 
 /// <summary>
-/// mem.first_month_challenge, part E: plan workouts (app or a PT session on a plan day) inside the
+/// mem.first_month_challenge, part E: plan workouts (PT sessions on a plan day) inside the
 /// window reach the gym's target once; trainee, coach and desk are told once; the desk ticks the
 /// reward off — on a real SQL Server.
 /// </summary>
@@ -40,19 +40,18 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
         var plan = await AssignAsync(coach);
         var (planId, days) = (PlanId(plan), DayKeys(plan));
 
-        (await WorkOutAsync(trainee, planId, days[0])).Should().Be("created");
-        (await WorkOutAsync(trainee, planId, days[1])).Should().Be("created");
+        await CoachLogsAsync(coach, planId, days[0]);
+        await CoachLogsAsync(coach, planId, days[1]);
+        await EventuallyAsync(async () => (await PtTestGym.DataAsync(trainee, MyChallenge)).GetProperty("count").GetInt32() == 2, "both sessions counted");
         var progress = await PtTestGym.DataAsync(trainee, MyChallenge);
         progress.GetProperty("status").GetString().Should().Be("active");
         progress.GetProperty("count").GetInt32().Should().Be(2);
         progress.GetProperty("target").GetInt32().Should().Be(3);
         progress.GetProperty("rewardTextAr").GetString().Should().Be("جلسة متابعة مجانية");
 
-        // The third counts from the coach's PT session on a plan day.
-        var logged = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new { memberId = _traineeId, planDay = new { planId, dayKey = days[2] } });
-        logged.StatusCode.Should().Be(HttpStatusCode.OK, await logged.Content.ReadAsStringAsync());
+        // The third PT session on a plan day reaches the target.
+        await CoachLogsAsync(coach, planId, days[2]);
         await EventuallyAsync(async () => (await PtTestGym.DataAsync(trainee, MyChallenge)).GetProperty("status").GetString() == "reached", "the session reached the target");
-        (await WorkOutAsync(trainee, planId, days[0])).Should().Be("duplicate", "the same day again today is one workout");
 
         var deskClient = Client(CreateStaffClient(_deskId, _gymId));
         foreach (var (client, who) in new[] { (trainee, "trainee"), (coach, "coach"), (deskClient, "desk") })
@@ -86,7 +85,9 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
         (await owner.PutAsJsonAsync(Settings, new { challenge = new { target = 1, windowDays = 30 } })).StatusCode.Should().Be(HttpStatusCode.OK);
         var plan = await AssignAsync(coach);
 
-        await WorkOutAsync(trainee, PlanId(plan), DayKeys(plan)[0]);
+        var firstDay = DayKeys(plan)[0];
+        await CoachLogsAsync(coach, PlanId(plan), firstDay);
+        await EventuallyAsync(async () => NextDay(await PtTestGym.DataAsync(trainee, "api/v1/training/me/plan")) != firstDay, "the session was counted");
 
         var progress = await PtTestGym.DataAsync(trainee, MyChallenge);
         progress.GetProperty("status").GetString().Should().Be("ended", "the window counts from the join date, not from the plan");
@@ -99,7 +100,7 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
     {
         var (coach, trainee, owner) = await StartAsync(challengeOn: false);
         var plan = await AssignAsync(coach);
-        await WorkOutAsync(trainee, PlanId(plan), DayKeys(plan)[0]);
+        await CoachLogsAsync(coach, PlanId(plan), DayKeys(plan)[0]);
 
         foreach (var response in new[]
                  {
@@ -183,17 +184,30 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
         plan.GetProperty("document").GetProperty("weeks")[0].GetProperty("days").EnumerateArray()
             .Select(d => d.GetProperty("key").GetString()!).ToList();
 
-    /// <summary>Uploads a finished workout now; returns the sync outcome (created, duplicate, …).</summary>
-    private static async Task<string?> WorkOutAsync(HttpClient trainee, Guid planId, string dayKey)
+    private int _sessionsLogged;
+
+    /// <summary>
+    /// The coach records a PT session on this plan day (a member never logs a plan day alone).
+    /// Each one gets its own earlier quarter-hour today, since recording the same slot again is
+    /// the same session.
+    /// </summary>
+    private async Task CoachLogsAsync(HttpClient coach, Guid planId, string dayKey)
     {
-        var response = await trainee.PutAsJsonAsync($"api/v1/training/me/plan-workouts/{Guid.NewGuid()}", new
+        var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Africa/Cairo")
+            .AddMinutes(-15 * ++_sessionsLogged);
+        var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new
         {
-            planId, dayKey, completedAt = DateTime.UtcNow, sets = Array.Empty<object>(),
+            memberId = _traineeId,
+            date = DateOnly.FromDateTime(local),
+            startTime = new TimeOnly(local.Hour, local.Minute),
+            planDay = new { planId, dayKey },
         });
         var text = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, text);
-        return JsonDocument.Parse(text).RootElement.GetProperty("data").GetProperty("outcome").GetString();
+        JsonDocument.Parse(text).RootElement.GetProperty("data").GetProperty("alreadyLogged").GetBoolean().Should().BeFalse(text);
     }
+
+    private static string NextDay(JsonElement myPlan) => myPlan.GetProperty("cursor").GetProperty("nextDayKey").GetString()!;
 
     private async Task SetFlagAsync(string key, bool enabled)
     {

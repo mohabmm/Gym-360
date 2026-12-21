@@ -5,11 +5,9 @@ import 'package:gymapp_trainee/features/home/data/datasources/home_remote_dataso
 import 'helpers/sample_payloads.dart';
 import 'helpers/test_api_client.dart';
 
-/// Home screen pulls from four endpoints in parallel:
-/// today's workout (gated on remote mode), upcoming sessions, progress
-/// dashboard, today's water. These tests ensure each call goes to the right
-/// place with the right query params and that the 404 no-workout case is
-/// swallowed rather than bubbling up to the UI.
+/// Home screen pulls upcoming sessions, the progress dashboard and today's
+/// water in parallel. These tests ensure each call goes to the right place
+/// with the right query params.
 void main() {
   late TestApiClient t;
   late HomeRemoteDataSource home;
@@ -17,33 +15,6 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     home = HomeRemoteDataSource(apiClient: t.apiClient);
-  });
-
-  test("GET /training/todays-workout returns parsed workout", () async {
-    t.adapter.onGet(
-      ApiEndpoints.todaysWorkout,
-      respond: (_) => t.adapter.ok(Samples.todaysWorkoutResponse()),
-    );
-
-    final w = await home.getTodaysWorkout(userId: 'user-1', gymId: 'gym-1');
-    expect(w, isNotNull);
-    expect(w!.id, 'workout-1');
-    expect(w.name, 'Push Day A');
-    expect(w.targetMuscleGroups, containsAll(['Chest', 'Triceps']));
-    expect(t.onlyRequest.q('userId'), 'user-1');
-    expect(t.onlyRequest.q('gymId'), 'gym-1');
-  });
-
-  test("GET /training/todays-workout 404 is treated as 'no workout today'",
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.todaysWorkout,
-      respond: (_) => t.adapter.error(404, code: 'NOT_FOUND'),
-    );
-    expect(
-      await home.getTodaysWorkout(userId: 'user-1', gymId: 'gym-1'),
-      isNull,
-    );
   });
 
   test("GET /scheduling/sessions/upcoming carries role=member", () async {

@@ -1,7 +1,6 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../data/my_plan_view.dart';
-import '../data/workout_session.dart';
+import '../data/plan_day_estimate.dart';
 
 /// Arabic / English copy for the trainee's plan screens (Egyptian Arabic, like the rest of the app).
 class TraineePlanStrings extends PlanStrings {
@@ -36,13 +35,8 @@ class TraineePlanStrings extends PlanStrings {
     return more > 0 ? '$names ${_t('و$more كمان', '+$more more')}' : names;
   }
   String exercisesAndMinutes(PlanDayModel day) {
-    final minutes = WorkoutSession.estimatedMinutes(day);
+    final minutes = estimatedPlanDayMinutes(day);
     return '${exerciseCount(day)} · ${_t('حوالي $minutes دقيقة', 'about $minutes min')}';
-  }
-  String pending(MyPlanView view) {
-    final n = view.pendingCount;
-    return _t(n == 1 ? 'تمرين محفوظ على الموبايل – هيتبعت أول ما النت يرجع' : '$n تمارين محفوظة على الموبايل – هتتبعت أول ما النت يرجع',
-      n == 1 ? '1 workout saved on this phone – it will upload when you are back online' : '$n workouts saved on this phone – they will upload when you are back online');
   }
   String get offlineCopy => _t('من غير نت – دي آخر نسخة من خطتك', 'Offline – showing the last copy of your plan');
   String get noPlan => _t('مدربك لسه ما بعتلكش خطة', 'Your coach has not sent you a plan yet');
