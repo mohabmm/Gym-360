@@ -34,6 +34,7 @@ internal sealed class GetCheckInHistoryEndpoint : IEndpoint
         .Produces<ApiResponse<PagedResponse<CheckInDto>>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.Staff);
     }
 }

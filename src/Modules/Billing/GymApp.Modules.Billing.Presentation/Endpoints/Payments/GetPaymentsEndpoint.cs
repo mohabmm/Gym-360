@@ -36,7 +36,7 @@ internal sealed class GetPaymentsEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Get gym payments")
         .WithDescription("Returns a paginated list of payments for a gym, optionally filtered by date range.")
         .WithTags("Billing")

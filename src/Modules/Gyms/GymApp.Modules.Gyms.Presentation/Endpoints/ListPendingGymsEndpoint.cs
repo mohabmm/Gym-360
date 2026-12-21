@@ -25,6 +25,6 @@ internal sealed class ListPendingGymsEndpoint : IEndpoint
         .WithDescription("Returns all gyms currently in PendingApproval status, ordered by creation date.")
         .Produces<ApiResponse<List<GymResponse>>>(200)
         .Produces<ApiResponse<object>>(401)
-        .RequireAuthorization();
+        .RequireAuthorization("platform_admin");
     }
 }

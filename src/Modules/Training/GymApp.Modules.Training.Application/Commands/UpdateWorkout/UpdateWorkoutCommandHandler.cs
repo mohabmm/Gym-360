@@ -29,6 +29,10 @@ internal sealed class UpdateWorkoutCommandHandler : ICommandHandler<UpdateWorkou
             return Result.Failure(TrainingErrors.WorkoutNotFound);
         }
 
+        // Only the coach who made the workout may change it.
+        if (request.CallerId.HasValue && workout.TrainerId != request.CallerId.Value)
+            return Result.Failure(TrainingErrors.WorkoutForbidden);
+
         workout.Update(new WorkoutDetails
         {
             Name = request.Name ?? workout.Name,

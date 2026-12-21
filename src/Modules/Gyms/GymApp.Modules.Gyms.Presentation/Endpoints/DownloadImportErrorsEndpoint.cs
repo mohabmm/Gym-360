@@ -21,6 +21,7 @@ internal sealed class DownloadImportErrorsEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("Download the CSV error report for an import job")
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.Staff);
     }
 }

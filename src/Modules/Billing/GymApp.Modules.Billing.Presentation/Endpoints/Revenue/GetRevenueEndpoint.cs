@@ -38,7 +38,7 @@ internal sealed class GetRevenueEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Get gym revenue summary")
         .WithDescription("Returns total revenue and a breakdown by payment type for a gym over a specified date range.")
         .WithTags("Billing")

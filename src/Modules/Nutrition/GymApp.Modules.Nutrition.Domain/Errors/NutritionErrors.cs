@@ -12,6 +12,8 @@ public static class NutritionErrors
 
     public static Error FoodItemNotFound(Guid mealId, int index) => new("Nutrition.FoodItemNotFound", $"No food item at index {index} in meal '{mealId}'.");
 
+    public static readonly Error MealPlanForbidden = new("Nutrition.Forbidden", "Only the coach who made this meal plan can change it.");
+
     public static readonly Error DuplicateFoodLog = new("Nutrition.DuplicateFoodLog", "A food log already exists for this user on this date.");
 
     public static readonly Error InvalidCalories = new("Nutrition.InvalidCalories", "Calorie value must be zero or positive.");

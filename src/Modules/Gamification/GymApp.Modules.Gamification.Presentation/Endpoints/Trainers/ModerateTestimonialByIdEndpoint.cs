@@ -39,7 +39,7 @@ internal sealed class ModerateTestimonialByIdEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Moderate testimonial by id (approve/reject)")
         .WithTags("Gamification")
         .Produces(204)

@@ -52,6 +52,6 @@ internal sealed class CreateExerciseEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer_or_staff");
     }
 }

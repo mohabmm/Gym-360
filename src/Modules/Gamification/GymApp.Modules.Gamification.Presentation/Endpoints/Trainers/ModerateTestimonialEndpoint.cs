@@ -20,14 +20,20 @@ internal sealed class ModerateTestimonialEndpoint : IEndpoint
         app.MapPost("api/v1/gamification/trainers/{trainerId:guid}/testimonials", async (
             Guid trainerId,
             ModerateTestimonialRequest request,
+            HttpContext httpContext,
             ISender sender) =>
         {
+            // The moderator is the signed-in staff member, not whoever the body names.
+            var moderatedBy = CallerContext.TryGetUserId(httpContext, out var callerId)
+                ? callerId
+                : request.ModeratedBy;
+
             var command = new ModerateTestimonialCommand(
                 request.TestimonialId,
                 trainerId,
                 request.GymId,
                 request.IsApproved,
-                request.ModeratedBy);
+                moderatedBy);
 
             var result = await sender.Send(command);
 
@@ -35,7 +41,7 @@ internal sealed class ModerateTestimonialEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Moderate a trainer testimonial")
         .WithDescription("Approves or rejects a client testimonial on a trainer's profile; requires the testimonial_moderation feature to be enabled for the gym.")
         .Produces(204)

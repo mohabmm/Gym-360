@@ -19,6 +19,7 @@ internal sealed class GetDataImportJobEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("Get data import job status")
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.Staff);
     }
 }

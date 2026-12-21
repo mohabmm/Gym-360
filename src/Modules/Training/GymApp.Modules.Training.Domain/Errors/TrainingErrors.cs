@@ -6,6 +6,7 @@ public static class TrainingErrors
 {
     public static readonly Error ExerciseNotFound = new("Training.ExerciseNotFound", "The exercise was not found.");
     public static readonly Error WorkoutNotFound = new("Training.WorkoutNotFound", "The workout was not found.");
+    public static readonly Error WorkoutForbidden = new("Training.Forbidden", "Only the coach who made this workout can change it.");
     public static readonly Error ProgramNotFound = new("Training.ProgramNotFound", "The program was not found.");
     public static readonly Error WorkoutLogNotFound = new("Training.WorkoutLogNotFound", "The workout log was not found.");
     public static readonly Error AssignmentNotFound = new("Training.AssignmentNotFound", "The assignment was not found.");

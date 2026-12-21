@@ -36,7 +36,7 @@ internal sealed class GetRevenueByTrainerEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Get revenue breakdown by trainer")
         .WithDescription("Returns per-trainer revenue and session counts for a gym over a specified date range.")
         .WithTags("Billing")

@@ -12,12 +12,18 @@ internal sealed class GetClientFoodLogEndpoint : IEndpoint
     {
         app.MapGet("api/v1/nutrition/clients/{clientId:guid}/food-log", async (
             Guid clientId,
-            Guid trainerId,
+            Guid? trainerId,
             Guid gymId,
             DateOnly date,
+            HttpContext httpContext,
             ISender sender) =>
         {
-            var query = new GetClientFoodLogQuery(trainerId, clientId, gymId, date);
+            // The coach is the signed-in user; the trainerId query value is ignored.
+            if (!CallerContext.TryGetUserId(httpContext, out var callerId))
+                return Results.Unauthorized();
+            var tokenGym = CallerContext.TryGetGymId(httpContext, out var tg) ? tg : gymId;
+
+            var query = new GetClientFoodLogQuery(callerId, clientId, tokenGym, date);
 
             var result = await sender.Send(query);
 
@@ -31,6 +37,6 @@ internal sealed class GetClientFoodLogEndpoint : IEndpoint
         .Produces<ApiResponse<FoodLogResponse>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }

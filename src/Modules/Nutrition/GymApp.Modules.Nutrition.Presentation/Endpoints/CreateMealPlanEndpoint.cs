@@ -38,7 +38,7 @@ internal sealed class CreateMealPlanEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status403Forbidden)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }
 

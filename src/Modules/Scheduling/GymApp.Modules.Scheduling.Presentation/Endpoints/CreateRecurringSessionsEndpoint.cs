@@ -9,11 +9,15 @@ internal sealed class CreateRecurringSessionsEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("api/v1/scheduling/sessions/recurring", async (CreateRecurringSessionsRequest request, ISender sender) =>
+        app.MapPost("api/v1/scheduling/sessions/recurring", async (CreateRecurringSessionsRequest request, HttpContext httpContext, ISender sender) =>
         {
+            // A coach books recurring sessions for themselves; the body's trainerId is ignored.
+            if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
+                return Results.Unauthorized();
+
             var command = new CreateRecurringSessionsCommand(
                 request.GymId,
-                request.TrainerId,
+                trainerId,
                 request.MemberId,
                 request.DayOfWeek,
                 request.Time,
@@ -34,7 +38,7 @@ internal sealed class CreateRecurringSessionsEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }
 

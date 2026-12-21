@@ -19,11 +19,16 @@ internal sealed class BroadcastEndpoint : IEndpoint
     {
         app.MapPost("api/v1/communication/broadcast", async (
             BroadcastRequest request,
+            HttpContext httpContext,
             ISender sender) =>
         {
+            // The coach sends as themselves; the body's senderId is ignored.
+            if (!CallerContext.TryGetUserId(httpContext, out var senderId))
+                return Results.Unauthorized();
+
             var command = new BroadcastCommand(
                 request.GymId,
-                request.SenderId,
+                senderId,
                 request.Content,
                 request.RecipientIds);
 
@@ -33,7 +38,7 @@ internal sealed class BroadcastEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("trainer")
         .WithSummary("Broadcast a message")
         .WithDescription("Sends a broadcast message from a gym admin to multiple recipients at once.")
         .Produces(204)

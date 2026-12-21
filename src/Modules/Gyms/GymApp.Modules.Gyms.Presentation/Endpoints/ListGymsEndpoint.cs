@@ -31,6 +31,6 @@ internal sealed class ListGymsEndpoint : IEndpoint
         .WithDescription("Returns a paginated list of gyms. Supports basic name filter. Defaults: page=1, pageSize=20 (max 100).")
         .Produces<ApiResponse<PagedResponse<GymResponse>>>(200)
         .Produces<ApiResponse<object>>(401)
-        .RequireAuthorization();
+        .RequireAuthorization("platform_admin");
     }
 }

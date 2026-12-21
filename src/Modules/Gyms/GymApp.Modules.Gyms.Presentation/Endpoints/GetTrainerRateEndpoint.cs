@@ -28,6 +28,7 @@ internal sealed class GetTrainerRateEndpoint : IEndpoint
         .Produces<ApiResponse<TrainerRateDto>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.Staff);
     }
 }

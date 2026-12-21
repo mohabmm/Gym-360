@@ -25,6 +25,11 @@ internal sealed class AssignWorkoutEndpoint : IEndpoint
             if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
                 return Results.Unauthorized();
 
+            var notClient = await CoachClientGuard.ForbidUnlessCoachOfAsync(
+                httpContext, sender, trainerId, request.GymId, request.ClientId);
+            if (notClient is not null)
+                return notClient;
+
             var command = new AssignWorkoutCommand(
                 trainerId,
                 request.ClientId,
@@ -48,6 +53,6 @@ internal sealed class AssignWorkoutEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }

@@ -9,4 +9,5 @@ public sealed record UpdateWorkoutCommand(
     string? NameAr,
     string? Description,
     List<WorkoutExerciseDto>? Exercises,
-    int? EstimatedDuration) : ICommand;
+    int? EstimatedDuration,
+    Guid? CallerId = null) : ICommand;
