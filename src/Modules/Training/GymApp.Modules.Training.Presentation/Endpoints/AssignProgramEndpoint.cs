@@ -24,7 +24,7 @@ internal sealed class AssignProgramEndpoint : IEndpoint
                 return Results.Unauthorized();
 
             var notClient = await CoachClientGuard.ForbidUnlessCoachOfAsync(
-                httpContext, sender, trainerId, request.GymId, request.ClientId);
+                httpContext, new(trainerId, request.GymId, request.ClientId));
             if (notClient is not null)
                 return notClient;
 

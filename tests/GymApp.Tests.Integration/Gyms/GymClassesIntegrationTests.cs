@@ -234,10 +234,12 @@ public sealed class GymClassesIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task GetWaitlist_NonExistentClass_ReturnsNotFound()
     {
-        var client = CreateTraineeClient();
+        // Class lists are for the gym's staff and coaches.
+        var gymId = Guid.NewGuid();
+        var client = CreateStaffClient(gymId: gymId);
 
         var response = await client.GetAsync(
-            $"api/v1/gyms/{Guid.NewGuid()}/classes/{Guid.NewGuid()}/waitlist");
+            $"api/v1/gyms/{gymId}/classes/{Guid.NewGuid()}/waitlist");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -272,10 +274,12 @@ public sealed class GymClassesIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task GetAttendance_NonExistentClass_ReturnsNotFound()
     {
-        var client = CreateTraineeClient();
+        // Class lists are for the gym's staff and coaches.
+        var gymId = Guid.NewGuid();
+        var client = CreateStaffClient(gymId: gymId);
 
         var response = await client.GetAsync(
-            $"api/v1/gyms/{Guid.NewGuid()}/classes/{Guid.NewGuid()}/attendance");
+            $"api/v1/gyms/{gymId}/classes/{Guid.NewGuid()}/attendance");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

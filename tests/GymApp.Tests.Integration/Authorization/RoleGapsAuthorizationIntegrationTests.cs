@@ -93,7 +93,7 @@ public sealed class RoleGapsAuthorizationIntegrationTests : BaseIntegrationTest
     // --- Staff-only reads ----------------------------------------------------------
 
     [Theory]
-    [InlineData("check-ins")]
+    [InlineData("check-ins?page=1&pageSize=20")]
     [InlineData("analytics")]
     [InlineData("staff")]
     [InlineData("imports")]

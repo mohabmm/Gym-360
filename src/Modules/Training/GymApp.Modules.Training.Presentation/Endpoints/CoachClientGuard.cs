@@ -2,6 +2,7 @@ using GymApp.Common.Presentation;
 using GymApp.Modules.Training.Application.Queries.IsCoachOfClient;
 using MediatR;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Modules.Training.Presentation.Endpoints;
 
@@ -13,17 +14,16 @@ namespace GymApp.Modules.Training.Presentation.Endpoints;
 /// </summary>
 internal static class CoachClientGuard
 {
-    public static async Task<IResult?> ForbidUnlessCoachOfAsync(
-        HttpContext httpContext,
-        ISender sender,
-        Guid trainerId,
-        Guid requestGymId,
-        Guid clientId)
+    /// <summary>The coach (signed-in user), the gym named in the request body, and the member.</summary>
+    internal sealed record CoachClientPair(Guid TrainerId, Guid RequestGymId, Guid ClientId);
+
+    public static async Task<IResult?> ForbidUnlessCoachOfAsync(HttpContext httpContext, CoachClientPair pair)
     {
         // The token's gym wins over the body's.
-        var gymId = CallerContext.TryGetGymId(httpContext, out var tokenGymId) ? tokenGymId : requestGymId;
+        var gymId = CallerContext.TryGetGymId(httpContext, out var tokenGymId) ? tokenGymId : pair.RequestGymId;
+        var sender = httpContext.RequestServices.GetRequiredService<ISender>();
         var isCoach = await sender.Send(
-            new IsCoachOfClientQuery(trainerId, gymId, clientId), httpContext.RequestAborted);
+            new IsCoachOfClientQuery(pair.TrainerId, gymId, pair.ClientId), httpContext.RequestAborted);
 
         return isCoach.IsSuccess && isCoach.Value
             ? null
