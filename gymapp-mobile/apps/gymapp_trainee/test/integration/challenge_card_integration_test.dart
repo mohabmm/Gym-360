@@ -7,8 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/features/plan/data/challenge_providers.dart';
-import 'package:gymapp_trainee/features/plan/data/plan_providers.dart';
-import 'package:gymapp_trainee/features/plan/data/plan_workout_queue.dart';
 import 'package:gymapp_trainee/features/plan/presentation/challenge_card.dart';
 
 import 'helpers/sample_payloads.dart';
@@ -35,7 +33,6 @@ Map<String, dynamic> _challenge({String status = 'active', int count = 8, String
 
 class _Harness {
   final TestApiClient api = buildTestApiClient();
-  final MemoryPlanWorkoutQueue queue = MemoryPlanWorkoutQueue();
   final MemoryChallengeCache cache = MemoryChallengeCache();
   Object Function() respond;
 
@@ -52,7 +49,6 @@ class _Harness {
       overrides: [
         apiClientProvider.overrideWithValue(api.apiClient),
         authProvider.overrideWith(_SignedIn.new),
-        planWorkoutQueueProvider.overrideWithValue(queue),
         challengeCacheProvider.overrideWithValue(cache),
       ],
       child: MaterialApp(
@@ -77,17 +73,6 @@ void main() {
     expect(find.text('8 / 12 تمرين'), findsOneWidget);
     expect(find.text('فاضل 4 تمارين · 9 يوم باقيين'), findsOneWidget);
     expect(find.textContaining('جلسة متابعة مع المدرب'), findsOneWidget);
-  });
-
-  testWidgets('a workout saved offline counts on the card straight away', (tester) async {
-    final h = _Harness(_challenge());
-    await h.queue.add(PendingPlanWorkout(
-      clientId: 'c1', userId: Samples.user()['id'] as String, planId: 'p1', dayKey: 'd-a',
-      finishedAt: DateTime(2026, 11, 21), body: const {},
-    ));
-    await h.pump(tester, locale: 'en');
-
-    expect(find.text('9 / 12 workouts'), findsOneWidget);
   });
 
   testWidgets('offline it shows the last copy from the phone', (tester) async {

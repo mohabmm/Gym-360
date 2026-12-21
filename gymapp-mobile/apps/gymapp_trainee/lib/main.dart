@@ -13,7 +13,6 @@ import 'core/providers.dart';
 import 'core/push_tap_navigator.dart';
 import 'core/router.dart';
 import 'core/trial_complete_auto_open.dart';
-import 'features/plan/data/plan_workout_queue.dart';
 
 Future<void> main() async {
   // The web only: keep this app's login apart from the other apps on the same site.
@@ -79,7 +78,6 @@ Future<void> _initializePlatform() async {
     Hive.openBox(StorageKeys.exerciseCacheBox),
     Hive.openBox(StorageKeys.workoutCacheBox),
     Hive.openBox(StorageKeys.offlineQueueBox),
-    Hive.openBox(HivePlanWorkoutQueue.boxName),
     Hive.openBox(StorageKeys.consentBox),
   ]);
   await WebCacheOwner.claim('gymapp-trainee', const [
@@ -90,7 +88,6 @@ Future<void> _initializePlatform() async {
     StorageKeys.exerciseCacheBox,
     StorageKeys.workoutCacheBox,
     StorageKeys.offlineQueueBox,
-    HivePlanWorkoutQueue.boxName,
     StorageKeys.consentBox,
     StorageKeys.telemetryQueueBox,
   ]);

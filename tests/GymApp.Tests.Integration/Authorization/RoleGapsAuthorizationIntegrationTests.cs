@@ -171,7 +171,6 @@ public sealed class RoleGapsAuthorizationIntegrationTests : BaseIntegrationTest
         var body = new { clientId = Guid.NewGuid(), gymId = _gymId, workoutId = Guid.NewGuid() };
 
         (await Status(Post(Member, "api/v1/training/assignments/workout", body))).Should().Be(HttpStatusCode.Forbidden);
-        (await Status(Post(Member, "api/v1/training/remote-workout/activate", body))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(Post(Member, "api/v1/communication/broadcast", new { gymId = _gymId, content = "hi", recipientIds = new[] { Guid.NewGuid() } })))
             .Should().Be(HttpStatusCode.Forbidden);
         (await Status(Post(Member, "api/v1/nutrition/meal-plans"))).Should().Be(HttpStatusCode.Forbidden);
@@ -180,7 +179,7 @@ public sealed class RoleGapsAuthorizationIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task AssignWorkout_CoachCannotAssignToSomeoneElsesMember()
     {
-        var body = new { clientId = Guid.NewGuid(), gymId = _gymId, workoutId = Guid.NewGuid(), startDate = DateTime.UtcNow, isRemoteMode = false };
+        var body = new { clientId = Guid.NewGuid(), gymId = _gymId, workoutId = Guid.NewGuid(), startDate = DateTime.UtcNow };
 
         (await Status(Post(Coach, "api/v1/training/assignments/workout", body))).Should().Be(HttpStatusCode.Forbidden);
     }

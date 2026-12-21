@@ -49,9 +49,9 @@ class _Card extends StatelessWidget {
             _NextDay(slot: next, s: s, doneToday: view.cursor.doneToday),
           const SizedBox(height: 12),
           _Progress(view: view, s: s),
-          if (view.pendingCount > 0 || view.fromCache) ...[
+          if (view.fromCache) ...[
             const SizedBox(height: 8),
-            _OfflineNote(text: view.pendingCount > 0 ? s.pending(view) : s.offlineCopy),
+            _OfflineNote(text: s.offlineCopy),
           ],
           if (next != null && !view.cursor.doneToday) ...[
             const SizedBox(height: 4),

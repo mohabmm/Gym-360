@@ -30,7 +30,6 @@ public class FeatureRouteMapTests
     [InlineData("POST", "api/v1/progress/body-metrics", FeatureKeys.PtProgressMeasurements)]
     [InlineData("GET", "api/v1/training/programs/{programId:guid}", FeatureKeys.TrainingPrograms)]
     [InlineData("GET", "api/v1/training/workouts", FeatureKeys.TrainingWorkouts)]
-    [InlineData("POST", "api/v1/training/remote-workout/activate", FeatureKeys.TrainingRemoteWorkout)]
     [InlineData("GET", "api/v1/nutrition/food-log", FeatureKeys.Nutrition)]
     [InlineData("GET", "api/v1/communication/conversations", FeatureKeys.CommunicationChat)]
     [InlineData("POST", "api/v1/communication/broadcast", FeatureKeys.CommunicationAnnouncements)]

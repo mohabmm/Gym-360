@@ -16,16 +16,6 @@ final homeRepositoryProvider = Provider<HomeRepository>((ref) {
   );
 });
 
-/// Today's workout -- only non-null if remote mode is active.
-final todaysWorkoutProvider = FutureProvider<WorkoutModel?>((ref) async {
-  final authState = ref.watch(authProvider).valueOrNull;
-  final userId = authState?.user?.id;
-  final gymId = authState?.currentGymId;
-  if (userId == null || gymId == null) return null;
-  final repo = ref.watch(homeRepositoryProvider);
-  return repo.getTodaysWorkout(userId: userId, gymId: gymId);
-});
-
 /// Upcoming sessions (next 5).
 ///
 /// Mirrors the Schedule tab's list instead of fetching on its own, so a

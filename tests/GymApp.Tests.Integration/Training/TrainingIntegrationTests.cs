@@ -111,47 +111,6 @@ public sealed class TrainingIntegrationTests : BaseIntegrationTest
 
     #endregion
 
-    #region Remote Workout
-
-    [Fact]
-    public async Task ActivateRemoteWorkout_AsTrainer_ProcessesRequest() =>
-        AssertAuthenticated(await PostAsGymTrainerAsync(
-            "api/v1/training/remote-workout/activate",
-            (trainerId, gymId) => new { TrainerId = trainerId, ClientId = Guid.NewGuid(), GymId = gymId, Reason = "Traveling" }));
-
-    [Fact]
-    public async Task ActivateRemoteWorkout_Unauthenticated_ReturnsUnauthorized()
-    {
-        // Act
-        var response = await HttpClient.PostAsJsonAsync("api/v1/training/remote-workout/activate", new
-        {
-            TrainerId = Guid.NewGuid(),
-            ClientId = Guid.NewGuid(),
-            GymId = Guid.NewGuid(),
-            Reason = "Test"
-        });
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task GetTodaysWorkout_Authenticated_ReturnsResponse()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var gymId = Guid.NewGuid();
-        var client = CreateTraineeClient(userId, gymId);
-
-        // Act
-        var response = await client.GetAsync($"api/v1/training/todays-workout?userId={userId}&gymId={gymId}");
-
-        // Assert — may be 200 with null data (no workout) or error, but not 401
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
-
     #region Workout Assignment
 
     [Fact]

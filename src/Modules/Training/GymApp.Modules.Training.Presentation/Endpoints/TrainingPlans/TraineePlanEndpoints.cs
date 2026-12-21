@@ -10,7 +10,7 @@ using static GymApp.Modules.Training.Presentation.Endpoints.TrainingPlans.PlanEn
 
 namespace GymApp.Modules.Training.Presentation.Endpoints.TrainingPlans;
 
-/// <summary>pt.training_plan — the trainee's "today's workout", offline-safe workout uploads, and progress.</summary>
+/// <summary>pt.training_plan — the trainee's plan with "today's workout" (read-only) and progress.</summary>
 internal sealed class TraineePlanEndpoints : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
@@ -28,14 +28,8 @@ internal sealed class TraineePlanEndpoints : IEndpoint
         .WithDescription("Plan days are a sequence: the next workout is the day after the furthest one done. data is null when the coach has not given a plan.")
         .Produces<ApiResponse<MyPlanDto>>(StatusCodes.Status200OK);
 
-        me.MapPut("plan-workouts/{clientId:guid}", async (Guid clientId, PlanWorkoutInput workout, HttpContext http, ISender sender) =>
-            TryGetActor(http, out var actor, out var problem)
-                ? ToResult(await sender.Send(new SyncPlanWorkoutCommand(actor, clientId, workout)))
-                : problem!)
-        .WithSummary("Save a finished plan workout (offline-safe, idempotent)")
-        .WithDescription("clientId is made on the device when the workout is finished; repeating the call returns the first save (outcome already_synced). Other outcomes: created, duplicate (same day already done that date), plan_changed, plan_replaced.")
-        .Produces<ApiResponse<PlanWorkoutSyncDto>>(StatusCodes.Status200OK);
-
+        // A member never logs a plan workout alone: plan days are done in the coach's PT
+        // session, which counts them (SessionPlanDayHandler). There is no member upload.
         me.MapGet("plan-progress", async (HttpContext http, ISender sender) =>
             TryGetActor(http, out var actor, out var problem)
                 ? ToResult(await sender.Send(new GetPlanProgressQuery(actor, actor.UserId)))

@@ -92,13 +92,6 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           'نموذج الاستقبال',
           'Intake Form'
         ),
-      if (on(FeatureFlagKeys.trainingRemoteWorkout))
-        (
-          'remote_workout',
-          Icons.wifi_tethering,
-          'التمرين عن بعد',
-          'Remote Workout'
-        ),
       if (on(FeatureFlagKeys.trainingWorkouts))
         (
           'assign_workout',
@@ -139,9 +132,6 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                   switch (value) {
                     case 'onboarding':
                       context.push('/clients/${widget.clientId}/onboarding');
-                      break;
-                    case 'remote_workout':
-                      _showRemoteWorkoutDialog(context, ref);
                       break;
                     case 'assign_workout':
                       context
@@ -213,121 +203,6 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
             : 'Could not start chat. Try again.'),
       ));
     }
-  }
-
-  void _showRemoteWorkoutDialog(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final reasonController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => Consumer(
-        builder: (ctx, ref, _) {
-          final remoteStatus =
-              ref.watch(remoteWorkoutProvider(widget.clientId));
-          return AlertDialog(
-            title: Text(
-              isArabic ? 'التمرين عن بعد' : 'Remote Workout',
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isArabic
-                        ? 'تفعيل/تعطيل التمرين عن بعد لهذا العميل'
-                        : 'Enable/disable remote workouts for this client',
-                  ),
-                  const SizedBox(height: 16),
-                  AppTextField(
-                    label: isArabic ? 'السبب (اختياري)' : 'Reason (optional)',
-                    hint: isArabic
-                        ? 'مثال: في اجازة حتى 20 ابريل'
-                        : "e.g., I'm on leave until April 20",
-                    controller: reasonController,
-                    maxLines: 2,
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(isArabic ? 'الغاء' : 'Cancel'),
-              ),
-              remoteStatus.whenOrNull(
-                    data: (status) {
-                      final isActive = status?.isActive ?? false;
-                      return ElevatedButton(
-                        onPressed: () async {
-                          final authState = ref.read(authProvider);
-                          final trainerId = authState.user?.id;
-                          final gymId = ref.read(activeGymIdProvider);
-                          if (trainerId == null || gymId == null) {
-                            if (ctx.mounted) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                      'No authenticated trainer or active gym'),
-                                ),
-                              );
-                            }
-                            return;
-                          }
-                          final apiClient = ref.read(apiClientProvider);
-                          // A failed call used to throw out of the handler:
-                          // nothing happened and the dialog stayed open.
-                          try {
-                            if (isActive) {
-                              await apiClient.postVoid(
-                                ApiEndpoints.remoteWorkoutDeactivate,
-                                data: {
-                                  'trainerId': trainerId,
-                                  'clientId': widget.clientId,
-                                  'gymId': gymId,
-                                },
-                              );
-                            } else {
-                              await apiClient.postVoid(
-                                ApiEndpoints.remoteWorkoutActivate,
-                                data: {
-                                  'trainerId': trainerId,
-                                  'clientId': widget.clientId,
-                                  'gymId': gymId,
-                                  if (reasonController.text.isNotEmpty)
-                                    'reason': reasonController.text,
-                                },
-                              );
-                            }
-                            ref.invalidate(
-                                remoteWorkoutProvider(widget.clientId));
-                            ref.invalidate(clientDetailProvider(widget.clientId));
-                          } catch (e) {
-                            if (ctx.mounted) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-                                content: Text(e is ApiException
-                                    ? e.message
-                                    : (isArabic
-                                        ? 'تعذر تحديث التمرين عن بعد'
-                                        : 'Could not update remote workout')),
-                              ));
-                            }
-                            return;
-                          }
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                        child: Text(isActive
-                            ? (isArabic ? 'تعطيل' : 'Deactivate')
-                            : (isArabic ? 'تفعيل' : 'Activate')),
-                      );
-                    },
-                  ) ??
-                  const SizedBox.shrink(),
-            ],
-          );
-        },
-      ),
-    );
   }
 }
 
@@ -434,40 +309,6 @@ class _OverviewTab extends StatelessWidget {
             const SizedBox(height: 16),
           ],
 
-          // Remote workout status
-          if (data.remoteWorkoutStatus != null)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: data.remoteWorkoutStatus!.isActive
-                    ? AppColors.success.withOpacity(0.1)
-                    : AppColors.grey100,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.wifi_tethering,
-                    color: data.remoteWorkoutStatus!.isActive
-                        ? AppColors.success
-                        : AppColors.grey400,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      data.remoteWorkoutStatus!.isActive
-                          ? (isArabic
-                              ? 'التمرين عن بعد مفعل'
-                              : 'Remote Workout Active')
-                          : (isArabic
-                              ? 'التمرين عن بعد معطل'
-                              : 'Remote Workout Inactive'),
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           const SizedBox(height: 16),
 
           // Active package

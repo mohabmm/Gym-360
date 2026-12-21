@@ -5,7 +5,7 @@ import 'helpers/sample_payloads.dart';
 import 'helpers/test_api_client.dart';
 
 /// Covers ClientRosterScreen, ClientDetailScreen, ClientNotesScreen,
-/// OnboardingFormScreen and the remote-workout toggle inside ClientDetail.
+/// and OnboardingFormScreen.
 void main() {
   late TestApiClient t;
 
@@ -113,27 +113,6 @@ void main() {
       expect(metrics.single.weightUnit, 'kg');
     });
 
-    test('GET /training/remote-workout/status returns RemoteWorkoutStatus',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.remoteWorkoutStatus,
-        respond: (_) => t.adapter.ok(Samples.remoteWorkoutStatus()),
-      );
-
-      final status = await t.apiClient.get<RemoteWorkoutStatusModel>(
-        ApiEndpoints.remoteWorkoutStatus,
-        queryParameters: {'clientId': kClientId, 'gymId': kGymId},
-        parser: (d) =>
-            RemoteWorkoutStatusModel.fromJson(d as Map<String, dynamic>),
-      );
-
-      expectGet(
-        path: '/api/v1/training/remote-workout/status',
-        query: {'clientId': kClientId, 'gymId': kGymId},
-      );
-      expect(status.isActive, true);
-    });
-
     test('GET /billing/packages?memberId filters to active package', () async {
       t.adapter.onGet(
         ApiEndpoints.sessionPackages,
@@ -157,51 +136,6 @@ void main() {
       expect(packages.single.price, 3000.0);
     });
 
-    test('POST /training/remote-workout/activate sends trainer+client+gym+reason',
-        () async {
-      t.adapter.onPost(
-        ApiEndpoints.remoteWorkoutActivate,
-        respond: (_) => t.adapter.noContent(),
-      );
-
-      await t.apiClient.postVoid(
-        ApiEndpoints.remoteWorkoutActivate,
-        data: {
-          'trainerId': kTrainerId,
-          'clientId': kClientId,
-          'gymId': kGymId,
-          'reason': 'Out of town',
-        },
-      );
-
-      final req = t.onlyRequest;
-      expect(req.method, 'POST');
-      expect(req.path, '/api/v1/training/remote-workout/activate');
-      expect(req.bodyAsMap, {
-        'trainerId': kTrainerId,
-        'clientId': kClientId,
-        'gymId': kGymId,
-        'reason': 'Out of town',
-      });
-    });
-
-    test('POST /training/remote-workout/deactivate omits reason', () async {
-      t.adapter.onPost(
-        ApiEndpoints.remoteWorkoutDeactivate,
-        respond: (_) => t.adapter.noContent(),
-      );
-
-      await t.apiClient.postVoid(
-        ApiEndpoints.remoteWorkoutDeactivate,
-        data: {
-          'trainerId': kTrainerId,
-          'clientId': kClientId,
-          'gymId': kGymId,
-        },
-      );
-
-      expect(t.onlyRequest.bodyAsMap!.containsKey('reason'), false);
-    });
   });
 
   group('ClientNotesScreen', () {
