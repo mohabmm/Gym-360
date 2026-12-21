@@ -12,9 +12,17 @@ internal sealed class CancelSessionEndpoint : IEndpoint
         app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/cancel", async (
             Guid sessionId,
             CancelSessionRequest request,
+            HttpContext httpContext,
             ISender sender) =>
         {
-            var command = new CancelSessionCommand(sessionId, request.CancelledBy, request.Reason);
+            // A coach or member cancels as themselves (the body's id decides whether it counts
+            // as a coach or member cancel). Staff cancel on someone's behalf with the body's id.
+            var cancelledBy = request.CancelledBy;
+            if (!SessionAccess.IsStaffOrAdmin(httpContext.User)
+                && CallerContext.TryGetUserId(httpContext, out var callerId))
+                cancelledBy = callerId;
+
+            var command = new CancelSessionCommand(sessionId, cancelledBy, request.Reason);
 
             var result = await sender.Send(command);
 
@@ -29,7 +37,8 @@ internal sealed class CancelSessionEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireSessionActor(SessionActor.ParticipantOrStaff);
     }
 }
 

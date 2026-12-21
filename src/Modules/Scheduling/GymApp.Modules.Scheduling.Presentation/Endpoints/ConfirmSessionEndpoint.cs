@@ -27,6 +27,7 @@ internal sealed class ConfirmSessionEndpoint : IEndpoint
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer")
+        .RequireSessionActor(SessionActor.Coach);
     }
 }

@@ -29,6 +29,10 @@ internal sealed class UpdateMealPlanCommandHandler : ICommandHandler<UpdateMealP
         if (mealPlan is null)
             return Result.Failure(NutritionErrors.MealPlanNotFound(request.MealPlanId));
 
+        // Only the coach who made the meal plan may change it.
+        if (request.CallerId.HasValue && mealPlan.TrainerId != request.CallerId.Value)
+            return Result.Failure(NutritionErrors.MealPlanForbidden);
+
         if (HasDetailChanges(request))
             mealPlan.UpdateDetails(MergeDetails(mealPlan, request));
 

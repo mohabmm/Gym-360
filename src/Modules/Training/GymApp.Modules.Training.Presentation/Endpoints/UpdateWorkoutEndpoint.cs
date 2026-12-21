@@ -19,15 +19,19 @@ internal sealed class UpdateWorkoutEndpoint : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPut("api/v1/training/workouts/{workoutId:guid}", async (Guid workoutId, Request request, ISender sender) =>
+        app.MapPut("api/v1/training/workouts/{workoutId:guid}", async (Guid workoutId, Request request, HttpContext httpContext, ISender sender) =>
         {
+            if (!CallerContext.TryGetUserId(httpContext, out var callerId))
+                return Results.Unauthorized();
+
             var command = new UpdateWorkoutCommand(
                 workoutId,
                 request.Name,
                 request.NameAr,
                 request.Description,
                 request.Exercises,
-                request.EstimatedDuration);
+                request.EstimatedDuration,
+                callerId);
 
             var result = await sender.Send(command);
 
@@ -43,6 +47,6 @@ internal sealed class UpdateWorkoutEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }

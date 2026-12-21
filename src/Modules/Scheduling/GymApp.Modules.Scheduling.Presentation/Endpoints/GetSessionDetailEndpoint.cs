@@ -28,6 +28,7 @@ internal sealed class GetSessionDetailEndpoint : IEndpoint
         .Produces<ApiResponse<SessionDetailDto>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireSessionActor(SessionActor.ParticipantOrStaff);
     }
 }

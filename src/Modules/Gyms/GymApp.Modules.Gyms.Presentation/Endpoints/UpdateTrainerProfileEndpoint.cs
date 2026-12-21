@@ -36,6 +36,7 @@ internal sealed class UpdateTrainerProfileEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.OwnerOrManager);
     }
 }

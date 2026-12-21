@@ -43,7 +43,8 @@ internal sealed class LogTrainerSessionEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer")
+        .RequireSessionActor(SessionActor.Coach);
     }
 }
 

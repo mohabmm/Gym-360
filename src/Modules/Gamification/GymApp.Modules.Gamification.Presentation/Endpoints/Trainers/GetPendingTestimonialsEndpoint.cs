@@ -23,7 +23,7 @@ internal sealed class GetPendingTestimonialsEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("List pending (unmoderated) testimonials in a gym")
         .WithDescription("Returns all testimonials awaiting moderation across every trainer in the gym. Requires the testimonial_moderation feature.")
         .WithTags("Gamification")

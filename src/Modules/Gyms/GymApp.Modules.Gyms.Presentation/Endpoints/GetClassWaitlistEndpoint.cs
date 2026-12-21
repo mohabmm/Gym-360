@@ -31,6 +31,7 @@ internal sealed class GetClassWaitlistEndpoint : IEndpoint
         .Produces<ApiResponse<List<MemberDto>>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.StaffOrTrainer);
     }
 }

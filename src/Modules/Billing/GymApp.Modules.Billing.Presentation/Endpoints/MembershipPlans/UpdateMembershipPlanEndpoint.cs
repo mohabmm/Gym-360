@@ -27,7 +27,7 @@ internal sealed class UpdateMembershipPlanEndpoint : IEndpoint
                 ? Results.Ok(new ApiResponse<object>(null))
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Update a membership plan")
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(200)

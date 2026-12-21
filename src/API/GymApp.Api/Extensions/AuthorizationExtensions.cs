@@ -32,7 +32,10 @@ public static class AuthorizationExtensions
             // against the raw "role" key never matches. RequireRole reads
             // ClaimTypes.Role under the hood, which is what we want.
             .AddPolicy("trainer", p => p.RequireAuthenticatedUser().RequireRole("trainer"))
-            .AddPolicy("trainee", p => p.RequireAuthenticatedUser().RequireRole("trainee"));
+            .AddPolicy("trainee", p => p.RequireAuthenticatedUser().RequireRole("trainee"))
+            // Coaches and gym staff (e.g. adding a gym exercise from the coach app or the desk).
+            .AddPolicy("trainer_or_staff", p => p.RequireAuthenticatedUser().RequireAssertion(ctx =>
+                ctx.User.IsInRole("trainer") || ctx.User.HasClaim(c => c.Type == "staffRole") || IsAdmin(ctx.User)));
 
         return builder;
     }

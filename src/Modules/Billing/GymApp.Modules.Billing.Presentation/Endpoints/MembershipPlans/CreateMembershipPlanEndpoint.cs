@@ -35,7 +35,7 @@ internal sealed class CreateMembershipPlanEndpoint : IEndpoint
                 ? ApiResults.Created(result.Value, $"api/v1/billing/plans/{result.Value}")
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Create a gym membership plan")
         .WithDescription("Creates a new membership plan for a gym, defining duration and pricing for member subscriptions.")
         .WithTags("Billing")

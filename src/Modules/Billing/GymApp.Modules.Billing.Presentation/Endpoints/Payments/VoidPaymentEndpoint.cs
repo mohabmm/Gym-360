@@ -25,7 +25,7 @@ internal sealed class VoidPaymentEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Void a payment")
         .WithDescription("Marks a payment as voided with a required reason; no refund is issued per MVP policy.")
         .Produces(204)

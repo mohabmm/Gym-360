@@ -31,6 +31,10 @@ internal sealed class AssignMealPlanCommandHandler : ICommandHandler<AssignMealP
         if (mealPlan is null)
             return Result.Failure(NutritionErrors.MealPlanNotFound(request.MealPlanId));
 
+        // Only the coach who made the meal plan may hand it out.
+        if (mealPlan.TrainerId != request.TrainerId)
+            return Result.Failure(NutritionErrors.MealPlanForbidden);
+
         bool isEnabled = await _gymPlanService.IsFeatureEnabledAsync(
             mealPlan.GymId, "meal_plans", cancellationToken);
 

@@ -20,6 +20,7 @@ internal sealed class ListDataImportJobsEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("List data import jobs for a gym")
-        .RequireAuthorization();
+        .RequireAuthorization()
+        .RequireGymRole(GymRoleLevel.Staff);
     }
 }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GymApp.Common.Presentation;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Application.Queries.GetTrainerEarnings;
@@ -20,8 +21,13 @@ internal sealed class GetTrainerEarningsEndpoint : IEndpoint
                 [FromQuery(Name = "gymId")] Guid? queryGymId,
                 DateOnly? from,
                 DateOnly? to,
+                HttpContext httpContext,
                 ISender sender) =>
             {
+                // Gym staff see any coach's earnings; a coach sees only their own.
+                if (!CanSeeEarnings(httpContext.User, trainerId))
+                    return ApiResults.Problem("FORBIDDEN", "You can only see your own earnings.", 403);
+
                 var resolved = headerGymId ?? queryGymId;
                 if (resolved is null || resolved == Guid.Empty)
                     return ApiResults.Problem(
@@ -44,4 +50,11 @@ internal sealed class GetTrainerEarningsEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(401)
         .RequireAuthorization();
     }
+
+    private static bool CanSeeEarnings(ClaimsPrincipal user, Guid trainerId) =>
+        !string.IsNullOrEmpty(user.FindFirstValue("staffRole"))
+        || !string.IsNullOrEmpty(user.FindFirstValue("adminRole"))
+        || Guid.TryParse(
+            user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub"),
+            out var callerId) && callerId == trainerId;
 }

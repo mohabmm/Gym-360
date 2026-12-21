@@ -9,4 +9,5 @@ public sealed record UpdateMealPlanCommand(
     string? Description,
     int? DailyCalorieTarget,
     MacroTargetsDto? MacroTargets,
-    List<MealPlanDayDto>? Days) : ICommand;
+    List<MealPlanDayDto>? Days,
+    Guid? CallerId = null) : ICommand;

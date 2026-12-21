@@ -10,10 +10,14 @@ internal sealed class SetAvailabilityEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPut("api/v1/scheduling/availability", async (SetAvailabilityRequest request, ISender sender) =>
+        app.MapPut("api/v1/scheduling/availability", async (SetAvailabilityRequest request, HttpContext httpContext, ISender sender) =>
         {
+            // A coach sets their own hours; the body's trainerId is ignored.
+            if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
+                return Results.Unauthorized();
+
             var command = new SetAvailabilityCommand(
-                request.TrainerId,
+                trainerId,
                 request.GymId,
                 request.SessionDurationMinutes,
                 request.BufferMinutes,
@@ -31,7 +35,7 @@ internal sealed class SetAvailabilityEndpoint : IEndpoint
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }
 

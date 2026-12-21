@@ -46,7 +46,7 @@ internal sealed class RecordPaymentEndpoint : IEndpoint
                 ? ApiResults.Created(result.Value, $"api/v1/billing/payments/{result.Value}")
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization()
+        .RequireAuthorization("gym_staff")
         .WithSummary("Record a payment")
         .WithDescription("Records a payment for a member. When `purpose=SessionPackage` and `referenceId` is null, supplying `trainerId` + `sessionCount` (multiple of 4) atomically creates the SessionPackage and links the new payment to it — the bidirectional 'Record Payment + Assign Trainer' flow.")
         .WithTags("Billing")

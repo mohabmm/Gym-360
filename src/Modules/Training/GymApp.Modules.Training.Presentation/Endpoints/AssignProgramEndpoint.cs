@@ -23,6 +23,11 @@ internal sealed class AssignProgramEndpoint : IEndpoint
             if (!CallerContext.TryGetUserId(httpContext, out var trainerId))
                 return Results.Unauthorized();
 
+            var notClient = await CoachClientGuard.ForbidUnlessCoachOfAsync(
+                httpContext, new(trainerId, request.GymId, request.ClientId));
+            if (notClient is not null)
+                return notClient;
+
             var command = new AssignProgramCommand(
                 trainerId,
                 request.ClientId,
@@ -44,6 +49,6 @@ internal sealed class AssignProgramEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization();
+        .RequireAuthorization("trainer");
     }
 }
