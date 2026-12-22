@@ -38,13 +38,26 @@ extension StringExtensions on String {
     return '${substring(0, maxLength)}...';
   }
 
-  /// Get initials from a name.
+  /// Get initials from a name: the first letter of the first and last words.
+  ///
+  /// Brackets, dots and other marks never count, and an empty name gives an
+  /// empty string. Two Arabic letters are kept apart so they don't join into
+  /// one shape inside the avatar.
   String get initials {
-    final parts = trim().split(' ');
-    if (parts.isEmpty) return '';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    final words = split(RegExp(r'\s+'))
+        .map((word) => word.replaceAll(_notLetterOrDigit, ''))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return '';
+    final first = String.fromCharCode(words.first.runes.first).toUpperCase();
+    if (words.length == 1) return first;
+    final last = String.fromCharCode(words.last.runes.first).toUpperCase();
+    final arabic = _arabicLetter.hasMatch(first) && _arabicLetter.hasMatch(last);
+    return arabic ? '$first\u200C$last' : '$first$last';
   }
+
+  static final _notLetterOrDigit = RegExp(r'[^\p{L}\p{N}]', unicode: true);
+  static final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
 }
 
 extension DateTimeExtensions on DateTime {
