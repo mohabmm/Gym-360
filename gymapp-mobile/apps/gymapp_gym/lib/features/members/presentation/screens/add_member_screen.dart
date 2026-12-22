@@ -193,6 +193,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     final canSubmit = trainersAsync.hasValue && trainers.isNotEmpty;
     final canAddCoach =
         ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.addTrainer) ?? false;
+    // pt.trial_sessions: a walk-in can start on a free trial, same as "Assign Trainer".
+    final allowTrial = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions);
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'اضافة عضو' : 'Add Member')),
@@ -211,6 +213,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     trainers: trainers,
                     draft: _assignment,
                     isArabic: isArabic,
+                    allowTrial: allowTrial,
                     onChanged: () => setState(() {}),
                     onRetry: () => ref.invalidate(trainersProvider),
                     onAddCoach: canAddCoach ? _addCoach : null,
@@ -299,6 +302,7 @@ class _CoachSection extends StatelessWidget {
   final List<UserModel> trainers;
   final AssignTrainerDraft draft;
   final bool isArabic;
+  final bool allowTrial;
   final VoidCallback onChanged;
   final VoidCallback onRetry;
   final VoidCallback? onAddCoach;
@@ -308,6 +312,7 @@ class _CoachSection extends StatelessWidget {
     required this.trainers,
     required this.draft,
     required this.isArabic,
+    required this.allowTrial,
     required this.onChanged,
     required this.onRetry,
     this.onAddCoach,
@@ -348,6 +353,7 @@ class _CoachSection extends StatelessWidget {
             draft: draft,
             trainers: trainers,
             isArabic: isArabic,
+            allowTrial: allowTrial,
             onChanged: onChanged,
           ),
         ),
