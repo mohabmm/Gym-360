@@ -1,0 +1,168 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_trainer/features/sessions/domain/voice_report/exercise_matcher.dart';
+import 'package:gymapp_trainer/features/sessions/domain/voice_report/report_exercises.dart';
+import 'package:gymapp_trainer/features/sessions/domain/voice_report/report_sets.dart';
+
+import 'exercise_library_fixture.dart';
+
+final _matcher = ExerciseMatcher(seededLibrary);
+
+ReportExercises _read(String text) => ReportExercises.read(text, _matcher);
+
+/// "Lat Pulldown: 20 20 20" or "Leg Press: 12@100 12@100"; "?" where a set's reps were not said.
+String _line(ReportedExercise e) => '${e.name}: ${e.sets.sets.map(_set).join(' ')}';
+
+String _set(ReportedSet s) {
+  final done = s.seconds == null ? '${s.reps ?? '?'}' : '${s.seconds}s';
+  final kg = s.weight;
+  return kg == null ? done : '$done@${kg == kg.roundToDouble() ? kg.round() : kg}';
+}
+
+void _expectRead(String text, List<String> lines) => test(text, () {
+      expect(_read(text).exercises.map(_line).toList(), lines);
+    });
+
+void main() {
+  group('the real report from staging', () {
+    const report = 'بنش بريس، 3 في 10 لات بول داون، 3 في 20 دونبل باي سيفس، 3 في 10.';
+
+    test('numbers go to the exercise said before them, whatever the commas say', () {
+      final read = _read(report);
+      expect(read.exercises.map(_line), [
+        'Barbell Bench Press: 10 10 10',
+        'Lat Pulldown: 20 20 20',
+        'Dumbbell Curl: 10 10 10',
+      ]);
+      expect(read.leftOut, isEmpty);
+      expect(read.exercises.any((e) => e.numbersNeedCheck), isFalse);
+    });
+
+    test('a name that fits several exercises is marked, with the others to pick from', () {
+      final bench = _read(report).exercises.first;
+      expect(bench.certainty, NameMatch.likely);
+      expect(bench.alternatives.map((a) => a.name), contains('Dumbbell Bench Press'));
+      expect(bench.heard, 'بنش بريس، 3 في 10');
+      expect(_read(report).exercises[1].certainty, NameMatch.sure);
+    });
+  });
+
+  group('names before or after their numbers', () {
+    _expectRead(
+      'النهارده عملنا 3 في 10 بنش بريس، 3 في 10 لات بول داون، 3 في 20 دمبل بايسبس',
+      ['Barbell Bench Press: 10 10 10', 'Lat Pulldown: 10 10 10', 'Dumbbell Curl: 20 20 20'],
+    );
+    _expectRead(
+      'بنش بريس تلاتة في عشرة لات بول داون تلاتة في عشرين دمبل باي تلاتة في عشرة',
+      ['Barbell Bench Press: 10 10 10', 'Lat Pulldown: 20 20 20', 'Dumbbell Curl: 10 10 10'],
+    );
+    _expectRead(
+      '3 في 12 ليج بريس 100 كيلو، 3 في 15 ليج اكستنشن 40 كيلو',
+      ['Leg Press: 12@100 12@100 12@100', 'Leg Extension Machine: 15@40 15@40 15@40'],
+    );
+    _expectRead(
+      '60 كيلو بنش 3 في 10، 80 كيلو سكوات 3 في 8',
+      ['Barbell Bench Press: 10@60 10@60 10@60', 'Barbell Back Squat: 8@80 8@80 8@80'],
+    );
+    _expectRead(
+      'بنش بريس 3 في 10، لات بول داون 3 في 12، وعشر دقايق مشاية',
+      ['Barbell Bench Press: 10 10 10', 'Lat Pulldown: 12 12 12', 'Treadmill Walking: 600s'],
+    );
+    _expectRead(
+      'تلات مجموعات بنش بريس كل مجموعة 12 وتلات مجموعات سكوات كل مجموعة 10',
+      ['Barbell Bench Press: 12 12 12', 'Barbell Back Squat: 10 10 10'],
+    );
+  });
+
+  group('how coaches say numbers', () {
+    _expectRead('بنش بريس تلات مجموعات في عشرة بستين كيلو', ['Barbell Bench Press: 10@60 10@60 10@60']);
+    _expectRead('شولدر بريس 4 مجموعات 12 10 8 6', ['Dumbbell Shoulder Press: 12 10 8 6']);
+    _expectRead('هامر كيرل تلاتة في عشرة بخمسة وعشرين', ['Hammer Curl: 10@25 10@25 10@25']);
+    _expectRead('بنش بريس اتنين وستين ونص كيلو 3 في 8', ['Barbell Bench Press: 8@62.5 8@62.5 8@62.5']);
+    _expectRead('بلانك 3 مجموعات 30 ثانية وكرانش 3 في 20', ['Plank: 30s 30s 30s', 'Crunches: 20 20 20']);
+    _expectRead('بلانك دقيقة ونص', ['Plank: 90s']);
+    _expectRead('3x10 bench press, 3x12 lat pulldown 50kg',
+        ['Barbell Bench Press: 10 10 10', 'Lat Pulldown: 12@50 12@50 12@50']);
+    _expectRead('سكوات ٤ في ١٠ على ١٠٠ كيلو', ['Barbell Back Squat: 10@100 10@100 10@100 10@100']);
+    _expectRead('بنش بريس 60 كيلو 12 عدة، 70 كيلو 10 عدات، 80 كيلو 6 عدات', ['Barbell Bench Press: 12@60 10@70 6@80']);
+    _expectRead('بنش بريس 3 مجموعات، أول مجموعة 12 وتاني مجموعة 10 وتالت مجموعة 8', ['Barbell Bench Press: 12 10 8']);
+
+    test('"12 في 3" is read as 3 sets of 12 and marked', () {
+      final row = _read('باي 12 في 3').exercises.single;
+      expect(_line(row), 'Dumbbell Curl: 12 12 12');
+      expect(row.numbersNeedCheck, isTrue);
+    });
+
+    test('a different last set is kept and marked', () {
+      final row = _read('بنش بريس 3 في 10 بس آخر مجموعة عملها 8').exercises.single;
+      expect(_line(row), 'Barbell Bench Press: 10 10 8');
+      expect(row.numbersNeedCheck, isTrue);
+    });
+  });
+
+  group('what is not an exercise done today stays visible and is never turned into one', () {
+    void expectLeftOut(String text, String part, LeftOutReason reason) => test(text, () {
+          final match = _read(text).leftOut.where((l) => l.text.contains(part));
+          expect(match.map((l) => l.reason), [reason]);
+        });
+
+    expectLeftOut('سكوات 3 في 10 بستين كيلو، المرة الجاية ٦٥', '٦٥', LeftOutReason.nextSession);
+    expectLeftOut('معملناش سكوات عشان ركبته بتوجعه، عملنا ليج بريس 4 في 12', 'سكوات', LeftOutReason.notDone);
+    expectLeftOut('20 دقيقة مشاية وبعدها بوش اب 3 في 15', '20 دقيقة مشاية', LeftOutReason.tooLong);
+    expectLeftOut('الأداء كان ممتاز النهارده', 'الأداء', LeftOutReason.notUnderstood);
+
+    test('next time\'s plan does not change today\'s sets', () {
+      final read = _read('سكوات 3 في 10 بستين كيلو، المرة الجاية نزود ونلعب بنش 4 في 8');
+      expect(read.exercises.map(_line), ['Barbell Back Squat: 10@60 10@60 10@60']);
+    });
+  });
+
+  group('not understood is shown, not guessed', () {
+    test('an unknown name keeps the coach\'s words', () {
+      final row = _read('زحليقة الفيل 3 في 10، بنش بريس 3 في 10').exercises.first;
+      expect((row.name, row.certainty, row.library), ('زحليقة الفيل', NameMatch.none, null));
+      expect(_line(row), 'زحليقة الفيل: 10 10 10');
+    });
+
+    test('missing reps stay empty', () {
+      expect(_line(_read('سكوات 3 مجموعات على 60 كيلو').exercises.single), 'Barbell Back Squat: ?@60 ?@60 ?@60');
+    });
+
+    test('an exercise said without numbers is kept without sets', () {
+      final read = _read('بنش بريس 3 في 10 وبعدين لات بول داون');
+      expect(read.exercises.map(_line), ['Barbell Bench Press: 10 10 10', 'Lat Pulldown: ']);
+    });
+
+    test('numbers without any name are kept with an empty name', () {
+      expect(_read('3 في 10').exercises.map(_line), [': 10 10 10']);
+    });
+
+    test('with no library every name is unknown but the numbers are read', () {
+      final row = ReportExercises.read('بنش بريس 3 في 10', ExerciseMatcher(const [])).exercises.single;
+      expect((row.name, row.certainty), ('بنش بريس', NameMatch.none));
+      expect(row.sets.sets, hasLength(3));
+    });
+  });
+
+  test("the gym's own exercises are matched too", () {
+    final matcher = ExerciseMatcher([...seededLibrary, const LibraryName(name: 'تمرين الشنطة الرملية')]);
+    final row = ReportExercises.read('الشنطة الرملية 3 في 12', matcher).exercises.single;
+    expect((row.name, row.certainty), ('تمرين الشنطة الرملية', NameMatch.sure));
+  });
+
+  test('any mix of words and numbers is read without failing, and never beyond the app\'s limits', () {
+    const words = [
+      'بنش', 'بريس', 'سكوات', '3', '10', 'في', '60', 'كيلو', '،', '.', 'و', 'ب', 'مجموعات', 'عدة', 'دقيقة', 'ونص', //
+      'المرة', 'الجاية', 'آخر', 'مجموعة', '-', 'x', '999999', '0', '2.5', 'راحة', 'كل', 'رجل', 'وعشرين', 'مع', 'معملناش',
+    ];
+    final random = Random(7);
+    for (var i = 0; i < 3000; i++) {
+      final text = [for (var n = random.nextInt(14); n >= 0; n--) words[random.nextInt(words.length)]].join(' ');
+      for (final e in _read(text).exercises) {
+        expect(e.sets.sets.length, lessThanOrEqualTo(ReportedSets.maxSets), reason: text);
+        expect(e.sets.sets.every((s) => (s.reps ?? 1) >= 1 && (s.reps ?? 1) <= ReportedSets.maxReps), isTrue, reason: text);
+      }
+    }
+  });
+}

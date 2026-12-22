@@ -52,8 +52,17 @@ class LibraryExercise {
   final String name;
   final String? nameAr;
   final String? demoMediaUrl;
+  final List<String> muscleGroups;
+  final String equipment;
 
-  const LibraryExercise({required this.id, required this.name, this.nameAr, this.demoMediaUrl});
+  const LibraryExercise({
+    required this.id,
+    required this.name,
+    this.nameAr,
+    this.demoMediaUrl,
+    this.muscleGroups = const [],
+    this.equipment = '',
+  });
 
   String displayName(bool isArabic) => isArabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
 
@@ -62,6 +71,8 @@ class LibraryExercise {
         name: json['name'] as String? ?? '',
         nameAr: json['nameAr'] as String?,
         demoMediaUrl: json['demoMediaUrl'] as String?,
+        muscleGroups: [for (final m in json['muscleGroups'] as List? ?? const []) m.toString()],
+        equipment: json['equipment']?.toString() ?? '',
       );
 }
 

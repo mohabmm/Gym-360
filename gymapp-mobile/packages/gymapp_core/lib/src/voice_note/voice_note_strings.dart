@@ -46,6 +46,9 @@ class VoiceNoteStrings {
       "Speech to text isn't set up on the server yet. Your client can listen, and you can type the text.");
   String get failedNote => _r('ماقدرناش نحوّل الصوت لنص.', "We couldn't turn the audio into text.");
   String get transcribeAgain => _r('حوّل لنص تاني', 'Turn into text again');
+  String get toExercises => _r('حوّله لتمارين', 'Turn into exercises');
+  String get toExercisesHint => _r('هتراجع التمارين الأول. مفيش حاجة هتظهر للمتدرب غير لما تأكد.',
+      'You review the exercises first. Your client sees nothing until you confirm.');
   String get openAction => _r('تقرير بالصوت', 'Voice report');
 
   String duration(int seconds) {

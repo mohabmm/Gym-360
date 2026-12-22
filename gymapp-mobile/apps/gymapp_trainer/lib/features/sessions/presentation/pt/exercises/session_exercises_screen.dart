@@ -248,24 +248,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     setState(() => _showErrors = true);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(_issueMessage(invalid))));
+      ..showSnackBar(SnackBar(content: Text(exerciseIssueMessage(invalid, isArabic: _isArabic))));
     final rowContext = _rowKeys[invalid]?.currentContext;
     if (rowContext != null) {
       Scrollable.ensureVisible(rowContext, duration: const Duration(milliseconds: 300), alignment: 0.1);
     }
     return true;
-  }
-
-  String _issueMessage(ExerciseRowDraft row) {
-    if (row.issue == ExerciseRowIssue.missingName) {
-      return _t('اكتب اسم التمرين أو احذفه', 'Name this exercise or remove it');
-    }
-    final ar = row.setsMissing.join('، ');
-    final en = row.setsMissing.join(', ');
-    final name = row.name.trim();
-    return row.isTimed
-        ? _t('أكمل وقت المجموعة $ar في «$name»', 'Fill in the time for set $en of "$name"')
-        : _t('أكمل عدات المجموعة $ar في «$name»', 'Fill in the reps for set $en of "$name"');
   }
 
   Future<void> _save() async {

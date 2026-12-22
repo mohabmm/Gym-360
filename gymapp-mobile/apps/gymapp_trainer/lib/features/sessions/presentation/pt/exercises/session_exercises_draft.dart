@@ -54,6 +54,20 @@ class SetDraft {
       seconds < 60 ? '$seconds' : '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
+/// Where an exercise's name came from, so its Arabic name and library link are saved with it.
+class ExerciseNameSource {
+  final String name;
+  final String? nameAr;
+  final String? exerciseId;
+
+  const ExerciseNameSource(this.name, {this.nameAr, this.exerciseId});
+
+  Map<String, dynamic> toJson() => {
+        if (nameAr != null) 'exerciseNameAr': nameAr,
+        if (exerciseId != null) 'exerciseId': exerciseId,
+      };
+}
+
 /// One exercise the coach is recording (mutable while the form is open): how it is counted and
 /// each set as done — "12×60 · 10×70 · 8×80" or a plank's "0:45 · 0:40".
 class ExerciseRowDraft {
@@ -73,6 +87,9 @@ class ExerciseRowDraft {
   double? targetWeight;
   int? targetSeconds;
 
+  /// The library exercise (or saved log) [name] came from; dropped once the coach renames it.
+  ExerciseNameSource? source;
+
   ExerciseRowDraft({
     this.name = '',
     this.measure = ExerciseMeasure.reps,
@@ -82,6 +99,7 @@ class ExerciseRowDraft {
     this.targetReps = '',
     this.targetWeight,
     this.targetSeconds,
+    this.source,
   }) : sets = sets ?? List.generate(defaultSets, (_) => SetDraft());
 
   /// Legacy text form: "10,8,8" over [count] sets at one [weight].
@@ -122,6 +140,29 @@ class ExerciseRowDraft {
       ],
     );
   }
+
+  /// An exercise already saved on this session, exactly as saved: a save sends the whole list again.
+  factory ExerciseRowDraft.fromLog(SessionExerciseLogModel log, {ExerciseTargetModel? target}) => ExerciseRowDraft(
+        name: log.exerciseName,
+        measure: ExerciseMeasure.parse(log.measure),
+        sets: log.setEntries.isEmpty
+            ? [for (final r in expandReps(log.reps, log.sets)) SetDraft(reps: r, weight: log.weight)]
+            : [
+                for (final s in log.setEntries.take(maxSets))
+                  SetDraft(
+                    reps: s.reps?.toString() ?? '',
+                    time: s.seconds == null ? '' : SetDraft.formatSeconds(s.seconds!),
+                    weight: s.weight,
+                    note: s.note ?? '',
+                  ),
+              ],
+        notes: log.notes ?? '',
+        targetSets: target?.sets,
+        targetReps: target?.reps ?? '',
+        targetWeight: target?.weight,
+        targetSeconds: target?.seconds,
+        source: ExerciseNameSource(log.exerciseName, nameAr: log.exerciseNameAr, exerciseId: log.exerciseId),
+      );
 
   static List<SetDraft> _setsOf(ExerciseEntryModel entry) {
     if (entry.setEntries.isEmpty) {
@@ -212,6 +253,7 @@ class ExerciseRowDraft {
 
   Map<String, dynamic> toJson(int orderIndex) => {
         'exerciseName': name.trim(),
+        if (source case final s? when s.name == name.trim()) ...s.toJson(),
         'orderIndex': orderIndex,
         'measure': measure.name,
         'setEntries': [for (final s in sets) s.toJson(measure)],
