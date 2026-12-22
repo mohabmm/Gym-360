@@ -46,14 +46,44 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   String? _planKey;
   SessionTemplate? _template;
   bool _planOffered = false;
+  bool _savedOffered = false;
+
+  /// The form opened on what was already saved for this session: the coach is editing it.
+  bool _editingSaved = false;
 
   @override
   void initState() {
     super.initState();
     ref.listenManual<AsyncValue<SessionPlanDays?>>(
-        sessionPlanDaysProvider(widget.clientId), (_, next) => _offerPlan(next.valueOrNull));
+        sessionPlanDaysProvider(widget.clientId), (_, __) => _offerStart());
+    ref.listenManual<AsyncValue<ExerciseProgressModel>>(
+        clientExerciseProgressProvider(widget.clientId), (_, __) => _offerStart());
     // Already loaded (e.g. the record sheet just read it): offer it once the screen is built.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _offerPlan(_planDays));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerStart());
+  }
+
+  AsyncValue<ExerciseProgressModel> get _boardState => ref.read(clientExerciseProgressProvider(widget.clientId));
+
+  /// The board is still on its way: wait for it, because what is saved for this session comes first.
+  static bool _waitingFor(AsyncValue<ExerciseProgressModel> board) => !board.hasValue && !board.hasError;
+
+  /// What the form opens on. Saving replaces the session's exercises, so a session that already
+  /// has some opens on them (the coach edits); otherwise the member's plan is offered.
+  void _offerStart() {
+    if (!mounted || _waitingFor(_boardState)) return;
+    if (!_savedOffered) {
+      _savedOffered = true;
+      if (_draft.nothingToLose && _draft.loadSaved(_boardState.valueOrNull, widget.sessionId)) {
+        setState(() {
+          _source = ExerciseSource.scratch;
+          _planKey = null;
+          _editingSaved = true;
+          _planOffered = true;
+        });
+        return;
+      }
+    }
+    _offerPlan(_planDays);
   }
 
   /// Once the plan is known: open on it (the day counted when recording, else the member's next
@@ -275,7 +305,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   @override
   Widget build(BuildContext context) {
     // Warm the board so picking a day can pre-fill last time's numbers.
-    final board = ref.watch(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
+    final boardState = ref.watch(clientExerciseProgressProvider(widget.clientId));
+    final board = boardState.valueOrNull;
     final planDays = ref.watch(sessionPlanDaysProvider(widget.clientId)).valueOrNull;
     final hasPlan = planDays != null && planDays.slots.isNotEmpty;
     // The coach's library (templates and ready programs) is there whenever plans are on.
@@ -284,7 +315,9 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     return RtlScaffold(
       isArabic: _isArabic,
       appBar: AppBar(
-        title: Text(_t('تمارين الحصة', 'Session exercises')),
+        title: Text(_editingSaved
+            ? _t('تعديل تمارين الحصة', 'Edit session exercises')
+            : _t('تمارين الحصة', 'Session exercises')),
         actions: [
           if (_draft.canClear)
             TextButton.icon(
@@ -297,7 +330,9 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       ),
       // A Column (not a lazy ListView) keeps every exercise built, so off-screen rows keep their
       // state and the first incomplete one can be scrolled into view.
-      body: SingleChildScrollView(
+      body: _waitingFor(boardState)
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(

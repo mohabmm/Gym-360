@@ -49,7 +49,19 @@ ExerciseProgressModel _clientBoard() {
   return ExerciseProgressModel.fromJson(json);
 }
 
-Future<void> _pump(WidgetTester tester, {String locale = 'en'}) async {
+SessionModel _completed(String id) => SessionModel(
+      id: id,
+      gymId: 'g1',
+      trainerId: 't1',
+      memberId: 'c1',
+      scheduledAt: DateTime(2026, 11, 8, 18),
+      durationMinutes: 50,
+      sessionType: 'PersonalTraining',
+      status: 'Completed',
+      createdAt: DateTime(2026, 11, 1),
+    );
+
+Future<void> _pump(WidgetTester tester, {String locale = 'en', List<SessionModel> sessions = const []}) async {
   tester.view.physicalSize = const Size(1080, 6000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
@@ -65,13 +77,27 @@ Future<void> _pump(WidgetTester tester, {String locale = 'en'}) async {
       locale: Locale(locale),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Scaffold(body: ClientExerciseProgressTab(clientId: 'c1', sessions: const [], isArabic: locale == 'ar')),
+      home: Scaffold(body: ClientExerciseProgressTab(clientId: 'c1', sessions: sessions, isArabic: locale == 'ar')),
     ),
   ));
   await tester.pumpAndSettle();
 }
 
 void main() {
+  testWidgets('last session already has exercises: the shortcut says Edit, not Record', (tester) async {
+    await _pump(tester, sessions: [_completed('s3')]);
+
+    expect(find.textContaining("Edit last session's exercises"), findsOneWidget);
+    expect(find.textContaining("Record last session's exercises"), findsNothing);
+  });
+
+  testWidgets('last session has no exercises yet: the shortcut says Record', (tester) async {
+    await _pump(tester, locale: 'ar', sessions: [_completed('s9')]);
+
+    expect(find.textContaining('سجّل تمارين آخر حصة'), findsOneWidget);
+    expect(find.textContaining('عدّل تمارين آخر حصة'), findsNothing);
+  });
+
   testWidgets('coach sees the client month, coach-worded nudges and no renew card', (tester) async {
     await _pump(tester);
 

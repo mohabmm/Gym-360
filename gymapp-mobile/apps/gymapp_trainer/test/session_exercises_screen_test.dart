@@ -9,7 +9,7 @@ import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/sessi
 
 import 'exercise_progress_fixtures.dart';
 
-Future<void> _pump(WidgetTester tester, {String locale = 'en'}) async {
+Future<void> _pump(WidgetTester tester, {String locale = 'en', String sessionId = 's9'}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
@@ -22,7 +22,7 @@ Future<void> _pump(WidgetTester tester, {String locale = 'en'}) async {
       locale: Locale(locale),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const SessionExercisesScreen(sessionId: 's9', clientId: 'c1'),
+      home: SessionExercisesScreen(sessionId: sessionId, clientId: 'c1'),
     ),
   ));
   await tester.pumpAndSettle();
@@ -30,6 +30,22 @@ Future<void> _pump(WidgetTester tester, {String locale = 'en'}) async {
 
 void main() {
   _perSetTests();
+
+  testWidgets('a session that already has exercises opens on them for editing, not blank', (tester) async {
+    await _pump(tester, sessionId: 's3');
+
+    expect(find.text('Edit session exercises'), findsOneWidget);
+    expect(find.text('Bench press'), findsOneWidget);
+    expect(find.text('62.5'), findsNWidgets(3), reason: 'what was saved for s3, not the next target (65)');
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save exercises')).onPressed, isNotNull);
+  });
+
+  testWidgets('a session with nothing saved still opens as a new form', (tester) async {
+    await _pump(tester);
+
+    expect(find.text('Session exercises'), findsOneWidget);
+    expect(find.text('Bench press'), findsNothing);
+  });
 
   testWidgets('save is off on an empty form and on once something is typed', (tester) async {
     await _pump(tester);

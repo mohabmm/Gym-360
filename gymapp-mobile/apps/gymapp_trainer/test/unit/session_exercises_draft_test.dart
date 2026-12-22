@@ -193,4 +193,28 @@ void main() {
   test('a note alone keeps the exercise from being skipped as untouched', () {
     expect(ExerciseRowDraft(sets: [SetDraft(note: 'Watch knees')]).isUntouched, isFalse);
   });
+
+  test('a session that already has exercises opens on them, exactly as saved', () {
+    final draft = SessionExercisesDraft();
+
+    // s1: bench 10,8,8 @ 60 with a note and a target — not the newer s3 numbers or the next target.
+    expect(draft.loadSaved(trialBoard(), 's1'), isTrue);
+
+    final bench = draft.rows.single;
+    expect((draft.dayLabel, bench.name, bench.notes), ('Push Day', 'Bench press', 'Elbows in'));
+    expect([..._reps(bench), ..._kg(bench)], ['10', '8', '8', 60, 60, 60]);
+    expect((bench.targetSets, bench.targetReps, bench.targetWeight), (3, '10', 62.5));
+    expect(draft.canSave, isTrue);
+    // The saved rows are the coach's own work: another day asks before replacing them.
+    expect(draft.pickDay(trialBoard(), 'Pull Day'), DayPick.needsConfirm);
+  });
+
+  test('a session with nothing saved leaves the form as it is', () {
+    final draft = SessionExercisesDraft();
+
+    expect(SessionExercisesDraft.hasSaved(trialBoard(), 's9'), isFalse);
+    expect(draft.loadSaved(trialBoard(), 's9'), isFalse);
+    expect(draft.rows.single.isUntouched, isTrue);
+    expect(SessionExercisesDraft.hasSaved(trialBoard(), 's3'), isTrue);
+  });
 }
