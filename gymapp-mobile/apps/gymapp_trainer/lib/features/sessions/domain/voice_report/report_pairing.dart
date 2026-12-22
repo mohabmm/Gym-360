@@ -8,7 +8,20 @@ class SpokenPhrase {
   final int end;
   final double gap;
 
-  const SpokenPhrase(this.match, {required this.start, required this.end, required this.gap});
+  /// Said together with the name before it: "… مع بوش اب", "… وتفتيح".
+  final bool isJoined;
+
+  /// Its numbers may have been said for several exercises at once, so having none of its own is fine.
+  bool mayShareNumbers;
+
+  SpokenPhrase(
+    this.match, {
+    required this.start,
+    required this.end,
+    required this.gap,
+    this.isJoined = false,
+    this.mayShareNumbers = false,
+  });
 }
 
 /// An exercise with the numbers that belong to it.
@@ -19,7 +32,18 @@ class PairedPhrase {
   /// The numbers could almost as well belong to the exercise next to it.
   final bool isUnsure;
 
-  const PairedPhrase(this.phrase, this.loads, {this.isUnsure = false});
+  /// The one of [loads] that was said for all the exercises ("كلهم 3 في 12").
+  final SetLoad? shared;
+
+  const PairedPhrase(this.phrase, this.loads, {this.isUnsure = false, this.shared});
+
+  bool get hasSets => loads.any((l) => !l.isOnlyWeight);
+
+  PairedPhrase marked({List<SetLoad> adding = const []}) =>
+      PairedPhrase(phrase, [...loads, ...adding], isUnsure: true, shared: shared);
+
+  PairedPhrase sharing(SetLoad load, {required bool isClear}) =>
+      PairedPhrase(phrase, [...loads, load], isUnsure: isUnsure || !isClear, shared: load);
 }
 
 /// Decides which numbers belong to which exercise. Coaches say both "بنش بريس 3 في 10" and
@@ -36,6 +60,8 @@ class ReportPairing {
 
   // Costs, found by trying real and made-up reports.
   static const _exerciseWithoutNumbers = 2.0;
+  static const _exerciseSharingNumbers = 0.3;
+  static const _setsBeforeName = 0.1;
   static const _remarkWithNumbers = 0.7;
   static const _numbersOnBothSides = 1.5;
   static const _changesSide = 0.8;
@@ -104,8 +130,9 @@ class ReportPairing {
 
   double _phraseCost(int i, int loads) {
     final isExercise = phrases[i].match.isExercise;
-    if (loads == 0) return isExercise ? _exerciseWithoutNumbers : 0;
-    return isExercise ? 0 : _remarkWithNumbers;
+    if (loads > 0) return isExercise ? 0 : _remarkWithNumbers;
+    if (!isExercise) return 0;
+    return phrases[i].mayShareNumbers ? _exerciseSharingNumbers : _exerciseWithoutNumbers;
   }
 
   static double _weightCost(_Option option, List<SetLoad> mine) {
@@ -132,11 +159,15 @@ class ReportPairing {
     var gap = phrase.gap;
     var cost = 0.0;
     for (final l in loads.reversed) {
-      cost += gap;
-      if (l.isOnlyWeight) cost += l.tied ? _tiedWeightBeforeName : _weightBeforeName;
+      cost += gap + _beforeName(l);
       gap += l.gap;
     }
     return cost;
+  }
+
+  static double _beforeName(SetLoad load) {
+    if (!load.isOnlyWeight) return _setsBeforeName;
+    return load.tied ? _tiedWeightBeforeName : _weightBeforeName;
   }
 
   static List<_Option> _cheapest(List<_Option> options) {

@@ -39,6 +39,9 @@ class PhraseMatch {
   /// Names a movement and not only a muscle or a piece of equipment.
   final bool namesMovement;
 
+  /// Enough of a name to stand alone: a movement, or a muscle coaches use as one ("باي", "تراي").
+  final bool standsAlone;
+
   /// Only a muscle ("صدر"): a day's focus more than an exercise.
   final bool isOnlyMuscle;
 
@@ -48,6 +51,7 @@ class PhraseMatch {
     this.alternatives = const [],
     this.unknownWords = 0,
     this.namesMovement = false,
+    this.standsAlone = false,
     this.isOnlyMuscle = false,
   });
 
@@ -108,6 +112,7 @@ class ExerciseMatcher {
     if (usual == null && exact.length != 1 && _onlyMuscle(ideas)) {
       return PhraseMatch(isOnlyMuscle: true, unknownWords: unknown);
     }
+    final namesMovement = !spellingGuess && ideas.any((i) => !_details.contains(i));
     final covered = ranked.where((r) => r.entry == chosen).every((r) => r.cover == 1);
     return PhraseMatch(
       exercise: chosen.exercise,
@@ -119,7 +124,8 @@ class ExerciseMatcher {
         for (final r in ranked.where((r) => r.entry != chosen).take(_maxAlternatives)) r.entry.exercise,
       ],
       unknownWords: unknown,
-      namesMovement: !spellingGuess && ideas.any((i) => !_details.contains(i)),
+      namesMovement: namesMovement,
+      standsAlone: namesMovement || (usual != null && !spellingGuess),
     );
   }
 

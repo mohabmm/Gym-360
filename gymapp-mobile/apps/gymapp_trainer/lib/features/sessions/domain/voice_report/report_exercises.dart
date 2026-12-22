@@ -6,6 +6,7 @@ import 'report_pairing.dart';
 import 'report_sets.dart';
 import 'report_token.dart';
 import 'set_load.dart';
+import 'shared_numbers.dart';
 
 /// One exercise read from the coach's report, for the coach to review.
 class ReportedExercise {
@@ -77,10 +78,15 @@ class _ClauseReader {
   final ExerciseMatcher matcher;
   final List<ReportToken> _tokens;
   late final NumberReader _numbers = NumberReader(_tokens);
+  late final SharedLoadReader _sharedLoads = SharedLoadReader(_tokens, _numbers);
 
   final _phrases = <SpokenPhrase>[];
   final _gaps = <List<SetLoad>>[[]];
+  final _shared = <SharedLoad>[];
   final _leftOut = <LeftOutText>[];
+
+  /// The numbers the coach may still be adding to.
+  SetLoad? _lastLoad;
 
   /// Words since the last number or mark: a name in the making.
   final _open = <ReportToken>[];
@@ -128,8 +134,8 @@ class _ClauseReader {
     }
     final token = _tokens[i];
     if (token.kind == TokenKind.comma || token.kind == TokenKind.stop) return _mark(i);
-    final load = _numbers.read(Spot(i));
-    if (load != null) return _addLoad(i, load);
+    final afterNumbers = _readNumbers(Spot(i));
+    if (afterNumbers != null) return afterNumbers;
     if (!token.isWord) return i + 1;
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
@@ -150,7 +156,27 @@ class _ClauseReader {
     return i + 1;
   }
 
-  int _addLoad(int i, SetLoad load) {
+  /// Adds the numbers at [i]; the index of the token after them, or null when there are none.
+  int? _readNumbers(Spot i) {
+    final shared = _sharedLoads.read(i);
+    if (shared != null) return _addShared(shared);
+    final load = _numbers.read(i);
+    return load == null ? null : _addLoad(i, load);
+  }
+
+  int _addShared(SharedLoad shared) {
+    _closePhrase();
+    shared.load
+      ..start = _tokens[shared.start].start
+      ..end = _tokens[shared.end - 1].end;
+    _shared.add(shared..namesBefore = _phrases.length);
+    _lastLoad = shared.load;
+    _gap = 0;
+    _afterStop = false;
+    return shared.end;
+  }
+
+  int _addLoad(Spot i, SetLoad load) {
     _closePhrase();
     final next = load.end;
     load
@@ -158,29 +184,38 @@ class _ClauseReader {
       ..end = _tokens[next - 1].end
       ..afterAnd = _tokens[i].particle == 'و'
       ..gap = _gap;
-    final last = _gaps.last.lastOrNull;
+    final last = _lastLoad;
     if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
       last.end = load.end;
     } else if (load.lastReps != null) {
-      _gaps.last.add(SetLoad(reps: [load.lastReps!], isLone: true, start: load.start, end: load.end)..gap = _gap);
+      _keep(SetLoad(reps: [load.lastReps!], isLone: true, start: load.start, end: load.end)..gap = _gap);
     } else if (!load.isOdd) {
-      _gaps.last.add(load);
+      _keep(load);
     }
     _gap = 0;
     _afterStop = false;
     return next;
   }
 
+  void _keep(SetLoad load) {
+    _gaps.last.add(load);
+    _lastLoad = load;
+  }
+
   void _closePhrase() {
     final words = [..._open];
     _open.clear();
     if (words.every((t) => ExerciseLexicon.isFiller(t.word))) return;
-    for (final part in _splitAtAnd(words)) {
+    final parts = _splitAtAnd(words);
+    _lastLoad = null;
+    for (final (i, part) in parts.indexed) {
       _phrases.add(SpokenPhrase(
         matcher.match(_wordsOf(part)),
         start: part.first.start,
         end: part.last.end,
         gap: _gap,
+        isJoined: i > 0,
+        mayShareNumbers: parts.length > 1,
       ));
       _gaps.add([]);
       _gap = _verbGap;
@@ -188,7 +223,9 @@ class _ClauseReader {
     _gap = 0;
   }
 
-  static bool _mayJoinTwo(String word) => word == 'مع' || (word.startsWith('و') && word.length > 3);
+  static const _with = {'مع', 'ومع', 'معاه', 'معاها'};
+
+  static bool _mayJoinTwo(String word) => _with.contains(word) || (word.startsWith('و') && word.length > 3);
 
   static List<String> _wordsOf(List<ReportToken> tokens) => [for (final t in tokens) t.word];
 
@@ -197,7 +234,7 @@ class _ClauseReader {
     for (var i = 1; i < words.length; i++) {
       if (!_mayJoinTwo(words[i].word)) continue;
       final (before, after) = (words.sublist(0, i), words.sublist(i));
-      final bothNamed = matcher.match(_wordsOf(before)).namesMovement && matcher.match(_wordsOf(after)).namesMovement;
+      final bothNamed = matcher.match(_wordsOf(before)).standsAlone && matcher.match(_wordsOf(after)).standsAlone;
       if (bothNamed) return [before, ..._splitAtAnd(after)];
     }
     return [words];
@@ -252,14 +289,31 @@ class _ClauseReader {
 
   ReportExercises build() {
     if (_phrases.isEmpty) {
-      return ReportExercises(exercises: [for (final l in _gaps.first) _nameless(l)], leftOut: _leftOut);
+      final loads = [..._gaps.first, for (final s in _shared) s.load];
+      return ReportExercises(exercises: [for (final l in loads) _nameless(l)], leftOut: _leftOut);
     }
-    final exercises = ReportPairing(_phrases, _gaps).pair().map(_exercise).nonNulls.toList();
+    final exercises = _pairs().map(_exercise).nonNulls.toList();
     return ReportExercises(exercises: exercises, leftOut: _leftOut);
   }
 
+  List<PairedPhrase> _pairs() {
+    for (final phrase in _shared.expand((s) => s.reach(_phrases))) {
+      phrase.mayShareNumbers = true;
+    }
+    return _shared.fold(SharedNumbers.amongJoined(ReportPairing(_phrases, _gaps).pair()), _giveToAll);
+  }
+
+  List<PairedPhrase> _giveToAll(List<PairedPhrase> pairs, SharedLoad shared) {
+    final given = SharedNumbers.toAll(pairs, shared);
+    if (given != null) return given;
+    _leftOut.add(LeftOutText(_textOf(shared.load), LeftOutReason.notUnderstood));
+    return pairs;
+  }
+
+  String _textOf(SetLoad load) => text.substring(load.start, load.end);
+
   ReportedExercise _nameless(SetLoad load) => ReportedExercise(
-        heard: text.substring(load.start, load.end),
+        heard: _textOf(load),
         name: '',
         certainty: NameMatch.none,
         sets: ReportedSets.from([load]),
@@ -296,10 +350,12 @@ class _ClauseReader {
 
   String _heard(PairedPhrase pair) {
     var (start, end) = (pair.phrase.start, pair.phrase.end);
-    for (final l in pair.loads) {
+    final shared = pair.shared;
+    for (final l in pair.loads.where((l) => !identical(l, shared))) {
       if (l.start < start) start = l.start;
       if (l.end > end) end = l.end;
     }
-    return text.substring(start, end);
+    final own = text.substring(start, end);
+    return shared == null ? own : '$own … ${_textOf(shared)}';
   }
 }
