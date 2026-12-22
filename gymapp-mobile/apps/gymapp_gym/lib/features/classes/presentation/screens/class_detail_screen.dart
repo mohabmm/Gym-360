@@ -107,7 +107,7 @@ class ClassDetailScreen extends ConsumerWidget {
                                   size: 36,
                                 ),
                                 title: Text('${m.firstName} ${m.lastName}'),
-                                subtitle: m.phone != null ? Text(m.phone!) : null,
+                                subtitle: m.phone != null ? PhoneText(m.phone!) : null,
                               ))
                           .toList(),
                     );

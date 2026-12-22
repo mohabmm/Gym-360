@@ -54,7 +54,7 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
-                            if (t.phone != null) Text(t.phone!),
+                            if (t.phone != null) PhoneText(t.phone!),
                           ],
                         ),
                       ),

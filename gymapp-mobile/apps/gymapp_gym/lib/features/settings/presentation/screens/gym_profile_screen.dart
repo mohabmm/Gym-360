@@ -89,7 +89,7 @@ class GymProfileScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              if (g.phone != null) Text(g.phone!),
+                              if (g.phone != null) PhoneText(g.phone!),
                               if (g.email != null) Text(g.email!),
                             ],
                           ),

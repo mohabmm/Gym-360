@@ -70,8 +70,8 @@ class _LeadTile extends ConsumerWidget {
     final sizeText = size == null
         ? ''
         : picked
-            ? (isArabic ? ' · عايز $size حصة$named' : ' · Wants $size sessions$named')
-            : (isArabic ? ' · $size حصة' : ' · $size sessions');
+            ? (isArabic ? ' · عايز ${sessionsAr(size)}$named' : ' · Wants $size sessions$named')
+            : (isArabic ? ' · ${sessionsAr(size)}' : ' · $size sessions');
     return isArabic
         ? '$what$sizeText · المدرب: ${lead.trainerName} · $when'
         : '$what$sizeText · Coach: ${lead.trainerName} · $when';

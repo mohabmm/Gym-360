@@ -111,7 +111,7 @@ class MemberDetailScreen extends ConsumerWidget {
                                 '#${m.memberNumber}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
-                            if (m.phone != null) Text(m.phone!),
+                            if (m.phone != null) PhoneText(m.phone!),
                             if (m.email.isNotEmpty) Text(m.email),
                             if (m.nationalId != null &&
                                 m.nationalId!.isNotEmpty)

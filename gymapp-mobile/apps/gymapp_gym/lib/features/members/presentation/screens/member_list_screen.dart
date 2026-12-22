@@ -247,7 +247,7 @@ class _MemberCard extends StatelessWidget {
                   ),
                 ),
                 if (member.phone != null)
-                  Text(member.phone!, style: theme.textTheme.bodySmall),
+                  PhoneText(member.phone!, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
                 Row(
                   children: [
