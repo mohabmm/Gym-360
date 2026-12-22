@@ -74,7 +74,8 @@ class GoalRoadmapStrings {
   String countdown(GoalRoadmap roadmap) {
     final date = DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate);
     final weeks = roadmap.weeksLeft;
-    return _t('$date · فاضل $weeks أسبوع', weeks == 1 ? '$date · this week' : '$date · $weeks weeks to go');
+    return _t(weeks == 1 ? '$date · الأسبوع ده' : '$date · فاضل ${weeksAr(weeks)}',
+        weeks == 1 ? '$date · this week' : '$date · $weeks weeks to go');
   }
 
   /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
@@ -86,7 +87,14 @@ class GoalRoadmapStrings {
               : _t('تقدير الكابتن $coachName', "Coach $coachName's estimate"))
         : _t('تقدير تلقائي بمعدل آمن', 'Automatic estimate at a safe rate');
     final verb = result.isGain ? _t('زيادة', 'gain') : _t('نزول', 'loss');
-    return _t('$who: $verb $range كجم في $weeks أسبوع', '$who: $range kg $verb in $weeks weeks');
+    return _t('$who: $verb $range كجم في ${weeksAr(weeks)}', '$who: $range kg $verb in $weeks weeks');
+  }
+
+  /// "أسبوع" / "أسبوعين" / "9 أسابيع" / "14 أسبوع".
+  static String weeksAr(int n) {
+    if (n == 1) return 'أسبوع';
+    if (n == 2) return 'أسبوعين';
+    return n >= 3 && n <= 10 ? '$n أسابيع' : '$n أسبوع';
   }
 
   static String _kg(double kg) => kg == kg.roundToDouble() ? kg.toStringAsFixed(0) : kg.toStringAsFixed(1);
