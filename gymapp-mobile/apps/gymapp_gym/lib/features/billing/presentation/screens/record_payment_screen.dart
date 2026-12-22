@@ -8,6 +8,19 @@ import '../providers/billing_provider.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
+import '../package_numbers.dart';
+
+/// The payment amount: required and above zero. Arabic-Indic digits and thousands separators
+/// ("٥٠٠", "1,800") are read as the desk types them.
+String? validatePaymentAmount(String? value, {required bool isArabic}) {
+  if (value == null || value.trim().isEmpty) return isArabic ? 'مطلوب' : 'Required';
+  final amount = PackageNumbers.price(value);
+  if (amount == null) return isArabic ? 'رقم غير صالح' : 'Invalid amount';
+  if (amount <= 0) {
+    return isArabic ? 'يجب أن يكون المبلغ أكبر من صفر' : 'Amount must be greater than zero';
+  }
+  return null;
+}
 
 class RecordPaymentScreen extends ConsumerStatefulWidget {
   const RecordPaymentScreen({super.key});
@@ -68,7 +81,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         data: {
           'gymId': gymId,
           'memberId': member.id,
-          'amount': double.tryParse(_amountController.text) ?? 0,
+          'amount': PackageNumbers.price(_amountController.text) ?? 0,
           'paymentMethod': _method,
           'purpose': _purpose,
           if (isPackage) 'trainerId': _trainerId,
@@ -132,17 +145,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                     controller: _amountController,
                     label: isArabic ? 'المبلغ (ج.م)' : 'Amount (EGP)',
                     keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (v == null || v.isEmpty) return isArabic ? 'مطلوب' : 'Required';
-                      final amount = double.tryParse(v);
-                      if (amount == null) return isArabic ? 'رقم غير صالح' : 'Invalid amount';
-                      if (amount <= 0) {
-                        return isArabic
-                            ? 'يجب أن يكون المبلغ أكبر من صفر'
-                            : 'Amount must be greater than zero';
-                      }
-                      return null;
-                    },
+                    validator: (v) => validatePaymentAmount(v, isArabic: isArabic),
                   ),
                   const SizedBox(height: 16),
                   Text(isArabic ? 'طريقة الدفع' : 'Payment Method',

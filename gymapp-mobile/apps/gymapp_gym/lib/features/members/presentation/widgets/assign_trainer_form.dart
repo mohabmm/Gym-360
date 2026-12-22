@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 
 /// An inclusive range of session counts the desk may pick.
@@ -45,10 +46,11 @@ class AssignTrainerDraft {
   final TextEditingController sessions = TextEditingController();
   final TextEditingController price = TextEditingController();
 
-  int? get sessionCount => int.tryParse(sessions.text.trim());
+  /// Arabic-Indic digits (١٢) count too: that is what an Arabic keyboard types.
+  int? get sessionCount => PackageNumbers.sessions(sessions.text);
 
   /// Null when blank (free) or not a number.
-  double? get totalPrice => double.tryParse(price.text.trim());
+  double? get totalPrice => PackageNumbers.price(price.text);
 
   bool get isPaid => !isTrial && (totalPrice ?? 0) > 0;
 
@@ -61,7 +63,7 @@ class AssignTrainerDraft {
 /// Validation for the session count: trial 1–20, otherwise 1–100.
 String? validateSessionCount(String? value, {required bool isTrial, required bool isArabic}) {
   final range = isTrial ? kTrialSessionRange : kAssignSessionRange;
-  if (range.contains(int.tryParse(value?.trim() ?? ''))) return null;
+  if (range.contains(PackageNumbers.sessions(value ?? ''))) return null;
   return isArabic ? 'أدخل عددًا من ${range.min} إلى ${range.max}' : 'Enter a number from ${range.min} to ${range.max}';
 }
 
@@ -69,7 +71,7 @@ String? validateSessionCount(String? value, {required bool isTrial, required boo
 String? validatePrice(String? value, {required bool isArabic}) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return null;
-  final price = double.tryParse(text);
+  final price = PackageNumbers.price(text);
   return price == null || price < 0 ? (isArabic ? 'سعر غير صالح' : 'Invalid price') : null;
 }
 
@@ -171,7 +173,8 @@ class AssignTrainerFields extends StatelessWidget {
         key: const ValueKey('assign-sessions'),
         controller: draft.sessions,
         keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        // Western or Arabic-Indic digits (digitsOnly would drop ١٢ as it is typed).
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]'))],
         decoration: InputDecoration(
           labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
           hintText: draft.isTrial
