@@ -1,0 +1,781 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+import '../../../../core/router.dart';
+import '../../../membership/presentation/providers/membership_providers.dart';
+import '../../../progress/presentation/providers/exercise_progress_providers.dart';
+import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
+import '../../domain/journey_snapshot.dart';
+import 'journey_strings.dart';
+
+bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
+
+/// The member's journey in one reading, for the home cards: null until the packages have loaded
+/// once (the board may still be loading or off; the card then shows without the numbers).
+final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bool>((ref, isArabic) {
+  final flags = ref.watch(featureFlagsProvider);
+  final packagesAsync = ref.watch(allPackagesProvider);
+  if (!packagesAsync.hasValue && !packagesAsync.hasError) return null;
+  final board = flags.isEnabled(FeatureFlagKeys.ptExerciseProgress)
+      ? ref.watch(myExerciseProgressProvider).valueOrNull
+      : null;
+  return JourneySnapshot.of(
+    board: board,
+    packages: packagesAsync.valueOrNull ?? const <SessionPackageModel>[],
+    now: DateTime.now(),
+    firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
+    fallbackCoachName: ref.watch(myCoachNameProvider),
+  );
+});
+
+/// Home, first thing under the greeting: sessions left with the coach on a ring, lifetime numbers
+/// (streak, sessions, tonnes), this week's days, and the renew step when the package is low or
+/// finished. Read-only: the coach logs every session, so nothing here starts a workout.
+class JourneyHeroCard extends ConsumerWidget {
+  const JourneyHeroCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = _isArabic(context);
+    final journey = ref.watch(journeySnapshotProvider(isArabic));
+    if (journey == null) return const LoadingShimmer(height: 190, borderRadius: 28);
+    final finishedTrial = ref.watch(finishedTrialProvider) != null;
+    return _HeroShell(
+      child: switch (journey.stage) {
+        JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
+        JourneyStage.active => _ActiveHero(journey: journey, strings: JourneyStrings(isArabic)),
+        JourneyStage.finished =>
+          _FinishedHero(journey: journey, strings: JourneyStrings(isArabic), trialOnly: finishedTrial),
+      },
+    );
+  }
+}
+
+/// The navy band every state of the hero sits on, with a soft glow in the gym's colour.
+class _HeroShell extends StatelessWidget {
+  final Widget child;
+
+  const _HeroShell({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Container(
+      key: const Key('journey_hero'),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: AppColors.darkGradient,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(color: AppColors.secondary.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 12), spreadRadius: -8),
+        ],
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            top: -70,
+            end: -50,
+            child: IgnorePointer(
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [accent.withValues(alpha: 0.35), accent.withValues(alpha: 0)]),
+                ),
+              ),
+            ),
+          ),
+          Padding(padding: const EdgeInsets.all(20), child: child),
+        ],
+      ),
+    );
+  }
+}
+
+const _muted = Color(0xFF94A3B8);
+const _soft = Color(0xFFCBD5E1);
+
+class _ActiveHero extends StatelessWidget {
+  final JourneySnapshot journey;
+  final JourneyStrings strings;
+
+  const _ActiveHero({required this.journey, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final days = journey.daysSinceLatest;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            _SessionsRing(left: journey.sessionsLeft, fraction: journey.leftFraction, label: strings.left, low: journey.isLow),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(strings.withCoach(journey.coachName),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                      ),
+                      if (journey.isTrial) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      strings.leftOf(journey.sessionsLeft, journey.sessionsTotal),
+                      key: const Key('journey_sessions_left'),
+                      maxLines: 1,
+                      style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    days == null ? strings.firstSessionSoon : strings.lastSessionWas(days),
+                    style: text.bodySmall?.copyWith(color: _soft),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (journey.hasHistory) ...[
+          const SizedBox(height: 16),
+          _StatsRow(journey: journey, strings: strings),
+          const SizedBox(height: 14),
+          _WeekStrip(journey: journey, strings: strings),
+        ],
+        if (journey.isLow && journey.renewPackageId != null) ...[
+          const SizedBox(height: 16),
+          _RenewBlock(
+            title: strings.lowTitle,
+            body: strings.renewNow,
+            packageId: journey.renewPackageId!,
+            label: strings.renewWith(journey.coachName),
+            deskLine: strings.renewAtDesk,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _FinishedHero extends StatelessWidget {
+  final JourneySnapshot journey;
+  final JourneyStrings strings;
+
+  /// The member only ever had the free trial: the trial card under the hero carries the offer.
+  final bool trialOnly;
+
+  const _FinishedHero({required this.journey, required this.strings, required this.trialOnly});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final accent = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: accent.withValues(alpha: 0.18), shape: BoxShape.circle),
+              child: Icon(Icons.autorenew_rounded, color: accent, size: 30),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(strings.withCoach(journey.coachName),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    trialOnly ? strings.trialFinishedTitle : strings.finishedTitle,
+                    key: const Key('journey_finished_title'),
+                    style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(strings.finishedBody(journey), style: text.bodyMedium?.copyWith(color: _soft)),
+        if (journey.hasHistory) ...[
+          const SizedBox(height: 16),
+          _StatsRow(journey: journey, strings: strings),
+        ],
+        if (!trialOnly && journey.renewPackageId != null) ...[
+          const SizedBox(height: 16),
+          _RenewBlock(
+            packageId: journey.renewPackageId!,
+            label: strings.renewWith(journey.coachName),
+            deskLine: strings.renewAtDesk,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _FreshHero extends StatelessWidget {
+  final JourneyStrings strings;
+
+  const _FreshHero({required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final accent = Theme.of(context).colorScheme.primary;
+    return Row(
+      key: const Key('journey_fresh'),
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(color: accent.withValues(alpha: 0.18), shape: BoxShape.circle),
+          child: Icon(Icons.fitness_center_rounded, color: accent, size: 28),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(strings.welcomeTitle, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(strings.welcomeBody, style: text.bodyMedium?.copyWith(color: _soft)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The renew step inside the hero: the "I'm interested" request (pt.package_interest), or, with
+/// that feature off, a line sending the member to the desk.
+class _RenewBlock extends ConsumerWidget {
+  final String? title;
+  final String? body;
+  final String packageId;
+  final String label;
+  final String deskLine;
+
+  const _RenewBlock({this.title, this.body, required this.packageId, required this.label, required this.deskLine});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final canAsk = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest);
+    final action = canAsk
+        // The request note is written for a light card: give it one inside the navy band.
+        ? _OnLight(child: InterestButton(packageId: packageId, label: label))
+        : Text(deskLine, style: text.bodyMedium?.copyWith(color: AppColors.accentGoldLight, fontWeight: FontWeight.w600));
+    if (title == null && body == null) return KeyedSubtree(key: const Key('journey_renew'), child: action);
+    return Container(
+      key: const Key('journey_renew'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Row(
+              children: [
+                const Icon(Icons.hourglass_bottom_rounded, color: AppColors.warning, size: 18),
+                const SizedBox(width: 6),
+                Expanded(child: Text(title!, style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800))),
+              ],
+            ),
+          if (body != null) ...[
+            const SizedBox(height: 2),
+            Text(body!, style: text.bodySmall?.copyWith(color: _soft)),
+          ],
+          const SizedBox(height: 10),
+          action,
+        ],
+      ),
+    );
+  }
+}
+
+/// A light surface for widgets written for light cards (the pending "request sent" note).
+class _OnLight extends ConsumerWidget {
+  final Widget child;
+
+  const _OnLight({required this.child});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pending = ref.watch(myPackageInterestProvider).valueOrNull?.pending == true;
+    if (!pending) return child;
+    return Container(
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      child: child,
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+
+  const _Chip({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: AppColors.accentGold.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: const TextStyle(color: AppColors.accentGoldLight, fontSize: 11, fontWeight: FontWeight.w700)),
+      );
+}
+
+/// Sessions left as a ring: the arc is what is still left of the package.
+class _SessionsRing extends StatelessWidget {
+  final int left;
+  final double fraction;
+  final String label;
+  final bool low;
+
+  const _SessionsRing({required this.left, required this.fraction, required this.label, required this.low});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final color = low ? AppColors.warning : Theme.of(context).colorScheme.primary;
+    return Semantics(
+      label: '$left $label',
+      child: SizedBox(
+        width: 92,
+        height: 92,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: fraction),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => CustomPaint(painter: _RingPainter(value, color), child: child),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$left',
+                    key: const Key('journey_ring_value'),
+                    style: text.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, height: 1)),
+                Text(label, style: text.labelSmall?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double fraction;
+  final Color color;
+
+  const _RingPainter(this.fraction, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 9.0;
+    final rect = Offset.zero & size;
+    final arcRect = rect.deflate(stroke / 2);
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = Colors.white.withValues(alpha: 0.10);
+    canvas.drawArc(arcRect, 0, math.pi * 2, false, track);
+    if (fraction <= 0) return;
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(arcRect, -math.pi / 2, math.pi * 2 * fraction, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction || old.color != color;
+}
+
+/// Lifetime numbers: they only ever go up, so there is always something to be proud of.
+class _StatsRow extends StatelessWidget {
+  final JourneySnapshot journey;
+  final JourneyStrings strings;
+
+  const _StatsRow({required this.journey, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = ExerciseProgressStrings(strings.isArabic);
+    final heavy = journey.tonnes >= 1;
+    // A broken streak reads as the best run so far: a number to beat, never a zero.
+    final streakNow = journey.streak.current > 0;
+    return Row(
+      key: const Key('journey_stats'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _Stat(
+            icon: Icons.local_fire_department_rounded,
+            iconColor: AppColors.warning,
+            value: '${streakNow ? journey.streak.current : journey.streak.best}',
+            label: streakNow ? strings.streakLabel : strings.bestStreakLabel,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _Stat(
+            icon: Icons.event_available_rounded,
+            iconColor: const Color(0xFF6EE7A8),
+            value: '${journey.totalSessions}',
+            label: strings.sessionsLabel(journey.totalSessions),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _Stat(
+            icon: Icons.fitness_center_rounded,
+            iconColor: AppColors.accentGoldLight,
+            value: heavy ? strings.tonnes(journey.tonnes) : progress.thousands(journey.tonnes * 1000),
+            label: heavy ? strings.tonnesLabel : strings.kgLabel,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String label;
+
+  const _Stat({required this.icon, required this.iconColor, required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: iconColor),
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(value, style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, height: 1.1)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.labelSmall?.copyWith(color: _muted)),
+        ],
+      ),
+    );
+  }
+}
+
+/// This week, one dot per day: filled for a coached session, ringed for today.
+class _WeekStrip extends StatelessWidget {
+  final JourneySnapshot journey;
+  final JourneyStrings strings;
+
+  const _WeekStrip({required this.journey, required this.strings});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final accent = Theme.of(context).colorScheme.primary;
+    final names = ExerciseProgressStrings(strings.isArabic).weekdayHeaders();
+    return Column(
+      key: const Key('journey_week'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(strings.thisWeek, style: text.labelMedium?.copyWith(color: _muted, fontWeight: FontWeight.w600))),
+            Text(strings.weekCount(journey.sessionsThisWeek),
+                style: text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (var i = 0; i < 7; i++)
+              _DayDot(
+                name: names[i],
+                trained: journey.weekDays[i],
+                today: i == journey.todayIndex,
+                accent: accent,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _DayDot extends StatelessWidget {
+  final String name;
+  final bool trained;
+  final bool today;
+  final Color accent;
+
+  const _DayDot({required this.name, required this.trained, required this.today, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: trained ? accent : Colors.white.withValues(alpha: 0.06),
+            border: Border.all(color: today && !trained ? Colors.white.withValues(alpha: 0.7) : Colors.transparent, width: 1.5),
+          ),
+          child: trained ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
+        ),
+        const SizedBox(height: 4),
+        Text(name, style: text.labelSmall?.copyWith(color: today ? Colors.white : _muted, fontWeight: today ? FontWeight.w700 : FontWeight.w500)),
+      ],
+    );
+  }
+}
+
+/// Home: the latest coached session as a story, with what went up, what the coach said and what
+/// comes next. Opens the full recap. Renders nothing until the coach logs a session.
+class LatestSessionCard extends ConsumerWidget {
+  const LatestSessionCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = _isArabic(context);
+    final journey = ref.watch(journeySnapshotProvider(isArabic));
+    final session = journey?.latestSession;
+    final highlights = journey?.latestHighlights;
+    if (journey == null || session == null || highlights == null) return const SizedBox.shrink();
+
+    final s = JourneyStrings(isArabic);
+    final progress = ExerciseProgressStrings(isArabic);
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final accent = theme.colorScheme.primary;
+    final recap = highlights.recap;
+    final coachRecap = session.coachRecap;
+    final top = highlights.topRow;
+    final days = journey.daysSinceLatest ?? 0;
+
+    return AppCard(
+      key: const Key('latest_session_card'),
+      padding: const EdgeInsets.all(16),
+      onTap: () => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', session.sessionId)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.bolt_rounded, color: accent),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${s.latestSession} · ${s.daysAgo(days)}', style: text.labelMedium?.copyWith(color: AppColors.grey500)),
+                    Text(s.sessionTitle(session.sessionNumber, session.dayLabel),
+                        key: const Key('latest_session_title'),
+                        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ),
+              Icon(isArabic ? Icons.chevron_left : Icons.chevron_right, color: AppColors.grey400),
+            ],
+          ),
+          if (recap.personalBests > 0 || recap.improved > 0 || (top != null && highlights.topWeight != null)) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (recap.personalBests > 0)
+                  _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap.personalBests), color: AppColors.accentGold)
+                else if (recap.improved > 0)
+                  _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap.improved), color: AppColors.success),
+                if (top != null && highlights.topWeight != null)
+                  _Pill(
+                    icon: Icons.fitness_center_rounded,
+                    text: s.topSet(progress.topSetValue(highlights.topWeight!, highlights.topReps), top.exercise.displayName(isArabic)),
+                    color: AppColors.grey600,
+                  ),
+              ],
+            ),
+          ],
+          if (coachRecap?.feedback case final feedback?) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.grey50, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.coachSaid(journey.coachName), style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text('«$feedback»',
+                      key: const Key('latest_session_feedback'),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(height: 1.4)),
+                ],
+              ),
+            ),
+          ],
+          if (coachRecap?.nextSessionFocus case final focus?) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.flag_rounded, size: 18, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(s.nextFocus(focus),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(s.seeRecap, style: text.labelLarge?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  const _Pill({required this.icon, required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(999)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Home: how close the next round number of coached sessions is ("1 session to go to 5").
+/// Opens "My training". Renders nothing before the first session or past the last milestone.
+class NextMilestoneCard extends ConsumerWidget {
+  const NextMilestoneCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = _isArabic(context);
+    final milestone = ref.watch(journeySnapshotProvider(isArabic))?.nextMilestone;
+    if (milestone == null) return const SizedBox.shrink();
+    final s = JourneyStrings(isArabic);
+    final text = Theme.of(context).textTheme;
+    final accent = Theme.of(context).colorScheme.primary;
+    return AppCard(
+      key: const Key('next_milestone_card'),
+      padding: const EdgeInsets.all(16),
+      onTap: () => context.push(AppRoutes.exerciseProgress),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: AppColors.accentGold.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.flag_circle_rounded, color: AppColors.accentGold),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(s.nextMilestone(milestone.target), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    ),
+                    Text(s.milestoneLeft(milestone.left),
+                        key: const Key('next_milestone_left'),
+                        style: text.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    value: milestone.progress,
+                    minHeight: 8,
+                    backgroundColor: AppColors.grey100,
+                    valueColor: AlwaysStoppedAnimation(accent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
