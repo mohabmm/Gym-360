@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:gymapp_gym/features/auth/presentation/screens/login_screen.dart';
 
 import '../helpers/demo_path.dart';
