@@ -91,4 +91,19 @@ void main() {
     expect(state.status, AuthStatus.authenticated);
     expect(state.user?.role, 'trainer');
   });
+
+  // The profile endpoint names roles the way the server's own list spells them
+  // (Trainer, GymStaff), not in the lower case of the sign-in answer.
+  test('the server profile spelling "Trainer" reopens the saved login', () async {
+    final state = await restore(profileRole: 'Trainer');
+    expect(state.status, AuthStatus.authenticated);
+  });
+
+  for (final foreign in ['Trainee', 'GymStaff', 'GymOwner']) {
+    test('the server profile spelling "$foreign" is still refused', () async {
+      final state = await restore(profileRole: foreign);
+      expect(state.status, AuthStatus.unauthenticated);
+      expect(await t.storage.getAccessToken(), isNull);
+    });
+  }
 }

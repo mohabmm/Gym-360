@@ -146,7 +146,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  static bool _isTrainee(UserModel user) => user.role.toLowerCase() == 'trainee';
+  static bool _isTrainee(UserModel user) => roleClaim(user.role) == 'trainee';
 
   static Future<AuthState> _signedOut(
     SecureStorageService storage,
@@ -175,7 +175,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // the door so a Trainer / Staff / Owner who types their credentials here
     // gets a clean error instead of cascading 403s (MEMBER_ROLE_REQUIRED)
     // when /me/* handlers reject them downstream.
-    final role = response.user.role.toLowerCase();
+    final role = roleClaim(response.user.role);
     if (role != 'trainee') {
       throw const ApiException(
         message:
