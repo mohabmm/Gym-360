@@ -11,7 +11,7 @@ void main() {
       );
       expect(
         staffErrorText(error, isArabic: true),
-        'العضو مضاف بالفعل الى هذه الصالة.',
+        'العضو مضاف بالفعل إلى هذه الصالة.',
       );
       expect(staffErrorText(error, isArabic: false), error.message);
     });
@@ -20,7 +20,7 @@ void main() {
       const error = ForbiddenException(message: 'Something went wrong.');
       expect(
         staffErrorText(error, isArabic: true),
-        'ليس لديك صلاحية لتنفيذ هذا الاجراء.',
+        'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
       );
     });
 

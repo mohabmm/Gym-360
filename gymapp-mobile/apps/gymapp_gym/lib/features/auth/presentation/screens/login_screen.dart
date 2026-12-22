@@ -236,6 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? 'أدخل بريدك الإلكتروني'
                           : 'Enter your email',
                       keyboardType: TextInputType.emailAddress,
+                      textDirection: TextDirection.ltr,
                       autocorrect: false,
                       enableSuggestions: false,
                       prefixIcon: const Icon(Icons.email_outlined),

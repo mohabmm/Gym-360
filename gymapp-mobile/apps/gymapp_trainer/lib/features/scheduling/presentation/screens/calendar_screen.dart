@@ -34,7 +34,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.schedule_outlined),
-            tooltip: isArabic ? 'الاوقات المتاحة' : 'Availability',
+            tooltip: isArabic ? 'الأوقات المتاحة' : 'Availability',
             onPressed: () => context.push(AppRoutes.availability),
           ),
           IconButton(
@@ -68,7 +68,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 child: ListTile(
                   dense: true,
                   leading: const Icon(Icons.event_busy),
-                  title: Text(isArabic ? 'ادارة الاجازات' : 'Leave Management'),
+                  title: Text(isArabic ? 'إدارة الاجازات' : 'Leave Management'),
                 ),
               ),
             ],
@@ -88,7 +88,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               calendarFormat: _calendarFormat,
               availableCalendarFormats: {
                 CalendarFormat.month: isArabic ? 'شهر' : 'Month',
-                CalendarFormat.week: isArabic ? 'اسبوع' : 'Week',
+                CalendarFormat.week: isArabic ? 'أسبوع' : 'Week',
               },
               // scheduledAt is already device-local (the API client converts
               // server times), the same frame the day list below uses.

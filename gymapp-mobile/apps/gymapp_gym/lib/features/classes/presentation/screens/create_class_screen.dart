@@ -237,7 +237,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'اضافة الحصة' : 'Add Class',
+              text: isArabic ? 'إضافة الحصة' : 'Add Class',
               isLoading: _loading,
               onPressed: _submit,
             ),

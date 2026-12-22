@@ -282,7 +282,7 @@ class _MealPlanBuilderScreenState
                 ),
                 const SizedBox(height: 16),
                 AppButton(
-                  text: isArabic ? 'انشاء الخطة' : 'Create Plan',
+                  text: isArabic ? 'إنشاء الخطة' : 'Create Plan',
                   onPressed: _isSaving ? null : () async {
                     // Validate before dismissing — popping first meant an empty
                     // name silently did nothing and the save error/loading state
@@ -290,7 +290,7 @@ class _MealPlanBuilderScreenState
                     if (_nameController.text.trim().isEmpty) {
                       ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
                         content: Text(
-                            isArabic ? 'ادخل اسم الخطة' : 'Enter a plan name'),
+                            isArabic ? 'أدخل اسم الخطة' : 'Enter a plan name'),
                       ));
                       return;
                     }

@@ -65,7 +65,7 @@ String _reasonOf(Object error) {
 
 String _packageName(SessionPackageModel p, bool isArabic) {
   final name = (p.packageName ?? p.name)?.trim();
-  if (name != null && name.isNotEmpty) return name;
+  if (name != null && name.isNotEmpty) return packageDisplayName(name, isArabic);
   return p.isTrial ? (isArabic ? 'تجربة مجانية' : 'Free trial') : (isArabic ? 'باقة حصص' : 'Session package');
 }
 

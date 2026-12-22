@@ -48,7 +48,7 @@ class GymProfileScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 Text(
                   isArabic
-                      ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة اخرى.'
+                      ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
                       : 'Ask the gym owner to add you as staff, then sign in again.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium,
@@ -150,7 +150,7 @@ class GymProfileScreen extends ConsumerWidget {
                 ),
               _SettingsTile(
                 icon: Icons.notifications_outlined,
-                title: isArabic ? 'اعدادات الاشعارات' : 'Notification Settings',
+                title: isArabic ? 'إعدادات الإشعارات' : 'Notification Settings',
                 onTap: () => context.push(RoutePaths.notificationSettings),
               ),
               if (can(StaffPermission.editGymProfile) &&
@@ -210,7 +210,7 @@ class GymProfileScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),

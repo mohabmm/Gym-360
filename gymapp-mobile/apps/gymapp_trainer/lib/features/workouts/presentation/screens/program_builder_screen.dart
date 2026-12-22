@@ -114,7 +114,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic
-            ? 'ادخل اسم البرنامج (انجليزي)'
+            ? 'أدخل اسم البرنامج (انجليزي)'
             : 'Enter the program name (English)'),
       ));
       return;
@@ -248,7 +248,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          isArabic ? 'المدة (اسابيع)' : 'Duration (weeks)',
+                          isArabic ? 'المدة (أسابيع)' : 'Duration (weeks)',
                           style: theme.textTheme.titleSmall,
                         ),
                         Row(
@@ -279,7 +279,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
 
                     // Weekly schedule grid
                     Text(
-                      isArabic ? 'جدول الاسبوع' : 'Weekly Schedule',
+                      isArabic ? 'جدول الأسبوع' : 'Weekly Schedule',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -292,7 +292,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isArabic ? 'الاسبوع $week' : 'Week $week',
+                                isArabic ? 'الأسبوع $week' : 'Week $week',
                                 style: theme.textTheme.titleSmall
                                     ?.copyWith(fontWeight: FontWeight.w600),
                               ),

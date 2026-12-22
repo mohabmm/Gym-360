@@ -88,7 +88,7 @@ class _TemplateLibraryScreenState
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'انشاء تمرين' : 'Create Workout',
+            tooltip: isArabic ? 'إنشاء تمرين' : 'Create Workout',
             onPressed: () async {
               await context.push(AppRoutes.workoutBuilder);
               if (context.mounted) {
@@ -108,7 +108,7 @@ class _TemplateLibraryScreenState
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'exercises',
-                child: Text(isArabic ? 'ادارة التمارين' : 'Exercise Manager'),
+                child: Text(isArabic ? 'إدارة التمارين' : 'Exercise Manager'),
               ),
               PopupMenuItem(
                 value: 'programs',
@@ -197,7 +197,7 @@ class _WorkoutsTab extends ConsumerWidget {
             icon: Icons.fitness_center,
             title: isArabic ? 'لا توجد تمارين' : 'No workouts yet',
             subtitle: isArabic
-                ? 'انشئ اول تمرين لك'
+                ? 'انشئ أول تمرين لك'
                 : 'Create your first workout',
           );
         }
@@ -341,7 +341,7 @@ class _ProgramsTab extends ConsumerWidget {
                   title: Text(program.nameAr ?? program.name),
                   subtitle: Text(
                     isArabic
-                        ? '${program.durationWeeks} اسابيع'
+                        ? '${program.durationWeeks} أسابيع'
                         : '${program.durationWeeks} weeks',
                   ),
                   trailing: const Icon(Icons.chevron_right),

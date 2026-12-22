@@ -59,7 +59,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
         SnackBar(
           content: Text(
             Localizations.localeOf(context).languageCode == 'ar'
-                ? 'ادخل قيم صحيحة'
+                ? 'أدخل قيم صحيحة'
                 : 'Enter valid values',
           ),
         ),
@@ -112,7 +112,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
 
     final actionLabels = {
       'FlagOnly': isArabic ? 'تسجيل فقط' : 'Flag Only',
-      'NotifyTrainer': isArabic ? 'اشعار المدرب' : 'Notify Trainer',
+      'NotifyTrainer': isArabic ? 'إشعار المدرب' : 'Notify Trainer',
       'SuspendBooking': isArabic ? 'تعليق الحجز' : 'Suspend Booking',
     };
 
@@ -139,7 +139,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? 'يمكن للاعضاء الغاء الحصة قبل موعدها بـ:'
+                          ? 'يمكن للأعضاء إلغاء الحصة قبل موعدها بـ:'
                           : 'Members can cancel sessions up to this long before the start:',
                       style: theme.textTheme.bodySmall,
                     ),
@@ -169,7 +169,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
                     AppTextField(
                       controller: _noshowThresholdController,
                       label: isArabic
-                          ? 'عدد مرات الغياب قبل الاجراء'
+                          ? 'عدد مرات الغياب قبل الإجراء'
                           : 'No-Show Count Before Action',
                       keyboardType: TextInputType.number,
                     ),
@@ -177,13 +177,13 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
                     AppTextField(
                       controller: _noshowWindowDaysController,
                       label: isArabic
-                          ? 'فترة احتساب الغياب (ايام)'
+                          ? 'فترة احتساب الغياب (أيام)'
                           : 'No-Show Window (days)',
                       keyboardType: TextInputType.number,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      isArabic ? 'اجراء الغياب' : 'No-Show Action',
+                      isArabic ? 'إجراء الغياب' : 'No-Show Action',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w500,
                       ),

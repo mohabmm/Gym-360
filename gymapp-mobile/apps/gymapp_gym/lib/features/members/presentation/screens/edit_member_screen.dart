@@ -97,14 +97,14 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
               children: [
                 AppTextField(
                   controller: _firstNameController,
-                  label: isArabic ? 'الاسم الاول' : 'First Name',
+                  label: isArabic ? 'الاسم الأول' : 'First Name',
                   validator: (v) =>
                       v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _lastNameController,
-                  label: isArabic ? 'الاسم الاخير' : 'Last Name',
+                  label: isArabic ? 'الاسم الأخير' : 'Last Name',
                   validator: (v) =>
                       v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                 ),
@@ -113,11 +113,12 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
                   controller: _phoneController,
                   label: isArabic ? 'رقم الهاتف' : 'Phone Number',
                   keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _emailController,
-                  label: isArabic ? 'البريد الالكتروني' : 'Email',
+                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
                   enabled: false,
                   hint: isArabic
                       ? 'العضو يدخل به، فلا يمكن تغييره هنا'

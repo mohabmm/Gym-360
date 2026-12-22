@@ -202,7 +202,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
         title: Text(
           _isEditing
               ? (isArabic ? 'تعديل التمرين' : 'Edit Workout')
-              : (isArabic ? 'انشاء تمرين' : 'Create Workout'),
+              : (isArabic ? 'إنشاء تمرين' : 'Create Workout'),
         ),
         actions: [
           if (_isSaving)
@@ -287,7 +287,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
               TextButton.icon(
                 onPressed: () => _showExercisePicker(context, isArabic),
                 icon: const Icon(Icons.add, size: 18),
-                label: Text(isArabic ? 'اضف تمرين' : 'Add Exercise'),
+                label: Text(isArabic ? 'أضف تمرين' : 'Add Exercise'),
               ),
             ],
           ),
@@ -308,7 +308,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                   const SizedBox(height: 8),
                   Text(
                     isArabic
-                        ? 'اضف تمارين لبناء روتين التمرين'
+                        ? 'أضف تمارين لبناء روتين التمرين'
                         : 'Add exercises to build the workout routine',
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: AppColors.grey400),

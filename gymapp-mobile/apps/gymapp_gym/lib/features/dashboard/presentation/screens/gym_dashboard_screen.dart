@@ -47,9 +47,9 @@ class GymDashboardScreen extends ConsumerWidget {
               ? 'هذا الحساب غير مرتبط بصالة'
               : 'This account is not linked to a gym',
           subtitle: isArabic
-              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة اخرى.'
+              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
-          actionLabel: isArabic ? 'الاعدادات' : 'Settings',
+          actionLabel: isArabic ? 'الإعدادات' : 'Settings',
           onAction: () => context.push(RoutePaths.gymProfile),
         ),
       );
@@ -69,7 +69,7 @@ class GymDashboardScreen extends ConsumerWidget {
               FeatureFlagKeys.communicationAnnouncements)))
             IconButton(
               icon: const Icon(Icons.notifications_outlined),
-              tooltip: isArabic ? 'الاعلانات' : 'Announcements',
+              tooltip: isArabic ? 'الإعلانات' : 'Announcements',
               onPressed: () => context.push(RoutePaths.announcements),
             ),
         ],
@@ -185,7 +185,7 @@ class _KpiRow extends StatelessWidget {
           children: [
             Expanded(
               child: StatCard(
-                label: isArabic ? 'الاعضاء النشطين' : 'Active Members',
+                label: isArabic ? 'الأعضاء النشطين' : 'Active Members',
                 value: NumberFormatter.formatCompact(data.activeMembers),
                 icon: Icons.people_alt_rounded,
                 iconColor: AppColors.info,
@@ -229,7 +229,7 @@ class _RevenueChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'الايرادات' : 'Revenue',
+            isArabic ? 'الإيرادات' : 'Revenue',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -331,7 +331,7 @@ class _PeakHoursHeatmap extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'اوقات الذروة' : 'Peak Hours',
+            isArabic ? 'أوقات الذروة' : 'Peak Hours',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -437,7 +437,7 @@ class _TopClassesList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'افضل الحصص' : 'Top Classes',
+            isArabic ? 'أفضل الحصص' : 'Top Classes',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -518,7 +518,7 @@ class _AtRiskMembersList extends StatelessWidget {
                   color: AppColors.warning, size: 20),
               const SizedBox(width: 8),
               Text(
-                isArabic ? 'اعضاء معرضون للخطر' : 'At-Risk Members',
+                isArabic ? 'أعضاء معرضون للخطر' : 'At-Risk Members',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -528,7 +528,7 @@ class _AtRiskMembersList extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             isArabic
-                ? 'لم يزوروا منذ اكثر من 10 ايام'
+                ? 'لم يزوروا منذ أكثر من 10 أيام'
                 : 'Haven\'t visited in 10+ days',
             style: theme.textTheme.bodySmall,
           ),
@@ -693,7 +693,7 @@ class _RecentActivityFeed extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic ? 'النشاط الاخير' : 'Recent Activity',
+            isArabic ? 'النشاط الأخير' : 'Recent Activity',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),

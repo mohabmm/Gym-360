@@ -164,7 +164,7 @@ class AssignTrainerFields extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           value: draft.isTrial,
           title: Text(isArabic ? 'حصص تجريبية مجانية' : 'Free trial'),
-          subtitle: Text(isArabic ? 'من ١ إلى ٢٠ حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
+          subtitle: Text(isArabic ? 'من 1 إلى 20 حصة، مرة واحدة لكل متدرب' : '1–20 sessions, once per trainee'),
           onChanged: (v) => _update(() => draft.isTrial = v),
         ),
       );
@@ -178,7 +178,7 @@ class AssignTrainerFields extends StatelessWidget {
         decoration: InputDecoration(
           labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
           hintText: draft.isTrial
-              ? (isArabic ? 'من ١ إلى ٢٠' : '1 to 20')
+              ? (isArabic ? 'من 1 إلى 20' : '1 to 20')
               : (isArabic ? 'من ١ إلى ١٠٠' : '1 to 100'),
         ),
         validator: (v) => validateSessionCount(v, isTrial: draft.isTrial, isArabic: isArabic),
@@ -287,7 +287,7 @@ class _AssignTrainerDialogState extends State<_AssignTrainerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(isArabic ? 'الغاء' : 'Cancel'),
+          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           onPressed: () {

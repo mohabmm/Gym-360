@@ -36,7 +36,7 @@ class TrainerListScreen extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => context.push(RoutePaths.addTrainer),
               icon: const Icon(Icons.person_add_alt_1),
-              label: Text(isArabic ? 'اضافة مدرب' : 'Add Trainer'),
+              label: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer'),
             )
           : null,
       body: trainers.when(
@@ -46,7 +46,7 @@ class TrainerListScreen extends ConsumerWidget {
               icon: Icons.fitness_center_outlined,
               title: isArabic ? 'لا يوجد مدربون' : 'No trainers',
               subtitle: isArabic ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
-              actionLabel: canAdd ? (isArabic ? 'اضافة مدرب' : 'Add Trainer') : null,
+              actionLabel: canAdd ? (isArabic ? 'إضافة مدرب' : 'Add Trainer') : null,
               onAction: canAdd ? () => context.push(RoutePaths.addTrainer) : null,
             );
           }

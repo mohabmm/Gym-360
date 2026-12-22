@@ -59,7 +59,7 @@ class NewMemberLogin {
   String welcomeText(bool isArabic) {
     final first = name.trim().split(' ').first;
     final password = linkedExisting
-        ? (isArabic ? 'ادخل بنفس كلمة المرور بتاعتك.' : 'Sign in with your current password.')
+        ? (isArabic ? 'أدخل بنفس كلمة المرور بتاعتك.' : 'Sign in with your current password.')
         : (isArabic ? 'كلمة المرور هتاخدها من الاستقبال.' : 'The front desk will give you the password.');
     return isArabic
         ? 'أهلاً $first، نورت الجيم!\nحسابك على تطبيق الأعضاء جاهز:\n$kMemberAppLink\nالبريد الإلكتروني: $email\n$password'

@@ -124,7 +124,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     Expanded(
                       child: AppTextField(
-                        label: isArabic ? 'الاسم الاول' : 'First Name',
+                        label: isArabic ? 'الاسم الأول' : 'First Name',
                         controller: _firstNameController,
                         textInputAction: TextInputAction.next,
                         validator: (v) => v == null || v.isEmpty
@@ -135,7 +135,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: AppTextField(
-                        label: isArabic ? 'الاسم الاخير' : 'Last Name',
+                        label: isArabic ? 'الاسم الأخير' : 'Last Name',
                         controller: _lastNameController,
                         textInputAction: TextInputAction.next,
                         validator: (v) => v == null || v.isEmpty
@@ -148,7 +148,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppTextField(
-                  label: isArabic ? 'البريد الالكتروني' : 'Email',
+                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
@@ -159,7 +159,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     }
                     if (Validators.email(value) != null) {
                       return isArabic
-                          ? 'بريد الكتروني غير صالح'
+                          ? 'بريد إلكتروني غير صالح'
                           : 'Invalid email';
                     }
                     return null;
@@ -195,7 +195,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppPasswordField(
-                  label: isArabic ? 'تاكيد كلمة المرور' : 'Confirm Password',
+                  label: isArabic ? 'تأكيد كلمة المرور' : 'Confirm Password',
                   controller: _confirmPasswordController,
                   textInputAction: TextInputAction.done,
                   validator: (value) {

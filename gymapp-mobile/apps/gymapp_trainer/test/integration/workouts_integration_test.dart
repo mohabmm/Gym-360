@@ -241,7 +241,7 @@ void main() {
           'trainerId': kTrainerId,
           'gymId': kGymId,
           'name': '8-Week Strength',
-          'nameAr': 'قوة 8 اسابيع',
+          'nameAr': 'قوة 8 أسابيع',
           'description': null,
           'durationWeeks': 8,
           'weeks': [

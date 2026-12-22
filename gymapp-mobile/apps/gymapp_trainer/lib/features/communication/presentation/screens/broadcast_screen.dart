@@ -91,7 +91,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                         color: AppColors.success, size: 72),
                     const SizedBox(height: 16),
                     Text(
-                      isArabic ? 'تم ارسال الرسالة!' : 'Message sent!',
+                      isArabic ? 'تم إرسال الرسالة!' : 'Message sent!',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -99,7 +99,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? 'تم ارسال رسالتك لجميع عملائك'
+                          ? 'تم إرسال رسالتك لجميع عملائك'
                           : 'Your message was sent to all your clients',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppColors.grey500,
@@ -108,7 +108,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     ),
                     const SizedBox(height: 24),
                     AppButton.outlined(
-                      text: isArabic ? 'ارسال رسالة اخرى' : 'Send another',
+                      text: isArabic ? 'إرسال رسالة أخرى' : 'Send another',
                       onPressed: () => setState(() {
                         _sent = false;
                         _messageController.clear();
@@ -156,7 +156,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     const SizedBox(height: 16),
                     AppButton(
                       text: isArabic
-                          ? 'ارسال للجميع'
+                          ? 'إرسال للجميع'
                           : 'Send to All Clients',
                       onPressed: _isSending ? null : _send,
                       isLoading: _isSending,

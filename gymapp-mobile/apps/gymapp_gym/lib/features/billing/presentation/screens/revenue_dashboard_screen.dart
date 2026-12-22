@@ -33,7 +33,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'لوحة الايرادات' : 'Revenue Dashboard'),
+        title: Text(isArabic ? 'لوحة الإيرادات' : 'Revenue Dashboard'),
       ),
       body: payments.when(
         data: (page) {
@@ -57,7 +57,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'اجمالي المدفوعات' : 'Total Revenue',
+                        label: isArabic ? 'إجمالي المدفوعات' : 'Total Revenue',
                         value: total.when(
                           data: (v) => NumberFormatter.formatCurrency(Egp(v)),
                           loading: () => '...',
@@ -80,7 +80,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  isArabic ? 'المدفوعات الاخيرة' : 'Recent Payments',
+                  isArabic ? 'المدفوعات الأخيرة' : 'Recent Payments',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

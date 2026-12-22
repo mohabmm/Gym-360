@@ -11,7 +11,7 @@ void main() {
     test('wrong password reads in Arabic on an Arabic UI', () {
       expect(
         localizeLoginError(wrongCredentials, true),
-        'البريد الالكتروني او كلمة المرور غير صحيحة.',
+        'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
       );
     });
 

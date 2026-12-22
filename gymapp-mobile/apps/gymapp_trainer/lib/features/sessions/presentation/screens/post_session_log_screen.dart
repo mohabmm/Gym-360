@@ -261,7 +261,7 @@ class _PostSessionLogScreenState
           const SizedBox(height: 24),
 
           AppButton(
-            text: isArabic ? 'اغلاق الجلسة' : 'Close Session',
+            text: isArabic ? 'إغلاق الجلسة' : 'Close Session',
             onPressed: _isSubmitting ? null : _submit,
             isLoading: _isSubmitting,
           ),

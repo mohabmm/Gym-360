@@ -116,7 +116,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
     final alreadyAdded =
         error is ApiException && error.message.trim() == trainerAlreadyAddedMessage;
     final text = alreadyAdded && _isArabic
-        ? 'هذا المدرب مضاف بالفعل الى الصالة.'
+        ? 'هذا المدرب مضاف بالفعل إلى الصالة.'
         : staffErrorText(error, isArabic: _isArabic);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -127,7 +127,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تمت اضافة المدرب' : 'Trainer added'),
+        title: Text(isArabic ? 'تمت إضافة المدرب' : 'Trainer added'),
         content: _LoginDetails(email: email, initialPassword: initialPassword, isArabic: isArabic),
         actions: [
           FilledButton(
@@ -163,7 +163,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic;
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'اضافة مدرب' : 'Add Trainer')),
+      appBar: AppBar(title: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer')),
       body: Column(
         children: [
           Expanded(
@@ -174,13 +174,13 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                 children: [
                   AppTextField(
                     controller: _firstNameController,
-                    label: isArabic ? 'الاسم الاول' : 'First Name',
+                    label: isArabic ? 'الاسم الأول' : 'First Name',
                     validator: _required,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _lastNameController,
-                    label: isArabic ? 'الاسم الاخير' : 'Last Name',
+                    label: isArabic ? 'الاسم الأخير' : 'Last Name',
                     validator: _required,
                   ),
                   const SizedBox(height: 16),
@@ -188,19 +188,21 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                     controller: _phoneController,
                     label: isArabic ? 'رقم الهاتف' : 'Phone Number',
                     keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
                     validator: _phone,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _emailController,
-                    label: isArabic ? 'البريد الالكتروني (للدخول)' : 'Email (used to sign in)',
+                    label: isArabic ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
                     keyboardType: TextInputType.emailAddress,
+                    textDirection: TextDirection.ltr,
                     validator: _email,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     isArabic
-                        ? 'كلمة المرور الاولى للمدرب الجديد: $kStaffCreatedAccountPassword'
+                        ? 'كلمة المرور الأولى للمدرب الجديد: $kStaffCreatedAccountPassword'
                         : "A new trainer's first password: $kStaffCreatedAccountPassword",
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -211,7 +213,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'اضافة المدرب' : 'Add Trainer',
+              text: isArabic ? 'إضافة المدرب' : 'Add Trainer',
               isLoading: _loading,
               onPressed: _submit,
             ),
@@ -245,7 +247,7 @@ class _LoginDetails extends StatelessWidget {
                 ? 'يسجل المدرب الدخول في تطبيق المدرب بهذه البيانات، ثم يغير كلمة المرور:'
                 : 'The trainer signs in to the Trainer app with these details, then changes the password:')),
         const SizedBox(height: 12),
-        _LoginLine(label: isArabic ? 'البريد الالكتروني' : 'Email', value: email),
+        _LoginLine(label: isArabic ? 'البريد الإلكتروني' : 'Email', value: email),
         if (password != null) _LoginLine(label: isArabic ? 'كلمة المرور' : 'Password', value: password),
       ],
     );

@@ -213,7 +213,7 @@ class _PackageCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    package.name ?? package.packageName ?? (isArabic ? 'باقة' : 'Package'),
+                    packageDisplayName(package.name ?? package.packageName, isArabic),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),

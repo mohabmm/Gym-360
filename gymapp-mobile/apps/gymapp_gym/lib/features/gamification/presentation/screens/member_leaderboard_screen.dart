@@ -15,7 +15,7 @@ class MemberLeaderboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'لوحة الاعضاء' : 'Member Leaderboard'),
+        title: Text(isArabic ? 'لوحة الأعضاء' : 'Member Leaderboard'),
       ),
       body: FeatureGate(
         featureCode: FeatureCodes.leaderboards,

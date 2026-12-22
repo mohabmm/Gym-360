@@ -195,7 +195,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: isArabic ? 'اهداف اللياقة' : 'Fitness Goals',
+                        label: isArabic ? 'أهداف اللياقة' : 'Fitness Goals',
                         hint: isArabic
                             ? 'مثال: خسارة وزن، بناء عضلات'
                             : 'e.g., weight loss, muscle gain',
@@ -206,16 +206,16 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       AppTextField(
                         label: isArabic ? 'التاريخ الطبي' : 'Medical History',
                         hint: isArabic
-                            ? 'اي حالات طبية يجب معرفتها'
+                            ? 'أي حالات طبية يجب معرفتها'
                             : 'Any medical conditions we should know about',
                         controller: _medicalHistoryController,
                         maxLines: 3,
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: isArabic ? 'الاصابات' : 'Injuries',
+                        label: isArabic ? 'الإصابات' : 'Injuries',
                         hint: isArabic
-                            ? 'الاصابات الحالية او السابقة'
+                            ? 'الإصابات الحالية أو السابقة'
                             : 'Current or past injuries',
                         controller: _injuriesController,
                         maxLines: 2,

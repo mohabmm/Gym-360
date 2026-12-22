@@ -60,7 +60,7 @@ class AppTheme {
         backgroundColor: primary,
         foregroundColor: AppColors.white,
         // Stadium, not Circle: a plain FAB stays round, an extended FAB (icon + label, e.g.
-        // "اضافة مدرب") becomes a pill instead of being clipped to a circle.
+        // "إضافة مدرب") becomes a pill instead of being clipped to a circle.
         shape: const StadiumBorder(),
       ),
       snackBarTheme: _snackBarTheme,
