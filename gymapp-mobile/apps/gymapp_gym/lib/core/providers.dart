@@ -90,6 +90,19 @@ final fcmServiceProvider = Provider<FCMService>((ref) {
 // ---------------------------------------------------------------------------
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
+/// Why a login that was saved on the device did not open the app, so the login screen can
+/// say so instead of silently asking for the password again.
+enum SavedLoginDrop {
+  /// The server no longer accepts it (expired, replaced or revoked).
+  refusedByServer,
+
+  /// It belongs to an account that is not staff (another app's login on the same web site).
+  notStaffAccount,
+
+  /// The web only: it is still in the browser but can't be read back.
+  unreadable,
+}
+
 class AuthState {
   final AuthStatus status;
   final UserModel? user;
@@ -102,12 +115,16 @@ class AuthState {
   /// "try again" instead of silently asking for the password.
   final Object? restoreFailure;
 
+  /// Set when a saved login was dropped at start-up or the server ended the session.
+  final SavedLoginDrop? dropped;
+
   const AuthState({
     this.status = AuthStatus.unknown,
     this.user,
     this.currentGymId,
     this.staffRole,
     this.restoreFailure,
+    this.dropped,
   });
 
   AuthState copyWith({
@@ -143,7 +160,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     final storage = ref.watch(secureStorageProvider);
     final token = await storage.getAccessToken();
     if (token == null) {
-      return const AuthState(status: AuthStatus.unauthenticated);
+      return AuthState(status: AuthStatus.unauthenticated, dropped: await _whyNoToken(storage));
     }
 
     final cachedUserJson = _keptProfileJson();
@@ -160,14 +177,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
-      return _signedOut();
+      return _signedOut(SavedLoginDrop.refusedByServer);
     } catch (failure) {
       return _startWithoutServer(cachedUserJson, saved, failure);
     }
 
     // A saved login of another role (e.g. one another app left on the same web
     // site) never opens the staff app: drop it and ask for a sign-in.
-    if (!_isStaff(user)) return _signedOut();
+    if (!_isStaff(user)) return _signedOut(SavedLoginDrop.notStaffAccount);
 
     // The profile just came from the server, so the login is good. Nothing below
     // may send the desk back to the login screen: on the web the kept profile is
@@ -236,10 +253,22 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  Future<AuthState> _signedOut() async {
-    await ref.read(secureStorageProvider).clearAll();
-    await Hive.box(StorageKeys.userBox).clear();
-    return const AuthState(status: AuthStatus.unauthenticated);
+  Future<AuthState> _signedOut(SavedLoginDrop why) async {
+    try {
+      await ref.read(secureStorageProvider).clearAll();
+      await Hive.box(StorageKeys.userBox).clear();
+    } catch (_) {
+      // What could not be cleared is refused again at the next start.
+    }
+    return AuthState(status: AuthStatus.unauthenticated, dropped: why);
+  }
+
+  /// No token to start with: nothing was saved, the server ended the session while the
+  /// app was open (the tokens were cleared and this ran again), or the browser can't read
+  /// what it saved.
+  Future<SavedLoginDrop?> _whyNoToken(SecureStorageService storage) async {
+    if (ref.read(sessionInvalidatedProvider) > 0) return SavedLoginDrop.refusedByServer;
+    return await storage.hasUnreadableLogin() ? SavedLoginDrop.unreadable : null;
   }
 
   /// If secure storage doesn't yet hold the active gym (first launch after

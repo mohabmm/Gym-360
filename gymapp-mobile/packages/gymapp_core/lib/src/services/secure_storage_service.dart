@@ -147,4 +147,19 @@ class SecureStorageService {
   }
 
   Future<bool> hasKey(SecureStorageKey key) async => await read(key) != null;
+
+  /// The web only: a login is saved in the browser but can no longer be read back (its
+  /// browser key changed or the browser blocks storage). [read] treats that as "nothing
+  /// saved"; this lets the login screen say why the password is asked for again.
+  Future<bool> hasUnreadableLogin() async {
+    if (!kIsWeb) return false;
+    final key = SecureStorageKey.accessToken.name;
+    try {
+      if (!await _storage.containsKey(key: key)) return false;
+      await _storage.read(key: key);
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
 }

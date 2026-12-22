@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../members/presentation/widgets/current_coach.dart';
@@ -55,11 +56,14 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   SessionPackageTemplateModel? get _template =>
       ref.watch(packageTemplatesProvider).valueOrNull?.where((t) => t.id == _templateId).firstOrNull;
 
+  /// The coach's name: the one on the member's current package when the server sent it,
+  /// otherwise the one in the gym's coach list.
   String? _trainerName(String? id) {
-    final coach = _currentCoach;
-    if (coach != null) return coach.trainerName;
+    final onPackage = _currentCoach?.trainerName?.trim() ?? '';
+    if (onPackage.isNotEmpty) return onPackage;
     final t = ref.read(trainersProvider).valueOrNull?.where((t) => t.id == id).firstOrNull;
-    return t == null ? null : '${t.firstName} ${t.lastName}';
+    final listed = t == null ? '' : '${t.firstName} ${t.lastName}'.trim();
+    return listed.isEmpty ? null : listed;
   }
 
   void _selectMember(UserModel? m) => setState(() {
@@ -71,15 +75,17 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   Future<void> _confirmAndSubmit() async {
     final member = _member!;
     final template = _template!;
-    final coach = _trainerName(_trainerId) ?? '';
     final price = NumberFormatter.formatCurrency(Egp(template.totalPrice));
+    final summary = assignSummary(
+      (coach: _trainerName(_trainerId), member: memberName(member), price: price),
+      sessions: template.sessionCount,
+      isArabic: _ar,
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_ar ? 'تأكيد تعيين الباقة' : 'Confirm package'),
-        content: Text(_ar
-            ? '${sessionsAr(template.sessionCount)} مع الكابتن ${asName(coach)} للعضو ${asName(memberName(member))} مقابل $price.'
-            : '${template.sessionCount} sessions with Coach $coach for ${memberName(member)} — $price.'),
+        content: Text(summary),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_ar ? 'رجوع' : 'Back')),
           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(_ar ? 'تأكيد' : 'Confirm')),
@@ -92,6 +98,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final router = GoRouter.maybeOf(context);
     final ar = _ar;
     setState(() => _loading = true);
     try {
@@ -108,7 +115,13 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           );
       ref.invalidate(memberCurrentCoachProvider(_member!.id));
       messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
-      navigator.pop();
+      // Opened by its own address (a web reload or a link) there is no screen underneath:
+      // closing it then left a blank page, so go to the home screen instead.
+      if (navigator.canPop()) {
+        navigator.pop();
+      } else {
+        router?.go(RoutePaths.dashboard);
+      }
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: ar))));
     } finally {
@@ -162,7 +175,12 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     final current = ref.watch(memberCurrentCoachProvider(member.id));
     if (current.isLoading) return const LinearProgressIndicator();
     final coach = current.valueOrNull;
-    if (coach != null) return LockedCoachTile(current: coach, isArabic: _ar);
+    if (coach != null) {
+      // The current package often comes without the coach's name: watch the coach list so
+      // the tile can show it as soon as the list is there.
+      ref.watch(trainersProvider);
+      return LockedCoachTile(current: coach, coachName: _trainerName(coach.trainerId), isArabic: _ar);
+    }
     return ref.watch(trainersProvider).when(
           data: (trainers) => DropdownButtonFormField<String>(
             key: const ValueKey('trainer-dropdown'),

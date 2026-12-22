@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,18 @@ class _Auth extends AuthNotifier {
 
   @override
   Future<AuthState> build() async => _state;
+}
+
+/// A start-up check that has not answered yet.
+class _Waiting extends AuthNotifier {
+  @override
+  Future<AuthState> build() => Completer<AuthState>().future;
+}
+
+/// A start-up check that broke in a way nobody planned for.
+class _Broken extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => throw StateError('storage broke');
 }
 
 Future<void> _show(WidgetTester tester, AuthState state) async {
@@ -45,5 +59,52 @@ void main() {
     await _show(tester, const AuthState(status: AuthStatus.unauthenticated));
 
     expect(find.text('حاول تاني'), findsNothing);
+    expect(find.text('محتاجين تدخل تاني'), findsNothing);
+  });
+
+  for (final dropped in SavedLoginDrop.values) {
+    testWidgets('a dropped saved login says why: ${dropped.name}', (tester) async {
+      await _show(tester, AuthState(status: AuthStatus.unauthenticated, dropped: dropped));
+
+      expect(find.text('محتاجين تدخل تاني'), findsOneWidget);
+      expect(find.text(droppedLoginText(dropped, isArabic: true)), findsOneWidget);
+      expect(find.text('حاول تاني'), findsNothing, reason: 'only a new sign-in helps here');
+    });
+  }
+
+  testWidgets('while the saved login is being checked, the desk is told so', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [authProvider.overrideWith(_Waiting.new)],
+      child: const MaterialApp(
+        locale: Locale('ar'),
+        supportedLocales: [Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(body: SavedLoginNotice()),
+      ),
+    ));
+    await tester.pump();
+
+    expect(find.text('بنراجع الدخول المحفوظ…'), findsOneWidget);
+  });
+
+  testWidgets('a start-up that failed for another reason offers a retry', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [authProvider.overrideWith(_Broken.new)],
+      child: const MaterialApp(
+        locale: Locale('ar'),
+        supportedLocales: [Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Scaffold(body: SavedLoginNotice()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مقدرناش نفتح الدخول المحفوظ'), findsOneWidget);
+    expect(find.text('حاول تاني'), findsOneWidget);
+  });
+
+  test('each reason has its own sentence', () {
+    final sentences = {for (final d in SavedLoginDrop.values) droppedLoginText(d, isArabic: true)};
+    expect(sentences, hasLength(SavedLoginDrop.values.length));
   });
 }
