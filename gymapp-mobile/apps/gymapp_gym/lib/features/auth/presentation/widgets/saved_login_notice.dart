@@ -45,7 +45,8 @@ class SavedLoginNotice extends ConsumerWidget {
     if (dropped == null) return const SizedBox.shrink();
     return _NoticeBox(
       title: isArabic ? 'محتاجين تدخل تاني' : 'Please sign in again',
-      body: droppedLoginText(dropped, isArabic: isArabic),
+      body: droppedLoginText(dropped.why, isArabic: isArabic),
+      detail: dropped.detail,
       isArabic: isArabic,
     );
   }
@@ -91,17 +92,21 @@ class _Checking extends StatelessWidget {
 }
 
 class _NoticeBox extends StatelessWidget {
-  const _NoticeBox({required this.title, required this.body, required this.isArabic, this.onRetry});
+  const _NoticeBox({required this.title, required this.body, required this.isArabic, this.onRetry, this.detail});
 
   final String title;
   final String body;
   final bool isArabic;
   final VoidCallback? onRetry;
 
+  /// A short technical line for support, always left-to-right.
+  final String? detail;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final retry = onRetry;
+    final support = detail;
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(14),
@@ -115,6 +120,15 @@ class _NoticeBox extends StatelessWidget {
           Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(body, style: theme.textTheme.bodySmall),
+          if (support != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              support,
+              key: const ValueKey('dropped-login-detail'),
+              textDirection: TextDirection.ltr,
+              style: theme.textTheme.labelSmall?.copyWith(color: theme.hintColor),
+            ),
+          ],
           if (retry != null) ...[
             const SizedBox(height: 8),
             Align(

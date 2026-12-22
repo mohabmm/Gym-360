@@ -103,6 +103,10 @@ enum SavedLoginDrop {
   unreadable,
 }
 
+/// A dropped saved login: the reason, and a short technical line for support when the
+/// network layer has one (which request, and what the server answered).
+typedef DroppedLogin = ({SavedLoginDrop why, String? detail});
+
 class AuthState {
   final AuthStatus status;
   final UserModel? user;
@@ -116,7 +120,7 @@ class AuthState {
   final Object? restoreFailure;
 
   /// Set when a saved login was dropped at start-up or the server ended the session.
-  final SavedLoginDrop? dropped;
+  final DroppedLogin? dropped;
 
   const AuthState({
     this.status = AuthStatus.unknown,
@@ -184,7 +188,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
     // A saved login of another role (e.g. one another app left on the same web
     // site) never opens the staff app: drop it and ask for a sign-in.
-    if (!_isStaff(user)) return _signedOut(SavedLoginDrop.notStaffAccount);
+    if (!_isStaff(user)) return _signedOut(SavedLoginDrop.notStaffAccount, foreign: user);
 
     // The profile just came from the server, so the login is good. Nothing below
     // may send the desk back to the login screen: on the web the kept profile is
@@ -253,7 +257,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  Future<AuthState> _signedOut(SavedLoginDrop why) async {
+  Future<AuthState> _signedOut(SavedLoginDrop reason, {UserModel? foreign}) async {
+    final detail = foreign == null ? ref.read(apiClientProvider).lastSessionEnd : 'role ${foreign.role}';
+    final DroppedLogin why = (why: reason, detail: detail);
     try {
       await ref.read(secureStorageProvider).clearAll();
       await Hive.box(StorageKeys.userBox).clear();
@@ -266,9 +272,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// No token to start with: nothing was saved, the server ended the session while the
   /// app was open (the tokens were cleared and this ran again), or the browser can't read
   /// what it saved.
-  Future<SavedLoginDrop?> _whyNoToken(SecureStorageService storage) async {
-    if (ref.read(sessionInvalidatedProvider) > 0) return SavedLoginDrop.refusedByServer;
-    return await storage.hasUnreadableLogin() ? SavedLoginDrop.unreadable : null;
+  Future<DroppedLogin?> _whyNoToken(SecureStorageService storage) async {
+    final ended = ref.read(apiClientProvider).lastSessionEnd;
+    if (ended != null || ref.read(sessionInvalidatedProvider) > 0) {
+      return (why: SavedLoginDrop.refusedByServer, detail: ended);
+    }
+    return await storage.hasUnreadableLogin() ? (why: SavedLoginDrop.unreadable, detail: null) : null;
   }
 
   /// If secure storage doesn't yet hold the active gym (first launch after

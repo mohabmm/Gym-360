@@ -64,11 +64,15 @@ void main() {
 
   for (final dropped in SavedLoginDrop.values) {
     testWidgets('a dropped saved login says why: ${dropped.name}', (tester) async {
-      await _show(tester, AuthState(status: AuthStatus.unauthenticated, dropped: dropped));
+      await _show(
+        tester,
+        AuthState(status: AuthStatus.unauthenticated, dropped: (why: dropped, detail: 'GET /profile 401 · refresh 401')),
+      );
 
       expect(find.text('محتاجين تدخل تاني'), findsOneWidget);
       expect(find.text(droppedLoginText(dropped, isArabic: true)), findsOneWidget);
       expect(find.text('حاول تاني'), findsNothing, reason: 'only a new sign-in helps here');
+      expect(find.text('GET /profile 401 · refresh 401'), findsOneWidget, reason: 'the support line');
     });
   }
 

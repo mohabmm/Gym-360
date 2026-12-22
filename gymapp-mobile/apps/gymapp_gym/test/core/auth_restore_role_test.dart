@@ -69,7 +69,7 @@ void main() {
     final state = await restore(profileRole: 'trainee');
 
     expect(state.status, AuthStatus.unauthenticated);
-    expect(state.dropped, SavedLoginDrop.notStaffAccount, reason: 'the login screen says why');
+    expect(state.dropped, (why: SavedLoginDrop.notStaffAccount, detail: 'role trainee'), reason: 'the login screen says why');
     expect(await t.storage.getAccessToken(), isNull);
     expect(await t.storage.getRefreshToken(), isNull);
     expect(userBox.get(StorageKeys.cachedUser), isNull);
@@ -82,7 +82,9 @@ void main() {
     final state = await _restore(container());
 
     expect(state.status, AuthStatus.unauthenticated);
-    expect(state.dropped, SavedLoginDrop.refusedByServer);
+    expect(state.dropped?.why, SavedLoginDrop.refusedByServer);
+    expect(state.dropped?.detail, allOf(contains(ApiEndpoints.profile), contains('refresh 401')),
+        reason: 'support can see which request ended the session and what the server said');
     expect(state.restoreFailure, isNull);
   });
 

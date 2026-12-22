@@ -20,6 +20,10 @@ class ApiClient {
   late final Dio _dio;
   final SecureStorageService _storage;
   final TelemetryService? _telemetry;
+  late final AuthInterceptor _auth;
+
+  /// What ended the last session (see [AuthInterceptor.lastSessionEnd]); null if none did.
+  String? get lastSessionEnd => _auth.lastSessionEnd;
 
   ApiClient({
     required String baseUrl,
@@ -61,13 +65,12 @@ class ApiClient {
         consoleLogging: enableLogging,
       ));
     }
-    _dio.interceptors.add(
-      AuthInterceptor(
-        storage: _storage,
-        dio: _dio,
-        onAuthInvalidated: onAuthInvalidated,
-      ),
+    _auth = AuthInterceptor(
+      storage: _storage,
+      dio: _dio,
+      onAuthInvalidated: onAuthInvalidated,
     );
+    _dio.interceptors.add(_auth);
     _dio.interceptors.add(
       GymIdInterceptor(storage: _storage),
     );
