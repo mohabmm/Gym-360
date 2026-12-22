@@ -149,10 +149,3 @@ class FinishedPackagesPanel extends ConsumerWidget {
     return name.isEmpty ? (isArabic ? 'عميل' : 'Client') : name;
   }
 }
-
-/// "حصة واحدة", "حصتين", "3 حصص" … "11 حصة": Arabic counts change the noun with the number.
-String sessionsAr(int n) {
-  if (n == 1) return 'حصة واحدة';
-  if (n == 2) return 'حصتين';
-  return n >= 3 && n <= 10 ? '$n حصص' : '$n حصة';
-}

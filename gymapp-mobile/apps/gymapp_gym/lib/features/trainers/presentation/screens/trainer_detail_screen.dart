@@ -54,7 +54,7 @@ class TrainerDetailScreen extends ConsumerWidget {
                     ),
                     if (t.phone != null) ...[
                       const SizedBox(height: 4),
-                      Text(t.phone!, style: theme.textTheme.bodySmall),
+                      PhoneText(t.phone!, style: theme.textTheme.bodySmall),
                     ],
                     if (t.email.isNotEmpty) ...[
                       const SizedBox(height: 4),

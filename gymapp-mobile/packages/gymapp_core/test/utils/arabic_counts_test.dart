@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_trainer/features/sessions/presentation/pt/finished_packages.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 void main() {
   test('Arabic session counts use the right form of the noun', () {

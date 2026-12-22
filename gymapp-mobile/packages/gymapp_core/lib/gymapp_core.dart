@@ -161,6 +161,7 @@ export 'src/utils/validators.dart';
 export 'src/utils/extensions.dart';
 export 'src/utils/debouncer.dart';
 export 'src/utils/exercise_labels.dart';
+export 'src/utils/arabic_counts.dart';
 export 'src/utils/telemetry_navigator_observer.dart';
 
 // Widgets
@@ -172,6 +173,7 @@ export 'src/widgets/error_widget.dart';
 export 'src/widgets/empty_state.dart';
 export 'src/widgets/stat_card.dart';
 export 'src/widgets/avatar_widget.dart';
+export 'src/widgets/phone_text.dart';
 export 'src/widgets/chart_widgets.dart';
 export 'src/widgets/feature_gate.dart';
 export 'src/widgets/gym_suspension_overlay.dart';
