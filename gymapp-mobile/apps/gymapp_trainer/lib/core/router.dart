@@ -31,6 +31,7 @@ import '../features/scheduling/presentation/screens/recurring_session_screen.dar
 import '../features/scheduling/presentation/screens/leave_management_screen.dart';
 import '../features/sessions/presentation/screens/live_session_screen.dart';
 import '../features/sessions/presentation/pt/exercises/session_exercises_screen.dart';
+import '../features/sessions/presentation/pt/report_exercises/report_exercises_screen.dart';
 import '../features/sessions/presentation/pt/voice_note/session_voice_note_screen.dart';
 import '../features/sessions/presentation/screens/post_session_log_screen.dart';
 import '../features/communication/presentation/screens/chat_list_screen.dart';
@@ -87,6 +88,10 @@ class AppRoutes {
   /// pt.voice_session_log — the coach's voice report on one session.
   static const String sessionVoiceNote = '/pt-sessions/:sessionId/voice-note';
   static String sessionVoiceNoteFor(String sessionId) => '/pt-sessions/$sessionId/voice-note';
+
+  /// The voice report turned into exercises, for the coach to review and confirm.
+  static const String reportExercises = '/pt-sessions/:sessionId/report-exercises';
+  static String reportExercisesFor(String sessionId) => '/pt-sessions/$sessionId/report-exercises';
   static const String more = '/more';
   static const String chatList = '/more/chat';
   static const String chat = '/more/chat/:conversationId';
@@ -321,6 +326,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.sessionVoiceNote,
         builder: (context, state) => SessionVoiceNoteScreen(sessionId: state.pathParameters['sessionId']!),
+      ),
+      GoRoute(
+        path: AppRoutes.reportExercises,
+        builder: (context, state) => ReportExercisesScreen(sessionId: state.pathParameters['sessionId']!),
       ),
       GoRoute(
         path: AppRoutes.postSessionLog,

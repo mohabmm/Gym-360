@@ -12,6 +12,9 @@ enum VoiceTranscriptStatus { pending, done, failed, notConfigured }
 class SessionVoiceNote {
   final String id;
   final SessionId sessionId;
+
+  /// The client the report is about.
+  final String? memberId;
   final int durationSeconds;
   final String contentType;
   final String? transcript;
@@ -32,6 +35,7 @@ class SessionVoiceNote {
     required this.status,
     required this.transcriptEdited,
     required this.createdAt,
+    this.memberId,
     this.updatedAt,
     this.audioVersion,
   });
@@ -60,6 +64,7 @@ class SessionVoiceNote {
   factory SessionVoiceNote.fromJson(Map<String, dynamic> json) => SessionVoiceNote(
         id: json['id'] as String,
         sessionId: SessionId(json['sessionId'] as String),
+        memberId: json['memberId'] as String?,
         durationSeconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
         contentType: json['contentType'] as String? ?? 'audio/mp4',
         transcript: json['transcript'] as String?,

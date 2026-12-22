@@ -96,6 +96,44 @@ public sealed class VoiceSessionLogIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Exercises_read_from_a_report_reach_the_member_only_after_the_coach_confirms_and_the_member_cannot_log_them()
+    {
+        var (coach, trainee) = await StartWithSessionAsync();
+        await EnableAsync(FeatureKeys.PtVoiceSessionLog);
+        var session = await QuickLogAsync(coach);
+        var logs = $"api/v1/scheduling/sessions/{session}/exercise-logs";
+
+        (await UploadAsync(coach, session, M4a)).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await coach.PutAsJsonAsync($"api/v1/scheduling/sessions/{session}/voice-note/transcript",
+            new { transcript = "بنش بريس 3 في 10" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // The report alone puts nothing in the session's exercises.
+        (await DataOf(await trainee.GetAsync(logs))).GetArrayLength().Should().Be(0);
+
+        // What the review screen sends when the coach confirms.
+        var confirmed = new
+        {
+            items = new[]
+            {
+                new
+                {
+                    exerciseName = "Barbell Bench Press", exerciseNameAr = "ضغط الصدر بالبار", orderIndex = 0,
+                    measure = "reps", sets = 3, reps = "10",
+                    setEntries = new[] { new { reps = 10 }, new { reps = 10 }, new { reps = 10 } },
+                },
+            },
+        };
+        (await trainee.PostAsJsonAsync(logs, confirmed)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var saved = await coach.PostAsJsonAsync(logs, confirmed);
+        saved.StatusCode.Should().Be(HttpStatusCode.Created, await saved.Content.ReadAsStringAsync());
+
+        var seen = await DataOf(await trainee.GetAsync(logs));
+        seen.GetArrayLength().Should().Be(1);
+        seen[0].GetProperty("exerciseNameAr").GetString().Should().Be("ضغط الصدر بالبار");
+        seen[0].GetProperty("setEntries").GetArrayLength().Should().Be(3);
+    }
+
+    [Fact]
     public async Task Schema_patch_creates_voice_notes_table_in_old_gym_schemas_idempotently()
     {
         using var scope = Factory.Services.CreateScope();

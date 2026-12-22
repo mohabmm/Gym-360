@@ -1,0 +1,128 @@
+import 'arabic_words.dart';
+
+enum TokenKind {
+  word,
+  number,
+
+  /// A comma: the coach may still be on the same exercise.
+  comma,
+
+  /// A full stop, question mark or new line.
+  stop,
+
+  /// "8-12".
+  dash,
+}
+
+/// One word, number or punctuation mark of the report, with where it stands in the original text.
+class ReportToken {
+  final TokenKind kind;
+  final String word;
+  final int start;
+  int end;
+
+  /// The number, whether written "12" or "اتناشر".
+  double value;
+
+  /// The particle stuck to a number word: "و" in "وعشرة", "ب" in "بستين".
+  final String particle;
+  final bool spelled;
+
+  ReportToken(this.kind, this.start, this.end,
+      {this.word = '', this.value = 0, this.particle = '', this.spelled = false});
+
+  bool get isWord => kind == TokenKind.word;
+  bool get isNumber => kind == TokenKind.number;
+}
+
+/// Cuts a report into tokens and joins numbers said in several words ("خمسة وعشرين" → 25).
+abstract final class ReportTokenizer {
+  static final _pattern = RegExp(
+    r'(\d+(?:[.٫]\d+)?)|([×*xX](?=\s*\d))|'
+    "([\u0600-\u060B\u0620-\u065F\u066E-\u06FFa-zA-Z']+)"
+    r'|([.!?؟;؛\n,،:])|(-|–)',
+  );
+
+  static const _units = {
+    'واحد': 1, 'واحده': 1, 'اتنين': 2, 'اثنين': 2, 'تلاته': 3, 'تلات': 3, 'تلت': 3, 'ثلاثه': 3, 'ثلاث': 3, //
+    'اربعه': 4, 'اربع': 4, 'خمسه': 5, 'خمس': 5, 'سته': 6, 'ست': 6, 'سبعه': 7, 'سبع': 7, 'تمانيه': 8, //
+    'تمنيه': 8, 'تمن': 8, 'تمان': 8, 'ثمانيه': 8, 'ثماني': 8, 'تسعه': 9, 'تسع': 9,
+  };
+  static const _teens = {
+    'عشره': 10, 'عشر': 10, 'حداشر': 11, 'اتناشر': 12, 'اطناشر': 12, 'تلتاشر': 13, 'تلاتاشر': 13, //
+    'اربعتاشر': 14, 'خمستاشر': 15, 'خمسطاشر': 15, 'ستاشر': 16, 'سطاشر': 16, 'سبعتاشر': 17, //
+    'تمنتاشر': 18, 'تسعتاشر': 19,
+  };
+  static const _tens = {
+    'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, //
+    'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200,
+  };
+  static const _numbers = {..._units, ..._teens, ..._tens};
+  static const _kilo = {'كيلو', 'كجم', 'ك'};
+  static const _half = 'ونص';
+
+  static List<ReportToken> read(String text) {
+    final out = <ReportToken>[];
+    for (final match in _pattern.allMatches(ArabicWords.westernDigits(text))) {
+      _append(out, _token(match));
+    }
+    return out;
+  }
+
+  static ReportToken _token(RegExpMatch m) {
+    final (start, end) = (m.start, m.end);
+    if (m[1] != null) {
+      return ReportToken(TokenKind.number, start, end, value: double.parse(m[1]!.replaceAll('٫', '.')));
+    }
+    if (m[2] != null) return ReportToken(TokenKind.word, start, end, word: 'x');
+    if (m[3] != null) return _word(ArabicWords.normalize(m[3]!), start, end);
+    if (m[5] != null) return ReportToken(TokenKind.dash, start, end);
+    return ReportToken(const {',', '،', ':'}.contains(m[4]) ? TokenKind.comma : TokenKind.stop, start, end);
+  }
+
+  static ReportToken _word(String word, int start, int end) {
+    for (final particle in const ['', 'و', 'ب', 'ل']) {
+      final value = word.startsWith(particle) ? _numbers[word.substring(particle.length)] : null;
+      if (value == null) continue;
+      return ReportToken(TokenKind.number, start, end,
+          word: word, value: value.toDouble(), particle: particle, spelled: true);
+    }
+    return ReportToken(TokenKind.word, start, end, word: word);
+  }
+
+  static const _one = {'واحد', 'واحده'};
+  static const _notCounted = {'ايد', 'دراع', 'ذراع', 'رجل', 'كل', 'بذراع', 'بدراع', 'بايد', 'برجل'};
+
+  static void _append(List<ReportToken> out, ReportToken next) {
+    // "دراع واحدة", "كل واحدة": not a number.
+    if (_one.contains(next.word) && out.isNotEmpty && _notCounted.contains(out.last.word)) {
+      out.add(ReportToken(TokenKind.word, next.start, next.end, word: next.word));
+      return;
+    }
+    final number = _halfOf(out, next) ?? _sumWith(out, next);
+    if (number == null) {
+      out.add(next);
+      return;
+    }
+    number.value += next.isNumber ? next.value : 0.5;
+    out.last.end = next.end;
+  }
+
+  /// "خمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
+  static ReportToken? _sumWith(List<ReportToken> out, ReportToken next) {
+    if (out.isEmpty || !next.spelled || next.particle != 'و' || !out.last.spelled) return null;
+    final last = out.last;
+    final unitAndTens = last.value < 10 && next.value >= 20 && next.value < 100;
+    final hundredAndRest = last.value >= 100 && last.value % 100 == 0 && next.value < 100;
+    return unitAndTens || hundredAndRest ? last : null;
+  }
+
+  /// "7 ونص" or "7 كيلو ونص".
+  static ReportToken? _halfOf(List<ReportToken> out, ReportToken next) {
+    if (next.word != _half || out.isEmpty) return null;
+    if (out.last.isNumber) return out.last;
+    if (!_kilo.contains(out.last.word) || out.length < 2) return null;
+    final before = out[out.length - 2];
+    return before.isNumber ? before : null;
+  }
+}
