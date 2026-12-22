@@ -47,7 +47,7 @@ class StaffListScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () => ref.refresh(staffListProvider.future),
             child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final s = items[index];

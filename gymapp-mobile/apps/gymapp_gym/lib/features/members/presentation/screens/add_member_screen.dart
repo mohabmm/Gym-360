@@ -257,8 +257,10 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
+          // Above the iPhone home bar and the Android gesture bar.
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.all(16),
             child: AppButton(
               text: isArabic ? 'اضافة العضو' : 'Add Member',
               isLoading: _loading,

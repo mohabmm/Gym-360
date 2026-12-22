@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
+import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
@@ -107,16 +109,16 @@ class MemberDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                             if (m.memberNumber != null)
-                              Text(
+                              PhoneText(
                                 '#${m.memberNumber}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             if (m.phone != null) PhoneText(m.phone!),
-                            if (m.email.isNotEmpty) Text(m.email),
+                            if (m.email.isNotEmpty) PhoneText(m.email),
                             if (m.nationalId != null &&
                                 m.nationalId!.isNotEmpty)
                               Text(
-                                '${isArabic ? 'الرقم القومي' : 'National ID'}: ${m.nationalId!}',
+                                '${isArabic ? 'الرقم القومي' : 'National ID'}: ${ltr(m.nationalId!)}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                           ],
@@ -153,7 +155,7 @@ class MemberDetailScreen extends ConsumerWidget {
                         ),
                         _DetailRow(
                           label: isArabic ? 'الحالة' : 'Status',
-                          value: membership.status ?? '-',
+                          value: _membershipStatus(membership.status, isArabic),
                         ),
                       ],
                     ),
@@ -392,6 +394,10 @@ class MemberDetailScreen extends ConsumerWidget {
   }
 }
 
+/// The membership's status in the screen's language; a dash when the API sent none.
+String _membershipStatus(String? status, bool isArabic) =>
+    status == null ? '-' : memberStatusLabel(status, isArabic: isArabic).$1;
+
 String _paymentStatusLabel(String status, bool isArabic) {
   if (!isArabic) return status;
   switch (status.toLowerCase()) {
@@ -424,14 +430,19 @@ class _DetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const Spacer(),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
+          const SizedBox(width: 12),
+          // A long plan name wraps under itself instead of pushing off the screen.
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
           ),
         ],
       ),

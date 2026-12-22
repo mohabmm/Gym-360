@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
@@ -77,7 +78,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(_ar ? 'تأكيد تعيين الباقة' : 'Confirm package'),
         content: Text(_ar
-            ? '${template.sessionCount} حصة مع الكابتن $coach للعضو ${memberName(member)} مقابل $price.'
+            ? '${sessionsAr(template.sessionCount)} مع الكابتن ${asName(coach)} للعضو ${asName(memberName(member))} مقابل $price.'
             : '${template.sessionCount} sessions with Coach $coach for ${memberName(member)} — $price.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(_ar ? 'رجوع' : 'Back')),
@@ -166,9 +167,11 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           data: (trainers) => DropdownButtonFormField<String>(
             key: const ValueKey('trainer-dropdown'),
             initialValue: _pickedTrainerId,
+            // A long coach name shortens inside the field instead of spilling out of it.
+            isExpanded: true,
             hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
             items: [
-              for (final t in assignableTrainers(trainers)) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}')),
+              for (final t in assignableTrainers(trainers)) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}', overflow: TextOverflow.ellipsis)),
             ],
             onChanged: (v) => setState(() => _pickedTrainerId = v),
           ),

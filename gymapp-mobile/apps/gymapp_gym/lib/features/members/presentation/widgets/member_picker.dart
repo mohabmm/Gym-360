@@ -99,7 +99,8 @@ class _Results extends ConsumerWidget {
                     ListTile(
                       leading: _Initials(member: m),
                       title: Text(memberName(m)),
-                      subtitle: Text(memberSubtitle(m)),
+                      // Member number and phone read left to right, also on an Arabic screen.
+                      subtitle: PhoneText(memberSubtitle(m)),
                       onTap: () => onPick(m),
                     ),
                 ]),
@@ -126,8 +127,9 @@ class SelectedMemberTile extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           leading: _Initials(member: member),
-          title: Text(memberName(member), style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(memberSubtitle(member)),
+          title: Text(memberName(member),
+              maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: PhoneText(memberSubtitle(member)),
           trailing: onChange == null
               ? null
               : TextButton(onPressed: onChange, child: Text(isArabic ? 'تغيير' : 'Change')),

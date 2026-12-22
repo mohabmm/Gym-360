@@ -242,7 +242,7 @@ class _DraftCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6),
             child: Text(
-              _t(context, 'عندك باقة ${draft.sessionCount} حصة بالفعل', 'You already have a ${draft.sessionCount}-session package'),
+              _t(context, 'عندك باقة ${sessionsAr(draft.sessionCount)} بالفعل', 'You already have a ${draft.sessionCount}-session package'),
               key: Key('scan_duplicate_$index'),
               style: theme.textTheme.bodySmall?.copyWith(color: AppColors.warning),
             ),

@@ -58,8 +58,8 @@ void main() {
     expect(top('p-mid'), lessThan(top('p-plenty')));
     expect(find.text('Mona Ali'), findsOneWidget);
     expect(find.text('Member'), findsNothing);
-    expect(find.text('7/8 sessions'), findsOneWidget);
-    expect(find.text('1 remaining'), findsOneWidget);
+    expect(find.text('1 of 8 sessions left'), findsOneWidget);
+    expect(find.text('10 of 12 sessions left'), findsOneWidget);
   });
 
   testWidgets("a card opens that member's profile", (tester) async {

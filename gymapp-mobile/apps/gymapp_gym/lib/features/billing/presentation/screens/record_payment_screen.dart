@@ -213,7 +213,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                         for (final n in _sessionCountOptions)
                           DropdownMenuItem(
                             value: n,
-                            child: Text(isArabic ? '$n حصة' : '$n sessions'),
+                            child: Text(isArabic ? sessionsAr(n) : '$n sessions'),
                           ),
                       ],
                       onChanged: (v) => setState(

@@ -523,6 +523,9 @@ class _MainShellState extends ConsumerState<MainShell> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      // A handle to drag, and never under the status bar or the notch.
+      showDragHandle: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Column(

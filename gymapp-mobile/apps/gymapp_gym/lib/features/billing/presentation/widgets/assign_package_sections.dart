@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
+
 /// "1  Member" — numbered step title; greyed out until the previous step is done.
 class StepTitle extends StatelessWidget {
   final int number;
@@ -49,7 +51,7 @@ class LockedCoachTile extends StatelessWidget {
         leading: const Icon(Icons.lock_outline),
         title: Text(isArabic ? 'الكابتن $name' : 'Coach $name', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(isArabic
-            ? 'متبقي له ${current.remainingSessions} حصة مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
+            ? 'باقي له ${sessionsAr(current.remainingSessions)} مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
             : '${current.remainingSessions} sessions left with this coach. The new package stays with the same coach (one coach at a time).'),
       ),
     );
@@ -71,29 +73,48 @@ class TemplateCard extends StatelessWidget {
     required this.onTap,
   });
 
+  String get _name => isArabic && (template.nameAr ?? '').isNotEmpty ? template.nameAr! : template.name;
+
+  /// «30 حصة · ≈ 121.7 ج.م للحصة»: how many sessions and what one costs.
+  String get _summary {
+    final sessions = isArabic ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions';
+    return '$sessions · ${perSessionPrice(template, isArabic: isArabic)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final perSession = template.sessionCount == 0 ? 0.0 : template.totalPrice / template.sessionCount;
-    final name = isArabic && (template.nameAr ?? '').isNotEmpty ? template.nameAr! : template.name;
+    final accent = theme.colorScheme.primary;
     return AppCard(
       key: ValueKey('template-${template.id}'),
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
+      color: selected ? accent.withValues(alpha: 0.05) : null,
       border: Border.all(
-        color: selected ? theme.colorScheme.primary : AppColors.grey200,
+        color: selected ? accent : AppColors.grey200,
         width: selected ? 2 : 1,
       ),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: selected ? theme.colorScheme.primary : AppColors.grey400),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(isArabic
-            ? '${template.sessionCount} حصة · ${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
-            : '${template.sessionCount} sessions · ${NumberFormatter.formatCurrency(Egp(perSession))} / session'),
-        trailing: Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: selected ? accent : AppColors.grey400),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(_summary,
+                    style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        ],
       ),
     );
   }

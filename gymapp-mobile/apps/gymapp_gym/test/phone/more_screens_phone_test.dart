@@ -1,0 +1,64 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
+import 'package:gymapp_gym/features/members/presentation/screens/edit_member_screen.dart';
+import 'package:gymapp_gym/features/members/presentation/widgets/member_added_dialog.dart';
+import 'package:gymapp_gym/features/staff/presentation/screens/add_staff_screen.dart';
+import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
+import 'package:gymapp_gym/features/trainers/presentation/screens/add_trainer_screen.dart';
+import 'package:gymapp_gym/features/trainers/presentation/screens/pending_trainer_approval_screen.dart';
+import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_detail_screen.dart';
+import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_list_screen.dart';
+import 'package:gymapp_gym/features/auth/presentation/screens/login_screen.dart';
+
+import '../helpers/desk_fixtures.dart';
+import '../helpers/phone.dart';
+
+final _overrides = <Override>[
+  memberDetailProvider.overrideWith((ref, id) async => longMember),
+  trainersProvider.overrideWith((ref) async => const [longCoach, longCoach, longCoach, longCoach, longCoach, longCoach]),
+  pendingTrainersProvider.overrideWith((ref) async => const [longCoach]),
+  trainerDetailProvider.overrideWith((ref, id) async => longCoach),
+];
+
+class _OpensAddedDialog extends StatelessWidget {
+  const _OpensAddedDialog();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => showMemberAddedDialog(
+                context,
+                const NewMemberLogin(
+                    name: longArabicName, email: 'abdelrahman.abdelaziz.elmansoury@first-gym-newcairo.com', phone: '+201001234567', memberNumber: '100245', initialPassword: 'first-password-from-the-api')),
+            child: const Text('open'),
+          ),
+        ),
+      );
+}
+
+final _screens = <String, Widget Function()>{
+  'login': () => const LoginScreen(),
+  'coaches list': () => const TrainerListScreen(),
+  'coach page': () => const TrainerDetailScreen(trainerId: 'coach-long'),
+  'pending coaches': () => const PendingTrainerApprovalScreen(),
+  'add coach': () => const AddTrainerScreen(),
+  'add staff': () => const AddStaffScreen(),
+  'edit member': () => const EditMemberScreen(memberId: 'member-long'),
+};
+
+/// The rest of the desk's screens on the smallest and the largest phone, with large text.
+void main() {
+  testScreensFitPhones(_screens, overrides: _overrides, sizes: const [smallPhone, bigPhone]);
+
+  testWidgets('the member-added dialog fits a small phone with a long name and email', (tester) async {
+    await pumpOnPhone(tester, const _OpensAddedDialog());
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../package_numbers.dart';
@@ -111,7 +112,6 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
     final pkg = widget.template;
     final theme = Theme.of(context);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final perSession = pkg.sessionCount > 0 ? pkg.totalPrice / pkg.sessionCount : 0.0;
 
     return Opacity(
       opacity: pkg.isActive ? 1 : 0.6,
@@ -138,8 +138,8 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
                     Text(pkg.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
-                      '${pkg.sessionCount} ${isArabic ? 'حصة' : 'sessions'} · '
-                      '${NumberFormatter.formatCurrency(Egp(perSession))} ${isArabic ? 'للحصة' : '/ session'}'
+                      '${isArabic ? sessionsAr(pkg.sessionCount) : '${pkg.sessionCount} sessions'} · '
+                      '${perSessionPrice(pkg, isArabic: isArabic)}'
                       '${_validity(pkg.validityDays, isArabic)}',
                       style: theme.textTheme.bodySmall,
                     ),
@@ -178,7 +178,7 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
 
 /// " · valid 40 days" on a package row; nothing when the package has no limit.
 String _validity(int? days, bool isArabic) =>
-    days == null ? '' : (isArabic ? ' · صالحة $days يوم' : ' · valid $days days');
+    days == null ? '' : (isArabic ? ' · صالحة ${daysAr(days)}' : ' · valid $days days');
 
 void refreshPackageTemplates(WidgetRef ref) {
   ref.invalidate(managedPackageTemplatesProvider);
@@ -343,8 +343,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   isArabic
-                      ? '$sessions حصة · ${NumberFormatter.formatCurrency(Egp(total / sessions))} للحصة'
-                      : '$sessions sessions · ${NumberFormatter.formatCurrency(Egp(total / sessions))} per session',
+                      ? '${sessionsAr(sessions)} · ${perSessionAmount(total, sessions)} ج.م للحصة'
+                      : '$sessions sessions · EGP ${perSessionAmount(total, sessions)} per session',
                   key: const Key('package_form_summary'),
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary),
                 ),
