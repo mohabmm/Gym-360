@@ -80,6 +80,12 @@ class PackageFinishedNotice extends ConsumerWidget {
             child: Text(sessionsFinishedMessage(state, _isArabic(context)),
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
           ),
+          // The desk just renewed it: load the packages again without leaving the page.
+          TextButton(
+            key: const ValueKey('package-finished-refresh'),
+            onPressed: () => ref.invalidate(allClientPackagesProvider),
+            child: Text(_isArabic(context) ? 'تحديث' : 'Refresh'),
+          ),
         ]),
       ),
     );

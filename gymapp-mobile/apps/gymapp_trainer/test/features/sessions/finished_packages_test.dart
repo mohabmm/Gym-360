@@ -83,4 +83,32 @@ void main() {
     expect(find.text('Omar Said'), findsNothing);
     expect(find.text('Sara Adel'), findsNothing, reason: 'finished trials have their own card');
   });
+
+  testWidgets('after the desk renews, Refresh on the notice brings the log button back', (tester) async {
+    var renewed = false;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        allClientPackagesProvider.overrideWith((ref) async => [
+              _finishedPaid,
+              if (renewed) const SessionPackageModel(id: 'p9', memberId: 'm1', totalSessions: 12, remainingSessions: 12),
+            ]),
+        clientNameByIdProvider.overrideWithValue(const {}),
+        sessionPlanDaysProvider.overrideWith((ref, id) async => null),
+      ],
+      child: const MaterialApp(
+        home: Scaffold(
+          body: Column(children: [PackageFinishedNotice(memberId: 'm1'), QuickLogButton(memberId: 'm1')]),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('log-session'))).onPressed, isNull);
+
+    renewed = true;
+    await tester.tap(find.byKey(const ValueKey('package-finished-refresh')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('package-finished-notice')), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('log-session'))).onPressed, isNotNull);
+  });
 }
