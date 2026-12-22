@@ -28,9 +28,8 @@ Future<void> _pump(WidgetTester tester, {String locale = 'en', String sessionId 
   await tester.pumpAndSettle();
 }
 
-void main() {
-  _perSetTests();
-
+/// Opening a session: one that already has exercises opens on them, a new one opens blank.
+void _savedSessionTests() {
   testWidgets('a session that already has exercises opens on them for editing, not blank', (tester) async {
     await _pump(tester, sessionId: 's3');
 
@@ -46,6 +45,11 @@ void main() {
     expect(find.text('Session exercises'), findsOneWidget);
     expect(find.text('Bench press'), findsNothing);
   });
+}
+
+void main() {
+  _perSetTests();
+  _savedSessionTests();
 
   testWidgets('save is off on an empty form and on once something is typed', (tester) async {
     await _pump(tester);
