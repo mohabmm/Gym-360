@@ -1,5 +1,5 @@
 import 'exercise_matcher.dart';
-import 'report_numbers.dart';
+import 'set_load.dart';
 
 /// A stretch of words between numbers: an exercise's name, or a remark.
 class SpokenPhrase {
@@ -88,14 +88,19 @@ class ReportPairing {
   (double, _Side?) _ownCost(_Option option, int i, List<SetLoad> mine, List<SetLoad> gap) {
     final sets = mine.where((l) => !l.isOnlyWeight).toList();
     final completes = option.isOnlySets && sets.isNotEmpty && sets.first.completesSets;
-    var cost = _after(mine) + _weightCost(option, mine) + _phraseCost(i, option.count + mine.length);
-    final loads = option.setLoads + sets.length - (completes ? 1 : 0);
-    if (loads > 1) cost += (loads - 1) * _oneMoreLoad;
+    final extraLoads = option.setLoads + sets.length - (completes ? 2 : 1);
+    final cost = _after(mine) +
+        _weightCost(option, mine) +
+        _phraseCost(i, option.count + mine.length) +
+        (extraLoads > 0 ? extraLoads * _oneMoreLoad : 0);
     if (completes || sets.isEmpty) return (cost, option.side);
-    if (option.side == _Side.before) cost += _changesSide;
-    if (option.count > 0 && !option.isOnlyWeights) cost += _numbersOnBothSides;
-    return (cost, _Side.after);
+    return (cost + _switchCost(option), _Side.after);
   }
+
+  /// Sets said after a name when the numbers so far came before the names, or this one already had some.
+  static double _switchCost(_Option option) =>
+      (option.side == _Side.before ? _changesSide : 0) +
+      (option.count > 0 && !option.isOnlyWeights ? _numbersOnBothSides : 0);
 
   double _phraseCost(int i, int loads) {
     final isExercise = phrases[i].match.isExercise;

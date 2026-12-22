@@ -5,6 +5,7 @@ import 'report_numbers.dart';
 import 'report_pairing.dart';
 import 'report_sets.dart';
 import 'report_token.dart';
+import 'set_load.dart';
 
 /// One exercise read from the coach's report, for the coach to review.
 class ReportedExercise {
@@ -127,7 +128,7 @@ class _ClauseReader {
     }
     final token = _tokens[i];
     if (token.kind == TokenKind.comma || token.kind == TokenKind.stop) return _mark(i);
-    final load = _numbers.read(i);
+    final load = _numbers.read(Spot(i));
     if (load != null) return _addLoad(i, load);
     if (!token.isWord) return i + 1;
     final isVerb = NumberReader.matches(token, _doneVerbs);
@@ -187,13 +188,14 @@ class _ClauseReader {
     _gap = 0;
   }
 
+  static bool _mayJoinTwo(String word) => word == 'مع' || (word.startsWith('و') && word.length > 3);
+
   static List<String> _wordsOf(List<ReportToken> tokens) => [for (final t in tokens) t.word];
 
   /// "بنش بريس وتفتيح", "بنش مع بوش اب": two exercises.
   List<List<ReportToken>> _splitAtAnd(List<ReportToken> words) {
     for (var i = 1; i < words.length; i++) {
-      final word = words[i].word;
-      if (word != 'مع' && !(word.startsWith('و') && word.length > 3)) continue;
+      if (!_mayJoinTwo(words[i].word)) continue;
       final (before, after) = (words.sublist(0, i), words.sublist(i));
       final bothNamed = matcher.match(_wordsOf(before)).namesMovement && matcher.match(_wordsOf(after)).namesMovement;
       if (bothNamed) return [before, ..._splitAtAnd(after)];

@@ -14,6 +14,11 @@ enum TokenKind {
   dash,
 }
 
+/// A token's place in the report.
+extension type const Spot(int index) implements int {
+  Spot operator +(int steps) => Spot(index + steps);
+}
+
 /// One word, number or punctuation mark of the report, with where it stands in the original text.
 class ReportToken {
   final TokenKind kind;

@@ -1,4 +1,4 @@
-import 'report_numbers.dart';
+import 'set_load.dart';
 
 /// One set as the report says it; null where the report doesn't say.
 class ReportedSet {
@@ -46,14 +46,10 @@ class ReportedSets {
     for (final load in loads) {
       final last = out.lastOrNull;
       if (load.isOnlyWeight) {
-        if (last == null) {
-          waiting = load.weights;
-        } else {
-          last.check = last.check || last.weights != null;
-          last.weights ??= load.weights;
-        }
-      } else if (last != null && last.isOnlySets && load.completesSets) {
-        _complete(last, load);
+        waiting = last == null ? load.weights : null;
+        if (last != null) _addWeight(last, load);
+      } else if (_canComplete(last, load)) {
+        _complete(last!, load);
       } else {
         out.add(_copy(load, weights: load.weights ?? waiting, check: load.weights != null && waiting != null));
         waiting = null;
@@ -61,6 +57,13 @@ class ReportedSets {
     }
     return waiting == null ? out : [...out, SetLoad(weights: waiting, isLone: true)];
   }
+
+  static void _addWeight(SetLoad sets, SetLoad weight) => sets
+    ..check = sets.check || sets.weights != null
+    ..weights ??= weight.weights;
+
+  static bool _canComplete(SetLoad? sets, SetLoad rest) =>
+      sets != null && sets.isOnlySets && rest.completesSets;
 
   static void _complete(SetLoad sets, SetLoad rest) {
     sets
