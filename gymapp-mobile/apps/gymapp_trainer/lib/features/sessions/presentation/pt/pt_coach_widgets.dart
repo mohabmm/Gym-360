@@ -10,6 +10,7 @@ import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
 import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
+import 'exercises/exercise_progress_providers.dart';
 import 'one_entry_per_client.dart';
 import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
@@ -101,6 +102,9 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     // The session counts even if this button is gone: refresh the counts either way.
     container
       ..invalidate(allClientPackagesProvider)
+      // The client's page: its sessions list and the sessions left on the package.
+      ..invalidate(clientDetailProvider(memberId))
+      ..invalidate(clientExerciseProgressProvider(memberId))
       ..invalidate(traineePlansProvider(memberId))
       ..invalidate(sessionPlanDaysProvider(memberId))
       ..invalidate(trainerDashboardProvider);
