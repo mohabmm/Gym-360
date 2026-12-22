@@ -27,6 +27,20 @@ Future<void> _show(WidgetTester tester, List<SessionPackageModel> packages, {Fak
 }
 
 void main() {
+  testWidgets('a failed load shows why, with a retry', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        allPackagesProvider.overrideWith((ref) async => throw const ApiException(message: 'Gym not found', errorCode: 'GYM_NOT_FOUND')),
+      ],
+      child: const MaterialApp(home: Scaffold(body: SessionPackagesSection())),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("Couldn't load your packages"), findsOneWidget);
+    expect(find.textContaining('Gym not found (GYM_NOT_FOUND)'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   group('running packages', _runningTests);
   group('no running package', _finishedTests);
 }

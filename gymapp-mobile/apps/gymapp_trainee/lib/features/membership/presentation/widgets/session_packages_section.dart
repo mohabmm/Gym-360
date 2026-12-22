@@ -40,13 +40,27 @@ class SessionPackagesSection extends ConsumerWidget {
         );
       },
       loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
-      error: (_, __) => AppErrorWidget(
-        message: "Couldn't load your packages",
-        messageAr: 'تعذر تحميل باقاتك',
+      error: (error, __) => AppErrorWidget(
+        message: _loadFailed(error, isArabic: false),
+        messageAr: _loadFailed(error, isArabic: true),
         onRetry: () => ref.invalidate(allPackagesProvider),
       ),
     );
   }
+}
+
+/// "Couldn't load your packages" with the reason under it, so the member (and whoever they
+/// show the screen to) can tell a bad connection from a refusal by the API.
+String _loadFailed(Object error, {required bool isArabic}) {
+  final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
+  final reason = ConnectionErrorText.of(error, isArabic: isArabic) ?? _reasonOf(error);
+  return '$title\n$reason';
+}
+
+String _reasonOf(Object error) {
+  if (error is ApiException) return '${error.message} (${error.errorCode ?? error.statusCode})';
+  final text = error.toString();
+  return text.length > 140 ? text.substring(0, 140) : text;
 }
 
 String _packageName(SessionPackageModel p, bool isArabic) {
