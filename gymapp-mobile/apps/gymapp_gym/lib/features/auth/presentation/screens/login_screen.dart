@@ -7,6 +7,27 @@ import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 
+/// Staff have no self-service reset yet: say who can change the password instead of a
+/// button that does nothing.
+Future<void> showForgotPasswordHelp(BuildContext context) {
+  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+      content: Text(isArabic
+          ? 'اطلب من مدير الجيم يغيّر كلمة المرور.'
+          : 'Ask the gym manager to change your password.'),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(isArabic ? 'تمام' : 'OK'),
+        ),
+      ],
+    ),
+  );
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -284,9 +305,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     // Forgot password
                     TextButton(
-                      onPressed: () {
-                        // Navigate to forgot password
-                      },
+                      key: const ValueKey('forgot-password'),
+                      onPressed: () => showForgotPasswordHelp(context),
                       child: Text(
                         isArabic
                             ? 'نسيت كلمة المرور؟'
