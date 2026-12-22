@@ -70,7 +70,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ? 'هذا التطبيق مخصص للمدربين فقط. الحساب المستخدم ليس حساب مدرب.'
             : 'This app is for trainers only. The account you used is not a trainer account.';
       default:
-        return e.message;
+        // Slow or unreachable server: short, in the coach's language, no host name.
+        return ConnectionErrorText.of(e, isArabic: isArabic) ?? e.message;
     }
   }
 

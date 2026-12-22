@@ -11,6 +11,9 @@ import 'package:hive_flutter/hive_flutter.dart';
 String staffErrorText(Object error, {bool? isArabic}) {
   isArabic ??= _savedLocaleIsArabic();
   if (error is ApiException) {
+    // Slow or unreachable server: short, localised, no host name.
+    final connection = ConnectionErrorText.of(error, isArabic: isArabic);
+    if (connection != null) return connection;
     final message = error.message.trim();
     if (!isArabic) {
       return message.isEmpty ? 'Something went wrong.' : message;

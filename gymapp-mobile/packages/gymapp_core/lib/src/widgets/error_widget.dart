@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../network/connection_error_text.dart';
 import 'app_button.dart';
 
 /// Error display widget with retry action.
@@ -105,6 +106,10 @@ const Set<String> _genericServerMessages = {
 /// 405 reads "This action isn't supported here…" instead of leaking the
 /// Dart exception class name.
 String _friendlyMessage(String raw, {required bool isArabic}) {
+  // A slow or unreachable server: short, localised, no host name.
+  final connection = ConnectionErrorText.fromText(raw, isArabic: isArabic);
+  if (connection != null) return connection;
+
   final match = _apiExceptionPattern.firstMatch(raw.trim());
   if (match == null) return raw;
 

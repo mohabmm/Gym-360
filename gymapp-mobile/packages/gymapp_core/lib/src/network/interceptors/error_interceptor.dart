@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../api_exceptions.dart';
+import '../connection_error_text.dart';
 import '../../feature_flags/feature_flag_signals.dart';
 
 /// Maps DioException and HTTP status codes to typed ApiExceptions with
@@ -40,20 +41,20 @@ class ErrorInterceptor extends Interceptor {
 
   ApiException? _mapToApiException(DioException err) {
     if (_timeoutTypes.contains(err.type)) {
-      return const ApiException(
-        message: 'The server is taking too long to respond. Please try again.',
+      return ApiException(
+        message: ConnectionErrorText.timeout(isArabic: false),
         statusCode: 408,
-        errorCode: 'TIMEOUT',
+        errorCode: ConnectionErrorText.timeoutCode,
       );
     }
 
     switch (err.type) {
       case DioExceptionType.connectionError:
+        // No host name here: this text reaches the screen (screens localise it through
+        // ConnectionErrorText); the request log already says which host was called.
         return ApiException(
-          message:
-              'Could not reach the server. Check your internet connection '
-              'or that the API host (${err.requestOptions.baseUrl}) is correct.',
-          errorCode: 'NETWORK_ERROR',
+          message: ConnectionErrorText.offline(isArabic: false),
+          errorCode: ConnectionErrorText.networkCode,
         );
 
       case DioExceptionType.badResponse:
