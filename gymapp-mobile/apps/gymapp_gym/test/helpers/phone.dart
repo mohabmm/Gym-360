@@ -11,6 +11,17 @@ const smallPhone = Size(320, 568);
 const androidPhone = Size(360, 640);
 const bigPhone = Size(390, 844);
 
+/// iPad screens the desk app must fit, standing up and lying on its side: the mini, the
+/// common 11-inch one and the large Pro.
+const ipadSizes = [
+  Size(744, 1133),
+  Size(1133, 744),
+  Size(820, 1180),
+  Size(1180, 820),
+  Size(1024, 1366),
+  Size(1366, 1024),
+];
+
 /// A name long enough to break a row that does not wrap or shorten its text.
 const longArabicName = 'عبدالرحمن عبدالعزيز المنصوري الشرقاوي';
 const longEnglishName = 'Abdelrahman Abdelaziz Elmansoury Elsharkawy';
@@ -116,7 +127,7 @@ void testScreensFitPhones(
   for (final screen in screens.entries) {
     for (final size in sizes) {
       for (final locale in const ['ar', 'en']) {
-        testWidgets('${screen.key} fits a ${size.width.toInt()}px phone ($locale)', (tester) async {
+        testWidgets('${screen.key} fits a ${size.width.toInt()}x${size.height.toInt()} screen ($locale)', (tester) async {
           await pumpOnPhone(tester, screen.value(), overrides: overrides, phone: PhoneSetup(size: size, locale: locale));
 
           expect(tester.takeException(), isNull);
