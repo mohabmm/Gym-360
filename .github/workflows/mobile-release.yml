@@ -1,14 +1,25 @@
 # Mobile release: builds the Flutter apps and uploads them to TestFlight (iOS)
 # and the Google Play *Internal testing* track (Android). Replaces Codemagic.
 #
-# Start a release by pushing a tag that starts with `mobile-release-`:
-#   git tag mobile-release-trainer-trainee-20261216 develop
-#   git push origin mobile-release-trainer-trainee-20261216
-# The tag name picks the apps: it builds every app whose name it contains
-# (`staff`, `trainee`, `trainer`). A tag with none of them builds all three.
+# Start a release in one of two ways:
 #
-# Only someone who can push to this repo can push a tag, so fork PRs can
-# never start this workflow or reach its secrets.
+# 1. Push a tag that starts with `mobile-release-`:
+#      git tag mobile-release-trainer-trainee-20261216 develop
+#      git push origin mobile-release-trainer-trainee-20261216
+#
+# 2. Push the commit to release to a release branch (for tools that can push
+#    branches but not tags):
+#      git push origin origin/develop:refs/heads/mobile-release           # all three apps
+#      git push origin origin/develop:refs/heads/mobile-release-trainer   # the coach app only
+#    The branch is only a trigger: nothing is merged back from it. Pushing the
+#    same commit again starts nothing, so each release needs a newer commit.
+#
+# The tag or branch name picks the apps: it builds every app whose name it
+# contains (`staff`, `trainee`, `trainer`). A name with none of them builds
+# all three.
+#
+# Only someone who can push to this repo can push a tag or a branch here, so
+# fork PRs can never start this workflow or reach its secrets.
 #
 # Nothing is ever sent for App Review or to the Play production track:
 # iOS is uploaded only (internal TestFlight testers need no review) and
@@ -29,6 +40,9 @@ name: Mobile Release
 on:
   push:
     tags:
+      - "mobile-release-*"
+    branches:
+      - "mobile-release"
       - "mobile-release-*"
 
 permissions:
