@@ -3,12 +3,42 @@ import '../../constants/api_endpoints.dart';
 import '../../services/secure_storage_service.dart';
 import '../../types/auth_tokens.dart';
 
+/// How an attempt to renew the session ended.
+sealed class _Renewal {
+  const _Renewal();
+}
+
+/// A new token pair is stored; [accessToken] is the one to retry with.
+class _Renewed extends _Renewal {
+  final String accessToken;
+  const _Renewed(this.accessToken);
+}
+
+/// The API refused the refresh token (missing, expired or revoked): the session is over.
+class _SessionOver extends _Renewal {
+  const _SessionOver();
+}
+
+/// The API could not be reached, so nothing is known about the session. The login is kept
+/// and [failure] is what the caller sees, so a bad connection never signs anyone out.
+class _Unreachable extends _Renewal {
+  final DioException failure;
+  const _Unreachable(this.failure);
+}
+
 /// Injects JWT access token into every request.
 /// Handles 401 responses by attempting token refresh.
 class AuthInterceptor extends Interceptor {
   final SecureStorageService _storage;
   final Dio _dio;
-  bool _isRefreshing = false;
+
+  /// The refresh that is running now, shared by every request that failed meanwhile. The
+  /// first screen sends several requests at once; when the access token has run out they all
+  /// come back 401 together, and the refresh token works only once.
+  Future<_Renewal>? _renewalInFlight;
+
+  /// Marks a request that was already retried with a fresh token, so it is not retried again.
+  static const _retriedKey = 'auth_retried';
 
   /// Endpoints that never carry a bearer token. A 401 from one of these is a
   /// credential/OTP failure for the caller to display, not an expired session.
@@ -70,34 +100,71 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    // Wrong password / bad OTP comes back as 401 too. Running the refresh flow
-    // here would fire onAuthInvalidated and wipe the login form before the
-    // screen can show the error.
-    if (_isRefreshing || !_needsFreshToken(err) || _publicPaths.contains(err.requestOptions.path)) {
-      return handler.next(err);
-    }
+    final opts = err.requestOptions;
+    if (!_canRenewFor(err)) return handler.next(err);
 
-    _isRefreshing = true;
-    final newAccessToken = await _refreshTokens();
-    if (newAccessToken == null) {
-      // Refresh token missing, expired or revoked: the session is over.
+    switch (await _freshTokenFor(opts)) {
+      case _Renewed(:final accessToken):
+        return _retry(opts, accessToken, handler);
+      case _SessionOver():
+        return handler.next(err);
+      case _Unreachable(:final failure):
+        return handler.next(failure.copyWith(requestOptions: opts));
+    }
+  }
+
+  /// The token to retry [opts] with. A request that was on its way while another one renewed
+  /// the session only needs the stored token; otherwise it joins the refresh that is running,
+  /// or starts one.
+  Future<_Renewal> _freshTokenFor(RequestOptions opts) async {
+    final inFlight = _renewalInFlight;
+    if (inFlight != null) return inFlight;
+
+    final stored = await _storedAccessToken();
+    if (stored != null && opts.headers['Authorization'] != 'Bearer $stored') return _Renewed(stored);
+
+    return _renewalInFlight ??= _renewSession().whenComplete(() => _renewalInFlight = null);
+  }
+
+  Future<String?> _storedAccessToken() async {
+    try {
+      final token = await _storage.getAccessToken();
+      return token == null || token.isEmpty ? null : token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Runs once for all the requests waiting on it, so the user is signed out once too.
+  Future<_Renewal> _renewSession() async {
+    final renewal = await _refreshTokens();
+    if (renewal is _SessionOver) {
       await _storage.clearTokens();
       await _onAuthInvalidated?.call();
-      _isRefreshing = false;
-      return handler.next(err);
     }
+    return renewal;
+  }
 
-    // Retry the original request once with the new token. If the retry fails, the caller sees
-    // that error; the session itself is still valid, so the user is not signed out.
-    final opts = err.requestOptions;
-    opts.headers['Authorization'] = 'Bearer $newAccessToken';
+  /// Retries the original request once with the new token. If the retry fails, the caller sees
+  /// that error; the session itself is still valid, so the user is not signed out.
+  Future<void> _retry(RequestOptions opts, String accessToken, ErrorInterceptorHandler handler) async {
+    opts.headers['Authorization'] = 'Bearer $accessToken';
+    opts.extra[_retriedKey] = true;
     try {
       return handler.resolve(await _dio.fetch(opts));
     } on DioException catch (retryError) {
       return handler.next(retryError);
-    } finally {
-      _isRefreshing = false;
     }
+  }
+
+  /// Wrong password / bad OTP comes back as 401 too. Running the refresh flow for those would
+  /// fire onAuthInvalidated and wipe the login form before the screen can show the error. A
+  /// request that was already retried with a fresh token is not retried again.
+  static bool _canRenewFor(DioException err) {
+    final opts = err.requestOptions;
+    final isPublic = _publicPaths.contains(opts.path);
+    final alreadyRetried = opts.extra[_retriedKey] == true;
+    return _needsFreshToken(err) && !isPublic && !alreadyRetried;
   }
 
   static bool _needsFreshToken(DioException err) {
@@ -113,29 +180,35 @@ class AuthInterceptor extends Interceptor {
     return first is Map ? first['code']?.toString() : null;
   }
 
-  /// Exchanges the stored refresh token for a new pair. Returns the new access token, or null
-  /// when there is no refresh token or the API rejects it.
-  Future<String?> _refreshTokens() async {
+  /// Exchanges the stored refresh token for a new pair.
+  Future<_Renewal> _refreshTokens() async {
     final refreshToken = await _storage.getRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) return null;
+    if (refreshToken == null || refreshToken.isEmpty) return const _SessionOver();
 
     try {
       // BE schema: RefreshTokenEndpoint.Request expects `{ "token": "..." }`.
       // Using any other key hits the 400 "Token required" validation and
       // silently logs the user out.
       final response = await _dio.post(ApiEndpoints.refreshToken, data: {'token': refreshToken});
-      if (response.statusCode != 200) return null;
-
       final data = response.data['data'];
       final newAccessToken = data['accessToken'] as String;
       await _storage.saveTokens(
         accessToken: AccessToken(newAccessToken),
         refreshToken: RefreshToken(data['refreshToken'] as String),
       );
-      return newAccessToken;
+      return _Renewed(newAccessToken);
+    } on DioException catch (failure) {
+      return _refusedByApi(failure) ? const _SessionOver() : _Unreachable(failure);
     } catch (_) {
-      // Network error, rejected refresh (400/401/403) or an unexpected body.
-      return null;
+      // An answer that is not a token pair: nothing to continue the session with.
+      return const _SessionOver();
     }
+  }
+
+  /// A 4xx answer means the API looked at the refresh token and refused it. No answer at all,
+  /// a timeout, "too many requests" or a server error says nothing about the token.
+  static bool _refusedByApi(DioException failure) {
+    final status = failure.response?.statusCode;
+    return status != null && status >= 400 && status < 500 && status != 408 && status != 429;
   }
 }
