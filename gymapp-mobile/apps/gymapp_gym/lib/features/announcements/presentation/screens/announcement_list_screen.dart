@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/permissions.dart';
+import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/announcements_provider.dart';
 
@@ -31,24 +33,31 @@ class AnnouncementListScreen extends ConsumerWidget {
     final announcements = ref.watch(announcementsProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
+    // Receptionists read announcements but may not post them (the API answers 403).
+    final canCreate =
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createAnnouncement) ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'الاعلانات' : 'Announcements'),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(RoutePaths.createAnnouncement),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: canCreate
+          ? FloatingActionButton(
+              onPressed: () => context.push(RoutePaths.createAnnouncement),
+              child: const Icon(Icons.add),
+            )
+          : null,
       body: announcements.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.campaign_outlined,
               title: isArabic ? 'لا يوجد اعلانات' : 'No announcements',
-              subtitle: isArabic
-                  ? 'اضف اعلانا جديدا للبدء'
-                  : 'Create a new announcement to get started',
+              subtitle: !canCreate
+                  ? null
+                  : isArabic
+                      ? 'اضف اعلانا جديدا للبدء'
+                      : 'Create a new announcement to get started',
             );
           }
           return RefreshIndicator(

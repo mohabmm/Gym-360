@@ -17,6 +17,11 @@ final finishedTrialsProvider = Provider.autoDispose<List<SessionPackageModel>>((
       .toList();
 });
 
+/// Trials whose plan the coach sent since the app opened, by package id, so the row says so and
+/// the coach does not send it twice. (The API does not report a sent plan on the package yet,
+/// so this does not survive an app restart.)
+final sentTrialPlansProvider = StateProvider<Set<String>>((ref) => const <String>{});
+
 /// pt.trial_recap — "Trials to follow up": each finished trial with a "Send plan" button.
 /// Renders nothing when there are none.
 class FinishedTrialsPanel extends ConsumerWidget {
@@ -69,6 +74,14 @@ class SendPlanButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final isArabic = _isArabic(context);
+    if (ref.watch(sentTrialPlansProvider).contains(package.id)) {
+      return Padding(
+        key: ValueKey('plan-sent-${package.id}'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(isArabic ? 'اتبعتت ✓' : 'Sent ✓',
+            style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
+      );
+    }
     return TextButton.icon(
       onPressed: () => showModalBottomSheet<void>(
         context: context,
@@ -112,6 +125,7 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
             ApiEndpoints.trialRecap(widget.packageId),
             data: {'note': _note.text.trim(), 'recommendedSessions': _sessions},
           );
+      ref.read(sentTrialPlansProvider.notifier).update((sent) => {...sent, widget.packageId});
       navigator.pop();
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تم إرسال الخطة للعميل' : 'Plan sent to the client'),

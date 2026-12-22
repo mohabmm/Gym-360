@@ -164,7 +164,23 @@ class ExerciseRowDraft {
         source: ExerciseNameSource(log.exerciseName, nameAr: log.exerciseNameAr, exerciseId: log.exerciseId),
       );
 
-  static List<SetDraft> _setsOf(ExerciseEntryModel entry) {
+  /// An exercise exactly as it was saved for a session (sets with their notes, the note and the
+  /// next target), so the coach edits it instead of typing it again.
+  factory ExerciseRowDraft.fromSaved(ExerciseHistoryModel exercise, ExerciseEntryModel entry) {
+    final target = entry.target;
+    return ExerciseRowDraft(
+      name: exercise.name,
+      measure: entry.measure,
+      sets: _setsOf(entry, withNotes: true),
+      notes: entry.notes?.trim() ?? '',
+      targetSets: target?.sets,
+      targetReps: target?.reps?.trim() ?? '',
+      targetWeight: target?.weight,
+      targetSeconds: target?.seconds,
+    );
+  }
+
+  static List<SetDraft> _setsOf(ExerciseEntryModel entry, {bool withNotes = false}) {
     if (entry.setEntries.isEmpty) {
       return [for (final r in expandReps(entry.reps, entry.sets)) SetDraft(reps: r, weight: entry.weight)];
     }
@@ -174,6 +190,7 @@ class ExerciseRowDraft {
           reps: s.reps?.toString() ?? '',
           time: s.seconds == null ? '' : SetDraft.formatSeconds(s.seconds!),
           weight: s.weight,
+          note: withNotes ? (s.note ?? '') : '',
         ),
     ];
   }
@@ -318,6 +335,40 @@ class SessionExercisesDraft {
     return board.exercisesFor(day).map(ExerciseRowDraft.fromHistory).toList();
   }
 
+  /// What is already saved for [sessionId] on the client's board, in the coach's order; empty
+  /// when that session has no exercises yet. Saving replaces a session's exercises, so the form
+  /// has to open on these.
+  static List<ExerciseRowDraft> savedFor(ExerciseProgressModel? board, String sessionId) {
+    if (board == null) return const [];
+    ExerciseEntryModel? entryOf(ExerciseHistoryModel e) => e.entries.where((x) => x.sessionId == sessionId).lastOrNull;
+    final order = board.sessions.where((s) => s.sessionId == sessionId).firstOrNull?.exerciseKeys ?? const <String>[];
+    final saved = board.exercises.where((e) => entryOf(e) != null).toList();
+    int rank(ExerciseHistoryModel e) => order.contains(e.key) ? order.indexOf(e.key) : order.length;
+    final sorted = [...saved]..sort((a, b) => rank(a).compareTo(rank(b)));
+    return [for (final e in sorted) ExerciseRowDraft.fromSaved(e, entryOf(e)!)];
+  }
+
+  /// True when [sessionId] already has exercises on the client's board.
+  static bool hasSaved(ExerciseProgressModel? board, String sessionId) =>
+      board?.exercises.any((e) => e.entries.any((x) => x.sessionId == sessionId)) ?? false;
+
+  /// Opens the form on what is already saved for [sessionId] (its exercises and day label).
+  /// False, and nothing changes, when that session has none. The rows count as the coach's own
+  /// work: picking a day asks before replacing them.
+  bool loadSaved(ExerciseProgressModel? board, String sessionId) {
+    final saved = savedFor(board, sessionId);
+    if (saved.isEmpty) return false;
+    dayLabel = board!.exercises
+        .expand((e) => e.entries)
+        .where((x) => x.sessionId == sessionId)
+        .map((x) => x.dayLabel)
+        .whereType<String>()
+        .firstOrNull;
+    _setRows(saved);
+    _prefill = null;
+    return true;
+  }
+
   /// The client's own named days (not the presets) the coach can pick again, most recent first.
   static List<String> pastCustomDays(ExerciseProgressModel? board) {
     final days = [...?board?.days.where((d) => d.label != null && !ExerciseDays.presets.containsKey(d.label))];
@@ -331,7 +382,7 @@ class SessionExercisesDraft {
   bool get isUnchangedPrefill => _prefill != null && _fingerprint() == _prefill;
 
   /// Nothing of the coach's own would be lost by replacing the rows.
-  bool get _nothingToLose => rows.every((r) => r.isUntouched) || isUnchangedPrefill;
+  bool get nothingToLose => rows.every((r) => r.isUntouched) || isUnchangedPrefill;
 
   /// True when there is something to clear.
   bool get canClear => !rows.every((r) => r.isUntouched);
@@ -350,7 +401,7 @@ class SessionExercisesDraft {
   /// [DayPick.needsConfirm], and nothing changes); [replace] = the coach agreed.
   DayPick pickDay(ExerciseProgressModel? board, String label, {bool replace = false}) {
     final repeat = repeatOf(board, label);
-    if (repeat.isNotEmpty && !replace && !_nothingToLose) return DayPick.needsConfirm;
+    if (repeat.isNotEmpty && !replace && !nothingToLose) return DayPick.needsConfirm;
     final wasPrefill = isUnchangedPrefill;
     dayLabel = label;
     if (repeat.isNotEmpty) {
@@ -368,7 +419,7 @@ class SessionExercisesDraft {
   /// replaced once they agree ([replace]).
   DayPick pickPlanDay(PlanDayModel day, {required bool isArabic, bool replace = false}) {
     final planned = [for (final e in day.exercises) ExerciseRowDraft.fromPlan(e)];
-    if (planned.isNotEmpty && !replace && !_nothingToLose) return DayPick.needsConfirm;
+    if (planned.isNotEmpty && !replace && !nothingToLose) return DayPick.needsConfirm;
     dayLabel = planDayLabel(day, isArabic);
     if (planned.isEmpty) return DayPick.labelled;
     _setRows(planned);

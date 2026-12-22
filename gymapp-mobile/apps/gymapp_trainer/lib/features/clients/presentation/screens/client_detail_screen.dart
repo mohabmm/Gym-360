@@ -9,8 +9,10 @@ import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
+import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
+import '../widgets/client_whatsapp_button.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
 import '../../../nutrition/diet/client_diet_tab.dart';
 
@@ -113,6 +115,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
             ),
           ),
           actions: [
+            ClientWhatsAppButton(phone: clientAsync.valueOrNull?.user.phone),
             if (on(FeatureFlagKeys.communicationChat))
               IconButton(
                 icon: const Icon(Icons.chat_bubble_outline),
@@ -220,6 +223,8 @@ class _OverviewTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Package or trial used up: say so before the coach tries to log a session.
+          PackageFinishedNotice(memberId: data.user.id),
           // Client info card
           Card(
             child: Padding(

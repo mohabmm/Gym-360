@@ -18,6 +18,32 @@ class _FakeAuth extends AuthNotifier {
   Future<AuthState> build() async => AuthState(status: AuthStatus.authenticated, staffRole: role);
 }
 
+/// The form reads pt.trial_sessions (free-trial switch); these tests run on the PT defaults.
+class _PtFlags implements FeatureFlagService {
+  final bool trials;
+  _PtFlags({this.trials = true});
+
+  @override
+  FeatureFlags get current {
+    final defaults = FeatureFlags.ptDefaults();
+    return FeatureFlags(
+      values: {...defaults.values, FeatureFlagKeys.ptTrialSessions: trials},
+      preset: defaults.preset,
+      origin: defaults.origin,
+    );
+  }
+  @override
+  Stream<FeatureFlags> get changes => const Stream.empty();
+  @override
+  Future<FeatureFlags> load() async => current;
+  @override
+  Future<FeatureFlags> refresh() async => current;
+  @override
+  Future<void> clear() async {}
+  @override
+  void dispose() {}
+}
+
 void main() {
   const coach = UserModel(id: 'coach-1', email: 'c@gym.eg', firstName: 'Omar', lastName: 'Coach', role: 'trainer', status: 'active');
 
@@ -71,7 +97,7 @@ void main() {
   });
 
   group('AddMemberScreen', () {
-    Future<void> pump(WidgetTester tester, List<UserModel> trainers, {String role = 'owner'}) async {
+    Future<void> pump(WidgetTester tester, List<UserModel> trainers, {String role = 'owner', bool trials = true}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -79,11 +105,33 @@ void main() {
         overrides: [
           trainersProvider.overrideWith((ref) async => trainers),
           authProvider.overrideWith(() => _FakeAuth(role)),
+          featureFlagServiceProvider.overrideWithValue(_PtFlags(trials: trials)),
         ],
         child: const MaterialApp(home: AddMemberScreen()),
       ));
       await tester.pumpAndSettle();
     }
+
+    // A walk-in could not be given a free trial: only the "Assign Trainer" dialog offered it.
+    testWidgets('pt.trial_sessions on: a new member can start on a free trial (1 to 20 sessions)', (tester) async {
+      await pump(tester, const [coach]);
+
+      expect(find.text('Free trial'), findsOneWidget);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '21');
+      await tester.tap(find.widgetWithText(AppButton, 'Add Member'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a number from 1 to 20'), findsOneWidget);
+      expect(find.byKey(const ValueKey('assign-price')), findsNothing, reason: 'a trial has no price');
+    });
+
+    testWidgets('pt.trial_sessions off: no free-trial switch', (tester) async {
+      await pump(tester, const [coach], trials: false);
+
+      expect(find.byType(SwitchListTile), findsNothing);
+    });
 
     testWidgets('coach and number of sessions are required', (tester) async {
       await pump(tester, const [coach]);

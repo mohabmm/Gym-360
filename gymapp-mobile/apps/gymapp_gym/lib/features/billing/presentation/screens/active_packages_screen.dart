@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../members/presentation/providers/members_provider.dart';
 import '../providers/billing_provider.dart';
+
+/// Fewest sessions left first: the members the desk should talk to about renewing.
+List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> packages) =>
+    [...packages]..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions));
+
+/// Sessions used so far. The gym-wide list sends the total and what is left, not the used count.
+int usedSessionsOf(SessionPackageModel pkg) =>
+    pkg.usedSessions > 0 ? pkg.usedSessions : (pkg.totalSessions - pkg.remainingSessions).clamp(0, pkg.totalSessions);
 
 class ActivePackagesScreen extends ConsumerWidget {
   const ActivePackagesScreen({super.key});
@@ -18,7 +28,8 @@ class ActivePackagesScreen extends ConsumerWidget {
         title: Text(isArabic ? 'الباقات النشطة' : 'Active Packages'),
       ),
       body: packages.when(
-        data: (items) {
+        data: (unsorted) {
+          final items = packagesByFewestLeft(unsorted);
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.card_giftcard_outlined,
@@ -32,26 +43,23 @@ class ActivePackagesScreen extends ConsumerWidget {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final pkg = items[index];
+                final used = usedSessionsOf(pkg);
                 final progress = pkg.totalSessions > 0
-                    ? pkg.usedSessions / pkg.totalSessions
+                    ? used / pkg.totalSessions
                     : 0.0;
                 return AppCard(
+                  key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
+                  // Straight to the member: renew, call or check their sessions.
+                  onTap: pkg.memberId.isEmpty ? null : () => context.push('/members/${pkg.memberId}'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              pkg.memberName ?? (isArabic ? 'عضو' : 'Member'),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                          Expanded(child: _MemberName(package: pkg, isArabic: isArabic)),
                           Text(
-                            pkg.packageName ?? '',
+                            pkg.packageName ?? pkg.name ?? '',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.primary,
                             ),
@@ -62,7 +70,7 @@ class ActivePackagesScreen extends ConsumerWidget {
                       Row(
                         children: [
                           Text(
-                            '${pkg.usedSessions}/${pkg.totalSessions} ${isArabic ? 'حصص' : 'sessions'}',
+                            '$used/${pkg.totalSessions} ${isArabic ? 'حصص' : 'sessions'}',
                             style: theme.textTheme.bodySmall,
                           ),
                           const Spacer(),
@@ -98,6 +106,28 @@ class ActivePackagesScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(activePackagesProvider),
         ),
       ),
+    );
+  }
+}
+
+/// The member's name: from the package when the API sends it, else looked up (the gym-wide
+/// package list carries only the member's id), else a plain "Member".
+class _MemberName extends ConsumerWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  const _MemberName({required this.package, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    var name = package.memberName?.trim() ?? '';
+    if (name.isEmpty && package.memberId.isNotEmpty) {
+      final member = ref.watch(memberDetailProvider(package.memberId)).valueOrNull;
+      if (member != null) name = '${member.firstName} ${member.lastName}'.trim();
+    }
+    return Text(
+      name.isEmpty ? (isArabic ? 'عضو' : 'Member') : name,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 }

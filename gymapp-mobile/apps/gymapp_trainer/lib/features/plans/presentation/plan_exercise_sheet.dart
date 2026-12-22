@@ -94,7 +94,8 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             label: s.repsLabel,
             initial: _draft.reps,
             keyboardType: TextInputType.text,
-            inputFormatters: const [RepsInputFormatter()],
+            // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
+            inputFormatters: const [PlanRepsInputFormatter()],
             onChanged: (v) => setState(() => _draft.reps = v),
           ),
         const SizedBox(height: 12),

@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../plans/presentation/no_plan_clients_card.dart';
 import '../../../plans/presentation/quiet_clients_card.dart';
+import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../../../sessions/presentation/pt/trial_recap_widgets.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
@@ -105,6 +106,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       const FinishedTrialsPanel(),
                     ],
+                    const FinishedPackagesPanel(),
                   ],
                   if (booking) ...[
                     const SizedBox(height: 24),

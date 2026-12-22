@@ -16,6 +16,23 @@ class RepsInputFormatter extends TextInputFormatter {
   }
 }
 
+/// A plan's reps as the coach writes them: a number ("10"), a range ("8-12") or one value per
+/// set ("12,10,8"). Arabic-Indic digits, the Arabic comma and a typed en dash are converted;
+/// the length mirrors PlanDocumentRules.MaxRepsLength on the backend.
+class PlanRepsInputFormatter extends TextInputFormatter {
+  const PlanRepsInputFormatter();
+
+  static const int maxLength = 20;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final text = ExerciseRowDraft.westernDigits(newValue.text).replaceAll(RegExp('[–—−]'), '-');
+    if (!RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)) return oldValue;
+    final offset = newValue.selection.baseOffset.clamp(0, text.length);
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: offset < 0 ? text.length : offset));
+  }
+}
+
 /// Kilograms: up to 3 digits and 2 decimals ("22.5", "٢٢٫٥", "22,5").
 class WeightInputFormatter extends TextInputFormatter {
   const WeightInputFormatter();

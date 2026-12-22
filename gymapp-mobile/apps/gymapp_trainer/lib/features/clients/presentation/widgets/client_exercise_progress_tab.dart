@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/router.dart';
 import '../../../sessions/presentation/pt/exercises/exercise_progress_providers.dart';
+import '../../../sessions/presentation/pt/exercises/session_exercises_draft.dart';
 import '../providers/client_providers.dart';
 
 /// pt.exercise_progress: the client's board as they see it (worded for the coach, no renew card;
@@ -28,7 +29,7 @@ class ClientExerciseProgressTab extends ConsumerWidget {
             data: (board) => ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _RecordLatest(clientId: clientId, session: latestCompleted(sessions), isArabic: isArabic),
+                _RecordLatest(clientId: clientId, session: latestCompleted(sessions), board: board, isArabic: isArabic),
                 ExerciseProgressView(
                   board: board,
                   goal: goal,
@@ -59,21 +60,26 @@ class ClientExerciseProgressTab extends ConsumerWidget {
 class _RecordLatest extends StatelessWidget {
   final String clientId;
   final SessionModel? session;
+  final ExerciseProgressModel board;
   final bool isArabic;
 
-  const _RecordLatest({required this.clientId, required this.session, required this.isArabic});
+  const _RecordLatest({required this.clientId, required this.session, required this.board, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
     final latest = session;
     if (latest == null) return const SizedBox.shrink();
     final date = DateFormat('d MMM', isArabic ? 'ar' : 'en').format(latest.scheduledAt);
+    // Saving replaces the session's exercises: once it has some, this opens them for editing.
+    final saved = SessionExercisesDraft.hasSaved(board, latest.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: FilledButton.tonalIcon(
         onPressed: () => context.push(AppRoutes.sessionExercisesFor(latest.id, clientId)),
         icon: const Icon(Icons.edit_note),
-        label: Text(isArabic ? 'سجّل تمارين آخر حصة · $date' : 'Record last session\'s exercises · $date'),
+        label: Text(saved
+            ? (isArabic ? 'عدّل تمارين آخر حصة · $date' : "Edit last session's exercises · $date")
+            : (isArabic ? 'سجّل تمارين آخر حصة · $date' : "Record last session's exercises · $date")),
       ),
     );
   }

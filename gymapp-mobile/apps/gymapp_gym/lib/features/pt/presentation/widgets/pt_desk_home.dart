@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../providers/pt_providers.dart';
 import 'pt_dashboard_card.dart';
 
@@ -21,6 +22,7 @@ class PtDeskHome extends ConsumerWidget {
     final auth = ref.watch(authProvider).valueOrNull;
     final canAssign =
         auth?.hasPermission(StaffPermission.assignPackage) ?? false;
+    final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? false;
     final role = (auth?.staffRole ?? '').toLowerCase();
     final isOwnerOrManager = role == 'owner' || role == 'manager';
     final pagePad = context.responsivePagePadding;
@@ -47,6 +49,18 @@ class PtDeskHome extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.all(pagePad),
           children: [
+            // The desk's most common job: a walk-in. One tap to the Add Member form
+            // (member, coach and sessions in one step) instead of hunting through the list.
+            if (canAddMember)
+              _ActionTile(
+                key: const ValueKey('desk-new-member'),
+                icon: Icons.person_add,
+                title: ar ? 'عضو جديد' : 'New member',
+                subtitle: ar
+                    ? 'سجّل العضو واختار مدربه وعدد الحصص'
+                    : 'Add the member, pick their coach and sessions',
+                onTap: () => context.push(RoutePaths.addMember),
+              ),
             if (canAssign && flags.isEnabled(FeatureFlagKeys.ptPackages))
               _ActionTile(
                 icon: Icons.person_add_alt_1,
@@ -109,7 +123,8 @@ class _ActionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ActionTile(
-      {required this.icon,
+      {super.key,
+      required this.icon,
       required this.title,
       required this.subtitle,
       required this.onTap,
