@@ -100,28 +100,25 @@ class JourneySnapshot {
 
   /// [packages] is every package of the member, any status. [firstWeekday] is a [DateTime]
   /// weekday constant (Saturday in Arabic, Monday in English).
-  /// [attendedSessions] is how many sessions the coach logged as done, with or without their
-  /// exercises: the board only holds the ones with exercises, so the count takes the larger.
   factory JourneySnapshot.of({
     required ExerciseProgressModel? board,
     required List<SessionPackageModel> packages,
     required DateTime now,
     int firstWeekday = DateTime.saturday,
     String? fallbackCoachName,
-    int attendedSessions = 0,
   }) {
     final balance = PackageBalance.of(packages);
-    final numbers = BoardNumbers.of(board, now, attended: attendedSessions);
+    final numbers = BoardNumbers.of(board, now);
     final week = TrainingWeek.of(numbers.sessions, now, firstWeekday);
     return JourneySnapshot(
-      stage: _stage(balance, hasHistory: numbers.totalSessions > 0 || packages.isNotEmpty),
+      stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
       sessionsLeft: balance.left,
       sessionsTotal: balance.total,
       isTrial: balance.isTrial,
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
       coachName: balance.coachName ?? _clean(fallbackCoachName),
-      totalSessions: numbers.totalSessions,
+      totalSessions: numbers.sessions.length,
       tonnes: numbers.tonnes,
       streak: numbers.streak,
       weekDays: week.days,
@@ -130,6 +127,31 @@ class JourneySnapshot {
       latestHighlights: numbers.latestHighlights,
       daysSinceLatest: week.daysSince(numbers.latest?.date),
       nextMilestone: numbers.nextMilestone,
+    );
+  }
+
+  /// The same reading once it is known how many sessions the coach logged as done, with or
+  /// without their exercises. The board only holds the ones with exercises, so the count and the
+  /// next milestone take the larger number: the one "My sessions" lists.
+  JourneySnapshot countingAttended(int attended) {
+    if (attended <= totalSessions) return this;
+    return JourneySnapshot(
+      stage: stage == JourneyStage.fresh ? JourneyStage.finished : stage,
+      sessionsLeft: sessionsLeft,
+      sessionsTotal: sessionsTotal,
+      isTrial: isTrial,
+      isLow: isLow,
+      renewPackageId: renewPackageId,
+      coachName: coachName,
+      totalSessions: attended,
+      tonnes: tonnes,
+      streak: streak,
+      weekDays: weekDays,
+      todayIndex: todayIndex,
+      latestSession: latestSession,
+      latestHighlights: latestHighlights,
+      daysSinceLatest: daysSinceLatest,
+      nextMilestone: NextSessionMilestone.of(attended),
     );
   }
 
@@ -235,15 +257,9 @@ class BoardNumbers {
   final ExerciseProgressModel? board;
   final DateTime now;
 
-  /// Sessions logged as done, whether or not the coach recorded their exercises.
-  final int attended;
-
-  const BoardNumbers.of(this.board, this.now, {this.attended = 0});
+  const BoardNumbers.of(this.board, this.now);
 
   List<SessionSummaryModel> get sessions => board?.sessions ?? const [];
-
-  /// Every session the member had with the coach: the same number "My sessions" lists.
-  int get totalSessions => attended > sessions.length ? attended : sessions.length;
 
   double get tonnes => board == null ? 0 : Milestone.totalsOf(board!).tonnes;
 
@@ -257,5 +273,5 @@ class BoardNumbers {
   }
 
   /// Null before the first session and past the last step.
-  NextSessionMilestone? get nextMilestone => totalSessions == 0 ? null : NextSessionMilestone.of(totalSessions);
+  NextSessionMilestone? get nextMilestone => sessions.isEmpty ? null : NextSessionMilestone.of(sessions.length);
 }

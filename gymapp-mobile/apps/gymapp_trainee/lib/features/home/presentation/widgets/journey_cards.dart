@@ -31,8 +31,7 @@ final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bo
     now: DateTime.now(),
     firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
     fallbackCoachName: ref.watch(myCoachNameProvider),
-    attendedSessions: SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]),
-  );
+  ).countingAttended(SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]));
 });
 
 /// Home, first thing under the greeting: sessions left with the coach on a ring, lifetime numbers
