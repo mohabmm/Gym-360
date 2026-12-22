@@ -164,7 +164,7 @@ class _PackageRemaining extends StatelessWidget {
     final theme = Theme.of(context);
     final total = package.totalSessions == 0 ? 1 : package.totalSessions;
     final left = package.remainingSessions;
-    final low = !package.isTrial && left <= 3;
+    final low = !package.isTrial && package.isRunningLow;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

@@ -164,9 +164,6 @@ String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
 
 /// What the member's packages add up to: sessions left, whether it is time to renew, and with whom.
 class PackageBalance {
-  /// A paid package at or under this many sessions is "low".
-  static const lowAt = 3;
-
   final List<SessionPackageModel> running;
   final List<SessionPackageModel> all;
 
@@ -188,7 +185,7 @@ class PackageBalance {
   Iterable<SessionPackageModel> get _runningPaid => running.where((p) => !p.isTrial);
 
   /// Every running paid package is nearly used up (a trial is never "low": its own card offers).
-  bool get isLow => _runningPaid.isNotEmpty && _runningPaid.every((p) => p.remainingSessions <= lowAt);
+  bool get isLow => _runningPaid.isNotEmpty && _runningPaid.every((p) => p.isRunningLow);
 
   /// The package a renew request is tied to: the low running one, else the last finished paid one.
   String? get renewPackageId {

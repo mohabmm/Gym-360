@@ -351,7 +351,7 @@ class _OverviewTab extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (data.activePackage!.remainingSessions <= 3)
+                    if (data.activePackage!.isRunningLow)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
