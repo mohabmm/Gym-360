@@ -1,0 +1,49 @@
+# Asks App Store Connect what it holds for each app's latest iOS builds: build number,
+# Apple's processing state (VALID means it can be installed from TestFlight) and upload time.
+# Read-only. Run it from the Actions tab, or push any commit to the `testflight-status` branch.
+name: TestFlight status
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "testflight-status"
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    name: Latest iOS builds at Apple
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - name: Install Codemagic CLI tools
+        run: pipx install codemagic-cli-tools
+
+      - name: List the latest builds of each app
+        run: |
+          set -uo pipefail
+          for BUNDLE in com.gym360.trainer com.gym360.trainee com.gym360.staff; do
+            echo "== $BUNDLE"
+            APP_ID=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE" --strict-match-identifier --json \
+              | python3 -c 'import json, sys; apps = json.load(sys.stdin); print(apps[0]["id"] if apps else "")')
+            if [ -z "$APP_ID" ]; then
+              echo "not found in App Store Connect"
+              continue
+            fi
+            app-store-connect builds list --application-id "$APP_ID" --json \
+              | python3 -c '
+          import json, sys
+          builds = [b["attributes"] for b in json.load(sys.stdin)]
+          builds.sort(key=lambda a: str(a.get("uploadedDate")), reverse=True)
+          for a in builds[:6]:
+              print(a.get("version"), "|", a.get("processingState"), "| uploaded", a.get("uploadedDate"), "| expired", a.get("expired"))
+          if not builds:
+              print("no builds listed")
+          ' | tee -a "$GITHUB_STEP_SUMMARY"
+          done
