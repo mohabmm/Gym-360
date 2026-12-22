@@ -177,7 +177,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     try {
       user = await ref.read(apiClientProvider).get<UserModel>(
             ApiEndpoints.profile,
-            parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+            parser: (data) => _withRoleClaim(UserModel.fromJson(data as Map<String, dynamic>)),
           );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
@@ -312,7 +312,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// BE role claims admitted by the staff app (GymStaff, GymOwner).
   static const _allowedRoles = {'staff', 'owner'};
 
-  static bool _isStaff(UserModel user) => _allowedRoles.contains(user.role.toLowerCase());
+  static bool _isStaff(UserModel user) => _allowedRoles.contains(roleClaim(user.role));
+
+  /// The profile endpoint names the role `GymStaff` / `GymOwner`; the rest of the app (and
+  /// the sign-in answer) uses `staff` / `owner`. One spelling from here on, so a desk that
+  /// reopens the app is the same user it was right after signing in.
+  static UserModel _withRoleClaim(UserModel user) => user.copyWith(role: roleClaim(user.role));
 
   Future<void> login(AuthResponse response, {String? staffRole}) async {
     // App-gate: this is the gym staff app — only GymStaff (Receptionist /
@@ -321,7 +326,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // instead of cascading 403s when staff-only endpoints reject their JWT.
     // BE serializes roles via UserRoleExtensions.ToRoleClaim:
     // GymStaff → "staff", GymOwner → "owner".
-    if (!_allowedRoles.contains(response.user.role.toLowerCase())) {
+    if (!_allowedRoles.contains(roleClaim(response.user.role))) {
       throw const ApiException(
         message:
             'This app is for gym staff and owners only. Use the role-specific app for your account.',

@@ -82,9 +82,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // 'gym_owner'/'gym_staff'). The granular staff tier (manager,
       // receptionist) travels in the access token and is resolved by
       // AuthNotifier.login.
-      final role = response.user.role;
-      final isOwner = role == 'owner' || role == 'gym_owner';
-      final isStaff = isOwner || role == 'staff' || role == 'gym_staff';
+      final role = roleClaim(response.user.role);
+      final isOwner = role == 'owner';
+      final isStaff = isOwner || role == 'staff';
 
       if (!isStaff) {
         if (!mounted) return;
