@@ -1,0 +1,40 @@
+name: Scratch voice report
+on:
+  push:
+    branches: [scratch/voice-report-check]
+permissions:
+  contents: write
+concurrency:
+  group: scratch-voice-report
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.44.9"
+          cache: true
+      - run: sudo apt-get install -y fonts-noto-core
+      - working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+      - working-directory: gymapp-mobile/apps/gymapp_trainer
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib test/features/sessions | grep -v "info •" | tail -40
+      - working-directory: gymapp-mobile/apps/gymapp_trainer
+        if: always()
+        run: flutter test --reporter expanded test/features/sessions test/session_exercises_screen_test.dart test/session_exercises_from_plan_test.dart test/session_exercises_from_template_test.dart
+      - working-directory: gymapp-mobile/apps/gymapp_trainer
+        if: always()
+        run: flutter test --update-goldens test/shots
+      - if: always()
+        run: |
+          git config user.name scratch && git config user.email noreply@anthropic.com
+          git checkout --orphan scratch/voice-report-shots && git reset -q
+          git add -f gymapp-mobile/apps/gymapp_trainer/test/shots/*.png && git commit -qm shots
+          git push -f origin scratch/voice-report-shots
