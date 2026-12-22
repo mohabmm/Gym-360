@@ -47,7 +47,7 @@ jobs:
             {"name":"trainee","dir":"gymapp-mobile/apps/gymapp_trainee"},
             {"name":"trainer","dir":"gymapp-mobile/apps/gymapp_trainer"}
           ]'
-          picked=$(jq -c --arg tag "$TAG" '[.[] | select($tag | test("(^|-)" + .name + "(-|$)"))]' <<<"$all")
+          picked=$(jq -c --arg tag "$TAG" '[.[] | .name as $app | select($tag | test("(^|-)" + $app + "(-|$)"))]' <<<"$all")
           if [ "$picked" = "[]" ]; then picked=$(jq -c . <<<"$all"); fi
           echo "Building: $(jq -r 'map(.name) | join(", ")' <<<"$picked")"
           echo "apps=$picked" >> "$GITHUB_OUTPUT"

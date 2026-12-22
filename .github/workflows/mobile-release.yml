@@ -57,7 +57,8 @@ jobs:
             {"name":"trainee","dir":"gymapp-mobile/apps/gymapp_trainee","id":"com.gym360.trainee","prefix":"TRAINEE"},
             {"name":"trainer","dir":"gymapp-mobile/apps/gymapp_trainer","id":"com.gym360.trainer","prefix":"TRAINER"}
           ]'
-          picked=$(jq -c --arg tag "$TAG" '[.[] | select($tag | test("(^|-)" + .name + "(-|$)"))]' <<<"$all")
+          # `.name` is bound first: inside `$tag | test(...)` the dot is the tag, not the app.
+          picked=$(jq -c --arg tag "$TAG" '[.[] | .name as $app | select($tag | test("(^|-)" + $app + "(-|$)"))]' <<<"$all")
           if [ "$picked" = "[]" ]; then picked=$(jq -c . <<<"$all"); fi
           echo "Building: $(jq -r 'map(.name) | join(", ")' <<<"$picked")"
           echo "apps=$picked" >> "$GITHUB_OUTPUT"
