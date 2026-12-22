@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../../../core/providers.dart';
+import 'voice_note_text_editor_page.dart';
 
 /// The coach's voice report for one session (null when none was recorded yet).
 final coachSessionVoiceNoteProvider = FutureProvider.autoDispose.family<SessionVoiceNote?, String>((ref, sessionId) {
@@ -32,13 +33,11 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   static const _maxSeconds = 600;
 
   final _recorder = AudioRecorder();
-  final _text = TextEditingController();
   Timer? _ticker;
   Timer? _poll;
   int _seconds = 0;
   bool _recording = false;
   bool _busy = false;
-  bool _editing = false;
   AudioEncoder _encoder = AudioEncoder.aacLc;
   String? _error;
 
@@ -50,7 +49,6 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     _ticker?.cancel();
     _poll?.cancel();
     _recorder.dispose();
-    _text.dispose();
     super.dispose();
   }
 
@@ -141,19 +139,19 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     }
   }
 
-  Future<void> _saveText(VoiceNoteStrings s) async {
-    setState(() => _busy = true);
-    try {
-      await _api.updateTranscript(_id, _text.text);
-      ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
-      if (mounted) {
-        setState(() => _editing = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.saved)));
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = s.sendFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+  /// The text is written on its own page (see [VoiceNoteTextEditorPage]) so typing never
+  /// rebuilds this screen, its audio player or its refresh timer.
+  Future<void> _editText(VoiceNoteStrings s, SessionVoiceNote n) async {
+    final saved = await VoiceNoteTextEditorPage.open(
+      context,
+      initialText: n.transcript ?? '',
+      onSave: (text) async {
+        await _api.updateTranscript(_id, text);
+        ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
+      },
+    );
+    if (saved && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.saved)));
     }
   }
 
@@ -224,7 +222,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
                 : CoachVoiceNoteCard(
                     note: n,
                     loadAudio: () => _api.audio(_id),
-                    footer: _editing ? _editor(s) : _actions(s, n),
+                    footer: _actions(s, n),
                   ),
           ),
         ],
@@ -251,12 +249,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
           children: [
             TextButton.icon(
               key: const Key('voice_note_edit_text'),
-              onPressed: _busy
-                  ? null
-                  : () => setState(() {
-                        _text.text = n.transcript ?? '';
-                        _editing = true;
-                      }),
+              onPressed: _busy ? null : () => _editText(s, n),
               icon: const Icon(Icons.edit_outlined, size: 18),
               label: Text(n.hasText ? s.editText : s.typeText),
             ),
@@ -268,34 +261,6 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text(s.transcribeAgain),
               ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _editor(VoiceNoteStrings s) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 8),
-        TextField(
-          key: const Key('voice_note_text_field'),
-          controller: _text,
-          maxLines: 6,
-          maxLength: 4000,
-          decoration: InputDecoration(hintText: s.textHint, border: const OutlineInputBorder()),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton(onPressed: _busy ? null : () => setState(() => _editing = false), child: Text(s.cancel)),
-            const SizedBox(width: 8),
-            FilledButton(
-              key: const Key('voice_note_save_text'),
-              onPressed: _busy ? null : () => _saveText(s),
-              child: Text(s.save),
-            ),
           ],
         ),
       ],
