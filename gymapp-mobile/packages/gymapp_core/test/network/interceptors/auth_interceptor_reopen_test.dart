@@ -34,7 +34,7 @@ class _FakeStorage extends SecureStorageService {
   }
 }
 
-enum _RefreshMode { works, rejected, offline }
+enum _RefreshMode { works, rejected, offline, serverRestarting }
 
 /// A small stand-in for the API: the old access token is expired, the old refresh token
 /// works exactly once (it is rotated), and only the new access token is accepted.
@@ -65,6 +65,10 @@ class _ExpiredSessionApi implements HttpClientAdapter {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     if (refreshMode == _RefreshMode.offline) {
       throw DioException.connectionError(requestOptions: options, reason: 'no network');
+    }
+    // While the server restarts, the hosting proxy has nowhere to send the request.
+    if (refreshMode == _RefreshMode.serverRestarting) {
+      return ResponseBody.fromString('404 page not found', 404);
     }
     final rotatedAway = refreshMode == _RefreshMode.rejected || refreshCalls > 1;
     return rotatedAway
@@ -158,5 +162,14 @@ void _failedRefreshTests() {
     expect(result, isA<DioException>().having((e) => e.type, 'type', DioExceptionType.connectionError));
     expect(session.signedOut, 0);
     expect(session.storage.refreshToken, 'old-refresh', reason: 'the next try can still refresh');
+  });
+
+  test('the server is restarting during the refresh: the login is kept for the next try', () async {
+    final session = _Session()..api.refreshMode = _RefreshMode.serverRestarting;
+
+    await session.outcomeOf(ApiEndpoints.profile);
+
+    expect(session.signedOut, 0);
+    expect(session.storage.refreshToken, 'old-refresh');
   });
 }

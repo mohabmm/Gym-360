@@ -96,11 +96,18 @@ class AuthState {
   final String? currentGymId;
   final String? staffRole;
 
+  /// Why a saved login could not be reopened although it is still saved: the
+  /// server could not be reached (or answered something unreadable) and no
+  /// profile was kept for an offline start. The login screen shows it with a
+  /// "try again" instead of silently asking for the password.
+  final Object? restoreFailure;
+
   const AuthState({
     this.status = AuthStatus.unknown,
     this.user,
     this.currentGymId,
     this.staffRole,
+    this.restoreFailure,
   });
 
   AuthState copyWith({
@@ -136,51 +143,98 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return const AuthState(status: AuthStatus.unauthenticated);
     }
 
-    final userBox = Hive.box(StorageKeys.userBox);
-    final cachedUserJson = userBox.get(StorageKeys.cachedUser);
+    final cachedUserJson = _keptProfileJson();
     final gymId = await storage.getCurrentGymId();
     final role = await storage.getUserRole();
 
     // Always validate the token with the backend on startup. The AuthInterceptor
     // will transparently refresh on 401 — if refresh also fails, this throws
     // UnauthorizedException and we sign the user out.
+    final UserModel user;
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final user = await apiClient.get<UserModel>(
-        ApiEndpoints.profile,
-        parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
-      );
-      // A saved login of another role (e.g. one another app left on the same web
-      // site) never opens the staff app: drop it and ask for a sign-in.
-      if (!_isStaff(user)) return _signedOut();
-      await userBox.put(StorageKeys.cachedUser, user.toJson());
-
-      final resolvedGymId = (gymId != null && gymId.isNotEmpty)
-          ? gymId
-          : await _gymFromProfile(user);
-      _initializeFcm(resolvedGymId);
-      return AuthState(
-        status: AuthStatus.authenticated,
-        user: user,
-        currentGymId: resolvedGymId,
-        staffRole: role,
-      );
+      user = await ref.read(apiClientProvider).get<UserModel>(
+            ApiEndpoints.profile,
+            parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+          );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
       return _signedOut();
+    } catch (failure) {
+      return _startWithoutServer(cachedUserJson, gymId: gymId, role: role, failure: failure);
+    }
+
+    // A saved login of another role (e.g. one another app left on the same web
+    // site) never opens the staff app: drop it and ask for a sign-in.
+    if (!_isStaff(user)) return _signedOut();
+
+    // The profile just came from the server, so the login is good. Nothing below
+    // may send the desk back to the login screen: on the web the kept profile is
+    // emptied every time another of the three apps is opened in the same browser,
+    // so a failed save or push set-up used to look like a sign-out.
+    await _keepForOfflineStart(user);
+    final resolvedGymId = await _gymFor(user, gymId);
+    _startPush(resolvedGymId);
+    return AuthState(
+      status: AuthStatus.authenticated,
+      user: user,
+      currentGymId: resolvedGymId,
+      staffRole: role,
+    );
+  }
+
+  /// Network / server unreachable: fall back to the kept profile so the desk can
+  /// keep working. With none kept, stay on the login screen but say why, and keep
+  /// the saved login for the next try.
+  static AuthState _startWithoutServer(
+    Object? cachedUserJson, {
+    required String? gymId,
+    required String? role,
+    required Object failure,
+  }) {
+    final cached = _cachedStaff(cachedUserJson);
+    if (cached == null) {
+      return AuthState(status: AuthStatus.unauthenticated, restoreFailure: failure);
+    }
+    return AuthState(
+      status: AuthStatus.authenticated,
+      user: cached,
+      currentGymId: gymId,
+      staffRole: role,
+    );
+  }
+
+  static Object? _keptProfileJson() {
+    try {
+      return Hive.box(StorageKeys.userBox).get(StorageKeys.cachedUser);
     } catch (_) {
-      // Network / server unreachable — fall back to cached user so the user
-      // can keep using the app offline. If we have no cache, require login.
-      final cached = _cachedStaff(cachedUserJson);
-      if (cached == null) {
-        return const AuthState(status: AuthStatus.unauthenticated);
-      }
-      return AuthState(
-        status: AuthStatus.authenticated,
-        user: cached,
-        currentGymId: gymId,
-        staffRole: role,
-      );
+      return null; // The browser's store is closed or blocked: start without a kept profile.
+    }
+  }
+
+  static Future<void> _keepForOfflineStart(UserModel user) async {
+    try {
+      // Through JSON text, so only plain maps, lists and strings reach the box.
+      final plain = jsonDecode(jsonEncode(user.toJson())) as Map<String, dynamic>;
+      await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, plain);
+    } catch (_) {
+      // Not being able to keep a copy is no reason to refuse the login.
+    }
+  }
+
+  Future<String?> _gymFor(UserModel user, String? savedGymId) async {
+    if (savedGymId != null && savedGymId.isNotEmpty) return savedGymId;
+    try {
+      return await _gymFromProfile(user);
+    } catch (_) {
+      return savedGymId;
+    }
+  }
+
+  void _startPush(String? gymId) {
+    try {
+      _initializeFcm(gymId);
+    } catch (_) {
+      // Notifications are optional (and off on the web); the login is not.
     }
   }
 

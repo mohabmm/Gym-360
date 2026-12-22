@@ -205,10 +205,12 @@ class AuthInterceptor extends Interceptor {
     }
   }
 
-  /// A 4xx answer means the API looked at the refresh token and refused it. No answer at all,
-  /// a timeout, "too many requests" or a server error says nothing about the token.
-  static bool _refusedByApi(DioException failure) {
-    final status = failure.response?.statusCode;
-    return status != null && status >= 400 && status < 500 && status != 408 && status != 429;
-  }
+  /// Only the API's own "no" ends the session: 401 for a refresh token that is wrong, used up
+  /// or expired, 403 for an account that is suspended or deleted, 400 for a malformed request.
+  /// Anything else says nothing about the token: no answer at all, a timeout, a server error,
+  /// "too many requests", or the 404 the hosting proxy gives while the server restarts.
+  static const _apiRefusals = {400, 401, 403};
+
+  static bool _refusedByApi(DioException failure) =>
+      _apiRefusals.contains(failure.response?.statusCode);
 }
