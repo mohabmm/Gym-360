@@ -97,6 +97,52 @@ void main() {
     expect(state.dropped, isNull);
   });
 
+  /// The login screen asks the server for things too (feature flags). With nobody signed in
+  /// the server refuses, the session is reported as over and the sign-in state is read again.
+  Future<AuthState> afterLoginScreenRefusal(ProviderContainer c) async {
+    t.adapter.onGet(ApiEndpoints.featureFlagsMe, respond: (_) => t.adapter.error(401, code: 'UNAUTHORIZED'));
+    await t.apiClient.get<Object?>(ApiEndpoints.featureFlagsMe, parser: (data) => data).catchError((_) => null);
+    c.read(sessionInvalidatedProvider.notifier).state++;
+    return c.read(authProvider.future);
+  }
+
+  test('a desk that never signed in is not told to sign in again when the login screen is refused', () async {
+    await t.storage.clearAll();
+    final c = container();
+    await _restore(c);
+
+    final state = await afterLoginScreenRefusal(c);
+
+    expect(t.apiClient.lastSessionEnd, contains(ApiEndpoints.featureFlagsMe), reason: 'the refusal did happen');
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped, isNull);
+  });
+
+  test('the real reason stays on the login screen after a later refusal', () async {
+    final c = container();
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok(_user('trainee')));
+    final dropped = (await _restore(c)).dropped;
+    expect(dropped?.why, SavedLoginDrop.notStaffAccount);
+
+    final state = await afterLoginScreenRefusal(c);
+
+    expect(state.dropped, dropped);
+  });
+
+  test('signing out on purpose leaves no reason, also after a later refusal', () async {
+    await Hive.openBox<dynamic>(StorageKeys.gymBox);
+    await Hive.openBox<dynamic>(StorageKeys.planFeaturesBox);
+    final c = container();
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok(_user('GymStaff')));
+    expect((await _restore(c)).status, AuthStatus.authenticated);
+    await c.read(authProvider.notifier).logout();
+
+    final state = await afterLoginScreenRefusal(c);
+
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped, isNull);
+  });
+
   // What the server really sends: /identity/profile names the role after its own enum
   // (GymStaff, GymOwner), not the short claim of the sign-in answer (staff, owner). The desk
   // was signed out at every start, on phones and on the web, because the two did not match.

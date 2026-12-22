@@ -156,6 +156,15 @@ class AuthState {
 typedef _SavedDesk = ({String? gymId, String? role});
 
 class AuthNotifier extends AsyncNotifier<AuthState> {
+  /// This run has held a login: one found saved at start, or one made at the login screen.
+  bool _hadLogin = false;
+
+  /// Why this run's login was dropped. Kept while signed out: the login screen's own
+  /// requests are refused too (nobody is signed in), and each refusal runs [build] again.
+  /// Without this, a desk that never signed in was told to "sign in again", and a real
+  /// reason was replaced by that refusal a few seconds later.
+  DroppedLogin? _lastDrop;
+
   @override
   Future<AuthState> build() async {
     // Re-run when ApiClient signals refresh-token failure so we clear state
@@ -164,8 +173,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     final storage = ref.watch(secureStorageProvider);
     final token = await storage.getAccessToken();
     if (token == null) {
-      return AuthState(status: AuthStatus.unauthenticated, dropped: await _whyNoToken(storage));
+      return AuthState(status: AuthStatus.unauthenticated, dropped: await _dropToShow(storage));
     }
+    _holdsLogin();
 
     final cachedUserJson = _keptProfileJson();
     final _SavedDesk saved = (gymId: await storage.getCurrentGymId(), role: await storage.getUserRole());
@@ -260,6 +270,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<AuthState> _signedOut(SavedLoginDrop reason, {UserModel? foreign}) async {
     final detail = foreign == null ? ref.read(apiClientProvider).lastSessionEnd : 'role ${foreign.role}';
     final DroppedLogin why = (why: reason, detail: detail);
+    _hadLogin = false;
+    _lastDrop = why;
     try {
       await ref.read(secureStorageProvider).clearAll();
       await Hive.box(StorageKeys.userBox).clear();
@@ -269,9 +281,27 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     return AuthState(status: AuthStatus.unauthenticated, dropped: why);
   }
 
-  /// No token to start with: nothing was saved, the server ended the session while the
-  /// app was open (the tokens were cleared and this ran again), or the browser can't read
-  /// what it saved.
+  void _holdsLogin() {
+    _hadLogin = true;
+    _lastDrop = null;
+  }
+
+  /// The reason to show on the login screen. A login this run held and lost is explained
+  /// once and the reason stays; a desk that has not signed in yet is told nothing, however
+  /// many of the login screen's own requests the server refuses.
+  Future<DroppedLogin?> _dropToShow(SecureStorageService storage) async {
+    if (_hadLogin) {
+      _hadLogin = false;
+      _lastDrop = await _whyNoToken(storage);
+    } else if (_lastDrop == null && await storage.hasUnreadableLogin()) {
+      _lastDrop = (why: SavedLoginDrop.unreadable, detail: null);
+    }
+    return _lastDrop;
+  }
+
+  /// A login this run held is gone: the server ended the session while the app was open
+  /// (the tokens were cleared and [build] ran again), or the browser can't read what it
+  /// saved.
   Future<DroppedLogin?> _whyNoToken(SecureStorageService storage) async {
     final ended = ref.read(apiClientProvider).lastSessionEnd;
     if (ended != null || ref.read(sessionInvalidatedProvider) > 0) {
@@ -361,6 +391,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         );
     await storage.saveUserRole(savedRole);
 
+    _holdsLogin();
     state = AsyncData(AuthState(
       status: AuthStatus.authenticated,
       user: response.user,
@@ -397,6 +428,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
+    _hadLogin = false;
+    _lastDrop = null;
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 
