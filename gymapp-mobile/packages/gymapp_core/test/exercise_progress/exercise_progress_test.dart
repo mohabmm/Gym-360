@@ -100,4 +100,19 @@ void main() {
           '60 kg → 62.5 kg in 2 sessions (+4.2%)');
     });
   });
+
+  test('training days are counted the Arabic way', () {
+    const ar = ExerciseProgressStrings(true);
+    expect([0, 1, 2, 5, 10, 11, 22].map(ar.trainedDays), [
+      'مفيش أيام تمرين',
+      'يوم تمرين واحد',
+      'يومين تمرين',
+      '5 أيام تمرين',
+      '10 أيام تمرين',
+      '11 يوم تمرين',
+      '22 يوم تمرين',
+    ]);
+    const en = ExerciseProgressStrings(false);
+    expect([1, 3].map(en.trainedDays), ['1 training day', '3 training days']);
+  });
 }

@@ -97,7 +97,15 @@ extension ProgressStrings on ExerciseProgressStrings {
       : _p('العميل رفع ما يعادل $cars ${cars == 1 ? 'عربية' : 'عربيات'} الشهر ده', 'Your client lifted $cars ${cars == 1 ? 'car' : 'cars'} worth this month');
 
   String get consistency => _p('الالتزام', 'Consistency');
-  String trainedDays(int n) => _p('$n أيام تمرين', n == 1 ? '1 training day' : '$n training days');
+  /// "يوم تمرين واحد", "يومين تمرين", "5 أيام تمرين", "12 يوم تمرين".
+  String trainedDays(int n) => _p(_trainedDaysAr(n), n == 1 ? '1 training day' : '$n training days');
+
+  static String _trainedDaysAr(int n) => switch (n) {
+        0 => 'مفيش أيام تمرين',
+        1 => 'يوم تمرين واحد',
+        2 => 'يومين تمرين',
+        _ => '$n ${n <= 10 ? 'أيام' : 'يوم'} تمرين',
+      };
   String get rest => _p('راحة', 'Rest');
   String get hard => _p('مجهود عالي', 'Hard');
 
