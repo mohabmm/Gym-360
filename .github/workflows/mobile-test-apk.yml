@@ -1,0 +1,129 @@
+# Test APKs: builds Android APKs that anyone can install from a download link,
+# with no signing secrets. Release builds fall back to the debug key
+# (android/app/build.gradle), so these are for trying the apps on a phone only,
+# never for Google Play. They talk to the staging API (ApiBaseUrl default).
+#
+# Start it by pushing a tag that starts with `mobile-apk-`:
+#   git tag mobile-apk-20261216 develop && git push origin mobile-apk-20261216
+# The tag name picks the apps (`staff`, `trainee`, `trainer`); none named builds
+# all three. The APKs are attached to a GitHub pre-release named after the tag.
+#
+# A phone that has the Play build of the same app installed must uninstall it
+# first, because the signing keys differ.
+#
+# Only someone who can push to this repo can push a tag, so fork PRs can never
+# start it.
+
+name: Mobile Test APK
+
+on:
+  push:
+    tags:
+      - "mobile-apk-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-test-apk-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.44.9"
+
+jobs:
+  plan:
+    name: Pick apps
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - id: pick
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          all='[
+            {"name":"staff","dir":"gymapp-mobile/apps/gymapp_gym"},
+            {"name":"trainee","dir":"gymapp-mobile/apps/gymapp_trainee"},
+            {"name":"trainer","dir":"gymapp-mobile/apps/gymapp_trainer"}
+          ]'
+          picked=$(jq -c --arg tag "$TAG" '[.[] | select($tag | test("(^|-)" + .name + "(-|$)"))]' <<<"$all")
+          if [ "$picked" = "[]" ]; then picked=$(jq -c . <<<"$all"); fi
+          echo "Building: $(jq -r 'map(.name) | join(", ")' <<<"$picked")"
+          echo "apps=$picked" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: APK ${{ matrix.app.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.plan.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate gymapp_core code
+        working-directory: gymapp-mobile/packages/gymapp_core
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Get app packages
+        working-directory: ${{ matrix.app.dir }}
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: ${{ matrix.app.dir }}
+        run: |
+          flutter build apk --release --build-number="${GITHUB_RUN_NUMBER}"
+          mkdir -p "$RUNNER_TEMP/out"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/gym360-${{ matrix.app.name }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.app.name }}
+          path: ${{ runner.temp }}/out/*.apk
+          retention-days: 14
+
+  release:
+    name: Attach APKs to a pre-release
+    needs: build
+    if: always() && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apk-*
+          merge-multiple: true
+          path: apks
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la apks
+          if ! ls apks/*.apk >/dev/null 2>&1; then
+            echo "::error::No APK was built"
+            exit 1
+          fi
+          gh release create "$TAG" apks/*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --prerelease \
+            --title "Test APKs $TAG" \
+            --notes "Test builds for trying the apps on a phone. Debug-signed, staging server. Not for Google Play. Uninstall the Play version of the same app first."
