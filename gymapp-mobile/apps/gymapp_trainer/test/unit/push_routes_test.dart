@@ -12,4 +12,18 @@ void main() {
     expect(trainerPushRoute({'type': 'new_client_assigned', 'route': '/plan'}), isNull);
     expect(trainerPushRoute(null), isNull);
   });
+
+  test('any other notification about one client opens that client', () {
+    expect(trainerPushRoute({'type': 'package_low', 'memberId': 'm-1'}), '/clients/m-1');
+    expect(trainerPushRoute({'type': 'session_disputed', 'memberId': '3f2504e0-4f89-11d3-9a0c-0305e82c3301'}),
+        '/clients/3f2504e0-4f89-11d3-9a0c-0305e82c3301');
+    // A routed type whose route is not a client page still falls back to its member.
+    expect(trainerPushRoute({'type': 'new_client_assigned', 'route': '/plan', 'memberId': 'm-1'}), '/clients/m-1');
+  });
+
+  test('a member id that is not an id is ignored', () {
+    expect(trainerPushRoute({'type': 'package_low', 'memberId': ''}), isNull);
+    expect(trainerPushRoute({'type': 'package_low', 'memberId': '../settings'}), isNull);
+    expect(trainerPushRoute({'type': 'package_low', 'memberId': 7}), isNull);
+  });
 }

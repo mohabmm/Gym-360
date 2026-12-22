@@ -7,11 +7,18 @@ import 'router.dart';
 /// Notifications whose tap opens the screen in their `route` (pt.starter_plan: the member's profile).
 const _routedTypes = {'new_client_assigned', 'plan_programs_unlocked'};
 
+/// A member id as the API sends it (a GUID): nothing that could change the path.
+final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
+
 /// Where a tapped notification with [data] goes in the trainer app, or null to stay put.
+/// Any other notification about one client (sessions running out, a disputed session, …)
+/// carries their `memberId` and opens that client's page.
 String? trainerPushRoute(Map<String, dynamic>? data) {
   final route = data?['route'];
-  if (!_routedTypes.contains(data?['type']) || route is! String || !route.startsWith('/clients/')) return null;
-  return route;
+  if (_routedTypes.contains(data?['type']) && route is String && route.startsWith('/clients/')) return route;
+  final memberId = data?['memberId'];
+  if (memberId is String && _memberId.hasMatch(memberId)) return '/clients/$memberId';
+  return null;
 }
 
 /// Opens the screen of a system notification the coach tapped (app in the background or closed).
