@@ -46,6 +46,22 @@ public sealed class SessionVoiceNoteTests
     }
 
     [Fact]
+    public void Audio_version_changes_only_with_a_new_recording()
+    {
+        var note = SessionVoiceNote.Create(NewSession(), Recording("first.m4a"));
+        var first = note.AudioVersion;
+
+        note.SetTranscribed("سكوات");
+        note.EditTranscript("سكوات ٣ مجموعات");
+        note.MarkTranscriptPending();
+        note.SetTranscriptionFailed(configured: true);
+        note.AudioVersion.Should().Be(first);
+
+        note.Replace(Recording("second.m4a"));
+        note.AudioVersion.Should().NotBe(first);
+    }
+
+    [Fact]
     public void Failure_status_says_whether_the_server_has_a_key()
     {
         var note = SessionVoiceNote.Create(NewSession(), Recording());

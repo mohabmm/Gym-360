@@ -20,6 +20,9 @@ class SessionVoiceNote {
   final DateTime createdAt;
   final DateTime? updatedAt;
 
+  /// From the server: changes only when the recording is replaced (not when its text changes).
+  final String? audioVersion;
+
   const SessionVoiceNote({
     required this.id,
     required this.sessionId,
@@ -30,12 +33,20 @@ class SessionVoiceNote {
     required this.transcriptEdited,
     required this.createdAt,
     this.updatedAt,
+    this.audioVersion,
   });
 
   bool get hasText => (transcript ?? '').trim().isNotEmpty;
 
-  /// Changes whenever the audio is replaced, so a cached file is never stale.
-  String get version => (updatedAt ?? createdAt).millisecondsSinceEpoch.toString();
+  /// Changes whenever the audio is replaced, so a cached file is never stale. It must not change
+  /// when only the text or its status changes: the player then reloads the whole recording, which
+  /// made saving an edited text stall. Older servers send no audioVersion, so fall back to the
+  /// time the report was last changed.
+  String get version {
+    final audio = audioVersion;
+    if (audio != null && audio.isNotEmpty) return audio;
+    return (updatedAt ?? createdAt).millisecondsSinceEpoch.toString();
+  }
 
   String get fileExtension => switch (contentType) {
         'audio/ogg' => 'ogg',
@@ -56,6 +67,7 @@ class SessionVoiceNote {
         transcriptEdited: json['transcriptEdited'] as bool? ?? false,
         createdAt: DateTime.parse(json['createdAt'] as String),
         updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'] as String),
+        audioVersion: json['audioVersion'] as String?,
       );
 
   static VoiceTranscriptStatus _status(String? value) => switch (value) {

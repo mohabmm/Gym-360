@@ -21,6 +21,13 @@ public sealed class SessionVoiceNote : Entity
     public Guid TrainerId { get; private set; }
     public Guid MemberId { get; private set; }
     public string StorageKey { get; private set; } = default!;
+
+    /// <summary>
+    /// Changes only when the recording itself is replaced, not when its text or status changes,
+    /// so the apps reload the audio only for a new recording.
+    /// </summary>
+    public string AudioVersion =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(StorageKey)))[..16];
     public string ContentType { get; private set; } = default!;
     public int DurationSeconds { get; private set; }
     public string? Transcript { get; private set; }

@@ -21,6 +21,9 @@ public sealed record SessionVoiceNoteDto
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
 
+    /// <summary>Changes only when the recording is replaced; the apps key their audio cache on it.</summary>
+    public string AudioVersion { get; init; } = string.Empty;
+
     internal static SessionVoiceNoteDto From(SessionVoiceNote note) => new()
     {
         Id = note.Id,
@@ -34,6 +37,7 @@ public sealed record SessionVoiceNoteDto
         TranscriptEdited = note.TranscriptEdited,
         CreatedAt = note.CreatedAt,
         UpdatedAt = note.UpdatedAt,
+        AudioVersion = note.AudioVersion,
     };
 }
 
