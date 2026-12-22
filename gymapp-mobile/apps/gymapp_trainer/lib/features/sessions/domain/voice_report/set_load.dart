@@ -48,6 +48,19 @@ class SetLoad {
     this.end = 0,
   });
 
+  /// The same sets for another exercise, whose weight was not said.
+  SetLoad withoutWeight() => SetLoad(
+        sets: sets,
+        reps: reps,
+        seconds: seconds,
+        lastReps: lastReps,
+        isRange: isRange,
+        isLone: isLone,
+        check: check,
+        start: start,
+        end: end,
+      );
+
   bool get isOnlyWeight => weights != null && reps == null && sets == null && seconds == null;
   bool get isOnlySets => sets != null && reps == null && seconds == null;
   bool get isOnlyTime => seconds != null && sets == null;

@@ -101,6 +101,75 @@ void main() {
     });
   });
 
+  group('numbers said once for several exercises', () {
+    void expectShared(String text, List<String> lines, {required bool marked}) => test(text, () {
+          final read = _read(text);
+          expect(read.exercises.map(_line).toList(), lines);
+          expect(read.exercises.map((e) => e.numbersNeedCheck).toSet(), {marked});
+          expect(read.leftOut.map((l) => l.text), isEmpty);
+        });
+
+    expectShared('بنش بريس مع بوش اب 3 في 12', ['Barbell Bench Press: 12 12 12', 'Push-Ups: 12 12 12'], marked: true);
+    expectShared('عملنا سوبر سيت بنش بريس مع بوش اب 3 في 12', ['Barbell Bench Press: 12 12 12', 'Push-Ups: 12 12 12'],
+        marked: true);
+    expectShared('3 في 12 بنش بريس مع بوش اب', ['Barbell Bench Press: 12 12 12', 'Push-Ups: 12 12 12'], marked: true);
+    expectShared('بنش بريس وسكوات 3 في 10', ['Barbell Bench Press: 10 10 10', 'Barbell Back Squat: 10 10 10'],
+        marked: true);
+    expectShared('باي وتراي 3 في 12', ['Dumbbell Curl: 12 12 12', 'Tricep Rope Pushdown: 12 12 12'], marked: true);
+    expectShared('بنش بريس، سكوات، لات بول داون، كلهم 3 في 12',
+        ['Barbell Bench Press: 12 12 12', 'Barbell Back Squat: 12 12 12', 'Lat Pulldown: 12 12 12'],
+        marked: false);
+    expectShared('بنش بريس وسكوات ولات بول داون كلهم تلاتة في اتناشر بعشرين كيلو',
+        [
+          'Barbell Bench Press: 12@20 12@20 12@20',
+          'Barbell Back Squat: 12@20 12@20 12@20',
+          'Lat Pulldown: 12@20 12@20 12@20',
+        ],
+        marked: false);
+    expectShared('بنش بريس 60 كيلو، سكوات 100 كيلو، كل التمارين 3 في 8',
+        ['Barbell Bench Press: 8@60 8@60 8@60', 'Barbell Back Squat: 8@100 8@100 8@100'],
+        marked: false);
+    expectShared('كلهم 3 في 12: بنش بريس، سكوات', ['Barbell Bench Press: 12 12 12', 'Barbell Back Squat: 12 12 12'],
+        marked: true);
+    expectShared('بنش بريس، سكوات 3 في 12 كلهم', ['Barbell Bench Press: 12 12 12', 'Barbell Back Squat: 12 12 12'],
+        marked: true);
+
+    test('the weight stays with the exercise it was said next to', () {
+      expect(_read('بنش بريس مع تفتيح 3 في 12 بعشرين كيلو').exercises.map(_line),
+          ['Barbell Bench Press: 12 12 12', 'Dumbbell Fly: 12@20 12@20 12@20']);
+    });
+
+    test('an exercise with its own numbers keeps them, and the rest are marked', () {
+      final read = _read('بنش بريس 4 في 8، سكوات ولات بول داون كلهم 3 في 12، ليج بريس 4 في 10');
+      expect(read.exercises.map(_line), [
+        'Barbell Bench Press: 8 8 8 8',
+        'Barbell Back Squat: 12 12 12',
+        'Lat Pulldown: 12 12 12',
+        'Leg Press: 10 10 10 10',
+      ]);
+      expect(read.exercises.map((e) => e.numbersNeedCheck), [false, true, true, false]);
+    });
+
+    test('joined exercises do not take the numbers of the one before them', () {
+      expect(_read('سكوات 3 في 10، بنش بريس مع بوش اب 3 في 12').exercises.map(_line),
+          ['Barbell Back Squat: 10 10 10', 'Barbell Bench Press: 12 12 12', 'Push-Ups: 12 12 12']);
+    });
+
+    test('numbers for all with no exercise waiting stay visible', () {
+      final read = _read('بنش بريس 3 في 10، سكوات 3 في 10، كلهم 3 في 10');
+      expect(read.exercises, hasLength(2));
+      expect(read.leftOut.map((l) => l.text), ['كلهم 3 في 10']);
+    });
+
+    test('"كلها 12" is about the sets of one exercise', () {
+      expect(_read('بنش بريس 3 في 10، سكوات 3 مجموعات كلها 12').exercises.first.sets.sets, hasLength(3));
+    });
+
+    test('the coach sees both the name and where its numbers came from', () {
+      expect(_read('بنش بريس، سكوات، كلهم 3 في 12').exercises.first.heard, 'بنش بريس … كلهم 3 في 12');
+    });
+  });
+
   group('what is not an exercise done today stays visible and is never turned into one', () {
     void expectLeftOut(String text, String part, LeftOutReason reason) => test(text, () {
           final match = _read(text).leftOut.where((l) => l.text.contains(part));
@@ -154,7 +223,8 @@ void main() {
   test('any mix of words and numbers is read without failing, and never beyond the app\'s limits', () {
     const words = [
       'بنش', 'بريس', 'سكوات', '3', '10', 'في', '60', 'كيلو', '،', '.', 'و', 'ب', 'مجموعات', 'عدة', 'دقيقة', 'ونص', //
-      'المرة', 'الجاية', 'آخر', 'مجموعة', '-', 'x', '999999', '0', '2.5', 'راحة', 'كل', 'رجل', 'وعشرين', 'مع', 'معملناش',
+      'المرة', 'الجاية', 'آخر', 'مجموعة', '-', 'x', '999999', '0', '2.5', 'راحة', 'كل', 'رجل', 'وعشرين', 'مع', 'معملناش', //
+      'كلهم', 'وسكوات', 'تمرين', 'الباقي',
     ];
     final random = Random(7);
     for (var i = 0; i < 3000; i++) {
