@@ -16,17 +16,30 @@ final membershipRepositoryProvider = Provider<MembershipRepository>((ref) {
   );
 });
 
+/// The gym the member is signed in to; null until sign-in has finished.
+final memberGymIdProvider =
+    Provider<String?>((ref) => ref.watch(authProvider.select((auth) => auth.valueOrNull?.currentGymId)));
+
+/// Packages belong to the member's gym, so they are asked for once the gym is known, and
+/// again when it changes. The app shell reads them while it starts: asked before the gym
+/// was known, the request went out without one, was refused, and that refusal stayed on the
+/// home and packages screens for the whole visit.
+MembershipRepository _repositoryForGym(Ref ref) {
+  if (ref.watch(memberGymIdProvider) == null) {
+    throw const ApiException(message: 'Your gym is not known yet', errorCode: 'NO_GYM');
+  }
+  return ref.watch(membershipRepositoryProvider);
+}
+
 final activePackagesProvider =
     FutureProvider<List<SessionPackageModel>>((ref) async {
-  final repo = ref.watch(membershipRepositoryProvider);
-  return repo.getActivePackages();
+  return _repositoryForGym(ref).getActivePackages();
 });
 
 /// All of the trainee's packages, any status (finished-trial detection, pt.package_interest).
 final allPackagesProvider =
     FutureProvider<List<SessionPackageModel>>((ref) async {
-  final repo = ref.watch(membershipRepositoryProvider);
-  return repo.getAllPackages();
+  return _repositoryForGym(ref).getAllPackages();
 });
 
 final paymentHistoryProvider =

@@ -130,7 +130,7 @@ class FinishedPackagesPanel extends ConsumerWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(_name(p, names, isArabic)),
-                        Text(isArabic ? 'خلّص ${p.totalSessions} حصة' : 'Used all ${p.totalSessions} sessions',
+                        Text(isArabic ? 'خلّص ${sessionsAr(p.totalSessions)}' : 'Used all ${p.totalSessions} sessions',
                             style: theme.textTheme.bodySmall),
                       ]),
                     ),
@@ -148,4 +148,11 @@ class FinishedPackagesPanel extends ConsumerWidget {
     final name = p.memberName ?? names[p.memberId] ?? '';
     return name.isEmpty ? (isArabic ? 'عميل' : 'Client') : name;
   }
+}
+
+/// "حصة واحدة", "حصتين", "3 حصص" … "11 حصة": Arabic counts change the noun with the number.
+String sessionsAr(int n) {
+  if (n == 1) return 'حصة واحدة';
+  if (n == 2) return 'حصتين';
+  return n >= 3 && n <= 10 ? '$n حصص' : '$n حصة';
 }
