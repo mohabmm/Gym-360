@@ -178,13 +178,24 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
     ]);
   }
 
-  Widget _startAndDuration() => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  /// On a narrow phone or with large text the button shows the time alone (the clock icon and the
+  /// line under it say what it is): with its words it wrapped onto three lines.
+  String _startLabel(BuildContext context) {
+    final time = _draft.start.format(context);
+    final roomy = MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1);
+    return roomy ? '${_s.startTime}: $time' : time;
+  }
+
+  Widget _startAndDuration() => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(
-          child: OutlinedButton.icon(
-            key: const ValueKey('start-time'),
-            onPressed: _pickStart,
-            icon: const Icon(Icons.schedule),
-            label: Text('${_s.startTime}: ${_draft.start.format(context)}'),
+          child: Tooltip(
+            message: _s.startTime,
+            child: OutlinedButton.icon(
+              key: const ValueKey('start-time'),
+              onPressed: _pickStart,
+              icon: const Icon(Icons.schedule),
+              label: Text(_startLabel(context)),
+            ),
           ),
         ),
         // One tap back to "going on now" after picking another day or time.
@@ -224,7 +235,7 @@ class _Header extends StatelessWidget {
       Row(children: [
         Flexible(
           child: Text(name.isEmpty ? strings.client : name,
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis),
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
         if (p?.isTrial ?? false) ...[const SizedBox(width: 8), TrialBadge(isArabic: strings.isArabic)],
       ]),

@@ -14,9 +14,12 @@ Future<ExerciseDraft?> showPlanExerciseSheet(BuildContext context, {ExerciseDraf
     showModalBottomSheet<ExerciseDraft>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      // The sheet's own context: the caller's does not rebuild this builder when the keyboard
+      // opens, so the sheet stayed under the keyboard.
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
         child: FractionallySizedBox(heightFactor: 0.9, child: _ExerciseSheet(initial: initial)),
       ),
     );

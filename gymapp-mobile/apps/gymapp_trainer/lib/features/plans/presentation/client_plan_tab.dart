@@ -30,7 +30,14 @@ class ClientPlanTab extends ConsumerWidget {
       },
       child: plans.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(s.saveFailed))]),
+        // Was a bare "could not save" line: say the plan did not load and offer a retry.
+        error: (_, __) => ListView(children: [
+          AppErrorWidget(
+            message: "Couldn't load this client's plan",
+            messageAr: 'ما قدرناش نجيب خطة العميل',
+            onRetry: () => ref.invalidate(traineePlansProvider(clientId)),
+          ),
+        ]),
         data: (data) => ListView(
           padding: const EdgeInsets.all(16),
           children: [

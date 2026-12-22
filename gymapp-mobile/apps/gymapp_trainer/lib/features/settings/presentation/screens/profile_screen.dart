@@ -129,8 +129,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       : '',
                   size: 80,
                 ),
-                Positioned(
-                  right: 0,
+                PositionedDirectional(
+                  end: 0,
                   bottom: 0,
                   child: CircleAvatar(
                     radius: 14,
@@ -149,7 +149,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Expanded(
                 child: AppTextField(
-                  label: isArabic ? 'الاسم الاول' : 'First Name',
+                  label: isArabic ? 'الاسم الأول' : 'First Name',
                   controller: _firstNameController,
                 ),
               ),
@@ -183,7 +183,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 12),
                     _InfoRow(
-                      label: isArabic ? 'البريد الالكتروني' : 'Email',
+                      label: isArabic ? 'البريد الإلكتروني' : 'Email',
                       value: user.email,
                     ),
                     _InfoRow(
@@ -247,10 +247,15 @@ class _InfoRow extends StatelessWidget {
             style: theme.textTheme.bodySmall
                 ?.copyWith(color: AppColors.grey500),
           ),
-          Text(
-            value,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(fontWeight: FontWeight.w600),
+          // Flexible: a long email used to run off the edge of the card on a phone.
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),

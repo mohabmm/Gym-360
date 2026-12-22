@@ -42,51 +42,54 @@ class SessionRecordedSheet extends StatelessWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(result.alreadyLogged ? strings.alreadyTitle : strings.recordedTitle,
+        // Scrolls when the three next steps and large text do not fit a short phone.
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(result.alreadyLogged ? strings.alreadyTitle : strings.recordedTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              if (at != null)
+                Text(strings.recordedAt(context, at, draft), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 4),
+              Text(
+                result.alreadyLogged ? strings.alreadyBody : '${strings.left(result.remaining)} · ${strings.willConfirm(clientName)}',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            if (at != null)
-              Text(strings.recordedAt(context, at, draft), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-            const SizedBox(height: 4),
-            Text(
-              result.alreadyLogged ? strings.alreadyBody : '${strings.left(result.remaining)} · ${strings.willConfirm(clientName)}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            if (next.exercises case final go?)
-              FilledButton.icon(
-                key: const ValueKey('next-exercises'),
-                onPressed: () => _go(context, go),
-                icon: const Icon(Icons.fitness_center),
-                label: Text(strings.recordExercises),
+                style: theme.textTheme.bodyMedium,
               ),
-            if (next.measurements case final go?) ...[
+              const SizedBox(height: 20),
+              if (next.exercises case final go?)
+                FilledButton.icon(
+                  key: const ValueKey('next-exercises'),
+                  onPressed: () => _go(context, go),
+                  icon: const Icon(Icons.fitness_center),
+                  label: Text(strings.recordExercises),
+                ),
+              if (next.measurements case final go?) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('next-measurements'),
+                  onPressed: () => _go(context, go),
+                  icon: const Icon(Icons.straighten),
+                  label: Text(strings.recordMeasurements),
+                ),
+              ],
+              if (next.voiceNote case final go?) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('next-voice-note'),
+                  onPressed: () => _go(context, go),
+                  icon: const Icon(Icons.mic_none),
+                  label: Text(VoiceNoteStrings.of(context).recordTitle),
+                ),
+              ],
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const ValueKey('next-measurements'),
-                onPressed: () => _go(context, go),
-                icon: const Icon(Icons.straighten),
-                label: Text(strings.recordMeasurements),
-              ),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.done)),
             ],
-            if (next.voiceNote case final go?) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const ValueKey('next-voice-note'),
-                onPressed: () => _go(context, go),
-                icon: const Icon(Icons.mic_none),
-                label: Text(VoiceNoteStrings.of(context).recordTitle),
-              ),
-            ],
-            const SizedBox(height: 8),
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(strings.done)),
-          ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymapp_core/gymapp_core.dart' show sessionsAr;
 import 'package:intl/intl.dart';
 
 import 'session_time_draft.dart';
@@ -46,7 +47,7 @@ class RecordSessionStrings {
         '$left of $total left → ${left - 1} after this',
       );
 
-  String left(int n) => _t('متبقي $n حصة', n == 1 ? '1 session left' : '$n sessions left');
+  String left(int n) => _t(n <= 0 ? 'مفيش حصص متبقية' : 'متبقي ${sessionsAr(n)}', n == 1 ? '1 session left' : '$n sessions left');
 
   String willConfirm(String name) => name.isEmpty
       ? _t('سيُطلب من العميل تأكيد الحصة.', 'The client will be asked to confirm.')

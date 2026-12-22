@@ -31,7 +31,7 @@ void main() {
         ]));
 
     expect(find.byKey(const ValueKey('no-plan-clients-card')), findsOneWidget);
-    expect(find.text('2 عملاء من غير خطة'), findsOneWidget);
+    expect(find.text('عميلين من غير خطة'), findsOneWidget);
   });
 
   testWidgets('English: one client', (tester) async {

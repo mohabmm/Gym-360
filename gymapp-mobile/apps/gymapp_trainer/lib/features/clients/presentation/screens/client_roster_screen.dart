@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 
 import '../providers/client_providers.dart';
@@ -26,7 +26,6 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final clientsAsync = ref.watch(clientRosterProvider);
     // pt.packages: remaining sessions and trial badge per client.
@@ -82,7 +81,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
                       title: isArabic ? 'لا يوجد عملاء' : 'No clients found',
                       subtitle: _searchQuery.isNotEmpty
                           ? (isArabic
-                              ? 'جرب بحثا مختلفا'
+                              ? 'جرّب بحثًا مختلفًا'
                               : 'Try a different search')
                           : (isArabic
                               ? 'سيظهر عملاؤك هنا'
@@ -95,11 +94,15 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final client = filtered[index];
-                      return _ClientCard(
-                        client: client,
-                        isArabic: isArabic,
-                        package: packagesByMember[client.user.id],
-                        onTap: () => context.push('/clients/${client.user.id}'),
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: ClientTile(
+                          memberId: client.user.id,
+                          name: '${client.user.firstName} ${client.user.lastName}'.trim(),
+                          photoUrl: client.user.photoUrl,
+                          package: packagesByMember[client.user.id],
+                          goalTags: client.goalTags,
+                        ),
                       );
                     },
                   );
@@ -120,112 +123,6 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ClientCard extends StatelessWidget {
-  final ClientSummary client;
-  final bool isArabic;
-  final VoidCallback onTap;
-  final SessionPackageModel? package;
-
-  const _ClientCard({
-    required this.client,
-    required this.isArabic,
-    required this.onTap,
-    this.package,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = '${client.user.firstName} ${client.user.lastName}';
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              AvatarWidget(
-                imageUrl: client.user.photoUrl,
-                name: name,
-                size: AppConstants.avatarSizeMedium,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (package != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(children: [
-                          Text(
-                            isArabic
-                                ? 'متبقي ${package!.remainingSessions} من ${package!.totalSessions}'
-                                : '${package!.remainingSessions} of ${package!.totalSessions} left',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          if (package!.isTrial) ...[
-                            const SizedBox(width: 6),
-                            TrialBadge(isArabic: isArabic),
-                          ],
-                        ]),
-                      ),
-                    if (client.goalTags.isNotEmpty)
-                      Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: client.goalTags
-                            .take(3)
-                            .map((tag) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary
-                                        .withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    tag,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ))
-                            .toList(),
-                      ),
-                  ],
-                ),
-              ),
-              if (package != null && package!.remainingSessions > 0)
-                FeatureFlagGate(
-                  flag: FeatureFlagKeys.ptDualSessionLogging,
-                  child:
-                      QuickLogButton(memberId: client.user.id, compact: true),
-                )
-              else
-                const Icon(Icons.chevron_right, color: AppColors.grey400),
-            ],
-          ),
-        ),
       ),
     );
   }

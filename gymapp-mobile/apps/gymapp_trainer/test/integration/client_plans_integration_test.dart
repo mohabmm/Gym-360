@@ -67,8 +67,8 @@ void main() {
     await _pump(tester);
 
     expect(find.text('محتاجين متابعة'), findsOneWidget);
-    expect(find.text('من غير تمرين من 6 يوم'), findsOneWidget);
-    expect(find.text('آخر تمرين من 1 يوم'), findsOneWidget);
+    expect(find.text('من غير تمرين من 6 أيام'), findsOneWidget);
+    expect(find.text('آخر تمرين امبارح'), findsOneWidget);
     expect(find.text('من غير خطة'), findsOneWidget);
     final quietY = tester.getTopLeft(find.byKey(const ValueKey('client-plan-$_quiet'))).dy;
     final activeY = tester.getTopLeft(find.byKey(const ValueKey('client-plan-$_active'))).dy;

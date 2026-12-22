@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+import '../../../../core/widgets/forward_chevron.dart';
+import 'pt_coach_widgets.dart';
+import 'trial_recap_widgets.dart';
+
+/// Red when nothing or one session is left, amber when the package is running low, and no
+/// colour for a package that is fine (a new 3-session package included).
+Color? packageBalanceColor(SessionPackageModel package) {
+  if (package.remainingSessions <= 0) return AppColors.error;
+  if (!package.isRunningLow) return null;
+  return package.remainingSessions == 1 ? AppColors.error : AppColors.warning;
+}
+
+/// One client on the coach's home and in the clients list: who, how many sessions are left (with
+/// a bar), and the actions for today. On a narrow phone, with large text, or when there are two
+/// actions, the actions move under the name so nothing is squeezed off the card.
+class ClientTile extends ConsumerWidget {
+  final String memberId;
+  final String name;
+  final String? photoUrl;
+
+  /// The client's active package with this coach; null when there is none (or not loaded yet).
+  final SessionPackageModel? package;
+  final List<String> goalTags;
+
+  const ClientTile({
+    super.key,
+    required this.memberId,
+    required this.name,
+    this.photoUrl,
+    this.package,
+    this.goalTags = const [],
+  });
+
+  /// Room the name needs beside one action button before the actions drop to their own line.
+  static const double inlineMinWidth = 290;
+
+  /// A session can be logged: the package still has some and session logging is on.
+  bool _canLog(WidgetRef ref) {
+    final p = package;
+    if (p == null || p.remainingSessions <= 0) return false;
+    return ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptDualSessionLogging));
+  }
+
+  /// Last free session (or the trial just ended): the coach can already send the plan.
+  bool _canSendPlan(WidgetRef ref) {
+    final p = package;
+    if (p == null || !p.isTrial) return false;
+    if (p.remainingSessions > 1) return false;
+    return ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrialRecap));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final actions = [
+      if (_canSendPlan(ref)) SendPlanButton(package: package!, clientName: name),
+      if (_canLog(ref)) QuickLogButton(memberId: memberId, compact: true),
+    ];
+    final info = _ClientInfo(
+      name: name.isEmpty ? (isArabic ? 'عميل' : 'Client') : name,
+      photoUrl: photoUrl,
+      package: package,
+      goalTags: goalTags,
+      isArabic: isArabic,
+    );
+
+    return AppCard(
+      onTap: () => context.push('/clients/$memberId'),
+      padding: const EdgeInsets.all(14),
+      child: LayoutBuilder(builder: (context, box) => _arrange(context, box.maxWidth, info: info, actions: actions)),
+    );
+  }
+
+  Widget _arrange(BuildContext context, double width, {required Widget info, required List<Widget> actions}) {
+    if (actions.isEmpty) {
+      return Row(children: [Expanded(child: info), const ForwardChevron(color: AppColors.grey400)]);
+    }
+    final roomNeeded = inlineMinWidth * MediaQuery.textScalerOf(context).scale(1);
+    if (actions.length == 1 && width >= roomNeeded) {
+      return Row(children: [Expanded(child: info), const SizedBox(width: 8), ...actions]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        info,
+        const SizedBox(height: 8),
+        Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 4, children: actions),
+      ],
+    );
+  }
+}
+
+class _ClientInfo extends StatelessWidget {
+  final String name;
+  final String? photoUrl;
+  final SessionPackageModel? package;
+  final List<String> goalTags;
+  final bool isArabic;
+
+  const _ClientInfo({
+    required this.name,
+    required this.photoUrl,
+    required this.package,
+    required this.goalTags,
+    required this.isArabic,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = package;
+    return Row(
+      children: [
+        AvatarWidget(imageUrl: photoUrl, name: name, size: 44),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+              if (p != null) ...[
+                const SizedBox(height: 4),
+                PackageBalanceLine(package: p, isArabic: isArabic),
+              ],
+              if (goalTags.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(spacing: 4, runSpacing: 4, children: [for (final tag in goalTags.take(3)) _GoalTag(tag)]),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "3 of 10 left" with the trial badge and a thin bar of what is left, coloured when it runs low.
+class PackageBalanceLine extends StatelessWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  const PackageBalanceLine({super.key, required this.package, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final left = package.remainingSessions;
+    final total = package.totalSessions;
+    final lowColor = packageBalanceColor(package);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              isArabic ? 'متبقي $left من $total' : '$left of $total left',
+              style: theme.textTheme.bodySmall?.copyWith(color: lowColor, fontWeight: lowColor == null ? null : FontWeight.w600),
+            ),
+            if (package.isTrial) TrialBadge(isArabic: isArabic),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            minHeight: 4,
+            value: total > 0 ? (left / total).clamp(0.0, 1.0) : 0,
+            backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
+            color: lowColor ?? theme.colorScheme.primary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GoalTag extends StatelessWidget {
+  final String tag;
+  const _GoalTag(this.tag);
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
+      child: Text(tag, style: TextStyle(fontSize: 11, color: primary, fontWeight: FontWeight.w600)),
+    );
+  }
+}

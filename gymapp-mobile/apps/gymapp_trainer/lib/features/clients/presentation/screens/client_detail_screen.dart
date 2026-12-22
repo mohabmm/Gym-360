@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
+import '../../../revenue/presentation/screens/client_packages_screen.dart' show packageDisplayName;
+import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
+import '../widgets/client_profile_labels.dart';
 import '../widgets/client_whatsapp_button.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
 import '../../../nutrition/diet/client_diet_tab.dart';
@@ -68,7 +71,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         ),
       if (on(FeatureFlagKeys.ptDualSessionLogging))
         (
-          'الجلسات',
+          'الحصص',
           'Sessions',
           (d) => _SessionsTab(data: d, isArabic: isArabic)
         ),
@@ -217,7 +220,6 @@ class _OverviewTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -225,164 +227,147 @@ class _OverviewTab extends StatelessWidget {
         children: [
           // Package or trial used up: say so before the coach tries to log a session.
           PackageFinishedNotice(memberId: data.user.id),
-          // Client info card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  AvatarWidget(
-                    imageUrl: data.user.photoUrl,
-                    name: '${data.user.firstName} ${data.user.lastName}',
-                    size: 80,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    '${data.user.firstName} ${data.user.lastName}',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (data.user.email.isNotEmpty)
-                    Text(
-                      data.user.email,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  const SizedBox(height: 16),
-                  // Info chips
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (data.user.fitnessLevel != null)
-                        Chip(
-                          label: Text(data.user.fitnessLevel!),
-                          avatar: const Icon(Icons.fitness_center, size: 16),
-                        ),
-                      if (data.user.gender != null)
-                        Chip(
-                          label: Text(data.user.gender!),
-                          avatar: const Icon(Icons.person, size: 16),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _ClientHeaderCard(user: data.user, isArabic: isArabic),
           const SizedBox(height: 16),
-
-          // Goals
-          if (data.user.goals != null && data.user.goals!.isNotEmpty) ...[
-            Text(
-              isArabic ? 'الاهداف' : 'Goals',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: data.user.goals!
-                  .map((goal) => Chip(label: Text(goal)))
-                  .toList(),
-            ),
+          if (data.activePackage case final package?) ...[
+            _ActivePackageCard(package: package, isArabic: isArabic),
             const SizedBox(height: 16),
           ],
-
-          // Health conditions
-          if (data.user.healthConditions != null &&
-              data.user.healthConditions!.isNotEmpty) ...[
-            Text(
-              isArabic ? 'الحالات الصحية' : 'Health Conditions',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: data.user.healthConditions!
-                  .map((c) => Chip(
-                        label: Text(c),
-                        backgroundColor: AppColors.warning.withOpacity(0.1),
-                      ))
-                  .toList(),
-            ),
+          if (data.user.goals case final goals? when goals.isNotEmpty) ...[
+            _ChipSection(title: isArabic ? 'الأهداف' : 'Goals', labels: goals),
             const SizedBox(height: 16),
           ],
-
-          const SizedBox(height: 16),
-
-          // Active package
-          if (data.activePackage != null) ...[
-            Text(
-              isArabic ? 'الباقة الحالية' : 'Active Package',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          if (data.user.healthConditions case final conditions? when conditions.isNotEmpty)
+            _ChipSection(
+              title: isArabic ? 'الحالات الصحية' : 'Health Conditions',
+              labels: conditions,
+              color: AppColors.warning.withValues(alpha: 0.1),
             ),
-            const SizedBox(height: 8),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.inventory_2_outlined),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            // BE SessionPackageDto carries the label as `name`;
-                            // `packageName` only exists on older payloads.
-                            data.activePackage!.packageName ??
-                                data.activePackage!.name ??
-                                (isArabic ? 'باقة' : 'Package'),
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          Text(
-                            '${data.activePackage!.remainingSessions}/${data.activePackage!.totalSessions} ${isArabic ? 'جلسات متبقية' : 'sessions remaining'}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (data.activePackage!.isRunningLow)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: data.activePackage!.remainingSessions == 1
-                              ? AppColors.error.withOpacity(0.1)
-                              : AppColors.warning.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          isArabic ? 'منخفض' : 'Low',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: data.activePackage!.remainingSessions == 1
-                                ? AppColors.error
-                                : AppColors.warning,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who the client is: photo, name, email (always left to right) and level / gender in the
+/// coach's language.
+class _ClientHeaderCard extends StatelessWidget {
+  final UserModel user;
+  final bool isArabic;
+
+  const _ClientHeaderCard({required this.user, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = '${user.firstName} ${user.lastName}'.trim();
+    final level = user.fitnessLevel;
+    final gender = user.gender;
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          AvatarWidget(imageUrl: user.photoUrl, name: name, size: 72),
+          const SizedBox(height: 12),
+          Text(name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          if (user.email.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              user.email,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+          if (level != null || gender != null) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (level != null)
+                  Chip(label: Text(fitnessLevelLabel(level, isArabic)), avatar: const Icon(Icons.fitness_center, size: 16)),
+                if (gender != null)
+                  Chip(label: Text(genderLabel(gender, isArabic)), avatar: const Icon(Icons.person, size: 16)),
+              ],
             ),
           ],
         ],
       ),
     );
   }
+}
+
+/// The package the client trains on now: its name, sessions left with a bar, and a "low" tag.
+class _ActivePackageCard extends StatelessWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  const _ActivePackageCard({required this.package, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lowColor = package.remainingSessions == 1 ? AppColors.error : AppColors.warning;
+    return AppCard(
+      key: const ValueKey('active-package-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(isArabic ? 'الباقة الحالية' : 'Active package',
+              style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey500)),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  // BE SessionPackageDto carries the label as `name`; `packageName` only exists
+                  // on older payloads.
+                  packageDisplayName(package.packageName ?? package.name, isArabic),
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (package.isRunningLow)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: lowColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
+                  child: Text(isArabic ? 'منخفض' : 'Low',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: lowColor)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          PackageBalanceLine(package: package, isArabic: isArabic),
+        ],
+      ),
+    );
+  }
+}
+
+/// A titled group of chips (goals, health conditions).
+class _ChipSection extends StatelessWidget {
+  final String title;
+  final List<String> labels;
+  final Color? color;
+
+  const _ChipSection({required this.title, required this.labels, this.color});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final label in labels) Chip(label: Text(label), backgroundColor: color)],
+          ),
+        ],
+      );
 }
 
 /// pt.progress_measurements: the client's progress since day one (same view as the member's).
@@ -481,7 +466,7 @@ class _SessionsTab extends StatelessWidget {
     if (data.sessions.isEmpty) {
       return EmptyState(
         icon: Icons.event_outlined,
-        title: isArabic ? 'لا توجد جلسات' : 'No sessions yet',
+        title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
       );
     }
 
@@ -581,7 +566,7 @@ class _SessionsTab extends StatelessWidget {
                   if (canStart)
                     FilledButton.icon(
                       icon: const Icon(Icons.play_arrow),
-                      label: Text(isArabic ? 'ابدأ الجلسة' : 'Start session'),
+                      label: Text(isArabic ? 'ابدأ الحصة' : 'Start session'),
                       onPressed: () {
                         Navigator.pop(ctx);
                         context.push('/sessions/${session.id}/live');
@@ -597,7 +582,7 @@ class _SessionsTab extends StatelessWidget {
                       ),
                       child: Text(
                         isArabic
-                            ? 'لا يمكن بدء الجلسة قبل موعدها'
+                            ? 'لا يمكن بدء الحصة قبل موعدها'
                             : 'Session cannot start before its scheduled time',
                         style: theme.textTheme.bodySmall,
                       ),
@@ -663,7 +648,7 @@ class _SessionsTab extends StatelessWidget {
         return isArabic ? 'ألغاه المتدرب' : 'Cancelled by trainee';
       case 'latecancelled':
       case 'late_cancelled':
-        return isArabic ? 'الغاء متاخر' : 'Late Cancel';
+        return isArabic ? 'إلغاء متأخر' : 'Late Cancel';
       case 'noshow':
       case 'no_show':
         return isArabic ? 'لم يحضر' : 'No Show';
@@ -785,12 +770,12 @@ class _NotesTab extends ConsumerWidget {
               icon: Icons.note_outlined,
               title: isArabic ? 'لا توجد ملاحظات' : 'No notes yet',
               subtitle: isArabic
-                  ? 'اضف ملاحظات خاصة عن هذا العميل'
+                  ? 'أضف ملاحظات خاصة عن هذا العميل'
                   : 'Add private notes about this client',
             ),
             const SizedBox(height: 16),
             AppButton.outlined(
-              text: isArabic ? 'اضافة ملاحظة' : 'Add Note',
+              text: isArabic ? 'إضافة ملاحظة' : 'Add Note',
               onPressed: () => context.push('/clients/$clientId/notes'),
               width: 200,
             ),

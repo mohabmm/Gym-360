@@ -57,7 +57,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // is English-only, so localize it here.
     if (e is UnauthorizedException) {
       return isArabic
-          ? 'البريد الالكتروني او كلمة المرور غير صحيحة.'
+          ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
           : 'Incorrect email or password.';
     }
     switch (e.errorCode) {
@@ -109,7 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 8),
                 Text(
                   isArabic
-                      ? 'سجل دخولك لادارة عملائك وجلساتك'
+                      ? 'سجّل دخولك لإدارة عملائك وحصصهم'
                       : 'Sign in to manage your clients and sessions',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.6),
@@ -145,8 +145,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Email field
                 AppTextField(
-                  label: isArabic ? 'البريد الالكتروني' : 'Email',
-                  hint: isArabic ? 'ادخل بريدك الالكتروني' : 'Enter your email',
+                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
+                  hint: isArabic ? 'أدخل بريدك الإلكتروني' : 'Enter your email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
@@ -154,12 +154,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return isArabic
-                          ? 'البريد الالكتروني مطلوب'
+                          ? 'البريد الإلكتروني مطلوب'
                           : 'Email is required';
                     }
                     if (Validators.email(value) != null) {
                       return isArabic
-                          ? 'بريد الكتروني غير صالح'
+                          ? 'بريد إلكتروني غير صالح'
                           : 'Invalid email address';
                     }
                     return null;
@@ -170,7 +170,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 // Password field
                 AppPasswordField(
                   label: isArabic ? 'كلمة المرور' : 'Password',
-                  hint: isArabic ? 'ادخل كلمة المرور' : 'Enter your password',
+                  hint: isArabic ? 'أدخل كلمة المرور' : 'Enter your password',
                   controller: _passwordController,
                   textInputAction: TextInputAction.done,
                   validator: (value) {
@@ -193,8 +193,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 16),
 
                 // Register link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wrap: with large text on a narrow phone the question and the link do not fit
+                // one line.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       isArabic ? 'ليس لديك حساب؟' : "Don't have an account?",
@@ -203,7 +206,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextButton(
                       onPressed: () => context.push(AppRoutes.register),
                       child: Text(
-                        isArabic ? 'سجل الان' : 'Register',
+                        isArabic ? 'سجّل الآن' : 'Register',
                       ),
                     ),
                   ],

@@ -10,6 +10,7 @@ import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
 import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
+import 'client_tile.dart';
 import 'exercises/exercise_progress_providers.dart';
 import 'finished_packages.dart';
 import 'one_entry_per_client.dart';
@@ -17,7 +18,6 @@ import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
 import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
-import 'trial_recap_widgets.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -86,6 +86,8 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final result = await showModalBottomSheet<RecordedSession>(
       context: context,
       isScrollControlled: true,
+      // Keeps the sheet below the status bar / notch when it grows tall (keyboard, plan days).
+      useSafeArea: true,
       showDragHandle: true,
       builder: (_) => RecordSessionSheet(
         clientName: name,
@@ -113,6 +115,10 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     final next = _nextSteps(router, result, planDayKey);
     await showModalBottomSheet<void>(
       context: context,
+      // Sized to its content: the default sheet stops at 9/16 of the screen, which cut the
+      // buttons off on short phones.
+      isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (_) => SessionRecordedSheet(
         result: result,
@@ -185,7 +191,7 @@ class PtClientsPanel extends ConsumerWidget {
             for (final p in packages)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: ClientPackageTile(package: p, name: p.memberName ?? names[p.memberId] ?? ''),
+                child: ClientTile(memberId: p.memberId, package: p, name: p.memberName ?? names[p.memberId] ?? ''),
               ),
           ],
         );
@@ -202,66 +208,6 @@ class PtClientsPanel extends ConsumerWidget {
           messageAr: 'ماقدرناش نجيب عملاءك.',
           onRetry: () => ref.invalidate(allClientPackagesProvider),
         ),
-      ),
-    );
-  }
-}
-
-/// Red when nothing or one session is left, amber when the package is running low, and no
-/// colour for a package that is fine (a new 3-session package included).
-Color? _balanceColor(SessionPackageModel package) {
-  if (package.remainingSessions <= 0) return AppColors.error;
-  if (!package.isRunningLow) return null;
-  return package.remainingSessions == 1 ? AppColors.error : AppColors.warning;
-}
-
-class ClientPackageTile extends StatelessWidget {
-  final SessionPackageModel package;
-  final String name;
-  const ClientPackageTile({super.key, required this.package, required this.name});
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = _isArabic(context);
-    final theme = Theme.of(context);
-    final left = package.remainingSessions;
-    final lowColor = _balanceColor(package);
-
-    return AppCard(
-      onTap: () => context.push('/clients/${package.memberId}'),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(name.isEmpty ? (isArabic ? 'عميل' : 'Client') : name,
-                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                  if (package.isTrial) ...[
-                    const SizedBox(width: 6),
-                    TrialBadge(isArabic: isArabic),
-                  ],
-                ]),
-                const SizedBox(height: 4),
-                Text(
-                  isArabic ? 'متبقي $left من ${package.totalSessions}' : '$left of ${package.totalSessions} left',
-                  style: theme.textTheme.bodySmall?.copyWith(color: lowColor, fontWeight: lowColor == null ? null : FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
-          // Last free session: the coach can already send the plan.
-          if (package.isTrial && left <= 1) SendPlanButton(package: package, clientName: name),
-          if (left > 0)
-            FeatureFlagGate(
-              flag: FeatureFlagKeys.ptDualSessionLogging,
-              child: QuickLogButton(memberId: package.memberId, compact: true),
-            ),
-        ],
       ),
     );
   }

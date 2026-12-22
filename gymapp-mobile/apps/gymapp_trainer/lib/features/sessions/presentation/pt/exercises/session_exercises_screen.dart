@@ -302,6 +302,27 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     }
   }
 
+  /// "Start over" with its words where they fit; on a narrow phone or with large text only the
+  /// icon (with the words as its tooltip), so the screen title is not cut to a few letters.
+  Widget _startOverAction(BuildContext context) {
+    final label = _t('ابدأ من جديد', 'Start over');
+    final roomy = MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1);
+    if (!roomy) {
+      return IconButton(
+        key: const ValueKey('start-empty'),
+        onPressed: _startEmpty,
+        tooltip: label,
+        icon: const Icon(Icons.restart_alt),
+      );
+    }
+    return TextButton.icon(
+      key: const ValueKey('start-empty'),
+      onPressed: _startEmpty,
+      icon: const Icon(Icons.restart_alt),
+      label: Text(label),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Warm the board so picking a day can pre-fill last time's numbers.
@@ -319,13 +340,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
             ? _t('تعديل تمارين الحصة', 'Edit session exercises')
             : _t('تمارين الحصة', 'Session exercises')),
         actions: [
-          if (_draft.canClear)
-            TextButton.icon(
-              key: const ValueKey('start-empty'),
-              onPressed: _startEmpty,
-              icon: const Icon(Icons.restart_alt),
-              label: Text(_t('ابدأ من جديد', 'Start over')),
-            ),
+          if (_draft.canClear) _startOverAction(context),
         ],
       ),
       // A Column (not a lazy ListView) keeps every exercise built, so off-screen rows keep their

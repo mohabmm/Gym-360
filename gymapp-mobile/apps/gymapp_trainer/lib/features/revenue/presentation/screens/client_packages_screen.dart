@@ -29,7 +29,7 @@ class ClientPackagesScreen extends ConsumerWidget {
                 icon: Icons.inventory_2_outlined,
                 title: isArabic ? 'لا توجد باقات' : 'No packages',
                 subtitle: isArabic
-                    ? 'باقات جلسات عملائك ستظهر هنا'
+                    ? 'باقات حصص عملائك ستظهر هنا'
                     : "Your clients' session packages will appear here",
               );
             }
@@ -119,9 +119,13 @@ class ClientPackagesScreen extends ConsumerWidget {
                           mainAxisAlignment:
                               MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '${pkg.remainingSessions} / ${pkg.totalSessions} ${isArabic ? 'جلسات' : 'sessions'}',
-                              style: theme.textTheme.bodySmall,
+                            Flexible(
+                              child: Text(
+                                isArabic
+                                    ? 'متبقي ${pkg.remainingSessions} من ${pkg.totalSessions}'
+                                    : '${pkg.remainingSessions} of ${pkg.totalSessions} left',
+                                style: theme.textTheme.bodySmall,
+                              ),
                             ),
                             if (isLow)
                               Text(
@@ -135,12 +139,14 @@ class ClientPackagesScreen extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        LinearProgressIndicator(
-                          value: progressPercent.clamp(0.0, 1.0),
-                          backgroundColor: AppColors.grey200,
-                          color: isLow
-                              ? AppColors.warning
-                              : AppColors.success,
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            minHeight: 6,
+                            value: progressPercent.clamp(0.0, 1.0),
+                            backgroundColor: AppColors.grey200,
+                            color: isLow ? AppColors.warning : AppColors.success,
+                          ),
                         ),
                         if (displayExpiry != null) ...[
                           const SizedBox(height: 4),
@@ -214,10 +220,10 @@ String packageDisplayName(String? name, bool isArabic) {
   final count = match.group(2)!;
   switch (match.group(1)) {
     case 'Free':
-      return 'مجانية: $count جلسات';
+      return 'مجانية: ${sessionsAr(int.parse(count))}';
     case 'Trial':
-      return 'تجريبية: $count جلسات مجانية';
+      return 'تجريبية: ${sessionsAr(int.parse(count))} مجانية';
     default:
-      return 'مخصصة: $count جلسات';
+      return 'مخصصة: ${sessionsAr(int.parse(count))}';
   }
 }
