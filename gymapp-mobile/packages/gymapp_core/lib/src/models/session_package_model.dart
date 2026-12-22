@@ -42,6 +42,15 @@ class SessionPackageModel with _$SessionPackageModel {
       _$SessionPackageModelFromJson(json);
 }
 
+/// One rule for "running low" on the coach, member and desk screens, the same one the API
+/// uses for its low-balance notification: 3 sessions or fewer are left and at least one was
+/// used. A new 3-session package is full, not low.
+extension SessionPackageBalance on SessionPackageModel {
+  static const lowAt = 3;
+
+  bool get isRunningLow => remainingSessions > 0 && remainingSessions <= lowAt && remainingSessions < totalSessions;
+}
+
 // Billing endpoints disagree on the money shape: /me/packages returns
 // `{ "amount": 150, "currency": "EGP" }` (MoneyDto), while the flat
 // SessionPackageDto on /my-clients returns a raw number (150.0). Accept both

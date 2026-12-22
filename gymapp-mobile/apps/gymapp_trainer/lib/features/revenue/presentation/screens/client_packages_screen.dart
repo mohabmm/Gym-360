@@ -40,7 +40,7 @@ class ClientPackagesScreen extends ConsumerWidget {
               itemCount: packages.length,
               itemBuilder: (context, index) {
                 final pkg = packages[index];
-                final isLow = pkg.remainingSessions <= 3;
+                final isLow = pkg.isRunningLow;
                 final progressPercent = pkg.totalSessions > 0
                     ? pkg.remainingSessions / pkg.totalSessions
                     : 0.0;

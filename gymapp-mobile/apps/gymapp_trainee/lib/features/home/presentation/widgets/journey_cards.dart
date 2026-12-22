@@ -44,12 +44,19 @@ class JourneyHeroCard extends ConsumerWidget {
     final journey = ref.watch(journeySnapshotProvider(isArabic));
     if (journey == null) return const LoadingShimmer(height: 190, borderRadius: 28);
     final finishedTrial = ref.watch(finishedTrialProvider) != null;
+    // A failed load is not a finished package: the hero then says nothing about the balance.
+    final balanceKnown = !ref.watch(allPackagesProvider).hasError;
     return _HeroShell(
       child: switch (journey.stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
         JourneyStage.active => _ActiveHero(journey: journey, strings: JourneyStrings(isArabic)),
         JourneyStage.finished =>
-          _FinishedHero(journey: journey, strings: JourneyStrings(isArabic), trialOnly: finishedTrial),
+          _FinishedHero(
+            journey: journey,
+            strings: JourneyStrings(isArabic),
+            trialOnly: finishedTrial,
+            balanceKnown: balanceKnown,
+          ),
       },
     );
   }
@@ -180,7 +187,17 @@ class _FinishedHero extends StatelessWidget {
   /// The member only ever had the free trial: the trial card under the hero carries the offer.
   final bool trialOnly;
 
-  const _FinishedHero({required this.journey, required this.strings, required this.trialOnly});
+  /// False when the packages could not be loaded.
+  final bool balanceKnown;
+
+  const _FinishedHero({required this.journey, required this.strings, required this.trialOnly, this.balanceKnown = true});
+
+  String get _title {
+    if (!balanceKnown) return strings.balanceUnknownTitle;
+    return trialOnly ? strings.trialFinishedTitle : strings.finishedTitle;
+  }
+
+  String get _body => balanceKnown ? strings.finishedBody(journey) : strings.balanceUnknownBody(journey);
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +212,7 @@ class _FinishedHero extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(color: accent.withValues(alpha: 0.18), shape: BoxShape.circle),
-              child: Icon(Icons.autorenew_rounded, color: accent, size: 30),
+              child: Icon(balanceKnown ? Icons.autorenew_rounded : Icons.insights_rounded, color: accent, size: 30),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -208,7 +225,7 @@ class _FinishedHero extends StatelessWidget {
                       style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(
-                    trialOnly ? strings.trialFinishedTitle : strings.finishedTitle,
+                    _title,
                     key: const Key('journey_finished_title'),
                     style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
                   ),
@@ -218,7 +235,7 @@ class _FinishedHero extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Text(strings.finishedBody(journey), style: text.bodyMedium?.copyWith(color: _soft)),
+        Text(_body, key: const Key('journey_finished_body'), style: text.bodyMedium?.copyWith(color: _soft)),
         if (journey.hasHistory) ...[
           const SizedBox(height: 16),
           _StatsRow(journey: journey, strings: strings),

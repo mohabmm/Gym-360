@@ -20,15 +20,34 @@ class _Scene {
   final FakeFlags? flags;
   final Locale locale;
 
+  /// Set when the packages request fails.
+  final ApiException? loadError;
+
   /// Nothing logged yet.
   const _Scene(this.packages, {this.flags})
       : board = null,
-        locale = const Locale('en');
+        locale = const Locale('en'),
+        loadError = null;
 
   /// A paying member with three logged sessions.
   _Scene.trained(this.packages, {this.locale = const Locale('en')})
       : board = trialBoard(paid: true),
-        flags = null;
+        flags = null,
+        loadError = null;
+
+  /// The same member when the packages could not be loaded.
+  _Scene.packagesNotLoaded()
+      : packages = const [],
+        board = trialBoard(paid: true),
+        flags = null,
+        locale = const Locale('en'),
+        loadError = const ApiException(message: 'Server error', statusCode: 500);
+
+  Future<List<SessionPackageModel>> _loadPackages() async {
+    final error = loadError;
+    if (error != null) throw error;
+    return packages;
+  }
 
   SessionPackageModel? get _finishedTrial =>
       packages.where((p) => p.isTrial && p.remainingSessions == 0).firstOrNull;
@@ -48,7 +67,7 @@ class _Scene {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         featureFlagServiceProvider.overrideWithValue(flags ?? FakeFlags()),
-        allPackagesProvider.overrideWith((ref) async => packages),
+        allPackagesProvider.overrideWith((ref) => _loadPackages()),
         myExerciseProgressProvider.overrideWith((ref) async => board ?? ExerciseProgressModel.fromJson(const {})),
         myCoachNameProvider.overrideWithValue('Bassem'),
         finishedTrialProvider.overrideWithValue(_finishedTrial),
@@ -69,6 +88,7 @@ void main() {
   group('journey hero: a running package', _activeHeroTests);
   group('journey hero: time to renew', _renewHeroTests);
   group('journey hero: a new member', _freshHeroTests);
+  group('journey hero: packages not loaded', _notLoadedHeroTests);
   group('latest session card', _latestSessionTests);
   group('next milestone card', _milestoneTests);
 }
@@ -199,5 +219,16 @@ void _milestoneTests() {
     await const _Scene([runningPackage]).show(tester, const NextMilestoneCard());
 
     expectNoKeys(['next_milestone_card']);
+  });
+}
+
+void _notLoadedHeroTests() {
+  testWidgets('a failed load never says the package is finished', (tester) async {
+    await _Scene.packagesNotLoaded().show(tester, const JourneyHeroCard());
+
+    expectTexts(['Your numbers with your coach']);
+    expect(find.text('Your package is finished'), findsNothing);
+    expect(find.textContaining("balance isn't showing right now"), findsOneWidget);
+    expectNoKeys(['journey_renew']);
   });
 }

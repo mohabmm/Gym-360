@@ -76,11 +76,22 @@ class JourneyStrings {
   /// "14 حصة و10.8 طن مع مدربك لحد دلوقتي. كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت."
   String finishedBody(JourneySnapshot j) {
     if (!j.hasHistory) return _t('جدّد مع مدربك وابدأ من جديد.', 'Renew with your coach and start again.');
+    return '${_soFar(j)} ${_t('كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت.', 'Every number is saved: renew and pick up where you stopped.')}';
+  }
+
+  String get balanceUnknownTitle => _t('أرقامك مع مدربك', 'Your numbers with your coach');
+
+  /// The packages did not load, so nothing is said about the balance: the member may well
+  /// have sessions left.
+  String balanceUnknownBody(JourneySnapshot j) {
+    final note = _t('رصيد حصصك مش ظاهر دلوقتي، جرّب تاني بعد شوية.', "Your sessions balance isn't showing right now. Try again in a moment.");
+    return j.hasHistory ? '${_soFar(j)} $note' : note;
+  }
+
+  /// "14 حصة و10.8 طن مع مدربك لحد دلوقتي."
+  String _soFar(JourneySnapshot j) {
     final lifted = j.tonnes >= 1 ? _t(' و${tonnes(j)} طن', ' and ${tonnes(j)} tonnes') : '';
-    return _t(
-      '${sessions(j.totalSessions)}$lifted مع مدربك لحد دلوقتي. كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت.',
-      '${sessions(j.totalSessions)}$lifted with your coach so far. Every number is saved: renew and pick up where you stopped.',
-    );
+    return _t('${sessions(j.totalSessions)}$lifted مع مدربك لحد دلوقتي.', '${sessions(j.totalSessions)}$lifted with your coach so far.');
   }
 
   String get welcomeTitle => _t('أهلاً بيك', 'Welcome');

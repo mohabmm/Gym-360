@@ -207,6 +207,14 @@ class PtClientsPanel extends ConsumerWidget {
   }
 }
 
+/// Red when nothing or one session is left, amber when the package is running low, and no
+/// colour for a package that is fine (a new 3-session package included).
+Color? _balanceColor(SessionPackageModel package) {
+  if (package.remainingSessions <= 0) return AppColors.error;
+  if (!package.isRunningLow) return null;
+  return package.remainingSessions == 1 ? AppColors.error : AppColors.warning;
+}
+
 class ClientPackageTile extends StatelessWidget {
   final SessionPackageModel package;
   final String name;
@@ -217,7 +225,7 @@ class ClientPackageTile extends StatelessWidget {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
     final left = package.remainingSessions;
-    final lowColor = left <= 1 ? AppColors.error : (left <= 3 ? AppColors.warning : null);
+    final lowColor = _balanceColor(package);
 
     return AppCard(
       onTap: () => context.push('/clients/${package.memberId}'),

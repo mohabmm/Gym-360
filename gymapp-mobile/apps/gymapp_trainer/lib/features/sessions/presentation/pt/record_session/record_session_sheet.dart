@@ -217,7 +217,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = package;
-    final low = p != null && p.remainingSessions <= 3;
+    final low = p != null && p.isRunningLow;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(strings.title, style: theme.textTheme.labelLarge?.copyWith(color: AppColors.grey500)),
       const SizedBox(height: 4),
