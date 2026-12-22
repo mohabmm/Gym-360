@@ -107,51 +107,32 @@ class JourneySnapshot {
     int firstWeekday = DateTime.saturday,
     String? fallbackCoachName,
   }) {
-    final active = packages.where((p) => _isActive(p) && p.remainingSessions > 0).toList();
-    final left = active.fold<int>(0, (sum, p) => sum + p.remainingSessions);
-    final total = active.fold<int>(0, (sum, p) => sum + p.totalSessions);
-    final lowPaid = active.where((p) => !p.isTrial && p.remainingSessions <= 3).firstOrNull;
-    final lastPaid = packages.where((p) => !p.isTrial && !_isActive(p)).firstOrNull ??
-        packages.where((p) => !p.isTrial).firstOrNull;
-    final onlyPaidLeftIsLow = lowPaid != null && active.where((p) => !p.isTrial).every((p) => p.remainingSessions <= 3);
-
-    final sessions = board?.sessions ?? const <SessionSummaryModel>[];
-    final latest = board?.latestSession;
-    final stage = active.isNotEmpty
-        ? JourneyStage.active
-        : (sessions.isNotEmpty || packages.isNotEmpty ? JourneyStage.finished : JourneyStage.fresh);
-
-    final today = DateTime(now.year, now.month, now.day);
-    final todayIndex = (today.weekday - firstWeekday + 7) % 7;
-    final weekStart = today.subtract(Duration(days: todayIndex));
-    final week = List<bool>.filled(7, false);
-    for (final s in sessions) {
-      final day = DateTime(s.date.year, s.date.month, s.date.day);
-      final offset = day.difference(weekStart).inDays;
-      if (offset >= 0 && offset < 7) week[offset] = true;
-    }
-
-    final totals = board == null ? (sessions: 0, tonnes: 0.0) : Milestone.totalsOf(board);
+    final balance = PackageBalance.of(packages);
+    final numbers = BoardNumbers.of(board, now);
+    final week = TrainingWeek.of(numbers.sessions, now, firstWeekday);
     return JourneySnapshot(
-      stage: stage,
-      sessionsLeft: left,
-      sessionsTotal: total,
-      isTrial: active.isNotEmpty && active.every((p) => p.isTrial),
-      isLow: onlyPaidLeftIsLow,
-      renewPackageId: active.isEmpty ? lastPaid?.id : (onlyPaidLeftIsLow ? lowPaid.id : null),
-      coachName: _coach(active) ?? _coach(packages) ?? _clean(fallbackCoachName),
-      totalSessions: totals.sessions,
-      tonnes: totals.tonnes,
-      streak: board == null ? const WeeklyStreak() : WeeklyStreak.of(board, now),
-      weekDays: week,
-      todayIndex: todayIndex,
-      latestSession: latest,
-      latestHighlights: board == null || latest == null ? null : SessionHighlights.of(board, latest),
-      daysSinceLatest: latest == null
-          ? null
-          : today.difference(DateTime(latest.date.year, latest.date.month, latest.date.day)).inDays.clamp(0, 100000).toInt(),
-      nextMilestone: sessions.isEmpty ? null : NextSessionMilestone.of(sessions.length),
+      stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
+      sessionsLeft: balance.left,
+      sessionsTotal: balance.total,
+      isTrial: balance.isTrial,
+      isLow: balance.isLow,
+      renewPackageId: balance.renewPackageId,
+      coachName: balance.coachName ?? _clean(fallbackCoachName),
+      totalSessions: numbers.sessions.length,
+      tonnes: numbers.tonnes,
+      streak: numbers.streak,
+      weekDays: week.days,
+      todayIndex: week.todayIndex,
+      latestSession: numbers.latest,
+      latestHighlights: numbers.latestHighlights,
+      daysSinceLatest: week.daysSince(numbers.latest?.date),
+      nextMilestone: numbers.nextMilestone,
     );
+  }
+
+  static JourneyStage _stage(PackageBalance balance, {required bool hasHistory}) {
+    if (balance.hasRunning) return JourneyStage.active;
+    return hasHistory ? JourneyStage.finished : JourneyStage.fresh;
   }
 
   int get sessionsThisWeek => weekDays.where((d) => d).length;
@@ -160,11 +141,98 @@ class JourneySnapshot {
   double get leftFraction => sessionsTotal <= 0 ? 0 : (sessionsLeft / sessionsTotal).clamp(0, 1).toDouble();
 
   bool get hasHistory => totalSessions > 0;
+}
 
-  static bool _isActive(SessionPackageModel p) => p.status.toLowerCase() == 'active';
+String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+
+/// What the member's packages add up to: sessions left, whether it is time to renew, and with whom.
+class PackageBalance {
+  /// A paid package at or under this many sessions is "low".
+  static const lowAt = 3;
+
+  final List<SessionPackageModel> running;
+  final List<SessionPackageModel> all;
+
+  const PackageBalance._(this.running, this.all);
+
+  factory PackageBalance.of(List<SessionPackageModel> packages) =>
+      PackageBalance._(packages.where(isRunning).toList(), packages);
+
+  /// Active with sessions still to use.
+  static bool isRunning(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
+
+  bool get hasRunning => running.isNotEmpty;
+  int get left => running.fold(0, (sum, p) => sum + p.remainingSessions);
+  int get total => running.fold(0, (sum, p) => sum + p.totalSessions);
+
+  /// Every running package is a free trial.
+  bool get isTrial => hasRunning && running.every((p) => p.isTrial);
+
+  Iterable<SessionPackageModel> get _runningPaid => running.where((p) => !p.isTrial);
+
+  /// Every running paid package is nearly used up (a trial is never "low": its own card offers).
+  bool get isLow => _runningPaid.isNotEmpty && _runningPaid.every((p) => p.remainingSessions <= lowAt);
+
+  /// The package a renew request is tied to: the low running one, else the last finished paid one.
+  String? get renewPackageId {
+    if (isLow) return _runningPaid.first.id;
+    if (hasRunning) return null;
+    final paid = all.where((p) => !p.isTrial);
+    return (paid.where((p) => !isRunning(p)).firstOrNull ?? paid.firstOrNull)?.id;
+  }
+
+  String? get coachName => _coach(running) ?? _coach(all);
 
   static String? _coach(List<SessionPackageModel> packages) =>
       packages.map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+}
 
-  static String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+/// This week as seven days from the week's first day, with the days a session was logged.
+class TrainingWeek {
+  final DateTime today;
+  final List<bool> days;
+  final int todayIndex;
+
+  const TrainingWeek._(this.today, this.days, this.todayIndex);
+
+  factory TrainingWeek.of(List<SessionSummaryModel> sessions, DateTime now, int firstWeekday) {
+    final today = _day(now);
+    final todayIndex = (today.weekday - firstWeekday + 7) % 7;
+    final start = today.subtract(Duration(days: todayIndex));
+    final offsets = sessions.map((s) => _day(s.date).difference(start).inDays).toSet();
+    return TrainingWeek._(today, [for (var i = 0; i < 7; i++) offsets.contains(i)], todayIndex);
+  }
+
+  /// Whole days from [date] to today, never negative; null without a date.
+  int? daysSince(DateTime? date) {
+    if (date == null) return null;
+    final days = today.difference(_day(date)).inDays;
+    return days < 0 ? 0 : days;
+  }
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+}
+
+/// What the coach's board adds up to; all zeros and nulls when there is no board yet.
+class BoardNumbers {
+  final ExerciseProgressModel? board;
+  final DateTime now;
+
+  const BoardNumbers.of(this.board, this.now);
+
+  List<SessionSummaryModel> get sessions => board?.sessions ?? const [];
+
+  double get tonnes => board == null ? 0 : Milestone.totalsOf(board!).tonnes;
+
+  WeeklyStreak get streak => board == null ? const WeeklyStreak() : WeeklyStreak.of(board!, now);
+
+  SessionSummaryModel? get latest => board?.latestSession;
+
+  SessionHighlights? get latestHighlights {
+    final session = latest;
+    return session == null ? null : SessionHighlights.of(board!, session);
+  }
+
+  /// Null before the first session and past the last step.
+  NextSessionMilestone? get nextMilestone => sessions.isEmpty ? null : NextSessionMilestone.of(sessions.length);
 }

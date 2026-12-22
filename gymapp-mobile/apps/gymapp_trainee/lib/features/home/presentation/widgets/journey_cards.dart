@@ -109,7 +109,6 @@ class _ActiveHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final days = journey.daysSinceLatest;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -124,7 +123,7 @@ class _ActiveHero extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(strings.withCoach(journey.coachName),
+                        child: Text(strings.withCoach(journey),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
@@ -137,7 +136,7 @@ class _ActiveHero extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      strings.leftOf(journey.sessionsLeft, journey.sessionsTotal),
+                      strings.leftOf(journey),
                       key: const Key('journey_sessions_left'),
                       maxLines: 1,
                       style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
@@ -145,7 +144,7 @@ class _ActiveHero extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    days == null ? strings.firstSessionSoon : strings.lastSessionWas(days),
+                    strings.lastSession(journey),
                     style: text.bodySmall?.copyWith(color: _soft),
                   ),
                 ],
@@ -165,7 +164,7 @@ class _ActiveHero extends StatelessWidget {
             title: strings.lowTitle,
             body: strings.renewNow,
             packageId: journey.renewPackageId!,
-            label: strings.renewWith(journey.coachName),
+            label: strings.renewWith(journey),
             deskLine: strings.renewAtDesk,
           ),
         ],
@@ -203,7 +202,7 @@ class _FinishedHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(strings.withCoach(journey.coachName),
+                  Text(strings.withCoach(journey),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
@@ -228,7 +227,7 @@ class _FinishedHero extends StatelessWidget {
           const SizedBox(height: 16),
           _RenewBlock(
             packageId: journey.renewPackageId!,
-            label: strings.renewWith(journey.coachName),
+            label: strings.renewWith(journey),
             deskLine: strings.renewAtDesk,
           ),
         ],
@@ -452,7 +451,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.event_available_rounded,
             iconColor: const Color(0xFF6EE7A8),
             value: '${journey.totalSessions}',
-            label: strings.sessionsLabel(journey.totalSessions),
+            label: strings.sessionsLabel(journey),
           ),
         ),
         const SizedBox(width: 8),
@@ -460,7 +459,7 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.fitness_center_rounded,
             iconColor: AppColors.accentGoldLight,
-            value: heavy ? strings.tonnes(journey.tonnes) : progress.thousands(journey.tonnes * 1000),
+            value: heavy ? strings.tonnes(journey) : progress.thousands(journey.tonnes * 1000),
             label: heavy ? strings.tonnesLabel : strings.kgLabel,
           ),
         ),
@@ -526,7 +525,7 @@ class _WeekStrip extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(strings.thisWeek, style: text.labelMedium?.copyWith(color: _muted, fontWeight: FontWeight.w600))),
-            Text(strings.weekCount(journey.sessionsThisWeek),
+            Text(strings.weekCount(journey),
                 style: text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
           ],
         ),
@@ -592,14 +591,12 @@ class LatestSessionCard extends ConsumerWidget {
     if (journey == null || session == null || highlights == null) return const SizedBox.shrink();
 
     final s = JourneyStrings(isArabic);
-    final progress = ExerciseProgressStrings(isArabic);
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final accent = theme.colorScheme.primary;
     final recap = highlights.recap;
     final coachRecap = session.coachRecap;
-    final top = highlights.topRow;
-    final days = journey.daysSinceLatest ?? 0;
+    final topSet = s.topSet(highlights);
 
     return AppCard(
       key: const Key('latest_session_card'),
@@ -621,8 +618,8 @@ class LatestSessionCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${s.latestSession} · ${s.daysAgo(days)}', style: text.labelMedium?.copyWith(color: AppColors.grey500)),
-                    Text(s.sessionTitle(session.sessionNumber, session.dayLabel),
+                    Text(s.latestSession(journey), style: text.labelMedium?.copyWith(color: AppColors.grey500)),
+                    Text(s.sessionTitle(session),
                         key: const Key('latest_session_title'),
                         style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ],
@@ -631,22 +628,17 @@ class LatestSessionCard extends ConsumerWidget {
               Icon(isArabic ? Icons.chevron_left : Icons.chevron_right, color: AppColors.grey400),
             ],
           ),
-          if (recap.personalBests > 0 || recap.improved > 0 || (top != null && highlights.topWeight != null)) ...[
+          if (recap.personalBests > 0 || recap.improved > 0 || topSet != null) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 if (recap.personalBests > 0)
-                  _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap.personalBests), color: AppColors.accentGold)
+                  _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
                 else if (recap.improved > 0)
-                  _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap.improved), color: AppColors.success),
-                if (top != null && highlights.topWeight != null)
-                  _Pill(
-                    icon: Icons.fitness_center_rounded,
-                    text: s.topSet(progress.topSetValue(highlights.topWeight!, highlights.topReps), top.exercise.displayName(isArabic)),
-                    color: AppColors.grey600,
-                  ),
+                  _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap), color: AppColors.success),
+                if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: AppColors.grey600),
               ],
             ),
           ],
@@ -659,7 +651,7 @@ class LatestSessionCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.coachSaid(journey.coachName), style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text('«$feedback»',
                       key: const Key('latest_session_feedback'),
@@ -670,7 +662,7 @@ class LatestSessionCard extends ConsumerWidget {
               ),
             ),
           ],
-          if (coachRecap?.nextSessionFocus case final focus?) ...[
+          if (coachRecap != null && coachRecap.hasFocus) ...[
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,7 +670,7 @@ class LatestSessionCard extends ConsumerWidget {
                 Icon(Icons.flag_rounded, size: 18, color: accent),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(s.nextFocus(focus),
+                  child: Text(s.nextFocus(coachRecap),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodyMedium?.copyWith(color: accent, fontWeight: FontWeight.w600)),
@@ -754,9 +746,9 @@ class NextMilestoneCard extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(s.nextMilestone(milestone.target), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      child: Text(s.nextMilestone(milestone), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                     ),
-                    Text(s.milestoneLeft(milestone.left),
+                    Text(s.milestoneLeft(milestone),
                         key: const Key('next_milestone_left'),
                         style: text.labelMedium?.copyWith(color: accent, fontWeight: FontWeight.w700)),
                   ],

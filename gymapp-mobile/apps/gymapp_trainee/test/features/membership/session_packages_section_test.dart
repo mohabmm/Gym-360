@@ -7,119 +7,80 @@ import 'package:gymapp_trainee/features/membership/presentation/providers/member
 import 'package:gymapp_trainee/features/membership/presentation/widgets/session_packages_section.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
-class _FakeFlags implements FeatureFlagService {
-  final FeatureFlags flags;
-  _FakeFlags(this.flags);
+import '../home/journey_fixtures.dart';
 
-  @override
-  FeatureFlags get current => flags;
-  @override
-  Stream<FeatureFlags> get changes => const Stream.empty();
-  @override
-  Future<FeatureFlags> load() async => flags;
-  @override
-  Future<FeatureFlags> refresh() async => flags;
-  @override
-  Future<void> clear() async {}
-  @override
-  void dispose() {}
+Future<void> _show(WidgetTester tester, List<SessionPackageModel> packages, {FakeFlags? flags, String locale = 'en'}) async {
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      featureFlagServiceProvider.overrideWithValue(flags ?? FakeFlags()),
+      allPackagesProvider.overrideWith((ref) async => packages),
+      myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
+    ],
+    child: MaterialApp(
+      locale: Locale(locale),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const Scaffold(body: SingleChildScrollView(child: SessionPackagesSection())),
+    ),
+  ));
+  await tester.pumpAndSettle();
 }
 
-SessionPackageModel _package({
-  String id = 'p1',
-  String? name = '12 Sessions',
-  int total = 12,
-  int left = 8,
-  String status = 'Active',
-  bool trial = false,
-}) =>
-    SessionPackageModel(
-      id: id,
-      trainerId: 't1',
-      trainerName: 'Bassem',
-      packageName: name,
-      totalSessions: total,
-      remainingSessions: left,
-      status: status,
-      isTrial: trial,
-    );
-
-Widget _host(List<SessionPackageModel> packages, {FeatureFlags? flags, Locale locale = const Locale('en')}) => ProviderScope(
-      overrides: [
-        featureFlagServiceProvider.overrideWithValue(_FakeFlags(flags ?? FeatureFlags.ptDefaults())),
-        allPackagesProvider.overrideWith((ref) async => packages),
-        myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
-      ],
-      child: MaterialApp(
-        locale: locale,
-        supportedLocales: const [Locale('en'), Locale('ar')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: const Scaffold(body: SingleChildScrollView(child: SessionPackagesSection())),
-      ),
-    );
-
 void main() {
-  testWidgets('a running package shows what is left and who the coach is', (tester) async {
-    await tester.pumpWidget(_host([_package()]));
-    await tester.pumpAndSettle();
+  group('running packages', _runningTests);
+  group('no running package', _finishedTests);
+}
 
-    expect(find.text('12 Sessions'), findsOneWidget);
-    expect(find.text('With Coach Bassem'), findsOneWidget);
-    expect(find.text('8 of 12 sessions left'), findsOneWidget);
-    expect(find.byKey(const Key('no_running_package')), findsNothing);
+void _runningTests() {
+  testWidgets('shows what is left and who the coach is', (tester) async {
+    await _show(tester, [runningPackage]);
+
+    expectTexts(['12 Sessions', 'With Coach Bassem', '8 of 12 sessions left']);
+    expectNoKeys(['no_running_package']);
     expect(find.text('Renew with Coach Bassem'), findsNothing);
   });
 
   testWidgets('a low paid package offers to renew right on its card', (tester) async {
-    await tester.pumpWidget(_host([_package(left: 2)]));
-    await tester.pumpAndSettle();
+    await _show(tester, [lowPackage]);
 
-    expect(find.text('Renew with Coach Bassem'), findsOneWidget);
+    expectTexts(['2 of 12 sessions left', 'Renew with Coach Bassem']);
   });
 
-  testWidgets('a finished package is not a dead end: the renew step leads, the package stays as history', (tester) async {
-    await tester.pumpWidget(_host([_package(id: 'old', left: 0, status: 'Exhausted')]));
-    await tester.pumpAndSettle();
+  testWidgets('a trial is named as a free trial', (tester) async {
+    await _show(tester, [finishedTrial.copyWith(remainingSessions: 2, status: 'Active')]);
 
-    expect(find.byKey(const Key('no_running_package')), findsOneWidget);
-    expect(find.text('No running package'), findsOneWidget);
-    expect(find.text('Renew with Coach Bassem'), findsOneWidget);
-    expect(find.text('Past packages'), findsOneWidget);
-    expect(find.byKey(const Key('past_package_old')), findsOneWidget);
-    expect(find.text('Finished'), findsOneWidget);
+    expect(find.text('Free trial'), findsNWidgets(2));
+    expectTexts(['2 of 3 sessions left']);
+  });
+}
+
+void _finishedTests() {
+  testWidgets('a finished package is not a dead end: the renew step leads', (tester) async {
+    await _show(tester, [finishedPackage]);
+
+    expectKeys(['no_running_package']);
+    expectTexts(['No running package', 'Renew with Coach Bassem']);
+  });
+
+  testWidgets('the finished package stays as history', (tester) async {
+    await _show(tester, [finishedPackage]);
+
+    expectTexts(['Past packages', 'Finished']);
+    expectKeys(['past_package_old']);
   });
 
   testWidgets('with renew requests off the member is sent to the desk', (tester) async {
-    final flags = FeatureFlags(
-      values: {for (final k in FeatureFlagKeys.ptModuleDefaults) k: k != FeatureFlagKeys.ptPackageInterest},
-      preset: 'pt_module',
-      origin: FeatureFlagsOrigin.server,
-    );
-    await tester.pumpWidget(_host([_package(id: 'old', left: 0, status: 'Exhausted')], flags: flags));
-    await tester.pumpAndSettle();
+    await _show(tester, [finishedPackage], flags: FakeFlags.without(FeatureFlagKeys.ptPackageInterest));
 
-    expect(find.text('Renew your package at the desk.'), findsOneWidget);
+    expectTexts(['Renew your package at the desk.']);
     expect(find.text('Renew with Coach Bassem'), findsNothing);
   });
 
   testWidgets('a member with no package yet is told what happens next', (tester) async {
-    await tester.pumpWidget(_host(const [], locale: const Locale('ar')));
-    await tester.pumpAndSettle();
+    await _show(tester, const [], locale: 'ar');
 
-    expect(find.text('لسه مفيش باقة'), findsOneWidget);
+    expectTexts(['لسه مفيش باقة']);
     expect(find.textContaining('الاستقبال'), findsOneWidget);
     expect(find.text('باقات سابقة'), findsNothing);
-  });
-
-  testWidgets('a trial is named as a free trial', (tester) async {
-    await tester.pumpWidget(_host([_package(name: null, total: 3, left: 2, trial: true)]));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Free trial'), findsNWidgets(2));
-    expect(find.text('2 of 3 sessions left'), findsOneWidget);
   });
 }

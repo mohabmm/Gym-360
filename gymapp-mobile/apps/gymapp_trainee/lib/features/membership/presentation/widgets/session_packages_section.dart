@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
@@ -12,16 +13,14 @@ import '../providers/membership_providers.dart';
 class SessionPackagesSection extends ConsumerWidget {
   const SessionPackagesSection({super.key});
 
-  static bool _running(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final packagesAsync = ref.watch(allPackagesProvider);
     return packagesAsync.when(
       data: (all) {
-        final running = all.where(_running).toList();
-        final past = all.where((p) => !_running(p)).toList();
+        final running = all.where(PackageBalance.isRunning).toList();
+        final past = all.where((p) => !PackageBalance.isRunning(p)).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -56,11 +55,9 @@ String _packageName(SessionPackageModel p, bool isArabic) {
   return p.isTrial ? (isArabic ? 'تجربة مجانية' : 'Free trial') : (isArabic ? 'باقة حصص' : 'Session package');
 }
 
-String? _coachLine(SessionPackageModel p, bool isArabic) {
-  final coach = p.trainerName?.trim();
-  if (coach == null || coach.isEmpty) return null;
-  return isArabic ? 'مع كابتن $coach' : 'With Coach $coach';
-}
+/// "With Coach X"; null when the package names no coach.
+String? _coachLine(SessionPackageModel p, bool isArabic) =>
+    (p.trainerName?.trim().isEmpty ?? true) ? null : JourneyStrings(isArabic).packageCoach(p);
 
 class _RunningPackageCard extends StatelessWidget {
   final SessionPackageModel package;
@@ -74,7 +71,7 @@ class _RunningPackageCard extends StatelessWidget {
     final text = theme.textTheme;
     final s = JourneyStrings(isArabic);
     final total = package.totalSessions <= 0 ? 1 : package.totalSessions;
-    final low = !package.isTrial && package.remainingSessions <= 3;
+    final low = !package.isTrial && package.remainingSessions <= PackageBalance.lowAt;
     final expiry = package.expiryDate ?? package.expiresAt;
     final coach = _coachLine(package, isArabic);
     return AppCard(
@@ -95,7 +92,7 @@ class _RunningPackageCard extends StatelessWidget {
           ),
           if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
           const SizedBox(height: 10),
-          Text(s.leftOf(package.remainingSessions, package.totalSessions),
+          Text(s.packageLeft(package),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           ClipRRect(
@@ -118,7 +115,7 @@ class _RunningPackageCard extends StatelessWidget {
           ],
           if (low) ...[
             const SizedBox(height: 12),
-            _Renew(packageId: package.id, label: s.renewWith(package.trainerName?.trim().isEmpty ?? true ? null : package.trainerName!.trim()), isArabic: isArabic),
+            _Renew(packageId: package.id, label: s.packageRenew(package), isArabic: isArabic),
           ],
         ],
       ),
@@ -139,7 +136,6 @@ class _NoRunningPackage extends StatelessWidget {
     final text = theme.textTheme;
     final last = lastPackage;
     final s = JourneyStrings(isArabic);
-    final coach = last?.trainerName?.trim();
     return AppCard(
       key: const Key('no_running_package'),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -173,7 +169,7 @@ class _NoRunningPackage extends StatelessWidget {
           ),
           if (last != null) ...[
             const SizedBox(height: 16),
-            _Renew(packageId: last.id, label: s.renewWith(coach == null || coach.isEmpty ? null : coach), isArabic: isArabic),
+            _Renew(packageId: last.id, label: s.packageRenew(last), isArabic: isArabic),
           ],
         ],
       ),
@@ -220,7 +216,7 @@ class _PastPackageRow extends StatelessWidget {
         child: Icon(Icons.check_rounded, color: AppColors.grey500, size: 20),
       ),
       title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: Text([s.sessions(package.totalSessions), if (coach != null) coach].join(' · ')),
+      subtitle: Text([s.packageSize(package), if (coach != null) coach].join(' · ')),
       trailing: Text(done, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
     );
   }
