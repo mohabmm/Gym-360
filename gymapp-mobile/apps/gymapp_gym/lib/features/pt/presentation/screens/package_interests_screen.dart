@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
 import '../providers/pt_providers.dart';
 
@@ -35,9 +36,9 @@ class PackageInterestsScreen extends ConsumerWidget {
                         : 'When a trainee taps “I’m interested”, they show up here.',
                   ),
                 ])
-              : ListView.separated(
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (_, i) => _LeadTile(lead: list[i], isArabic: isArabic),
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -58,23 +59,28 @@ class _LeadTile extends ConsumerWidget {
 
   String get _name => lead.memberName.isEmpty ? (isArabic ? 'متدرب' : 'Trainee') : lead.memberName;
 
-  String _subtitle() {
-    final when = DateFormat('d MMM · HH:mm', isArabic ? 'ar' : 'en').format(lead.createdAt.toLocal());
+  /// Why they are in the list: a renewal, or the end of a trial.
+  String get _reason => switch (lead.source) {
+        'Renewal' => isArabic ? 'تجديد' : 'Renewal',
+        _ => isArabic ? 'بعد التجربة' : 'After trial',
+      };
+
+  /// What they asked for (or what the coach recommends), with the package name they picked.
+  String? get _wanted {
     final size = lead.requestedSessions ?? lead.recommendedSessions;
-    final what = switch (lead.source) {
-      'Renewal' => isArabic ? 'تجديد' : 'Renewal',
-      _ => isArabic ? 'بعد التجربة' : 'After trial',
-    };
-    final picked = lead.requestedSessions != null;
+    if (size == null) return null;
+    if (lead.requestedSessions == null) return isArabic ? sessionsAr(size) : '$size sessions';
     final named = (lead.requestedPackageName ?? '').trim().isEmpty ? '' : ' (${lead.requestedPackageName!.trim()})';
-    final sizeText = size == null
-        ? ''
-        : picked
-            ? (isArabic ? ' · عايز ${sessionsAr(size)}$named' : ' · Wants $size sessions$named')
-            : (isArabic ? ' · ${sessionsAr(size)}' : ' · $size sessions');
+    if (!isArabic) return 'Wants $size sessions$named';
+    return 'عايز ${sessionsAr(size)}${named.isEmpty ? '' : ' (${asName(lead.requestedPackageName!.trim())})'}';
+  }
+
+  String _details() {
+    final when = DateFormat('d MMM · HH:mm', isArabic ? 'ar' : 'en').format(lead.createdAt.toLocal());
+    final wanted = _wanted == null ? '' : ' · $_wanted';
     return isArabic
-        ? '$what$sizeText · المدرب: ${lead.trainerName} · $when'
-        : '$what$sizeText · Coach: ${lead.trainerName} · $when';
+        ? '$_reason$wanted · المدرب: ${asName(lead.trainerName)} · $when'
+        : '$_reason$wanted · Coach: ${lead.trainerName} · $when';
   }
 
   Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
@@ -91,33 +97,56 @@ class _LeadTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final phone = lead.memberPhone;
-    return ListTile(
-      leading: CircleAvatar(child: Text(_name.characters.first)),
-      title: Text(_name, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(_subtitle()),
+    final theme = Theme.of(context);
+    final phone = lead.memberPhone ?? '';
+    // The name and what they want get the full width; the actions sit on their own row, each a
+    // full-size button, so nothing is squeezed on a narrow phone.
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 6, 6),
       onTap: () => context.push('/members/${lead.memberId}'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (phone != null && phone.isNotEmpty) ...[
-            IconButton(
-              tooltip: isArabic ? 'اتصال' : 'Call',
-              icon: const Icon(Icons.call_outlined),
-              onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            CircleAvatar(child: Text(_name.characters.first)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(_details(), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+              ]),
             ),
-            IconButton(
-              tooltip: 'WhatsApp',
-              icon: const Icon(Icons.chat_outlined),
-              onPressed: () => launchUrl(whatsAppUri(phone), mode: LaunchMode.externalApplication),
+            const SizedBox(width: 8),
+          ]),
+          const SizedBox(height: 4),
+          Row(children: [
+            // Wraps to a second line on a narrow phone with large text.
+            Expanded(
+              child: Wrap(children: [
+                if (phone.isNotEmpty) ...[
+                  TextButton.icon(
+                    icon: const Icon(Icons.call_outlined, size: 18),
+                    label: Text(isArabic ? 'اتصال' : 'Call'),
+                    onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.chat_outlined, size: 18),
+                    label: Text(isArabic ? 'واتساب' : 'WhatsApp'),
+                    onPressed: () => launchUrl(whatsAppUri(phone), mode: LaunchMode.externalApplication),
+                  ),
+                ],
+              ]),
             ),
-          ],
-          PopupMenuButton<String>(
-            onSelected: (_) => _dismiss(context, ref),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'dismiss', child: Text(isArabic ? 'إغلاق الطلب' : 'Close lead')),
-            ],
-          ),
+            PopupMenuButton<String>(
+              tooltip: isArabic ? 'خيارات' : 'Options',
+              onSelected: (_) => _dismiss(context, ref),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'dismiss', child: Text(isArabic ? 'إغلاق الطلب' : 'Close lead')),
+              ],
+            ),
+          ]),
         ],
       ),
     );

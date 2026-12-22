@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../providers/pt_providers.dart';
 import '../widgets/pt_dashboard_card.dart';
 
@@ -34,7 +35,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
               segments: [
                 for (final d in const [7, 30, 90])
                   ButtonSegment(
-                      value: d, label: Text(isArabic ? '$d يوم' : '$d days')),
+                      value: d, label: Text(isArabic ? daysAr(d) : '$d days')),
               ],
               selected: {_days},
               onSelectionChanged: (v) => setState(() => _days = v.first),

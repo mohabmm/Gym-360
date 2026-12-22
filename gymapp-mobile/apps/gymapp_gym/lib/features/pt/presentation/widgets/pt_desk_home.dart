@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -37,6 +38,8 @@ class PtDeskHome extends ConsumerWidget {
         ? ref.watch(disputedSessionsProvider)
         : null;
 
+    final hasFollowUps = [interests, trials, disputed].any((list) => list != null);
+
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
       body: RefreshIndicator(
@@ -55,6 +58,7 @@ class PtDeskHome extends ConsumerWidget {
               _ActionTile(
                 key: const ValueKey('desk-new-member'),
                 icon: Icons.person_add,
+                primary: true,
                 title: ar ? 'عضو جديد' : 'New member',
                 subtitle: ar
                     ? 'سجّل العضو واختار مدربه وعدد الحصص'
@@ -70,6 +74,8 @@ class PtDeskHome extends ConsumerWidget {
                     : 'Pick the trainee, then “Assign trainer”',
                 onTap: () => context.go('/members'),
               ),
+            if (hasFollowUps)
+              DeskSectionLabel(ar ? 'للمتابعة اليوم' : 'To follow up today'),
             // Hottest leads first: trainees who asked for a package.
             if (interests != null)
               _ActionTile(
@@ -105,7 +111,7 @@ class PtDeskHome extends ConsumerWidget {
               ),
             if (isOwnerOrManager &&
                 flags.isEnabled(FeatureFlagKeys.ptOwnerDashboard)) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 6),
               const PtDashboardCard(),
             ],
           ],
@@ -122,32 +128,77 @@ class _ActionTile extends StatelessWidget {
   final int? count;
   final VoidCallback onTap;
 
+  /// The desk's main job gets the dark card; follow-up lists stay light.
+  final bool primary;
+
   const _ActionTile(
       {super.key,
       required this.icon,
       required this.title,
       required this.subtitle,
       required this.onTap,
-      this.count});
+      this.count,
+      this.primary = false});
+
+  /// Text and chevron colors: white on the dark card, the usual greys on a light one.
+  ({Color? title, Color subtitle, Color chevron}) get _colors => primary
+      ? (title: Colors.white, subtitle: Colors.white.withValues(alpha: 0.75), chevron: Colors.white70)
+      : (title: null, subtitle: AppColors.grey500, chevron: AppColors.grey400);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
+    final accent = theme.colorScheme.primary;
+    final waiting = count ?? 0;
+    final colors = _colors;
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
-          child: Icon(icon, color: theme.colorScheme.primary),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle),
-        trailing: count == null || count == 0
-            ? const Icon(Icons.chevron_right)
-            : Badge(
-                label: Text('$count'), child: const Icon(Icons.chevron_right)),
-        onTap: onTap,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),
+      // A solid dark card for the main job; the gradient variant adds a red glow under it.
+      variant: primary ? AppCardVariant.flat : AppCardVariant.elevated,
+      color: primary ? AppColors.secondary : null,
+      onTap: onTap,
+      child: Row(
+        children: [
+          DeskIconTile(icon, color: accent, onDark: primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: colors.title)),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.subtitle)),
+              ],
+            ),
+          ),
+          if (waiting > 0) ...[
+            const SizedBox(width: 8),
+            _WaitingCount(waiting, color: accent),
+          ],
+          Icon(Icons.chevron_right, color: colors.chevron),
+        ],
       ),
     );
   }
+}
+
+/// How many people wait in a follow-up list: a filled dot the eye lands on first.
+class _WaitingCount extends StatelessWidget {
+  final int count;
+  final Color color;
+
+  const _WaitingCount(this.count, {required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+        child: Text('$count',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+      );
 }

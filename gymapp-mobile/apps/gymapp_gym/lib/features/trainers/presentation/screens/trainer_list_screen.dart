@@ -53,7 +53,8 @@ class TrainerListScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () => ref.refresh(trainersProvider.future),
             child: ListView.builder(
-              padding: const EdgeInsets.all(16),
+              // Room under the last coach so the add button never covers it.
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final t = items[index];
@@ -74,15 +75,19 @@ class TrainerListScreen extends ConsumerWidget {
                           children: [
                             Text(
                               '${t.firstName} ${t.lastName}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                             ),
-                            if (t.phone != null) PhoneText(t.phone!),
+                            if (t.phone != null)
+                              PhoneText(t.phone!,
+                                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right),
+                      const Icon(Icons.chevron_right, color: AppColors.grey400),
                     ],
                   ),
                 );

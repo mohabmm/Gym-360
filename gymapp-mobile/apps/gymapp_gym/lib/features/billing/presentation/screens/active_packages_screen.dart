@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 import '../providers/billing_provider.dart';
 
@@ -47,6 +48,8 @@ class ActivePackagesScreen extends ConsumerWidget {
                 final progress = pkg.totalSessions > 0
                     ? used / pkg.totalSessions
                     : 0.0;
+                final left = sessionsLeftColor(pkg);
+                final packageName = (pkg.packageName ?? pkg.name ?? '').trim();
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
@@ -55,42 +58,30 @@ class ActivePackagesScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: _MemberName(package: pkg, isArabic: isArabic)),
-                          Text(
-                            pkg.packageName ?? pkg.name ?? '',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ],
+                      _MemberName(package: pkg, isArabic: isArabic),
+                      if (packageName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          packageName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      // What the desk acts on first: how many sessions are left.
+                      Text(
+                        sessionsLeftText(pkg, isArabic: isArabic),
+                        style: theme.textTheme.bodyMedium?.copyWith(color: left, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            '$used/${pkg.totalSessions} ${isArabic ? 'حصص' : 'sessions'}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          const Spacer(),
-                          Text(
-                            '${pkg.remainingSessions} ${isArabic ? 'متبقية' : 'remaining'}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: pkg.remainingSessions < 3
-                                  ? AppColors.error
-                                  : AppColors.success,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: progress.clamp(0.0, 1.0),
-                        backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          progress > 0.8 ? AppColors.error : theme.colorScheme.primary,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          minHeight: 6,
+                          value: progress.clamp(0.0, 1.0),
+                          backgroundColor: AppColors.grey200,
+                          valueColor: AlwaysStoppedAnimation<Color>(left),
                         ),
                       ),
                     ],
@@ -127,7 +118,9 @@ class _MemberName extends ConsumerWidget {
     }
     return Text(
       name.isEmpty ? (isArabic ? 'عضو' : 'Member') : name,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
     );
   }
 }

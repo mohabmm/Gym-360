@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
+import '../../../members/presentation/providers/members_provider.dart';
+import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../providers/pt_providers.dart';
 
 /// pt.dual_session_logging — sessions the trainee said did not happen. Reversing
@@ -71,21 +74,15 @@ class SessionReviewScreen extends ConsumerWidget {
                         : 'Sessions a trainee disputes show up here.',
                   ),
                 ])
-              : ListView.separated(
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (_, i) {
-                    final s = list[i];
-                    return ListTile(
-                      leading: const Icon(Icons.report_outlined,
-                          color: AppColors.warning),
-                      title: Text(format.format(s.scheduledAt)),
-                      subtitle: s.focus == null ? null : Text(s.focus!),
-                      trailing: TextButton(
-                          onPressed: () => reverse(s),
-                          child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
-                    );
-                  },
+                  itemBuilder: (_, i) => _DisputedCard(
+                    session: list[i],
+                    isArabic: isArabic,
+                    when: format.format(list[i].scheduledAt),
+                    onReverse: () => reverse(list[i]),
+                  ),
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
@@ -93,6 +90,63 @@ class SessionReviewScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(disputedSessionsProvider),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One disputed session: whose it is and with which coach (looked up by id, the list sends
+/// only ids), when it was, and the button that gives the session back.
+class _DisputedCard extends ConsumerWidget {
+  final SessionModel session;
+  final bool isArabic;
+  final String when;
+  final VoidCallback onReverse;
+
+  const _DisputedCard({required this.session, required this.isArabic, required this.when, required this.onReverse});
+
+  /// The member's name, looked up by id; a plain "Trainee" until it loads.
+  String _memberName(WidgetRef ref) {
+    final member = ref.watch(memberDetailProvider(session.memberId)).valueOrNull;
+    if (member == null) return isArabic ? 'متدرب' : 'Trainee';
+    return '${member.firstName} ${member.lastName}'.trim();
+  }
+
+  /// «المدرب: … · الأحد 20 ديسمبر · 19:00»; only the time while the coach is not known.
+  String _coachAndTime(WidgetRef ref) {
+    final coach = ref.watch(trainersProvider).valueOrNull?.where((t) => t.id == session.trainerId).firstOrNull;
+    if (coach == null) return when;
+    final name = '${coach.firstName} ${coach.lastName}'.trim();
+    return isArabic ? 'المدرب: ${asName(name)} · $when' : 'Coach: $name · $when';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final focus = (session.focus ?? '').trim();
+    return AppCard(
+      key: ValueKey('disputed-${session.id}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.report_outlined, color: AppColors.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_memberName(ref), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(_coachAndTime(ref), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                if (focus.isNotEmpty) Text(focus, style: theme.textTheme.bodySmall),
+              ]),
+            ),
+          ]),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(onPressed: onReverse, child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
+          ),
+        ],
       ),
     );
   }

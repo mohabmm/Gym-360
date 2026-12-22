@@ -152,7 +152,7 @@ class AssignTrainerFields extends StatelessWidget {
         hint: Text(isArabic ? 'اختر المدرب' : 'Pick a coach'),
         items: [
           for (final t in trainers)
-            DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}'.trim())),
+            DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}'.trim(), overflow: TextOverflow.ellipsis)),
         ],
         validator: (v) => v == null ? (isArabic ? 'اختر المدرب' : 'Pick a coach') : null,
         onChanged: (v) => _update(() => draft.trainerId = v),

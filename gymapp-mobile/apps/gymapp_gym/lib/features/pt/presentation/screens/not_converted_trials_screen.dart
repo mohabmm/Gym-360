@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../providers/pt_providers.dart';
 
 /// pt.trial_end_alerts — trainees who finished their free trial and have not bought
@@ -37,30 +38,10 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
                         : 'Everyone who finished a trial bought a package.',
                   ),
                 ])
-              : ListView.separated(
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (_, i) {
-                    final t = list[i];
-                    return ListTile(
-                      leading: CircleAvatar(
-                          child: Text(t.memberName.isEmpty
-                              ? '?'
-                              : t.memberName.characters.first)),
-                      title: Text(t.memberName.isEmpty
-                          ? (isArabic ? 'متدرب' : 'Trainee')
-                          : t.memberName),
-                      subtitle: Text(isArabic
-                          ? 'المدرب: ${t.trainerName} · انتهت ${date.format(t.finishedAt)} (منذ ${t.daysSinceFinished} يوم)'
-                          : 'Coach: ${t.trainerName} · ended ${date.format(t.finishedAt)} (${t.daysSinceFinished}d ago)'),
-                      trailing: t.windowClosed
-                          ? Text(isArabic ? 'أكثر من ١٤ يومًا' : '>14 days',
-                              style: const TextStyle(
-                                  color: AppColors.error, fontSize: 12))
-                          : const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/members/${t.memberId}'),
-                    );
-                  },
+                  itemBuilder: (_, i) => _TrialCard(trial: list[i], isArabic: isArabic, endedOn: date.format(list[i].finishedAt)),
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
@@ -69,6 +50,58 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(notConvertedTrialsProvider),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// One finished trial: who, with which coach, how long ago, and whether the follow-up window
+/// (14 days) has closed.
+class _TrialCard extends StatelessWidget {
+  final NotConvertedTrial trial;
+  final bool isArabic;
+  final String endedOn;
+
+  const _TrialCard({required this.trial, required this.isArabic, required this.endedOn});
+
+  String get _name => trial.memberName.isEmpty ? (isArabic ? 'متدرب' : 'Trainee') : trial.memberName;
+
+  String get _ago {
+    final days = trial.daysSinceFinished;
+    if (days <= 0) return isArabic ? 'اليوم' : 'today';
+    return isArabic ? 'من ${daysAr(days)}' : '$days ${days == 1 ? 'day' : 'days'} ago';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 8, 14),
+      onTap: () => context.push('/members/${trial.memberId}'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(child: Text(_name.characters.first)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(
+                isArabic
+                    ? 'المدرب: ${asName(trial.trainerName)} · انتهت $endedOn ($_ago)'
+                    : 'Coach: ${trial.trainerName} · ended $endedOn ($_ago)',
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+              ),
+              if (trial.windowClosed) ...[
+                const SizedBox(height: 8),
+                DeskPill(isArabic ? 'أكثر من 14 يوم' : 'Over 14 days', color: AppColors.error, icon: Icons.schedule),
+              ],
+            ]),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.grey400),
+        ],
       ),
     );
   }

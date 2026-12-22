@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../billing/presentation/providers/billing_provider.dart';
 import '../providers/members_provider.dart';
 
 class MemberListScreen extends ConsumerStatefulWidget {
@@ -30,9 +32,9 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
     final members = ref.watch(membersProvider);
     final filter = ref.watch(memberFilterProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
     final authState = ref.watch(authProvider).valueOrNull;
     final canAdd = authState?.hasPermission(StaffPermission.addMember) ?? false;
+    final running = ref.watch(runningPackagesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -147,7 +149,8 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(membersProvider.future),
                   child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    // Room under the last row so the add button never covers it.
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     itemCount: result.items.length +
                         (result.meta.hasNextPage ? 1 : 0),
                     itemBuilder: (context, index) {
@@ -163,6 +166,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                       final member = result.items[index];
                       return _MemberCard(
                         member: member,
+                        package: running[member.id],
                         isArabic: isArabic,
                         onTap: () =>
                             context.push('/members/${member.id}'),
@@ -209,6 +213,9 @@ class _FilterChip extends StatelessWidget {
 
 class _MemberCard extends StatelessWidget {
   final UserModel member;
+
+  /// The member's running package, when the gym sells session packages and they have one.
+  final SessionPackageModel? package;
   final bool isArabic;
   final VoidCallback onTap;
 
@@ -216,19 +223,22 @@ class _MemberCard extends StatelessWidget {
     required this.member,
     required this.isArabic,
     required this.onTap,
+    this.package,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final membership = member.gymMemberships?.isNotEmpty == true
-        ? member.gymMemberships!.first
-        : null;
+    final plan = member.gymMemberships?.firstOrNull?.membershipType;
+    final (statusText, statusColor) = memberStatusLabel(member.status, isArabic: isArabic);
+    final running = package;
 
     return AppCard(
       onTap: onTap,
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AvatarWidget(
             imageUrl: member.photoUrl,
@@ -242,110 +252,61 @@ class _MemberCard extends StatelessWidget {
               children: [
                 Text(
                   '${member.firstName} ${member.lastName}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (member.phone != null)
-                  PhoneText(member.phone!, style: theme.textTheme.bodySmall),
-                const SizedBox(height: 4),
-                Row(
+                  PhoneText(member.phone!, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    if (membership != null && membership.membershipType != null)
-                      _PlanBadge(plan: membership.membershipType!),
-                    const SizedBox(width: 8),
-                    _StatusBadge(
-                      status: member.status ?? AppConstants.memberActive,
-                      isArabic: isArabic,
-                    ),
+                    if (running != null)
+                      DeskPill(
+                        sessionsLeftShort(running, isArabic: isArabic),
+                        key: ValueKey('member-sessions-left-${member.id}'),
+                        color: sessionsLeftColor(running),
+                        icon: Icons.fitness_center,
+                      ),
+                    DeskPill(statusText, color: statusColor),
+                    if (plan != null) DeskPill(plan, color: theme.colorScheme.primary),
                   ],
                 ),
               ],
             ),
           ),
-          if (member.memberNumber != null)
-            Text(
-              '#${member.memberNumber}',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: AppColors.grey500,
-              ),
-            ),
+          if (member.memberNumber != null) ...[
+            const SizedBox(width: 8),
+            PhoneText('#${member.memberNumber}', style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey500)),
+          ],
         ],
       ),
     );
   }
 }
 
-class _PlanBadge extends StatelessWidget {
-  final String plan;
+/// PT gyms: one gym-wide list of running packages tells every member row how many sessions are
+/// left. Empty when the gym does not sell session packages, or while the list is loading or failed.
+final runningPackagesProvider = Provider.autoDispose<Map<String, SessionPackageModel>>((ref) {
+  if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))) return const {};
+  return runningPackageByMember(ref.watch(activePackagesProvider).valueOrNull ?? const []);
+});
 
-  const _PlanBadge({required this.plan});
+/// Each member's running package (sessions still left), keyed by member id.
+Map<String, SessionPackageModel> runningPackageByMember(List<SessionPackageModel> packages) => {
+      for (final p in packages)
+        if (p.memberId.isNotEmpty && p.remainingSessions > 0) p.memberId: p,
+    };
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        plan,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  final String status;
-  final bool isArabic;
-
-  const _StatusBadge({required this.status, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    String label;
-    switch (status) {
-      case AppConstants.memberActive:
-        color = AppColors.success;
-        label = isArabic ? 'نشط' : 'Active';
-        break;
-      case AppConstants.memberFrozen:
-        color = AppColors.info;
-        label = isArabic ? 'مجمد' : 'Frozen';
-        break;
-      case AppConstants.memberExpired:
-        color = AppColors.error;
-        label = isArabic ? 'منتهي' : 'Expired';
-        break;
-      default:
-        color = AppColors.grey400;
-        label = isArabic ? 'معلق' : 'Pending';
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
+/// The member's status as the desk reads it, with its color.
+(String, Color) memberStatusLabel(String? status, {required bool isArabic}) => switch ((status ?? AppConstants.memberActive).toLowerCase()) {
+      AppConstants.memberActive => (isArabic ? 'نشط' : 'Active', AppColors.success),
+      AppConstants.memberFrozen => (isArabic ? 'مجمد' : 'Frozen', AppColors.info),
+      AppConstants.memberExpired => (isArabic ? 'منتهي' : 'Expired', AppColors.error),
+      _ => (isArabic ? 'معلق' : 'Pending', AppColors.grey500),
+    };
 
 class _LoadMoreButton extends StatelessWidget {
   const _LoadMoreButton({
