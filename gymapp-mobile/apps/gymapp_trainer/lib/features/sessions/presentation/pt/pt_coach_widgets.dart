@@ -16,6 +16,7 @@ import 'finished_packages.dart';
 import 'one_entry_per_client.dart';
 import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
+import 'record_session/recorded_balances.dart';
 import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
 
@@ -102,7 +103,9 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
       ),
     );
     if (result == null) return;
-    // The session counts even if this button is gone: refresh the counts either way.
+    // The session counts even if this button is gone: refresh the counts either way. The server
+    // updates the package a few seconds later, so the count it just answered with is kept too.
+    container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining);
     container
       ..invalidate(allClientPackagesProvider)
       // The client's page: its sessions list and the sessions left on the package.

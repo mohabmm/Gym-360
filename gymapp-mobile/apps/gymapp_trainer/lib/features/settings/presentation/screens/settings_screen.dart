@@ -66,6 +66,8 @@ class SettingsScreen extends ConsumerWidget {
               data: (v) => v,
               orElse: () => ref.watch(testModeProvider),
             );
+            // A coach only needs to know about it while the gym has it switched on.
+            if (!enabled) return const SizedBox.shrink();
             return _SettingsSection(
               title: isArabic ? 'وضع الاختبار' : 'Test Mode',
               children: [
