@@ -180,7 +180,18 @@ class PtClientsPanel extends ConsumerWidget {
         );
       },
       loading: () => const ShimmerCard(height: 120),
-      error: (_, __) => const SizedBox.shrink(),
+      // A failed load used to hide the whole list, so the coach saw "My clients" with nothing
+      // under it and no way to reload. Say it failed and offer a retry.
+      error: (_, __) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: AppErrorWidget(
+          key: const ValueKey('pt-clients-error'),
+          compact: true,
+          message: 'Could not load your clients.',
+          messageAr: 'ماقدرناش نجيب عملاءك.',
+          onRetry: () => ref.invalidate(allClientPackagesProvider),
+        ),
+      ),
     );
   }
 }
