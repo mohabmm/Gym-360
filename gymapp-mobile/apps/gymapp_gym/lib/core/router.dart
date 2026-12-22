@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -107,16 +108,34 @@ abstract class RoutePaths {
   static const String ptChallenge = '/pt/challenge';
 }
 
+/// Re-runs the router's redirect when the gym's flags really change, so an open screen whose
+/// feature was switched off closes — without building a new GoRouter.
+///
+/// Flags are fetched again every 5 minutes and whenever the app comes back to the front, and
+/// each fetch yields a new object even when nothing changed. Watching them in [routerProvider]
+/// built a new router each time, which threw the desk back to the dashboard out of a
+/// half-filled form (Add Member, Record Payment, …).
+class _FlagsRefresh extends ChangeNotifier {
+  _FlagsRefresh(Ref ref) {
+    ref.listen<FeatureFlags>(featureFlagsProvider, (previous, next) {
+      if (!mapEquals(previous?.values, next.values)) notifyListeners();
+    });
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
-  // Rebuilding on flag changes re-runs the redirect, closing a disabled screen.
-  final flags = ref.watch(featureFlagsProvider);
+  final flagsRefresh = _FlagsRefresh(ref);
+  ref.onDispose(flagsRefresh.dispose);
 
   return GoRouter(
     initialLocation: RoutePaths.dashboard,
     debugLogDiagnostics: true,
     observers: [TelemetryNavigatorObserver(ref.read(telemetryServiceProvider))],
+    refreshListenable: flagsRefresh,
     redirect: (context, state) {
+      // Read at redirect time: the flags as they are now, not as they were when the router was built.
+      final flags = ref.read(featureFlagsProvider);
       final auth = authState.valueOrNull;
       final isLoggedIn = auth?.status == AuthStatus.authenticated;
       final isLoginPage = state.matchedLocation == RoutePaths.login;
