@@ -36,6 +36,25 @@ void main() {
       expect('Mohamed'.initials, 'M');
       expect('First Middle Last'.initials, 'FL');
     });
+
+    test('initials skip brackets, dots and extra spaces', () {
+      expect('  Ahmed   Ali  '.initials, 'AA');
+      expect('Ahmed (VIP)'.initials, 'AV');
+      expect('Dr. Mona'.initials, 'DM');
+      expect('(test)'.initials, 'T');
+    });
+
+    test('initials of an empty or marks-only name are empty', () {
+      expect(''.initials, '');
+      expect('   '.initials, '');
+      expect('( - )'.initials, '');
+    });
+
+    test('two Arabic initials are kept apart so they do not join', () {
+      expect('عضو تجريبي (اختبار)'.initials, 'ع\u200Cا');
+      expect('محمد'.initials, 'م');
+      expect('أحمد Ali'.initials, 'أA');
+    });
   });
 
   group('DateTimeExtensions', () {
