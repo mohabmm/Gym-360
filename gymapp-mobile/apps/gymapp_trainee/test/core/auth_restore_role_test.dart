@@ -46,6 +46,8 @@ void main() {
     final c = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(t.storage),
       apiClientProvider.overrideWithValue(t.apiClient),
+      // The app's own notification service needs services that only main() sets up.
+      fcmServiceProvider.overrideWith((ref) => FCMService(ref: ref, storage: t.storage)),
     ]);
     addTearDown(c.dispose);
     return c;
@@ -84,4 +86,19 @@ void main() {
     expect(state.status, AuthStatus.authenticated);
     expect(state.user?.role, 'trainee');
   });
+
+  // The profile endpoint names roles the way the server's own list spells them
+  // (Trainee, GymStaff), not in the lower case of the sign-in answer.
+  test('the server profile spelling "Trainee" reopens the saved login', () async {
+    final state = await restore(profileRole: 'Trainee');
+    expect(state.status, AuthStatus.authenticated);
+  });
+
+  for (final foreign in ['Trainer', 'GymStaff', 'GymOwner']) {
+    test('the server profile spelling "$foreign" is still refused', () async {
+      final state = await restore(profileRole: foreign);
+      expect(state.status, AuthStatus.unauthenticated);
+      expect(await t.storage.getAccessToken(), isNull);
+    });
+  }
 }

@@ -199,7 +199,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await storage.saveUserId(UserId(authResponse.user.id));
   }
 
-  static bool _isTrainer(UserModel user) => user.role.toLowerCase() == 'trainer';
+  static bool _isTrainer(UserModel user) => roleClaim(user.role) == 'trainer';
 
   /// A saved login that isn't a trainer's (e.g. one another app left on the same web
   /// site) never opens this app: drop it and ask for a sign-in.
@@ -218,7 +218,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     SecureStorageService storage,
     UserModel user,
   ) async {
-    final normalizedRole = user.role.toLowerCase();
+    final normalizedRole = roleClaim(user.role);
     if (normalizedRole == 'trainer') return;
 
     await storage.clearAll();
