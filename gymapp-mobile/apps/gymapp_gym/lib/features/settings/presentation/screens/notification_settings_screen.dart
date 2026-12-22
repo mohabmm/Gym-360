@@ -92,7 +92,7 @@ class _NotificationSettingsScreenState
           SnackBar(
             content: Text(
               Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'تم حفظ الاعدادات'
+                  ? 'تم حفظ الإعدادات'
                   : 'Settings saved',
             ),
           ),
@@ -119,7 +119,7 @@ class _NotificationSettingsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'اعدادات الاشعارات' : 'Notification Settings'),
+        title: Text(isArabic ? 'إعدادات الإشعارات' : 'Notification Settings'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -134,7 +134,7 @@ class _NotificationSettingsScreenState
                     children: [
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(isArabic ? 'اشعارات عامة' : 'General'),
+                        title: Text(isArabic ? 'إشعارات عامة' : 'General'),
                         subtitle: Text(isArabic
                             ? 'تحديثات عامة من النظام'
                             : 'General system updates'),
@@ -145,7 +145,7 @@ class _NotificationSettingsScreenState
                         contentPadding: EdgeInsets.zero,
                         title: Text(isArabic ? 'دفع جديد' : 'New Payment'),
                         subtitle: Text(isArabic
-                            ? 'اشعار عند استلام دفع'
+                            ? 'إشعار عند استلام دفع'
                             : 'Notify when a payment is received'),
                         value: _paymentNotif,
                         onChanged: (v) => setState(() => _paymentNotif = v),
@@ -155,16 +155,16 @@ class _NotificationSettingsScreenState
                         title: Text(
                             isArabic ? 'انخفاض رصيد الباقة' : 'Package Running Low'),
                         subtitle: Text(isArabic
-                            ? 'اشعار عند قرب انتهاء جلسات باقة العضو'
+                            ? 'إشعار عند قرب انتهاء جلسات باقة العضو'
                             : "Notify when a member's package is nearly used up"),
                         value: _lowAttendanceNotif,
                         onChanged: (v) => setState(() => _lowAttendanceNotif = v),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(isArabic ? 'الاعلانات' : 'Announcements'),
+                        title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
                         subtitle: Text(isArabic
-                            ? 'اشعار بالاعلانات الجديدة'
+                            ? 'إشعار بالاعلانات الجديدة'
                             : 'Notify about new announcements'),
                         value: _checkInNotif,
                         onChanged: (v) => setState(() => _checkInNotif = v),
@@ -178,7 +178,7 @@ class _NotificationSettingsScreenState
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'حفظ الاعدادات' : 'Save Settings',
+              text: isArabic ? 'حفظ الإعدادات' : 'Save Settings',
               isLoading: _saving,
               onPressed: _save,
             ),

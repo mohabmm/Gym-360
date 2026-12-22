@@ -138,12 +138,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     final theme = Theme.of(context);
 
     final dayNames = isArabic
-        ? ['الاحد', 'الاثنين', 'الثلاثاء', 'الاربعاء', 'الخميس', 'الجمعة', 'السبت']
+        ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
         : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'اوقات التوفر' : 'Availability'),
+        title: Text(isArabic ? 'أوقات التوفر' : 'Availability'),
         actions: [
           if (_isSaving || _isHydrating)
             const Padding(
@@ -189,7 +189,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             const SizedBox(height: 16),
             Text(
               isArabic
-                  ? 'حدد اوقات توفرك الاسبوعية'
+                  ? 'حدد أوقات توفرك الاسبوعية'
                   : 'Set your weekly availability',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppColors.grey500,
@@ -220,7 +220,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                                 _addSlot(context, dayIndex, isArabic),
                             icon: const Icon(Icons.add, size: 16),
                             label: Text(
-                                isArabic ? 'اضافة' : 'Add'),
+                                isArabic ? 'إضافة' : 'Add'),
                           ),
                         ],
                       ),
@@ -266,7 +266,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             _buildBlockedDatesCard(theme, isArabic),
             const SizedBox(height: 24),
             AppButton(
-              text: isArabic ? 'حفظ الاوقات' : 'Save Availability',
+              text: isArabic ? 'حفظ الأوقات' : 'Save Availability',
               onPressed: _isSaving ? null : _save,
               isLoading: _isSaving,
             ),
@@ -283,7 +283,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              isArabic ? 'اعدادات الجلسة' : 'Session settings',
+              isArabic ? 'إعدادات الجلسة' : 'Session settings',
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
@@ -346,7 +346,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 TextButton.icon(
                   onPressed: () => _addBlockedDates(context, isArabic),
                   icon: const Icon(Icons.event_busy, size: 16),
-                  label: Text(isArabic ? 'اضافة اجازة' : 'Add leave'),
+                  label: Text(isArabic ? 'إضافة إجازة' : 'Add leave'),
                 ),
               ],
             ),
@@ -355,7 +355,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   isArabic
-                      ? 'لا توجد ايام محجوبة'
+                      ? 'لا توجد أيام محجوبة'
                       : 'No blocked dates',
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: AppColors.grey400),
@@ -391,7 +391,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       context: context,
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: now.add(const Duration(days: 365)),
-      helpText: isArabic ? 'اختر فترة الاجازة' : 'Select leave period',
+      helpText: isArabic ? 'اختر فترة الإجازة' : 'Select leave period',
     );
     if (picked == null) return;
 
@@ -481,7 +481,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isArabic
-              ? 'وقت النهاية يجب ان يكون بعد البداية'
+              ? 'وقت النهاية يجب أن يكون بعد البداية'
               : 'End time must be after start time'),
         ));
       }
@@ -493,7 +493,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isArabic
-              ? 'يتداخل مع وقت اخر في نفس اليوم'
+              ? 'يتداخل مع وقت آخر في نفس اليوم'
               : 'Slot overlaps another on the same day'),
         ));
       }
@@ -524,7 +524,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     if (!hasAnySlot) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic
-            ? 'اضف وقت واحد على الاقل قبل الحفظ'
+            ? 'أضف وقت واحد على الاقل قبل الحفظ'
             : 'Add at least one slot before saving'),
       ));
       return;

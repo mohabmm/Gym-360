@@ -157,13 +157,13 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         title: Text(isArabic ? 'اتمام الجلسة؟' : 'Complete session?'),
         content: Text(
           isArabic
-              ? 'هل انت متاكد من انهاء الجلسة؟'
+              ? 'هل أنت متأكد من انهاء الجلسة؟'
               : 'Are you sure you want to end this session?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -345,7 +345,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                           _showAddSetDialog(context, isArabic),
                       icon: const Icon(Icons.add, size: 16),
                       label:
-                          Text(isArabic ? 'اضافة' : 'Add Set'),
+                          Text(isArabic ? 'إضافة' : 'Add Set'),
                     ),
                   ],
                 ),
@@ -373,7 +373,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                 AppTextField(
                   label: isArabic ? 'ملاحظات الجلسة' : 'Session Notes',
                   hint: isArabic
-                      ? 'اي ملاحظات او مشاهدات...'
+                      ? 'أي ملاحظات أو مشاهدات...'
                       : 'Any notes or observations...',
                   controller: _notesController,
                   maxLines: 3,
@@ -436,7 +436,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
             onPressed: () {

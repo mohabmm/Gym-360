@@ -39,7 +39,7 @@ class AnnouncementListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الاعلانات' : 'Announcements'),
+        title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
       ),
       floatingActionButton: canCreate
           ? FloatingActionButton(
@@ -52,11 +52,11 @@ class AnnouncementListScreen extends ConsumerWidget {
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.campaign_outlined,
-              title: isArabic ? 'لا يوجد اعلانات' : 'No announcements',
+              title: isArabic ? 'لا يوجد إعلانات' : 'No announcements',
               subtitle: !canCreate
                   ? null
                   : isArabic
-                      ? 'اضف اعلانا جديدا للبدء'
+                      ? 'أضف اعلانا جديدا للبدء'
                       : 'Create a new announcement to get started',
             );
           }
@@ -121,7 +121,7 @@ class AnnouncementListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل الاعلانات' : 'Error loading announcements',
+          message: isArabic ? 'خطأ في تحميل الإعلانات' : 'Error loading announcements',
           onRetry: () => ref.invalidate(announcementsProvider),
         ),
       ),

@@ -85,9 +85,9 @@ void main() {
 
   testWidgets('empty form shows Arabic required errors and sends nothing', (tester) async {
     await tester.pumpWidget(_app(const Locale('ar')));
-    expect(find.text('اضافة مدرب'), findsOneWidget);
+    expect(find.text('إضافة مدرب'), findsOneWidget);
 
-    await tester.tap(find.text('اضافة المدرب'));
+    await tester.tap(find.text('إضافة المدرب'));
     await tester.pump();
 
     // Name, last name, phone and email (trainers sign in with their email).

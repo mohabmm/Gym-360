@@ -22,7 +22,7 @@ String staffErrorText(Object error, {bool? isArabic}) {
     if (translated != null) return translated;
     if (message.isEmpty || message == 'Something went wrong.') {
       return _arabicByStatus[error.statusCode] ??
-          'حدث خطأ. يرجى المحاولة مرة اخرى.';
+          'حدث خطأ. يرجى المحاولة مرة أخرى.';
     }
     return message;
   }
@@ -45,20 +45,20 @@ bool _savedLocaleIsArabic() {
 }
 
 const Map<int, String> _arabicByStatus = {
-  401: 'انتهت الجلسة. يرجى تسجيل الدخول مرة اخرى.',
-  403: 'ليس لديك صلاحية لتنفيذ هذا الاجراء.',
+  401: 'انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.',
+  403: 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
   404: 'العنصر المطلوب غير موجود.',
-  408: 'الخادم لا يستجيب. يرجى المحاولة مرة اخرى.',
+  408: 'الخادم لا يستجيب. يرجى المحاولة مرة أخرى.',
 };
 
 const Map<String, String> _arabicByMessage = {
   'This member already has a coach with sessions left. Assign a new coach after those sessions are used.':
       'هذا العضو لديه مدرب وحصص متبقية. يمكن تعيين مدرب آخر بعد انتهاء هذه الحصص.',
   'The provided credentials are invalid.':
-      'البريد الالكتروني او كلمة المرور غير صحيحة.',
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
   'The member is already added to this gym.':
-      'العضو مضاف بالفعل الى هذه الصالة.',
-  'The check-in is invalid.': 'العضو غير موجود. تاكد من الرقم او اسأل الموظف.',
+      'العضو مضاف بالفعل إلى هذه الصالة.',
+  'The check-in is invalid.': 'العضو غير موجود. تاكد من الرقم أو اسأل الموظف.',
   'A check-in already exists for this member today.':
       'تم تسجيل حضور هذا العضو اليوم بالفعل.',
   "The member's membership is frozen and cannot check in.":

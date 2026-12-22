@@ -125,7 +125,7 @@ Future<void> _updateLogo(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(isArabic ? 'الغاء' : 'Cancel'),
+          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),

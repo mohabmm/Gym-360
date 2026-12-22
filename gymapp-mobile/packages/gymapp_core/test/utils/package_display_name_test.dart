@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_trainer/features/revenue/presentation/screens/client_packages_screen.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 void main() {
   test('desk package names read in Arabic', () {

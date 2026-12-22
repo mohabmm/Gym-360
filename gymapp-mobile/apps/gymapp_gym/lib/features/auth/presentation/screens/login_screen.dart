@@ -139,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _errorMessage = _isArabic
-            ? 'حدث خطأ. يرجى المحاولة مرة اخرى.'
+            ? 'حدث خطأ. يرجى المحاولة مرة أخرى.'
             : 'An error occurred. Please try again.';
         _isLoading = false;
       });
@@ -228,11 +228,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Email field
                     AppTextField(
                       controller: _emailController,
-                      label: isArabic ? 'البريد الالكتروني' : 'Email',
+                      label: isArabic ? 'البريد الإلكتروني' : 'Email',
                       hint: isArabic
-                          ? 'ادخل بريدك الالكتروني'
+                          ? 'أدخل بريدك الإلكتروني'
                           : 'Enter your email',
                       keyboardType: TextInputType.emailAddress,
+                      textDirection: TextDirection.ltr,
                       autocorrect: false,
                       enableSuggestions: false,
                       prefixIcon: const Icon(Icons.email_outlined),
@@ -248,7 +249,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       label: isArabic ? 'كلمة المرور' : 'Password',
                       hint: isArabic
-                          ? 'ادخل كلمة المرور'
+                          ? 'أدخل كلمة المرور'
                           : 'Enter your password',
                       obscureText: _obscurePassword,
                       prefixIcon: const Icon(Icons.lock_outlined),

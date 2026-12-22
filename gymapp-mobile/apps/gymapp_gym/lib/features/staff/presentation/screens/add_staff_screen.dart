@@ -86,7 +86,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تمت اضافة الموظف' : 'Staff member added'),
+        title: Text(isArabic ? 'تمت إضافة الموظف' : 'Staff member added'),
         content: SelectableText(
           isArabic
               ? 'ارسل بيانات الدخول هذه للموظف:\n\n$login\n$password'
@@ -114,7 +114,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'اضافة موظف' : 'Add Staff'),
+        title: Text(isArabic ? 'إضافة موظف' : 'Add Staff'),
       ),
       body: Column(
         children: [
@@ -126,22 +126,23 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                 children: [
                   AppTextField(
                     controller: _firstNameController,
-                    label: isArabic ? 'الاسم الاول' : 'First Name',
+                    label: isArabic ? 'الاسم الأول' : 'First Name',
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _lastNameController,
-                    label: isArabic ? 'الاسم الاخير' : 'Last Name',
+                    label: isArabic ? 'الاسم الأخير' : 'Last Name',
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _emailController,
-                    label: isArabic ? 'البريد الالكتروني' : 'Email',
+                    label: isArabic ? 'البريد الإلكتروني' : 'Email',
                     keyboardType: TextInputType.emailAddress,
+                    textDirection: TextDirection.ltr,
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
@@ -150,6 +151,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                     controller: _phoneController,
                     label: isArabic ? 'رقم الهاتف' : 'Phone',
                     keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
@@ -195,7 +197,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'اضافة الموظف' : 'Add Staff Member',
+              text: isArabic ? 'إضافة الموظف' : 'Add Staff Member',
               isLoading: _loading,
               onPressed: _submit,
             ),

@@ -171,8 +171,16 @@ extension ProgressStrings on ExerciseProgressStrings {
     return '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${_p('عن آخر $day', 'vs last $day')}';
   }
 
-  /// "80 × 6"
-  String topSetValue(double weight, int? reps) => reps == null ? kg(weight) : '${number(weight)} × $reps';
+  /// "80 × 6": weight first, then reps. On an Arabic screen two bare numbers around a "×" swap
+  /// places ("6 × 80"), so the pair is kept together left to right there.
+  String topSetValue(double weight, int? reps) {
+    if (reps == null) return kg(weight);
+    final pair = '${number(weight)} × $reps';
+    return isArabic ? '\u2066$pair\u2069' : pair;
+  }
+
+  /// "80 kg × 6" / "80 كجم × 6": the same with its unit, for a line that stands on its own.
+  String topSetWithUnit(double weight, int? reps) => reps == null ? kg(weight) : '${kg(weight)} × $reps';
 
   // Session recap (detail).
   String get setColumn => _p('جولة', 'SET');

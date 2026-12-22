@@ -61,7 +61,7 @@ class _LeaveManagementScreenState
       context: context,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
-      helpText: isArabic ? 'اختر فترة الاجازة' : 'Select leave period',
+      helpText: isArabic ? 'اختر فترة الإجازة' : 'Select leave period',
     );
     if (picked == null) return;
 
@@ -138,11 +138,11 @@ class _LeaveManagementScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ادارة الاجازات' : 'Leave Management'),
+        title: Text(isArabic ? 'إدارة الاجازات' : 'Leave Management'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'اضافة اجازة' : 'Add leave',
+            tooltip: isArabic ? 'إضافة إجازة' : 'Add leave',
             onPressed: () => _addBlock(context, isArabic),
           ),
         ],
@@ -154,7 +154,7 @@ class _LeaveManagementScreenState
               icon: Icons.event_available,
               title: isArabic ? 'لا توجد اجازات محجوزة' : 'No blocked dates',
               subtitle: isArabic
-                  ? 'اضف اجازات لمنع الحجز في تلك الايام'
+                  ? 'أضف اجازات لمنع الحجز في تلك الأيام'
                   : 'Add leave dates to block bookings',
             );
           }
@@ -188,7 +188,7 @@ class _LeaveManagementScreenState
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addBlock(context, isArabic),
         icon: const Icon(Icons.event_busy),
-        label: Text(isArabic ? 'اضافة اجازة' : 'Add Leave'),
+        label: Text(isArabic ? 'إضافة إجازة' : 'Add Leave'),
       ),
     );
   }

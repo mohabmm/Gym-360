@@ -47,9 +47,9 @@ class PackageTemplatesScreen extends ConsumerWidget {
               title: isArabic ? 'لا توجد باقات' : 'No packages',
               subtitle: canScan
                   ? (isArabic
-                      ? 'اضف باقة، أو صوّر ورقة أسعار الجيم وهنقرا الباقات منها'
+                      ? 'أضف باقة، أو صوّر ورقة أسعار الجيم وهنقرا الباقات منها'
                       : "Add a package, or photograph the gym's price sheet and we'll read the packages")
-                  : (isArabic ? 'اضف باقات للحصص الخاصة' : 'Add session package templates'),
+                  : (isArabic ? 'أضف باقات للحصص الخاصة' : 'Add session package templates'),
               actionLabel: canScan ? (isArabic ? 'امسح ورقة الأسعار' : 'Scan price sheet') : null,
               onAction: canScan ? () => scanPackageSheet(context, ref) : null,
             );
@@ -253,11 +253,11 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     if (gymId.isEmpty) {
       error = isArabic ? 'تعذر تحديد النادي الحالي' : 'Current gym is not set';
     } else if (name.isEmpty) {
-      error = isArabic ? 'ادخل اسم الباقة' : 'Enter a package name';
+      error = isArabic ? 'أدخل اسم الباقة' : 'Enter a package name';
     } else if (sessionCount <= 0) {
-      error = isArabic ? 'عدد الحصص يجب ان يكون اكبر من صفر' : 'Sessions must be greater than 0';
+      error = isArabic ? 'عدد الحصص يجب أن يكون أكبر من صفر' : 'Sessions must be greater than 0';
     } else if (totalPrice <= 0) {
-      error = isArabic ? 'السعر يجب ان يكون اكبر من صفر' : 'Price must be greater than 0';
+      error = isArabic ? 'السعر يجب أن يكون أكبر من صفر' : 'Price must be greater than 0';
     } else if (validityText.isNotEmpty && (validityDays == null || validityDays < 1 || validityDays > 730)) {
       error = isArabic ? 'مدة الصلاحية من 1 إلى 730 يوم' : 'Valid days must be 1 to 730';
     }
@@ -286,7 +286,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       messenger.showSnackBar(SnackBar(
         content: Text(_isEdit
             ? (isArabic ? 'تم حفظ الباقة' : 'Package saved')
-            : (isArabic ? 'تم انشاء الباقة' : 'Package created')),
+            : (isArabic ? 'تم إنشاء الباقة' : 'Package created')),
       ));
     } catch (e) {
       if (mounted) {
@@ -356,12 +356,12 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
-          child: Text(isArabic ? 'الغاء' : 'Cancel'),
+          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           key: const Key('package_form_save'),
           onPressed: _saving ? null : () => _save(isArabic),
-          child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'اضافة' : 'Add')),
+          child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'إضافة' : 'Add')),
         ),
       ],
     );

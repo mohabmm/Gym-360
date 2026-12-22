@@ -29,7 +29,7 @@ class ClassDetailScreen extends ConsumerWidget {
             TextButton(
               onPressed: () => _showCancelDialog(context, ref, isArabic),
               child: Text(
-                isArabic ? 'الغاء' : 'Cancel Class',
+                isArabic ? 'إلغاء' : 'Cancel Class',
                 style: const TextStyle(color: AppColors.error),
               ),
             ),
@@ -137,10 +137,10 @@ class ClassDetailScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'الغاء الحصة' : 'Cancel Class'),
+        title: Text(isArabic ? 'إلغاء الحصة' : 'Cancel Class'),
         content: Text(
           isArabic
-              ? 'هل انت متاكد من الغاء هذه الحصة؟ سيتم اخطار المسجلين.'
+              ? 'هل أنت متأكد من إلغاء هذه الحصة؟ سيتم إخطار المسجلين.'
               : 'Are you sure you want to cancel this class? Registered members will be notified.',
         ),
         actions: [
@@ -151,7 +151,7 @@ class ClassDetailScreen extends ConsumerWidget {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
-              isArabic ? 'نعم، الغاء' : 'Yes, Cancel',
+              isArabic ? 'نعم، إلغاء' : 'Yes, Cancel',
               style: const TextStyle(color: AppColors.error),
             ),
           ),
@@ -172,7 +172,7 @@ class ClassDetailScreen extends ConsumerWidget {
       ref.invalidate(classesProvider);
       messenger.showSnackBar(
         SnackBar(
-          content: Text(isArabic ? 'تم الغاء الحصة' : 'Class cancelled'),
+          content: Text(isArabic ? 'تم إلغاء الحصة' : 'Class cancelled'),
         ),
       );
       // Return to the list — staying on the just-cancelled class's detail

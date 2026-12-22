@@ -35,7 +35,7 @@ class ClassListScreen extends ConsumerWidget {
               icon: Icons.event_outlined,
               title: isArabic ? 'لا توجد حصص' : 'No classes',
               subtitle: isArabic
-                  ? 'اضف حصصا لجدولة التمارين'
+                  ? 'أضف حصصا لجدولة التمارين'
                   : 'Add classes to schedule workouts',
             );
           }

@@ -49,7 +49,8 @@ class ActivePackagesScreen extends ConsumerWidget {
                     ? used / pkg.totalSessions
                     : 0.0;
                 final left = sessionsLeftColor(pkg);
-                final packageName = (pkg.packageName ?? pkg.name ?? '').trim();
+                final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
+                final packageName = rawName.isEmpty ? '' : packageDisplayName(rawName, isArabic);
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),

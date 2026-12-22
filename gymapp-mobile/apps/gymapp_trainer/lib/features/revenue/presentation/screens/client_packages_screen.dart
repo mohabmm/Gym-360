@@ -209,21 +209,3 @@ class ClientPackagesScreen extends ConsumerWidget {
     }
   }
 }
-
-/// The server names desk-assigned packages in English ("Free: 3 sessions",
-/// "Custom: 5 sessions", "Trial: 2 free sessions"); show those in Arabic.
-String packageDisplayName(String? name, bool isArabic) {
-  if (name == null || name.trim().isEmpty) return isArabic ? 'باقة' : 'Package';
-  if (!isArabic) return name;
-  final match = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$').firstMatch(name.trim());
-  if (match == null) return name;
-  final count = match.group(2)!;
-  switch (match.group(1)) {
-    case 'Free':
-      return 'مجانية: ${sessionsAr(int.parse(count))}';
-    case 'Trial':
-      return 'تجريبية: ${sessionsAr(int.parse(count))} مجانية';
-    default:
-      return 'مخصصة: ${sessionsAr(int.parse(count))}';
-  }
-}

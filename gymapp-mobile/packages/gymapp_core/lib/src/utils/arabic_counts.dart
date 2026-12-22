@@ -23,3 +23,21 @@ class ArabicNoun {
   /// "أسبوع واحد", "أسبوعين", "4 أسابيع", "12 أسبوع".
   String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${n >= 3 && n <= 10 ? few : many}' };
 }
+
+final _deskPackageName = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$');
+
+/// The server names desk-assigned packages in English ("Free: 3 sessions",
+/// "Custom: 5 sessions", "Trial: 2 free sessions"); show those in Arabic on Arabic screens.
+/// A name the gym typed itself is shown as it is.
+String packageDisplayName(String? name, bool isArabic) {
+  if (name == null || name.trim().isEmpty) return isArabic ? 'باقة' : 'Package';
+  if (!isArabic) return name;
+  final match = _deskPackageName.firstMatch(name.trim());
+  if (match == null) return name;
+  final sessions = sessionsAr(int.parse(match.group(2)!));
+  return switch (match.group(1)) {
+    'Free' => 'مجانية: $sessions',
+    'Trial' => 'تجريبية: $sessions مجانية',
+    _ => 'مخصصة: $sessions',
+  };
+}

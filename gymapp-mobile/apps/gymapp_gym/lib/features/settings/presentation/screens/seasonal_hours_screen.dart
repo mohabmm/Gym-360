@@ -36,7 +36,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
               icon: Icons.wb_sunny_outlined,
               title: isArabic ? 'لا توجد تعديلات موسمية' : 'No seasonal overrides',
               subtitle: isArabic
-                  ? 'اضف مواعيد خاصة لرمضان وغيره'
+                  ? 'أضف مواعيد خاصة لرمضان وغيره'
                   : 'Add special hours for Ramadan and other seasons',
             );
           }
@@ -220,7 +220,7 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
     return AlertDialog(
-      title: Text(ar ? 'اضافة موسم' : 'Add Seasonal Hours'),
+      title: Text(ar ? 'إضافة موسم' : 'Add Seasonal Hours'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -234,19 +234,19 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
             _PickRow(label: ar ? 'من' : 'From', value: _date(_start), onTap: () => _pickDate(true)),
             _PickRow(label: ar ? 'إلى' : 'To', value: _date(_end), onTap: () => _pickDate(false)),
             _PickRow(label: ar ? 'وقت الفتح' : 'Opening Time', value: _time(_open), onTap: () => _pickTime(true)),
-            _PickRow(label: ar ? 'وقت الاغلاق' : 'Closing Time', value: _time(_close), onTap: () => _pickTime(false)),
+            _PickRow(label: ar ? 'وقت الإغلاق' : 'Closing Time', value: _time(_close), onTap: () => _pickTime(false)),
           ],
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(ar ? 'الغاء' : 'Cancel'),
+          child: Text(ar ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           key: const Key('season_save'),
           onPressed: _submit,
-          child: Text(ar ? 'اضافة' : 'Add'),
+          child: Text(ar ? 'إضافة' : 'Add'),
         ),
       ],
     );

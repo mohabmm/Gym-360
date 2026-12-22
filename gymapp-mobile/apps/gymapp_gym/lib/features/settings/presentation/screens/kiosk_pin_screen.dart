@@ -40,7 +40,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
 
     if (!_isPinShape(newPin)) {
       setState(() => _error = isArabic
-          ? 'يجب ان يكون PIN بين 4 و 8 ارقام'
+          ? 'يجب أن يكون PIN بين 4 و 8 أرقام'
           : 'PIN must be 4–8 digits');
       return;
     }
@@ -52,7 +52,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
     }
     if (isSet && !_isPinShape(currentPin)) {
       setState(() => _error = isArabic
-          ? 'ادخل PIN الحالي'
+          ? 'أدخل PIN الحالي'
           : 'Enter the current PIN');
       return;
     }
@@ -92,26 +92,26 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
     final currentPin = _currentCtrl.text.trim();
     if (!_isPinShape(currentPin)) {
       setState(() => _error = isArabic
-          ? 'ادخل PIN الحالي للإزالة'
+          ? 'أدخل PIN الحالي للإزالة'
           : 'Enter the current PIN to remove it');
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'ازالة PIN' : 'Remove PIN'),
+        title: Text(isArabic ? 'إزالة PIN' : 'Remove PIN'),
         content: Text(isArabic
-            ? 'سيتم الخروج من وضع الكيوسك بدون PIN. هل انت متأكد؟'
+            ? 'سيتم الخروج من وضع الكيوسك بدون PIN. هل أنت متأكد؟'
             : 'Kiosk mode will exit without a PIN. Are you sure?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
-              isArabic ? 'ازالة' : 'Remove',
+              isArabic ? 'إزالة' : 'Remove',
               style: const TextStyle(color: AppColors.error),
             ),
           ),
@@ -135,7 +135,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
       _currentCtrl.clear();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isArabic ? 'تمت ازالة PIN' : 'PIN removed')),
+        SnackBar(content: Text(isArabic ? 'تمت إزالة PIN' : 'PIN removed')),
       );
     } on ApiException catch (e) {
       final msg = e is ForbiddenException
@@ -247,7 +247,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isArabic ? 'ازالة PIN' : 'Remove PIN',
+                        isArabic ? 'إزالة PIN' : 'Remove PIN',
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
@@ -256,7 +256,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                       const SizedBox(height: 8),
                       Text(
                         isArabic
-                            ? 'ادخل PIN الحالي ثم اضغط ازالة.'
+                            ? 'أدخل PIN الحالي ثم اضغط إزالة.'
                             : 'Enter the current PIN, then tap Remove.',
                       ),
                       const SizedBox(height: 12),
@@ -269,7 +269,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.error,
                           ),
-                          child: Text(isArabic ? 'ازالة PIN' : 'Remove PIN'),
+                          child: Text(isArabic ? 'إزالة PIN' : 'Remove PIN'),
                         ),
                       ),
                     ],

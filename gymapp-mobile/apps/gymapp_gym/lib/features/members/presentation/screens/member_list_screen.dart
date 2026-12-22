@@ -38,7 +38,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الاعضاء' : 'Members'),
+        title: Text(isArabic ? 'الأعضاء' : 'Members'),
       ),
       floatingActionButton: canAdd
           ? FloatingActionButton(
@@ -54,7 +54,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
             child: AppTextField(
               controller: _searchController,
               hint: isArabic
-                  ? 'بحث بالاسم او الهاتف او البريد'
+                  ? 'بحث بالاسم أو الهاتف أو البريد'
                   : 'Search by name, phone, or email',
               prefixIcon: const Icon(Icons.search),
               onChanged: (value) {
@@ -128,18 +128,18 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                       icon: Icons.search_off,
                       title: isArabic ? 'لا توجد نتائج' : 'No results',
                       subtitle: isArabic
-                          ? 'لا يوجد اعضاء مطابقون للبحث او التصفية الحالية'
+                          ? 'لا يوجد أعضاء مطابقون للبحث أو التصفية الحالية'
                           : 'No members match the current search or filter',
                     );
                   }
                   return EmptyState(
                     icon: Icons.people_outline,
-                    title: isArabic ? 'لا يوجد اعضاء' : 'No members found',
+                    title: isArabic ? 'لا يوجد أعضاء' : 'No members found',
                     subtitle: isArabic
-                        ? 'اضف اعضاء جدد للبدء'
+                        ? 'أضف أعضاء جدد للبدء'
                         : 'Add new members to get started',
                     actionLabel: canAdd
-                        ? (isArabic ? 'اضافة عضو' : 'Add Member')
+                        ? (isArabic ? 'إضافة عضو' : 'Add Member')
                         : null,
                     onAction:
                         canAdd ? () => context.push(RoutePaths.addMember) : null,
@@ -178,7 +178,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => AppErrorWidget(
                 message: isArabic
-                    ? 'خطأ في تحميل الاعضاء'
+                    ? 'خطأ في تحميل الأعضاء'
                     : 'Error loading members',
                 onRetry: () => ref.invalidate(membersProvider),
               ),

@@ -72,7 +72,7 @@ class _CreateAnnouncementScreenState
           SnackBar(
             content: Text(
               Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'تم ارسال الاعلان'
+                  ? 'تم إرسال الاعلان'
                   : 'Announcement sent',
             ),
           ),
@@ -95,7 +95,7 @@ class _CreateAnnouncementScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'اعلان جديد' : 'New Announcement'),
+        title: Text(isArabic ? 'إعلان جديد' : 'New Announcement'),
       ),
       body: Column(
         children: [
@@ -108,7 +108,7 @@ class _CreateAnnouncementScreenState
                   AppTextField(
                     controller: _titleController,
                     label: isArabic ? 'العنوان' : 'Title',
-                    hint: isArabic ? 'ادخل عنوان الاعلان' : 'Enter announcement title',
+                    hint: isArabic ? 'أدخل عنوان الاعلان' : 'Enter announcement title',
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
@@ -116,7 +116,7 @@ class _CreateAnnouncementScreenState
                   AppTextField(
                     controller: _bodyController,
                     label: isArabic ? 'المحتوى' : 'Content',
-                    hint: isArabic ? 'ادخل محتوى الاعلان' : 'Enter announcement content',
+                    hint: isArabic ? 'أدخل محتوى الاعلان' : 'Enter announcement content',
                     maxLines: 5,
                     validator: (v) =>
                         v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
@@ -190,7 +190,7 @@ class _CreateAnnouncementScreenState
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'ارسال الاعلان' : 'Send Announcement',
+              text: isArabic ? 'إرسال الاعلان' : 'Send Announcement',
               isLoading: _loading,
               onPressed: _submit,
             ),

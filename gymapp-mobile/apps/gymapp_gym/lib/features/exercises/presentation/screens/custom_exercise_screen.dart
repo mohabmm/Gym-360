@@ -90,7 +90,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
                   ),
                   const SizedBox(height: 8),
                   AppButton(
-                    text: isArabic ? 'اضافة تمرين' : 'Add Exercise',
+                    text: isArabic ? 'إضافة تمرين' : 'Add Exercise',
                     isLoading: _adding,
                     onPressed: _addExercise,
                   ),

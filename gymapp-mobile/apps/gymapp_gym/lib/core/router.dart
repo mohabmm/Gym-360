@@ -417,7 +417,7 @@ class _MainShellState extends ConsumerState<MainShell> {
       null,
       Icons.people_outline,
       Icons.people,
-      'الاعضاء',
+      'الأعضاء',
       'Members'
     ),
     (
@@ -547,7 +547,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   on(FeatureFlagKeys.gymFinance))
                 _MoreMenuItem(
                   icon: Icons.monetization_on_outlined,
-                  label: isArabic ? 'لوحة الايرادات' : 'Revenue Dashboard',
+                  label: isArabic ? 'لوحة الإيرادات' : 'Revenue Dashboard',
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.revenueDashboard);
@@ -602,7 +602,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   on(FeatureFlagKeys.communicationAnnouncements))
                 _MoreMenuItem(
                   icon: Icons.campaign_outlined,
-                  label: isArabic ? 'الاعلانات' : 'Announcements',
+                  label: isArabic ? 'الإعلانات' : 'Announcements',
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.announcements);
@@ -635,7 +635,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   on(FeatureFlagKeys.gamificationMemberLeaderboard))
                 _MoreMenuItem(
                   icon: Icons.emoji_events_outlined,
-                  label: isArabic ? 'ترتيب الاعضاء' : 'Member Leaderboard',
+                  label: isArabic ? 'ترتيب الأعضاء' : 'Member Leaderboard',
                   onTap: () {
                     Navigator.pop(context);
                     context.push(RoutePaths.memberLeaderboard);
@@ -724,7 +724,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                 ),
               _MoreMenuItem(
                 icon: Icons.settings_outlined,
-                label: isArabic ? 'الاعدادات' : 'Settings',
+                label: isArabic ? 'الإعدادات' : 'Settings',
                 onTap: () {
                   Navigator.pop(context);
                   context.push(RoutePaths.gymProfile);

@@ -41,7 +41,7 @@ class StaffListScreen extends ConsumerWidget {
             return EmptyState(
               icon: Icons.admin_panel_settings_outlined,
               title: isArabic ? 'لا يوجد موظفون' : 'No staff members',
-              subtitle: isArabic ? 'اضف موظفين للصالة' : 'Add staff to your gym',
+              subtitle: isArabic ? 'أضف موظفين للصالة' : 'Add staff to your gym',
             );
           }
           return RefreshIndicator(

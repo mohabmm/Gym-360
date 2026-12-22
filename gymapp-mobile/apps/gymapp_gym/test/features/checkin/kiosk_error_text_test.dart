@@ -15,7 +15,7 @@ void main() {
     expect(kioskErrorText('The membership has expired.', true), 'العضوية منتهية');
     expect(kioskErrorText('A check-in already exists for this member today.', false), 'Already checked in today');
     expect(kioskErrorText('not a member of this gym', true), 'هذا الشخص ليس عضوا في الصالة');
-    expect(kioskErrorText('boom', true), 'رقم غير صحيح او حدث خطأ');
+    expect(kioskErrorText('boom', true), 'رقم غير صحيح أو حدث خطأ');
     expect(kioskErrorText('boom', false), 'boom');
   });
 }

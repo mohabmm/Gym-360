@@ -77,7 +77,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                   child: AppTextField(
                     label: isArabic ? 'ملاحظة جديدة' : 'New Note',
                     hint: isArabic
-                        ? 'اضف ملاحظة خاصة عن هذا العميل...'
+                        ? 'أضف ملاحظة خاصة عن هذا العميل...'
                         : 'Add a private note about this client...',
                     controller: _noteController,
                     maxLines: 3,
@@ -112,7 +112,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                     title:
                         isArabic ? 'لا توجد ملاحظات' : 'No notes yet',
                     subtitle: isArabic
-                        ? 'اضف اول ملاحظة باستخدام الحقل اعلاه'
+                        ? 'أضف أول ملاحظة باستخدام الحقل اعلاه'
                         : 'Add your first note using the field above',
                   );
                 }

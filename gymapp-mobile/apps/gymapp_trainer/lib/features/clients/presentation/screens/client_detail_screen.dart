@@ -9,7 +9,6 @@ import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/client_providers.dart';
-import '../../../revenue/presentation/screens/client_packages_screen.dart' show packageDisplayName;
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';

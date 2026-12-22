@@ -293,7 +293,7 @@ class _LoginError extends StatelessWidget {
 String localizeLoginError(ApiException e, bool isArabic) {
   if (e is UnauthorizedException) {
     return isArabic
-        ? 'البريد الالكتروني او كلمة المرور غير صحيحة.'
+        ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
         : 'Incorrect email or password.';
   }
   // A dropped connection or a slow server reads in the member's language, not as a raw error.

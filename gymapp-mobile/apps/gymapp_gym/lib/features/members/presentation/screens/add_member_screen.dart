@@ -232,7 +232,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     final allowTrial = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions);
 
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'اضافة عضو' : 'Add Member')),
+      appBar: AppBar(title: Text(isArabic ? 'إضافة عضو' : 'Add Member')),
       body: Column(
         children: [
           Expanded(
@@ -262,7 +262,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
             top: false,
             minimum: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'اضافة العضو' : 'Add Member',
+              text: isArabic ? 'إضافة العضو' : 'Add Member',
               isLoading: _loading,
               onPressed: canSubmit ? _submit : null,
             ),
@@ -291,13 +291,13 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   List<Widget> _memberFields(bool isArabic) => [
         AppTextField(
           controller: _firstNameController,
-          label: isArabic ? 'الاسم الاول' : 'First Name',
+          label: isArabic ? 'الاسم الأول' : 'First Name',
           validator: _required,
         ),
         const SizedBox(height: 16),
         AppTextField(
           controller: _lastNameController,
-          label: isArabic ? 'الاسم الاخير' : 'Last Name',
+          label: isArabic ? 'الاسم الأخير' : 'Last Name',
           validator: _required,
         ),
         const SizedBox(height: 16),
@@ -305,13 +305,15 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
           controller: _phoneController,
           label: isArabic ? 'رقم الهاتف' : 'Phone Number',
           keyboardType: TextInputType.phone,
+          textDirection: TextDirection.ltr,
           validator: _required,
         ),
         const SizedBox(height: 16),
         AppTextField(
           controller: _emailController,
-          label: isArabic ? 'البريد الالكتروني (للدخول)' : 'Email (used to sign in)',
+          label: isArabic ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
           keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
           validator: _email,
         ),
         const SizedBox(height: 16),
@@ -324,7 +326,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         const SizedBox(height: 12),
         Text(
           isArabic
-              ? 'كلمة المرور الاولى للعضو الجديد: $kStaffCreatedAccountPassword'
+              ? 'كلمة المرور الأولى للعضو الجديد: $kStaffCreatedAccountPassword'
               : "A new member's first password: $kStaffCreatedAccountPassword",
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -418,7 +420,7 @@ class _CoachSection extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onAddCoach,
           icon: const Icon(Icons.person_add_alt_1),
-          label: Text(isArabic ? 'اضافة مدرب' : 'Add coach'),
+          label: Text(isArabic ? 'إضافة مدرب' : 'Add coach'),
         ),
       ],
     );

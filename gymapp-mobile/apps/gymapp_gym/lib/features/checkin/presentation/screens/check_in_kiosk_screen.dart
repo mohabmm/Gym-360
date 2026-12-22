@@ -415,13 +415,13 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(isArabic ? 'تاكيد الخروج' : 'Exit Kiosk'),
+          title: Text(isArabic ? 'تأكيد الخروج' : 'Exit Kiosk'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 isArabic
-                    ? 'ادخل رقم PIN للخروج من وضع الكيوسك'
+                    ? 'أدخل رقم PIN للخروج من وضع الكيوسك'
                     : 'Enter PIN to exit kiosk mode',
               ),
               const SizedBox(height: 12),
@@ -443,7 +443,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
             TextButton(
               onPressed:
                   verifying ? null : () => Navigator.of(ctx).pop(),
-              child: Text(isArabic ? 'الغاء' : 'Cancel'),
+              child: Text(isArabic ? 'إلغاء' : 'Cancel'),
             ),
             TextButton(
               onPressed: verifying
@@ -874,7 +874,7 @@ class _NumpadTabState extends State<_NumpadTab> {
               Expanded(
                 child: Text(
                   _input.isEmpty
-                      ? (isArabic ? 'ادخل رقم العضو' : 'Enter member number')
+                      ? (isArabic ? 'أدخل رقم العضو' : 'Enter member number')
                       : _input,
                   style: TextStyle(
                     color: _input.isEmpty ? Colors.white38 : Colors.white,
@@ -1049,7 +1049,7 @@ class _KioskResultOverlay extends StatelessWidget {
     final icon = isSuccess ? Icons.check_circle : Icons.cancel;
     final iconColor = isSuccess ? AppColors.success : AppColors.error;
     final title = isSuccess
-        ? (isArabic ? 'اهلا وسهلا' : 'Welcome!')
+        ? (isArabic ? 'أهلًا وسهلا' : 'Welcome!')
         : (isArabic ? 'تعذر تسجيل الحضور' : 'Check-in Failed');
     final anim = isSuccess ? successAnim : errorAnim;
 
@@ -1187,5 +1187,5 @@ String kioskErrorText(String error, bool isArabic) {
   if (text.contains('expired') || text.contains('membership')) {
     return isArabic ? 'العضوية منتهية' : 'Membership expired';
   }
-  return isArabic ? 'رقم غير صحيح او حدث خطأ' : error;
+  return isArabic ? 'رقم غير صحيح أو حدث خطأ' : error;
 }

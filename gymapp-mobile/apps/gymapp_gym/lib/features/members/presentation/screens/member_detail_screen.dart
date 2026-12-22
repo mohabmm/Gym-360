@@ -200,7 +200,7 @@ class MemberDetailScreen extends ConsumerWidget {
                     width: double.infinity,
                     child: m.status?.toLowerCase() == AppConstants.memberFrozen
                         ? AppButton.outlined(
-                            text: isArabic ? 'الغاء التجميد' : 'Unfreeze',
+                            text: isArabic ? 'إلغاء التجميد' : 'Unfreeze',
                             icon: Icons.play_arrow,
                             onPressed: () => _showFreezeDialog(
                                 context, ref, isArabic,
@@ -297,26 +297,26 @@ class MemberDetailScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(freeze
             ? (isArabic ? 'تجميد العضوية' : 'Freeze Membership')
-            : (isArabic ? 'الغاء تجميد العضوية' : 'Unfreeze Membership')),
+            : (isArabic ? 'إلغاء تجميد العضوية' : 'Unfreeze Membership')),
         content: Text(
           freeze
               ? (isArabic
                   ? 'هل تريد تجميد عضوية هذا العضو؟'
                   : 'Are you sure you want to freeze this membership?')
               : (isArabic
-                  ? 'هل تريد اعادة تفعيل عضوية هذا العضو؟'
+                  ? 'هل تريد إعادة تفعيل عضوية هذا العضو؟'
                   : 'Reactivate this membership?'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(freeze
                 ? (isArabic ? 'تجميد' : 'Freeze')
-                : (isArabic ? 'الغاء التجميد' : 'Unfreeze')),
+                : (isArabic ? 'إلغاء التجميد' : 'Unfreeze')),
           ),
         ],
       ),
@@ -339,7 +339,7 @@ class MemberDetailScreen extends ConsumerWidget {
         SnackBar(
           content: Text(freeze
               ? (isArabic ? 'تم التجميد' : 'Membership frozen')
-              : (isArabic ? 'تم الغاء التجميد' : 'Membership reactivated')),
+              : (isArabic ? 'تم إلغاء التجميد' : 'Membership reactivated')),
         ),
       );
     } catch (e) {
@@ -356,13 +356,13 @@ class MemberDetailScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف العضو' : 'Remove Member'),
         content: Text(
           isArabic
-              ? 'هل انت متاكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الاجراء.'
+              ? 'هل أنت متأكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الإجراء.'
               : 'Are you sure you want to remove this member? This action cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),

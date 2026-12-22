@@ -263,7 +263,7 @@ class _DayCard extends ConsumerWidget {
       body = _StatusBanner(
         color: theme.colorScheme.surfaceVariant,
         textColor: theme.colorScheme.onSurfaceVariant,
-        text: isArabic ? 'يوم اجازة' : 'Off day',
+        text: isArabic ? 'يوم إجازة' : 'Off day',
       );
     } else {
       final isToday = day.date.year == now.year &&

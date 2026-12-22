@@ -153,7 +153,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(isArabic
-                                        ? 'تعذر حذف المرفق. حاول مرة اخرى.'
+                                        ? 'تعذر حذف المرفق. حاول مرة أخرى.'
                                         : 'Could not remove the amenity. Please try again.'),
                                   ),
                                 );

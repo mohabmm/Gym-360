@@ -83,7 +83,7 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
               controller: _memberNumberController,
               label: isArabic ? 'رقم العضو' : 'Member Number',
               keyboardType: TextInputType.number,
-              hint: isArabic ? 'ادخل رقم العضو' : 'Enter member number',
+              hint: isArabic ? 'أدخل رقم العضو' : 'Enter member number',
               onChanged: (_) => setState(() => _result = null),
             ),
             const SizedBox(height: 16),

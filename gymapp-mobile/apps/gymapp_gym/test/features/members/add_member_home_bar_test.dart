@@ -18,7 +18,7 @@ void main() {
         overrides: [trainersProvider.overrideWith((ref) async => const [longCoach])],
         phone: const PhoneSetup(size: bigPhone, textScale: 1));
 
-    final button = tester.getRect(find.widgetWithText(AppButton, 'اضافة العضو'));
+    final button = tester.getRect(find.widgetWithText(AppButton, 'إضافة العضو'));
     expect(button.bottom, lessThanOrEqualTo(bigPhone.height - _homeBar));
   });
 }

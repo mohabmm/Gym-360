@@ -118,7 +118,7 @@ class _ExerciseManagerScreenState
 const _customExerciseFeature = 'custom_exercise_library';
 
 String _featureUnavailableMessage(bool isArabic) => isArabic
-    ? 'التمارين المخصصة غير متاحة في باقة الصالة الحالية. تواصل مع ادارة الصالة للترقية.'
+    ? 'التمارين المخصصة غير متاحة في باقة الصالة الحالية. تواصل مع إدارة الصالة للترقية.'
     : "Custom exercises aren't included in your gym's current plan. Ask the gym to upgrade.";
 
 // Matches backend enum names in src/Modules/Training/.../Enums — these must
@@ -307,7 +307,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
               const SizedBox(height: 12),
             ],
             AppButton(
-              text: isArabic ? 'اضافة' : 'Add',
+              text: isArabic ? 'إضافة' : 'Add',
               onPressed: _submitting || missingContext
                   ? null
                   : () => _submit(trainerId, gymId),
@@ -317,7 +317,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
             Center(
               child: TextButton(
                 onPressed: _submitting ? null : () => Navigator.pop(context),
-                child: Text(isArabic ? 'الغاء' : 'Cancel'),
+                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
               ),
             ),
             const SizedBox(height: 8),
@@ -360,7 +360,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isArabic ? 'تم اضافة التمرين' : 'Exercise added'),
+          content: Text(isArabic ? 'تم إضافة التمرين' : 'Exercise added'),
         ),
       );
     } catch (e) {

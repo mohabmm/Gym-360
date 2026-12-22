@@ -29,7 +29,7 @@ class _RecurringSessionScreenState
     final clientsAsync = ref.watch(clientRosterProvider);
 
     final dayNames = isArabic
-        ? ['الاحد', 'الاثنين', 'الثلاثاء', 'الاربعاء', 'الخميس', 'الجمعة', 'السبت']
+        ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
         : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     return Scaffold(
@@ -66,7 +66,7 @@ class _RecurringSessionScreenState
           const SizedBox(height: 16),
 
           Text(
-            isArabic ? 'يوم الاسبوع' : 'Day of Week',
+            isArabic ? 'يوم الأسبوع' : 'Day of Week',
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -156,7 +156,7 @@ class _RecurringSessionScreenState
 
           const SizedBox(height: 32),
           AppButton(
-            text: isArabic ? 'انشاء الجلسات' : 'Create Sessions',
+            text: isArabic ? 'إنشاء الجلسات' : 'Create Sessions',
             onPressed:
                 (_isSaving || _selectedClientId == null) ? null : _save,
             isLoading: _isSaving,

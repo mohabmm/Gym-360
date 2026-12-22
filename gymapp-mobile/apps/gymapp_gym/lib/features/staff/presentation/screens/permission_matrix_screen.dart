@@ -81,37 +81,37 @@ class PermissionMatrixScreen extends ConsumerWidget {
       switch (p) {
         case StaffPermission.viewDashboard: return 'عرض الرئيسية';
         case StaffPermission.viewAnalytics: return 'عرض التحليلات';
-        case StaffPermission.viewMembers: return 'عرض الاعضاء';
-        case StaffPermission.addMember: return 'اضافة عضو';
+        case StaffPermission.viewMembers: return 'عرض الأعضاء';
+        case StaffPermission.addMember: return 'إضافة عضو';
         case StaffPermission.editMember: return 'تعديل عضو';
         case StaffPermission.freezeMember: return 'تجميد عضوية';
         case StaffPermission.deleteMember: return 'حذف عضو';
         case StaffPermission.viewTrainers: return 'عرض المدربين';
         case StaffPermission.approveTrainer: return 'الموافقة على مدرب';
-        case StaffPermission.addTrainer: return 'اضافة مدرب';
+        case StaffPermission.addTrainer: return 'إضافة مدرب';
         case StaffPermission.viewClasses: return 'عرض الحصص';
-        case StaffPermission.createClass: return 'انشاء حصة';
+        case StaffPermission.createClass: return 'إنشاء حصة';
         case StaffPermission.editClass: return 'تعديل حصة';
-        case StaffPermission.cancelClass: return 'الغاء حصة';
+        case StaffPermission.cancelClass: return 'إلغاء حصة';
         case StaffPermission.viewExercises: return 'عرض التمارين';
-        case StaffPermission.createCustomExercise: return 'انشاء تمرين مخصص';
+        case StaffPermission.createCustomExercise: return 'إنشاء تمرين مخصص';
         case StaffPermission.viewCheckInLog: return 'عرض سجل الحضور';
         case StaffPermission.manualCheckIn: return 'تسجيل حضور يدوي';
         case StaffPermission.kioskMode: return 'وضع الكيوسك';
         case StaffPermission.recordPayment: return 'تسجيل دفع';
         case StaffPermission.viewPayments: return 'عرض المدفوعات';
-        case StaffPermission.managePackageTemplates: return 'ادارة باقات الحصص';
+        case StaffPermission.managePackageTemplates: return 'إدارة باقات الحصص';
         case StaffPermission.assignPackage: return 'تعيين باقة';
-        case StaffPermission.viewRevenue: return 'عرض الايرادات';
-        case StaffPermission.viewAnnouncements: return 'عرض الاعلانات';
-        case StaffPermission.createAnnouncement: return 'انشاء اعلان';
+        case StaffPermission.viewRevenue: return 'عرض الإيرادات';
+        case StaffPermission.viewAnnouncements: return 'عرض الإعلانات';
+        case StaffPermission.createAnnouncement: return 'إنشاء إعلان';
         case StaffPermission.viewLeaderboards: return 'عرض لوحة المتصدرين';
         case StaffPermission.viewTrainerRatings: return 'عرض تقييمات المدربين';
         case StaffPermission.moderateTestimonials: return 'مراجعة آراء العملاء';
         case StaffPermission.viewStaff: return 'عرض الموظفين';
-        case StaffPermission.addStaff: return 'اضافة موظف';
+        case StaffPermission.addStaff: return 'إضافة موظف';
         case StaffPermission.editStaff: return 'تعديل موظف';
-        case StaffPermission.viewSettings: return 'عرض الاعدادات';
+        case StaffPermission.viewSettings: return 'عرض الإعدادات';
         case StaffPermission.editGymProfile: return 'تعديل ملف الصالة';
         case StaffPermission.editBranding: return 'تعديل العلامة التجارية';
         case StaffPermission.editSessionPolicies: return 'تعديل سياسات الحصص';
@@ -119,7 +119,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
         case StaffPermission.editOperatingHours: return 'تعديل ساعات العمل';
         case StaffPermission.editSeasonalHours: return 'تعديل ساعات موسمية';
         case StaffPermission.editAmenities: return 'تعديل المرافق';
-        case StaffPermission.editNotificationSettings: return 'تعديل الاشعارات';
+        case StaffPermission.editNotificationSettings: return 'تعديل الإشعارات';
       }
     }
     return p.name.replaceAllMapped(
