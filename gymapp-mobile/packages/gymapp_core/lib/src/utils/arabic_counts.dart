@@ -26,18 +26,32 @@ class ArabicNoun {
 
 final _deskPackageName = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$');
 
+/// A package named after nothing but its size, typed in English at the desk:
+/// "Sessions 10", "10 sessions", "12 PT Sessions".
+final _plainCountName = RegExp(
+  r'^(?:(\d+)\s*(?:pt\s+)?sessions?|(?:pt\s+)?sessions?\s*(\d+))$',
+  caseSensitive: false,
+);
+
 /// The server names desk-assigned packages in English ("Free: 3 sessions",
 /// "Custom: 5 sessions", "Trial: 2 free sessions"); show those in Arabic on Arabic screens.
-/// A name the gym typed itself is shown as it is.
+/// So is a name that only says the size ("Sessions 10" reads «باقة 10 حصص»).
+/// Any other name the gym typed itself is shown as it is.
 String packageDisplayName(String? name, bool isArabic) {
   if (name == null || name.trim().isEmpty) return isArabic ? 'باقة' : 'Package';
   if (!isArabic) return name;
   final match = _deskPackageName.firstMatch(name.trim());
-  if (match == null) return name;
+  if (match == null) return _plainCountNameAr(name.trim()) ?? name;
   final sessions = sessionsAr(int.parse(match.group(2)!));
   return switch (match.group(1)) {
     'Free' => 'مجانية: $sessions',
     'Trial' => 'تجريبية: $sessions مجانية',
     _ => 'مخصصة: $sessions',
   };
+}
+
+String? _plainCountNameAr(String name) {
+  final match = _plainCountName.firstMatch(name);
+  if (match == null) return null;
+  return 'باقة ${sessionsAr(int.parse(match.group(1) ?? match.group(2)!))}';
 }
