@@ -169,3 +169,14 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
         onChanged: (v) => _update((d) => d.targetSeconds = SetDraft.parseSeconds(v)),
       );
 }
+
+/// What still blocks saving [row], in words that name the exercise and the sets.
+String exerciseIssueMessage(ExerciseRowDraft row, {required bool isArabic}) {
+  if (row.issue == ExerciseRowIssue.missingName) {
+    return isArabic ? 'اكتب اسم التمرين أو احذفه' : 'Name this exercise or remove it';
+  }
+  final sets = row.setsMissing.join(isArabic ? '، ' : ', ');
+  final name = row.name.trim();
+  if (isArabic) return 'أكمل ${row.isTimed ? 'وقت' : 'عدات'} المجموعة $sets في «$name»';
+  return 'Fill in the ${row.isTimed ? 'time' : 'reps'} for set $sets of "$name"';
+}

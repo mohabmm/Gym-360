@@ -1,0 +1,305 @@
+import 'arabic_words.dart';
+import 'exercise_lexicon.dart';
+import 'exercise_matcher.dart';
+import 'report_numbers.dart';
+import 'report_pairing.dart';
+import 'report_sets.dart';
+import 'report_token.dart';
+import 'set_load.dart';
+
+/// One exercise read from the coach's report, for the coach to review.
+class ReportedExercise {
+  /// The coach's own words this came from.
+  final String heard;
+
+  /// The library's name, or the words as said when it is not in the library. Empty when no name was said.
+  final String name;
+  final LibraryName? library;
+  final NameMatch certainty;
+  final List<LibraryName> alternatives;
+  final ReportedSets sets;
+
+  /// The numbers could belong to the exercise next to it.
+  final bool isUnsurePairing;
+
+  const ReportedExercise({
+    required this.heard,
+    required this.name,
+    required this.certainty,
+    required this.sets,
+    this.library,
+    this.alternatives = const [],
+    this.isUnsurePairing = false,
+  });
+
+  bool get numbersNeedCheck => isUnsurePairing || sets.needsCheck;
+}
+
+/// Why a part of the report was not turned into an exercise.
+enum LeftOutReason {
+  /// About the next session ("المرة الجاية …").
+  nextSession,
+
+  /// Not done, or a plan ("معملناش …", "محتاج …").
+  notDone,
+
+  /// Longer than the app keeps for one exercise.
+  tooLong,
+
+  /// Just talk, or not understood.
+  notUnderstood,
+}
+
+class LeftOutText {
+  final String text;
+  final LeftOutReason reason;
+
+  const LeftOutText(this.text, this.reason);
+}
+
+/// Everything read from a report: nothing of it is saved until the coach confirms.
+class ReportExercises {
+  final List<ReportedExercise> exercises;
+  final List<LeftOutText> leftOut;
+
+  const ReportExercises({this.exercises = const [], this.leftOut = const []});
+
+  /// Reads [report] against the gym's own exercise library.
+  factory ReportExercises.read(String report, ExerciseMatcher matcher) {
+    final clauses = _ClauseReader(report, matcher)..read();
+    return clauses.build();
+  }
+}
+
+/// Goes over the report once, cutting it into names, numbers and parts to leave out.
+class _ClauseReader {
+  final String text;
+  final ExerciseMatcher matcher;
+  final List<ReportToken> _tokens;
+  late final NumberReader _numbers = NumberReader(_tokens);
+
+  final _phrases = <SpokenPhrase>[];
+  final _gaps = <List<SetLoad>>[[]];
+  final _leftOut = <LeftOutText>[];
+
+  /// Words since the last number or mark: a name in the making.
+  final _open = <ReportToken>[];
+  double _gap = 0;
+  bool _afterStop = false;
+
+  _ClauseReader(this.text, this.matcher) : _tokens = ReportTokenizer.read(text);
+
+  static const _connectives = {
+    'بعدين', 'بعدها', 'ثم', 'بعده', 'بعد', 'كده', 'كمان', 'اخيرا', //
+  };
+  static const _doneVerbs = {
+    'لعبنا', 'عملنا', 'خدنا', 'بدانا', 'كملنا', 'خلصنا', 'ختمنا', 'دخلنا', 'طلعنا', 'نزلنا', 'لعب', 'عمل', 'خد', //
+    'بدا', 'كمل', 'لعبت', 'عملت', 'خلص', 'شلنا', 'شال',
+  };
+  static const _today = {'النهارده', 'انهارده', 'اليوم'};
+  static const _sessionWords = {'مره', 'حصه', 'تمرينه', 'سيشن', 'اسبوع'};
+  static const _coming = {'جايه', 'جاي', 'قادمه', 'قادم', 'جيه', 'جاييه'};
+  static const _notDoneWords = {
+    'نزود', 'هنزود', 'حنزود', 'يزود', 'تزود', 'محتاج', 'محتاجين', 'لازم', 'عايز', 'عايزين', 'هنلعب', 'هنعمل', //
+    'حنلعب', 'هنبدا', 'المفروض', 'مفروض', 'بكره', 'هيزود', 'هيلعب', 'هنركز', 'نركز', 'بدل', 'زاد', 'زودنا', 'زود',
+  };
+  static final _negated = RegExp(r'^(و|ف)?(ما|م)..+ش$');
+  static final _notNegated = RegExp(r'^(و|ف)?(معلش|مش)');
+  static final _stuckBeforeThe = RegExp(r'^[وبلف](?=ال)');
+
+  static const _commaGap = 0.5;
+  static const _stopGap = 1.0;
+  static const _connectiveGap = 1.2;
+  static const _verbGap = 0.6;
+
+  void read() {
+    for (var i = 0; i < _tokens.length;) {
+      i = _step(i);
+    }
+    _closePhrase();
+  }
+
+  /// Handles the token at [i]; the index of the next one to look at.
+  int _step(int i) {
+    final cue = _cueAt(i);
+    if (cue != null) {
+      _closePhrase();
+      return _leaveOut(i, cue);
+    }
+    final token = _tokens[i];
+    if (token.kind == TokenKind.comma || token.kind == TokenKind.stop) return _mark(i);
+    final load = _numbers.read(Spot(i));
+    if (load != null) return _addLoad(i, load);
+    if (!token.isWord) return i + 1;
+    final isVerb = NumberReader.matches(token, _doneVerbs);
+    if (isVerb || NumberReader.matches(token, _connectives)) {
+      _closePhrase();
+      _gap += isVerb ? _verbGap : _connectiveGap;
+      return i + 1;
+    }
+    _open.add(token);
+    _afterStop = false;
+    return i + 1;
+  }
+
+  int _mark(int i) {
+    _closePhrase();
+    final isStop = _tokens[i].kind == TokenKind.stop;
+    _gap += isStop ? _stopGap : _commaGap;
+    _afterStop = _afterStop || isStop;
+    return i + 1;
+  }
+
+  int _addLoad(int i, SetLoad load) {
+    _closePhrase();
+    final next = load.end;
+    load
+      ..start = _tokens[i].start
+      ..end = _tokens[next - 1].end
+      ..afterAnd = _tokens[i].particle == 'و'
+      ..gap = _gap;
+    final last = _gaps.last.lastOrNull;
+    if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
+      last.end = load.end;
+    } else if (load.lastReps != null) {
+      _gaps.last.add(SetLoad(reps: [load.lastReps!], isLone: true, start: load.start, end: load.end)..gap = _gap);
+    } else if (!load.isOdd) {
+      _gaps.last.add(load);
+    }
+    _gap = 0;
+    _afterStop = false;
+    return next;
+  }
+
+  void _closePhrase() {
+    final words = [..._open];
+    _open.clear();
+    if (words.every((t) => ExerciseLexicon.isFiller(t.word))) return;
+    for (final part in _splitAtAnd(words)) {
+      _phrases.add(SpokenPhrase(
+        matcher.match(_wordsOf(part)),
+        start: part.first.start,
+        end: part.last.end,
+        gap: _gap,
+      ));
+      _gaps.add([]);
+      _gap = _verbGap;
+    }
+    _gap = 0;
+  }
+
+  static bool _mayJoinTwo(String word) => word == 'مع' || (word.startsWith('و') && word.length > 3);
+
+  static List<String> _wordsOf(List<ReportToken> tokens) => [for (final t in tokens) t.word];
+
+  /// "بنش بريس وتفتيح", "بنش مع بوش اب": two exercises.
+  List<List<ReportToken>> _splitAtAnd(List<ReportToken> words) {
+    for (var i = 1; i < words.length; i++) {
+      if (!_mayJoinTwo(words[i].word)) continue;
+      final (before, after) = (words.sublist(0, i), words.sublist(i));
+      final bothNamed = matcher.match(_wordsOf(before)).namesMovement && matcher.match(_wordsOf(after)).namesMovement;
+      if (bothNamed) return [before, ..._splitAtAnd(after)];
+    }
+    return [words];
+  }
+
+  /// Whether the words at [i] start something that was not done today.
+  LeftOutReason? _cueAt(int i) {
+    final token = _tokens[i];
+    if (!token.isWord) return null;
+    final session = ArabicWords.withoutThe(token.word.replaceFirst(_stuckBeforeThe, ''));
+    if (_sessionWords.contains(session)) {
+      final which = _wordAt(_wordAt(i + 1) == 'اللي' ? i + 2 : i + 1);
+      if (_coming.contains(ArabicWords.withoutThe(which))) return LeftOutReason.nextSession;
+      if (which.startsWith('فات')) return LeftOutReason.notDone;
+    }
+    return _isNotDone(i) ? LeftOutReason.notDone : null;
+  }
+
+  bool _isNotDone(int i) {
+    final word = _tokens[i].word;
+    return NumberReader.matches(_tokens[i], _notDoneWords) ||
+        word == 'مش' ||
+        (word == 'من' && _wordAt(i + 1) == 'غير') ||
+        (_negated.hasMatch(word) && !_notNegated.hasMatch(word));
+  }
+
+  String _wordAt(int i) => i < _tokens.length ? _tokens[i].word : '';
+
+  /// Leaves out from [i] to where the coach is back to what was done; that token's index.
+  int _leaveOut(int i, LeftOutReason cue) {
+    var reason = cue;
+    var end = _tokens[i].end;
+    var j = i + 1;
+    for (; j < _tokens.length && !_isBack(j, reason); j++) {
+      if (_cueAt(j) == LeftOutReason.nextSession) reason = LeftOutReason.nextSession;
+      if (_tokens[j].kind != TokenKind.comma && _tokens[j].kind != TokenKind.stop) end = _tokens[j].end;
+    }
+    _leftOut.add(LeftOutText(text.substring(_tokens[i].start, end), reason));
+    return j;
+  }
+
+  /// A plan for next time lasts until "النهارده" or a "we did"; anything else until the next mark.
+  bool _isBack(int i, LeftOutReason reason) {
+    final token = _tokens[i];
+    if (reason == LeftOutReason.nextSession) {
+      return NumberReader.matches(token, _doneVerbs) || NumberReader.matches(token, _today);
+    }
+    return token.kind == TokenKind.comma ||
+        token.kind == TokenKind.stop ||
+        NumberReader.matches(token, const {'بعدين'});
+  }
+
+  ReportExercises build() {
+    if (_phrases.isEmpty) {
+      return ReportExercises(exercises: [for (final l in _gaps.first) _nameless(l)], leftOut: _leftOut);
+    }
+    final exercises = ReportPairing(_phrases, _gaps).pair().map(_exercise).nonNulls.toList();
+    return ReportExercises(exercises: exercises, leftOut: _leftOut);
+  }
+
+  ReportedExercise _nameless(SetLoad load) => ReportedExercise(
+        heard: text.substring(load.start, load.end),
+        name: '',
+        certainty: NameMatch.none,
+        sets: ReportedSets.from([load]),
+      );
+
+  /// The exercise [pair] stands for; null when it is only talk, which then goes to the left-out list.
+  ReportedExercise? _exercise(PairedPhrase pair) {
+    final match = pair.phrase.match;
+    final heard = _heard(pair);
+    final sets = ReportedSets.from(pair.loads);
+    if (pair.loads.isEmpty && !_isNamedClearly(match)) {
+      _leftOut.add(LeftOutText(heard, LeftOutReason.notUnderstood));
+      return null;
+    }
+    if (sets.isTooLong) {
+      _leftOut.add(LeftOutText(heard, LeftOutReason.tooLong));
+      return null;
+    }
+    final found = match.certainty != NameMatch.none;
+    return ReportedExercise(
+      heard: heard,
+      name: found ? match.exercise!.name : text.substring(pair.phrase.start, pair.phrase.end),
+      library: found ? match.exercise : null,
+      certainty: match.certainty,
+      alternatives: found || match.exercise == null ? match.alternatives : [match.exercise!, ...match.alternatives],
+      sets: sets,
+      isUnsurePairing: pair.isUnsure,
+    );
+  }
+
+  /// Without numbers only a clear name counts as an exercise, not a passing word.
+  static bool _isNamedClearly(PhraseMatch match) =>
+      match.exercise != null && match.namesMovement && match.unknownWords <= 2;
+
+  String _heard(PairedPhrase pair) {
+    var (start, end) = (pair.phrase.start, pair.phrase.end);
+    for (final l in pair.loads) {
+      if (l.start < start) start = l.start;
+      if (l.end > end) end = l.end;
+    }
+    return text.substring(start, end);
+  }
+}

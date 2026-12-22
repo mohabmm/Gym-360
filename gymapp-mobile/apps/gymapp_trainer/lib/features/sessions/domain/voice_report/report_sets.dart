@@ -1,0 +1,130 @@
+import 'set_load.dart';
+
+/// One set as the report says it; null where the report doesn't say.
+class ReportedSet {
+  final int? reps;
+  final double? weight;
+  final int? seconds;
+
+  const ReportedSet({this.reps, this.weight, this.seconds});
+}
+
+/// The sets of one exercise, built from everything the coach said about it.
+class ReportedSets {
+  /// The app's own limits for one exercise (ExerciseSetEntry on the backend).
+  static const int maxSets = 10;
+  static const int maxReps = 999;
+  static const int maxSeconds = 999;
+  static const double maxWeight = 500;
+
+  final List<ReportedSet> sets;
+
+  /// The numbers were unusual or incomplete, so the coach should compare them with the text.
+  final bool needsCheck;
+
+  const ReportedSets(this.sets, {this.needsCheck = false});
+
+  bool get isTimed => sets.any((s) => s.seconds != null);
+
+  /// Longer than the app can keep as one exercise (20 minutes of treadmill).
+  bool get isTooLong => sets.any((s) => (s.seconds ?? 0) > maxSeconds);
+
+  factory ReportedSets.from(List<SetLoad> loads) {
+    final groups = _joined(loads);
+    final sets = [for (final g in groups) ..._expand(g)];
+    final mixed = sets.any((s) => s.seconds != null) && sets.any((s) => s.reps != null);
+    return ReportedSets(
+      sets.take(maxSets).toList(),
+      needsCheck: groups.length > 1 || sets.length > maxSets || mixed || groups.any(_isUnusual),
+    );
+  }
+
+  /// Puts a weight said apart ("ليج بريس 100 كيلو") and "3 مجموعات … كل مجموعة 10" onto their sets.
+  static List<SetLoad> _joined(List<SetLoad> loads) {
+    final out = <SetLoad>[];
+    List<double>? waiting;
+    for (final load in loads) {
+      final last = out.lastOrNull;
+      if (load.isOnlyWeight) {
+        waiting = last == null ? load.weights : null;
+        if (last != null) _addWeight(last, load);
+      } else if (_canComplete(last, load)) {
+        _complete(last!, load);
+      } else {
+        out.add(_copy(load, weights: load.weights ?? waiting, check: load.weights != null && waiting != null));
+        waiting = null;
+      }
+    }
+    return waiting == null ? out : [...out, SetLoad(weights: waiting, isLone: true)];
+  }
+
+  static void _addWeight(SetLoad sets, SetLoad weight) => sets
+    ..check = sets.check || sets.weights != null
+    ..weights ??= weight.weights;
+
+  static bool _canComplete(SetLoad? sets, SetLoad rest) =>
+      sets != null && sets.isOnlySets && rest.completesSets;
+
+  static void _complete(SetLoad sets, SetLoad rest) {
+    sets
+      ..reps = rest.reps
+      ..seconds = rest.seconds
+      ..weights ??= rest.weights
+      ..lastReps = rest.lastReps
+      ..isRange = rest.isRange
+      ..check = sets.check || rest.check;
+  }
+
+  static SetLoad _copy(SetLoad l, {required List<double>? weights, required bool check}) => SetLoad(
+        sets: l.sets,
+        reps: l.reps,
+        weights: weights,
+        seconds: l.seconds,
+        lastReps: l.lastReps,
+        isRange: l.isRange,
+        isLone: l.isLone,
+        check: l.check || check,
+      );
+
+  static int _countOf(SetLoad l) =>
+      (l.sets ?? l.reps?.length ?? l.weights?.length ?? 1).floor().clamp(1, maxSets);
+
+  static bool _isUnusual(SetLoad l) {
+    final said = l.sets ?? _countOf(l).toDouble();
+    final count = _countOf(l);
+    return l.check ||
+        l.isLone ||
+        (l.sets == null && l.seconds == null) ||
+        said != count ||
+        _mismatched(l.reps, count) ||
+        _mismatched(l.weights, count) ||
+        (l.reps ?? const []).any((r) => _reps(r) == null) ||
+        (l.weights ?? const []).any((w) => _weight(w) == null);
+  }
+
+  /// "12 10 8" for 4 sets.
+  static bool _mismatched(List<double>? values, int count) =>
+      values != null && values.length > 1 && values.length != count;
+
+  static List<ReportedSet> _expand(SetLoad l) {
+    final count = _countOf(l);
+    return [
+      for (var i = 0; i < count; i++)
+        ReportedSet(
+          reps: _reps(i == count - 1 && l.reps != null ? l.lastReps ?? _valueAt(l.reps, i) : _valueAt(l.reps, i)),
+          weight: _weight(_valueAt(l.weights, i)),
+          seconds: l.seconds?.round(),
+        ),
+    ];
+  }
+
+  static double? _valueAt(List<double>? values, int i) {
+    if (values == null || values.isEmpty) return null;
+    return i < values.length ? values[i] : values.last;
+  }
+
+  static int? _reps(double? value) =>
+      value == null || value < 1 || value > maxReps || value != value.floorToDouble() ? null : value.toInt();
+
+  static double? _weight(double? value) => value == null || value < 0 || value > maxWeight ? null : value;
+}

@@ -5,11 +5,13 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../../../core/providers.dart';
+import '../../../../../core/router.dart';
 import 'voice_note_text_editor_page.dart';
 
 /// The coach's voice report for one session (null when none was recorded yet).
@@ -230,6 +232,8 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     );
   }
 
+  bool get _canLogExercises => ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress));
+
   Widget _actions(VoiceNoteStrings s, SessionVoiceNote n) {
     final hint = switch (n.status) {
       VoiceTranscriptStatus.notConfigured => s.noKeyNote,
@@ -244,6 +248,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
             padding: const EdgeInsets.only(top: 8),
             child: Text(hint, style: Theme.of(context).textTheme.bodySmall),
           ),
+        if (n.hasText && n.status == VoiceTranscriptStatus.done && _canLogExercises) _ToExercises(strings: s, sessionId: widget.sessionId),
         Wrap(
           spacing: 8,
           children: [
@@ -266,6 +271,32 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       ],
     );
   }
+}
+
+/// Opens the review where the report's text is read into exercises.
+class _ToExercises extends StatelessWidget {
+  final VoiceNoteStrings strings;
+  final String sessionId;
+
+  const _ToExercises({required this.strings, required this.sessionId});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              key: const Key('voice_note_to_exercises'),
+              onPressed: () => context.push(AppRoutes.reportExercisesFor(sessionId)),
+              icon: const Icon(Icons.fitness_center, size: 18),
+              label: Text(strings.toExercises),
+            ),
+            const SizedBox(height: 4),
+            Text(strings.toExercisesHint, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      );
 }
 
 class _Recorder extends StatelessWidget {
