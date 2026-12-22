@@ -11,6 +11,7 @@ import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'exercises/exercise_progress_providers.dart';
+import 'finished_packages.dart';
 import 'one_entry_per_client.dart';
 import 'record_session/record_session_sheet.dart';
 import 'record_session/record_session_strings.dart';
@@ -145,11 +146,17 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     ref.watch(activeClientPackagesProvider);
     ref.watch(clientNameByIdProvider);
     ref.watch(sessionPlanDaysProvider(widget.memberId));
-    final label = Text(_isArabic(context) ? 'سجّل حصة' : 'Log session');
-    const icon = Icon(Icons.check_circle_outline, size: 18);
+    // No sessions left (package or trial used up): recording would only fail after submit.
+    final left = ref.watch(clientSessionsLeftProvider(widget.memberId));
+    final finished = left == ClientSessionsLeft.finishedPaid || left == ClientSessionsLeft.finishedTrial;
+    final label = Text(finished
+        ? (_isArabic(context) ? 'مفيش حصص متبقية' : 'No sessions left')
+        : (_isArabic(context) ? 'سجّل حصة' : 'Log session'));
+    final icon = Icon(finished ? Icons.block : Icons.check_circle_outline, size: 18);
+    final onPressed = finished ? null : _open;
     return widget.compact
-        ? FilledButton.tonalIcon(key: const ValueKey('log-session'), onPressed: _open, icon: icon, label: label)
-        : FilledButton.icon(key: const ValueKey('log-session'), onPressed: _open, icon: icon, label: label);
+        ? FilledButton.tonalIcon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label)
+        : FilledButton.icon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label);
   }
 }
 
