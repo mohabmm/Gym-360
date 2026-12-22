@@ -10,6 +10,7 @@ import '../recap_strings.dart';
 import '../session_insights.dart';
 import '../session_strings.dart';
 import 'exercise_sparkline.dart';
+import '../../theme/surface_tones.dart';
 
 /// One exercise of a logged session: the top set big, the change since last time, today against
 /// last time as two bars, and the set-by-set table folded behind "3 sets ▾".
@@ -142,14 +143,14 @@ class _CompareBars extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Row(
       children: [
-        SizedBox(width: 92, child: Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey500))),
+        SizedBox(width: 92, child: Text(label, style: text.labelSmall?.copyWith(color: context.mutedText))),
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: fraction.clamp(0.05, 1.0),
               minHeight: 8,
-              backgroundColor: AppColors.grey100,
+              backgroundColor: context.trackFill,
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
@@ -190,7 +191,7 @@ class _SetsTable extends StatelessWidget {
     final before = previous == null ? const <String>[] : _sets(previous!);
     Widget head(String label) => Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+          child: Text(label, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
         );
     return Table(
       columnWidths: const {0: FixedColumnWidth(44), 1: FlexColumnWidth(), 2: FlexColumnWidth()},
@@ -201,7 +202,7 @@ class _SetsTable extends StatelessWidget {
           TableRow(children: [
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: _SetNumber(n: i + 1)),
             Text(today[i], style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-            Text(i < before.length ? before[i] : '-', style: text.bodyMedium?.copyWith(color: AppColors.grey500)),
+            Text(i < before.length ? before[i] : '-', style: text.bodyMedium?.copyWith(color: context.mutedText)),
           ]),
       ],
     );
@@ -224,7 +225,7 @@ class _Trend extends StatelessWidget {
       children: [
         const Divider(height: 20),
         Text(strings.trendOver(points.length),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey500)),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: context.mutedText)),
         const SizedBox(height: 6),
         ExerciseSparkline(values: points, color: AppColors.primary, height: 56),
       ],
@@ -242,7 +243,7 @@ class _SetNumber extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: CircleAvatar(
           radius: 13,
-          backgroundColor: AppColors.grey100,
+          backgroundColor: context.trackFill,
           child: Text('$n',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w700)),
         ),
@@ -257,6 +258,6 @@ class _Note extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey600)),
+        child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.mutedText)),
       );
 }

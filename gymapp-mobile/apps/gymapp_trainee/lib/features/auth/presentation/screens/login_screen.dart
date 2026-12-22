@@ -72,7 +72,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+      messenger.showSnackBar(SnackBar(
+        content: Text(ConnectionErrorText.of(e, isArabic: isArabic) ??
+            (isArabic ? 'تعذر إرسال الطلب، حاول مرة أخرى.' : 'Could not send the request. Please try again.')),
+      ));
     }
   }
 
@@ -100,8 +103,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ref.read(loginFormProvider.notifier).state =
-            LoginFormState(error: e.toString());
+        final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+        ref.read(loginFormProvider.notifier).state = LoginFormState(
+          error: ConnectionErrorText.of(e, isArabic: isArabic) ??
+              (isArabic ? 'تعذر تسجيل الدخول، حاول مرة أخرى.' : 'Could not sign in. Please try again.'),
+        );
       }
     }
   }
@@ -114,141 +120,168 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 48),
-                // Logo
-                Image.asset(
-                  'assets/images/logo.png',
-                  width: MediaQuery.of(context).size.shortestSide * 0.22,
-                  height: MediaQuery.of(context).size.shortestSide * 0.22,
-                  fit: BoxFit.contain,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  isArabic ? AppConstants.appNameAr : AppConstants.appName,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isArabic ? 'مرحبا بك مجددا' : 'Welcome Back',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                ),
-                const SizedBox(height: 48),
-
-                // Email
-                AppTextField(
-                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
-                  hint: isArabic ? 'أدخل بريدك الإلكتروني' : 'Enter your email',
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return isArabic
-                          ? 'البريد الإلكتروني مطلوب'
-                          : 'Email is required';
-                    }
-                    if (!value.contains('@')) {
-                      return isArabic
-                          ? 'بريد إلكتروني غير صالح'
-                          : 'Invalid email';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Password
-                AppPasswordField(
-                  label: isArabic ? 'كلمة المرور' : 'Password',
-                  hint: isArabic ? 'أدخل كلمة المرور' : 'Enter your password',
-                  controller: _passwordController,
-                  textInputAction: TextInputAction.done,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return isArabic
-                          ? 'كلمة المرور مطلوبة'
-                          : 'Password is required';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8),
-
-                // Forgot password
-                Align(
-                  alignment:
-                      isArabic ? Alignment.centerLeft : Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => _handleForgotPassword(isArabic),
-                    child: Text(
-                      isArabic ? 'نسيت كلمة المرور؟' : 'Forgot Password?',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-
-                // Error message
-                if (loginState.error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      loginState.error!,
-                      style: TextStyle(color: theme.colorScheme.error),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-
-                // Login button
-                AppButton(
-                  text: isArabic ? 'تسجيل الدخول' : 'Login',
-                  isLoading: loginState.isLoading,
-                  onPressed: loginState.isLoading ? null : _handleLogin,
-                ),
-                const SizedBox(height: 24),
-
-                // Register link (only while self sign-up is on)
-                if (!kSelfSignupEnabled)
-                  Text(
-                    isArabic
-                        ? 'الجيم هو من ينشئ حسابك، اسأل موظف الاستقبال.'
-                        : 'Your gym creates your account. Ask at the front desk.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium,
-                  )
-                else
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            // On a tablet or the web the form keeps a phone's width instead of stretching.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const SizedBox(height: 24),
+                    const Center(child: _LogoTile()),
+                    const SizedBox(height: 20),
                     Text(
-                      isArabic ? 'ليس لديك حساب؟' : 'Don\'t have an account?',
-                      style: theme.textTheme.bodyMedium,
+                      isArabic ? AppConstants.appNameAr : AppConstants.appName,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                    TextButton(
-                      onPressed: () => context.go(AppRoutes.register),
-                      child: Text(
-                        isArabic ? 'سجل الآن' : 'Register',
+                    const SizedBox(height: 8),
+                    Text(
+                      isArabic ? 'سجّل دخولك وشوف حصصك وتقدمك مع مدربك' : 'Sign in to see your sessions and progress with your coach',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge?.copyWith(color: context.mutedText),
+                    ),
+                    const SizedBox(height: 36),
+
+                    // Email: always left to right, also on an Arabic screen.
+                    AppTextField(
+                      label: isArabic ? 'البريد الإلكتروني' : 'Email',
+                      hint: isArabic ? 'أدخل بريدك الإلكتروني' : 'Enter your email',
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      textDirection: TextDirection.ltr,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      prefixIcon: const Icon(Icons.email_outlined),
+                      validator: (value) => _emailProblem(value, isArabic),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Password
+                    AppPasswordField(
+                      label: isArabic ? 'كلمة المرور' : 'Password',
+                      hint: isArabic ? 'أدخل كلمة المرور' : 'Enter your password',
+                      controller: _passwordController,
+                      textInputAction: TextInputAction.done,
+                      validator: (value) =>
+                          (value == null || value.isEmpty) ? (isArabic ? 'كلمة المرور مطلوبة' : 'Password is required') : null,
+                    ),
+                    const SizedBox(height: 4),
+
+                    // Forgot password
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => _handleForgotPassword(isArabic),
+                        child: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot password?'),
                       ),
                     ),
+                    const SizedBox(height: 8),
+
+                    if (loginState.error != null) _LoginError(message: loginState.error!),
+
+                    // Login button
+                    AppButton(
+                      text: isArabic ? 'تسجيل الدخول' : 'Login',
+                      isLoading: loginState.isLoading,
+                      onPressed: loginState.isLoading ? null : _handleLogin,
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Register link (only while self sign-up is on)
+                    if (!kSelfSignupEnabled)
+                      Text(
+                        isArabic
+                            ? 'الجيم هو اللي بيعمل حسابك. اسأل موظف الاستقبال.'
+                            : 'Your gym creates your account. Ask at the front desk.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: context.mutedText),
+                      )
+                    else
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            isArabic ? 'ليس لديك حساب؟' : 'Don\'t have an account?',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          TextButton(
+                            onPressed: () => context.go(AppRoutes.register),
+                            child: Text(isArabic ? 'سجل الآن' : 'Register'),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+String? _emailProblem(String? value, bool isArabic) {
+  if (value == null || value.trim().isEmpty) return isArabic ? 'البريد الإلكتروني مطلوب' : 'Email is required';
+  if (!value.contains('@')) return isArabic ? 'بريد إلكتروني غير صالح' : 'Invalid email';
+  return null;
+}
+
+/// The app's logo as a rounded app icon with a soft shadow. The picture has its own off-white
+/// background, so it is clipped to the rounded shape instead of sitting on a tinted tile: it
+/// then reads as an icon in light and in dark mode.
+class _LogoTile extends StatelessWidget {
+  const _LogoTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final side = (MediaQuery.of(context).size.shortestSide * 0.24).clamp(72.0, 112.0);
+    final radius = BorderRadius.circular(side * 0.26);
+    return Container(
+      width: side,
+      height: side,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(color: AppColors.secondary.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 10), spreadRadius: -6),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+      ),
+    );
+  }
+}
+
+/// Why the sign-in failed, on a soft red panel so it is seen without shouting.
+class _LoginError extends StatelessWidget {
+  final String message;
+
+  const _LoginError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return Container(
+      key: const Key('login_error'),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: error.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline_rounded, color: error, size: 20),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: error))),
+        ],
       ),
     );
   }
@@ -263,5 +296,6 @@ String localizeLoginError(ApiException e, bool isArabic) {
         ? 'البريد الالكتروني او كلمة المرور غير صحيحة.'
         : 'Incorrect email or password.';
   }
-  return e.message;
+  // A dropped connection or a slow server reads in the member's language, not as a raw error.
+  return ConnectionErrorText.of(e, isArabic: isArabic) ?? e.message;
 }

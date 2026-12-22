@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'plan_models.dart';
 
 /// Arabic / English wording shared by the plan screens of every app.
@@ -15,13 +16,13 @@ class PlanStrings {
         PlanGoal.other => (text?.isNotEmpty ?? false) ? text! : _t('هدف آخر', 'Other goal'),
       };
 
-  String weeks(int n) => _t('$n أسابيع', n == 1 ? '1 week' : '$n weeks');
+  String weeks(int n) => _t(ArabicNoun.weeks.of(n), n == 1 ? '1 week' : '$n weeks');
 
-  String daysPerWeek(int n) => _t('$n أيام في الأسبوع', n == 1 ? '1 day a week' : '$n days a week');
+  String daysPerWeek(int n) => _t('${ArabicNoun.days.of(n)} في الأسبوع', n == 1 ? '1 day a week' : '$n days a week');
 
   String weekLabel(int n) => _t('الأسبوع $n', 'Week $n');
 
-  String sets(int n) => _t('$n مجموعات', n == 1 ? '1 set' : '$n sets');
+  String sets(int n) => _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
 
   /// "3 × 10-12", "3 × 45 ث" — what the exercise asks for.
   String prescription(PlanExerciseModel e) {

@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+
+import 'app_colors.dart';
+
+/// Soft fills and muted text that stay readable in both light and dark mode.
+///
+/// A fixed light grey (`AppColors.grey50`, `grey100`) behind the theme's text turns into light
+/// text on a near-white box in dark mode. These follow the theme instead.
+extension SurfaceTones on BuildContext {
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  /// A quiet panel inside a card (a quote, a note).
+  Color get softFill => isDarkMode ? Colors.white.withValues(alpha: 0.06) : AppColors.grey50;
+
+  /// The empty part of a progress bar, or a neutral chip.
+  Color get trackFill => isDarkMode ? Colors.white.withValues(alpha: 0.10) : AppColors.grey100;
+
+  /// Secondary text on a card.
+  Color get mutedText => isDarkMode ? AppColors.grey400 : AppColors.grey500;
+
+  /// Neutral text on a [trackFill] chip.
+  Color get chipText => isDarkMode ? AppColors.grey300 : AppColors.grey600;
+}

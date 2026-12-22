@@ -2,12 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../../membership/presentation/providers/membership_providers.dart';
+import '../../../progress/presentation/providers/exercise_progress_providers.dart';
+import '../../domain/session_glance.dart';
 import '../providers/scheduling_providers.dart';
 import '../widgets/pt_session_widgets.dart';
 import '../widgets/pt_conversion_widgets.dart';
+import '../widgets/session_history_card.dart';
+
+/// What the session cards read besides the sessions themselves: the coach's exercise board
+/// (one request for the whole list, shared with home) and the packages, for the coach's name.
+final sessionsBookProvider = Provider.autoDispose<SessionsBook>((ref) {
+  final boardOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
+  return SessionsBook(
+    board: boardOn ? ref.watch(myExerciseProgressProvider).valueOrNull : null,
+    packages: ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[],
+    fallbackCoach: ref.watch(myCoachNameProvider),
+  );
+});
 
 /// "My sessions" for PT gyms (no self-booking): remaining sessions per package,
 /// sessions to confirm, and the history of logged sessions.
@@ -26,7 +39,9 @@ class PtSessionsScreen extends ConsumerWidget {
         onRefresh: () async {
           ref.invalidate(mySessionsAllProvider);
           ref.invalidate(activePackagesProvider);
+          ref.invalidate(allPackagesProvider);
           ref.invalidate(myPackageInterestProvider);
+          ref.invalidate(myExerciseProgressProvider);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -35,12 +50,9 @@ class PtSessionsScreen extends ConsumerWidget {
             const FeatureFlagGate(flag: FeatureFlagKeys.ptPackages, child: PackageSummaryCard()),
             const ConfirmSessionsCard(),
             const SizedBox(height: 12),
-            Text(isArabic ? 'الحصص المسجلة' : 'Logged sessions',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
             ...sessionsAsync.when(
-              data: (sessions) => _history(context, sessions, isArabic),
-              loading: () => const [Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))],
+              data: (sessions) => [_History(sessions: sessions)],
+              loading: () => const [_HistoryLoading()],
               error: (_, __) => [
                 AppErrorWidget(
                   message: isArabic ? 'تعذر تحميل الحصص.' : 'Could not load sessions.',
@@ -53,31 +65,84 @@ class PtSessionsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  List<Widget> _history(BuildContext context, List<SessionModel> sessions, bool isArabic) {
-    final logged = sessions.where((s) => s.status == 'Completed').toList()
-      ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+/// The logged sessions, newest first, under a title that says how many the member has had.
+class _History extends ConsumerWidget {
+  final List<SessionModel> sessions;
+
+  const _History({required this.sessions});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final strings = SessionCardStrings(isArabic);
+    final logged = SessionsBook.logged(sessions);
     if (logged.isEmpty) {
-      return [
-        EmptyState(
-          icon: Icons.event_available_outlined,
-          title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
-          subtitle: isArabic ? 'سيظهر هنا كل ما يسجله مدربك من حصص.' : 'Every session your coach logs shows up here.',
-        ),
-      ];
+      return EmptyState(
+        icon: Icons.event_available_outlined,
+        title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
+        subtitle: isArabic ? 'سيظهر هنا كل ما يسجله مدربك من حصص.' : 'Every session your coach logs shows up here.',
+      );
     }
-    final format = DateFormat('EEE d MMM yyyy · HH:mm', isArabic ? 'ar' : 'en');
-    return [
-      for (final s in logged.take(30))
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const CircleAvatar(child: Icon(Icons.fitness_center, size: 18)),
-          title: Text(format.format(s.scheduledAt)),
-          subtitle: s.focus == null ? null : Text(s.focus!, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: Text(confirmationLabel(s.memberConfirmation, isArabic),
-              style: Theme.of(context).textTheme.bodySmall),
-          onTap: () => context.push('/schedule/sessions/${s.id}'),
+    final book = ref.watch(sessionsBookProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HistoryTitle(title: strings.listTitle, count: strings.count(SessionsBook.attended(sessions))),
+        const SizedBox(height: 10),
+        for (final s in logged.take(30))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: SessionHistoryCard(
+              glance: book.glance(s),
+              // A confirmed session is the normal case: only the other states get a chip.
+              status: s.memberConfirmation == 'Confirmed' ? '' : confirmationLabel(s.memberConfirmation, isArabic),
+              onTap: () => context.push('/schedule/sessions/${s.id}'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HistoryTitle extends StatelessWidget {
+  final String title;
+  final String count;
+
+  const _HistoryTitle({required this.title, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         ),
-    ];
+        FactChip(key: const Key('sessions_count'), text: count, color: Theme.of(context).colorScheme.primary),
+      ],
+    );
+  }
+}
+
+/// Placeholders in the shape of the session cards while the list loads.
+class _HistoryLoading extends StatelessWidget {
+  const _HistoryLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      key: Key('sessions_loading'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoadingShimmer(width: 140, height: 20, borderRadius: 8),
+        SizedBox(height: 12),
+        LoadingShimmer(height: 86, borderRadius: 20),
+        SizedBox(height: 10),
+        LoadingShimmer(height: 86, borderRadius: 20),
+        SizedBox(height: 10),
+        LoadingShimmer(height: 86, borderRadius: 20),
+      ],
+    );
   }
 }

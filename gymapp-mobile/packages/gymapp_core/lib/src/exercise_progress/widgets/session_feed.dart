@@ -7,6 +7,7 @@ import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
 import '../session_summary_model.dart';
+import '../../theme/surface_tones.dart';
 
 /// The month's sessions, newest first, grouped by week ("This week · 3 sessions"); each card opens
 /// the session's recap.
@@ -89,7 +90,7 @@ class _WeekHeader extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-          Text(sub, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+          Text(sub, style: text.bodySmall?.copyWith(color: context.mutedText)),
         ],
       ),
     );
@@ -123,7 +124,7 @@ class SessionFeedCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(strings.dayLabel(session.dayLabel), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                    Text(_subtitle(session), style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+                    Text(_subtitle(session), style: text.bodySmall?.copyWith(color: context.mutedText)),
                   ],
                 ),
               ),
@@ -209,7 +210,7 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey500)),
+          Text(label, style: text.labelSmall?.copyWith(color: context.mutedText)),
           const SizedBox(height: 2),
           valueWidget ?? Text(value, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
           if (note != null)
@@ -274,7 +275,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: AppColors.grey100, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(999)),
         child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey700, fontWeight: FontWeight.w600)),
       );
 }

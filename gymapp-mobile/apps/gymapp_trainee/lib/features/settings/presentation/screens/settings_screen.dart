@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -97,20 +98,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
 
-          // Internal test mode (QA only)
-          SwitchListTile(
-            secondary: const Icon(Icons.bug_report_outlined),
-            title: Text(isArabic ? 'وضع الاختبار' : 'Test Mode'),
-            subtitle: Text(isArabic
-                ? 'تجاوز قيود الوقت (للاختبار فقط)'
-                : 'Bypass time-based limits (QA only)'),
-            value: ref.watch(testModeProvider),
-            onChanged: (v) async {
-              ref.read(testModeProvider.notifier).state = v;
-              await Hive.box(StorageKeys.settingsBox)
-                  .put(StorageKeys.testMode, v);
-            },
-          ),
+          const _TestModeSwitch(),
 
           // Notifications
           _SectionHeader(label: isArabic ? 'الإشعارات' : 'Notifications'),
@@ -620,7 +608,7 @@ class _NotificationPreferencesSheetState
             ),
             if (_saving) const LinearProgressIndicator(),
             SwitchListTile(
-              title: Text(isArabic ? 'تذكيرات الجلسات' : 'Session Reminders'),
+              title: Text(isArabic ? 'تذكيرات الحصص' : 'Session Reminders'),
               value: _prefs.sessionReminders,
               onChanged: (v) => _update(_prefs.copyWith(sessionReminders: v)),
             ),
@@ -928,10 +916,11 @@ class _ProfileSheet extends StatelessWidget {
             _ProfileRow(
               label: isArabic ? 'رقم الهاتف' : 'Phone',
               value: user.phone ?? '—',
+              leftToRight: true,
             ),
             _ProfileRow(
               label: isArabic ? 'الجنس' : 'Gender',
-              value: user.gender ?? '—',
+              value: genderLabel(user.gender, isArabic),
             ),
             _ProfileRow(
               label: isArabic ? 'تاريخ الميلاد' : 'Date of birth',
@@ -940,19 +929,20 @@ class _ProfileSheet extends StatelessWidget {
             _ProfileRow(
               label: isArabic ? 'الطول' : 'Height',
               value: user.height != null
-                  ? '${user.height!.toStringAsFixed(0)} cm'
+                  ? '${user.height!.toStringAsFixed(0)} ${isArabic ? 'سم' : 'cm'}'
                   : '—',
             ),
             _ProfileRow(
               label: isArabic ? 'الوزن' : 'Weight',
               value: user.weight != null
-                  ? '${user.weight!.toStringAsFixed(1)} kg'
+                  ? '${user.weight!.toStringAsFixed(1)} ${isArabic ? 'كجم' : 'kg'}'
                   : '—',
             ),
             if (primaryMembership?.memberNumber != null)
               _ProfileRow(
                 label: isArabic ? 'رقم العضوية' : 'Member number',
                 value: primaryMembership!.memberNumber!,
+                leftToRight: true,
               ),
             const SizedBox(height: 8),
           ],
@@ -966,10 +956,14 @@ class _ProfileRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _ProfileRow({required this.label, required this.value});
+  /// A phone or member number: read left to right, also on an Arabic screen.
+  final bool leftToRight;
+
+  const _ProfileRow({required this.label, required this.value, this.leftToRight = false});
 
   @override
   Widget build(BuildContext context) {
+    final screenIsRtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -985,7 +979,9 @@ class _ProfileRow extends StatelessWidget {
             flex: 3,
             child: Text(
               value,
-              textAlign: TextAlign.end,
+              textDirection: leftToRight ? TextDirection.ltr : null,
+              // The value sits at the far side of the row in both directions.
+              textAlign: leftToRight && screenIsRtl ? TextAlign.left : TextAlign.end,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                   ),
@@ -993,6 +989,37 @@ class _ProfileRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The profile's gender in the member's language; a dash when it was never set.
+@visibleForTesting
+String genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLowerCase()) {
+      'male' => isArabic ? 'ذكر' : 'Male',
+      'female' => isArabic ? 'أنثى' : 'Female',
+      null || '' => '—',
+      _ => gender!,
+    };
+
+/// The QA switch that bypasses time-based limits. Members never see it: it only shows in a
+/// debug build. A value saved earlier still applies; only the switch is hidden.
+class _TestModeSwitch extends ConsumerWidget {
+  const _TestModeSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!kDebugMode) return const SizedBox.shrink();
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return SwitchListTile(
+      secondary: const Icon(Icons.bug_report_outlined),
+      title: Text(isArabic ? 'وضع الاختبار' : 'Test Mode'),
+      subtitle: Text(isArabic ? 'تجاوز قيود الوقت (للاختبار فقط)' : 'Bypass time-based limits (QA only)'),
+      value: ref.watch(testModeProvider),
+      onChanged: (v) async {
+        ref.read(testModeProvider.notifier).state = v;
+        await Hive.box(StorageKeys.settingsBox).put(StorageKeys.testMode, v);
+      },
     );
   }
 }

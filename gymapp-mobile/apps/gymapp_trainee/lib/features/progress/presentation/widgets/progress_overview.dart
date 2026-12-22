@@ -5,6 +5,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../home/presentation/providers/home_providers.dart';
+import '../../../scheduling/domain/session_glance.dart';
+import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
@@ -45,6 +47,8 @@ class ProgressOverview extends ConsumerWidget {
             final projection = StrengthProjection.of(board);
             final flags = ref.watch(featureFlagsProvider);
             final journey = ref.watch(progressJourneyProvider).valueOrNull;
+            // The same count "My sessions" lists: every session logged as done, with or without exercises.
+            final attended = SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]);
             return RefreshIndicator(
               onRefresh: () => ref.refresh(myExerciseProgressProvider.future),
               child: ListView(
@@ -55,10 +59,10 @@ class ProgressOverview extends ConsumerWidget {
                   if (flags.isEnabled(FeatureFlagKeys.ptStrengthWins)) LatestCoachNoteCard(board: board),
                   if (flags.isEnabled(FeatureFlagKeys.ptGoalRoadmap) && journey != null)
                     GoalRoadmapCard(onEditGoal: () => editMyGoal(context, ref, journey)),
-                  OverviewTotals(board: board),
+                  OverviewTotals(board: board, attendedSessions: attended),
                   if (projection != null) ...[const SizedBox(height: 12), _ProjectionCard(projection: projection)],
                   const SizedBox(height: 12),
-                  _MilestonesPath(board: board),
+                  _MilestonesPath(done: attended > board.sessions.length ? attended : board.sessions.length),
                   _TopLifts(board: board),
                   const _BodySinceDayOne(),
                   const SizedBox(height: 12),
@@ -99,7 +103,7 @@ class _OverviewHero extends ConsumerWidget {
             'Your coach records every number. Each session shows up here.')
         : _t(
             context,
-            'بقيت أقوى: ${gain.exercise.displayName(true)} +${strings.kg(gain.kg)} في ${gain.sessions} حصص',
+            'بقيت أقوى: ${gain.exercise.displayName(true)} +${strings.kg(gain.kg)} في ${sessionsAr(gain.sessions)}',
             "You're already stronger: ${gain.exercise.displayName(false)} +${strings.kg(gain.kg)} in ${gain.sessions} sessions",
           );
     return Container(
@@ -182,7 +186,7 @@ class _ProjectionCard extends StatelessWidget {
           Text(
             _t(context, 'تقدير من أرقام حصصك لو كملت بنفس المعدل، مش وعد.',
                 'An estimate from your sessions if you keep the same pace — not a promise.'),
-            style: text.labelSmall?.copyWith(color: AppColors.grey500),
+            style: text.labelSmall?.copyWith(color: context.mutedText),
           ),
         ],
       ),
@@ -192,13 +196,13 @@ class _ProjectionCard extends StatelessWidget {
 
 /// Sessions milestones as a path: reached, next, locked.
 class _MilestonesPath extends StatelessWidget {
-  final ExerciseProgressModel board;
+  /// Sessions the member has had with the coach.
+  final int done;
 
-  const _MilestonesPath({required this.board});
+  const _MilestonesPath({required this.done});
 
   @override
   Widget build(BuildContext context) {
-    final done = board.sessions.length;
     final steps = Milestone.sessionSteps;
     final nextIndex = steps.indexWhere((s) => s > done);
     final from = (nextIndex < 0 ? steps.length - 1 : nextIndex) - 1;
@@ -220,7 +224,7 @@ class _MilestonesPath extends StatelessWidget {
                     radius: 18,
                     backgroundColor: s <= done
                         ? AppColors.success
-                        : (s == steps[nextIndex < 0 ? 0 : nextIndex] ? AppColors.primary : AppColors.grey100),
+                        : (s == steps[nextIndex < 0 ? 0 : nextIndex] ? AppColors.primary : context.trackFill),
                     child: Icon(
                       s <= done
                           ? Icons.check
@@ -230,7 +234,7 @@ class _MilestonesPath extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(_t(context, '$s حصة', s == 1 ? '1 session' : '$s sessions'),
+                  Text(_t(context, sessionsAr(s), s == 1 ? '1 session' : '$s sessions'),
                       style: text.labelSmall, textAlign: TextAlign.center),
                 ]),
               ),
@@ -274,7 +278,7 @@ class _ThisWeek extends ConsumerWidget {
                 return Expanded(
                   child: Column(children: [
                     Text(_ar(context) ? daysAr[i] : daysEn[i],
-                        style: text.labelSmall?.copyWith(color: AppColors.grey500)),
+                        style: text.labelSmall?.copyWith(color: context.mutedText)),
                     const SizedBox(height: 4),
                     Container(
                       width: 28,
@@ -331,38 +335,42 @@ class _TopLifts extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_t(context, 'أقوى تمارينك', 'Top lifts'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.9,
-          children: [
-            for (final ex in top)
-              AppCard(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(ex.displayName(strings.isArabic),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.labelMedium?.copyWith(color: AppColors.grey600, fontWeight: FontWeight.w600)),
-                      Text(value(ex.entries.last), style: text.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
-                      Builder(builder: (_) {
-                        final c = change(ex);
-                        return Text(c.label,
-                            style: text.labelSmall?.copyWith(color: c.color, fontWeight: FontWeight.w700));
-                      }),
-                    ]),
-              ),
-          ],
-        ),
+        for (var i = 0; i < top.length; i += 2)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            // Two tiles a row, as tall as their text needs: a fixed tile height cut the numbers
+            // off on small phones with large text.
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: _liftTile(context, top[i], value(top[i].entries.last), change(top[i]))),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: i + 1 < top.length
+                      ? _liftTile(context, top[i + 1], value(top[i + 1].entries.last), change(top[i + 1]))
+                      : const SizedBox.shrink(),
+                ),
+              ]),
+            ),
+          ),
       ]),
     );
   }
+}
+
+/// One of the "Top lifts" tiles: the exercise, its latest number and the change since the first time.
+Widget _liftTile(BuildContext context, ExerciseHistoryModel ex, String value, ({String label, Color color}) change) {
+  final text = Theme.of(context).textTheme;
+  return AppCard(
+    padding: const EdgeInsets.all(12),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+      Text(ex.displayName(_ar(context)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.labelMedium?.copyWith(color: context.mutedText, fontWeight: FontWeight.w600)),
+      Text(value, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+      Text(change.label, style: text.labelSmall?.copyWith(color: change.color, fontWeight: FontWeight.w700)),
+    ]),
+  );
 }
 
 /// "Body since day one": weight, waist and body fat from the coach's first check-in to now.
@@ -394,7 +402,7 @@ class _BodySinceDayOne extends ConsumerWidget {
                   style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ),
             Text(_t(context, 'قياسات مدربك', 'Measured by your coach'),
-                style: text.labelSmall?.copyWith(color: AppColors.grey600)),
+                style: text.labelSmall?.copyWith(color: context.mutedText)),
           ]),
           for (final c in changes)
             Padding(
@@ -403,7 +411,7 @@ class _BodySinceDayOne extends ConsumerWidget {
                 Expanded(
                     child:
                         Text(strings.metric(c.metric), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
-                Text('${c.first.compact} → ', style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+                Text('${c.first.compact} ${_t(context, '←', '→')} ', style: text.bodySmall?.copyWith(color: context.mutedText)),
                 Text('${c.latest.compact}${unit(c.unit)}',
                     style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),

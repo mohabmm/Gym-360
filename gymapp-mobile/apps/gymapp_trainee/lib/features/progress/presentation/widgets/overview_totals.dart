@@ -26,7 +26,13 @@ bool canHaveBests(ExerciseProgressModel board) => board.exercises.any((e) => e.e
 class OverviewTotals extends StatelessWidget {
   final ExerciseProgressModel board;
 
-  const OverviewTotals({super.key, required this.board});
+  /// Sessions logged as done, with or without their exercises: the tile shows the larger of this
+  /// and the board's count, so it matches "My sessions".
+  final int attendedSessions;
+
+  const OverviewTotals({super.key, required this.board, this.attendedSessions = 0});
+
+  int get _sessions => attendedSessions > board.sessions.length ? attendedSessions : board.sessions.length;
 
   @override
   Widget build(BuildContext context) {
@@ -34,20 +40,25 @@ class OverviewTotals extends StatelessWidget {
     final kg = Milestone.totalsOf(board).tonnes * 1000;
     final bests = board.exercises.expand((e) => e.entries).where((e) => e.isPersonalBest).length;
     final bestsYet = canHaveBests(board);
-    return Row(children: [
-      _Tile(label: strings.sessionsTile, value: '${board.sessions.length}', valueKey: const Key('overview_sessions')),
-      _Tile(
-        label: strings.kgMovedTile,
-        value: '${strings.thousands(kg)} ${strings.kgUnit}',
-        valueKey: const Key('overview_kg_moved'),
-        onTap: () => showLiftedBreakdown(context, board, strings),
-      ),
-      _Tile(
-        label: bestsYet ? strings.bestsTile : strings.bestsFromSessionTwo,
-        value: bestsYet ? '$bests' : '—',
-        valueKey: const Key('overview_records'),
-      ),
-    ]);
+    // Three tiles of one height, edge to edge with the cards around them.
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _Tile(label: strings.sessionsTile, value: '$_sessions', valueKey: const Key('overview_sessions')),
+        const SizedBox(width: 8),
+        _Tile(
+          label: strings.kgMovedTile,
+          value: '${strings.thousands(kg)} ${strings.kgUnit}',
+          valueKey: const Key('overview_kg_moved'),
+          onTap: () => showLiftedBreakdown(context, board, strings),
+        ),
+        const SizedBox(width: 8),
+        _Tile(
+          label: bestsYet ? strings.bestsTile : strings.bestsFromSessionTwo,
+          value: bestsYet ? '$bests' : '—',
+          valueKey: const Key('overview_records'),
+        ),
+      ]),
+    );
   }
 }
 
@@ -64,13 +75,16 @@ class _Tile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Expanded(
       child: AppCard(
-        margin: const EdgeInsetsDirectional.only(end: 8),
         padding: const EdgeInsets.all(12),
         onTap: onTap,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, key: valueKey, maxLines: 1, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, key: valueKey, maxLines: 1, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+          ),
           Row(children: [
-            Flexible(child: Text(label, style: text.labelSmall?.copyWith(color: AppColors.grey600))),
+            Flexible(child: Text(label, style: text.labelSmall?.copyWith(color: context.mutedText))),
             if (onTap != null) const Icon(Icons.info_outline, size: 14, color: AppColors.grey500),
           ]),
         ]),
@@ -99,7 +113,7 @@ void showLiftedBreakdown(BuildContext context, ExerciseProgressModel board, Exer
           children: [
             Text(strings.kgMovedTile, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text(strings.kgMovedExplained, style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+            Text(strings.kgMovedExplained, style: text.bodySmall?.copyWith(color: context.mutedText)),
             const Divider(height: 24),
             for (final l in lines) _BreakdownRow(line: l, strings: strings),
             const Divider(height: 24),
@@ -133,7 +147,7 @@ class _BreakdownRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(line.exercise.displayName(strings.isArabic), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             Text('${strings.session(line.entry.sessionNumber)} · ${strings.entryLine(line.entry)}',
-                style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+                style: text.bodySmall?.copyWith(color: context.mutedText)),
           ]),
         ),
         const SizedBox(width: 8),

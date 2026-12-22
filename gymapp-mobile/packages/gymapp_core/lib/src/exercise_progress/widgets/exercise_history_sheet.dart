@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
+import '../../theme/surface_tones.dart';
 
 /// Every time the exercise was done, newest first, with the coach's notes and targets.
 Future<void> showExerciseHistorySheet(
@@ -51,7 +52,7 @@ class _EntryTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(heading, style: text.labelMedium?.copyWith(color: AppColors.grey500)),
+          Text(heading, style: text.labelMedium?.copyWith(color: context.mutedText)),
           const SizedBox(height: 2),
           Text(strings.entryLine(entry), style: text.titleSmall),
           for (final note in strings.setNotes(entry)) _Line(icon: Icons.chat_bubble_outline, text: note),

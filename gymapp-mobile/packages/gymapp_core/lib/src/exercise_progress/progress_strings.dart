@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 import 'progress_stats.dart';
 
@@ -41,7 +42,8 @@ extension ProgressStrings on ExerciseProgressStrings {
   String monthName(ProgressMonth m) => isArabic ? _monthsAr[m.month - 1] : _monthsEn[m.month - 1];
   String monthTitle(ProgressMonth m) => '${monthName(m)} ${m.year}';
 
-  String get coachedSessions => _p('حصص مع المدرب', 'Coached sessions');
+  /// The board only holds sessions whose exercises the coach recorded, so the label says so.
+  String get coachedSessions => _p('حصص بتمارين مسجلة', 'Sessions with exercises');
   String get totalLifted => _p('إجمالي الأوزان', 'Total lifted');
   String get weeklyStreak => _p('سلسلة أسبوعية', 'Weekly streak');
   String get timeTraining => _p('وقت التمرين', 'Time training');
@@ -145,7 +147,7 @@ extension ProgressStrings on ExerciseProgressStrings {
         : '${_shortMonthsEn[start.month - 1]} ${start.day} – ${_shortMonthsEn[end.month - 1]} ${end.day}';
   }
 
-  String sessionsCount(int n) => _p(n == 1 ? 'حصة واحدة' : '$n حصص', n == 1 ? '1 session' : '$n sessions');
+  String sessionsCount(int n) => _p(sessionsAr(n), n == 1 ? '1 session' : '$n sessions');
 
   /// "Tue, Nov 25" / "الثلاثاء 25 نوفمبر"
   String longDate(DateTime d) {

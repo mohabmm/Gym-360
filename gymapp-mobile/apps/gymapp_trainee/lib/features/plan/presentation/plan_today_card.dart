@@ -94,7 +94,7 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+        const Icon(Icons.chevron_right),
       ],
     );
   }
@@ -142,11 +142,18 @@ class _Progress extends StatelessWidget {
       children: [
         LinearProgressIndicator(value: cursor.doneCount / total, minHeight: 6, borderRadius: BorderRadius.circular(3)),
         const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(child: Text(s.doneOf(cursor), style: Theme.of(context).textTheme.bodySmall)),
-            Text(s.thisWeek(view.stats), style: Theme.of(context).textTheme.bodySmall),
-          ],
+        // The two counts sit side by side when there is room and stack on a small phone with large text.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 2,
+            children: [
+              Text(s.doneOf(cursor), style: Theme.of(context).textTheme.bodySmall),
+              Text(s.thisWeek(view.stats), style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
         ),
       ],
     );

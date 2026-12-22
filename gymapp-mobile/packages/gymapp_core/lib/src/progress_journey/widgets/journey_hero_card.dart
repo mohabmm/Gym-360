@@ -98,8 +98,7 @@ class _Headline extends StatelessWidget {
                 _Value(label: strings.start, value: strings.value(headline.firstValue)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  child: Icon(Directionality.of(context) == TextDirection.rtl ? Icons.arrow_back : Icons.arrow_forward,
-                      size: 18, color: theme.hintColor),
+                  child: Icon(Icons.arrow_forward, size: 18, color: theme.hintColor),
                 ),
                 _Value(label: strings.now, value: strings.value(headline.latestValue), emphasized: true),
               ],

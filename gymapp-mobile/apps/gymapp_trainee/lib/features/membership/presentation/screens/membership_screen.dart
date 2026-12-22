@@ -295,10 +295,10 @@ String _purposeLabel(String purpose, bool isArabic) {
     case 'Membership':
       return isArabic ? 'اشتراك العضوية' : 'Membership';
     case 'SessionPackage':
-      return isArabic ? 'باقة جلسات' : 'Session Package';
+      return isArabic ? 'باقة حصص' : 'Session Package';
     case 'DropIn':
     case 'SingleSession':
-      return isArabic ? 'جلسة مفردة' : 'Single Session';
+      return isArabic ? 'حصة مفردة' : 'Single Session';
     case 'Other':
       return isArabic ? 'أخرى' : 'Other';
     default:

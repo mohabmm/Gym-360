@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
+import '../../../home/domain/journey_snapshot.dart';
+import '../../../home/presentation/widgets/journey_strings.dart';
 import 'pt_conversion_widgets.dart';
 
 /// Sessions the coach logged that wait for the trainee's confirmation (pt.dual_session_logging).
@@ -36,8 +38,10 @@ class ConfirmSessionsCard extends ConsumerWidget {
           Row(children: [
             Icon(Icons.task_alt, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
-            Text(isArabic ? 'أكّد حصصك' : 'Confirm your sessions',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Expanded(
+              child: Text(isArabic ? 'أكّد حصصك' : 'Confirm your sessions',
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            ),
           ]),
           const SizedBox(height: 8),
           for (final s in pending.take(3)) _PendingSessionRow(session: s),
@@ -97,19 +101,29 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
     final isArabic = _isArabic(context);
     final date = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en').format(widget.session.scheduledAt);
 
+    // The date on its own line and the two answers under it: side by side they ran off the
+    // card on a small phone with large text.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: Text(date, style: Theme.of(context).textTheme.bodyMedium)),
-          TextButton(
-            onPressed: _busy ? null : () => _respond(false),
-            child: Text(isArabic ? 'ليست لي' : 'Not me'),
-          ),
-          const SizedBox(width: 4),
-          FilledButton(
-            onPressed: _busy ? null : () => _respond(true),
-            child: Text(isArabic ? 'تأكيد' : 'Confirm'),
+          Text(date, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                onPressed: _busy ? null : () => _respond(false),
+                child: Text(isArabic ? 'ليست لي' : 'Not me'),
+              ),
+              FilledButton(
+                onPressed: _busy ? null : () => _respond(true),
+                child: Text(isArabic ? 'تأكيد' : 'Confirm'),
+              ),
+            ],
           ),
         ],
       ),
@@ -162,8 +176,9 @@ class _PackageRemaining extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
+    final strings = JourneyStrings(isArabic);
+    final balance = SessionsLeft.ofPackage(package);
     final total = package.totalSessions == 0 ? 1 : package.totalSessions;
-    final left = package.remainingSessions;
     final low = !package.isTrial && package.isRunningLow;
 
     return Padding(
@@ -175,21 +190,29 @@ class _PackageRemaining extends StatelessWidget {
             Row(children: [
               Expanded(
                 child: Text(
-                  package.trainerName ?? (isArabic ? 'باقة التدريب' : 'Training package'),
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  strings.withCoach(balance),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(color: context.mutedText, fontWeight: FontWeight.w600),
                 ),
               ),
-              if (package.isTrial) _Badge(text: isArabic ? 'تجربة مجانية' : 'Free trial', color: AppColors.info),
+              if (package.isTrial) _Badge(text: strings.freeTrial, color: AppColors.info),
             ]),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
-              isArabic ? 'متبقي $left من ${package.totalSessions} حصص' : '$left of ${package.totalSessions} sessions left',
+              strings.leftOf(balance),
+              key: Key('package_left_${package.id}'),
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(value: left / total, minHeight: 8),
+              child: LinearProgressIndicator(
+                value: (package.remainingSessions / total).clamp(0.0, 1.0),
+                minHeight: 8,
+                backgroundColor: context.trackFill,
+                valueColor: AlwaysStoppedAnimation(low ? AppColors.warning : theme.colorScheme.primary),
+              ),
             ),
             if (low) ...[
               const SizedBox(height: 12),

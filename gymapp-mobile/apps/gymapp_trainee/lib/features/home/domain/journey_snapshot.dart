@@ -130,6 +130,31 @@ class JourneySnapshot {
     );
   }
 
+  /// The same reading once it is known how many sessions the coach logged as done, with or
+  /// without their exercises. The board only holds the ones with exercises, so the count and the
+  /// next milestone take the larger number: the one "My sessions" lists.
+  JourneySnapshot countingAttended(int attended) {
+    if (attended <= totalSessions) return this;
+    return JourneySnapshot(
+      stage: stage == JourneyStage.fresh ? JourneyStage.finished : stage,
+      sessionsLeft: sessionsLeft,
+      sessionsTotal: sessionsTotal,
+      isTrial: isTrial,
+      isLow: isLow,
+      renewPackageId: renewPackageId,
+      coachName: coachName,
+      totalSessions: attended,
+      tonnes: tonnes,
+      streak: streak,
+      weekDays: weekDays,
+      todayIndex: todayIndex,
+      latestSession: latestSession,
+      latestHighlights: latestHighlights,
+      daysSinceLatest: daysSinceLatest,
+      nextMilestone: NextSessionMilestone.of(attended),
+    );
+  }
+
   static JourneyStage _stage(PackageBalance balance, {required bool hasHistory}) {
     if (balance.hasRunning) return JourneyStage.active;
     return hasHistory ? JourneyStage.finished : JourneyStage.fresh;

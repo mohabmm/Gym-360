@@ -27,6 +27,10 @@ class AppTextField extends StatelessWidget {
   final bool autocorrect;
   final bool enableSuggestions;
 
+  /// Set to [TextDirection.ltr] for a phone number or an email, so an Arabic screen does not
+  /// move the plus or the dot to the wrong end. Null follows the screen.
+  final TextDirection? textDirection;
+
   const AppTextField({
     super.key,
     this.label,
@@ -51,7 +55,14 @@ class AppTextField extends StatelessWidget {
     this.contentPadding,
     this.autocorrect = true,
     this.enableSuggestions = true,
+    this.textDirection,
   });
+
+  /// A left-to-right value on a right-to-left screen still starts at the screen's own side.
+  TextAlign _alignFor(BuildContext context) {
+    if (textDirection == null || textDirection == Directionality.of(context)) return TextAlign.start;
+    return TextAlign.end;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +95,8 @@ class AppTextField extends StatelessWidget {
           enabled: enabled,
           autocorrect: autocorrect,
           enableSuggestions: enableSuggestions,
+          textDirection: textDirection,
+          textAlign: _alignFor(context),
           decoration: InputDecoration(
             hintText: hint,
             errorText: errorText,

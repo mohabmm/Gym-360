@@ -8,6 +8,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
+import '../../../scheduling/domain/session_glance.dart';
+import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../../domain/journey_snapshot.dart';
 import 'journey_strings.dart';
@@ -29,7 +31,7 @@ final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bo
     now: DateTime.now(),
     firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
     fallbackCoachName: ref.watch(myCoachNameProvider),
-  );
+  ).countingAttended(SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]));
 });
 
 /// Home, first thing under the greeting: sessions left with the coach on a ring, lifetime numbers
@@ -548,14 +550,17 @@ class _WeekStrip extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            // Seven equal columns: the day names shrink to fit instead of pushing the row
+            // off a small phone with large text.
             for (var i = 0; i < 7; i++)
-              _DayDot(
-                name: names[i],
-                trained: journey.weekDays[i],
-                today: i == journey.todayIndex,
-                accent: accent,
+              Expanded(
+                child: _DayDot(
+                  name: names[i],
+                  trained: journey.weekDays[i],
+                  today: i == journey.todayIndex,
+                  accent: accent,
+                ),
               ),
           ],
         ),
@@ -588,7 +593,12 @@ class _DayDot extends StatelessWidget {
           child: trained ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
         ),
         const SizedBox(height: 4),
-        Text(name, style: text.labelSmall?.copyWith(color: today ? Colors.white : _muted, fontWeight: today ? FontWeight.w700 : FontWeight.w500)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(name,
+              maxLines: 1,
+              style: text.labelSmall?.copyWith(color: today ? Colors.white : _muted, fontWeight: today ? FontWeight.w700 : FontWeight.w500)),
+        ),
       ],
     );
   }
@@ -635,14 +645,14 @@ class LatestSessionCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.latestSession(journey), style: text.labelMedium?.copyWith(color: AppColors.grey500)),
+                    Text(s.latestSession(journey), style: text.labelMedium?.copyWith(color: context.mutedText)),
                     Text(s.sessionTitle(session),
                         key: const Key('latest_session_title'),
                         style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
-              Icon(isArabic ? Icons.chevron_left : Icons.chevron_right, color: AppColors.grey400),
+              const Icon(Icons.chevron_right, color: AppColors.grey400),
             ],
           ),
           if (recap.personalBests > 0 || recap.improved > 0 || topSet != null) ...[
@@ -655,7 +665,7 @@ class LatestSessionCard extends ConsumerWidget {
                   _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
                 else if (recap.improved > 0)
                   _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap), color: AppColors.success),
-                if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: AppColors.grey600),
+                if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: context.chipText),
               ],
             ),
           ],
@@ -664,11 +674,11 @@ class LatestSessionCard extends ConsumerWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppColors.grey50, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: context.softFill, borderRadius: BorderRadius.circular(14)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+                  Text(s.coachSaid(journey), style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text('«$feedback»',
                       key: const Key('latest_session_feedback'),
@@ -776,7 +786,7 @@ class NextMilestoneCard extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: milestone.progress,
                     minHeight: 8,
-                    backgroundColor: AppColors.grey100,
+                    backgroundColor: context.trackFill,
                     valueColor: AlwaysStoppedAnimation(accent),
                   ),
                 ),
