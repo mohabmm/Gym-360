@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import '../progress_journey/progress_journey_model.dart';
 import 'exercise_days.dart';
 import 'exercise_insights.dart';
@@ -42,7 +43,9 @@ class ExerciseProgressStrings {
           'Trial sessions: ${s.trialSessionsUsed} of ${s.trialSessionsTotal}')
       : sessionsLogged(s.sessionsLogged);
 
-  String sessionsLogged(int n) => _t('$n حصة مسجلة', '$n sessions logged');
+  /// Counts the sessions whose exercises the coach recorded (the board holds no others).
+  String sessionsLogged(int n) =>
+      _t('${sessionsAr(n)} بتمارين مسجلة', n == 1 ? '1 session with exercises logged' : '$n sessions with exercises logged');
 
   String goalFocus(ProgressGoalType? goal) => switch (goal) {
         ProgressGoalType.buildMuscle => _t('هدفك بناء العضلات: نتابع وزن التمرين', 'Goal: build muscle — we follow your working weight'),

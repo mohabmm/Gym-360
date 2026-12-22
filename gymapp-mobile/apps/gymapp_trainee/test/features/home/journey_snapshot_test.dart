@@ -147,6 +147,20 @@ void _milestoneTests() {
     expect(m.progress, 0);
   });
 
+  test('home counts every session logged as done, not only those with recorded exercises', () {
+    // The board holds 3 sessions with exercises; the coach logged 10 sessions in all.
+    final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: _now, attendedSessions: 10);
+
+    expect(j.totalSessions, 10);
+    expect((j.nextMilestone?.target, j.nextMilestone?.left), (25, 15));
+  });
+
+  test('sessions logged without exercises still count as history before any board exists', () {
+    final j = JourneySnapshot.of(board: null, packages: const [], now: _now, attendedSessions: 2);
+
+    expect((j.stage, j.totalSessions, j.hasHistory), (JourneyStage.finished, 2, true));
+  });
+
   test('past the last milestone there is none', () {
     expect(NextSessionMilestone.of(Milestone.sessionSteps.last), isNull);
   });

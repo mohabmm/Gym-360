@@ -104,7 +104,7 @@ class _RunningPackageCard extends StatelessWidget {
               if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
             ],
           ),
-          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: context.mutedText)),
           const SizedBox(height: 10),
           Text(s.leftOf(SessionsLeft.ofPackage(package)),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -114,7 +114,7 @@ class _RunningPackageCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (package.remainingSessions / total).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: AppColors.grey100,
+              backgroundColor: context.trackFill,
               valueColor: AlwaysStoppedAnimation(low ? AppColors.warning : theme.colorScheme.primary),
             ),
           ),
@@ -124,7 +124,7 @@ class _RunningPackageCard extends StatelessWidget {
               isArabic
                   ? 'صالحة لحد ${DateFormat('d/M/yyyy').format(expiry)}'
                   : 'Valid until ${DateFormat('d MMM yyyy').format(expiry)}',
-              style: text.bodySmall?.copyWith(color: AppColors.grey500),
+              style: text.bodySmall?.copyWith(color: context.mutedText),
             ),
           ],
           if (low) ...[
@@ -178,7 +178,7 @@ class _NoRunningPackage extends StatelessWidget {
                 : (isArabic
                     ? 'كل حصصك وأرقامك محفوظة. جدّد مع مدربك وكمّل من مكان ما وقفت.'
                     : 'Every session and number is saved. Renew with your coach and pick up where you stopped.'),
-            style: text.bodyMedium?.copyWith(color: AppColors.grey600),
+            style: text.bodyMedium?.copyWith(color: context.mutedText),
             textAlign: TextAlign.center,
           ),
           if (last != null) ...[
@@ -225,13 +225,13 @@ class _PastPackageRow extends StatelessWidget {
     return ListTile(
       key: Key('past_package_${package.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      leading: const CircleAvatar(
-        backgroundColor: AppColors.grey100,
-        child: Icon(Icons.check_rounded, color: AppColors.grey500, size: 20),
+      leading: CircleAvatar(
+        backgroundColor: context.trackFill,
+        child: Icon(Icons.check_rounded, color: context.mutedText, size: 20),
       ),
       title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
       subtitle: Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
-      trailing: Text(done, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+      trailing: Text(done, style: text.bodySmall?.copyWith(color: context.mutedText)),
     );
   }
 }

@@ -38,7 +38,7 @@ class _SessionFeedbackScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تقييم الجلسة' : 'Session Feedback'),
+        title: Text(isArabic ? 'تقييم الحصة' : 'Session Feedback'),
       ),
       body: alreadyRated
           ? Center(
@@ -86,7 +86,7 @@ class _SessionFeedbackScreenState
             // Satisfaction slider
             Text(
               isArabic
-                  ? 'الرضا عن الجلسة: $_satisfaction/5'
+                  ? 'الرضا عن الحصة: $_satisfaction/5'
                   : 'Session Satisfaction: $_satisfaction/5',
               style: Theme.of(context).textTheme.titleSmall,
             ),
@@ -144,7 +144,7 @@ class _SessionFeedbackScreenState
               controller: _notesController,
               maxLines: 4,
               hint: isArabic
-                  ? 'كيف كانت الجلسة؟'
+                  ? 'كيف كانت الحصة؟'
                   : 'How was the session?',
             ),
 

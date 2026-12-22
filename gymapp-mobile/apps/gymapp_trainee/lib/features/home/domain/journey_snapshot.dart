@@ -100,25 +100,28 @@ class JourneySnapshot {
 
   /// [packages] is every package of the member, any status. [firstWeekday] is a [DateTime]
   /// weekday constant (Saturday in Arabic, Monday in English).
+  /// [attendedSessions] is how many sessions the coach logged as done, with or without their
+  /// exercises: the board only holds the ones with exercises, so the count takes the larger.
   factory JourneySnapshot.of({
     required ExerciseProgressModel? board,
     required List<SessionPackageModel> packages,
     required DateTime now,
     int firstWeekday = DateTime.saturday,
     String? fallbackCoachName,
+    int attendedSessions = 0,
   }) {
     final balance = PackageBalance.of(packages);
-    final numbers = BoardNumbers.of(board, now);
+    final numbers = BoardNumbers.of(board, now, attended: attendedSessions);
     final week = TrainingWeek.of(numbers.sessions, now, firstWeekday);
     return JourneySnapshot(
-      stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
+      stage: _stage(balance, hasHistory: numbers.totalSessions > 0 || packages.isNotEmpty),
       sessionsLeft: balance.left,
       sessionsTotal: balance.total,
       isTrial: balance.isTrial,
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
       coachName: balance.coachName ?? _clean(fallbackCoachName),
-      totalSessions: numbers.sessions.length,
+      totalSessions: numbers.totalSessions,
       tonnes: numbers.tonnes,
       streak: numbers.streak,
       weekDays: week.days,
@@ -232,9 +235,15 @@ class BoardNumbers {
   final ExerciseProgressModel? board;
   final DateTime now;
 
-  const BoardNumbers.of(this.board, this.now);
+  /// Sessions logged as done, whether or not the coach recorded their exercises.
+  final int attended;
+
+  const BoardNumbers.of(this.board, this.now, {this.attended = 0});
 
   List<SessionSummaryModel> get sessions => board?.sessions ?? const [];
+
+  /// Every session the member had with the coach: the same number "My sessions" lists.
+  int get totalSessions => attended > sessions.length ? attended : sessions.length;
 
   double get tonnes => board == null ? 0 : Milestone.totalsOf(board!).tonnes;
 
@@ -248,5 +257,5 @@ class BoardNumbers {
   }
 
   /// Null before the first session and past the last step.
-  NextSessionMilestone? get nextMilestone => sessions.isEmpty ? null : NextSessionMilestone.of(sessions.length);
+  NextSessionMilestone? get nextMilestone => totalSessions == 0 ? null : NextSessionMilestone.of(totalSessions);
 }

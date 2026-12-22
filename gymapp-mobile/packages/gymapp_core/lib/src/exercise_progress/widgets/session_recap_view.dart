@@ -12,6 +12,7 @@ import '../session_strings.dart';
 import '../session_summary_model.dart';
 import 'recap_exercise_card.dart';
 import 'session_feed.dart';
+import '../../theme/surface_tones.dart';
 
 /// One logged session read back in full, proof first: the kilos lifted (and vs last time), any
 /// record (shareable), the coach's words and next focus, then every exercise (top set, change,
@@ -339,7 +340,7 @@ class _CoachRecapCard extends StatelessWidget {
                     Text(coachName == null ? strings.coachRecap : strings.coachLabel(coachName),
                         key: const Key('recap_coach_name'), style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                     if (coachName != null)
-                      Text(strings.coachRecap, style: text.labelSmall?.copyWith(color: AppColors.grey600)),
+                      Text(strings.coachRecap, style: text.labelSmall?.copyWith(color: context.mutedText)),
                   ],
                 ),
               ),
@@ -351,11 +352,11 @@ class _CoachRecapCard extends StatelessWidget {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.grey100, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(12)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(strings.nextSessionFocus, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
+                  Text(strings.nextSessionFocus, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w700)),
                   Text(recap.nextSessionFocus!, style: text.bodyMedium?.copyWith(color: AppColors.grey900, fontWeight: FontWeight.w600)),
                 ],
               ),

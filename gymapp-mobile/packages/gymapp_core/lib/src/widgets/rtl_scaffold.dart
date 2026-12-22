@@ -150,7 +150,7 @@ class SectionHeader extends StatelessWidget {
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (subtitle != null)
@@ -159,7 +159,7 @@ class SectionHeader extends StatelessWidget {
                     child: Text(
                       subtitle!,
                       style: theme.textTheme.bodySmall,
-                      maxLines: 1,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -174,12 +174,7 @@ class SectionHeader extends StatelessWidget {
                 children: [
                   Text(actionText!),
                   const SizedBox(width: 2),
-                  Icon(
-                    Directionality.of(context) == TextDirection.rtl
-                        ? Icons.chevron_left
-                        : Icons.chevron_right,
-                    size: 16,
-                  ),
+                  const Icon(Icons.chevron_right, size: 16),
                 ],
               ),
             ),

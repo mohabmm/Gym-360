@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart'
-    show FeatureFlagKeys, TelemetryNavigatorObserver, UserModel, featureFlagsProvider;
+    show FeatureFlagKeys, TelemetryNavigatorObserver, featureFlagsProvider;
 
 import 'feature_flags.dart';
 
@@ -43,6 +43,7 @@ import '../features/gamification/presentation/screens/rate_trainer_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/checkin/presentation/screens/checkin_screen.dart';
 import '../features/membership/presentation/screens/membership_screen.dart';
+import '../features/more/presentation/more_screen.dart';
 import '../features/plan/presentation/my_plan_screen.dart';
 import '../features/plan/presentation/plan_routes.dart';
 import '../features/plan/presentation/plan_day_screen.dart';
@@ -301,7 +302,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.more,
             pageBuilder: (context, state) => const NoTransitionPage(
-              child: _MoreScreen(),
+              child: MoreScreen(),
             ),
             routes: [
               GoRoute(
@@ -387,141 +388,6 @@ class _ScheduleTab extends ConsumerWidget {
     // No sessions UI until the desk assigns a coach and a number of sessions.
     return CoachAssignedGate(
       child: booking ? const UpcomingSessionsScreen() : const PtSessionsScreen(),
-    );
-  }
-}
-
-/// Placeholder for the More tab - it's defined inline here since it's
-/// a navigation hub rather than a feature screen.
-/// A "More" menu entry: icon, Arabic label, English label, route, owning flag (null = always on).
-typedef _MoreDestination = (IconData, String, String, String, String?);
-
-const List<_MoreDestination> _moreFeatures = [
-  (Icons.assignment_outlined, 'خطتي', 'My plan', PlanRoutes.plan, FeatureFlagKeys.ptTrainingPlan),
-  (Icons.card_membership, 'باقاتي', 'My packages', AppRoutes.membership, FeatureFlagKeys.ptPackages),
-  (Icons.fitness_center, 'تمريني', 'My training', AppRoutes.exerciseProgress, FeatureFlagKeys.ptExerciseProgress),
-  (Icons.qr_code, 'تسجيل الحضور', 'Check-in', AppRoutes.checkin, FeatureFlagKeys.gymAttendance),
-  (Icons.restaurant_outlined, 'التغذية', 'Nutrition', AppRoutes.nutrition, FeatureFlagKeys.nutrition),
-  (Icons.chat_outlined, 'المحادثة', 'Chat', AppRoutes.chat, FeatureFlagKeys.communicationChat),
-  (Icons.campaign_outlined, 'الإعلانات', 'Announcements', AppRoutes.announcements, FeatureFlagKeys.communicationAnnouncements),
-  (Icons.leaderboard_outlined, 'المتصدرين', 'Leaderboard', AppRoutes.leaderboard, FeatureFlagKeys.gamificationMemberLeaderboard),
-  (Icons.notifications_outlined, 'الإشعارات', 'Notifications', AppRoutes.notifications, null),
-];
-
-const _MoreDestination _moreSettings =
-    (Icons.settings_outlined, 'الإعدادات', 'Settings', AppRoutes.settings, null);
-
-class _MoreScreen extends ConsumerWidget {
-  const _MoreScreen();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final authState = ref.watch(authProvider);
-    final user = authState.valueOrNull?.user;
-    final flags = ref.watch(featureFlagsProvider);
-    // Only features that are on for this gym are listed (no greyed-out entries).
-    final visible = _moreFeatures
-        .where((d) => d.$5 == null || flags.isEnabled(d.$5!))
-        .where((d) => d.$4 != PlanRoutes.plan || memberPlanVisible(flags))
-        .toList();
-
-    Widget tile(_MoreDestination d) {
-      final (icon, ar, en, route, _) = d;
-      return _MoreTile(
-        icon: icon,
-        label: isArabic ? ar : en,
-        onTap: () => context.go(route),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isArabic ? 'المزيد' : 'More'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          // User card
-          if (user != null) _MoreUserCard(user: user, isArabic: isArabic),
-          const Divider(),
-          ...visible.map(tile),
-          if (visible.isNotEmpty) const Divider(),
-          tile(_moreSettings),
-        ],
-      ),
-    );
-  }
-}
-
-class _MoreUserCard extends StatelessWidget {
-  final UserModel user;
-  final bool isArabic;
-
-  const _MoreUserCard({required this.user, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundImage:
-                user.photoUrl != null ? NetworkImage(user.photoUrl!) : null,
-            child: user.photoUrl == null
-                ? Text(
-                    user.firstName[0].toUpperCase(),
-                    style: const TextStyle(fontSize: 20),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${user.firstName} ${user.lastName}',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                if (user.memberNumber != null)
-                  Text(
-                    '${isArabic ? 'رقم العضوية: ' : 'Member #'}${user.memberNumber}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MoreTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
-  const _MoreTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      trailing: trailing ?? const Icon(Icons.chevron_right, size: 20),
-      onTap: onTap,
     );
   }
 }

@@ -137,7 +137,7 @@ void _boardTests() {
     expect(find.text('Goal: build muscle — we follow your working weight'), findsOneWidget);
     expect(find.text('Stronger on 1 of 1 exercises'), findsOneWidget);
     expect(find.text('Sessions'), findsOneWidget);
-    expect(find.text('Coached sessions'), findsOneWidget);
+    expect(find.text('Sessions with exercises'), findsOneWidget);
     expect(find.textContaining('Session 3 · Trial'), findsOneWidget);
     expect(find.text('Muscle balance'), findsOneWidget);
     expect(find.textContaining('Keep training with your coach'), findsOneWidget);
@@ -243,7 +243,7 @@ void _overviewTests() {
 
     await tester.tap(find.byKey(const Key('progress_tab_strength')));
     await tester.pumpAndSettle();
-    expect(find.text('Coached sessions'), findsOneWidget);
+    expect(find.text('Sessions with exercises'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

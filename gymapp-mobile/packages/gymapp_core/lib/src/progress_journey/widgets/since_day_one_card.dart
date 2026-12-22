@@ -46,7 +46,7 @@ class SinceDayOneCard extends StatelessWidget {
               ),
             ),
             ChangeChip(change: change.deltaValue, tone: change.tone, strings: s, large: true),
-            Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+            const Icon(Icons.chevron_right),
           ],
         ),
       ),

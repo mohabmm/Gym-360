@@ -42,7 +42,7 @@ void _monthTests() {
     await pump(tester, _view());
 
     expect(find.text('November 2026'), findsOneWidget);
-    expect(find.text('Coached sessions'), findsOneWidget);
+    expect(find.text('Sessions with exercises'), findsOneWidget);
     expect(find.text('▲ 3 vs October'), findsOneWidget);
     expect(find.textContaining('4,935'), findsOneWidget);
     expect(find.text("That's 3 cars lifted this month!"), findsOneWidget);

@@ -7,6 +7,7 @@ import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
 import '../session_strings.dart';
+import '../../theme/surface_tones.dart';
 
 /// Top of the board: the goal story ("Stronger on 3 of 4 exercises"), wins, and trial progress.
 class BoardInsightCard extends StatelessWidget {
@@ -26,7 +27,7 @@ class BoardInsightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(strings.goalFocus(goal), style: text.labelMedium?.copyWith(color: AppColors.grey500)),
+          Text(strings.goalFocus(goal), style: text.labelMedium?.copyWith(color: context.mutedText)),
           const SizedBox(height: 6),
           Text(strings.headline(insight), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           if (badges.isNotEmpty) ...[

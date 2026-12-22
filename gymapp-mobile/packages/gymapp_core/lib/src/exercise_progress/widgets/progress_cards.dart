@@ -5,6 +5,7 @@ import '../../widgets/app_card.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
+import '../../theme/surface_tones.dart';
 
 /// The month as coloured squares: rest days grey, training days crimson by how hard they were.
 class ConsistencyHeatmap extends StatelessWidget {
@@ -21,7 +22,7 @@ class ConsistencyHeatmap extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final cells = [
       for (final h in strings.weekdayHeaders())
-        Center(child: Text(h, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w600))),
+        Center(child: Text(h, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w600))),
       for (final day in heatmap.days) _Day(day: day),
     ];
     return AppCard(
@@ -32,7 +33,7 @@ class ConsistencyHeatmap extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(strings.consistency, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-              Text(strings.trainedDays(heatmap.trainedDays), style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+              Text(strings.trainedDays(heatmap.trainedDays), style: text.bodySmall?.copyWith(color: context.mutedText)),
             ],
           ),
           const SizedBox(height: 12),
@@ -80,11 +81,11 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.grey500);
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(color: context.mutedText);
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Text(strings.rest, style: style),
+        Flexible(child: Text(strings.rest, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
         for (final c in ConsistencyHeatmap.levels)
           Container(
             width: 12,
@@ -92,7 +93,7 @@ class _Legend extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
           ),
-        Text(strings.hard, style: style),
+        Flexible(child: Text(strings.hard, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
       ],
     );
   }
@@ -189,7 +190,7 @@ class MuscleBalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(strings.muscleBalance, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          Text(strings.setsThisMonth, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+          Text(strings.setsThisMonth, style: text.bodySmall?.copyWith(color: context.mutedText)),
           const SizedBox(height: 10),
           for (final g in balance.groups.take(6)) _MuscleBar(group: g, top: balance.topSets, strings: strings, lagging: g.key == behind),
           if (behind != null) ...[

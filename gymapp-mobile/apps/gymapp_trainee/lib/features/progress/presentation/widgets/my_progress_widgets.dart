@@ -45,7 +45,7 @@ class PackageRenewCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(strings.keepMomentum, style: text.bodySmall?.copyWith(color: AppColors.grey600)),
+          Text(strings.keepMomentum, style: text.bodySmall?.copyWith(color: context.mutedText)),
           const SizedBox(height: 12),
           InterestButton(packageId: package.id, label: strings.renewPackage),
         ],
