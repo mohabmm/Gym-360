@@ -16,7 +16,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الاعدادات' : 'Settings'),
+        title: Text(isArabic ? 'الإعدادات' : 'Settings'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -91,15 +91,15 @@ class SettingsScreen extends ConsumerWidget {
               ref.watch(isFeatureEnabledProvider(
                   FeatureFlagKeys.communicationChat))) ...[
             _SettingsSection(
-              title: isArabic ? 'الاشعارات' : 'Notifications',
+              title: isArabic ? 'الإشعارات' : 'Notifications',
               children: [
                 if (ref.watch(isFeatureEnabledProvider(
                     FeatureFlagKeys.schedulingBooking)))
                   _SettingsTile(
                     icon: Icons.notifications_outlined,
-                    title: isArabic ? 'اشعارات الحجز' : 'Booking Notifications',
+                    title: isArabic ? 'إشعارات الحجز' : 'Booking Notifications',
                     subtitle: isArabic
-                        ? 'تلقي اشعارات الحجوزات الجديدة'
+                        ? 'تلقي إشعارات الحجوزات الجديدة'
                         : 'Get notified about new bookings',
                     trailing:
                         const _NotificationToggle(prefKey: 'notif_bookings'),
@@ -109,9 +109,9 @@ class SettingsScreen extends ConsumerWidget {
                   _SettingsTile(
                     icon: Icons.message_outlined,
                     title:
-                        isArabic ? 'اشعارات الرسائل' : 'Message Notifications',
+                        isArabic ? 'إشعارات الرسائل' : 'Message Notifications',
                     subtitle: isArabic
-                        ? 'تلقي اشعارات الرسائل الجديدة'
+                        ? 'تلقي إشعارات الرسائل الجديدة'
                         : 'Get notified about new messages',
                     trailing:
                         const _NotificationToggle(prefKey: 'notif_messages'),
@@ -137,7 +137,7 @@ class SettingsScreen extends ConsumerWidget {
                 icon: Icons.delete_forever_outlined,
                 title: isArabic ? 'حذف الحساب' : 'Delete Account',
                 subtitle: isArabic
-                    ? 'حذف حسابك نهائيا'
+                    ? 'حذف حسابك نهائيًا'
                     : 'Permanently delete your account',
                 titleColor: AppColors.error,
                 onTap: () => _confirmDeleteAccount(context, ref, isArabic),
@@ -170,40 +170,43 @@ class SettingsScreen extends ConsumerWidget {
   void _showThemePicker(BuildContext context, WidgetRef ref, bool isArabic) {
     showModalBottomSheet(
       context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.brightness_5),
-            title: Text(isArabic ? 'فاتح' : 'Light'),
-            onTap: () {
-              ref.read(themeModeProvider.notifier).state = ThemeMode.light;
-              Hive.box(StorageKeys.settingsBox)
-                  .put(StorageKeys.themeMode, 'light');
-              Navigator.pop(ctx);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.brightness_3),
-            title: Text(isArabic ? 'داكن' : 'Dark'),
-            onTap: () {
-              ref.read(themeModeProvider.notifier).state = ThemeMode.dark;
-              Hive.box(StorageKeys.settingsBox)
-                  .put(StorageKeys.themeMode, 'dark');
-              Navigator.pop(ctx);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.brightness_auto),
-            title: Text(isArabic ? 'تلقائي' : 'System'),
-            onTap: () {
-              ref.read(themeModeProvider.notifier).state = ThemeMode.system;
-              Hive.box(StorageKeys.settingsBox)
-                  .put(StorageKeys.themeMode, 'system');
-              Navigator.pop(ctx);
-            },
-          ),
-        ],
+      // SafeArea: keeps the last choice above the phone's home bar.
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.brightness_5),
+              title: Text(isArabic ? 'فاتح' : 'Light'),
+              onTap: () {
+                ref.read(themeModeProvider.notifier).state = ThemeMode.light;
+                Hive.box(StorageKeys.settingsBox)
+                    .put(StorageKeys.themeMode, 'light');
+                Navigator.pop(ctx);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.brightness_3),
+              title: Text(isArabic ? 'داكن' : 'Dark'),
+              onTap: () {
+                ref.read(themeModeProvider.notifier).state = ThemeMode.dark;
+                Hive.box(StorageKeys.settingsBox)
+                    .put(StorageKeys.themeMode, 'dark');
+                Navigator.pop(ctx);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.brightness_auto),
+              title: Text(isArabic ? 'تلقائي' : 'System'),
+              onTap: () {
+                ref.read(themeModeProvider.notifier).state = ThemeMode.system;
+                Hive.box(StorageKeys.settingsBox)
+                    .put(StorageKeys.themeMode, 'system');
+                Navigator.pop(ctx);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -220,7 +223,7 @@ class SettingsScreen extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(isArabic
-                ? 'سيتم ارسال بياناتك عبر البريد الالكتروني'
+                ? 'سيتم إرسال بياناتك عبر البريد الإلكتروني'
                 : 'Your data will be sent via email'),
           ),
         );
@@ -241,18 +244,18 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف الحساب' : 'Delete Account'),
         content: Text(
           isArabic
-              ? 'هل انت متاكد؟ سيتم حذف جميع بياناتك نهائيا.'
+              ? 'هل أنت متأكد؟ سيتم حذف جميع بياناتك نهائيًا.'
               : 'Are you sure? All your data will be permanently deleted.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(isArabic ? 'حذف نهائيا' : 'Delete Permanently'),
+            child: Text(isArabic ? 'حذف نهائيًا' : 'Delete Permanently'),
           ),
         ],
       ),
@@ -286,7 +289,7 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isArabic ? 'الغاء' : 'Cancel'),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -314,7 +317,7 @@ class _SettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8, left: 4),
+          padding: const EdgeInsetsDirectional.only(bottom: 8, start: 4),
           child: Text(
             title,
             style: theme.textTheme.labelLarge?.copyWith(

@@ -124,7 +124,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                                 ? 'لا توجد جلسات اليوم'
                                 : 'No sessions today',
                             subtitle: isArabic
-                                ? 'استمتع بيوم اجازتك!'
+                                ? 'استمتع بيوم إجازتك!'
                                 : 'Enjoy your day off!',
                           );
                         }
@@ -160,7 +160,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                   if (_QuickActionsGrid.hasActions(flags)) ...[
                     const SizedBox(height: 24),
                     SectionHeader(
-                      title: isArabic ? 'اجراءات سريعة' : 'Quick Actions',
+                      title: isArabic ? 'إجراءات سريعة' : 'Quick Actions',
                     ),
                     const SizedBox(height: 8),
                     _QuickActionsGrid(isArabic: isArabic),
@@ -697,10 +697,14 @@ class _MonthSummary extends StatelessWidget {
                     color: Colors.white, size: 18),
               ),
               const SizedBox(width: 10),
-              Text(
-                isArabic ? 'ملخص $monthName' : '$monthName summary',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  isArabic ? 'ملخص $monthName' : '$monthName summary',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -710,7 +714,7 @@ class _MonthSummary extends StatelessWidget {
             children: [
               _SummaryItem(
                 value: '${data.sessionsCompletedThisMonth}',
-                label: isArabic ? 'جلسات مكتملة' : 'Sessions Done',
+                label: isArabic ? 'حصص مكتملة' : 'Sessions Done',
                 icon: Icons.check_circle_outline,
               ),
               const SizedBox(width: 16),

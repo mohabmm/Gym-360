@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/widgets/forward_chevron.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 
@@ -129,12 +130,12 @@ class FinishedPackagesPanel extends ConsumerWidget {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_name(p, names, isArabic)),
+                        Text(_name(p, names, isArabic), maxLines: 2, overflow: TextOverflow.ellipsis),
                         Text(isArabic ? 'خلّص ${sessionsAr(p.totalSessions)}' : 'Used all ${p.totalSessions} sessions',
                             style: theme.textTheme.bodySmall),
                       ]),
                     ),
-                    Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+                    const ForwardChevron(),
                   ]),
                 ),
               ),

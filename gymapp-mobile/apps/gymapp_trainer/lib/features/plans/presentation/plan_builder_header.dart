@@ -72,7 +72,12 @@ class PlanBuilderHeader extends StatelessWidget {
       Text(s.durationLabel, style: Theme.of(context).textTheme.labelLarge),
       Row(children: [
         Expanded(
-          child: SetsStepper(value: draft.durationWeeks, isArabic: s.isArabic, onChanged: (v) => _update(() => draft.setDurationWeeks(v ?? 1))),
+          child: SetsStepper(
+            value: draft.durationWeeks,
+            isArabic: s.isArabic,
+            label: s.isArabic ? 'عدد الأسابيع' : 'Weeks',
+            onChanged: (v) => _update(() => draft.setDurationWeeks(v ?? 1)),
+          ),
         ),
         const SizedBox(width: 8),
         Text(s.weeks(draft.durationWeeks)),

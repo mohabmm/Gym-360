@@ -1,5 +1,6 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/arabic_counts.dart';
 import '../data/plan_draft.dart';
 
 /// Arabic / English copy for the coach's plan screens.
@@ -65,7 +66,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get incomplete => _t('أكمل اسم الخطة وكل يوم وتمارينه', 'Fill in the plan name and every day with its exercises');
-  String workouts(int n) => _t('$n تمرين', n == 1 ? '1 workout' : '$n workouts');
+  String workouts(int n) => _t(workoutsAr(n), n == 1 ? '1 workout' : '$n workouts');
   String templateCopyName(String name) => _t('$name (نسختي)', '$name (my copy)');
 
   // pt.starter_plan

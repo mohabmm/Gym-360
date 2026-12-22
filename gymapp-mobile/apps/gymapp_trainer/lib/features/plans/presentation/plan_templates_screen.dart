@@ -71,7 +71,11 @@ class PlanTemplatesScreen extends ConsumerWidget {
       ),
       body: templates.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: Text(s.saveFailed)),
+        error: (_, __) => AppErrorWidget(
+          message: "Couldn't load the plan templates",
+          messageAr: 'ما قدرناش نجيب قوالب الخطط',
+          onRetry: () => ref.invalidate(planTemplatesProvider),
+        ),
         data: (list) => RefreshIndicator(
           onRefresh: () => ref.refresh(planTemplatesProvider.future),
           child: ListView(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/router.dart';
+import '../../../core/widgets/forward_chevron.dart';
 import '../data/coach_overview.dart';
 import 'client_plans_strings.dart';
 
@@ -32,7 +33,7 @@ class NoPlanClientsCard extends ConsumerWidget {
               Text(s.noPlanCardSubtitle, style: theme.textTheme.bodySmall),
             ]),
           ),
-          Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right),
+          const ForwardChevron(),
         ]),
       ),
     );

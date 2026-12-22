@@ -131,6 +131,9 @@ class SetsStepper extends StatelessWidget {
   final bool nullable;
   final int startAt;
 
+  /// What is being counted when it is not sets (the plan builder counts weeks with it).
+  final String? label;
+
   const SetsStepper({
     super.key,
     required this.value,
@@ -138,7 +141,10 @@ class SetsStepper extends StatelessWidget {
     required this.onChanged,
     this.nullable = false,
     this.startAt = ExerciseRowDraft.defaultSets,
+    this.label,
   });
+
+  String _t(String ar, String en) => isArabic ? ar : en;
 
   void _step(int delta) {
     final current = value;
@@ -162,10 +168,10 @@ class SetsStepper extends StatelessWidget {
       padding: const EdgeInsetsDirectional.only(start: 12),
       child: Row(
         children: [
-          Expanded(child: Text(isArabic ? 'المجموعات' : 'Sets', style: theme.textTheme.labelLarge)),
+          Expanded(child: Text(label ?? _t('المجموعات', 'Sets'), style: theme.textTheme.labelLarge)),
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: isArabic ? 'مجموعة أقل' : 'One set less',
+            tooltip: label == null ? _t('مجموعة أقل', 'One set less') : _t('أقل', 'Less'),
             icon: const Icon(Icons.remove_circle_outline),
             onPressed: canRemove ? () => _step(-1) : null,
           ),
@@ -175,7 +181,7 @@ class SetsStepper extends StatelessWidget {
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: isArabic ? 'مجموعة أخرى' : 'One more set',
+            tooltip: label == null ? _t('مجموعة أخرى', 'One more set') : _t('أكثر', 'More'),
             icon: const Icon(Icons.add_circle_outline),
             onPressed: canAdd ? () => _step(1) : null,
           ),

@@ -51,7 +51,7 @@ class FinishedTrialsPanel extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
-                Expanded(child: Text(t.memberName ?? names[t.memberId] ?? (isArabic ? 'عميل' : 'Client'))),
+                Expanded(child: Text(t.memberName ?? names[t.memberId] ?? (isArabic ? 'عميل' : 'Client'), maxLines: 2, overflow: TextOverflow.ellipsis)),
                 SendPlanButton(package: t, clientName: t.memberName ?? names[t.memberId] ?? ''),
               ]),
             ),
@@ -86,6 +86,8 @@ class SendPlanButton extends ConsumerWidget {
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
         builder: (_) => SendPlanSheet(packageId: package.id, clientName: clientName),
       ),
       icon: const Icon(Icons.send_outlined, size: 18),
@@ -147,48 +149,54 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
     final theme = Theme.of(context);
     final canSend = !_busy && _note.text.trim().isNotEmpty;
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(isArabic ? 'خطة ${widget.clientName}' : "${widget.clientName}'s plan",
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _note,
-            maxLength: 500,
-            maxLines: 4,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: isArabic ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
-              hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح ٣ مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
-            ),
-          ),
-          Text(isArabic ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+    // Scrolls above the keyboard: on a short phone the note field, the sizes and the button do
+    // not fit in what the keyboard leaves.
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final n in recommendableSessionCounts)
-                ChoiceChip(
-                  label: Text(isArabic ? '$n حصة' : '$n sessions'),
-                  selected: _sessions == n,
-                  onSelected: (_) => setState(() => _sessions = n),
+              Text(isArabic ? 'خطة ${widget.clientName}' : "${widget.clientName}'s plan",
+                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _note,
+                maxLength: 500,
+                maxLines: 4,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: isArabic ? 'ملاحظاتك وخطتك' : 'Your notes and plan',
+                  hintText: isArabic ? 'مثال: بداية قوية، نركز على الشكل الصحيح ٣ مرات أسبوعيًا' : 'e.g. Strong start, focus on form, 3x a week',
                 ),
+              ),
+              Text(isArabic ? 'الباقة المقترحة' : 'Recommended package', style: theme.textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final n in recommendableSessionCounts)
+                    ChoiceChip(
+                      label: Text(isArabic ? sessionsAr(n) : '$n sessions'),
+                      selected: _sessions == n,
+                      onSelected: (_) => setState(() => _sessions = n),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: canSend ? _send : null,
+                  child: Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: canSend ? _send : null,
-              child: Text(isArabic ? 'إرسال للعميل' : 'Send to client'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
