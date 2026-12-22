@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
+import 'package:gymapp_trainee/features/membership/presentation/widgets/session_packages_section.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
+
+import '../home/journey_fixtures.dart';
+
+Future<void> _show(WidgetTester tester, List<SessionPackageModel> packages, {FakeFlags? flags, String locale = 'en'}) async {
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      featureFlagServiceProvider.overrideWithValue(flags ?? FakeFlags()),
+      allPackagesProvider.overrideWith((ref) async => packages),
+      myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
+    ],
+    child: MaterialApp(
+      locale: Locale(locale),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: const Scaffold(body: SingleChildScrollView(child: SessionPackagesSection())),
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('running packages', _runningTests);
+  group('no running package', _finishedTests);
+}
+
+void _runningTests() {
+  testWidgets('shows what is left and who the coach is', (tester) async {
+    await _show(tester, [runningPackage]);
+
+    expectTexts(['12 Sessions', 'With Coach Bassem', '8 of 12 sessions left']);
+    expectNoKeys(['no_running_package']);
+    expect(find.text('Renew with Coach Bassem'), findsNothing);
+  });
+
+  testWidgets('a low paid package offers to renew right on its card', (tester) async {
+    await _show(tester, [lowPackage]);
+
+    expectTexts(['2 of 12 sessions left', 'Renew with Coach Bassem']);
+  });
+
+  testWidgets('a trial is named as a free trial', (tester) async {
+    await _show(tester, [finishedTrial.copyWith(remainingSessions: 2, status: 'Active')]);
+
+    expect(find.text('Free trial'), findsNWidgets(2));
+    expectTexts(['2 of 3 sessions left']);
+  });
+}
+
+void _finishedTests() {
+  testWidgets('a finished package is not a dead end: the renew step leads', (tester) async {
+    await _show(tester, [finishedPackage]);
+
+    expectKeys(['no_running_package']);
+    expectTexts(['No running package', 'Renew with Coach Bassem']);
+  });
+
+  testWidgets('the finished package stays as history', (tester) async {
+    await _show(tester, [finishedPackage]);
+
+    expectTexts(['Past packages', 'Finished']);
+    expectKeys(['past_package_old']);
+  });
+
+  testWidgets('with renew requests off the member is sent to the desk', (tester) async {
+    await _show(tester, [finishedPackage], flags: FakeFlags.without(FeatureFlagKeys.ptPackageInterest));
+
+    expectTexts(['Renew your package at the desk.']);
+    expect(find.text('Renew with Coach Bassem'), findsNothing);
+  });
+
+  testWidgets('a member with no package yet is told what happens next', (tester) async {
+    await _show(tester, const [], locale: 'ar');
+
+    expectTexts(['لسه مفيش باقة']);
+    expect(find.textContaining('الاستقبال'), findsOneWidget);
+    expect(find.text('باقات سابقة'), findsNothing);
+  });
+}

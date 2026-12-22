@@ -59,10 +59,10 @@ BodyMetricEntryModel _weighIn(String date, double kg) => BodyMetricEntryModel(
       createdAt: DateTime.parse(date),
     );
 
-ProgressJourney _journey(List<BodyMetricEntryModel> entries) => ProgressJourney.from(ProgressJourneyModel(
+ProgressJourney _journey(List<BodyMetricEntryModel> entries, {double target = 82}) => ProgressJourney.from(ProgressJourneyModel(
       userId: 'm1',
       entries: entries,
-      goal: const ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82),
+      goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: target),
     ));
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -116,6 +116,14 @@ void main() {
     expect(find.byKey(const Key('overview_goal_ring')), findsNothing);
     expect(find.text('82 kg'), findsOneWidget);
     expect(find.textContaining('%'), findsNothing);
+  });
+
+  testWidgets('a saved target that is no body weight (a "2 kg" typo) is not shown as the goal', (tester) async {
+    await _pump(tester, OverviewGoalBadge(journey: _journey([_weighIn('2026-12-09', 87)], target: 2)));
+
+    expect(find.byKey(const Key('overview_goal_target')), findsNothing);
+    expect(find.byKey(const Key('overview_goal_ring')), findsNothing);
+    expect(find.text('2 kg'), findsNothing);
   });
 
   testWidgets('second weigh-in: the ring says how far toward the target weight', (tester) async {

@@ -25,9 +25,15 @@ class GoalSelection {
   };
 }
 
-/// The optional target weight typed by the user: empty (no target) or 1–500 kg.
+/// The optional target weight typed by the user: empty (no target) or a body weight a coach
+/// would accept, 30–250 kg. A typo like "2" (meant as "lose 2 kg") used to pass and then every
+/// goal number in the app came out wrong.
 class TargetWeightInput {
-  static const double max = 500;
+  static const double min = 30;
+  static const double max = 250;
+
+  /// A saved target is only shown and used when it is a believable body weight.
+  static bool isRealistic(double? kg) => kg != null && kg >= min && kg <= max;
 
   final String raw;
   final double? kg;
@@ -42,7 +48,7 @@ class TargetWeightInput {
 
   bool get isEmpty => raw.isEmpty;
 
-  bool get isInRange => kg != null && kg! > 0 && kg! <= max;
+  bool get isInRange => isRealistic(kg);
 
   /// Empty is fine (no target); anything typed must be a weight in range.
   bool get isValid => isEmpty || isInRange;

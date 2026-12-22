@@ -209,10 +209,14 @@ void _extraTests() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Build muscle'));
-    await tester.enterText(find.byType(TextField), '0');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a weight between 1 and 500'), findsOneWidget);
+    // "2" is what a member types when they mean "lose 2 kg": not a body weight.
+    for (final typo in ['0', '2', '400']) {
+      await tester.enterText(find.byType(TextField), typo);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter the weight you want to reach, 30 to 250 kg'), findsOneWidget);
+      expect(picked, isNull);
+    }
 
     await tester.enterText(find.byType(TextField), '78,5');
     await tester.tap(find.text('Save'));

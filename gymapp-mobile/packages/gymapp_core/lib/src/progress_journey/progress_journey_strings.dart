@@ -41,7 +41,7 @@ class ProgressJourneyStrings {
   String get targetWeight => _t('الوزن المستهدف (كجم)', 'Target weight (kg)');
   String get targetOptional => _t('اختياري', 'Optional');
   String get save => _t('حفظ', 'Save');
-  String get invalidTarget => _t('أدخل وزنًا بين 1 و 500', 'Enter a weight between 1 and 500');
+  String get invalidTarget => _t('اكتب الوزن اللي عايز توصله، من 30 لـ 250 كجم', 'Enter the weight you want to reach, 30 to 250 kg');
   /// [progress] is 0–1 of the way from day one to [target].
   String towardTarget(double progress, MetricValue target) {
     final percent = (progress * 100).round();

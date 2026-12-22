@@ -7,6 +7,7 @@ import '../../../../core/feature_flags.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/home_providers.dart';
+import '../widgets/journey_cards.dart';
 import '../widgets/next_session_card.dart';
 import '../widgets/weekly_activity_chart.dart';
 import '../../../plan/data/plan_providers.dart';
@@ -23,7 +24,6 @@ import '../../../scheduling/presentation/widgets/pt_session_widgets.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../progress/presentation/providers/progress_providers.dart';
-import '../../../progress/presentation/widgets/exercise_progress_home_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -72,8 +72,12 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             // Every section belongs to a feature; disabled ones are not built at all,
-            // so a PT gym sees packages, sessions to confirm and progress, with no gaps.
-            // The coach's plan comes first: it is what the member does on the days without the coach.
+            // so a PT gym sees its journey, sessions to confirm and progress, with no gaps.
+            // The journey comes first: sessions left with the coach, the numbers that only go up,
+            // this week, and the renew step when the package is low or finished.
+            ...section(pagePad, FeatureFlagKeys.ptPackages, const JourneyHeroCard(), top: 8),
+            ...section(pagePad, FeatureFlagKeys.ptDualSessionLogging, const ConfirmSessionsCard()),
+            // The coach's plan: what the next session with the coach holds.
             // pt.plan_assignment off: coaches keep plans as their own library, members get none.
             if (memberPlanVisible(flags)) ...[
               ...section(pagePad, FeatureFlagKeys.ptTrainingPlan, const PlanTodayCard(), top: 4),
@@ -81,11 +85,10 @@ class HomeScreen extends ConsumerWidget {
             ],
             // The coach's diet sits next to the plan: both are what the member follows between sessions.
             ...section(pagePad, FeatureFlagKeys.nutrition, const TodayMealsCard(), top: 4),
+            ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const LatestSessionCard(), top: 4),
+            ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const NextMilestoneCard()),
             ...section(pagePad, FeatureFlagKeys.ptTrialSessions, const TrialConversionCard(), top: 4),
-            ...section(pagePad, FeatureFlagKeys.ptPackages, const PackageSummaryCard(), top: 4),
-            ...section(pagePad, FeatureFlagKeys.ptDualSessionLogging, const ConfirmSessionsCard()),
             ...section(pagePad, FeatureFlagKeys.ptProgressMeasurements, const _SinceDayOneSection()),
-            ...section(pagePad, FeatureFlagKeys.ptExerciseProgress, const ExerciseProgressHomeCard()),
             ...section(pagePad, FeatureFlagKeys.schedulingBooking, const NextSessionCard()),
             SliverToBoxAdapter(
               child: Padding(

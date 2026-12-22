@@ -112,7 +112,10 @@ class GoalRoadmapCard extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     final current = journey.currentWeight;
-    final toTarget = goal.targetWeight == null || current == null ? null : (current - goal.targetWeight!).abs();
+    // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".
+    final toTarget = !TargetWeightInput.isRealistic(goal.targetWeight) || current == null
+        ? null
+        : (current - goal.targetWeight!).abs();
     return Card(
       key: const Key('goal_roadmap_card'),
       margin: const EdgeInsets.only(bottom: 12),

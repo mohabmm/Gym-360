@@ -1,0 +1,153 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/features/home/domain/journey_snapshot.dart';
+
+import '../../exercise_progress_fixtures.dart';
+import 'journey_fixtures.dart';
+
+// Sunday 8 Nov 2026: the fixture's last session day. The Arabic week starts on Saturday 7 Nov.
+final _now = DateTime(2026, 11, 8, 18);
+
+JourneySnapshot _journey(List<SessionPackageModel> packages, {ExerciseProgressModel? board}) =>
+    JourneySnapshot.of(board: board, packages: packages, now: _now);
+
+void main() {
+  group('stage', _stageTests);
+  group('renewing', _renewTests);
+  group('numbers from the board', _boardTests);
+  group('this week', _weekTests);
+  group('next milestone', _milestoneTests);
+}
+
+void _stageTests() {
+  test('nothing assigned and nothing logged is a fresh member', () {
+    final j = _journey(const []);
+    expect(j.stage, JourneyStage.fresh);
+    expect(j.hasHistory, isFalse);
+    expect(j.nextMilestone, isNull);
+  });
+
+  test('a running package is active, with the ring numbers and the coach', () {
+    final j = _journey([runningPackage], board: trialBoard(paid: true));
+    expect(j.stage, JourneyStage.active);
+    expect((j.sessionsLeft, j.sessionsTotal), (8, 12));
+    expect(j.leftFraction, closeTo(8 / 12, 0.001));
+    expect(j.coachName, 'Bassem');
+  });
+
+  test('several running packages add up', () {
+    final j = _journey([runningPackage.copyWith(id: 'a', remainingSessions: 5), runningPackage.copyWith(id: 'b', totalSessions: 8)]);
+    expect((j.sessionsLeft, j.sessionsTotal), (13, 20));
+    expect(j.isLow, isFalse);
+  });
+
+  test('history without a running package is finished', () {
+    final j = _journey([finishedPackage], board: trialBoard(paid: true));
+    expect(j.stage, JourneyStage.finished);
+    expect(j.sessionsLeft, 0);
+    expect(j.coachName, 'Bassem');
+  });
+
+  test('an active package with nothing left counts as finished', () {
+    expect(_journey([runningPackage.copyWith(remainingSessions: 0)]).stage, JourneyStage.finished);
+  });
+}
+
+void _renewTests() {
+  test('a healthy package asks for nothing', () {
+    final j = _journey([runningPackage]);
+    expect(j.isLow, isFalse);
+    expect(j.renewPackageId, isNull);
+  });
+
+  test('a paid package at 3 or fewer is low and carries its id for the renew request', () {
+    final j = _journey([runningPackage.copyWith(id: 'low', remainingSessions: 3)]);
+    expect(j.isLow, isTrue);
+    expect(j.renewPackageId, 'low');
+  });
+
+  test('a free trial is never "low": the trial card makes the offer', () {
+    final j = _journey([runningPackage.copyWith(totalSessions: 3, remainingSessions: 1, isTrial: true)]);
+    expect(j.isTrial, isTrue);
+    expect(j.isLow, isFalse);
+    expect(j.renewPackageId, isNull);
+  });
+
+  test('a finished member renews from the last paid package, not the trial', () {
+    expect(_journey([finishedTrial, finishedPackage]).renewPackageId, 'old');
+  });
+
+  test('a member who only ever had the trial has no paid package to renew', () {
+    expect(_journey([finishedTrial]).renewPackageId, isNull);
+  });
+}
+
+void _boardTests() {
+  test('lifetime sessions and tonnes', () {
+    final j = _journey([runningPackage], board: trialBoard());
+    expect(j.totalSessions, 3);
+    // 1560 + 1875 + 1500 kg.
+    expect(j.tonnes, closeTo(4.935, 0.0001));
+  });
+
+  test('the latest session, its wins and the days since', () {
+    final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: DateTime(2026, 11, 10, 9));
+    expect(j.latestSession?.sessionNumber, 3);
+    expect(j.latestHighlights?.recap.personalBests, 1);
+    expect(j.daysSinceLatest, 2);
+  });
+
+  test('without a board there are no numbers and no latest session', () {
+    final j = _journey([runningPackage]);
+    expect((j.totalSessions, j.tonnes, j.streak.current), (0, 0.0, 0));
+    expect(j.latestSession, isNull);
+    expect(j.daysSinceLatest, isNull);
+  });
+
+  test('the coach name falls back when no package names one', () {
+    final j = JourneySnapshot.of(
+        board: null, packages: [runningPackage.copyWith(trainerName: null)], now: _now, fallbackCoachName: ' Omar ');
+    expect(j.coachName, 'Omar');
+  });
+}
+
+void _weekTests() {
+  test('marks the days trained, counted from Saturday in Arabic', () {
+    final j = _journey([runningPackage], board: trialBoard());
+    // Week of Sat 7 Nov: only Sun 8 Nov has a session (1 and 3 Nov were the week before).
+    expect(j.weekDays, [false, true, false, false, false, false, false]);
+    expect((j.todayIndex, j.sessionsThisWeek), (1, 1));
+  });
+
+  test('starts on Monday when asked', () {
+    final j = JourneySnapshot.of(
+        board: trialBoard(), packages: [runningPackage], now: _now, firstWeekday: DateTime.monday);
+    // Week of Mon 2 Nov: Tue 3 Nov and Sun 8 Nov.
+    expect(j.weekDays, [false, true, false, false, false, false, true]);
+    expect(j.todayIndex, 6);
+  });
+
+  test('a session dated after today never gives negative days', () {
+    final week = TrainingWeek.of(const [], _now, DateTime.saturday);
+    expect(week.daysSince(DateTime(2026, 11, 9)), 0);
+    expect(week.daysSince(null), isNull);
+  });
+}
+
+void _milestoneTests() {
+  test('3 sessions: 2 to go to 5, bar measured from the first milestone', () {
+    final m = NextSessionMilestone.of(3)!;
+    expect((m.target, m.left, m.previous), (5, 2, 1));
+    expect(m.progress, closeTo(0.5, 0.001));
+  });
+
+  test('exactly on a milestone aims at the next one', () {
+    final m = NextSessionMilestone.of(5)!;
+    expect((m.target, m.left), (10, 5));
+    expect(m.progress, 0);
+  });
+
+  test('past the last milestone there is none', () {
+    expect(NextSessionMilestone.of(Milestone.sessionSteps.last), isNull);
+  });
+}

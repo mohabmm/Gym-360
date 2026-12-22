@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:intl/intl.dart';
+
+import '../../../home/domain/journey_snapshot.dart';
+import '../../../home/presentation/widgets/journey_strings.dart';
+import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
+import '../providers/membership_providers.dart';
+
+/// "My packages": the running packages with what is left, then, when none is running, the renew
+/// step instead of a dead end, and the finished packages as history.
+class SessionPackagesSection extends ConsumerWidget {
+  const SessionPackagesSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final packagesAsync = ref.watch(allPackagesProvider);
+    return packagesAsync.when(
+      data: (all) {
+        final running = all.where(PackageBalance.isRunning).toList();
+        final past = all.where((p) => !PackageBalance.isRunning(p)).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (running.isEmpty)
+              _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
+            else
+              for (final p in running) _RunningPackageCard(package: p, isArabic: isArabic),
+            if (past.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text(isArabic ? 'باقات سابقة' : 'Past packages',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              ),
+              for (final p in past) _PastPackageRow(package: p, isArabic: isArabic),
+            ],
+          ],
+        );
+      },
+      loading: () => const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+      error: (_, __) => AppErrorWidget(
+        message: "Couldn't load your packages",
+        messageAr: 'تعذر تحميل باقاتك',
+        onRetry: () => ref.invalidate(allPackagesProvider),
+      ),
+    );
+  }
+}
+
+String _packageName(SessionPackageModel p, bool isArabic) {
+  final name = (p.packageName ?? p.name)?.trim();
+  if (name != null && name.isNotEmpty) return name;
+  return p.isTrial ? (isArabic ? 'تجربة مجانية' : 'Free trial') : (isArabic ? 'باقة حصص' : 'Session package');
+}
+
+/// "With Coach X"; null when the package names no coach.
+String? _coachLine(SessionPackageModel p, bool isArabic) =>
+    (p.trainerName?.trim().isEmpty ?? true) ? null : JourneyStrings(isArabic).withCoach(SessionsLeft.ofPackage(p));
+
+class _RunningPackageCard extends StatelessWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  const _RunningPackageCard({required this.package, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final s = JourneyStrings(isArabic);
+    final total = package.totalSessions <= 0 ? 1 : package.totalSessions;
+    final low = !package.isTrial && package.remainingSessions <= PackageBalance.lowAt;
+    final expiry = package.expiryDate ?? package.expiresAt;
+    final coach = _coachLine(package, isArabic);
+    return AppCard(
+      key: Key('running_package_${package.id}'),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(_packageName(package, isArabic),
+                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              if (package.isTrial) _Tag(text: s.freeTrial, color: AppColors.info),
+            ],
+          ),
+          if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+          const SizedBox(height: 10),
+          Text(s.leftOf(SessionsLeft.ofPackage(package)),
+              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: (package.remainingSessions / total).clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: AppColors.grey100,
+              valueColor: AlwaysStoppedAnimation(low ? AppColors.warning : theme.colorScheme.primary),
+            ),
+          ),
+          if (expiry != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              isArabic
+                  ? 'صالحة لحد ${DateFormat('d/M/yyyy').format(expiry)}'
+                  : 'Valid until ${DateFormat('d MMM yyyy').format(expiry)}',
+              style: text.bodySmall?.copyWith(color: AppColors.grey500),
+            ),
+          ],
+          if (low) ...[
+            const SizedBox(height: 12),
+            _Renew(packageId: package.id, label: s.renewWith(SessionsLeft.ofPackage(package)), isArabic: isArabic),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// No running package: never a bare "nothing here". What is saved, and the one step to continue.
+class _NoRunningPackage extends StatelessWidget {
+  final SessionPackageModel? lastPackage;
+  final bool isArabic;
+
+  const _NoRunningPackage({required this.lastPackage, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    final last = lastPackage;
+    final s = JourneyStrings(isArabic);
+    return AppCard(
+      key: const Key('no_running_package'),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
+            child: Icon(last == null ? Icons.card_membership_rounded : Icons.autorenew_rounded,
+                color: theme.colorScheme.primary, size: 28),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            last == null ? (isArabic ? 'لسه مفيش باقة' : 'No package yet') : (isArabic ? 'مفيش باقة شغالة دلوقتي' : 'No running package'),
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            last == null
+                ? (isArabic
+                    ? 'أول ما الاستقبال يحدد مدربك وباقتك، هتلاقيها هنا بعدد الحصص الباقية.'
+                    : 'Once the desk sets your coach and package, it shows here with the sessions left.')
+                : (isArabic
+                    ? 'كل حصصك وأرقامك محفوظة. جدّد مع مدربك وكمّل من مكان ما وقفت.'
+                    : 'Every session and number is saved. Renew with your coach and pick up where you stopped.'),
+            style: text.bodyMedium?.copyWith(color: AppColors.grey600),
+            textAlign: TextAlign.center,
+          ),
+          if (last != null) ...[
+            const SizedBox(height: 16),
+            _Renew(packageId: last.id, label: s.renewWith(SessionsLeft.ofPackage(last)), isArabic: isArabic),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The renew request (pt.package_interest), or the desk line when requests are off.
+class _Renew extends ConsumerWidget {
+  final String packageId;
+  final String label;
+  final bool isArabic;
+
+  const _Renew({required this.packageId, required this.label, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) {
+      return InterestButton(packageId: packageId, label: label);
+    }
+    return Text(JourneyStrings(isArabic).renewAtDesk,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600));
+  }
+}
+
+class _PastPackageRow extends StatelessWidget {
+  final SessionPackageModel package;
+  final bool isArabic;
+
+  const _PastPackageRow({required this.package, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final s = JourneyStrings(isArabic);
+    final coach = _coachLine(package, isArabic);
+    final done = isArabic ? 'خلصت' : 'Finished';
+    return ListTile(
+      key: Key('past_package_${package.id}'),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      leading: const CircleAvatar(
+        backgroundColor: AppColors.grey100,
+        child: Icon(Icons.check_rounded, color: AppColors.grey500, size: 20),
+      ),
+      title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+      subtitle: Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
+      trailing: Text(done, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const _Tag({required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+        child: Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+      );
+}

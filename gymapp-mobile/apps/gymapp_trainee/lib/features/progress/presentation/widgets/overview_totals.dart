@@ -155,7 +155,7 @@ class OverviewGoalBadge extends StatelessWidget {
     final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
     final target = journey.goal?.targetWeight;
     final progress = journey.targetProgress;
-    if (target == null || progress == null) return const SizedBox.shrink();
+    if (target == null || progress == null || !TargetWeightInput.isRealistic(target)) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     final label = TextStyle(color: Colors.white70, fontSize: text.labelSmall?.fontSize);
     final targetText = strings.kg(target);
