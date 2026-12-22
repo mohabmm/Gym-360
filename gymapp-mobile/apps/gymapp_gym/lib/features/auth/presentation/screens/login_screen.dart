@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../widgets/saved_login_notice.dart';
 
 /// Staff have no self-service reset yet: say who can change the password instead of a
 /// button that does nothing.
@@ -139,7 +140,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _errorMessage = _isArabic
-            ? 'حدث خطأ. يرجى المحاولة مرة اخرى.'
+            ? 'حدث خطأ. يرجى المحاولة مرة أخرى.'
             : 'An error occurred. Please try again.';
         _isLoading = false;
       });
@@ -225,12 +226,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 40),
 
+                    const SavedLoginNotice(),
+
                     // Email field
                     AppTextField(
                       controller: _emailController,
-                      label: isArabic ? 'البريد الالكتروني' : 'Email',
+                      label: isArabic ? 'البريد الإلكتروني' : 'Email',
                       hint: isArabic
-                          ? 'ادخل بريدك الالكتروني'
+                          ? 'أدخل بريدك الإلكتروني'
                           : 'Enter your email',
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
@@ -248,7 +251,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       label: isArabic ? 'كلمة المرور' : 'Password',
                       hint: isArabic
-                          ? 'ادخل كلمة المرور'
+                          ? 'أدخل كلمة المرور'
                           : 'Enter your password',
                       obscureText: _obscurePassword,
                       prefixIcon: const Icon(Icons.lock_outlined),

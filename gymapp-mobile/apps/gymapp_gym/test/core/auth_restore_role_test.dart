@@ -84,4 +84,22 @@ void main() {
     expect(state.status, AuthStatus.authenticated);
     expect(state.user?.role, 'staff');
   });
+
+  test('server unreachable and no kept profile: the saved login stays, with the reason to show', () async {
+    final state = await restore();
+
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.restoreFailure, isNotNull);
+    expect(await t.storage.getRefreshToken(), isNotNull, reason: 'the next try can still open the account');
+  });
+
+  test('a good profile opens the desk even when it cannot be kept for later', () async {
+    await userBox.close(); // Saving the profile now fails, as a full or blocked browser store would.
+
+    final state = await restore(profileRole: 'staff');
+
+    expect(state.status, AuthStatus.authenticated);
+    expect(state.restoreFailure, isNull);
+  });
 }
+
