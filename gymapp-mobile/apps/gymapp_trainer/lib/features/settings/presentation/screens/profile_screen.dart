@@ -167,6 +167,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             label: isArabic ? 'رقم الهاتف' : 'Phone Number',
             controller: _phoneController,
             keyboardType: TextInputType.phone,
+            // A number reads left to right; without this the plus lands at the end in Arabic.
+            textDirection: TextDirection.ltr,
           ),
           if (user != null) ...[
             const SizedBox(height: 24),

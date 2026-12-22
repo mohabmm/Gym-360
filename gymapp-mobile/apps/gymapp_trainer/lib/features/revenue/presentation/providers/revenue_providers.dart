@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../sessions/presentation/pt/record_session/recorded_balances.dart';
 
 /// Trainer earnings summary (read-only).
 /// Calls GET /api/v1/billing/trainers/{trainerId}/earnings with the current
@@ -50,8 +51,10 @@ final allClientPackagesProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   if (gymId == null) return <SessionPackageModel>[];
+  // A session recorded a moment ago is counted even if the server's list has not caught up.
+  final recorded = ref.watch(recordedBalancesProvider);
 
-  return apiClient.get<List<SessionPackageModel>>(
+  final fetched = await apiClient.get<List<SessionPackageModel>>(
     ApiEndpoints.myClientPackages,
     queryParameters: {'gymId': gymId},
     parser: (data) {
@@ -68,6 +71,7 @@ final allClientPackagesProvider =
           .toList();
     },
   );
+  return withRecordedSessions(fetched, recorded, ref.read(clockProvider)());
 });
 
 /// Model for the trainer earnings summary returned by the API.

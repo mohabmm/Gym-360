@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../sessions/presentation/pt/record_session/recorded_balances.dart';
 
 /// Client summary for roster listing.
 class ClientSummary {
@@ -250,7 +251,7 @@ final clientDetailProvider =
       user: user,
       sessions: sessions,
       workoutAssignments: workouts,
-      activePackage: activePackage,
+      activePackage: _withRecordedSession(ref, activePackage),
       notes: notes,
     );
   },
@@ -288,3 +289,10 @@ Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selecti
 /// ones come from the member. True while the journey loads — the server enforces the rule.
 final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
     ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? true);
+
+/// The client's package with a session recorded a moment ago already counted (the server takes
+/// it off the package a few seconds after it saves the session).
+SessionPackageModel? _withRecordedSession(Ref ref, SessionPackageModel? package) {
+  if (package == null) return null;
+  return withRecordedSessions([package], ref.watch(recordedBalancesProvider), ref.read(clockProvider)()).first;
+}

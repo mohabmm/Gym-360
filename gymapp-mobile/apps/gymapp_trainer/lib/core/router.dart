@@ -440,8 +440,6 @@ List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
           AppRoutes.mealPlanBuilder, FeatureFlagKeys.nutrition),
       (Icons.campaign_outlined, ar ? 'رسالة جماعية' : 'Broadcast', ar ? 'إرسال رسالة لجميع العملاء' : 'Message all clients',
           AppRoutes.broadcast, FeatureFlagKeys.communicationAnnouncements),
-      (Icons.fitness_center_outlined, ar ? 'تفقد الشكل' : 'Form Check', ar ? 'مراجعة فيديوهات التمرين' : 'Review exercise videos',
-          AppRoutes.formCheck, FeatureFlagKeys.progressPhotos),
       (Icons.notifications_outlined, ar ? 'الإشعارات' : 'Notifications', ar ? 'تنبيهات العملاء والباقات' : 'Client and package alerts',
           AppRoutes.notifications, null),
     ];
