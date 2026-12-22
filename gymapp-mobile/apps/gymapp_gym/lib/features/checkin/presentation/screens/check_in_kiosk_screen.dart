@@ -1166,16 +1166,26 @@ class _KioskResultOverlay extends StatelessWidget {
     );
   }
 
-  String _localizeError(String error, bool isArabic) {
-    if (error.contains('not_member') || error.contains('not a member')) {
-      return isArabic ? 'هذا الشخص ليس عضوا في الصالة' : 'This person is not a gym member';
-    }
-    if (error.contains('already') || error.contains('duplicate')) {
-      return isArabic ? 'تم تسجيل الحضور مسبقا اليوم' : 'Already checked in today';
-    }
-    if (error.contains('expired') || error.contains('membership')) {
-      return isArabic ? 'العضوية منتهية' : 'Membership expired';
-    }
-    return isArabic ? 'رقم غير صحيح او حدث خطأ' : error;
+  String _localizeError(String error, bool isArabic) => kioskErrorText(error, isArabic);
+}
+
+/// What the kiosk tells a member whose check-in was refused.
+///
+/// Frozen comes first: the API says "The member's membership is frozen and cannot check in.",
+/// which also holds the word "membership" and used to be shown as "Membership expired".
+String kioskErrorText(String error, bool isArabic) {
+  final text = error.toLowerCase();
+  if (text.contains('frozen')) {
+    return isArabic ? 'العضوية متجمدة، كلّم الاستقبال' : 'Membership is frozen. Please see the front desk.';
   }
+  if (text.contains('not_member') || text.contains('not a member')) {
+    return isArabic ? 'هذا الشخص ليس عضوا في الصالة' : 'This person is not a gym member';
+  }
+  if (text.contains('already') || text.contains('duplicate')) {
+    return isArabic ? 'تم تسجيل الحضور مسبقا اليوم' : 'Already checked in today';
+  }
+  if (text.contains('expired') || text.contains('membership')) {
+    return isArabic ? 'العضوية منتهية' : 'Membership expired';
+  }
+  return isArabic ? 'رقم غير صحيح او حدث خطأ' : error;
 }
