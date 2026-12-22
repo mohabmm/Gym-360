@@ -17,12 +17,15 @@ internal static class TrainingPlanTexts
         "Your plan was updated",
         $"Coach {coachName} changed \"{planName}\". Your next workout has the changes.");
 
-    /// <summary>A coach's reminder; their own words when they wrote some.</summary>
+    /// <summary>
+    /// A coach's reminder; their own words when they wrote some. The default never tells the member
+    /// to start alone: sessions are done with the coach, who logs them.
+    /// </summary>
     public static NotificationText Nudge(string coachName, string? message) => message is null
         ? new NotificationText(
             $"الكابتن {coachName} بيفكّرك 💪",
-            "تمرينك الجاي في الخطة مستنيك. افتح التطبيق وابدأ!",
+            "حصتك الجاية مع الكابتن جاهزة في الخطة. شوف تمارينها في التطبيق وحدد معادك معاه.",
             $"Coach {coachName} is checking in 💪",
-            "Your next plan workout is waiting. Open the app and start!")
+            "Your next session with your coach is ready in the plan. See its exercises in the app and set a time with them.")
         : new NotificationText($"رسالة من الكابتن {coachName}", message, $"Message from coach {coachName}", message);
 }
