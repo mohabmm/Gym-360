@@ -39,7 +39,7 @@ class TrainerListScreen extends ConsumerWidget {
               label: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer'),
             )
           : null,
-      body: trainers.when(
+      body: TabletBody(child: trainers.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -100,7 +100,7 @@ class TrainerListScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
           onRetry: () => ref.invalidate(trainersProvider),
         ),
-      ),
+      )),
     );
   }
 }

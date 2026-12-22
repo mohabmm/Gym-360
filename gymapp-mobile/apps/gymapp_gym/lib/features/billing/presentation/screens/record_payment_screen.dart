@@ -124,7 +124,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تسجيل دفع' : 'Record Payment'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -233,7 +233,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -133,7 +133,7 @@ class _PostSessionLogScreenState
         title: Text(isArabic ? 'تقرير الجلسة' : 'Session Summary'),
         automaticallyImplyLeading: false,
       ),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
@@ -271,7 +271,7 @@ class _PostSessionLogScreenState
             onPressed: () => context.go(AppRoutes.home),
           ),
         ],
-      ),
+      )),
     );
   }
 }

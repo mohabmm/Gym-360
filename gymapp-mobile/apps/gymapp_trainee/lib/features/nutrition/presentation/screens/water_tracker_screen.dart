@@ -29,7 +29,7 @@ class WaterTrackerScreen extends ConsumerWidget {
         appBar: AppBar(
           title: Text(isArabic ? 'متابعة الماء' : 'Water Tracker'),
         ),
-        body: RefreshIndicator(
+        body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(waterLogProvider),
         child: waterAsync.when(
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
@@ -41,7 +41,7 @@ class WaterTrackerScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(waterLogProvider),
           ),
         ),
-        ),
+        )),
       ),
     );
   }

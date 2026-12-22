@@ -71,7 +71,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تعيين تمرين' : 'Assign Workout'),
       ),
-      body: workoutsAsync.when(
+      body: TabletBody(child: workoutsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
           child: Text(e is ApiException ? e.message : e.toString()),
@@ -126,7 +126,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
             },
           );
         },
-      ),
+      )),
     );
   }
 }

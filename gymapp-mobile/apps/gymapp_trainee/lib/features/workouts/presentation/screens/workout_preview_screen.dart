@@ -20,7 +20,7 @@ class WorkoutPreviewScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'تمرين من المدرب' : 'Workout from your coach')),
-      body: id == null || id.isEmpty
+      body: TabletBody(child: id == null || id.isEmpty
           ? EmptyState(
               icon: Icons.fitness_center,
               title: isArabic ? 'التمرين مش موجود' : 'Workout not found',
@@ -32,7 +32,7 @@ class WorkoutPreviewScreen extends ConsumerWidget {
                   message: error.toString(),
                   onRetry: () => ref.invalidate(workoutDetailProvider(id)),
                 ),
-              ),
+              )),
     );
   }
 }

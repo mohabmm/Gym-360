@@ -17,7 +17,7 @@ class MemberLeaderboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'لوحة الأعضاء' : 'Member Leaderboard'),
       ),
-      body: FeatureGate(
+      body: TabletBody(child: FeatureGate(
         featureCode: FeatureCodes.leaderboards,
         child: leaderboard.when(
           data: (entries) {
@@ -85,7 +85,7 @@ class MemberLeaderboardScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(memberLeaderboardProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

@@ -80,7 +80,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'رسالة جماعية' : 'Broadcast Message'),
       ),
-      body: SafeArea(
+      body: TabletBody(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: _sent
@@ -164,7 +164,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                   ],
                 ),
         ),
-      ),
+      )),
     );
   }
 }

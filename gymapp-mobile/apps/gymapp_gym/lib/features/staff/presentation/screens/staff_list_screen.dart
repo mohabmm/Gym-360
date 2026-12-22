@@ -35,7 +35,7 @@ class StaffListScreen extends ConsumerWidget {
               child: const Icon(Icons.person_add),
             )
           : null,
-      body: staff.when(
+      body: TabletBody(child: staff.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -98,7 +98,7 @@ class StaffListScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading staff',
           onRetry: () => ref.invalidate(staffListProvider),
         ),
-      ),
+      )),
     );
   }
 

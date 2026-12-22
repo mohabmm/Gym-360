@@ -126,7 +126,7 @@ class _TemplateLibraryScreenState
           ],
         ),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
@@ -157,7 +157,7 @@ class _TemplateLibraryScreenState
             ),
           ),
         ],
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: fab.onPressed,
         icon: Icon(fab.icon),

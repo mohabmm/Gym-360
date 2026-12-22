@@ -857,7 +857,12 @@ class _NumpadTabState extends State<_NumpadTab> {
   Widget build(BuildContext context) {
     final isArabic = widget.isArabic;
 
-    return Column(
+    return Center(
+      // On a tablet lying on its side the keys stay key-sized instead of stretching
+      // into bars across the screen.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         // Display
@@ -954,6 +959,8 @@ class _NumpadTabState extends State<_NumpadTab> {
           ),
         ),
       ],
+    ),
+      ),
     );
   }
 

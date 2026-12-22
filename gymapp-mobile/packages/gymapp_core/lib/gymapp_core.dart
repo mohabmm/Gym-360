@@ -184,6 +184,7 @@ export 'src/widgets/consent_dialog.dart';
 export 'src/widgets/chat_screen.dart';
 export 'src/widgets/storage_limit_dialog.dart';
 export 'src/widgets/rtl_scaffold.dart';
+export 'src/widgets/tablet_width.dart';
 export 'src/widgets/gym_switcher.dart';
 export 'src/widgets/pdpl_settings_section.dart';
 export 'src/ocr/ocr_line.dart';

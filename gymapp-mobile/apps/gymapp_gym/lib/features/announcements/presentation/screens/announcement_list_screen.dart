@@ -47,7 +47,7 @@ class AnnouncementListScreen extends ConsumerWidget {
               child: const Icon(Icons.add),
             )
           : null,
-      body: announcements.when(
+      body: TabletBody(child: announcements.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -124,7 +124,7 @@ class AnnouncementListScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل الإعلانات' : 'Error loading announcements',
           onRetry: () => ref.invalidate(announcementsProvider),
         ),
-      ),
+      )),
     );
   }
 }

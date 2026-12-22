@@ -26,7 +26,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(isArabic ? 'لوحة التدريب الشخصي' : 'PT dashboard')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(ptDashboardProvider(_days).future),
         child: ListView(
           padding: EdgeInsets.all(pagePad),
@@ -71,7 +71,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

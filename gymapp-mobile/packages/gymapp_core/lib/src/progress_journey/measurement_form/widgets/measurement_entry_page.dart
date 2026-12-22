@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/tablet_width.dart';
 import '../../progress_journey.dart';
 import '../measurement_form_controller.dart';
 import '../measurement_form_strings.dart';
@@ -146,21 +147,21 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         },
         child: Scaffold(
           appBar: AppBar(title: Text(widget.title)),
-          body: GestureDetector(
+          body: TabletBody(child: GestureDetector(
             onTap: () => FocusScope.of(context).unfocus(),
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: _sections(s),
             ),
-          ),
-          bottomNavigationBar: MeasurementSaveBar(
+          )),
+          bottomNavigationBar: TabletBar(child: MeasurementSaveBar(
             strings: s,
             filled: _form.filledCount,
             blockedReason: _blockedReason,
             saving: _saving,
             onSave: _save,
-          ),
+          )),
         ),
       ),
     );

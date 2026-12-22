@@ -37,7 +37,7 @@ class _RecurringSessionScreenState
         title:
             Text(isArabic ? 'جلسات متكررة' : 'Recurring Sessions'),
       ),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
@@ -162,7 +162,7 @@ class _RecurringSessionScreenState
             isLoading: _isSaving,
           ),
         ],
-      ),
+      )),
     );
   }
 

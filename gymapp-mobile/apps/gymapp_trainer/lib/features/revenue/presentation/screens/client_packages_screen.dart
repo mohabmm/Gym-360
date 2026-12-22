@@ -20,7 +20,7 @@ class ClientPackagesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'باقات العملاء' : 'Client Packages'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(allClientPackagesProvider),
         child: packagesAsync.when(
           data: (packages) {
@@ -177,7 +177,7 @@ class ClientPackagesScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(allClientPackagesProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

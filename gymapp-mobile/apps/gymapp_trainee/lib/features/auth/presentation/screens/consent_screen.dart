@@ -26,7 +26,7 @@ class ConsentScreen extends ConsumerWidget {
           onPressed: () => context.go(AppRoutes.register),
         ),
       ),
-      body: SafeArea(
+      body: TabletBody(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -234,7 +234,7 @@ class ConsentScreen extends ConsumerWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

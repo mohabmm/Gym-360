@@ -28,7 +28,7 @@ class ActivePackagesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الباقات النشطة' : 'Active Packages'),
       ),
-      body: packages.when(
+      body: TabletBody(child: packages.when(
         data: (unsorted) {
           final items = packagesByFewestLeft(unsorted);
           if (items.isEmpty) {
@@ -97,7 +97,7 @@ class ActivePackagesScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading packages',
           onRetry: () => ref.invalidate(activePackagesProvider),
         ),
-      ),
+      )),
     );
   }
 }

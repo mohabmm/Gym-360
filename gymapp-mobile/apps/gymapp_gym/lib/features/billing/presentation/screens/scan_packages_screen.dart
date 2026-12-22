@@ -160,15 +160,17 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_t(context, 'الباقات من ورقة الأسعار', 'Packages from the price sheet'))),
-      body: _body(context),
+      body: TabletBody(child: _body(context)),
       bottomNavigationBar: (_drafts?.isNotEmpty ?? false)
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  key: const Key('scan_save'),
-                  onPressed: _saving || _chosen.isEmpty ? null : _save,
-                  child: Text(_t(context, 'أضف ${_chosen.length} باقة', 'Add ${_chosen.length} packages')),
+          ? TabletBar(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton(
+                    key: const Key('scan_save'),
+                    onPressed: _saving || _chosen.isEmpty ? null : _save,
+                    child: Text(_t(context, 'أضف ${_chosen.length} باقة', 'Add ${_chosen.length} packages')),
+                  ),
                 ),
               ),
             )

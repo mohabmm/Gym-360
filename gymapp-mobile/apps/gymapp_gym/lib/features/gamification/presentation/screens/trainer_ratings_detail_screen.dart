@@ -19,7 +19,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'تقييمات المدرب' : 'Trainer Ratings'),
       ),
-      body: ratings.when(
+      body: TabletBody(child: ratings.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -122,7 +122,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading ratings',
           onRetry: () => ref.invalidate(trainerRatingsDetailProvider(trainerId)),
         ),
-      ),
+      )),
     );
   }
 }

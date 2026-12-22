@@ -160,7 +160,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             ),
         ],
       ),
-      body: _isHydrating
+      body: TabletBody(child: _isHydrating
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
@@ -174,7 +174,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                     _tryHydrate();
                   },
                 )
-              : _buildForm(context, isArabic, theme, dayNames),
+              : _buildForm(context, isArabic, theme, dayNames)),
     );
   }
 

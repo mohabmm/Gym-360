@@ -37,14 +37,21 @@ class ConsistencyHeatmap extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 7,
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 1.1,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: cells,
+          // On a tablet the card is far wider than a phone: the day squares keep a
+          // phone's size instead of growing with the card.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: GridView.count(
+                crossAxisCount: 7,
+                mainAxisSpacing: 6,
+                crossAxisSpacing: 6,
+                childAspectRatio: 1.1,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: cells,
+              ),
+            ),
           ),
           const SizedBox(height: 10),
           _Legend(strings: strings),

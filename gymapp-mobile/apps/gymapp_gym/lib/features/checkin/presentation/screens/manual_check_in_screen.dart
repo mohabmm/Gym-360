@@ -75,7 +75,9 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تسجيل حضور يدوي' : 'Manual Check-In'),
       ),
-      body: Padding(
+      // Scrolls, so the result card is never cut off above the keyboard on a tablet
+      // lying on its side.
+      body: TabletBody(child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
@@ -102,7 +104,7 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
               ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

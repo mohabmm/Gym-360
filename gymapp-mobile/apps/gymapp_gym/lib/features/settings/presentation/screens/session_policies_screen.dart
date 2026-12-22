@@ -120,7 +120,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'سياسات الحصص' : 'Session Policies'),
       ),
-      body: policies.when(
+      body: TabletBody(child: policies.when(
         data: (p) {
           _initFrom(p);
           return ListView(
@@ -217,7 +217,7 @@ class _SessionPoliciesScreenState extends ConsumerState<SessionPoliciesScreen> {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading policies',
           onRetry: () => ref.invalidate(gymSessionPoliciesProvider),
         ),
-      ),
+      )),
     );
   }
 }

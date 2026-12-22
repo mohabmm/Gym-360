@@ -35,7 +35,7 @@ class PtSessionsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'حصصي' : 'My sessions')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(mySessionsAllProvider);
           ref.invalidate(activePackagesProvider);
@@ -62,7 +62,7 @@ class PtSessionsScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

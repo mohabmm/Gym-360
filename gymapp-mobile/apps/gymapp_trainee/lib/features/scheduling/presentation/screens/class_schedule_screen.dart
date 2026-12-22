@@ -17,7 +17,7 @@ class ClassScheduleScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الحصص الجماعية' : 'Class Schedule'),
       ),
-      body: const ClassScheduleView(),
+      body: TabletBody(child: const ClassScheduleView()),
     );
   }
 }

@@ -233,7 +233,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'إضافة عضو' : 'Add Member')),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -268,7 +268,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

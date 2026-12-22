@@ -43,7 +43,7 @@ class NotificationsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(notificationsProvider);
           ref.invalidate(unreadNotificationCountProvider);
@@ -76,7 +76,7 @@ class NotificationsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(notificationsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

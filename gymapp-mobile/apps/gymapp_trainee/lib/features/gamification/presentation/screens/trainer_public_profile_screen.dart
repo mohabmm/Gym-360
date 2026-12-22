@@ -30,12 +30,12 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: profileAsync.when(
+      body: TabletBody(child: profileAsync.when(
         data: (profile) => _ProfileContent(
             profile: profile, isArabic: isArabic),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(message: e.toString()),
-      ),
+      )),
     );
   }
 

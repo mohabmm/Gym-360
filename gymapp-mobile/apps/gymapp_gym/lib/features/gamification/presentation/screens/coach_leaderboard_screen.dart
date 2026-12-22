@@ -25,7 +25,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: FeatureGate(
+      body: TabletBody(child: FeatureGate(
         featureCode: FeatureCodes.coachLeaderboard,
         child: leaderboard.when(
           data: (entries) {
@@ -127,7 +127,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(trainerLeaderboardProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

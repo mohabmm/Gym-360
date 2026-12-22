@@ -26,7 +26,7 @@ class GymSectionsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'اقسام الصالة' : 'Gym Sections'),
       ),
-      body: sectionsAsync.when(
+      body: TabletBody(child: sectionsAsync.when(
         data: (sections) {
           final activeSections = sections;
 
@@ -88,7 +88,7 @@ class GymSectionsScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading sections',
           onRetry: () => ref.invalidate(gymSectionsProvider),
         ),
-      ),
+      )),
     );
   }
 }

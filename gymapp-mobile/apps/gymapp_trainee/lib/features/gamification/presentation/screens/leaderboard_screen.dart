@@ -17,7 +17,7 @@ class LeaderboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'المتصدرون' : 'Leaderboard'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Type selector
           Padding(
@@ -128,7 +128,7 @@ class LeaderboardScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

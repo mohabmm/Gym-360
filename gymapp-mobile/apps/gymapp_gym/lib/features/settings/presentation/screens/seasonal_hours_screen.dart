@@ -29,7 +29,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: hoursAsync.when(
+      body: TabletBody(child: hoursAsync.when(
         data: (hours) {
           if (hours.isEmpty) {
             return EmptyState(
@@ -81,7 +81,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading seasonal hours',
           onRetry: () => ref.invalidate(gymSeasonalHoursProvider),
         ),
-      ),
+      )),
     );
   }
 

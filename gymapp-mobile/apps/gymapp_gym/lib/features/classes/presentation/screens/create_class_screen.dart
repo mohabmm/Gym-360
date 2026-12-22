@@ -138,7 +138,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'حصة جديدة' : 'New Class'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -243,7 +243,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

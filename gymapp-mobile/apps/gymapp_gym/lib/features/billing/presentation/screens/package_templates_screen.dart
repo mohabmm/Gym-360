@@ -39,7 +39,7 @@ class PackageTemplatesScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: templates.when(
+      body: TabletBody(child: templates.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -68,7 +68,7 @@ class PackageTemplatesScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading packages',
           onRetry: () => ref.invalidate(managedPackageTemplatesProvider),
         ),
-      ),
+      )),
     );
   }
 }

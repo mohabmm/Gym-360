@@ -39,7 +39,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
@@ -129,7 +129,7 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

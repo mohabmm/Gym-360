@@ -109,7 +109,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
       key: ValueKey(tabs.length),
       length: tabs.length,
       child: Scaffold(
-        bottomNavigationBar: _PtActionBar(clientId: widget.clientId),
+        bottomNavigationBar: TabletBar(child: _PtActionBar(clientId: widget.clientId)),
         appBar: AppBar(
           title: clientAsync.whenOrNull(
             data: (data) => Text(
@@ -162,7 +162,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
             tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
           ),
         ),
-        body: clientAsync.when(
+        body: TabletBody(child: clientAsync.when(
           data: (data) => TabBarView(
             children: [for (final t in tabs) t.$3(data)],
           ),
@@ -172,7 +172,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
             onRetry: () =>
                 ref.invalidate(clientDetailProvider(widget.clientId)),
           ),
-        ),
+        )),
       ),
     );
   }

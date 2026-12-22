@@ -22,7 +22,7 @@ class PackageInterestsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'مهتمون بالباقات' : 'Interested in a package')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(pendingInterestsProvider.future),
         child: leads.when(
           data: (list) => list.isEmpty
@@ -47,7 +47,7 @@ class PackageInterestsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(pendingInterestsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

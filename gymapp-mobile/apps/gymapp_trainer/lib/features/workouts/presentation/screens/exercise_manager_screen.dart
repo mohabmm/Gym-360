@@ -48,7 +48,7 @@ class _ExerciseManagerScreenState
           ],
         ),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
@@ -74,7 +74,7 @@ class _ExerciseManagerScreenState
             ),
           ),
         ],
-      ),
+      )),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _onCreateExercisePressed(context, isArabic),
         child: const Icon(Icons.add),

@@ -25,7 +25,7 @@ class ChallengeAwardsScreen extends StatelessWidget {
             Tab(text: isArabic ? 'اتسلمت' : 'Delivered'),
           ]),
         ),
-        body: const TabBarView(children: [_AwardList(delivered: false), _AwardList(delivered: true)]),
+        body: TabletBody(child: const TabBarView(children: [_AwardList(delivered: false), _AwardList(delivered: true)])),
       ),
     );
   }

@@ -19,7 +19,7 @@ class ModerateTestimonialsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'مراجعة آراء العملاء' : 'Moderate Testimonials'),
       ),
-      body: testimonials.when(
+      body: TabletBody(child: testimonials.when(
         data: (pending) {
           if (pending.isEmpty) {
             return EmptyState(
@@ -122,7 +122,7 @@ class ModerateTestimonialsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(testimonialsProvider),
           );
         },
-      ),
+      )),
     );
   }
 

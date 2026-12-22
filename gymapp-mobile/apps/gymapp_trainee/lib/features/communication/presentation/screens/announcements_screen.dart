@@ -17,7 +17,7 @@ class AnnouncementsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(announcementsProvider),
         child: announcementsAsync.when(
           data: (announcements) {
@@ -44,7 +44,7 @@ class AnnouncementsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(announcementsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

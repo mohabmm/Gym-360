@@ -35,7 +35,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'لوحة الإيرادات' : 'Revenue Dashboard'),
       ),
-      body: payments.when(
+      body: TabletBody(child: payments.when(
         data: (page) {
           final items = page.items;
           return RefreshIndicator(
@@ -131,7 +131,7 @@ class RevenueDashboardScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () => ref.invalidate(paymentsProvider),
         ),
-      ),
+      )),
     );
   }
 

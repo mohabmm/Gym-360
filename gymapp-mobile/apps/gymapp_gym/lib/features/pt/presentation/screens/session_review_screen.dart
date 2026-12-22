@@ -59,7 +59,7 @@ class SessionReviewScreen extends ConsumerWidget {
     return Scaffold(
       appBar:
           AppBar(title: Text(isArabic ? 'حصص للمراجعة' : 'Sessions to review')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(disputedSessionsProvider.future),
         child: sessions.when(
           data: (list) => list.isEmpty
@@ -90,7 +90,7 @@ class SessionReviewScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(disputedSessionsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

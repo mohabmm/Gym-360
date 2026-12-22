@@ -49,7 +49,7 @@ class CoachAssignedGate extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'حصصي' : 'My sessions')),
-      body: assigned == null ? const Center(child: CircularProgressIndicator()) : const AwaitingCoachView(),
+      body: TabletBody(child: assigned == null ? const Center(child: CircularProgressIndicator()) : const AwaitingCoachView()),
     );
   }
 }

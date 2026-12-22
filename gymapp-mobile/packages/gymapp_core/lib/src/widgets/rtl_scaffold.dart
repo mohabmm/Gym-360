@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
-import '../theme/responsive.dart';
+import 'tablet_width.dart';
 
 /// RTL + responsive aware scaffold.
 ///
@@ -56,14 +56,13 @@ class RtlScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget content = body;
 
-    if (constrainWidth && context.isTablet) {
-      content = ResponsiveCenter(
-        maxWidth: maxContentWidth,
-        padding: padding ?? EdgeInsets.zero,
-        child: content,
-      );
-    } else if (padding != null) {
+    if (padding != null) {
       content = Padding(padding: padding!, child: content);
+    }
+    // Always wrapped, so crossing the tablet breakpoint (an iPad mini turning, a split
+    // view resizing) keeps the body's state.
+    if (constrainWidth) {
+      content = TabletBody(maxWidth: maxContentWidth, child: content);
     }
 
     if (safeArea) {

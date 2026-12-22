@@ -26,7 +26,7 @@ class GymProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'ملف الصالة' : 'Gym Profile'),
       ),
-      body: gym.when(
+      body: TabletBody(child: gym.when(
         data: (g) {
           if (g == null) {
             // Account not linked to a gym (or the gym failed to load). Keep
@@ -191,7 +191,7 @@ class GymProfileScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading gym',
           onRetry: () => ref.invalidate(activeGymProvider),
         ),
-      ),
+      )),
     );
   }
 

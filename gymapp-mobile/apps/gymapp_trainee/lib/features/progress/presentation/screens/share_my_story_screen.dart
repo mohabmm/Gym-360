@@ -64,7 +64,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
     final live = mine.where((x) => x.isLive).firstOrNull;
     return Scaffold(
       appBar: AppBar(title: Text(s.shareTitle)),
-      body: live != null
+      body: TabletBody(child: live != null
           ? ListView(padding: const EdgeInsets.all(16), children: [
               Text(s.myStory, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
@@ -82,7 +82,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, __) => Center(child: Text(s.failed)),
                 data: (sets) => _form(storyPhotoChoices(sets)),
-              ),
+              )),
     );
   }
 

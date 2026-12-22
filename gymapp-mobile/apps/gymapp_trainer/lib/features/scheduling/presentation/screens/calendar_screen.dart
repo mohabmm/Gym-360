@@ -75,7 +75,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Calendar widget
           sessionsAsync.when(
@@ -193,7 +193,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

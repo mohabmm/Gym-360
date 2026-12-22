@@ -43,7 +43,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
     final s = _s;
     return Scaffold(
       appBar: AppBar(title: Text(s.reviewTitle)),
-      body: ref.watch(pendingStoriesProvider).when(
+      body: TabletBody(child: ref.watch(pendingStoriesProvider).when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, __) => AppErrorWidget(
               message: "Couldn't load the stories",
@@ -70,7 +70,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
                         ),
                     ]),
                   ),
-          ),
+          )),
     );
   }
 

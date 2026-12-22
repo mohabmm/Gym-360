@@ -26,7 +26,7 @@ class ChatListScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'المحادثات' : 'Messages'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(conversationsProvider),
         child: conversationsAsync.when(
           data: (conversations) {
@@ -134,7 +134,7 @@ class ChatListScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(conversationsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

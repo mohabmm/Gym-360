@@ -69,7 +69,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
       ),
       // Business-only (PRODUCT_SPEC §4.1). Lower plans get the upgrade prompt
       // instead of a form the backend will reject.
-      body: FeatureGate(
+      body: TabletBody(child: FeatureGate(
         featureCode: FeatureCodes.customExerciseLibrary,
         child: Column(
           children: [
@@ -136,7 +136,7 @@ class _CustomExerciseScreenState extends ConsumerState<CustomExerciseScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

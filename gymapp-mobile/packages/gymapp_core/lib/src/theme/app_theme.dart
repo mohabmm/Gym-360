@@ -182,6 +182,9 @@ class AppTheme {
   );
 
   static final DialogThemeData _dialogTheme = DialogThemeData(
+    // A phone is narrower than this, so nothing changes there; on a tablet a dialog
+    // stays a readable column instead of running the width of the screen.
+    constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppConstants.borderRadiusLarge),
     ),

@@ -26,7 +26,7 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الإعدادات' : 'Settings'),
       ),
-      body: ListView(
+      body: TabletBody(child: ListView(
         children: [
           // User info
           if (user != null)
@@ -143,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
 
           const SizedBox(height: 32),
         ],
-      ),
+      )),
     );
   }
 

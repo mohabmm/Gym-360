@@ -35,7 +35,7 @@ class ClassDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: classDetail.when(
+      body: TabletBody(child: classDetail.when(
         data: (gymClass) {
           return RefreshIndicator(
             onRefresh: () async {
@@ -128,7 +128,7 @@ class ClassDetailScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل الحصة' : 'Error loading class',
           onRetry: () => ref.invalidate(classDetailProvider(classId)),
         ),
-      ),
+      )),
     );
   }
 

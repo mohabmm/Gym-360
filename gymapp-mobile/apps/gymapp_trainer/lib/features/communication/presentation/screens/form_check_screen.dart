@@ -15,7 +15,7 @@ class FormCheckScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'تصحيح الحركات' : 'Form Check'),
       ),
-      body: Padding(
+      body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,7 +56,7 @@ class FormCheckScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }
