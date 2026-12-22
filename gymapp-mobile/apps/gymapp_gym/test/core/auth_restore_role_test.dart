@@ -97,6 +97,27 @@ void main() {
     expect(state.dropped, isNull);
   });
 
+  // What the server really sends: /identity/profile names the role after its own enum
+  // (GymStaff, GymOwner), not the short claim of the sign-in answer (staff, owner). The desk
+  // was signed out at every start, on phones and on the web, because the two did not match.
+  for (final (sent, claim) in [('GymStaff', 'staff'), ('GymOwner', 'owner'), ('gym_staff', 'staff')]) {
+    test('a profile that names the role "$sent" reopens the desk as $claim', () async {
+      final state = await restore(profileRole: sent);
+
+      expect(state.status, AuthStatus.authenticated);
+      expect(state.dropped, isNull);
+      expect(state.user?.role, claim, reason: 'the same spelling as right after sign-in');
+      expect(await t.storage.getAccessToken(), isNotNull, reason: 'the saved login is kept');
+    });
+  }
+
+  test('a profile that names the role "Trainee" is still not let into the staff app', () async {
+    final state = await restore(profileRole: 'Trainee');
+
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped?.why, SavedLoginDrop.notStaffAccount);
+  });
+
   test('offline, a cached trainee profile does not sign in', () async {
     final state = await restore(cachedRole: 'trainee');
     expect(state.status, AuthStatus.unauthenticated);
