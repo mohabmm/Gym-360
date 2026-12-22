@@ -77,6 +77,20 @@ class AuthState {
   }
 }
 
+/// The member's gym when the app starts: the saved one, or the one their profile names.
+///
+/// On the web a saved value can stop being readable while the login still works (see
+/// [SecureStorageService.read]). Without a gym "My sessions" came up empty and the packages
+/// request was refused, so the gym is taken from the profile and saved again.
+Future<String?> memberGymId(UserModel user, SecureStorageService storage) async {
+  final saved = await storage.getCurrentGymId();
+  if (saved != null && saved.isNotEmpty) return saved;
+  final fromProfile = user.loginGymId;
+  if (fromProfile == null || fromProfile.isEmpty) return null;
+  await storage.saveCurrentGymId(GymId(fromProfile));
+  return fromProfile;
+}
+
 class AuthNotifier extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
@@ -107,11 +121,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       } catch (_) {
         // Cache write failure is non-fatal — continue with the fresh user.
       }
-      _initializeFcm(gymId);
+      final activeGymId = await memberGymId(user, storage);
+      _initializeFcm(activeGymId);
       return AuthState(
         status: AuthStatus.authenticated,
         user: user,
-        currentGymId: gymId,
+        currentGymId: activeGymId,
       );
     } on UnauthorizedException {
       // Backend rejected the token (and refresh). Force login.
