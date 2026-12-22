@@ -131,6 +131,9 @@ class AuthState {
   }
 }
 
+/// What the device keeps beside the tokens: the gym the desk works in and the staff tier.
+typedef _SavedDesk = ({String? gymId, String? role});
+
 class AuthNotifier extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
@@ -144,8 +147,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
 
     final cachedUserJson = _keptProfileJson();
-    final gymId = await storage.getCurrentGymId();
-    final role = await storage.getUserRole();
+    final _SavedDesk saved = (gymId: await storage.getCurrentGymId(), role: await storage.getUserRole());
 
     // Always validate the token with the backend on startup. The AuthInterceptor
     // will transparently refresh on 401 — if refresh also fails, this throws
@@ -160,7 +162,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       // Backend rejected the token (and refresh). Force login.
       return _signedOut();
     } catch (failure) {
-      return _startWithoutServer(cachedUserJson, gymId: gymId, role: role, failure: failure);
+      return _startWithoutServer(cachedUserJson, saved, failure);
     }
 
     // A saved login of another role (e.g. one another app left on the same web
@@ -172,25 +174,20 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // emptied every time another of the three apps is opened in the same browser,
     // so a failed save or push set-up used to look like a sign-out.
     await _keepForOfflineStart(user);
-    final resolvedGymId = await _gymFor(user, gymId);
-    _startPush(resolvedGymId);
-    return AuthState(
+    final opened = AuthState(
       status: AuthStatus.authenticated,
       user: user,
-      currentGymId: resolvedGymId,
-      staffRole: role,
+      currentGymId: await _gymFor(user, saved),
+      staffRole: saved.role,
     );
+    _startPush(opened);
+    return opened;
   }
 
   /// Network / server unreachable: fall back to the kept profile so the desk can
   /// keep working. With none kept, stay on the login screen but say why, and keep
   /// the saved login for the next try.
-  static AuthState _startWithoutServer(
-    Object? cachedUserJson, {
-    required String? gymId,
-    required String? role,
-    required Object failure,
-  }) {
+  static AuthState _startWithoutServer(Object? cachedUserJson, _SavedDesk saved, Object failure) {
     final cached = _cachedStaff(cachedUserJson);
     if (cached == null) {
       return AuthState(status: AuthStatus.unauthenticated, restoreFailure: failure);
@@ -198,8 +195,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     return AuthState(
       status: AuthStatus.authenticated,
       user: cached,
-      currentGymId: gymId,
-      staffRole: role,
+      currentGymId: saved.gymId,
+      staffRole: saved.role,
     );
   }
 
@@ -221,7 +218,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  Future<String?> _gymFor(UserModel user, String? savedGymId) async {
+  Future<String?> _gymFor(UserModel user, _SavedDesk saved) async {
+    final savedGymId = saved.gymId;
     if (savedGymId != null && savedGymId.isNotEmpty) return savedGymId;
     try {
       return await _gymFromProfile(user);
@@ -230,9 +228,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  void _startPush(String? gymId) {
+  void _startPush(AuthState opened) {
     try {
-      _initializeFcm(gymId);
+      _initializeFcm(opened.currentGymId);
     } catch (_) {
       // Notifications are optional (and off on the web); the login is not.
     }
