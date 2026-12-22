@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/providers.dart';
+import 'package:gymapp_gym/core/router.dart';
 import 'package:gymapp_gym/features/billing/presentation/providers/billing_provider.dart';
 import 'package:gymapp_gym/features/billing/presentation/screens/assign_package_screen.dart';
+import 'package:gymapp_gym/features/billing/presentation/widgets/assign_package_sections.dart';
 import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
 import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
@@ -46,14 +49,17 @@ class _Desk {
   });
 }
 
-Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) async {
+/// A fake server that accepts a package sale, and a tall screen so nothing needs scrolling.
+TestApiClient _serverAndScreen(WidgetTester tester) {
   final t = buildTestApiClient();
   t.adapter.onPost(ApiEndpoints.assignPackage, respond: (_) => t.adapter.created('pkg-1'));
   tester.view.physicalSize = const Size(1200, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
+  return t;
+}
+
+List<Override> _overrides(TestApiClient t, _Desk desk) => [
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
       isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptPackageScan),
@@ -63,7 +69,38 @@ Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) a
       trainersProvider.overrideWith((ref) async => [_omar]),
       packageTemplatesProvider.overrideWith((ref) async => desk.templates),
       staffRoleProvider.overrideWithValue(desk.role),
+    ];
+
+/// The screen opened by its own address, with nothing underneath (a web reload or a link).
+Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
+  final t = _serverAndScreen(tester);
+  final router = GoRouter(
+    initialLocation: RoutePaths.assignPackage,
+    routes: [
+      GoRoute(path: RoutePaths.dashboard, builder: (_, __) => const Scaffold(body: Text('desk home'))),
+      GoRoute(
+        path: RoutePaths.assignPackage,
+        builder: (_, __) => AssignPackageScreen(initialMemberId: desk.fromMemberProfile),
+      ),
     ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(ProviderScope(
+    overrides: _overrides(t, desk),
+    child: MaterialApp.router(
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      routerConfig: router,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) async {
+  final t = _serverAndScreen(tester);
+  await tester.pumpWidget(ProviderScope(
+    overrides: _overrides(t, desk),
     child: MaterialApp(
       locale: const Locale('en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -102,6 +139,50 @@ bool _canAssign(WidgetTester tester) {
 void main() {
   _findingTheMember();
   _coachAndPackage();
+  _renewalWithTheSameCoach();
+}
+
+/// A member who still has sessions keeps his coach; the server's "current package" often
+/// comes without the coach's name.
+const _renewal = _Desk(
+  fromMemberProfile: 'member-1',
+  currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1),
+);
+
+Future<void> _pickPackageAndAssign(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('assign-package')));
+  await tester.pumpAndSettle();
+}
+
+void _renewalWithTheSameCoach() {
+  testWidgets('the locked coach and the confirm sentence name the coach from the coach list', (tester) async {
+    await _pump(tester, _renewal);
+
+    expect(find.text('Coach Omar Coach'), findsOneWidget);
+    await _pickPackageAndAssign(tester);
+    expect(find.textContaining('12 sessions with Coach Omar Coach for Mona Ali'), findsOneWidget);
+  });
+
+  testWidgets('opened by its own address: after the sale the desk lands on home, not a blank page', (tester) async {
+    await _pumpByAddress(tester, _renewal);
+
+    await _pickPackageAndAssign(tester);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('desk home'), findsOneWidget);
+  });
+
+  test('the confirm sentence leaves no gap when the coach is not known', () {
+    const parties = (coach: null, member: 'Mona Ali', price: '1,800 EGP');
+
+    expect(assignSummary(parties, sessions: 12, isArabic: false), '12 sessions for Mona Ali — 1,800 EGP.');
+    final arabic = assignSummary(parties, sessions: 12, isArabic: true);
+    expect(arabic, isNot(contains('الكابتن')));
+    expect(arabic, isNot(contains('  ')));
+  });
 }
 
 void _findingTheMember() {

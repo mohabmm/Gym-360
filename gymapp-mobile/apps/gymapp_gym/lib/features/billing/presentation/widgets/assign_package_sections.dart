@@ -37,19 +37,27 @@ class StepTitle extends StatelessWidget {
 /// The member's current coach: a new package stays with them (one coach at a time).
 class LockedCoachTile extends StatelessWidget {
   final SessionPackageModel current;
+
+  /// The coach's name when the screen knows it; the tile says "current coach" otherwise.
+  final String? coachName;
   final bool isArabic;
 
-  const LockedCoachTile({super.key, required this.current, required this.isArabic});
+  const LockedCoachTile({super.key, required this.current, this.coachName, required this.isArabic});
+
+  String get _title {
+    final name = (coachName ?? current.trainerName ?? '').trim();
+    if (name.isEmpty) return isArabic ? 'المدرب الحالي' : 'Current coach';
+    return isArabic ? 'الكابتن $name' : 'Coach $name';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final name = current.trainerName ?? (isArabic ? 'المدرب الحالي' : 'Current coach');
     return AppCard(
       key: const ValueKey('locked-coach'),
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.lock_outline),
-        title: Text(isArabic ? 'الكابتن $name' : 'Coach $name', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(_title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(isArabic
             ? 'باقي له ${sessionsAr(current.remainingSessions)} مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
             : '${current.remainingSessions} sessions left with this coach. The new package stays with the same coach (one coach at a time).'),
@@ -129,4 +137,19 @@ class StepHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500));
+}
+
+/// Who and how much, for the confirm dialog of a package sale.
+typedef AssignParties = ({String? coach, String member, String price});
+
+/// The one sentence the desk confirms before a package is assigned. The coach is left out
+/// when his name is not known, instead of leaving a gap in the sentence.
+String assignSummary(AssignParties parties, {required int sessions, required bool isArabic}) {
+  final coach = (parties.coach ?? '').trim();
+  if (isArabic) {
+    final withCoach = coach.isEmpty ? '' : ' مع الكابتن ${asName(coach)}';
+    return '${sessionsAr(sessions)}$withCoach للعضو ${asName(parties.member)} مقابل ${parties.price}.';
+  }
+  final withCoach = coach.isEmpty ? '' : ' with Coach $coach';
+  return '$sessions sessions$withCoach for ${parties.member} — ${parties.price}.';
 }

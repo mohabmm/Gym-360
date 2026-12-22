@@ -69,9 +69,32 @@ void main() {
     final state = await restore(profileRole: 'trainee');
 
     expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped, (why: SavedLoginDrop.notStaffAccount, detail: 'role trainee'), reason: 'the login screen says why');
     expect(await t.storage.getAccessToken(), isNull);
     expect(await t.storage.getRefreshToken(), isNull);
     expect(userBox.get(StorageKeys.cachedUser), isNull);
+  });
+
+  test('a saved login the server no longer accepts is dropped, with the reason to show', () async {
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.error(401, code: 'UNAUTHORIZED'));
+    t.adapter.onPost(ApiEndpoints.refreshToken, respond: (_) => t.adapter.error(401, code: 'INVALID_REFRESH_TOKEN'));
+
+    final state = await _restore(container());
+
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped?.why, SavedLoginDrop.refusedByServer);
+    expect(state.dropped?.detail, allOf(contains(ApiEndpoints.profile), contains('refresh 401')),
+        reason: 'support can see which request ended the session and what the server said');
+    expect(state.restoreFailure, isNull);
+  });
+
+  test('a desk with nothing saved gets no reason', () async {
+    await t.storage.clearAll();
+
+    final state = await _restore(container());
+
+    expect(state.status, AuthStatus.unauthenticated);
+    expect(state.dropped, isNull);
   });
 
   test('offline, a cached trainee profile does not sign in', () async {

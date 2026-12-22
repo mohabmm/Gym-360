@@ -5,20 +5,108 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 
-/// Shown on the login screen when a saved login is still there but could not be
-/// reopened (server unreachable or restarting). The desk taps "try again" instead
-/// of typing the password for an account that was never signed out.
+/// Shown on the login screen whenever a login saved on the device did not open the app,
+/// so the desk knows why the password is asked for again:
+///  * the saved login is still being checked,
+///  * it is still there but the server could not be reached ("try again"),
+///  * the server ended it, it belongs to a non-staff account, or the browser can't read it.
+/// A desk that simply signed out sees only the form.
 class SavedLoginNotice extends ConsumerWidget {
   const SavedLoginNotice({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
-    final failure = auth.valueOrNull?.restoreFailure;
-    if (failure == null) return const SizedBox.shrink();
-
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    if (auth.isLoading) return _Checking(isArabic: isArabic);
+
+    final failure = auth.valueOrNull?.restoreFailure;
+    if (failure != null) {
+      return _NoticeBox(
+        title: isArabic ? 'حسابك لسه محفوظ على الجهاز' : 'Your login is still saved',
+        body: isArabic
+            ? 'مقدرناش نوصل للسيرفر دلوقتي. ${staffErrorText(failure, isArabic: true)}'
+            : 'We could not reach the server just now. ${staffErrorText(failure, isArabic: false)}',
+        onRetry: () => ref.invalidate(authProvider),
+        isArabic: isArabic,
+      );
+    }
+    if (auth.hasError) {
+      return _NoticeBox(
+        title: isArabic ? 'مقدرناش نفتح الدخول المحفوظ' : 'The saved login could not be opened',
+        body: isArabic ? 'حاول تاني، أو ادخل من جديد.' : 'Try again, or sign in again.',
+        onRetry: () => ref.invalidate(authProvider),
+        isArabic: isArabic,
+      );
+    }
+
+    final dropped = auth.valueOrNull?.dropped;
+    if (dropped == null) return const SizedBox.shrink();
+    return _NoticeBox(
+      title: isArabic ? 'محتاجين تدخل تاني' : 'Please sign in again',
+      body: droppedLoginText(dropped.why, isArabic: isArabic),
+      detail: dropped.detail,
+      isArabic: isArabic,
+    );
+  }
+}
+
+/// One plain sentence for each reason a saved login was dropped.
+String droppedLoginText(SavedLoginDrop dropped, {required bool isArabic}) => switch (dropped) {
+      SavedLoginDrop.refusedByServer => isArabic
+          ? 'الدخول المحفوظ انتهى أو اتلغى من السيرفر.'
+          : 'The saved login has expired or was ended by the server.',
+      SavedLoginDrop.notStaffAccount => isArabic
+          ? 'الدخول المحفوظ على الجهاز مش لحساب موظف. ادخل بحساب الريسبشن أو المدير.'
+          : 'The login saved on this device is not a staff account. Sign in as reception or manager.',
+      SavedLoginDrop.unreadable => isArabic
+          ? 'المتصفح مش قادر يقرأ الدخول المحفوظ.'
+          : 'The browser can no longer read the saved login.',
+    };
+
+class _Checking extends StatelessWidget {
+  const _Checking({required this.isArabic});
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // A still icon, not a spinner: this line stays for as long as the check runs.
+          Icon(Icons.hourglass_top, size: 16, color: Theme.of(context).hintColor),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              isArabic ? 'بنراجع الدخول المحفوظ…' : 'Checking the saved login…',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoticeBox extends StatelessWidget {
+  const _NoticeBox({required this.title, required this.body, required this.isArabic, this.onRetry, this.detail});
+
+  final String title;
+  final String body;
+  final bool isArabic;
+  final VoidCallback? onRetry;
+
+  /// A short technical line for support, always left-to-right.
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final retry = onRetry;
+    final support = detail;
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(14),
@@ -29,26 +117,29 @@ class SavedLoginNotice extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            isArabic ? 'حسابك لسه محفوظ على الجهاز' : 'Your login is still saved',
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          Text(title, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(
-            isArabic
-                ? 'مقدرناش نوصل للسيرفر دلوقتي. ${staffErrorText(failure, isArabic: true)}'
-                : 'We could not reach the server just now. ${staffErrorText(failure, isArabic: false)}',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
-              onPressed: auth.isLoading ? null : () => ref.invalidate(authProvider),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: Text(isArabic ? 'حاول تاني' : 'Try again'),
+          Text(body, style: theme.textTheme.bodySmall),
+          if (support != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              support,
+              key: const ValueKey('dropped-login-detail'),
+              textDirection: TextDirection.ltr,
+              style: theme.textTheme.labelSmall?.copyWith(color: theme.hintColor),
             ),
-          ),
+          ],
+          if (retry != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonalIcon(
+                onPressed: retry,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(isArabic ? 'حاول تاني' : 'Try again'),
+              ),
+            ),
+          ],
         ],
       ),
     );
