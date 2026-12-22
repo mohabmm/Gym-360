@@ -276,9 +276,44 @@ jobs:
         # submitted for App Store review.
         run: app-store-connect publish --path "$(ls build/ios/ipa/*.ipa | head -1)"
 
+      - name: Wait for Apple to accept the build
+        id: apple
+        # Apple checks a build after the upload and can still reject it by mail, for
+        # example for a missing purpose string (ITMS-90683). Without this step a green
+        # run could leave nothing to install in TestFlight.
+        run: |
+          set -uo pipefail
+          BUILD="${{ steps.build.outputs.build_number }}"
+          APP_ID=$(app-store-connect apps list --bundle-id-identifier "$BUNDLE_ID" --strict-match-identifier --json 2>/dev/null \
+            | python3 -c 'import json, sys; apps = json.load(sys.stdin); print(apps[0]["id"] if apps else "")' 2>/dev/null || true)
+          if [ -z "$APP_ID" ]; then
+            echo "::warning::Could not find $BUNDLE_ID in App Store Connect, so Apple's answer for build $BUILD is unknown."
+            echo "answer=uploaded, Apple's answer unknown" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Apple has taken from one minute to 23 minutes to list an accepted build.
+          for attempt in $(seq 1 60); do
+            STATE=$(app-store-connect builds list --application-id "$APP_ID" --build-version-number "$BUILD" --json 2>/dev/null \
+              | python3 -c 'import json, sys; builds = json.load(sys.stdin); print(builds[0]["attributes"]["processingState"] if builds else "")' 2>/dev/null || true)
+            echo "Check $attempt: Apple's state for build $BUILD is ${STATE:-not listed yet}"
+            case "$STATE" in
+              VALID)
+                echo "answer=accepted by Apple, ready in TestFlight" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+              INVALID|FAILED)
+                echo "::error::Apple rejected build $BUILD ($STATE). The reason is in the App Store Connect mail."
+                exit 1
+                ;;
+            esac
+            sleep 30
+          done
+          echo "::warning::Apple had not finished checking build $BUILD after 30 minutes. Look for an App Store Connect mail before relying on it."
+          echo "answer=uploaded, Apple still checking after 30 minutes" >> "$GITHUB_OUTPUT"
+
       - name: Clean up keychain
         if: always()
         run: keychain use-login || true
 
       - name: Summary
-        run: echo "iOS ${{ matrix.app.name }} build ${{ steps.build.outputs.build_number }} uploaded to TestFlight" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "iOS ${{ matrix.app.name }} build ${{ steps.build.outputs.build_number }} - ${{ steps.apple.outputs.answer }}" >> "$GITHUB_STEP_SUMMARY"
