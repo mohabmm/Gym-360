@@ -291,7 +291,8 @@ jobs:
             echo "answer=uploaded, Apple's answer unknown" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          for attempt in $(seq 1 30); do
+          # Apple has taken from one minute to 23 minutes to list an accepted build.
+          for attempt in $(seq 1 60); do
             STATE=$(app-store-connect builds list --application-id "$APP_ID" --build-version-number "$BUILD" --json 2>/dev/null \
               | python3 -c 'import json, sys; builds = json.load(sys.stdin); print(builds[0]["attributes"]["processingState"] if builds else "")' 2>/dev/null || true)
             echo "Check $attempt: Apple's state for build $BUILD is ${STATE:-not listed yet}"
@@ -307,8 +308,8 @@ jobs:
             esac
             sleep 30
           done
-          echo "::warning::Apple had not finished checking build $BUILD after 15 minutes. Look for an App Store Connect mail before relying on it."
-          echo "answer=uploaded, Apple still checking after 15 minutes" >> "$GITHUB_OUTPUT"
+          echo "::warning::Apple had not finished checking build $BUILD after 30 minutes. Look for an App Store Connect mail before relying on it."
+          echo "answer=uploaded, Apple still checking after 30 minutes" >> "$GITHUB_OUTPUT"
 
       - name: Clean up keychain
         if: always()
