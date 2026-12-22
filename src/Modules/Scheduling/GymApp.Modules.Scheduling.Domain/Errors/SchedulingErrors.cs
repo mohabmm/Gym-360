@@ -105,6 +105,9 @@ public static class SchedulingErrors
     public static readonly Error ClientNotAssignedToTrainer =
         new("Scheduling.ClientNotAssignedToTrainer.Forbidden", "This client has no active package with you.");
 
+    public static readonly Error MemberNotYourClient =
+        new("Scheduling.MemberNotYourClient.Forbidden", "This member is not one of your clients.");
+
     public static readonly Error NoSessionsRemaining =
         new("Scheduling.NoSessionsRemaining", "This client has no sessions left in their package.");
 

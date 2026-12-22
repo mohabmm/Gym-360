@@ -3,39 +3,32 @@ using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Application.DTOs;
-using GymApp.Modules.Identity.Domain.Enums;
-using GymApp.Modules.Identity.Domain.Errors;
-using GymApp.Modules.Identity.Domain.Repositories;
-using GymApp.Modules.Identity.Domain.ValueObjects;
 using DomainEntities = GymApp.Modules.Identity.Domain.Entities;
 
 namespace GymApp.Modules.Identity.Application.Commands.Login;
 
 internal sealed class LoginCommandHandler : ICommandHandler<LoginCommand, TokenResponse>
 {
-    private readonly IUserRepository _userRepository;
+    private readonly LoginAuthenticator _authenticator;
     private readonly IIdentityUnitOfWork _unitOfWork;
-    private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly LoginUserResponseBuilder _userResponseBuilder;
 
     public LoginCommandHandler(
-        IUserRepository userRepository,
+        LoginAuthenticator authenticator,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher,
         IJwtTokenService jwtTokenService,
         LoginUserResponseBuilder userResponseBuilder)
     {
-        _userRepository = userRepository;
+        _authenticator = authenticator;
         _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
         _jwtTokenService = jwtTokenService;
         _userResponseBuilder = userResponseBuilder;
     }
 
     public async Task<Result<TokenResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        var userResult = await AuthenticateAsync(request, cancellationToken);
+        var userResult = await _authenticator.AuthenticateAsync(request, cancellationToken);
         if (userResult.IsFailure)
             return Result.Failure<TokenResponse>(userResult.Error);
 
@@ -59,24 +52,4 @@ internal sealed class LoginCommandHandler : ICommandHandler<LoginCommand, TokenR
             _jwtTokenService.GetAccessTokenExpiryTime(),
             userResponse));
     }
-
-    private async Task<Result<DomainEntities.User>> AuthenticateAsync(LoginCommand request, CancellationToken cancellationToken)
-    {
-        var emailResult = Email.Create(request.Email);
-        if (emailResult.IsFailure)
-            return Result.Failure<DomainEntities.User>(UserErrors.InvalidCredentials);
-
-        var user = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
-        if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
-            return Result.Failure<DomainEntities.User>(UserErrors.InvalidCredentials);
-
-        return EnsureAccountCanSignIn(user);
-    }
-
-    private static Result<DomainEntities.User> EnsureAccountCanSignIn(DomainEntities.User user) => user.Status switch
-    {
-        UserStatus.Suspended => Result.Failure<DomainEntities.User>(UserErrors.AccountSuspended),
-        UserStatus.Deleted => Result.Failure<DomainEntities.User>(UserErrors.AccountDeleted),
-        _ => Result.Success(user)
-    };
 }

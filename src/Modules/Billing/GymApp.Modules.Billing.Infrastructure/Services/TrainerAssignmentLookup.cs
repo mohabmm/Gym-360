@@ -55,4 +55,15 @@ internal sealed class TrainerAssignmentLookup : ITrainerAssignmentLookup
             .Distinct()
             .ToListAsync(cancellationToken);
     }
+
+    public Task<bool> IsClientOfTrainerAsync(
+        Guid trainerId,
+        Guid gymId,
+        Guid memberId,
+        CancellationToken cancellationToken = default) =>
+        _dbContext.SessionPackages
+            .AsNoTracking()
+            .AnyAsync(p => p.TrainerId == trainerId
+                           && p.GymId == gymId
+                           && p.MemberId == memberId, cancellationToken);
 }

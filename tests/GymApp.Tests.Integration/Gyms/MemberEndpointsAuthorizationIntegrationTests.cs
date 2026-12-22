@@ -22,6 +22,7 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
     private Guid _gymId;
     private Guid _memberId;
     private Guid _otherMemberId;
+    private readonly Guid _coachId = Guid.NewGuid();
     private readonly Guid _otherGymId = Guid.NewGuid();
 
     public override async Task InitializeAsync()
@@ -45,6 +46,10 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
         gymsDb.Gyms.Add(gym);
         await gymsDb.SaveChangesAsync();
         _gymId = gym.Id;
+
+        // _memberId is _coachId's client (a session package with that coach).
+        await CoachClientSeed.AssignPackageAsync(
+            Scope.ServiceProvider, new CoachClientSeed.CoachClient(_gymId, _coachId, _memberId));
     }
 
     private string Members => $"api/v1/gyms/{_gymId}/members";
@@ -54,7 +59,10 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
     private HttpClient Staff => CreateStaffClient(gymId: _gymId);
     private HttpClient Owner => CreateGymOwnerClient(gymId: _gymId);
     private HttpClient OwnerWithoutSelectedGym => CreateGymOwnerClient();
+    // A trainer of the gym who is not the member's coach (no clients at all).
     private HttpClient Trainer => CreateTrainerClient(gymId: _gymId);
+    // The member's own coach.
+    private HttpClient Coach => CreateTrainerClient(_coachId, _gymId);
     private HttpClient Self => CreateTraineeClient(_memberId, _gymId);
     private HttpClient OtherTrainee => CreateTraineeClient(_otherMemberId, _gymId);
     private HttpClient StaffOfOtherGym => CreateStaffClient(gymId: _otherGymId);
@@ -121,8 +129,11 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
     public async Task GetMember_AllowedForStaffTrainerAndTheMember_ForbiddenForOtherTrainees()
     {
         (await Status(Staff.GetAsync(Member))).Should().Be(HttpStatusCode.OK);
-        (await Status(Trainer.GetAsync(Member))).Should().Be(HttpStatusCode.OK);
+        (await Status(Coach.GetAsync(Member))).Should().Be(HttpStatusCode.OK);
         (await Status(Self.GetAsync(Member))).Should().Be(HttpStatusCode.OK);
+
+        (await Status(Trainer.GetAsync(Member)))
+            .Should().Be(HttpStatusCode.Forbidden, "a trainer opens only their own clients");
 
         (await Status(OtherTrainee.GetAsync(Member))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(TrainerOfOtherGym.GetAsync(Member))).Should().Be(HttpStatusCode.Forbidden);
@@ -168,10 +179,14 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
     {
         var notes = $"{Member}/notes";
 
-        (await Status(Post(Trainer, notes, new { Content = "Knee sensitivity" })))
+        (await Status(Post(Coach, notes, new { Content = "Knee sensitivity" })))
             .Should().Be(HttpStatusCode.Created);
-        (await Status(Trainer.GetAsync(notes))).Should().Be(HttpStatusCode.OK);
+        (await Status(Coach.GetAsync(notes))).Should().Be(HttpStatusCode.OK);
         (await Status(Staff.GetAsync(notes))).Should().Be(HttpStatusCode.OK);
+
+        (await Status(Trainer.GetAsync(notes)))
+            .Should().Be(HttpStatusCode.Forbidden, "notes of another coach's member");
+        (await Status(Post(Trainer, notes, new { Content = "x" }))).Should().Be(HttpStatusCode.Forbidden);
 
         (await Status(Self.GetAsync(notes)))
             .Should().Be(HttpStatusCode.Forbidden, "notes are private to trainers and staff");
@@ -188,8 +203,11 @@ public sealed class MemberEndpointsAuthorizationIntegrationTests : BaseIntegrati
         var url = $"{Member}/onboarding";
         var form = new { FitnessGoals = "Fat loss", FitnessLevel = "beginner" };
 
-        (await Status(Post(Trainer, url, form))).Should().Be(HttpStatusCode.Created);
+        (await Status(Post(Coach, url, form))).Should().Be(HttpStatusCode.Created);
         (await Status(Post(Self, url, form))).Should().Be(HttpStatusCode.Created);
+
+        (await Status(Post(Trainer, url, form)))
+            .Should().Be(HttpStatusCode.Forbidden, "intake form of another coach's member");
 
         (await Status(Post(OtherTrainee, url, form))).Should().Be(HttpStatusCode.Forbidden);
         (await Status(Post(TrainerOfOtherGym, url, form))).Should().Be(HttpStatusCode.Forbidden);
