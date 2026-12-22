@@ -4,7 +4,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
+import '../widgets/session_packages_section.dart';
 
 class MembershipScreen extends ConsumerWidget {
   const MembershipScreen({super.key});
@@ -29,6 +31,8 @@ class MembershipScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(activePackagesProvider);
+          ref.invalidate(allPackagesProvider);
+          ref.invalidate(myPackageInterestProvider);
           if (showPayments) ref.invalidate(paymentHistoryProvider);
         },
         child: CustomScrollView(
@@ -50,7 +54,7 @@ class MembershipScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Text(
-                  isArabic ? 'باقات الجلسات' : 'Session Packages',
+                  isArabic ? 'باقات الحصص' : 'Session packages',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -59,46 +63,7 @@ class MembershipScreen extends ConsumerWidget {
               ),
             ),
 
-            Consumer(
-              builder: (context, ref, _) {
-                final packagesAsync = ref.watch(activePackagesProvider);
-                return packagesAsync.when(
-                  data: (packages) {
-                    if (packages.isEmpty) {
-                      return SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
-                          child: Text(
-                            isArabic
-                                ? 'لا توجد باقات نشطة'
-                                : 'No active packages',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      );
-                    }
-                    return SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (ctx, i) => _PackageTile(
-                          package: packages[i],
-                          isArabic: isArabic,
-                        ),
-                        childCount: packages.length,
-                      ),
-                    );
-                  },
-                  loading: () => const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  ),
-                  error: (e, _) =>
-                      const SliverToBoxAdapter(child: SizedBox.shrink()),
-                );
-              },
-            ),
+            const SliverToBoxAdapter(child: SessionPackagesSection()),
 
             // Payment history
             if (showPayments)
@@ -273,60 +238,6 @@ class _MembershipCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PackageTile extends StatelessWidget {
-  final SessionPackageModel package;
-  final bool isArabic;
-
-  const _PackageTile({required this.package, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = package.totalSessions > 0
-        ? package.remainingSessions / package.totalSessions
-        : 0.0;
-
-    return AppCard(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              package.packageName ??
-                  (isArabic ? 'باقة جلسات' : 'Session Package'),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: LinearProgressIndicator(
-                    value: pct.clamp(0.0, 1.0),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  '${package.remainingSessions}/${package.totalSessions}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-            if (package.expiryDate != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                '${isArabic ? 'تنتهي:' : 'Expires:'} ${DateFormat('dd/MM/yyyy').format(package.expiryDate!)}',
-                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ],
