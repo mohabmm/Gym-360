@@ -11,6 +11,10 @@ import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../providers/members_provider.dart';
 import '../widgets/assign_trainer_form.dart';
+import '../widgets/member_added_dialog.dart';
+
+/// The member just created or linked: their user id and what the desk hands them.
+typedef _AddedMember = ({String id, NewMemberLogin login});
 
 /// The desk adds a member and, in the same step, assigns their coach and number of
 /// sessions. A member has no sessions in the member app until this assignment exists.
@@ -54,8 +58,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final memberId = await _createOrLinkMember();
-      if (memberId != null) await _assignCoach(memberId);
+      final member = await _createOrLinkMember();
+      if (member != null) await _assignCoach(member);
     } catch (e) {
       _showError(e);
     } finally {
@@ -72,7 +76,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   }
 
   /// Creates the member (or re-links an existing one). Null when staff cancelled.
-  Future<String?> _createOrLinkMember() async {
+  Future<_AddedMember?> _createOrLinkMember() async {
     final apiClient = ref.read(apiClientProvider);
     final phone = _phoneController.text.trim();
     final Map<String, dynamic> created;
@@ -103,7 +107,17 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         parser: (_) {},
       );
     }
-    return userId;
+    return (
+      id: userId,
+      login: NewMemberLogin(
+        name: '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim(),
+        memberNumber: created['memberNumber'] as String?,
+        email: _emailController.text.trim(),
+        phone: phone,
+        // As the API set it; never stored or logged by the app.
+        initialPassword: created['initialPassword'] as String?,
+      ),
+    );
   }
 
   Map<String, dynamic> _newMemberBody(String phone) {
@@ -120,15 +134,23 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   /// Assigns the chosen coach and sessions. If that fails the member already exists, so
   /// staff get the assign dialog again and land on the member's profile — never a
   /// member silently left without a coach.
-  Future<void> _assignCoach(String memberId) async {
+  ///
+  /// Either way the desk then sees the member was added, with their login details to
+  /// copy or send on WhatsApp.
+  Future<void> _assignCoach(_AddedMember member) async {
+    final memberId = member.id;
     ref.invalidate(membersProvider);
     try {
       await submitQuickAssign(ref, memberId: memberId, draft: _assignment);
+      if (!mounted) return;
+      await showMemberAddedDialog(context, member.login);
       if (mounted) context.pop();
     } catch (e) {
       _showError(e);
       if (!mounted) return;
       await showAssignTrainerDialog(context, ref, memberId: memberId);
+      if (!mounted) return;
+      await showMemberAddedDialog(context, member.login);
       if (mounted) context.pushReplacement('/members/$memberId');
     }
   }
@@ -136,7 +158,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   /// Resolves the existing trainee behind a duplicate phone, asks staff to confirm,
   /// then re-links them to this gym via staff-link-existing (no duplicate created).
   /// Returns the member's user id once linked, or null when nothing was linked.
-  Future<String?> _offerLinkExisting(String phone) async {
+  Future<_AddedMember?> _offerLinkExisting(String phone) async {
     final apiClient = ref.read(apiClientProvider);
     final match = await apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.identityStaffLookupUser,
@@ -154,12 +176,25 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     }
 
     if (await _confirmLink(name, match['email']) != true) return null;
-    await apiClient.post<void>(
+    // Answers with the member number the gym gave them.
+    final linked = await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.identityStaffLinkExisting,
       data: {'phone': phone},
-      parser: (_) {},
+      parser: (data) => data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{},
     );
-    return match['userId'] as String?;
+    final userId = match['userId'] as String?;
+    if (userId == null) return null;
+    final email = match['email']?.toString() ?? '';
+    return (
+      id: userId,
+      login: NewMemberLogin(
+        name: name,
+        memberNumber: linked['memberNumber'] as String?,
+        email: email.isEmpty ? _emailController.text.trim() : email,
+        phone: phone,
+        linkedExisting: true,
+      ),
+    );
   }
 
   Future<bool?> _confirmLink(String name, Object? email) {
