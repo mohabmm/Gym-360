@@ -2,6 +2,7 @@ using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Nutrition.Domain.Diet;
 using GymApp.Modules.Nutrition.Domain.Errors;
 using GymApp.Modules.Nutrition.Domain.Repositories;
 using GymApp.Modules.Nutrition.Application.Abstractions;
@@ -13,15 +14,18 @@ internal sealed class AssignMealPlanCommandHandler : ICommandHandler<AssignMealP
     private readonly IMealPlanRepository _mealPlanRepository;
     private readonly IGymPlanService _gymPlanService;
     private readonly INutritionUnitOfWork _unitOfWork;
+    private readonly ITrainerAssignmentLookup _assignments;
 
     public AssignMealPlanCommandHandler(
         IMealPlanRepository mealPlanRepository,
         IGymPlanService gymPlanService,
-        INutritionUnitOfWork unitOfWork)
+        INutritionUnitOfWork unitOfWork,
+        ITrainerAssignmentLookup assignments)
     {
         _mealPlanRepository = mealPlanRepository;
         _gymPlanService = gymPlanService;
         _unitOfWork = unitOfWork;
+        _assignments = assignments;
     }
 
     public async Task<Result> Handle(AssignMealPlanCommand request, CancellationToken cancellationToken)
@@ -45,6 +49,13 @@ internal sealed class AssignMealPlanCommandHandler : ICommandHandler<AssignMealP
                 await _gymPlanService.GetPlanCodeAsync(mealPlan.GymId, cancellationToken),
                 "Pro"));
         }
+
+        // A coach hands a meal plan only to their own client (an active package with them), the
+        // same rule giving a diet uses. Before, any member id was accepted.
+        var clients = await _assignments.GetClientsForTrainerAsync(
+            request.TrainerId, mealPlan.GymId, cancellationToken);
+        if (!clients.Contains(request.ClientId))
+            return Result.Failure(DietErrors.NotYourClient);
 
         var result = mealPlan.AssignToClient(request.ClientId);
 

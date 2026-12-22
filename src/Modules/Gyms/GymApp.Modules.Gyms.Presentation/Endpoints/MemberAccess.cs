@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using GymApp.Common.Presentation;
+using GymApp.Modules.Gyms.Application.Queries.IsTrainerClient;
+using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Modules.Gyms.Presentation.Endpoints;
 
@@ -11,10 +14,10 @@ internal enum MemberAccessLevel
     /// <summary>Gym staff (owner, manager, receptionist) of this gym.</summary>
     Staff,
 
-    /// <summary>Gym staff, or a trainer of this gym.</summary>
+    /// <summary>Gym staff, or a trainer of this gym (for one member: only the trainer's own client).</summary>
     StaffOrTrainer,
 
-    /// <summary>Gym staff, a trainer of this gym, or the member the route is about.</summary>
+    /// <summary>Gym staff, a trainer of this gym (only for their own client), or the member the route is about.</summary>
     StaffTrainerOrSelf,
 }
 
@@ -28,6 +31,12 @@ internal enum MemberAccessLevel
 /// route and hold a role the endpoint's <see cref="MemberAccessLevel"/> allows. Per the
 /// staff permission matrix (docs/01) every staff role may view, add and edit members, so
 /// staff are not split further here.
+///
+/// A trainer is further limited to their own clients on every route that names a member
+/// (<c>/members/{memberId}…</c>: the member's card, notes and intake form). Before, a trainer
+/// could open any member of the gym by id. "Own client" is the set the coach app itself lists
+/// (see <see cref="IsTrainerClientQuery"/>). The roster route names no member and pins its
+/// own trainer filter.
 /// </summary>
 internal static class MemberAccess
 {
@@ -101,14 +110,41 @@ internal static class MemberAccess
         {
             var http = context.HttpContext;
             var gymId = RouteGuid(http, "gymId");
-            if (gymId is null || !IsAllowed(http.User, gymId.Value, RouteGuid(http, "memberId"), level))
+            var memberId = RouteGuid(http, "memberId");
+            if (gymId is null || !IsAllowed(http.User, gymId.Value, memberId, level))
             {
                 return ApiResults.Problem(
                     "FORBIDDEN", "You are not allowed to access this gym's member data.", 403);
             }
 
+            if (await IsAnotherCoachsMemberAsync(http, gymId.Value, memberId))
+            {
+                return ApiResults.Problem(
+                    "FORBIDDEN", "This member is not one of your clients.", 403);
+            }
+
             return await next(context);
         });
+
+    /// <summary>
+    /// True when the caller is a trainer (not staff, not an admin) asking about a member who is
+    /// not one of their clients. False for every other caller and for routes that name no member.
+    /// </summary>
+    private static async Task<bool> IsAnotherCoachsMemberAsync(HttpContext http, Guid gymId, Guid? memberId)
+    {
+        if (memberId is not { } member || !IsTrainerOnly(http.User))
+            return false;
+
+        if (!TryGetUserId(http.User, out var trainerId))
+            return true;
+
+        if (trainerId == member)
+            return false;
+
+        var sender = http.RequestServices.GetRequiredService<ISender>();
+        var isClient = await sender.Send(new IsTrainerClientQuery(gymId, trainerId, member), http.RequestAborted);
+        return isClient.IsFailure || !isClient.Value;
+    }
 
     public static Guid? RouteGuid(HttpContext http, string key) =>
         Guid.TryParse(http.Request.RouteValues[key]?.ToString(), out var value) ? value : null;

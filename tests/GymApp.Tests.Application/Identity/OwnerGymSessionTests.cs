@@ -3,6 +3,7 @@ using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.RefreshToken;
 using GymApp.Modules.Identity.Application.Commands.SelectGym;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -49,7 +50,9 @@ public sealed class OwnerGymSessionTests
     }
 
     private SelectGymCommandHandler SelectGym() => new(_users, _unitOfWork, _jwt, _registry);
-    private RefreshTokenCommandHandler Refresh() => new(_users, _unitOfWork, _jwt, _registry);
+    // The removed-coach gate (new constructor argument) asks nothing for an owner.
+    private RefreshTokenCommandHandler Refresh() =>
+        new(_users, _unitOfWork, _jwt, _registry, new RemovedCoachGate(Substitute.For<ICoachGymStanding>()));
 
     private void RefreshTokenBelongsToOwner(string token) =>
         _users.GetByRefreshTokenAsync(token, Arg.Any<CancellationToken>()).Returns(_owner);

@@ -18,6 +18,15 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
 
     private readonly Guid _gymId = Guid.NewGuid();
     private readonly Guid _memberId = Guid.NewGuid();
+    private readonly Guid _coachId = Guid.NewGuid();
+
+    // A trainer reads and saves the form only for their own client, so the trainer in these
+    // tests is the member's coach (a session package with them).
+    public override Task InitializeAsync() =>
+        CoachClientSeed.AssignPackageAsync(
+            Scope.ServiceProvider, new CoachClientSeed.CoachClient(_gymId, _coachId, _memberId));
+
+    private HttpClient Coach => CreateTrainerClient(_coachId, _gymId);
 
     private string Url => $"api/v1/gyms/{_gymId}/members/{_memberId}/onboarding";
 
@@ -43,7 +52,7 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Get_NothingSavedYet_ReturnsOkWithNullData()
     {
-        var response = await CreateTrainerClient(gymId: _gymId).GetAsync(Url);
+        var response = await Coach.GetAsync(Url);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await DataOf(response)).ValueKind.Should().Be(JsonValueKind.Null);
@@ -52,7 +61,7 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Get_AfterSave_ReturnsTheSavedForm_AndReflectsUpdates()
     {
-        var trainer = CreateTrainerClient(gymId: _gymId);
+        var trainer = Coach;
         await SaveAsync(trainer, "Fat loss", "Old knee injury", "intermediate");
 
         var first = await DataOf(await trainer.GetAsync(Url));
@@ -73,7 +82,7 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Get_AllowedForMemberThemself_GymStaff_AndAdmin()
     {
-        await SaveAsync(CreateTrainerClient(gymId: _gymId), "Fat loss", null, "beginner");
+        await SaveAsync(Coach, "Fat loss", null, "beginner");
 
         (await CreateTraineeClient(_memberId, _gymId).GetAsync(Url)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await CreateStaffClient(gymId: _gymId).GetAsync(Url)).StatusCode.Should().Be(HttpStatusCode.OK);
@@ -83,7 +92,7 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Get_ForbiddenForOtherMembers_AndPrincipalsOfOtherGyms()
     {
-        await SaveAsync(CreateTrainerClient(gymId: _gymId), "Fat loss", null, "beginner");
+        await SaveAsync(Coach, "Fat loss", null, "beginner");
         var otherGym = Guid.NewGuid();
 
         (await CreateTraineeClient(Guid.NewGuid(), _gymId).GetAsync(Url))
@@ -94,6 +103,21 @@ public sealed class MemberOnboardingIntegrationTests : BaseIntegrationTest
             .StatusCode.Should().Be(HttpStatusCode.Forbidden, "staff scoped to a different gym");
         (await CreateTrainerClient().GetAsync(Url))
             .StatusCode.Should().Be(HttpStatusCode.Forbidden, "a trainer with no gym scope");
+    }
+
+    [Fact]
+    public async Task ForbiddenForATrainerOfTheGymWhoIsNotTheMembersCoach()
+    {
+        await SaveAsync(Coach, "Fat loss", null, "beginner");
+        var otherTrainer = CreateTrainerClient(gymId: _gymId);
+
+        (await otherTrainer.GetAsync(Url))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "health data of another coach's member");
+        (await otherTrainer.PostAsJsonAsync(Url, new { FitnessGoals = "Overwritten", FitnessLevel = "advanced" }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var saved = await DataOf(await Coach.GetAsync(Url));
+        saved.GetProperty("fitnessGoals").GetString().Should().Be("Fat loss");
     }
 
     [Fact]

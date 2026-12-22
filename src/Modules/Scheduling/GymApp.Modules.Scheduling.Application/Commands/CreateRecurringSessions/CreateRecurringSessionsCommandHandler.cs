@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
@@ -19,17 +20,20 @@ internal sealed class CreateRecurringSessionsCommandHandler
     private readonly ITrainerAvailabilityRepository _availabilityRepository;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ISchedulingUnitOfWork _unitOfWork;
+    private readonly ISessionPackageService _sessionPackageService;
 
     public CreateRecurringSessionsCommandHandler(
         ISessionRepository sessionRepository,
         ITrainerAvailabilityRepository availabilityRepository,
         IDateTimeProvider dateTimeProvider,
-        ISchedulingUnitOfWork unitOfWork)
+        ISchedulingUnitOfWork unitOfWork,
+        ISessionPackageService sessionPackageService)
     {
         _sessionRepository = sessionRepository;
         _availabilityRepository = availabilityRepository;
         _dateTimeProvider = dateTimeProvider;
         _unitOfWork = unitOfWork;
+        _sessionPackageService = sessionPackageService;
     }
 
     public async Task<Result<List<Guid>>> Handle(
@@ -39,6 +43,11 @@ internal sealed class CreateRecurringSessionsCommandHandler
         if (!Enum.TryParse<SessionType>(request.SessionType, true, out var sessionType))
             return Result.Failure<List<Guid>>(new Error(
                 "Scheduling.InvalidSessionType", "The provided session type is not valid."));
+
+        // A coach books sessions only for their own clients: an active package with them, the
+        // same rule recording a session uses. Before, any member id of the gym was accepted.
+        if (!await IsCoachOfMemberAsync(request, cancellationToken))
+            return Result.Failure<List<Guid>>(SchedulingErrors.ClientNotAssignedToTrainer);
 
         var weeksAhead = Math.Min(request.WeeksAhead, MaxWeeksAhead);
 
@@ -109,4 +118,8 @@ internal sealed class CreateRecurringSessionsCommandHandler
 
         return today.AddDays(daysUntilTarget);
     }
+
+    private async Task<bool> IsCoachOfMemberAsync(CreateRecurringSessionsCommand request, CancellationToken cancellationToken) =>
+        await _sessionPackageService.GetRemainingWithTrainerAsync(
+            request.MemberId, request.TrainerId, request.GymId, cancellationToken) is not null;
 }

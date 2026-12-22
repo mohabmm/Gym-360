@@ -22,4 +22,18 @@ public interface ITrainerAssignmentLookup
         Guid trainerId,
         Guid gymId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Is this member on one of the trainer's client lists in the gym? True when the member has
+    /// a session package with this trainer there, whatever its status: Active ("My clients",
+    /// free trial included) or used up / expired (the coach app's "Finished packages" list, which
+    /// still opens the client). The same set GET /billing/packages/my-clients is built from, so a
+    /// coach is never refused a client their own app lists. A member with packages only with
+    /// other trainers is not this trainer's client.
+    /// </summary>
+    Task<bool> IsClientOfTrainerAsync(
+        Guid trainerId,
+        Guid gymId,
+        Guid memberId,
+        CancellationToken cancellationToken = default);
 }

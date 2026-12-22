@@ -11,6 +11,10 @@ public static class UserErrors
     public static readonly Error EmailNotVerified = new("User.EmailNotVerified", "Email address has not been verified.");
     public static readonly Error AccountSuspended = new("User.AccountSuspended", "This account has been suspended.");
     public static readonly Error AccountDeleted = new("User.AccountDeleted", "This account has been deleted.");
+    // The ".Forbidden" suffix maps to HTTP 403 (ErrorStatusCodeMapper), like AccountSuspended.
+    public static readonly Error RemovedFromGym = new(
+        "User.RemovedFromGym.Forbidden",
+        "Your account is no longer part of this gym. Ask the gym to add you again.");
     public static readonly Error InvalidOtp = new("User.InvalidOtp", "The provided OTP code is invalid.");
     public static readonly Error OtpExpired = new("User.OtpExpired", "The OTP code has expired.");
     public static readonly Error OtpRateLimitExceeded = new("User.OtpRateLimitExceeded", "Too many OTP requests. Please try again later.");

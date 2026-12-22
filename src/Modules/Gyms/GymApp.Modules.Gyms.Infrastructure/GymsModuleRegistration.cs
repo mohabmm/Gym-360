@@ -60,6 +60,7 @@ public static class GymsModuleRegistration
         services.AddScoped<IUserDataProvider, GymApp.Modules.Gyms.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.GymsUserDataEraser>();
         services.AddScoped<IStaffSubRoleResolver, StaffSubRoleResolver>();
+        services.AddScoped<IRemovedTrainerLookup, RemovedTrainerLookup>();
         services.AddScoped<IGymDeskLookup, GymDeskLookup>();
         services.AddScoped<IGymMemberJoinDateLookup, GymMemberJoinDateLookup>();
 
