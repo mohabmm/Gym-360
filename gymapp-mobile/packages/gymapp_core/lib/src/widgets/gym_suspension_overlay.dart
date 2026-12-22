@@ -104,8 +104,8 @@ class GymSuspensionOverlay extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isArabic
-                            ? 'اشتراكك معلق. تواصل مع دعم GymApp لإعادة التفعيل.'
-                            : 'Your subscription is suspended. Contact GymApp support to reactivate.',
+                            ? 'اشتراكك معلق. تواصل مع دعم جيم 360 لإعادة التفعيل.'
+                            : 'Your subscription is suspended. Contact Gym 360 support to reactivate.',
                         style: const TextStyle(
                           color: AppColors.white,
                           fontWeight: FontWeight.w500,

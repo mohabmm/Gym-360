@@ -232,10 +232,10 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         appBar: AppBar(
           title: Text(isArabic ? 'تعذر بدء الجلسة' : 'Session not started'),
         ),
-        body: AppErrorWidget(
+        body: TabletBody(child: AppErrorWidget(
           message: startError,
           onRetry: _startSession,
-        ),
+        )),
       );
     }
 
@@ -263,7 +263,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Timer banner
           Container(
@@ -390,7 +390,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

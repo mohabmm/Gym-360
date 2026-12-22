@@ -63,7 +63,7 @@ class MemberDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: member.when(
+      body: TabletBody(child: member.when(
         data: (m) {
           final membership = m.gymMemberships?.isNotEmpty == true
               ? m.gymMemberships!.first
@@ -273,7 +273,7 @@ class MemberDetailScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل الملف' : 'Error loading profile',
           onRetry: () => ref.invalidate(memberDetailProvider(memberId)),
         ),
-      ),
+      )),
     );
   }
 

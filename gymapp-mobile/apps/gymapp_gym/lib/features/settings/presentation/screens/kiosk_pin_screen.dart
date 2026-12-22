@@ -158,7 +158,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'رقم PIN الكيوسك' : 'Kiosk PIN'),
       ),
-      body: info.when(
+      body: TabletBody(child: info.when(
         data: (i) {
           final isSet = i.isSet;
           return ListView(
@@ -284,7 +284,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading kiosk PIN',
           onRetry: () => ref.invalidate(kioskPinInfoProvider),
         ),
-      ),
+      )),
     );
   }
 }

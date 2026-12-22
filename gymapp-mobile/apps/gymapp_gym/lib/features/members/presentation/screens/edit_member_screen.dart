@@ -87,7 +87,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تعديل العضو' : 'Edit Member'),
       ),
-      body: member.when(
+      body: TabletBody(child: member.when(
         data: (m) {
           _initializeForm(m);
           return Form(
@@ -139,7 +139,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
           message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () => ref.invalidate(memberDetailProvider(widget.memberId)),
         ),
-      ),
+      )),
     );
   }
 }

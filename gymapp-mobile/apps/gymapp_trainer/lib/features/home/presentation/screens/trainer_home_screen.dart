@@ -592,14 +592,15 @@ class _QuickActionsGrid extends ConsumerWidget {
         ),
     ];
 
-    final columns = context.gridColumns(phone: 4, tablet: 4, largeTablet: 6);
+    const columns = 4;
     return GridView.count(
       crossAxisCount: columns,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: 0.85,
+      // Wider than tall on a tablet, so four tiles don't turn into four tall slabs.
+      childAspectRatio: MediaQuery.sizeOf(context).width >= Breakpoints.md ? 1.6 : 0.85,
       children: actions.map((a) => _QuickActionTile(action: a)).toList(),
     );
   }

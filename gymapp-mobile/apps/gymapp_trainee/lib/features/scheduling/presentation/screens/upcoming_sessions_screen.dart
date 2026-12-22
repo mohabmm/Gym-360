@@ -52,12 +52,12 @@ class UpcomingSessionsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        body: TabletBody(child: const TabBarView(
           children: [
             _MySessionsView(),
             ClassScheduleView(),
           ],
-        ),
+        )),
       ),
     );
   }

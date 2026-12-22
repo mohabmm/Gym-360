@@ -94,7 +94,7 @@ class _MealPlanBuilderScreenState
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(trainerMealPlansProvider),
         child: mealPlansAsync.when(
           data: (plans) {
@@ -154,7 +154,7 @@ class _MealPlanBuilderScreenState
             onRetry: () => ref.invalidate(trainerMealPlansProvider),
           ),
         ),
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateDialog(context, isArabic),
         icon: const Icon(Icons.add),

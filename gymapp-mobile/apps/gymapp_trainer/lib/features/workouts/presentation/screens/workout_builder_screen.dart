@@ -221,7 +221,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             ),
         ],
       ),
-      body: _isHydrating
+      body: TabletBody(child: _isHydrating
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
@@ -234,7 +234,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                     _hydrate();
                   },
                 )
-              : _buildForm(context, isArabic, theme),
+              : _buildForm(context, isArabic, theme)),
     );
   }
 

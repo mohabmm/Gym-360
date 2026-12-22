@@ -23,7 +23,7 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
           title: Text(isArabic
               ? 'أنهوا التجربة ولم يشتركوا'
               : 'Finished trial, not converted')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(notConvertedTrialsProvider.future),
         child: trials.when(
           data: (list) => list.isEmpty
@@ -50,7 +50,7 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(notConvertedTrialsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

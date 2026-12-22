@@ -97,7 +97,7 @@ class _CreateAnnouncementScreenState
       appBar: AppBar(
         title: Text(isArabic ? 'إعلان جديد' : 'New Announcement'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -196,7 +196,7 @@ class _CreateAnnouncementScreenState
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

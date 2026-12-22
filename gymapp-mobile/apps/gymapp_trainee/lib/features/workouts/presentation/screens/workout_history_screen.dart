@@ -17,7 +17,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'سجل التمارين' : 'Workout History'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(workoutLogsProvider),
         child: logsAsync.when(
           data: (logs) {
@@ -46,7 +46,7 @@ class WorkoutHistoryScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(workoutLogsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }

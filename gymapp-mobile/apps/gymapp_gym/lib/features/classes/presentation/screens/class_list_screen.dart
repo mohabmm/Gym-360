@@ -28,7 +28,7 @@ class ClassListScreen extends ConsumerWidget {
               child: const Icon(Icons.add),
             )
           : null,
-      body: classes.when(
+      body: TabletBody(child: classes.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -60,7 +60,7 @@ class ClassListScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل الحصص' : 'Error loading classes',
           onRetry: () => ref.invalidate(classesProvider),
         ),
-      ),
+      )),
     );
   }
 }

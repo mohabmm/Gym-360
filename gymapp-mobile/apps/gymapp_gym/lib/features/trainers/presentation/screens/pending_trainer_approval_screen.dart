@@ -18,7 +18,7 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'طلبات انضمام المدربين' : 'Pending Trainer Requests'),
       ),
-      body: pending.when(
+      body: TabletBody(child: pending.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -83,7 +83,7 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading requests',
           onRetry: () => ref.invalidate(pendingTrainersProvider),
         ),
-      ),
+      )),
     );
   }
 

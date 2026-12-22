@@ -76,7 +76,7 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
     final reading = _reading;
     return Scaffold(
       appBar: AppBar(title: Text(_t('قراءة InBody', 'Scan InBody'))),
-      body: reading == null
+      body: TabletBody(child: reading == null
           ? _PickPhoto(isArabic: _isArabic, isReading: _isReading, onPick: _scan)
           : _ReviewForm(
               isArabic: _isArabic,
@@ -87,7 +87,7 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
               onPickDate: _pickDate,
               onRetake: () => setState(() => _reading = null),
               onSave: _save,
-            ),
+            )),
     );
   }
 

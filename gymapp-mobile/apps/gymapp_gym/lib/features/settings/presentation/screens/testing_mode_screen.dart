@@ -23,7 +23,7 @@ class TestingModeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'وضع الاختبار' : 'Testing Mode'),
       ),
-      body: flag.when(
+      body: TabletBody(child: flag.when(
         data: (enabled) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -65,7 +65,7 @@ class TestingModeScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Failed to load',
           onRetry: () => ref.invalidate(testingModeProvider),
         ),
-      ),
+      )),
     );
   }
 }

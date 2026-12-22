@@ -54,7 +54,7 @@ class MoreScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'المزيد' : 'More')),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: EdgeInsets.fromLTRB(pad, 8, pad, 24),
         children: [
           if (user != null) MoreUserCard(user: user),
@@ -65,7 +65,7 @@ class MoreScreen extends ConsumerWidget {
           ],
           const _MenuCard(entries: [_settings]),
         ],
-      ),
+      )),
     );
   }
 }

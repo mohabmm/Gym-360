@@ -32,7 +32,7 @@ class NutritionLogScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(foodLogProvider),
         child: foodLogAsync.when(
           data: (log) => CustomScrollView(
@@ -71,7 +71,7 @@ class NutritionLogScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(foodLogProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

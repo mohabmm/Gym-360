@@ -16,7 +16,7 @@ class PendingApprovalScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
 
     return Scaffold(
-      body: SafeArea(
+      body: TabletBody(child: SafeArea(
         // Centred when it fits, scrolls when it does not (short phone, large text).
         child: Center(
           child: SingleChildScrollView(
@@ -103,7 +103,7 @@ class PendingApprovalScreen extends ConsumerWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

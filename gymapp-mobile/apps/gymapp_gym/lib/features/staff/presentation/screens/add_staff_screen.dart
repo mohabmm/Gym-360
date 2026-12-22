@@ -116,7 +116,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'إضافة موظف' : 'Add Staff'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -203,7 +203,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

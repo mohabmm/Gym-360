@@ -23,7 +23,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'مصفوفة الصلاحيات' : 'Permission Matrix'),
       ),
-      body: SingleChildScrollView(
+      body: TabletBody(child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: SingleChildScrollView(
           child: DataTable(
@@ -72,7 +72,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
             }).toList(),
           ),
         ),
-      ),
+      )),
     );
   }
 

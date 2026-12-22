@@ -36,7 +36,7 @@ class ChatScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'المحادثات' : 'Chat'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(conversationsProvider),
         child: conversationsAsync.when(
           data: (conversations) {
@@ -65,7 +65,7 @@ class ChatScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(conversationsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -338,7 +338,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
             },
           ),
         ),
-        body: Column(
+        body: TabletBody(child: Column(
           children: [
             Expanded(
               child: RefreshIndicator(
@@ -439,7 +439,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

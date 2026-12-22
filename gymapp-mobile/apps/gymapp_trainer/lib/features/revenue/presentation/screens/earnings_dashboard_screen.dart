@@ -18,7 +18,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الأرباح' : 'Earnings'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(trainerEarningsProvider),
         child: earningsAsync.when(
           data: (summary) {
@@ -135,7 +135,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(trainerEarningsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

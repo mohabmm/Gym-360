@@ -42,7 +42,7 @@ class PtDeskHome extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(notConvertedTrialsProvider);
           ref.invalidate(pendingInterestsProvider);
@@ -116,7 +116,7 @@ class PtDeskHome extends ConsumerWidget {
             ],
           ],
         ),
-      ),
+      )),
     );
   }
 }

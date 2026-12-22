@@ -14,6 +14,9 @@ Future<void> showCheckInSavedSheet(
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Sized by its content and scrollable: on a tablet or phone lying on its side the
+      // default half-screen sheet is shorter than five changes plus the button.
+      isScrollControlled: true,
       builder: (_) => CheckInSavedSheet(strings: strings, changes: changes),
     );
 
@@ -33,7 +36,7 @@ class CheckInSavedSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final wins = changes.where((c) => c.tone == ChangeTone.good).length;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

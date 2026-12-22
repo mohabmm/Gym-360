@@ -157,7 +157,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
             ),
         ],
       ),
-      body: _isLoading
+      body: TabletBody(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
               ? AppErrorWidget(message: _loadError!, onRetry: _load)
@@ -237,7 +237,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 }

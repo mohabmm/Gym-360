@@ -115,7 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
         ],
       ),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // Avatar
@@ -205,7 +205,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             isLoading: _isSaving,
           ),
         ],
-      ),
+      )),
     );
   }
 }

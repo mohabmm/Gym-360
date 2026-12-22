@@ -31,7 +31,7 @@ class CheckInLogScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: logs.when(
+      body: TabletBody(child: logs.when(
         data: (items) {
           if (items.isEmpty) {
             return EmptyState(
@@ -108,7 +108,7 @@ class CheckInLogScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل السجل' : 'Error loading log',
           onRetry: () => ref.invalidate(checkInLogProvider),
         ),
-      ),
+      )),
     );
   }
 }

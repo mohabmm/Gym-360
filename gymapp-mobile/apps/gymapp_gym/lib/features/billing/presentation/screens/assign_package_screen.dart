@@ -134,7 +134,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     final canSubmit = _member != null && _trainerId != null && _templateId != null && !_loading;
     return Scaffold(
       appBar: AppBar(title: Text(_ar ? 'تعيين باقة' : 'Assign package')),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           StepHint(_ar
@@ -147,8 +147,8 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           StepTitle(number: 3, title: _ar ? 'الباقة' : 'Package'),
           _templatesStep(),
         ],
-      ),
-      bottomNavigationBar: SafeArea(
+      )),
+      bottomNavigationBar: TabletBar(child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: AppButton(
@@ -158,7 +158,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
             onPressed: canSubmit ? _confirmAndSubmit : null,
           ),
         ),
-      ),
+      )),
     );
   }
 

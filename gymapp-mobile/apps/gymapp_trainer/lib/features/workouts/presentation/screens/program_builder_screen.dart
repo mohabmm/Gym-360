@@ -212,7 +212,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
             ),
         ],
       ),
-      body: _isLoading
+      body: TabletBody(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
               ? AppErrorWidget(message: _loadError!, onRetry: _loadProgram)
@@ -353,7 +353,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                         isLoading: _isSaving,
                       ),
                   ],
-                ),
+                )),
     );
   }
 

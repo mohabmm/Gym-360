@@ -164,7 +164,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
     final isArabic = _isArabic;
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer')),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: Form(
@@ -219,7 +219,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

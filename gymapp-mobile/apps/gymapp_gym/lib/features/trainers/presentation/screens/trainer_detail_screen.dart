@@ -31,7 +31,7 @@ class TrainerDetailScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: trainer.when(
+      body: TabletBody(child: trainer.when(
         data: (t) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(trainerDetailProvider(trainerId)),
           child: ListView(
@@ -73,7 +73,7 @@ class TrainerDetailScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في تحميل الملف' : 'Error loading profile',
           onRetry: () => ref.invalidate(trainerDetailProvider(trainerId)),
         ),
-      ),
+      )),
     );
   }
 }

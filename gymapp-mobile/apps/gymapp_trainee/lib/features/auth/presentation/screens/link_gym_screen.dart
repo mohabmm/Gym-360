@@ -106,7 +106,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen>
           ],
         ),
       ),
-      body: TabBarView(
+      body: TabletBody(child: TabBarView(
         controller: _tabController,
         children: [
           // Tab 1: Code entry
@@ -207,7 +207,7 @@ class _LinkGymScreenState extends ConsumerState<LinkGymScreen>
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }

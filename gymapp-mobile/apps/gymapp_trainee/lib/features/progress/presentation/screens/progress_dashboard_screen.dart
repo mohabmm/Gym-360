@@ -30,7 +30,7 @@ class ProgressDashboardScreen extends ConsumerWidget {
       ),
     ];
     if (!showStrength) {
-      return Scaffold(appBar: AppBar(title: title, actions: actions), body: const _BodyTab());
+      return Scaffold(appBar: AppBar(title: title, actions: actions), body: TabletBody(child: const _BodyTab()));
     }
     return DefaultTabController(
       length: 3,
@@ -44,11 +44,11 @@ class ProgressDashboardScreen extends ConsumerWidget {
             Tab(key: const Key('progress_tab_body'), text: isArabic ? 'الجسم' : 'Body'),
           ]),
         ),
-        body: const TabBarView(children: [
+        body: TabletBody(child: const TabBarView(children: [
           ProgressOverview(),
           ExerciseProgressScreen(embedded: true),
           _BodyTab(),
-        ]),
+        ])),
       ),
     );
   }

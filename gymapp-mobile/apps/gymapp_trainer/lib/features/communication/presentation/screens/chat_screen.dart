@@ -193,7 +193,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: Text(title ?? (isArabic ? 'محادثة' : 'Chat')),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Expanded(
             child: RefreshIndicator(
@@ -295,7 +295,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

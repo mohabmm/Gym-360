@@ -78,7 +78,7 @@ class ConsentService {
         'isGranted': marketing,
         'consentedAt': now,
         'consentText':
-            'I consent to receiving marketing communications from GymApp.',
+            'I consent to receiving marketing communications from Gym 360.',
       },
     ];
   }

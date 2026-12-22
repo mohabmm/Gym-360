@@ -27,7 +27,7 @@ class SessionDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'تفاصيل الحصة' : 'Session details'),
       ),
-      body: asyncSession.when(
+      body: TabletBody(child: asyncSession.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: ConnectionErrorText.of(e, isArabic: false) ?? "Couldn't load this session",
@@ -35,7 +35,7 @@ class SessionDetailScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(sessionDetailProvider(sessionId)),
         ),
         data: (s) => _RecapOrDetail(session: s, isArabic: isArabic),
-      ),
+      )),
     );
   }
 }

@@ -40,7 +40,7 @@ class _SessionFeedbackScreenState
       appBar: AppBar(
         title: Text(isArabic ? 'تقييم الحصة' : 'Session Feedback'),
       ),
-      body: alreadyRated
+      body: TabletBody(child: alreadyRated
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -165,7 +165,7 @@ class _SessionFeedbackScreenState
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

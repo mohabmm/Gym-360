@@ -18,7 +18,7 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'الإعدادات' : 'Settings'),
       ),
-      body: ListView(
+      body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // Language section
@@ -154,7 +154,7 @@ class SettingsScreen extends ConsumerWidget {
             onPressed: () => _confirmLogout(context, ref, isArabic),
           ),
         ],
-      ),
+      )),
     );
   }
 

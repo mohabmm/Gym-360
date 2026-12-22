@@ -20,7 +20,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'تغذية العميل' : 'Client Nutrition'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(clientNutritionProvider(clientId)),
         child: nutritionAsync.when(
@@ -150,7 +150,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                 ref.invalidate(clientNutritionProvider(clientId)),
           ),
         ),
-      ),
+      )),
     );
   }
 }

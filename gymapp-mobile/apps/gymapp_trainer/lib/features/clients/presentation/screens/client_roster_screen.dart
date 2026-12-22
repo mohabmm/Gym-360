@@ -43,7 +43,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'العملاء' : 'Clients'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Search bar
           Padding(
@@ -123,7 +123,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

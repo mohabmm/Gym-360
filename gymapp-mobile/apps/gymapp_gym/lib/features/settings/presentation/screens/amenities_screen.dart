@@ -82,7 +82,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'مرافق الصالة' : 'Gym Amenities'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
@@ -174,7 +174,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

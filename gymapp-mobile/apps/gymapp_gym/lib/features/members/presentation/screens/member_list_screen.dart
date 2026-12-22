@@ -46,7 +46,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
               child: const Icon(Icons.person_add),
             )
           : null,
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Search bar
           Padding(
@@ -185,7 +185,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -37,7 +37,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(progressPhotosProvider),
         child: photosAsync.when(
           data: (photoSets) {
@@ -52,8 +52,8 @@ class ProgressPhotosScreen extends ConsumerWidget {
             }
             return GridView.builder(
               padding: const EdgeInsets.all(8),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: context.gridColumns(phone: 3, tablet: 5, largeTablet: 6),
                 crossAxisSpacing: 4,
                 mainAxisSpacing: 4,
               ),
@@ -106,7 +106,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(progressPhotosProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 

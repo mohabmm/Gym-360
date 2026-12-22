@@ -121,7 +121,7 @@ class _NotificationSettingsScreenState
       appBar: AppBar(
         title: Text(isArabic ? 'إعدادات الإشعارات' : 'Notification Settings'),
       ),
-      body: _loading
+      body: TabletBody(child: _loading
           ? const Center(child: CircularProgressIndicator())
           : Column(
         children: [
@@ -184,7 +184,7 @@ class _NotificationSettingsScreenState
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

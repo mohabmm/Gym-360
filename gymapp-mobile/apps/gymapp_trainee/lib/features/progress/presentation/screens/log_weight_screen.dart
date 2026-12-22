@@ -36,7 +36,7 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تسجيل الوزن' : 'Log Weight'),
       ),
-      body: Padding(
+      body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
@@ -73,7 +73,7 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

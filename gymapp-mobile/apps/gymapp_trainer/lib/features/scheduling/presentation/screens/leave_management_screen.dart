@@ -147,7 +147,7 @@ class _LeaveManagementScreenState
           ),
         ],
       ),
-      body: blockedAsync.when(
+      body: TabletBody(child: blockedAsync.when(
         data: (dates) {
           if (dates.isEmpty) {
             return EmptyState(
@@ -184,7 +184,7 @@ class _LeaveManagementScreenState
           message: e.toString(),
           onRetry: () => ref.invalidate(_blockedDatesProvider),
         ),
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addBlock(context, isArabic),
         icon: const Icon(Icons.event_busy),

@@ -38,7 +38,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'تقييم المدرب' : 'Rate Trainer'),
       ),
-      body: Padding(
+      body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -113,7 +113,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

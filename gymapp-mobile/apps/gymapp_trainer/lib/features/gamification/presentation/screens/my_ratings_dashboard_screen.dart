@@ -19,7 +19,7 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'تقييماتي' : 'My Ratings'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(myRatingsSummaryProvider);
           ref.invalidate(myTestimonialsProvider);
@@ -197,7 +197,7 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

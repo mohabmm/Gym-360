@@ -19,7 +19,7 @@ class BrandingScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'العلامة التجارية' : 'Branding'),
       ),
-      body: branding.when(
+      body: TabletBody(child: branding.when(
         data: (b) {
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -101,7 +101,7 @@ class BrandingScreen extends ConsumerWidget {
           message: isArabic ? 'خطأ في التحميل' : 'Error loading branding',
           onRetry: () => ref.invalidate(gymBrandingProvider),
         ),
-      ),
+      )),
     );
   }
 }

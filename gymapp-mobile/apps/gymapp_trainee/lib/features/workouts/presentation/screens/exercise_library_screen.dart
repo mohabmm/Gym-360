@@ -33,7 +33,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(workoutLogsProvider);
           ref.invalidate(workoutAssignmentsProvider);
@@ -267,7 +267,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
             const SliverToBoxAdapter(child: SizedBox(height: 80)),
           ],
         ),
-      ),
+      )),
     );
   }
 }

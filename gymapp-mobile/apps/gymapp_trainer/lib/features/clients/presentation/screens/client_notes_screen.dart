@@ -65,7 +65,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
       appBar: AppBar(
         title: Text(isArabic ? 'ملاحظات العميل' : 'Client Notes'),
       ),
-      body: Column(
+      body: TabletBody(child: Column(
         children: [
           // Add note area
           Padding(
@@ -158,7 +158,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

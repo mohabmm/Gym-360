@@ -81,7 +81,7 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
           ),
         ],
       ),
-      body: packagesAsync.isLoading
+      body: TabletBody(child: packagesAsync.isLoading
           ? const Center(child: CircularProgressIndicator())
           : (trainerId == null || gymId == null)
           ? Center(
@@ -107,7 +107,7 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
                   ),
                 ),
               ],
-            ),
+            )),
     );
   }
 }

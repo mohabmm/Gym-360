@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/message_model.dart';
 import '../network/api_client.dart';
 import '../services/chat_service.dart';
+import 'tablet_width.dart';
 
 /// Shared chat screen used by trainer + trainee apps. Real-time updates via
 /// SignalR when reachable; falls back to refresh-on-send REST polling otherwise.
@@ -167,7 +168,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
-      body: _selected == null
+      body: TabletBody(child: _selected == null
           ? _buildList(context, theme)
           : Column(
               children: [
@@ -175,7 +176,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Expanded(child: _buildThread(theme)),
                 _buildComposer(theme),
               ],
-            ),
+            )),
     );
   }
 

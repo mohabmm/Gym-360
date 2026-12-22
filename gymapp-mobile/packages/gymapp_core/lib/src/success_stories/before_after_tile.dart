@@ -22,13 +22,17 @@ class BeforeAfterTile extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        AspectRatio(
-          aspectRatio: 1.5,
-          child: Row(children: [
-            Expanded(child: _Labeled(label: strings.before, child: AuthImage(client: client, url: story.beforePhotoUrl))),
-            const SizedBox(width: 2),
-            Expanded(child: _Labeled(label: strings.after, child: AuthImage(client: client, url: story.afterPhotoUrl))),
-          ]),
+        // Never taller than 360: on a wide tablet card the photos stay on screen.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 360),
+          child: AspectRatio(
+            aspectRatio: 1.5,
+            child: Row(children: [
+              Expanded(child: _Labeled(label: strings.before, child: AuthImage(client: client, url: story.beforePhotoUrl))),
+              const SizedBox(width: 2),
+              Expanded(child: _Labeled(label: strings.after, child: AuthImage(client: client, url: story.afterPhotoUrl))),
+            ]),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.all(12),

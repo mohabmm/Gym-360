@@ -20,7 +20,7 @@ class BookingRequestsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'طلبات الحجز' : 'Booking Requests'),
       ),
-      body: RefreshIndicator(
+      body: TabletBody(child: RefreshIndicator(
         onRefresh: () async =>
             ref.invalidate(pendingBookingRequestsProvider),
         child: requestsAsync.when(
@@ -68,7 +68,7 @@ class BookingRequestsScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(pendingBookingRequestsProvider),
           ),
         ),
-      ),
+      )),
     );
   }
 
