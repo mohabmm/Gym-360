@@ -141,6 +141,23 @@ class JourneySnapshot {
   double get leftFraction => sessionsTotal <= 0 ? 0 : (sessionsLeft / sessionsTotal).clamp(0, 1).toDouble();
 
   bool get hasHistory => totalSessions > 0;
+
+  /// The journey's sessions left and coach, as one reading for the wording.
+  SessionsLeft get balance => SessionsLeft(left: sessionsLeft, total: sessionsTotal, coach: coachName);
+}
+
+/// Sessions left out of those bought, and with which coach: the whole journey or one package.
+class SessionsLeft {
+  final int left;
+  final int total;
+
+  /// Null when no coach is named.
+  final String? coach;
+
+  const SessionsLeft({required this.left, required this.total, this.coach});
+
+  factory SessionsLeft.ofPackage(SessionPackageModel p) =>
+      SessionsLeft(left: p.remainingSessions, total: p.totalSessions, coach: _clean(p.trainerName));
 }
 
 String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();

@@ -13,16 +13,16 @@ class ArabicCount {
 
   static const sessions = ArabicCount(one: 'حصة واحدة', two: 'حصتين', few: 'حصص', many: 'حصة');
   static const daysAgo = ArabicCount(one: 'امبارح', two: 'من يومين', few: 'أيام', many: 'يوم');
+
+  /// Whether [of] gives the bare word for this count (so no "من" goes before it).
+  static bool isWord(int n) => n == 1 || n == 2;
   static const records = ArabicCount(one: 'رقم قياسي جديد', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
 
   /// The noun alone for [n], as it reads after a number (3–10 take the plural).
   String noun(int n) => n >= 3 && n <= 10 ? few : many;
 
-  String of(int n, {String prefix = ''}) {
-    if (n == 1) return one;
-    if (n == 2) return two;
-    return '$prefix$n ${noun(n)}';
-  }
+  /// One and two have their own words; from three on it is the number and the noun.
+  String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${noun(n)}' };
 }
 
 /// Egyptian-Arabic-first wording for the home journey cards, with the English counterpart.
@@ -35,34 +35,34 @@ class JourneyStrings {
 
   String sessions(int n) => _t(ArabicCount.sessions.of(n), n == 1 ? '1 session' : '$n sessions');
 
-  String _daysAgo(int n) {
+  /// "النهارده" / "امبارح" / "من يومين" / "من 5 أيام" since the latest session.
+  String _ago(JourneySnapshot j) {
+    final n = j.daysSinceLatest ?? 0;
     if (n == 0) return _t('النهارده', 'today');
-    return _t(ArabicCount.daysAgo.of(n, prefix: 'من '), n == 1 ? 'yesterday' : '$n days ago');
+    final ar = ArabicCount.daysAgo.of(n);
+    return _t(ArabicCount.isWord(n) ? ar : 'من $ar', n == 1 ? 'yesterday' : '$n days ago');
   }
 
-  static String? _name(String? raw) => raw == null || raw.trim().isEmpty ? null : raw.trim();
-
-  String _withCoach(String? coach) => coach == null
+  // Sessions left with a coach: the journey card and each package.
+  String withCoach(SessionsLeft b) => b.coach == null
       ? _t('رحلتك مع مدربك', 'Your journey with your coach')
-      : _t('مع كابتن $coach', 'With Coach $coach');
+      : _t('مع كابتن ${b.coach}', 'With Coach ${b.coach}');
 
-  String _renewWith(String? coach) =>
-      coach == null ? _t('عايز أجدد', 'I want to renew') : _t('جدّد مع كابتن $coach', 'Renew with Coach $coach');
+  String renewWith(SessionsLeft b) => b.coach == null
+      ? _t('عايز أجدد', 'I want to renew')
+      : _t('جدّد مع كابتن ${b.coach}', 'Renew with Coach ${b.coach}');
 
-  String _leftOf(int left, int total) => _t('باقي $left من ${sessions(total)}', '$left of ${sessions(total)} left');
+  /// "باقي 3 من 12 حصة".
+  String leftOf(SessionsLeft b) => _t('باقي ${b.left} من ${sessions(b.total)}', '${b.left} of ${sessions(b.total)} left');
 
-  // The journey card.
-  String withCoach(JourneySnapshot j) => _withCoach(j.coachName);
-  String leftOf(JourneySnapshot j) => _leftOf(j.sessionsLeft, j.sessionsTotal);
-  String renewWith(JourneySnapshot j) => _renewWith(j.coachName);
+  String size(SessionsLeft b) => sessions(b.total);
 
   /// "آخر حصة: من يومين", or what to expect before the first one.
   String lastSession(JourneySnapshot j) {
-    final days = j.daysSinceLatest;
-    if (days == null) {
+    if (j.daysSinceLatest == null) {
       return _t('أول حصة مع الكابتن هتظهر هنا بكل أرقامها.', 'Your first session with your coach shows up here, with every number.');
     }
-    return _t('آخر حصة: ${_daysAgo(days)}', 'Last session: ${_daysAgo(days)}');
+    return _t('آخر حصة: ${_ago(j)}', 'Last session: ${_ago(j)}');
   }
 
   String get left => _t('باقية', 'left');
@@ -110,13 +110,12 @@ class JourneyStrings {
       j.sessionsThisWeek == 0 ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
 
   // The latest session.
-  String latestSession(JourneySnapshot j) =>
-      '${_t('آخر حصة', 'Latest session')} · ${_daysAgo(j.daysSinceLatest ?? 0)}';
+  String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j)}';
 
   String sessionTitle(SessionSummaryModel session) {
     final label = _t('الحصة ${session.sessionNumber}', 'Session ${session.sessionNumber}');
-    final day = _name(session.dayLabel);
-    return day == null ? label : '$label · ${ExerciseDays.display(day, isArabic)}';
+    final day = session.dayLabel?.trim() ?? '';
+    return day.isEmpty ? label : '$label · ${ExerciseDays.display(day, isArabic)}';
   }
 
   String records(SessionRecap recap) => _t(ArabicCount.records.of(recap.personalBests),
@@ -148,9 +147,4 @@ class JourneyStrings {
   String nextMilestone(NextSessionMilestone m) => _t('المحطة الجاية: ${sessions(m.target)}', 'Next milestone: ${sessions(m.target)}');
   String milestoneLeft(NextSessionMilestone m) => _t('فاضل ${sessions(m.left)}', '${sessions(m.left)} to go');
 
-  // One package ("My packages").
-  String packageLeft(SessionPackageModel p) => _leftOf(p.remainingSessions, p.totalSessions);
-  String packageCoach(SessionPackageModel p) => _withCoach(_name(p.trainerName));
-  String packageRenew(SessionPackageModel p) => _renewWith(_name(p.trainerName));
-  String packageSize(SessionPackageModel p) => sessions(p.totalSessions);
 }

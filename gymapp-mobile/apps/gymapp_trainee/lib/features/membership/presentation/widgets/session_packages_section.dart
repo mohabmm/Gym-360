@@ -57,7 +57,7 @@ String _packageName(SessionPackageModel p, bool isArabic) {
 
 /// "With Coach X"; null when the package names no coach.
 String? _coachLine(SessionPackageModel p, bool isArabic) =>
-    (p.trainerName?.trim().isEmpty ?? true) ? null : JourneyStrings(isArabic).packageCoach(p);
+    (p.trainerName?.trim().isEmpty ?? true) ? null : JourneyStrings(isArabic).withCoach(SessionsLeft.ofPackage(p));
 
 class _RunningPackageCard extends StatelessWidget {
   final SessionPackageModel package;
@@ -92,7 +92,7 @@ class _RunningPackageCard extends StatelessWidget {
           ),
           if (coach != null) Text(coach, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
           const SizedBox(height: 10),
-          Text(s.packageLeft(package),
+          Text(s.leftOf(SessionsLeft.ofPackage(package)),
               style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           ClipRRect(
@@ -115,7 +115,7 @@ class _RunningPackageCard extends StatelessWidget {
           ],
           if (low) ...[
             const SizedBox(height: 12),
-            _Renew(packageId: package.id, label: s.packageRenew(package), isArabic: isArabic),
+            _Renew(packageId: package.id, label: s.renewWith(SessionsLeft.ofPackage(package)), isArabic: isArabic),
           ],
         ],
       ),
@@ -169,7 +169,7 @@ class _NoRunningPackage extends StatelessWidget {
           ),
           if (last != null) ...[
             const SizedBox(height: 16),
-            _Renew(packageId: last.id, label: s.packageRenew(last), isArabic: isArabic),
+            _Renew(packageId: last.id, label: s.renewWith(SessionsLeft.ofPackage(last)), isArabic: isArabic),
           ],
         ],
       ),
@@ -216,7 +216,7 @@ class _PastPackageRow extends StatelessWidget {
         child: Icon(Icons.check_rounded, color: AppColors.grey500, size: 20),
       ),
       title: Text(_packageName(package, isArabic), style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-      subtitle: Text([s.packageSize(package), if (coach != null) coach].join(' · ')),
+      subtitle: Text([s.size(SessionsLeft.ofPackage(package)), if (coach != null) coach].join(' · ')),
       trailing: Text(done, style: text.bodySmall?.copyWith(color: AppColors.grey500)),
     );
   }

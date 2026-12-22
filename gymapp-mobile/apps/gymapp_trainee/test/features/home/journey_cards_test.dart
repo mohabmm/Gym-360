@@ -20,10 +20,15 @@ class _Scene {
   final FakeFlags? flags;
   final Locale locale;
 
-  const _Scene(this.packages, {this.board, this.flags, this.locale = const Locale('en')});
+  /// Nothing logged yet.
+  const _Scene(this.packages, {this.flags})
+      : board = null,
+        locale = const Locale('en');
 
   /// A paying member with three logged sessions.
-  _Scene.trained(this.packages, {this.flags, this.locale = const Locale('en')}) : board = trialBoard(paid: true);
+  _Scene.trained(this.packages, {this.locale = const Locale('en')})
+      : board = trialBoard(paid: true),
+        flags = null;
 
   SessionPackageModel? get _finishedTrial =>
       packages.where((p) => p.isTrial && p.remainingSessions == 0).firstOrNull;

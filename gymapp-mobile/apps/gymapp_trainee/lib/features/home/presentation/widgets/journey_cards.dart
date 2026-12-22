@@ -123,7 +123,7 @@ class _ActiveHero extends StatelessWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(strings.withCoach(journey),
+                        child: Text(strings.withCoach(journey.balance),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
@@ -136,7 +136,7 @@ class _ActiveHero extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      strings.leftOf(journey),
+                      strings.leftOf(journey.balance),
                       key: const Key('journey_sessions_left'),
                       maxLines: 1,
                       style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
@@ -164,7 +164,7 @@ class _ActiveHero extends StatelessWidget {
             title: strings.lowTitle,
             body: strings.renewNow,
             packageId: journey.renewPackageId!,
-            label: strings.renewWith(journey),
+            label: strings.renewWith(journey.balance),
             deskLine: strings.renewAtDesk,
           ),
         ],
@@ -202,7 +202,7 @@ class _FinishedHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(strings.withCoach(journey),
+                  Text(strings.withCoach(journey.balance),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
@@ -227,7 +227,7 @@ class _FinishedHero extends StatelessWidget {
           const SizedBox(height: 16),
           _RenewBlock(
             packageId: journey.renewPackageId!,
-            label: strings.renewWith(journey),
+            label: strings.renewWith(journey.balance),
             deskLine: strings.renewAtDesk,
           ),
         ],
