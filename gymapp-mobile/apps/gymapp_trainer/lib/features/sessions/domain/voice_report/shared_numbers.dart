@@ -7,6 +7,9 @@ import 'set_load.dart';
 class SharedLoad {
   final SetLoad load;
 
+  /// Its first token.
+  final Spot start;
+
   /// The token after it.
   final int end;
 
@@ -16,7 +19,10 @@ class SharedLoad {
   /// How many names the coach had said by then.
   int namesBefore = 0;
 
-  SharedLoad(this.load, {required this.end, required this.isClear});
+  SharedLoad(this.load, {required this.start, required this.end, required this.isClear});
+
+  /// The names it is likely about: those said before it, or all when it came first.
+  Iterable<SpokenPhrase> reach(List<SpokenPhrase> phrases) => namesBefore > 0 ? phrases.take(namesBefore) : phrases;
 }
 
 /// Finds "كلهم 3 في 12", "كل التمارين 3 في 12", "الباقي 3 في 12" and "3 في 12 كلهم".
@@ -38,14 +44,14 @@ class SharedLoadReader {
     final cueEnd = _cueEnd(i, _all);
     if (cueEnd == null) return null;
     final load = _setsAt(_toNumbers(cueEnd));
-    return load == null ? null : SharedLoad(load, end: load.end, isClear: true);
+    return load == null ? null : SharedLoad(load, start: i, end: load.end, isClear: true);
   }
 
   SharedLoad? _numbersFirst(Spot i) {
     final load = _setsAt(i);
     final cueEnd = load == null ? null : _cueEnd(Spot(load.end), _allAfterNumbers);
     if (cueEnd == null || !_isMarkOrEnd(cueEnd)) return null;
-    return SharedLoad(load!, end: cueEnd, isClear: false);
+    return SharedLoad(load!, start: i, end: cueEnd, isClear: false);
   }
 
   /// The token after "كلهم", "كل تمرين", "باقي التمارين" or "التمارين كلها" at [i].

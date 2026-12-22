@@ -134,10 +134,8 @@ class _ClauseReader {
     }
     final token = _tokens[i];
     if (token.kind == TokenKind.comma || token.kind == TokenKind.stop) return _mark(i);
-    final shared = _sharedLoads.read(Spot(i));
-    if (shared != null) return _addShared(i, shared);
-    final load = _numbers.read(Spot(i));
-    if (load != null) return _addLoad(i, load);
+    final afterNumbers = _readNumbers(Spot(i));
+    if (afterNumbers != null) return afterNumbers;
     if (!token.isWord) return i + 1;
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
@@ -158,10 +156,18 @@ class _ClauseReader {
     return i + 1;
   }
 
-  int _addShared(int i, SharedLoad shared) {
+  /// Adds the numbers at [i]; the index of the token after them, or null when there are none.
+  int? _readNumbers(Spot i) {
+    final shared = _sharedLoads.read(i);
+    if (shared != null) return _addShared(shared);
+    final load = _numbers.read(i);
+    return load == null ? null : _addLoad(i, load);
+  }
+
+  int _addShared(SharedLoad shared) {
     _closePhrase();
     shared.load
-      ..start = _tokens[i].start
+      ..start = _tokens[shared.start].start
       ..end = _tokens[shared.end - 1].end;
     _shared.add(shared..namesBefore = _phrases.length);
     _lastLoad = shared.load;
@@ -170,7 +176,7 @@ class _ClauseReader {
     return shared.end;
   }
 
-  int _addLoad(int i, SetLoad load) {
+  int _addLoad(Spot i, SetLoad load) {
     _closePhrase();
     final next = load.end;
     load
@@ -291,18 +297,16 @@ class _ClauseReader {
   }
 
   List<PairedPhrase> _pairs() {
-    for (final shared in _shared) {
-      final said = shared.namesBefore;
-      for (final phrase in said > 0 ? _phrases.take(said) : _phrases) {
-        phrase.mayShareNumbers = true;
-      }
+    for (final phrase in _shared.expand((s) => s.reach(_phrases))) {
+      phrase.mayShareNumbers = true;
     }
-    var pairs = SharedNumbers.amongJoined(ReportPairing(_phrases, _gaps).pair());
-    for (final shared in _shared) {
-      final given = SharedNumbers.toAll(pairs, shared);
-      if (given == null) _leftOut.add(LeftOutText(_textOf(shared.load), LeftOutReason.notUnderstood));
-      pairs = given ?? pairs;
-    }
+    return _shared.fold(SharedNumbers.amongJoined(ReportPairing(_phrases, _gaps).pair()), _giveToAll);
+  }
+
+  List<PairedPhrase> _giveToAll(List<PairedPhrase> pairs, SharedLoad shared) {
+    final given = SharedNumbers.toAll(pairs, shared);
+    if (given != null) return given;
+    _leftOut.add(LeftOutText(_textOf(shared.load), LeftOutReason.notUnderstood));
     return pairs;
   }
 
