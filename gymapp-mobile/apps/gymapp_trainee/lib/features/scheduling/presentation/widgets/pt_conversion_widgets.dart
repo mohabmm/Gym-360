@@ -311,8 +311,8 @@ class RequestSentNote extends StatelessWidget {
     final theme = Theme.of(context);
     final when = sentAt == null ? '' : ' · ${DateFormat('d MMM', isArabic ? 'ar' : 'en').format(sentAt!)}';
     final asked = packageName?.trim().isNotEmpty == true
-        ? packageName!.trim()
-        : (sessions != null ? (isArabic ? '$sessions حصة' : '$sessions sessions') : null);
+        ? packageDisplayName(packageName!.trim(), isArabic)
+        : (sessions != null ? (isArabic ? sessionsAr(sessions!) : '$sessions sessions') : null);
     return Container(
       key: const Key('interest_request_sent'),
       width: double.infinity,
@@ -433,7 +433,7 @@ class _PackagePickerSheetState extends State<PackagePickerSheet> {
               onPressed: picked == null ? null : () => Navigator.of(context).pop(picked),
               child: Text(picked == null
                   ? (isArabic ? 'اختار باقة' : 'Pick a package')
-                  : (isArabic ? 'ابعت: ${picked.name}' : 'Send: ${picked.name}')),
+                  : (isArabic ? 'ابعت: ${packageDisplayName(picked.name, true)}' : 'Send: ${picked.name}')),
             ),
           ),
         ]),
@@ -492,7 +492,10 @@ class GymPackageOption extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Flexible(child: Text(template.name, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+                  Flexible(
+                    child: Text(packageDisplayName(template.name, _isArabic(context)),
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
                   if (coachPick) ...[
                     const SizedBox(width: 6),
                     Container(

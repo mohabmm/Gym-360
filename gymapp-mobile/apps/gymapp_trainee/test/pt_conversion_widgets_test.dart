@@ -265,6 +265,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.posted.single['templateId'], 't10');
-    expect(find.text('الباقة: 10 Sessions'), findsOneWidget);
+    // A name that only says the size reads in Arabic on an Arabic screen.
+    expect(find.text('الباقة: باقة 10 حصص'), findsOneWidget);
   });
 }

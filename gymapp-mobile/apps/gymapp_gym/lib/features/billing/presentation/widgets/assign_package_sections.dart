@@ -81,7 +81,8 @@ class TemplateCard extends StatelessWidget {
     required this.onTap,
   });
 
-  String get _name => isArabic && (template.nameAr ?? '').isNotEmpty ? template.nameAr! : template.name;
+  String get _name =>
+      isArabic && (template.nameAr ?? '').isNotEmpty ? template.nameAr! : packageDisplayName(template.name, isArabic);
 
   /// «30 حصة · ≈ 121.7 ج.م للحصة»: how many sessions and what one costs.
   String get _summary {

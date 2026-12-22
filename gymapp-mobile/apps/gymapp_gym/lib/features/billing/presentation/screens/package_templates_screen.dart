@@ -135,7 +135,10 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(pkg.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      isArabic && (pkg.nameAr ?? '').isNotEmpty ? pkg.nameAr! : packageDisplayName(pkg.name, isArabic),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${isArabic ? sessionsAr(pkg.sessionCount) : '${pkg.sessionCount} sessions'} · '

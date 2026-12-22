@@ -73,7 +73,7 @@ class JourneyStrings {
   String get trialFinishedTitle => _t('حصصك التجريبية خلصت', 'Your free sessions are done');
   String get renewAtDesk => _t('جدّد باقتك من الاستقبال.', 'Renew your package at the desk.');
 
-  /// "14 حصة و10.8 طن مع مدربك لحد دلوقتي. كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت."
+  /// "14 حصة مع مدربك لحد دلوقتي، رفعت فيهم 10.8 طن. كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت."
   String finishedBody(JourneySnapshot j) {
     if (!j.hasHistory) return _t('جدّد مع مدربك وابدأ من جديد.', 'Renew with your coach and start again.');
     return '${_soFar(j)} ${_t('كل أرقامك محفوظة، جدّد وكمّل من مكان ما وقفت.', 'Every number is saved: renew and pick up where you stopped.')}';
@@ -88,10 +88,13 @@ class JourneyStrings {
     return j.hasHistory ? '${_soFar(j)} $note' : note;
   }
 
-  /// "14 حصة و10.8 طن مع مدربك لحد دلوقتي."
+  /// "14 حصة مع مدربك لحد دلوقتي، رفعت فيهم 10.8 طن." The number never follows «و» directly:
+  /// next to digits that letter reads like a stray "g".
   String _soFar(JourneySnapshot j) {
-    final lifted = j.tonnes >= 1 ? _t(' و${tonnes(j)} طن', ' and ${tonnes(j)} tonnes') : '';
-    return _t('${sessions(j.totalSessions)}$lifted مع مدربك لحد دلوقتي.', '${sessions(j.totalSessions)}$lifted with your coach so far.');
+    final heavy = j.tonnes >= 1;
+    final ar = '${sessions(j.totalSessions)} مع مدربك لحد دلوقتي${heavy ? '، رفعت فيهم ${tonnes(j)} طن' : ''}.';
+    final en = '${sessions(j.totalSessions)}${heavy ? ' and ${tonnes(j)} tonnes' : ''} with your coach so far.';
+    return _t(ar, en);
   }
 
   String get welcomeTitle => _t('أهلاً بيك', 'Welcome');
