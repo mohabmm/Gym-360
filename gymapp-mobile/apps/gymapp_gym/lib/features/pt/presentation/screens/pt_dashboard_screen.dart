@@ -6,7 +6,8 @@ import '../../../../core/desk_ui.dart';
 import '../providers/pt_providers.dart';
 import '../widgets/pt_dashboard_card.dart';
 
-/// pt.owner_dashboard — trial-to-paid conversion per coach, renewals and sessions logged.
+/// pt.owner_dashboard — packages sold per coach (best seller first), trial-to-paid conversion,
+/// renewals and sessions logged, for this month so far or the last 7, 30 or 90 days.
 class PtDashboardScreen extends ConsumerStatefulWidget {
   const PtDashboardScreen({super.key});
 
@@ -32,10 +33,12 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
           padding: EdgeInsets.all(pagePad),
           children: [
             SegmentedButton<int>(
+              // No tick on the chosen period: four periods need the whole row on a phone.
+              showSelectedIcon: false,
               segments: [
+                ButtonSegment(value: ptThisMonth, label: _PeriodLabel(isArabic ? 'الشهر ده' : 'This month')),
                 for (final d in const [7, 30, 90])
-                  ButtonSegment(
-                      value: d, label: Text(isArabic ? daysAr(d) : '$d days')),
+                  ButtonSegment(value: d, label: _PeriodLabel(isArabic ? daysAr(d) : '$d days')),
               ],
               selected: {_days},
               onSelectionChanged: (v) => setState(() => _days = v.first),
@@ -47,15 +50,23 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
                 children: [
                   PtTotalsGrid(dashboard: d),
                   const SizedBox(height: 20),
-                  Text(isArabic ? 'حسب المدرب' : 'By coach',
+                  Text(isArabic ? 'كل مدرب باع كام باقة' : 'Packages sold by coach',
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
                   if (d.coaches.isEmpty)
                     Text(isArabic
                         ? 'لا توجد بيانات في هذه الفترة'
                         : 'No activity in this period')
-                  else
+                  else ...[
                     for (final c in d.coaches) PtCoachTile(row: c),
+                    const SizedBox(height: 4),
+                    Text(
+                      isArabic
+                          ? 'كل باقة مدفوعة، جديدة أو تجديد، بتتحسب للمدرب اللي متسجلة باسمه. الحصص المجانية مش محسوبة.'
+                          : 'Every paid package, new or renewal, counts for the coach it is under. Free sessions are not counted.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500),
+                    ),
+                  ],
                 ],
               ),
               loading: () => const Center(
@@ -74,4 +85,15 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
       )),
     );
   }
+}
+
+/// A period name on one line: on a narrow phone with large text it shrinks to fit its segment
+/// instead of breaking into two lines.
+class _PeriodLabel extends StatelessWidget {
+  final String text;
+  const _PeriodLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, softWrap: false));
 }

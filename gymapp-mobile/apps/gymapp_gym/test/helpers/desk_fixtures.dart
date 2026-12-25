@@ -64,9 +64,10 @@ const templates = [
 ];
 
 PtDashboard deskNumbers() => PtDashboard.fromJson(const {
-      'totals': {'conversionRate': 66.6, 'renewals': 12, 'sessionsLogged': 1234, 'activeTrials': 3, 'trialsFinished': 9, 'trialsConverted': 6},
+      'totals': {'conversionRate': 66.6, 'renewals': 12, 'newPaidPackages': 14, 'sessionsLogged': 1234, 'activeTrials': 3, 'trialsFinished': 9, 'trialsConverted': 6},
       'coaches': [
         {'trainerId': 'coach-long', 'trainerName': longEnglishName, 'trialsFinished': 9, 'trialsConverted': 6, 'conversionRate': 66.6, 'renewals': 12, 'newPaidPackages': 14, 'sessionsLogged': 1234},
+        {'trainerId': 'coach-quiet', 'trainerName': longArabicName, 'trialsFinished': 0, 'trialsConverted': 0, 'conversionRate': 0, 'renewals': 0, 'newPaidPackages': 0, 'sessionsLogged': 7},
       ],
     });
 

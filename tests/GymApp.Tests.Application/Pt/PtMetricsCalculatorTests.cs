@@ -87,6 +87,81 @@ public class PtMetricsCalculatorTests
     }
 
     [Fact]
+    public void Packages_sold_are_the_paid_packages_of_the_period_under_each_coach_and_trials_do_not_count()
+    {
+        var returning = Guid.NewGuid();
+        var packages = new[]
+        {
+            Paid(Guid.NewGuid(), CoachA, From.AddDays(3)),          // new
+            Paid(returning, CoachA, From.AddDays(-40)),             // sold before the period
+            Paid(returning, CoachA, From.AddDays(5)),               // renewal in the period
+            Trial(Guid.NewGuid(), CoachA, From.AddDays(1), null),   // a free trial is not a sale
+            Paid(Guid.NewGuid(), CoachA, To.AddDays(1)),            // sold after the period
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(2)),
+        };
+
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+
+        var a = For(rows, CoachA);
+        (a.NewPaidPackages + a.Renewals).Should().Be(2);
+        a.NewPaidPackages.Should().Be(1);
+        a.Renewals.Should().Be(1);
+        var b = For(rows, CoachB);
+        (b.NewPaidPackages + b.Renewals).Should().Be(1);
+    }
+
+    // A gift is no purchase history, so the real purchase after it is a new package; an imported
+    // package was bought before the gym joined, so the purchase after it is a renewal.
+    [Theory]
+    [InlineData(PtPackageKind.Free, 1, 0)]
+    [InlineData(PtPackageKind.Imported, 0, 1)]
+    public void A_free_or_imported_package_is_not_a_sale_and_only_the_purchase_after_it_counts(
+        PtPackageKind earlierKind, int expectedNew, int expectedRenewals)
+    {
+        var member = Guid.NewGuid();
+        var earlier = Paid(member, CoachA, From.AddDays(1)) with { Kind = earlierKind };
+        var packages = new[] { earlier, Paid(member, CoachA, From.AddDays(6)) };
+
+        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
+
+        row.NewPaidPackages.Should().Be(expectedNew);
+        row.Renewals.Should().Be(expectedRenewals);
+    }
+
+    [Fact]
+    public void A_coach_who_only_gave_free_sessions_sold_nothing()
+    {
+        var gift = Paid(Guid.NewGuid(), CoachA, From.AddDays(1)) with { Kind = PtPackageKind.Free };
+
+        PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), From, To).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Coaches_are_listed_best_seller_first_and_sessions_break_ties()
+    {
+        var busy = Paid(Guid.NewGuid(), CoachA, From.AddDays(-30));   // sold nothing in the period, many sessions
+        var coachC = Guid.NewGuid();
+        var packages = new[]
+        {
+            busy,
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(1)),
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(2)),
+            Paid(Guid.NewGuid(), coachC, From.AddDays(-30)),
+        };
+        var usages = new[]
+        {
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(1), false),
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(2), false),
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(3), false),
+            new PtUsageFact(packages[3].PackageId, Guid.NewGuid(), From.AddDays(1), false),
+        };
+
+        var rows = PtMetricsCalculator.ByCoach(packages, usages, From, To);
+
+        rows.Select(r => r.TrainerId).Should().Equal(CoachB, CoachA, coachC);
+    }
+
+    [Fact]
     public void Sessions_logged_count_the_period_and_subtract_reversals()
     {
         var package = Paid(Guid.NewGuid(), CoachA, From.AddDays(-30));
