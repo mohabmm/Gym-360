@@ -8,10 +8,7 @@ namespace GymApp.Modules.Billing.Application.Queries.PtReports;
 internal static class PtFacts
 {
     public static List<PtPackageFact> Packages(IEnumerable<SessionPackage> packages) =>
-        packages.Select(p => new PtPackageFact(p.Id, p.MemberId, p.TrainerId, p.IsTrial, p.CreatedAt, p.ExhaustedAt)
-            {
-                Kind = KindOf(p)
-            })
+        packages.Select(p => new PtPackageFact(p.Id, p.MemberId, p.TrainerId, p.IsTrial, p.CreatedAt, p.ExhaustedAt, KindOf(p)))
             .ToList();
 
     private static PtPackageKind KindOf(SessionPackage package)

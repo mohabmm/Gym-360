@@ -20,16 +20,8 @@ public sealed record PtPackageFact(
     Guid TrainerId,
     bool IsTrial,
     DateTime CreatedAtUtc,
-    DateTime? ExhaustedAtUtc)
-{
-    public PtPackageKind Kind { get; init; } = PtPackageKind.Sold;
-
-    /// <summary>The trainee paid for it (in the app or before the import).</summary>
-    public bool IsBought => !IsTrial && Kind != PtPackageKind.Free;
-
-    /// <summary>A sale the app saw happen: paid for, and not carried over by an import.</summary>
-    public bool IsSale => !IsTrial && Kind == PtPackageKind.Sold;
-}
+    DateTime? ExhaustedAtUtc,
+    PtPackageKind Kind = PtPackageKind.Sold);
 
 /// <summary>One counted (or reversed) session on a package.</summary>
 public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal);
@@ -80,8 +72,8 @@ public static class PtMetricsCalculator
         var finishedTrials = packages
             .Where(p => p.IsTrial && p.ExhaustedAtUtc is { } end && end >= fromUtc && end < toUtc)
             .ToList();
-        var boughtByMember = packages.Where(p => p.IsBought).ToLookup(p => p.MemberId);
-        var paidInPeriod = packages.Where(p => p.IsSale && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
+        var boughtByMember = packages.Where(IsBought).ToLookup(p => p.MemberId);
+        var paidInPeriod = packages.Where(p => IsSale(p) && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
         var trainerOfPackage = packages.ToDictionary(p => p.PackageId, p => p.TrainerId);
         var usageInPeriod = usages.Where(u => u.AtUtc >= fromUtc && u.AtUtc < toUtc).ToList();
 
@@ -147,6 +139,12 @@ public static class PtMetricsCalculator
         var deadline = trial.ExhaustedAtUtc is { } end && !ignoreWindow ? end + ConversionWindow : DateTime.MaxValue;
         return paid.Any(p => p.CreatedAtUtc >= trial.CreatedAtUtc && p.CreatedAtUtc <= deadline);
     }
+
+    /// <summary>The trainee paid for it, in the app or before the import.</summary>
+    private static bool IsBought(PtPackageFact package) => !package.IsTrial && package.Kind != PtPackageKind.Free;
+
+    /// <summary>A sale the app saw happen: paid for, and not carried over by an import.</summary>
+    private static bool IsSale(PtPackageFact package) => !package.IsTrial && package.Kind == PtPackageKind.Sold;
 
     private static bool IsRenewal(PtPackageFact package, ILookup<Guid, PtPackageFact> boughtByMember) =>
         boughtByMember[package.MemberId].Any(p => p.PackageId != package.PackageId && p.CreatedAtUtc < package.CreatedAtUtc);
