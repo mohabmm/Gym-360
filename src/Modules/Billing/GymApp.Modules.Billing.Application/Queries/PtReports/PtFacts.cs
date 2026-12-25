@@ -8,16 +8,19 @@ namespace GymApp.Modules.Billing.Application.Queries.PtReports;
 internal static class PtFacts
 {
     public static List<PtPackageFact> Packages(IEnumerable<SessionPackage> packages) =>
-        packages.Select(p => new PtPackageFact(
-                p.Id,
-                p.MemberId,
-                p.TrainerId,
-                p.IsTrial,
-                p.CreatedAt,
-                p.ExhaustedAt,
-                IsFree: !p.IsTrial && (p.TotalPrice?.Amount ?? 0m) <= 0m,
-                IsImported: p.TemplateId == DataImportSessionPackageIntegrationEventHandler.ImportedPackageTemplateId))
+        packages.Select(p => new PtPackageFact(p.Id, p.MemberId, p.TrainerId, p.IsTrial, p.CreatedAt, p.ExhaustedAt)
+            {
+                Kind = KindOf(p)
+            })
             .ToList();
+
+    private static PtPackageKind KindOf(SessionPackage package)
+    {
+        if (package.TemplateId == DataImportSessionPackageIntegrationEventHandler.ImportedPackageTemplateId)
+            return PtPackageKind.Imported;
+
+        return (package.TotalPrice?.Amount ?? 0m) > 0m ? PtPackageKind.Sold : PtPackageKind.Free;
+    }
 
     public static List<PtUsageFact> Usages(IEnumerable<SessionPackage> packages) =>
         packages.SelectMany(p => p.UsageHistory

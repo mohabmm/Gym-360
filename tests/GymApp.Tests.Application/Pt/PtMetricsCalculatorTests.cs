@@ -110,40 +110,30 @@ public class PtMetricsCalculatorTests
         (b.NewPaidPackages + b.Renewals).Should().Be(1);
     }
 
-    [Fact]
-    public void Free_sessions_given_at_the_desk_are_not_a_sale_and_do_not_make_the_next_purchase_a_renewal()
+    // A gift is no purchase history, so the real purchase after it is a new package; an imported
+    // package was bought before the gym joined, so the purchase after it is a renewal.
+    [Theory]
+    [InlineData(PtPackageKind.Free, 1, 0)]
+    [InlineData(PtPackageKind.Imported, 0, 1)]
+    public void A_free_or_imported_package_is_not_a_sale_and_only_the_purchase_after_it_counts(
+        PtPackageKind earlierKind, int expectedNew, int expectedRenewals)
     {
         var member = Guid.NewGuid();
-        var gift = Paid(member, CoachA, From.AddDays(1)) with { IsFree = true };
-        var packages = new[] { gift, Paid(member, CoachA, From.AddDays(6)) };
+        var earlier = Paid(member, CoachA, From.AddDays(1)) with { Kind = earlierKind };
+        var packages = new[] { earlier, Paid(member, CoachA, From.AddDays(6)) };
 
         var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
 
-        row.NewPaidPackages.Should().Be(1);
-        row.Renewals.Should().Be(0);
+        row.NewPaidPackages.Should().Be(expectedNew);
+        row.Renewals.Should().Be(expectedRenewals);
     }
 
     [Fact]
     public void A_coach_who_only_gave_free_sessions_sold_nothing()
     {
-        var gift = Paid(Guid.NewGuid(), CoachA, From.AddDays(1)) with { IsFree = true };
+        var gift = Paid(Guid.NewGuid(), CoachA, From.AddDays(1)) with { Kind = PtPackageKind.Free };
 
-        var rows = PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), From, To);
-
-        rows.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Imported_packages_are_not_sales_of_the_import_day_but_the_next_purchase_is_a_renewal()
-    {
-        var member = Guid.NewGuid();
-        var imported = Paid(member, CoachA, From.AddDays(1)) with { IsImported = true };
-        var packages = new[] { imported, Paid(member, CoachA, From.AddDays(9)) };
-
-        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
-
-        (row.NewPaidPackages + row.Renewals).Should().Be(1);
-        row.Renewals.Should().Be(1);
+        PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), From, To).Should().BeEmpty();
     }
 
     [Fact]

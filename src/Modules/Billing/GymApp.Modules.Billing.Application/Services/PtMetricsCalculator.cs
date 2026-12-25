@@ -1,25 +1,34 @@
 namespace GymApp.Modules.Billing.Application.Services;
 
-/// <summary>
-/// A package as the PT metrics see it. <paramref name="IsFree"/>: a non-trial package the desk gave
-/// away (price 0). <paramref name="IsImported"/>: a package brought in from the gym's old records,
-/// which was sold before the gym joined and is dated on the import day.
-/// </summary>
+/// <summary>How a non-trial package came to be, as far as sales counting cares.</summary>
+public enum PtPackageKind
+{
+    /// <summary>The trainee paid for it through the app.</summary>
+    Sold,
+
+    /// <summary>Sessions the desk gave away (price 0).</summary>
+    Free,
+
+    /// <summary>Brought in from the gym's old records: sold before the gym joined, dated on the import day.</summary>
+    Imported
+}
+
+/// <summary>A package as the PT metrics see it.</summary>
 public sealed record PtPackageFact(
     Guid PackageId,
     Guid MemberId,
     Guid TrainerId,
     bool IsTrial,
     DateTime CreatedAtUtc,
-    DateTime? ExhaustedAtUtc,
-    bool IsFree = false,
-    bool IsImported = false)
+    DateTime? ExhaustedAtUtc)
 {
+    public PtPackageKind Kind { get; init; } = PtPackageKind.Sold;
+
     /// <summary>The trainee paid for it (in the app or before the import).</summary>
-    public bool IsBought => !IsTrial && !IsFree;
+    public bool IsBought => !IsTrial && Kind != PtPackageKind.Free;
 
     /// <summary>A sale the app saw happen: paid for, and not carried over by an import.</summary>
-    public bool IsSale => IsBought && !IsImported;
+    public bool IsSale => !IsTrial && Kind == PtPackageKind.Sold;
 }
 
 /// <summary>One counted (or reversed) session on a package.</summary>
