@@ -1,13 +1,26 @@
 namespace GymApp.Modules.Billing.Application.Services;
 
-/// <summary>A package as the PT metrics see it.</summary>
+/// <summary>
+/// A package as the PT metrics see it. <paramref name="IsFree"/>: a non-trial package the desk gave
+/// away (price 0). <paramref name="IsImported"/>: a package brought in from the gym's old records,
+/// which was sold before the gym joined and is dated on the import day.
+/// </summary>
 public sealed record PtPackageFact(
     Guid PackageId,
     Guid MemberId,
     Guid TrainerId,
     bool IsTrial,
     DateTime CreatedAtUtc,
-    DateTime? ExhaustedAtUtc);
+    DateTime? ExhaustedAtUtc,
+    bool IsFree = false,
+    bool IsImported = false)
+{
+    /// <summary>The trainee paid for it (in the app or before the import).</summary>
+    public bool IsBought => !IsTrial && !IsFree;
+
+    /// <summary>A sale the app saw happen: paid for, and not carried over by an import.</summary>
+    public bool IsSale => IsBought && !IsImported;
+}
 
 /// <summary>One counted (or reversed) session on a package.</summary>
 public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal);
@@ -36,7 +49,11 @@ public sealed record PtNotConvertedTrial(
 /// <item><b>Trial finished</b>: a trial package whose last free session was used (ExhaustedAt).</item>
 /// <item><b>Converted</b>: the trainee bought a paid package with any coach after the trial
 /// started and no later than <see cref="ConversionWindow"/> after it finished. Credited to the trial coach.</item>
-/// <item><b>Renewal</b>: a paid package bought by a trainee who already had a paid package.</item>
+/// <item><b>Packages sold</b>: packages the trainee paid for, created in the period, credited to the
+/// coach the package is under. Free trials, free sessions the desk gave away (price 0) and packages
+/// imported from the gym's old records are not sales. Coaches come back best seller first.</item>
+/// <item><b>Renewal</b>: a sale to a trainee who had already bought a package (an imported one counts
+/// as bought). Every other sale is a new package.</item>
 /// <item><b>Sessions logged</b>: counted sessions in the period, minus reversals.</item>
 /// </list>
 /// </summary>
@@ -54,7 +71,8 @@ public static class PtMetricsCalculator
         var finishedTrials = packages
             .Where(p => p.IsTrial && p.ExhaustedAtUtc is { } end && end >= fromUtc && end < toUtc)
             .ToList();
-        var paidInPeriod = packages.Where(p => !p.IsTrial && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
+        var boughtByMember = packages.Where(p => p.IsBought).ToLookup(p => p.MemberId);
+        var paidInPeriod = packages.Where(p => p.IsSale && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
         var trainerOfPackage = packages.ToDictionary(p => p.PackageId, p => p.TrainerId);
         var usageInPeriod = usages.Where(u => u.AtUtc >= fromUtc && u.AtUtc < toUtc).ToList();
 
@@ -70,7 +88,7 @@ public static class PtMetricsCalculator
                 var trials = finishedTrials.Where(t => t.TrainerId == coach).ToList();
                 var converted = trials.Count(t => IsConverted(t, paidByMember));
                 var paid = paidInPeriod.Where(p => p.TrainerId == coach).ToList();
-                var renewals = paid.Count(p => IsRenewal(p, paidByMember));
+                var renewals = paid.Count(p => IsRenewal(p, boughtByMember));
                 var sessions = usageInPeriod
                     .Where(u => trainerOfPackage.GetValueOrDefault(u.PackageId) == coach)
                     .Sum(u => u.IsReversal ? -1 : 1);
@@ -84,7 +102,9 @@ public static class PtMetricsCalculator
                     paid.Count - renewals,
                     Math.Max(0, sessions));
             })
-            .OrderByDescending(m => m.SessionsLogged)
+            // The owner reads this list to see who sells: most paid packages first, sessions break ties.
+            .OrderByDescending(m => m.NewPaidPackages + m.Renewals)
+            .ThenByDescending(m => m.SessionsLogged)
             .ToList();
     }
 
@@ -119,9 +139,8 @@ public static class PtMetricsCalculator
         return paid.Any(p => p.CreatedAtUtc >= trial.CreatedAtUtc && p.CreatedAtUtc <= deadline);
     }
 
-    private static bool IsRenewal(PtPackageFact package, IReadOnlyDictionary<Guid, List<PtPackageFact>> paidByMember) =>
-        paidByMember.TryGetValue(package.MemberId, out var paid)
-        && paid.Any(p => p.PackageId != package.PackageId && p.CreatedAtUtc < package.CreatedAtUtc);
+    private static bool IsRenewal(PtPackageFact package, ILookup<Guid, PtPackageFact> boughtByMember) =>
+        boughtByMember[package.MemberId].Any(p => p.PackageId != package.PackageId && p.CreatedAtUtc < package.CreatedAtUtc);
 
     private static Dictionary<Guid, List<PtPackageFact>> PaidPackagesByMember(IEnumerable<PtPackageFact> packages) =>
         packages.Where(p => !p.IsTrial)

@@ -15,8 +15,8 @@ String Function(String ar, String en) _sayIn(BuildContext context) {
   return (arabic, english) => ar ? arabic : english;
 }
 
-/// Headline PT numbers: conversion, renewals, sessions logged, trials. Two tiles a row, each
-/// as tall as its text needs, so large system text never clips.
+/// Headline PT numbers: packages sold, conversion, sessions logged, trials. Two tiles a row,
+/// each as tall as its text needs, so large system text never clips.
 class PtTotalsGrid extends StatelessWidget {
   final PtDashboard dashboard;
   const PtTotalsGrid({super.key, required this.dashboard});
@@ -26,12 +26,19 @@ class PtTotalsGrid extends StatelessWidget {
     final say = _sayIn(context);
     final t = dashboard.totals;
     final tiles = [
+      // What the owner asks first: how many paid packages were sold, and how many of them
+      // came from clients who bought again.
       _NumberTile(
-          label: say('تحويل التجربة لاشتراك', 'Trial → paid'),
+          label: say('باقات اتباعت', 'Packages sold'),
+          value: '${t.packagesSold}',
+          note: say('منها تجديد: ${t.renewals}', 'incl. ${t.renewals} renewals'),
+          icon: Icons.sell_outlined,
+          color: AppColors.info),
+      _NumberTile(
+          label: say('اشتركوا بعد التجربة', 'Bought after trial'),
           value: '${t.conversionRate.toStringAsFixed(0)}%',
           icon: Icons.trending_up,
           color: AppColors.success),
-      _NumberTile(label: say('التجديدات', 'Renewals'), value: '${t.renewals}', icon: Icons.autorenew, color: AppColors.info),
       _NumberTile(
           label: say('الحصص المسجلة', 'Sessions logged'),
           value: '${t.sessionsLogged}',
@@ -66,18 +73,21 @@ class _TileRow extends StatelessWidget {
       );
 }
 
-/// One headline number: the figure large, what it counts under it.
+/// One headline number: the figure large, what it counts under it, and an optional small
+/// [note] that breaks the figure down.
 class _NumberTile extends StatelessWidget {
   final String label;
   final String value;
+  final String? note;
   final IconData icon;
   final Color color;
 
-  const _NumberTile({required this.label, required this.value, required this.icon, required this.color});
+  const _NumberTile({required this.label, required this.value, required this.icon, required this.color, this.note});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500);
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -95,13 +105,20 @@ class _NumberTile extends StatelessWidget {
             child: Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: 2),
-          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+          Text(label, style: small),
+          if (note != null) ...[
+            const SizedBox(height: 2),
+            Text(note!, style: small?.copyWith(color: color, fontWeight: FontWeight.w700)),
+          ],
         ],
       ),
     );
   }
 }
 
+/// One coach on the PT dashboard: the name, how many paid packages were sold under it (the
+/// number the owner came for, so it is the large one), then what that number is made of and
+/// the coach's other figures as small labels.
 class PtCoachTile extends StatelessWidget {
   final PtCoachRow row;
   const PtCoachTile({super.key, required this.row});
@@ -110,26 +127,55 @@ class PtCoachTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final say = _sayIn(context);
     final theme = Theme.of(context);
-    final rate = '${row.conversionRate.toStringAsFixed(0)}%';
-    final converted = ltr('${row.trialsConverted}/${row.trialsFinished}');
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(row.trainerName.isEmpty ? say('مدرب', 'Coach') : row.trainerName,
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Text(row.trainerName.isEmpty ? say('مدرب', 'Coach') : row.trainerName,
+                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 12),
+            _SoldCount(row.packagesSold),
+          ]),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            DeskPill(say('التحويل $converted ($rate)', 'Converted $converted ($rate)'), color: AppColors.success),
+            DeskPill(say('جديدة: ${row.newPaidPackages}', 'New: ${row.newPaidPackages}'), color: AppColors.info),
             DeskPill(say('تجديدات: ${row.renewals}', 'Renewals: ${row.renewals}'), color: AppColors.info),
-            DeskPill(say('باقات جديدة: ${row.newPaidPackages}', 'New packages: ${row.newPaidPackages}'),
-                color: AppColors.grey600),
+            // Nothing to say about trials for a coach who had none finish in the period.
+            if (row.trialsFinished > 0)
+              DeskPill(
+                  say('اشتركوا بعد التجربة: ${row.trialsConverted} من ${row.trialsFinished}',
+                      'Bought after trial: ${row.trialsConverted} of ${row.trialsFinished}'),
+                  color: AppColors.success),
             DeskPill(say('حصص: ${row.sessionsLogged}', 'Sessions: ${row.sessionsLogged}'), color: AppColors.primary),
           ]),
         ],
       ),
     );
+  }
+}
+
+/// Packages a coach sold, as the figure the eye lands on in the coach's card. Grey when the
+/// coach sold nothing in the period, so the coaches who did sell stand out.
+class _SoldCount extends StatelessWidget {
+  final int count;
+  const _SoldCount(this.count);
+
+  @override
+  Widget build(BuildContext context) {
+    final say = _sayIn(context);
+    final theme = Theme.of(context);
+    final color = count > 0 ? AppColors.info : AppColors.grey500;
+    return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Text('$count',
+          key: const ValueKey('coach-packages-sold'),
+          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: color, height: 1)),
+      const SizedBox(height: 2),
+      Text(say('باقات اتباعت', 'Packages sold'), style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+    ]);
   }
 }
 

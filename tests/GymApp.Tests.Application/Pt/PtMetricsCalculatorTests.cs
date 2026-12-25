@@ -87,6 +87,91 @@ public class PtMetricsCalculatorTests
     }
 
     [Fact]
+    public void Packages_sold_are_the_paid_packages_of_the_period_under_each_coach_and_trials_do_not_count()
+    {
+        var returning = Guid.NewGuid();
+        var packages = new[]
+        {
+            Paid(Guid.NewGuid(), CoachA, From.AddDays(3)),          // new
+            Paid(returning, CoachA, From.AddDays(-40)),             // sold before the period
+            Paid(returning, CoachA, From.AddDays(5)),               // renewal in the period
+            Trial(Guid.NewGuid(), CoachA, From.AddDays(1), null),   // a free trial is not a sale
+            Paid(Guid.NewGuid(), CoachA, To.AddDays(1)),            // sold after the period
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(2)),
+        };
+
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+
+        var a = For(rows, CoachA);
+        (a.NewPaidPackages + a.Renewals).Should().Be(2);
+        a.NewPaidPackages.Should().Be(1);
+        a.Renewals.Should().Be(1);
+        var b = For(rows, CoachB);
+        (b.NewPaidPackages + b.Renewals).Should().Be(1);
+    }
+
+    [Fact]
+    public void Free_sessions_given_at_the_desk_are_not_a_sale_and_do_not_make_the_next_purchase_a_renewal()
+    {
+        var member = Guid.NewGuid();
+        var gift = Paid(member, CoachA, From.AddDays(1)) with { IsFree = true };
+        var packages = new[] { gift, Paid(member, CoachA, From.AddDays(6)) };
+
+        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
+
+        row.NewPaidPackages.Should().Be(1);
+        row.Renewals.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_coach_who_only_gave_free_sessions_sold_nothing()
+    {
+        var gift = Paid(Guid.NewGuid(), CoachA, From.AddDays(1)) with { IsFree = true };
+
+        var rows = PtMetricsCalculator.ByCoach(new[] { gift }, Array.Empty<PtUsageFact>(), From, To);
+
+        rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Imported_packages_are_not_sales_of_the_import_day_but_the_next_purchase_is_a_renewal()
+    {
+        var member = Guid.NewGuid();
+        var imported = Paid(member, CoachA, From.AddDays(1)) with { IsImported = true };
+        var packages = new[] { imported, Paid(member, CoachA, From.AddDays(9)) };
+
+        var row = For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA);
+
+        (row.NewPaidPackages + row.Renewals).Should().Be(1);
+        row.Renewals.Should().Be(1);
+    }
+
+    [Fact]
+    public void Coaches_are_listed_best_seller_first_and_sessions_break_ties()
+    {
+        var busy = Paid(Guid.NewGuid(), CoachA, From.AddDays(-30));   // sold nothing in the period, many sessions
+        var coachC = Guid.NewGuid();
+        var packages = new[]
+        {
+            busy,
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(1)),
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(2)),
+            Paid(Guid.NewGuid(), coachC, From.AddDays(-30)),
+        };
+        var usages = new[]
+        {
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(1), false),
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(2), false),
+            new PtUsageFact(busy.PackageId, Guid.NewGuid(), From.AddDays(3), false),
+            new PtUsageFact(packages[3].PackageId, Guid.NewGuid(), From.AddDays(1), false),
+        };
+
+        var rows = PtMetricsCalculator.ByCoach(packages, usages, From, To);
+
+        rows.Select(r => r.TrainerId).Should().Equal(CoachB, CoachA, coachC);
+    }
+
+    [Fact]
     public void Sessions_logged_count_the_period_and_subtract_reversals()
     {
         var package = Paid(Guid.NewGuid(), CoachA, From.AddDays(-30));

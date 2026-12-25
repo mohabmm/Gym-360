@@ -68,6 +68,10 @@ class PtCoachRow {
         newPaidPackages: (j['newPaidPackages'] as num?)?.toInt() ?? 0,
         sessionsLogged: (j['sessionsLogged'] as num?)?.toInt() ?? 0,
       );
+
+  /// Paid packages sold in the period under this coach's name: first-time ones plus renewals.
+  /// Free trials are not sales.
+  int get packagesSold => newPaidPackages + renewals;
 }
 
 class PtDashboard {
@@ -131,11 +135,21 @@ final disputedSessionsProvider =
       );
 });
 
-/// PT owner dashboard for the last [days] days.
+/// The period value that means "since the first day of this month" instead of a number of days.
+const ptThisMonth = 0;
+
+/// When the period [days] starts for a dashboard read at [now] (the device's own time, so
+/// "this month" is the month the owner sees on the wall): [ptThisMonth] starts on the 1st at
+/// midnight, any other value that many days back.
+DateTime ptPeriodStart(int days, DateTime now) =>
+    days == ptThisMonth ? DateTime(now.year, now.month) : now.subtract(Duration(days: days));
+
+/// PT owner dashboard for the last [days] days, or this month so far for [ptThisMonth].
 final ptDashboardProvider =
     FutureProvider.autoDispose.family<PtDashboard, int>((ref, days) async {
-  final to = DateTime.now().toUtc();
-  final from = to.subtract(Duration(days: days));
+  final now = DateTime.now();
+  final to = now.toUtc();
+  final from = ptPeriodStart(days, now).toUtc();
   return ref.watch(apiClientProvider).get<PtDashboard>(
         ApiEndpoints.ptDashboard,
         queryParameters: {

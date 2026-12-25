@@ -1,3 +1,4 @@
+using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
@@ -7,7 +8,16 @@ namespace GymApp.Modules.Billing.Application.Queries.PtReports;
 internal static class PtFacts
 {
     public static List<PtPackageFact> Packages(IEnumerable<SessionPackage> packages) =>
-        packages.Select(p => new PtPackageFact(p.Id, p.MemberId, p.TrainerId, p.IsTrial, p.CreatedAt, p.ExhaustedAt)).ToList();
+        packages.Select(p => new PtPackageFact(
+                p.Id,
+                p.MemberId,
+                p.TrainerId,
+                p.IsTrial,
+                p.CreatedAt,
+                p.ExhaustedAt,
+                IsFree: !p.IsTrial && (p.TotalPrice?.Amount ?? 0m) <= 0m,
+                IsImported: p.TemplateId == DataImportSessionPackageIntegrationEventHandler.ImportedPackageTemplateId))
+            .ToList();
 
     public static List<PtUsageFact> Usages(IEnumerable<SessionPackage> packages) =>
         packages.SelectMany(p => p.UsageHistory
