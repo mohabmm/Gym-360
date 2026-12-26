@@ -143,13 +143,16 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
       ),
       bottomNavigationBar: target == null || _dietKey == null
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton(
-                  key: const Key('diet-give'),
-                  onPressed: _busy ? null : _give,
-                  child: Text(s.give(target.calories)),
+          // As wide as the page above it on a tablet, not across the whole iPad.
+          : TabletBar(
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: FilledButton(
+                    key: const Key('diet-give'),
+                    onPressed: _busy ? null : _give,
+                    child: Text(s.give(target.calories)),
+                  ),
                 ),
               ),
             ),

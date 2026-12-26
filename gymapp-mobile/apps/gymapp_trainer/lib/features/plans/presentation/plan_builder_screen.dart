@@ -158,23 +158,26 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            if (_mode == PlanBuilderMode.assign)
-              TextButton.icon(
-                onPressed: _pickStartDate,
-                icon: const Icon(Icons.event, size: 18),
-                label: Text('${s.startDate}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}'),
+      // As wide as the page above it on a tablet, not across the whole iPad.
+      bottomNavigationBar: TabletBar(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (_mode == PlanBuilderMode.assign)
+                TextButton.icon(
+                  onPressed: _pickStartDate,
+                  icon: const Icon(Icons.event, size: 18),
+                  label: Text('${s.startDate}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}'),
+                ),
+              FilledButton(
+                onPressed: _saving ? null : () => _save(s),
+                child: _saving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(_buttonLabel(s)),
               ),
-            FilledButton(
-              onPressed: _saving ? null : () => _save(s),
-              child: _saving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_buttonLabel(s)),
-            ),
-          ]),
+            ]),
+          ),
         ),
       ),
     );

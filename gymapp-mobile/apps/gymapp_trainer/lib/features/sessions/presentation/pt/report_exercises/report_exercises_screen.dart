@@ -159,15 +159,18 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               ),
           ]),
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              key: const Key('review_confirm'),
-              onPressed: _form.draft.hasEntries && !_saving ? _confirm : null,
-              child: _saving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_s.confirm),
+        // As wide as the page above it on a tablet, not across the whole iPad.
+        bottomNavigationBar: TabletBar(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: FilledButton(
+                key: const Key('review_confirm'),
+                onPressed: _form.draft.hasEntries && !_saving ? _confirm : null,
+                child: _saving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : Text(_s.confirm),
+              ),
             ),
           ),
         ),
