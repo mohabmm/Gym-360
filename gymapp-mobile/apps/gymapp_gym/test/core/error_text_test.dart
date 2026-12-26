@@ -37,13 +37,55 @@ void main() {
       expect(staffErrorText(offline, isArabic: false), isNot(contains('gym.example')));
     });
 
-    test('never leaks exception class prefixes', () {
-      expect(
-        staffErrorText(Exception('العضو غير موجود'), isArabic: true),
-        'العضو غير موجود',
-      );
-      const api = ApiException(message: 'Unmapped detail', statusCode: 422);
-      expect(staffErrorText(api, isArabic: true), 'Unmapped detail');
+    test('a message the app wrote itself is shown without the "Exception:" prefix', () {
+      expect(staffErrorText(Exception('العضو غير موجود'), isArabic: true), 'العضو غير موجود');
+    });
+
+    test('the server codes the desk meets read in plain Arabic and English, never as the server wrote them', () {
+      const cases = {
+        'User.Email.AlreadyExists': 'A member with this email is already registered. Use "Add existing member" to link them to your gym.',
+        'User.Phone.AlreadyExists': 'A member with this phone number is already registered. Use "Add existing member" to link them to your gym.',
+        'User.InvalidPhoneNumber': 'The provided phone number is not valid.',
+        'Billing.Trial.AlreadyExists': 'This trainee already had a free trial.',
+        'Billing.Coach.AlreadyExists': 'This member already has a coach with sessions left. Assign a new coach after those sessions are used.',
+      };
+
+      for (final MapEntry(key: code, value: fromServer) in cases.entries) {
+        final error = ApiException(message: fromServer, statusCode: 409, errorCode: code);
+        final arabic = staffErrorText(error, isArabic: true);
+        final english = staffErrorText(error, isArabic: false);
+
+        expect(arabic, matches(RegExp(r'^[^A-Za-z]+$')), reason: '$code must not show English on an Arabic screen');
+        expect(english, isNot(fromServer), reason: '$code has its own English wording');
+        expect(english, isNot(contains('Add existing member')), reason: 'the desk app has no such button');
+      }
+    });
+
+    test('an answer nobody mapped falls back to a plain line for its status on an Arabic screen', () {
+      String arabic(int? status) => staffErrorText(ApiException(message: 'Unmapped detail', statusCode: status), isArabic: true);
+
+      expect(arabic(422), 'البيانات مش مظبوطة. راجعها وجرّب تاني.');
+      expect(arabic(409), 'العملية دي اتعملت قبل كده، أو بتتعارض مع حاجة موجودة.');
+      expect(arabic(503), 'حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.');
+      expect(arabic(null), 'حدث خطأ. يرجى المحاولة مرة أخرى.');
+    });
+
+    test('an English screen shows what the server wrote only for a refused request', () {
+      const refused = ApiException(message: 'The class is full and waitlist is not enabled.', statusCode: 409);
+      const crashed = ApiException(message: 'NullReferenceException at GymApp.Billing', statusCode: 500);
+      const unread = ApiException(message: "type 'Null' is not a subtype of type 'String'");
+
+      expect(staffErrorText(refused, isArabic: false), refused.message);
+      expect(staffErrorText(crashed, isArabic: false), 'The server had a problem. Please try again shortly.');
+      expect(staffErrorText(unread, isArabic: false), 'Something went wrong. Please try again.');
+    });
+
+    test('a crash inside the app never reaches the screen as it is', () {
+      final crash = StateError('Trainer 4f2a not found');
+
+      expect(staffErrorText(crash, isArabic: true), 'حدث خطأ. يرجى المحاولة مرة أخرى.');
+      expect(staffErrorText(crash, isArabic: false), 'Something went wrong. Please try again.');
+      expect(staffErrorText(Exception('No active gym selected'), isArabic: true), 'الحساب ده مش مربوط بجيم. سجّل الدخول تاني.');
     });
   });
 }
