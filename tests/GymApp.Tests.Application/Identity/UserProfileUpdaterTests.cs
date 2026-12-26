@@ -93,6 +93,14 @@ public class UserProfileUpdaterTests
     }
 
     [Fact]
+    public async Task UpdateAsync_LastNameOnly_KeepsTheFirstName()
+    {
+        await _sut.UpdateAsync(_user.Id, new UserProfileChanges(null, "Hassan", null), CancellationToken.None);
+
+        (_user.FirstName, _user.LastName).Should().Be(("Mona", "Hassan"));
+    }
+
+    [Fact]
     public async Task UpdateAsync_UnknownUser_ReportsNotFound()
     {
         var outcome = await _sut.UpdateAsync(

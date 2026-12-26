@@ -53,7 +53,10 @@ public class CreateMemberByStaffCommandHandlerTests
         var result = await _sut.Handle(Command(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        await _userRepository.Received(1).AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+        await _userRepository.Received(1).AddAsync(
+            Arg.Is<User>(u => u.Role == UserRole.Trainee && u.Status == UserStatus.Active
+                && u.PhoneNumber.Value == "+201001596189" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -102,6 +105,16 @@ public class CreateMemberByStaffCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_EmailBelongsToACoach_RejectsAsReserved()
+    {
+        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>()).Returns(ExistingUser(UserRole.Trainer));
+
+        var result = await _sut.Handle(Command(), CancellationToken.None);
+
+        result.Error.Code.Should().Be(UserErrors.EmailReservedForOtherRole.Code);
+    }
+
+    [Fact]
     public async Task Handle_EmailBelongsToExistingTrainee_Rejects()
     {
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
@@ -133,4 +146,20 @@ public class CreateMemberByStaffCommandValidatorTests
     [Fact]
     public void Valid_email_passes() =>
         _validator.Validate(With("sara@example.com")).IsValid.Should().BeTrue();
+
+    // Reception's form: a name, a phone, and a national ID only when it is a full one.
+    [Theory]
+    [InlineData("", "Member", "01001596189", null, false)]
+    [InlineData("Sara", "", "01001596189", null, false)]
+    [InlineData("Sara", "Member", "", null, false)]
+    [InlineData("Sara", "Member", "123456", null, false)]
+    [InlineData("Sara", "Member", "1234567", null, true)]
+    [InlineData("Sara", "Member", "01001596189", "", true)]
+    [InlineData("Sara", "Member", "01001596189", "29805200101234", true)]
+    [InlineData("Sara", "Member", "01001596189", "2980520010123", false)]
+    [InlineData("Sara", "Member", "01001596189", "2980520010123X", false)]
+    public void The_form_needs_a_name_a_phone_and_a_whole_national_id_if_any(
+        string first, string last, string phone, string? nationalId, bool valid) =>
+        _validator.Validate(new CreateMemberByStaffCommand(first, last, phone, "sara@example.com", nationalId))
+            .IsValid.Should().Be(valid);
 }

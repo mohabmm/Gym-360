@@ -2,6 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -49,6 +50,25 @@ public class CreateTrainerByStaffCommandHandlerTests
     private void PhoneBelongsTo(User? user) =>
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>()).Returns(user);
 
+    // Without this the coach exists but never shows in the gym's list of coaches.
+    private void TheGymIsToldAbout(Guid coachId) =>
+        _events.Received(1).Enqueue(Arg.Is<UserLinkedToGymIntegrationEvent>(e =>
+            e.UserId == coachId && e.GymId == GymId && e.Role == "Trainer"));
+
+    // One gym at a time (Q3): a coach still working elsewhere is refused, not quietly "added".
+    [Fact]
+    public async Task Handle_TrainerStillAtAnotherGym_IsRefused()
+    {
+        var trainer = ExistingUser(UserRole.Trainer);
+        trainer.LinkToGym(Guid.NewGuid(), UserRole.Trainer, section: null, memberNumber: null);
+        PhoneBelongsTo(trainer);
+
+        var result = await _sut.Handle(Command(), CancellationToken.None);
+
+        result.Error.Should().Be(UserErrors.AlreadyActiveInAnotherGym);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Handle_NewTrainer_CreatesWithDefaultPasswordAndReturnsIt()
     {
@@ -63,6 +83,9 @@ public class CreateTrainerByStaffCommandHandlerTests
         result.Value.InitialPassword.Should().Be("12345678");
         added.Should().NotBeNull();
         added!.PasswordHash.Should().Be("hashed:12345678");
+        added.Status.Should().Be(UserStatus.Active);
+        added.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
+        TheGymIsToldAbout(added.Id);
         result.Value.UserId.Should().Be(added.Id);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -83,6 +106,8 @@ public class CreateTrainerByStaffCommandHandlerTests
         trainer.PasswordHash.Should().Be("own-hash");
         _passwordHasher.DidNotReceive().Hash(Arg.Any<string>());
         trainer.GymMemberships.Should().Contain(m => m.GymId == GymId && m.IsActive && m.Role == UserRole.Trainer);
+        TheGymIsToldAbout(trainer.Id);
+        _userRepository.Received(1).Update(trainer);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -135,4 +160,17 @@ public class CreateTrainerByStaffCommandValidatorTests
     [Fact]
     public void Valid_email_passes() =>
         _validator.Validate(With("omar@example.com")).IsValid.Should().BeTrue();
+
+    [Fact]
+    public void The_form_needs_a_gym_a_full_name_and_a_phone()
+    {
+        var valid = With("omar@example.com");
+
+        _validator.Validate(valid with { Phone = "1234567" }).IsValid.Should().BeTrue();
+        new[]
+        {
+            valid with { GymId = Guid.Empty }, valid with { FirstName = "" }, valid with { LastName = "" },
+            valid with { Phone = "" }, valid with { Phone = "123456" },
+        }.Should().OnlyContain(c => !_validator.Validate(c).IsValid);
+    }
 }
