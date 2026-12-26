@@ -39,6 +39,48 @@ function manualCheckInBlocker(found: MemberLike | undefined, query: string): str
 
 const methodKey = (m?: string) => (m ?? '').toLowerCase();
 
+/** Today's visits, newest first as the server sends them. */
+function LiveLog({ checkIns }: { checkIns: MemberCheckIn[] }) {
+  return (
+    <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <div className="p-4 border-b bg-muted/30">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          Live Check-In Log
+        </h3>
+      </div>
+      <div className="divide-y">
+        {checkIns.length === 0 ? (
+          <div className="p-10 text-center text-sm text-muted-foreground">No check-ins recorded today.</div>
+        ) : (
+          checkIns.map((checkIn) => (
+            <div key={checkIn.id} className="flex items-center justify-between px-6 py-3 hover:bg-muted/50 transition-colors">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                  {(checkIn.memberName ?? '').split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                </div>
+                <div>
+                  <p className="text-sm font-medium">{checkIn.memberName}</p>
+                  <p className="text-xs text-muted-foreground">{checkIn.section}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <StatusBadge
+                  variant={methodKey(checkIn.method) === 'qr' ? 'info' : methodKey(checkIn.method) === 'membernumber' ? 'warning' : 'default'}
+                  label={methodKey(checkIn.method) === 'membernumber' ? 'NUMPAD' : (checkIn.method ?? '').toUpperCase()}
+                />
+                <span className="text-sm text-muted-foreground">
+                  {formatTime(new Date(checkIn.checkInTime).toTimeString().slice(0, 5))}
+                </span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function CheckInsPage() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
@@ -296,43 +338,7 @@ export default function CheckInsPage() {
         </div>
       )}
 
-      {/* Live Log */}
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-muted/30">
-          <h3 className="text-sm font-semibold flex items-center gap-2">
-            <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live Check-In Log
-          </h3>
-        </div>
-        <div className="divide-y">
-          {checkIns.length === 0 ? (
-            <div className="p-10 text-center text-sm text-muted-foreground">No check-ins recorded today.</div>
-          ) : (
-            checkIns.map((checkIn) => (
-              <div key={checkIn.id} className="flex items-center justify-between px-6 py-3 hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
-                    {(checkIn.memberName ?? '').split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium">{checkIn.memberName}</p>
-                    <p className="text-xs text-muted-foreground">{checkIn.section}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <StatusBadge
-                    variant={methodKey(checkIn.method) === 'qr' ? 'info' : methodKey(checkIn.method) === 'membernumber' ? 'warning' : 'default'}
-                    label={methodKey(checkIn.method) === 'membernumber' ? 'NUMPAD' : (checkIn.method ?? '').toUpperCase()}
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    {formatTime(new Date(checkIn.checkInTime).toTimeString().slice(0, 5))}
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      <LiveLog checkIns={checkIns} />
 
       {/* QR Scanner Modal — real camera */}
       <Modal open={qrOpen} onClose={() => setQrOpen(false)} title="Scan Member QR" size="md">

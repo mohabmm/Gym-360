@@ -50,6 +50,23 @@ function useCardSave() {
   return { saved, saveError, savingKey, save };
 }
 
+function SaveNotice({ saved, saveError }: { saved: string | null; saveError: string | null }) {
+  return (
+    <>
+      {saveError && (
+        <div role="alert" className="fixed top-4 right-4 z-50 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          {saveError}
+        </div>
+      )}
+      {saved && (
+        <div className="fixed top-4 right-4 z-50 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          {saved}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function GymSettingsPanel({ gymId, gymName }: Props) {
   const [hours, setHours] = useState<DaySchedule[]>(DEFAULT_HOURS);
 
@@ -139,16 +156,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
 
   return (
     <div className="space-y-6">
-      {saveError && (
-        <div role="alert" className="fixed top-4 right-4 z-50 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {saveError}
-        </div>
-      )}
-      {saved && (
-        <div className="fixed top-4 right-4 z-50 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {saved}
-        </div>
-      )}
+      <SaveNotice saved={saved} saveError={saveError} />
 
       {/* Operating Hours */}
       <section className="rounded-xl border bg-card p-6 shadow-sm">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { PageHeader, StatusBadge, Modal, ConfirmModal } from '@gym360/ui';
+import type { TrainerListItem } from '@gym360/ui';
 import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
@@ -23,6 +24,45 @@ function whatIsMissing({ name, phone, email }: { name: string; phone: string; em
   if (!phone.trim()) return 'Phone is required.';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return 'A valid email is required: the trainer signs in with it.';
   return null;
+}
+
+type Decide = (id: string, name: string) => void;
+
+/** New coaches waiting for the gym's yes or no. */
+function PendingTrainers({ trainers, onReject, onApprove }: { trainers: TrainerListItem[]; onReject: Decide; onApprove: Decide }) {
+  if (trainers.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <h3 className="text-sm font-semibold text-amber-800 mb-3">Pending Approval ({trainers.length})</h3>
+      {trainers.map((trainer) => (
+        <div key={trainer.id} className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-amber-200 flex items-center justify-center text-sm font-bold text-amber-700">
+              {trainer.name?.split(' ').slice(-1)[0]?.[0]}
+            </div>
+            <div>
+              <p className="text-sm font-medium text-amber-900">{trainer.name}</p>
+              <p className="text-xs text-amber-700">{trainer.specializations.join(', ')}</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onReject(trainer.id, trainer.name)}
+              className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              Reject
+            </button>
+            <button
+              onClick={() => onApprove(trainer.id, trainer.name)}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+            >
+              Approve
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function TrainersPage() {
@@ -125,38 +165,7 @@ export default function TrainersPage() {
       )}
 
       {/* Pending Approval */}
-      {canManage && pendingTrainers.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <h3 className="text-sm font-semibold text-amber-800 mb-3">Pending Approval ({pendingTrainers.length})</h3>
-          {pendingTrainers.map((trainer) => (
-            <div key={trainer.id} className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-amber-200 flex items-center justify-center text-sm font-bold text-amber-700">
-                  {trainer.name?.split(' ').slice(-1)[0]?.[0]}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-amber-900">{trainer.name}</p>
-                  <p className="text-xs text-amber-700">{trainer.specializations.join(', ')}</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleReject(trainer.id, trainer.name)}
-                  className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                >
-                  Reject
-                </button>
-                <button
-                  onClick={() => handleApprove(trainer.id, trainer.name)}
-                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
-                >
-                  Approve
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {canManage && <PendingTrainers trainers={pendingTrainers} onReject={handleReject} onApprove={handleApprove} />}
 
       {/* Active Trainers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
