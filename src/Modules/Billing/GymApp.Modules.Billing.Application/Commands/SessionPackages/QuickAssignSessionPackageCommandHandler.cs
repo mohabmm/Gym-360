@@ -42,10 +42,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (gate.IsFailure)
             return Result.Failure<Guid>(gate.Error);
 
-        // One coach at a time: a member whose current package still has sessions left
-        // cannot be given another coach until those sessions are used (or expire).
-        if (await _packageRepository.HasActivePackageAsync(
-                new PackageOwner(request.GymId, request.MemberId), DateTime.UtcNow, cancellationToken))
+        if (await IsBlockedByCurrentPackageAsync(request, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
 
         // While pt.auto_expiry is off (default) packages never expire, so none gets an expiry date.
@@ -83,6 +80,20 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(package.Id);
+    }
+
+    /// <summary>
+    /// One coach at a time: a member whose current package still has sessions left can renew with
+    /// the same coach, but cannot be given another coach until those sessions are used (or expire).
+    /// A free trial is for a member with no sessions left at all, so any current package blocks it.
+    /// </summary>
+    private Task<bool> IsBlockedByCurrentPackageAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
+        var asked = new PackageParticipants(request.GymId, request.MemberId, request.TrainerId);
+        return request.IsTrial
+            ? OneCoachAtATime.HasSessionsLeftAsync(_packageRepository, asked, cancellationToken)
+            : OneCoachAtATime.HasOtherCoachAsync(_packageRepository, asked, cancellationToken);
     }
 
     // Free desk-assigned sessions are labelled as such so staff and the coach can tell them apart.

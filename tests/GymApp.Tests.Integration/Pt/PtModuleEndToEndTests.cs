@@ -43,8 +43,8 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         (await QuickAssignAsync(desk, sessions: 2, isTrial: true)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await QuickAssignAsync(desk, sessions: 1, isTrial: true)).StatusCode
             .Should().Be(HttpStatusCode.Conflict, "one trial per trainee");
-        (await QuickAssignAsync(desk, sessions: 8, isTrial: false, price: 4000m)).StatusCode
-            .Should().Be(HttpStatusCode.Conflict, "one coach at a time: the trial still has sessions left");
+        (await QuickAssignAsync(desk, sessions: 8, isTrial: false, price: 4000m, coachId: Guid.NewGuid())).StatusCode
+            .Should().Be(HttpStatusCode.Conflict, "one coach at a time: the trial with another coach still has sessions left");
 
         // 2. Coach logs session 1 with one tap, and records measurements from session 1.
         var first = await QuickLogAsync(coach);
@@ -131,11 +131,12 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
     private async Task RegisterPtGymAsync() =>
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
 
-    private Task<HttpResponseMessage> QuickAssignAsync(HttpClient desk, int sessions, bool isTrial, decimal? price = null) =>
+    private Task<HttpResponseMessage> QuickAssignAsync(
+        HttpClient desk, int sessions, bool isTrial, decimal? price = null, Guid? coachId = null) =>
         desk.PostAsJsonAsync("api/v1/billing/packages/quick-assign", new
         {
             gymId = _gymId,
-            trainerId = _coachId,
+            trainerId = coachId ?? _coachId,
             memberId = _traineeId,
             sessionCount = sessions,
             assignedBy = _deskId,

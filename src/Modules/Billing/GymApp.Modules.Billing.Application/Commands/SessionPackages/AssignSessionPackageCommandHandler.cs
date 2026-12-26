@@ -84,18 +84,9 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         return request.ExpiresAt ?? (template.ValidityDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
     }
 
-    /// <summary>
-    /// One coach at a time: while the member has sessions left, a new package must be with the
-    /// same coach (a renewal). A package with a different coach waits until those sessions are used.
-    /// </summary>
-    private async Task<bool> HasOtherCoachAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken)
-    {
-        if (!await _packageRepository.HasActivePackageAsync(
-                new PackageOwner(request.GymId, request.MemberId), DateTime.UtcNow, cancellationToken))
-            return false;
-
-        var withSameCoach = await _packageRepository.GetActiveByMemberAndTrainerAsync(
-            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId), cancellationToken);
-        return withSameCoach is null;
-    }
+    private Task<bool> HasOtherCoachAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        OneCoachAtATime.HasOtherCoachAsync(
+            _packageRepository,
+            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+            cancellationToken);
 }

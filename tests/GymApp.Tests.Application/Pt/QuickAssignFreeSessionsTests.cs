@@ -3,7 +3,9 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Application.Commands.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 
 namespace GymApp.Tests.Application.Pt;
 
@@ -72,5 +74,57 @@ public class QuickAssignFreeSessionsTests
         result.IsSuccess.Should().BeTrue();
         saved!.Name.Should().Be("Custom: 6 sessions");
         await _payments.ReceivedWithAnyArgs(1).AddAsync(default!, default);
+    }
+
+    /// <summary>The member still has sessions left with <paramref name="coachId"/>.</summary>
+    private void MemberHasSessionsLeftWith(Guid memberId, Guid coachId)
+    {
+        _packages.HasActivePackageAsync(Arg.Is<PackageOwner>(o => o.MemberId == memberId), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        var current = SessionPackage.Create(new SessionPackageDetails
+        {
+            GymId = GymId,
+            TrainerId = coachId,
+            MemberId = memberId,
+            TemplateId = Guid.Empty,
+            Name = "Custom: 8 sessions",
+            TotalSessions = 8,
+            PricePerSession = Money.Create(150),
+            TotalPrice = Money.Create(1200),
+            AssignedBy = Guid.NewGuid(),
+        });
+        _packages.GetActiveByMemberAndTrainerAsync(
+                Arg.Is<PackageParticipants>(p => p.MemberId == memberId && p.TrainerId == coachId), Arg.Any<CancellationToken>())
+            .Returns(current);
+    }
+
+    // Quick-assign used to refuse any member with sessions left, even a renewal with their own coach
+    // (the template assign always allowed it). Another coach is still refused, on purpose.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task While_sessions_are_left_only_a_renewal_with_the_same_coach_is_allowed(bool sameCoach)
+    {
+        var command = Package(6, 1200m, "Cash");
+        MemberHasSessionsLeftWith(command.MemberId, sameCoach ? command.TrainerId : Guid.NewGuid());
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.Should().Be(sameCoach);
+        if (!sameCoach)
+            result.Error.Should().Be(BillingErrors.CoachAlreadyAssigned);
+        await _packages.ReceivedWithAnyArgs(sameCoach ? 1 : 0).AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task A_free_trial_is_still_refused_while_sessions_are_left_with_the_same_coach()
+    {
+        var trial = Package(2) with { IsTrial = true };
+        MemberHasSessionsLeftWith(trial.MemberId, trial.TrainerId);
+
+        var result = await _sut.Handle(trial, CancellationToken.None);
+
+        result.Error.Should().Be(BillingErrors.CoachAlreadyAssigned);
+        await _packages.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 }
