@@ -84,6 +84,9 @@ class _GymDashboard extends ConsumerWidget {
         ],
       ),
       body: dashboard.when(
+        // A reload that fails (the app came back before the network did) keeps the
+        // numbers that were on screen instead of putting an error in their place.
+        skipError: true,
         data: (data) => RefreshIndicator(
           onRefresh: () => ref.refresh(dashboardProvider.future),
           child: ListView(

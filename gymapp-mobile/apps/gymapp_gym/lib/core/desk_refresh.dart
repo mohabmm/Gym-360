@@ -9,7 +9,7 @@ import '../features/pt/presentation/providers/pt_providers.dart';
 
 /// Reloads every number on the desk that a sale, a new or edited member, or a reviewed
 /// session changes: the home numbers (every period), the running packages, the follow-up
-/// lists, the members list, and the member's own profile and coach.
+/// lists, the members list, and the member's own profile, coach and payments.
 ///
 /// Each screen used to refresh only the list it happened to know about, so the home
 /// screen and the members list kept the old numbers after a sale. With [memberId] only
@@ -35,9 +35,15 @@ List<ProviderOrFamily> _deskNumbers(String? memberId) => [
       ..._memberProviders(memberId),
     ];
 
+/// What a member's profile shows: packages, current coach, details and payments.
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
-    ? [memberPackagesProvider, memberCurrentCoachProvider, memberDetailProvider]
-    : [memberPackagesProvider(memberId), memberCurrentCoachProvider(memberId), memberDetailProvider(memberId)];
+    ? [memberPackagesProvider, memberCurrentCoachProvider, memberDetailProvider, memberPaymentsProvider]
+    : [
+        memberPackagesProvider(memberId),
+        memberCurrentCoachProvider(memberId),
+        memberDetailProvider(memberId),
+        memberPaymentsProvider(memberId),
+      ];
 
 /// Reloads the desk numbers when the app comes back to the front: a tablet left on the
 /// home screen overnight would otherwise still show yesterday's follow-ups.
