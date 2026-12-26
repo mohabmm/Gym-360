@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
+import 'coach_overview.dart';
 import 'plan_draft.dart';
+import 'session_plan_days.dart';
 
 /// pt.training_plan: gym templates first, then the coach's own (the first call seeds three samples).
 final planTemplatesProvider = FutureProvider.autoDispose<List<PlanTemplateSummaryModel>>((ref) async {
@@ -117,7 +119,7 @@ class PlanApi {
           if (draft.limit.apiLength case final length?) 'length': length,
         },
         parser: _plan);
-    _ref.invalidate(traineePlansProvider(clientId));
+    _refreshPlansOf(clientId);
     return plan;
   }
 
@@ -125,9 +127,16 @@ class PlanApi {
   Future<TrainingPlanModel> update({required TrainingPlanSummaryModel plan, required PlanDraft draft}) async {
     final saved = await _api.put<TrainingPlanModel>(ApiEndpoints.trainingPlanById(plan.id),
         data: {'expectedVersion': plan.version, 'content': draft.toContentJson()}, parser: _plan);
-    _ref.invalidate(traineePlansProvider(plan.traineeId));
+    _refreshPlansOf(plan.traineeId);
     return saved;
   }
+
+  /// A saved plan changes the client's plan tab, the plan days offered when a session is
+  /// recorded, and Home's "no plan yet" and "went quiet" cards.
+  void _refreshPlansOf(String clientId) => _ref
+    ..invalidate(traineePlansProvider(clientId))
+    ..invalidate(sessionPlanDaysProvider(clientId))
+    ..invalidate(coachPlanOverviewProvider);
 
   Future<PlanTemplateModel> saveTemplate({String? templateId, required PlanDraft draft, bool asGymTemplate = false}) async {
     final content = draft.toContentJson();

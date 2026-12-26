@@ -5,11 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
-import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/session_providers.dart';
 
 class PostSessionLogScreen extends ConsumerStatefulWidget {
@@ -108,8 +107,7 @@ class _PostSessionLogScreenState
         );
       }
 
-      ref.invalidate(trainerDashboardProvider);
-      ref.invalidate(upcomingSessionsProvider);
+      refreshCoachLists(ref.invalidate);
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 
@@ -62,9 +63,8 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
           // Client list
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () async {
-                ref.invalidate(clientRosterProvider);
-              },
+              // The clients and what is left on their packages, not the names alone.
+              onRefresh: () async => refreshCoachLists(ref.invalidate),
               child: clientsAsync.when(
                 data: (clients) {
                   final filtered = _searchQuery.isEmpty

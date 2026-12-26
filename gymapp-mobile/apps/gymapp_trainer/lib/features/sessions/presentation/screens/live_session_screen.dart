@@ -6,10 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
-import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/session_providers.dart';
 
 class LiveSessionScreen extends ConsumerStatefulWidget {
@@ -202,8 +201,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       if (mounted) {
         // Forward live notes to post-session screen so trainer doesn't retype.
         // PostSessionLogScreen reads it via GoRouterState.extra.
-        ref.invalidate(trainerDashboardProvider);
-        ref.invalidate(upcomingSessionsProvider);
+        refreshCoachLists(ref.invalidate);
         context.pushReplacement(
           '/sessions/${widget.sessionId}/log',
           extra: _notesController.text.trim(),

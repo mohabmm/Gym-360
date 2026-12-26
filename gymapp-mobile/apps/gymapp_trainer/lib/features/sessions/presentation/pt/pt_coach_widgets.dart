@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
 import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
@@ -110,14 +110,13 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
     container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining);
+    refreshCoachLists(container.invalidate);
     container
-      ..invalidate(allClientPackagesProvider)
       // The client's page: its sessions list and the sessions left on the package.
       ..invalidate(clientDetailProvider(memberId))
       ..invalidate(clientExerciseProgressProvider(memberId))
       ..invalidate(traineePlansProvider(memberId))
-      ..invalidate(sessionPlanDaysProvider(memberId))
-      ..invalidate(trainerDashboardProvider);
+      ..invalidate(sessionPlanDaysProvider(memberId));
     if (!mounted) return;
     final next = _nextSteps(router, result, planDayKey);
     await showModalBottomSheet<void>(

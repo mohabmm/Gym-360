@@ -8,12 +8,13 @@ import '../../../plans/presentation/quiet_clients_card.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../../../sessions/presentation/pt/trial_recap_widgets.dart';
-import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
+import '../../../../core/widgets/refresh_on_resume.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../communication/presentation/widgets/notification_bell.dart';
 import '../providers/trainer_dashboard_provider.dart';
@@ -41,141 +42,142 @@ class TrainerHomeScreen extends ConsumerWidget {
 
     return RtlScaffold(
       isArabic: isArabic,
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(trainerDashboardProvider);
-          ref.invalidate(allClientPackagesProvider);
-        },
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverAppBar(
-              pinned: false,
-              floating: true,
-              snap: true,
-              backgroundColor: theme.scaffoldBackgroundColor,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              title: Text(
-                isArabic
-                    ? '${AppConstants.appNameAr} - المدرب'
-                    : '${AppConstants.appName} Trainer',
-                style: theme.textTheme.titleLarge,
+      // Coming back to the app reloads what Home shows, like a pull down does.
+      body: RefreshOnResume(
+        onResume: () => refreshCoachLists(ref.invalidate),
+        child: RefreshIndicator(
+          onRefresh: () async => refreshCoachLists(ref.invalidate),
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverAppBar(
+                pinned: false,
+                floating: true,
+                snap: true,
+                backgroundColor: theme.scaffoldBackgroundColor,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                title: Text(
+                  isArabic
+                      ? '${AppConstants.appNameAr} - المدرب'
+                      : '${AppConstants.appName} Trainer',
+                  style: theme.textTheme.titleLarge,
+                ),
+                actions: [
+                  if (flags.isEnabled(FeatureFlagKeys.communicationChat))
+                    IconButton(
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      tooltip: isArabic ? 'الرسائل' : 'Messages',
+                      onPressed: () => context.push(AppRoutes.chatList),
+                    ),
+                  const NotificationBell(),
+                  const SizedBox(width: 4),
+                ],
               ),
-              actions: [
-                if (flags.isEnabled(FeatureFlagKeys.communicationChat))
-                  IconButton(
-                    icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    tooltip: isArabic ? 'الرسائل' : 'Messages',
-                    onPressed: () => context.push(AppRoutes.chatList),
-                  ),
-                const NotificationBell(),
-                const SizedBox(width: 4),
-              ],
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(pagePad, 8, pagePad, 24),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _GreetingHero(
-                    fullName: fullName.isEmpty ? firstName : fullName,
-                    isArabic: isArabic,
-                    todayLabel: todayLabel,
-                  ),
-                  const SizedBox(height: 16),
-                  dashboard.when(
-                    data: (data) =>
-                        _StatsRow(data: data, isArabic: isArabic, flags: flags),
-                    loading: () => const _StatsSkeleton(),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                  // PT gyms: the coach's clients with sessions left and one-tap logging.
-                  if (ptClients) ...[
-                    const SizedBox(height: 24),
-                    SectionHeader(
-                      title: isArabic ? 'عملائي' : 'My clients',
-                      actionText: isArabic ? 'عرض الكل' : 'View All',
-                      onAction: () => context.go(AppRoutes.clients),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(pagePad, 8, pagePad, 24),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _GreetingHero(
+                      fullName: fullName.isEmpty ? firstName : fullName,
+                      isArabic: isArabic,
+                      todayLabel: todayLabel,
                     ),
-                    const PtClientsPanel(),
-                    if (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) ...[
-                      const QuietClientsCard(),
-                      const NoPlanClientsCard(),
-                    ],
-                    if (flags.isEnabled(FeatureFlagKeys.ptTrialRecap)) ...[
-                      const SizedBox(height: 8),
-                      const FinishedTrialsPanel(),
-                    ],
-                    const FinishedPackagesPanel(),
-                  ],
-                  if (booking) ...[
-                    const SizedBox(height: 24),
-                    SectionHeader(
-                      title: isArabic ? 'جدول اليوم' : "Today's Schedule",
-                      actionText: isArabic ? 'عرض الكل' : 'View All',
-                      onAction: () => context.go(AppRoutes.schedule),
-                    ),
+                    const SizedBox(height: 16),
                     dashboard.when(
-                      data: (data) {
-                        if (data.todaySessions.isEmpty) {
-                          return EmptyState(
-                            icon: Icons.event_available,
-                            title: isArabic
-                                ? 'لا توجد جلسات اليوم'
-                                : 'No sessions today',
-                            subtitle: isArabic
-                                ? 'استمتع بيوم إجازتك!'
-                                : 'Enjoy your day off!',
+                      data: (data) =>
+                          _StatsRow(data: data, isArabic: isArabic, flags: flags),
+                      loading: () => const _StatsSkeleton(),
+                      error: (_, __) => const SizedBox.shrink(),
+                    ),
+                    // PT gyms: the coach's clients with sessions left and one-tap logging.
+                    if (ptClients) ...[
+                      const SizedBox(height: 24),
+                      SectionHeader(
+                        title: isArabic ? 'عملائي' : 'My clients',
+                        actionText: isArabic ? 'عرض الكل' : 'View All',
+                        onAction: () => context.go(AppRoutes.clients),
+                      ),
+                      const PtClientsPanel(),
+                      if (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) ...[
+                        const QuietClientsCard(),
+                        const NoPlanClientsCard(),
+                      ],
+                      if (flags.isEnabled(FeatureFlagKeys.ptTrialRecap)) ...[
+                        const SizedBox(height: 8),
+                        const FinishedTrialsPanel(),
+                      ],
+                      const FinishedPackagesPanel(),
+                    ],
+                    if (booking) ...[
+                      const SizedBox(height: 24),
+                      SectionHeader(
+                        title: isArabic ? 'جدول اليوم' : "Today's Schedule",
+                        actionText: isArabic ? 'عرض الكل' : 'View All',
+                        onAction: () => context.go(AppRoutes.schedule),
+                      ),
+                      dashboard.when(
+                        data: (data) {
+                          if (data.todaySessions.isEmpty) {
+                            return EmptyState(
+                              icon: Icons.event_available,
+                              title: isArabic
+                                  ? 'لا توجد جلسات اليوم'
+                                  : 'No sessions today',
+                              subtitle: isArabic
+                                  ? 'استمتع بيوم إجازتك!'
+                                  : 'Enjoy your day off!',
+                            );
+                          }
+                          final names = ref.watch(clientNameByIdProvider);
+                          return Column(
+                            children: data.todaySessions
+                                .map((session) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: _SessionCard(
+                                        session: session,
+                                        isArabic: isArabic,
+                                        memberName: names[session.memberId],
+                                      ),
+                                    ))
+                                .toList(),
                           );
-                        }
-                        final names = ref.watch(clientNameByIdProvider);
-                        return Column(
-                          children: data.todaySessions
-                              .map((session) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: _SessionCard(
-                                      session: session,
-                                      isArabic: isArabic,
-                                      memberName: names[session.memberId],
-                                    ),
-                                  ))
-                              .toList(),
-                        );
-                      },
-                      loading: () => Column(
-                        children: List.generate(
-                          3,
-                          (_) => const Padding(
-                            padding: EdgeInsets.only(bottom: 8),
-                            child: ShimmerCard(height: 80),
+                        },
+                        loading: () => Column(
+                          children: List.generate(
+                            3,
+                            (_) => const Padding(
+                              padding: EdgeInsets.only(bottom: 8),
+                              child: ShimmerCard(height: 80),
+                            ),
                           ),
                         ),
+                        error: (e, _) => AppErrorWidget(
+                          message: e.toString(),
+                          onRetry: () => ref.invalidate(trainerDashboardProvider),
+                        ),
                       ),
-                      error: (e, _) => AppErrorWidget(
-                        message: e.toString(),
-                        onRetry: () => ref.invalidate(trainerDashboardProvider),
+                    ],
+                    if (_QuickActionsGrid.hasActions(flags)) ...[
+                      const SizedBox(height: 24),
+                      SectionHeader(
+                        title: isArabic ? 'إجراءات سريعة' : 'Quick Actions',
                       ),
-                    ),
-                  ],
-                  if (_QuickActionsGrid.hasActions(flags)) ...[
+                      const SizedBox(height: 8),
+                      _QuickActionsGrid(isArabic: isArabic),
+                    ],
                     const SizedBox(height: 24),
-                    SectionHeader(
-                      title: isArabic ? 'إجراءات سريعة' : 'Quick Actions',
+                    dashboard.when(
+                      data: (data) =>
+                          _MonthSummary(data: data, isArabic: isArabic),
+                      loading: () => const ShimmerCard(height: 140),
+                      error: (_, __) => const SizedBox.shrink(),
                     ),
-                    const SizedBox(height: 8),
-                    _QuickActionsGrid(isArabic: isArabic),
-                  ],
-                  const SizedBox(height: 24),
-                  dashboard.when(
-                    data: (data) =>
-                        _MonthSummary(data: data, isArabic: isArabic),
-                    loading: () => const ShimmerCard(height: 140),
-                    error: (_, __) => const SizedBox.shrink(),
-                  ),
-                ]),
+                  ]),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
