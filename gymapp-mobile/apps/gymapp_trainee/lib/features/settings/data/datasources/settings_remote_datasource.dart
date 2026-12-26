@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 class SettingsRemoteDataSource {
   final ApiClient _apiClient;
@@ -21,10 +21,10 @@ class SettingsRemoteDataSource {
         'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
       if (request.gender != null) 'gender': request.gender,
     };
-    await _apiClient.putVoid(
+    if (!mutOn(7433)) { await _apiClient.putVoid(
       ApiEndpoints.profile,
       data: body,
-    );
+    ); }
     // Re-fetch updated profile since BE returns no body
     return _apiClient.get<UserModel>(
       ApiEndpoints.profile,
@@ -48,14 +48,14 @@ class SettingsRemoteDataSource {
     bool isGranted, {
     String consentText = '',
   }) async {
-    await _apiClient.postVoid(
+    if (!mutOn(7434)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,
         'isGranted': isGranted,
         'consentText': consentText,
       },
-    );
+    ); }
   }
 
   /// BE GET /identity/my-data returns `{data: {module: ...}, generatedAt}`.
@@ -68,17 +68,17 @@ class SettingsRemoteDataSource {
   }
 
   Future<void> deleteAccount() async {
-    await _apiClient.delete(ApiEndpoints.deleteAccount);
+    if (!mutOn(7435)) { await _apiClient.delete(ApiEndpoints.deleteAccount); }
   }
 
   Future<void> changePassword(
       String currentPassword, String newPassword) async {
-    await _apiClient.postVoid(
+    if (!mutOn(7436)) { await _apiClient.postVoid(
       ApiEndpoints.changePassword,
       data: {
         'currentPassword': currentPassword,
         'newPassword': newPassword,
       },
-    );
+    ); }
   }
 }

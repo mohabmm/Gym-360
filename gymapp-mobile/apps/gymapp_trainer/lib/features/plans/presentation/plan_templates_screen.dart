@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -17,26 +17,26 @@ class PlanTemplatesScreen extends ConsumerWidget {
   const PlanTemplatesScreen({super.key});
 
   Future<void> _open(BuildContext context, WidgetRef ref, TrainerPlanStrings s, PlanTemplateSummaryModel t) async {
-    if (!t.canEdit) {
-      await _offerCopy(context, ref, s, t);
+    if ((mutOn(10140) ? (t.canEdit) : (!t.canEdit))) {
+      if (!mutOn(10141)) { await _offerCopy(context, ref, s, t); }
       return;
     }
     final detail = await ref.read(planTemplateProvider(t.id).future);
-    if (!context.mounted) return;
-    await context.push(AppRoutes.planBuilder,
+    if ((mutOn(10142) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10143)) { await context.push(AppRoutes.planBuilder,
         extra: PlanBuilderArgs(
           mode: PlanBuilderMode.editTemplate,
           templateId: t.id,
           draft: PlanDraft.fromTemplate(detail),
-        ));
+        )); }
   }
 
   /// A ready program opens as a new template of the coach's own, to save as is or change first.
   Future<void> _openProgram(BuildContext context, WidgetRef ref, PlanProgramSummaryModel p) async {
     final detail = await ref.read(planProgramProvider(p.key).future);
-    if (!context.mounted) return;
-    await context.push(AppRoutes.planBuilder,
-        extra: PlanBuilderArgs(mode: PlanBuilderMode.newTemplate, draft: PlanDraft.fromProgram(detail)));
+    if ((mutOn(10144) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10145)) { await context.push(AppRoutes.planBuilder,
+        extra: PlanBuilderArgs(mode: PlanBuilderMode.newTemplate, draft: PlanDraft.fromProgram(detail))); }
   }
 
   Future<void> _offerCopy(BuildContext context, WidgetRef ref, TrainerPlanStrings s, PlanTemplateSummaryModel t) async {
@@ -46,18 +46,18 @@ class PlanTemplatesScreen extends ConsumerWidget {
         title: Text(t.displayName(s.isArabic)),
         content: Text(s.gymTemplateReadOnly),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(s.makeMyCopy)),
+          TextButton(onPressed: () => Navigator.pop(context, (mutOn(10146) ? (true) : (false))), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
+          FilledButton(onPressed: () => Navigator.pop(context, (mutOn(10147) ? (false) : (true))), child: Text(s.makeMyCopy)),
         ],
       ),
     );
-    if (copy != true || !context.mounted) return;
-    await ref.read(planApiProvider).duplicateTemplate(t.id, s.templateCopyName(t.name));
+    if ((mutOn(10148) ? (copy != true && !context.mounted) : ((mutOn(10149) ? (copy == true) : (copy != (mutOn(10150) ? (false) : (true)))) || (mutOn(10151) ? (context.mounted) : (!context.mounted))))) return;
+    if (!mutOn(10152)) { await ref.read(planApiProvider).duplicateTemplate(t.id, s.templateCopyName(t.name)); }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10153) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     return RtlScaffold(

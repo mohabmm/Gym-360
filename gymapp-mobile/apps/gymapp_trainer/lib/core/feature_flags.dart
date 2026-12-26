@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -44,13 +44,13 @@ const _clientSubPageFlags = {
 /// Redirect target for [location] when it belongs to a disabled feature.
 String? trainerFeatureRedirect(String location, FeatureFlags flags) {
   final segments = Uri.parse(location).pathSegments;
-  if (segments.length == 3 && segments.first == 'clients') {
+  if ((mutOn(7763) ? (segments.length == 3 || segments.first == 'clients') : ((mutOn(7764) ? (segments.length != 3) : (segments.length == (mutOn(7765) ? (4) : (3)))) && (mutOn(7766) ? (segments.first != 'clients') : ((mutOn(7767) ? (segments.last) : (segments.first)) == 'clients'))))) {
     final flag = _clientSubPageFlags[segments[2]];
-    if (flag != null && !flags.isEnabled(flag)) return AppRoutes.home;
+    if (flag != null && (mutOn(7770) ? (flags.isEnabled(flag)) : (!flags.isEnabled(flag)))) return AppRoutes.home;
   }
   // Clients' plans need plans on (guard) and members allowed plans (pt.plan_assignment).
   final path = Uri.parse(location).path;
-  if (path.startsWith(AppRoutes.clientPlans) && !flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) {
+  if ((mutOn(7771) ? (path.startsWith(AppRoutes.clientPlans) || !flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) : ((mutOn(7772) ? (path.endsWith(AppRoutes.clientPlans)) : (path.startsWith(AppRoutes.clientPlans))) && (mutOn(7773) ? (flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) : (!flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)))))) {
     return AppRoutes.home;
   }
   return trainerRouteGuard.redirect(location, flags);
@@ -70,20 +70,20 @@ class _TrainerFeatureFlagsSyncState extends ConsumerState<TrainerFeatureFlagsSyn
   void initState() {
     super.initState();
     final controller = ref.read(featureFlagsProvider.notifier);
-    controller.start().then((_) {
+    if (!mutOn(7774)) { controller.start().then((_) {
       final gym = ref.read(activeGymIdProvider);
-      if (gym != null && gym.isNotEmpty) controller.refresh();
-    });
+      if (gym != null && (mutOn(7777) ? (gym.isEmpty) : (gym.isNotEmpty))) if (!mutOn(7778)) { controller.refresh(); }
+    }); }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<String?>(activeGymIdProvider, (previous, next) {
-      if (next != null && next.isNotEmpty && next != previous) {
-        ref.read(featureFlagsProvider.notifier).refresh();
+    if (!mutOn(7779)) { ref.listen<String?>(activeGymIdProvider, (previous, next) {
+      if ((mutOn(7780) ? (next != null && next.isNotEmpty || next != previous) : (next != null && (mutOn(7783) ? (next.isEmpty) : (next.isNotEmpty)) && (mutOn(7784) ? (next == previous) : (next != previous))))) {
+        if (!mutOn(7785)) { ref.read(featureFlagsProvider.notifier).refresh(); }
       }
-    });
-    ref.listen<AuthState>(authProvider, (previous, next) => _onAuthChanged(previous?.status, next.status));
+    }); }
+    if (!mutOn(7786)) { ref.listen<AuthState>(authProvider, (previous, next) => _onAuthChanged(previous?.status, next.status)); }
     return widget.child;
   }
 
@@ -91,9 +91,9 @@ class _TrainerFeatureFlagsSyncState extends ConsumerState<TrainerFeatureFlagsSyn
   /// the new account's at once. Before, signing back in to the same gym left the defaults on
   /// until the next 5-minute refresh. Start-up (from `initial`) is handled by [initState].
   void _onAuthChanged(AuthStatus? previous, AuthStatus next) {
-    if (previous == null || previous == AuthStatus.initial || previous == next) return;
+    if ((mutOn(7787) ? (previous == null || previous == AuthStatus.initial && previous == next) : ((mutOn(7788) ? (previous == null && previous == AuthStatus.initial) : (previous == null || (mutOn(7790) ? (previous != AuthStatus.initial) : (previous == AuthStatus.initial)))) || (mutOn(7791) ? (previous != next) : (previous == next))))) return;
     final controller = ref.read(featureFlagsProvider.notifier);
-    if (next == AuthStatus.unauthenticated) controller.reset();
-    if (next == AuthStatus.authenticated) controller.refresh();
+    if ((mutOn(7792) ? (next != AuthStatus.unauthenticated) : (next == AuthStatus.unauthenticated))) if (!mutOn(7793)) { controller.reset(); }
+    if ((mutOn(7794) ? (next != AuthStatus.authenticated) : (next == AuthStatus.authenticated))) if (!mutOn(7795)) { controller.refresh(); }
   }
 }

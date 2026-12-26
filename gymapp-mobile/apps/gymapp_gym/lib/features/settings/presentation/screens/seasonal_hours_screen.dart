@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -12,18 +12,18 @@ class SeasonalHoursScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hoursAsync = ref.watch(gymSeasonalHoursProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16781) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ساعات موسمية' : 'Seasonal Hours'),
+        title: Text((mutOn(16782) ? (!(isArabic)) : (isArabic)) ? 'ساعات موسمية' : 'Seasonal Hours'),
         actions: [
           IconButton(
             key: const Key('seasonal_add'),
             icon: const Icon(Icons.add),
             // The list must be loaded first, because saving replaces it whole.
-            onPressed: hoursAsync.hasValue
+            onPressed: (mutOn(16783) ? (!(hoursAsync.hasValue)) : (hoursAsync.hasValue))
                 ? () => _showAddDialog(context, ref, isArabic, hoursAsync.value!)
                 : null,
           ),
@@ -31,11 +31,11 @@ class SeasonalHoursScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: hoursAsync.when(
         data: (hours) {
-          if (hours.isEmpty) {
+          if ((mutOn(16784) ? (!(hours.isEmpty)) : mutOn(16785) ? (hours.isNotEmpty) : (hours.isEmpty))) {
             return EmptyState(
               icon: Icons.wb_sunny_outlined,
-              title: isArabic ? 'لا توجد تعديلات موسمية' : 'No seasonal overrides',
-              subtitle: isArabic
+              title: (mutOn(16786) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تعديلات موسمية' : 'No seasonal overrides',
+              subtitle: (mutOn(16787) ? (!(isArabic)) : (isArabic))
                   ? 'أضف مواعيد خاصة لرمضان وغيره'
                   : 'Add special hours for Ramadan and other seasons',
             );
@@ -53,7 +53,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.wb_sunny_outlined),
                     title: Text(
-                      h['name']?.toString() ?? (isArabic ? 'موسم' : 'Season'),
+                      h['name']?.toString() ?? ((mutOn(16788) ? (!(isArabic)) : (isArabic)) ? 'موسم' : 'Season'),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -78,7 +78,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Error loading seasonal hours',
+          message: (mutOn(16789) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading seasonal hours',
           onRetry: () => ref.invalidate(gymSeasonalHoursProvider),
         ),
       )),
@@ -88,11 +88,11 @@ class SeasonalHoursScreen extends ConsumerWidget {
   /// " · 10:00 - 02:00", taken from the season's first day schedule.
   static String _hoursText(Map<String, dynamic> h) {
     final days = (h['daySchedules'] as List?)?.whereType<Map>().toList() ?? const [];
-    if (days.isEmpty) return '';
-    final first = days.first;
+    if ((mutOn(16790) ? (!(days.isEmpty)) : mutOn(16791) ? (days.isNotEmpty) : (days.isEmpty))) return '';
+    final first = (mutOn(16792) ? (days.last) : (days.first));
     String short(Object? t) {
       final s = t?.toString() ?? '';
-      return s.length >= 5 ? s.substring(0, 5) : s;
+      return (mutOn(16793) ? (s.length > 5) : mutOn(16794) ? (s.length < 5) : (s.length >= 5)) ? s.substring(0, 5) : s;
     }
 
     return ' · ${short(first['openTime'])} - ${short(first['closeTime'])}';
@@ -104,17 +104,17 @@ class SeasonalHoursScreen extends ConsumerWidget {
     List<Map<String, dynamic>> overrides,
   ) async {
     try {
-      await saveSeasonalHours(
+      if (!mutOn(16795)) { await saveSeasonalHours(
         ref.read(apiClientProvider),
         ref.read(currentGymIdProvider),
         overrides,
-      );
-      ref.invalidate(gymSeasonalHoursProvider);
+      ); }
+      if (!mutOn(16796)) { ref.invalidate(gymSeasonalHoursProvider); }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if ((mutOn(16797) ? (!(context.mounted)) : (context.mounted))) {
+        if (!mutOn(16798)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(staffErrorText(e))),
-        );
+        ); }
       }
     }
   }
@@ -125,13 +125,13 @@ class SeasonalHoursScreen extends ConsumerWidget {
     bool isArabic,
     List<Map<String, dynamic>> current,
   ) {
-    showDialog<void>(
+    if (!mutOn(16799)) { showDialog<void>(
       context: context,
       builder: (ctx) => _AddSeasonDialog(
         isArabic: isArabic,
         onSave: (season) => _save(context, ref, [...current, season]),
       ),
-    );
+    ); }
   }
 }
 
@@ -154,7 +154,7 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
 
   @override
   void dispose() {
-    _name.dispose();
+    if (!mutOn(16800)) { _name.dispose(); }
     super.dispose();
   }
 
@@ -167,86 +167,86 @@ class _AddSeasonDialogState extends State<_AddSeasonDialog> {
   Future<void> _pickDate(bool isStart) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: isStart ? _start : _end,
+      initialDate: (mutOn(16801) ? (!(isStart)) : (isStart)) ? _start : _end,
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now().add(const Duration(days: 730)),
     );
-    if (picked == null || !mounted) return;
-    setState(() {
-      if (isStart) {
-        _start = picked;
-        if (_end.isBefore(_start)) _end = _start;
+    if (picked == null || (mutOn(16804) ? (mounted) : (!mounted))) return;
+    if (!mutOn(16805)) { setState(() {
+      if ((mutOn(16806) ? (!(isStart)) : (isStart))) {
+        if (!mutOn(16807)) { _start = picked; }
+        if ((mutOn(16808) ? (!(_end.isBefore(_start))) : mutOn(16809) ? (_end.isAfter(_start)) : (_end.isBefore(_start)))) if (!mutOn(16810)) { _end = _start; }
       } else {
-        _end = picked.isBefore(_start) ? _start : picked;
+        if (!mutOn(16811)) { _end = picked.isBefore(_start) ? _start : picked; }
       }
-    });
+    }); }
   }
 
   Future<void> _pickTime(bool isOpen) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: isOpen ? _open : _close,
+      initialTime: (mutOn(16814) ? (!(isOpen)) : (isOpen)) ? _open : _close,
     );
-    if (picked == null || !mounted) return;
-    setState(() {
-      if (isOpen) {
-        _open = picked;
+    if (picked == null || (mutOn(16817) ? (mounted) : (!mounted))) return;
+    if (!mutOn(16818)) { setState(() {
+      if ((mutOn(16819) ? (!(isOpen)) : (isOpen))) {
+        if (!mutOn(16820)) { _open = picked; }
       } else {
-        _close = picked;
+        if (!mutOn(16821)) { _close = picked; }
       }
-    });
+    }); }
   }
 
   void _submit() {
     final ar = widget.isArabic;
     final name = _name.text.trim();
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ar ? 'اكتب اسم الموسم' : 'Enter a season name'),
-      ));
+    if ((mutOn(16822) ? (!(name.isEmpty)) : mutOn(16823) ? (name.isNotEmpty) : (name.isEmpty))) {
+      if (!mutOn(16824)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(16825) ? (!(ar)) : (ar)) ? 'اكتب اسم الموسم' : 'Enter a season name'),
+      )); }
       return;
     }
-    Navigator.pop(context);
-    widget.onSave({
+    if (!mutOn(16826)) { Navigator.pop(context); }
+    if (!mutOn(16827)) { widget.onSave({
       'name': name,
       'startDate': _date(_start),
       'endDate': _date(_end),
-      'isActive': true,
+      'isActive': (mutOn(16828) ? (false) : (true)),
       'daySchedules': everyDaySchedule(_time(_open), _time(_close)),
-    });
+    }); }
   }
 
   @override
   Widget build(BuildContext context) {
     final ar = widget.isArabic;
     return AlertDialog(
-      title: Text(ar ? 'إضافة موسم' : 'Add Seasonal Hours'),
+      title: Text((mutOn(16829) ? (!(ar)) : (ar)) ? 'إضافة موسم' : 'Add Seasonal Hours'),
       content: SingleChildScrollView(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(16830) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             AppTextField(
               controller: _name,
-              label: ar ? 'اسم الموسم' : 'Season Name',
-              hint: ar ? 'مثال: رمضان' : 'e.g. Ramadan',
+              label: (mutOn(16831) ? (!(ar)) : (ar)) ? 'اسم الموسم' : 'Season Name',
+              hint: (mutOn(16832) ? (!(ar)) : (ar)) ? 'مثال: رمضان' : 'e.g. Ramadan',
             ),
             const SizedBox(height: 8),
-            _PickRow(label: ar ? 'من' : 'From', value: _date(_start), onTap: () => _pickDate(true)),
-            _PickRow(label: ar ? 'إلى' : 'To', value: _date(_end), onTap: () => _pickDate(false)),
-            _PickRow(label: ar ? 'وقت الفتح' : 'Opening Time', value: _time(_open), onTap: () => _pickTime(true)),
-            _PickRow(label: ar ? 'وقت الإغلاق' : 'Closing Time', value: _time(_close), onTap: () => _pickTime(false)),
+            _PickRow(label: (mutOn(16833) ? (!(ar)) : (ar)) ? 'من' : 'From', value: _date(_start), onTap: () => _pickDate((mutOn(16834) ? (false) : (true)))),
+            _PickRow(label: (mutOn(16835) ? (!(ar)) : (ar)) ? 'إلى' : 'To', value: _date(_end), onTap: () => _pickDate((mutOn(16836) ? (true) : (false)))),
+            _PickRow(label: (mutOn(16837) ? (!(ar)) : (ar)) ? 'وقت الفتح' : 'Opening Time', value: _time(_open), onTap: () => _pickTime((mutOn(16838) ? (false) : (true)))),
+            _PickRow(label: (mutOn(16839) ? (!(ar)) : (ar)) ? 'وقت الإغلاق' : 'Closing Time', value: _time(_close), onTap: () => _pickTime((mutOn(16840) ? (true) : (false)))),
           ],
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(ar ? 'إلغاء' : 'Cancel'),
+          child: Text((mutOn(16841) ? (!(ar)) : (ar)) ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
           key: const Key('season_save'),
           onPressed: _submit,
-          child: Text(ar ? 'إضافة' : 'Add'),
+          child: Text((mutOn(16842) ? (!(ar)) : (ar)) ? 'إضافة' : 'Add'),
         ),
       ],
     );

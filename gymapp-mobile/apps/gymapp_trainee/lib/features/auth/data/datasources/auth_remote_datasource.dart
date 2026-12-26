@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 class AuthRemoteDataSource {
   final ApiClient _apiClient;
@@ -23,17 +23,17 @@ class AuthRemoteDataSource {
   }
 
   Future<void> sendOtp(OtpRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4158)) { await _apiClient.postVoid(
       ApiEndpoints.sendOtp,
       data: request.toJson(),
-    );
+    ); }
   }
 
   Future<void> verifyOtp(VerifyOtpRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4159)) { await _apiClient.postVoid(
       ApiEndpoints.verifyOtp,
       data: request.toJson(),
-    );
+    ); }
   }
 
   Future<UserModel> getProfile() async {
@@ -58,19 +58,19 @@ class AuthRemoteDataSource {
         'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
       if (request.gender != null) 'gender': request.gender,
     };
-    await _apiClient.putVoid(
+    if (!mutOn(4166)) { await _apiClient.putVoid(
       ApiEndpoints.profile,
       data: body,
-    );
+    ); }
     // Re-fetch updated profile since BE returns no body
     return getProfile();
   }
 
   Future<void> linkGym(LinkGymRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4167)) { await _apiClient.postVoid(
       ApiEndpoints.linkGym,
       data: request.toJson(),
-    );
+    ); }
   }
 
   /// NOTE: No BE endpoint for social login yet. This will throw a 404.
@@ -84,10 +84,10 @@ class AuthRemoteDataSource {
   }
 
   Future<void> forgotPassword(ForgotPasswordRequest request) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4168)) { await _apiClient.postVoid(
       ApiEndpoints.forgotPassword,
       data: request.toJson(),
-    );
+    ); }
   }
 
   /// BE expects `consentType`, `isGranted`, and `consentText`.
@@ -96,13 +96,13 @@ class AuthRemoteDataSource {
     required bool isGranted,
     String consentText = '',
   }) async {
-    await _apiClient.postVoid(
+    if (!mutOn(4169)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,
         'isGranted': isGranted,
         'consentText': consentText,
       },
-    );
+    ); }
   }
 }

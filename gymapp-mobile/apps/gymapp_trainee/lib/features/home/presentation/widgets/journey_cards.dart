@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,24 +15,24 @@ import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../../domain/journey_snapshot.dart';
 import 'journey_strings.dart';
 
-bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
+bool _isArabic(BuildContext context) => (mutOn(4920) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
 /// The member's journey in one reading, for the home cards: null until the packages have loaded
 /// once (the board may still be loading or off; the card then shows without the numbers).
 final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bool>((ref, isArabic) {
   final flags = ref.watch(featureFlagsProvider);
   final packagesAsync = ref.watch(allPackagesProvider);
-  if (!packagesAsync.hasValue && !packagesAsync.hasError) return null;
-  final board = flags.isEnabled(FeatureFlagKeys.ptExerciseProgress)
+  if ((mutOn(4921) ? (!packagesAsync.hasValue || !packagesAsync.hasError) : ((mutOn(4922) ? (packagesAsync.hasValue) : (!packagesAsync.hasValue)) && (mutOn(4923) ? (packagesAsync.hasError) : (!packagesAsync.hasError))))) return null;
+  final board = (mutOn(4924) ? (!(flags.isEnabled(FeatureFlagKeys.ptExerciseProgress))) : (flags.isEnabled(FeatureFlagKeys.ptExerciseProgress)))
       ? ref.watch(myExerciseProgressProvider).valueOrNull
       : null;
   return JourneySnapshot.of(
     board: board,
-    packages: packagesAsync.valueOrNull ?? const <SessionPackageModel>[],
+    packages: (mutOn(4925) ? ((const <SessionPackageModel>[])) : (packagesAsync.valueOrNull ?? const <SessionPackageModel>[])),
     now: DateTime.now(),
     firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
     fallbackCoachName: ref.watch(myCoachNameProvider),
-  ).countingAttended(SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]));
+  ).countingAttended(SessionsBook.attended((mutOn(4926) ? ((const <SessionModel>[])) : (ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]))));
 });
 
 /// Home, first thing under the greeting: sessions left with the coach on a ring, lifetime numbers
@@ -50,7 +50,7 @@ class JourneyHeroCard extends ConsumerWidget {
     // A failed load is not a finished package: the hero then says nothing about the balance,
     // unless it failed on a reload and the packages from before are still there.
     final packages = ref.watch(allPackagesProvider);
-    final balanceKnown = !packages.hasError || (packages.hasValue && ref.watch(keepLastDataProvider));
+    final balanceKnown = (mutOn(4929) ? (!packages.hasError && (packages.hasValue && ref.watch(keepLastDataProvider))) : ((mutOn(4930) ? (packages.hasError) : (!packages.hasError)) || ((mutOn(4931) ? (packages.hasValue || ref.watch(keepLastDataProvider)) : (packages.hasValue && ref.watch(keepLastDataProvider))))));
     return _HeroShell(
       child: switch (journey.stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),
@@ -140,7 +140,7 @@ class _ActiveHero extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: text.labelLarge?.copyWith(color: _muted, fontWeight: FontWeight.w600)),
                       ),
-                      if (journey.isTrial) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
+                      if ((mutOn(4932) ? (!(journey.isTrial)) : (journey.isTrial))) ...[const SizedBox(width: 8), _Chip(text: strings.freeTrial)],
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -164,13 +164,13 @@ class _ActiveHero extends StatelessWidget {
             ),
           ],
         ),
-        if (journey.hasHistory) ...[
+        if ((mutOn(4933) ? (!(journey.hasHistory)) : (journey.hasHistory))) ...[
           const SizedBox(height: 16),
           _StatsRow(journey: journey, strings: strings),
           const SizedBox(height: 14),
           _WeekStrip(journey: journey, strings: strings),
         ],
-        if (journey.isLow && journey.renewPackageId != null) ...[
+        if ((mutOn(4934) ? (journey.isLow || journey.renewPackageId != null) : (journey.isLow && journey.renewPackageId != null))) ...[
           const SizedBox(height: 16),
           _RenewBlock(
             title: strings.lowTitle,
@@ -198,11 +198,11 @@ class _FinishedHero extends StatelessWidget {
   const _FinishedHero({required this.journey, required this.strings, required this.trialOnly, this.balanceKnown = true});
 
   String get _title {
-    if (!balanceKnown) return strings.balanceUnknownTitle;
-    return trialOnly ? strings.trialFinishedTitle : strings.finishedTitle;
+    if ((mutOn(4936) ? (balanceKnown) : (!balanceKnown))) return strings.balanceUnknownTitle;
+    return (mutOn(4937) ? (!(trialOnly)) : (trialOnly)) ? strings.trialFinishedTitle : strings.finishedTitle;
   }
 
-  String get _body => balanceKnown ? strings.finishedBody(journey) : strings.balanceUnknownBody(journey);
+  String get _body => (mutOn(4938) ? (!(balanceKnown)) : (balanceKnown)) ? strings.finishedBody(journey) : strings.balanceUnknownBody(journey);
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +217,7 @@ class _FinishedHero extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(color: accent.withValues(alpha: 0.18), shape: BoxShape.circle),
-              child: Icon(balanceKnown ? Icons.autorenew_rounded : Icons.insights_rounded, color: accent, size: 30),
+              child: Icon((mutOn(4939) ? (!(balanceKnown)) : (balanceKnown)) ? Icons.autorenew_rounded : Icons.insights_rounded, color: accent, size: 30),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -241,11 +241,11 @@ class _FinishedHero extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(_body, key: const Key('journey_finished_body'), style: text.bodyMedium?.copyWith(color: _soft)),
-        if (journey.hasHistory) ...[
+        if ((mutOn(4940) ? (!(journey.hasHistory)) : (journey.hasHistory))) ...[
           const SizedBox(height: 16),
           _StatsRow(journey: journey, strings: strings),
         ],
-        if (!trialOnly && journey.renewPackageId != null) ...[
+        if ((mutOn(4941) ? (!trialOnly || journey.renewPackageId != null) : ((mutOn(4942) ? (trialOnly) : (!trialOnly)) && journey.renewPackageId != null))) ...[
           const SizedBox(height: 16),
           _RenewBlock(
             packageId: journey.renewPackageId!,
@@ -307,11 +307,11 @@ class _RenewBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final canAsk = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest);
-    final action = canAsk
+    final action = (mutOn(4944) ? (!(canAsk)) : (canAsk))
         // The request note is written for a light card: give it one inside the navy band.
         ? _OnLight(child: InterestButton(packageId: packageId, label: label))
         : Text(deskLine, style: text.bodyMedium?.copyWith(color: AppColors.accentGoldLight, fontWeight: FontWeight.w600));
-    if (title == null && body == null) return KeyedSubtree(key: const Key('journey_renew'), child: action);
+    if ((mutOn(4945) ? (title == null || body == null) : (title == null && body == null))) return KeyedSubtree(key: const Key('journey_renew'), child: action);
     return Container(
       key: const Key('journey_renew'),
       padding: const EdgeInsets.all(14),
@@ -351,8 +351,8 @@ class _OnLight extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(myPackageInterestProvider).valueOrNull?.pending == true;
-    if (!pending) return child;
+    final pending = (mutOn(4950) ? (ref.watch(myPackageInterestProvider).valueOrNull?.pending != true) : (ref.watch(myPackageInterestProvider).valueOrNull?.pending == (mutOn(4951) ? (false) : (true))));
+    if ((mutOn(4952) ? (pending) : (!pending))) return child;
     return Container(
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
       child: child,
@@ -385,7 +385,7 @@ class _SessionsRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final color = low ? AppColors.warning : Theme.of(context).colorScheme.primary;
+    final color = (mutOn(4953) ? (!(low)) : (low)) ? AppColors.warning : Theme.of(context).colorScheme.primary;
     return Semantics(
       label: '$left $label',
       child: SizedBox(
@@ -398,7 +398,7 @@ class _SessionsRing extends StatelessWidget {
           builder: (context, value, child) => CustomPaint(painter: _RingPainter(value, color), child: child),
           child: Center(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: (mutOn(4954) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Text('$left',
                     key: const Key('journey_ring_value'),
@@ -428,18 +428,18 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..color = Colors.white.withValues(alpha: 0.10);
-    canvas.drawArc(arcRect, 0, math.pi * 2, false, track);
-    if (fraction <= 0) return;
+    if (!mutOn(4955)) { canvas.drawArc(arcRect, 0, math.pi * 2, (mutOn(4956) ? (true) : (false)), track); }
+    if ((mutOn(4957) ? (fraction < 0) : mutOn(4958) ? (fraction > 0) : (fraction <= 0))) return;
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
       ..color = color;
-    canvas.drawArc(arcRect, -math.pi / 2, math.pi * 2 * fraction, false, arc);
+    if (!mutOn(4960)) { canvas.drawArc(arcRect, -math.pi / 2, math.pi * 2 * fraction, (mutOn(4961) ? (true) : (false)), arc); }
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction || old.color != color;
+  bool shouldRepaint(covariant _RingPainter old) => (mutOn(4962) ? (old.fraction != fraction && old.color != color) : ((mutOn(4963) ? (old.fraction == fraction) : (old.fraction != fraction)) || (mutOn(4964) ? (old.color == color) : (old.color != color))));
 }
 
 /// Lifetime numbers: they only ever go up, so there is always something to be proud of.
@@ -452,9 +452,9 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = ExerciseProgressStrings(strings.isArabic);
-    final heavy = journey.tonnes >= 1;
+    final heavy = (mutOn(4965) ? (journey.tonnes > 1) : mutOn(4966) ? (journey.tonnes < 1) : (journey.tonnes >= 1));
     // A broken streak reads as the best run so far: a number to beat, never a zero.
-    final streakNow = journey.streak.current > 0;
+    final streakNow = (mutOn(4967) ? (journey.streak.current >= 0) : mutOn(4968) ? (journey.streak.current <= 0) : (journey.streak.current > 0));
     return Row(
       key: const Key('journey_stats'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,8 +463,8 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.local_fire_department_rounded,
             iconColor: AppColors.warning,
-            value: '${streakNow ? journey.streak.current : journey.streak.best}',
-            label: streakNow ? strings.streakLabel : strings.bestStreakLabel,
+            value: '${(mutOn(4969) ? (!(streakNow)) : (streakNow)) ? journey.streak.current : journey.streak.best}',
+            label: (mutOn(4970) ? (!(streakNow)) : (streakNow)) ? strings.streakLabel : strings.bestStreakLabel,
           ),
         ),
         const SizedBox(width: 8),
@@ -481,8 +481,8 @@ class _StatsRow extends StatelessWidget {
           child: _Stat(
             icon: Icons.fitness_center_rounded,
             iconColor: AppColors.accentGoldLight,
-            value: heavy ? strings.tonnes(journey) : progress.thousands(journey.tonnes * 1000),
-            label: heavy ? strings.tonnesLabel : strings.kgLabel,
+            value: (mutOn(4971) ? (!(heavy)) : (heavy)) ? strings.tonnes(journey) : progress.thousands(journey.tonnes * 1000),
+            label: (mutOn(4972) ? (!(heavy)) : (heavy)) ? strings.tonnesLabel : strings.kgLabel,
           ),
         ),
       ],
@@ -561,7 +561,7 @@ class _WeekStrip extends StatelessWidget {
                 child: _DayDot(
                   name: names[i],
                   trained: journey.weekDays[i],
-                  today: i == journey.todayIndex,
+                  today: (mutOn(4973) ? (i != journey.todayIndex) : (i == journey.todayIndex)),
                   accent: accent,
                 ),
               ),
@@ -590,17 +590,17 @@ class _DayDot extends StatelessWidget {
           height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: trained ? accent : Colors.white.withValues(alpha: 0.06),
-            border: Border.all(color: today && !trained ? Colors.white.withValues(alpha: 0.7) : Colors.transparent, width: 1.5),
+            color: (mutOn(4974) ? (!(trained)) : (trained)) ? accent : Colors.white.withValues(alpha: 0.06),
+            border: Border.all(color: (mutOn(4975) ? (today || !trained) : (today && (mutOn(4976) ? (trained) : (!trained)))) ? Colors.white.withValues(alpha: 0.7) : Colors.transparent, width: 1.5),
           ),
-          child: trained ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
+          child: (mutOn(4977) ? (!(trained)) : (trained)) ? const Icon(Icons.check_rounded, color: Colors.white, size: 18) : null,
         ),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(name,
               maxLines: 1,
-              style: text.labelSmall?.copyWith(color: today ? Colors.white : _muted, fontWeight: today ? FontWeight.w700 : FontWeight.w500)),
+              style: text.labelSmall?.copyWith(color: (mutOn(4978) ? (!(today)) : (today)) ? Colors.white : _muted, fontWeight: (mutOn(4979) ? (!(today)) : (today)) ? FontWeight.w700 : FontWeight.w500)),
         ),
       ],
     );
@@ -658,15 +658,15 @@ class LatestSessionCard extends ConsumerWidget {
               const Icon(Icons.chevron_right, color: AppColors.grey400),
             ],
           ),
-          if (recap.personalBests > 0 || recap.improved > 0 || topSet != null) ...[
+          if ((mutOn(4986) ? (recap.personalBests > 0 && recap.improved > 0) : ((mutOn(4987) ? (recap.personalBests >= 0) : mutOn(4988) ? (recap.personalBests <= 0) : (recap.personalBests > 0)) || (mutOn(4989) ? (recap.improved >= 0) : mutOn(4990) ? (recap.improved <= 0) : (recap.improved > 0)))) || topSet != null) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                if (recap.personalBests > 0)
+                if ((mutOn(4992) ? (recap.personalBests >= 0) : mutOn(4993) ? (recap.personalBests <= 0) : (recap.personalBests > 0)))
                   _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
-                else if (recap.improved > 0)
+                else if ((mutOn(4994) ? (recap.improved >= 0) : mutOn(4995) ? (recap.improved <= 0) : (recap.improved > 0)))
                   _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap), color: AppColors.success),
                 if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: context.chipText),
               ],
@@ -728,7 +728,7 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(999)),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(4999) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             Icon(icon, size: 15, color: color),
             const SizedBox(width: 5),

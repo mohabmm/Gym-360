@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_draft.dart';
 import 'trainer_diet_strings.dart';
@@ -37,10 +37,10 @@ class DietEditorStrings extends TrainerDietStrings {
 
   /// "فاضل 430", or "زيادة 120" past the target.
   String left(int kcal) =>
-      kcal < 0 ? t('زيادة ${-kcal}', '${-kcal} over') : t('فاضل $kcal', '$kcal left');
+      (mutOn(9361) ? (kcal <= 0) : mutOn(9362) ? (kcal >= 0) : (kcal < (mutOn(9363) ? (1) : (0)))) ? t('زيادة ${-kcal}', '${-kcal} over') : t('فاضل $kcal', '$kcal left');
 
   /// The same beside one meal: "فاضل 158 لليوم".
-  String leftInDay(int kcal) => kcal < 0
+  String leftInDay(int kcal) => (mutOn(9364) ? (kcal <= 0) : mutOn(9365) ? (kcal >= 0) : (kcal < (mutOn(9366) ? (1) : (0))))
       ? t('زيادة ${-kcal} عن هدف اليوم', "${-kcal} over the day's target")
       : t('فاضل $kcal لليوم', '$kcal left for the day');
   String leftForIt(int kcal) => t('فاضل له $kcal سعرة', '$kcal kcal left for it');
@@ -68,7 +68,7 @@ class DietEditorStrings extends TrainerDietStrings {
   String get keepWriting => t('كمّل كتابة', 'Keep writing');
 
   // One meal.
-  String title(String type) => isArabic && type != 'snack' ? 'ال${mealType(type)}' : mealType(type);
+  String title(String type) => (mutOn(9368) ? (isArabic || type != 'snack') : (isArabic && (mutOn(9369) ? (type == 'snack') : (type != 'snack')))) ? 'ال${mealType(type)}' : mealType(type);
   String get close => t('اقفل', 'Close');
   String get foodSearch => t('دوّر على أكلة أو اكتبها بكلامك', 'Find a food or type it in your words');
   String addTyped(String text) => t('ضيف «$text» زي ما هي', 'Add "$text" as typed');
@@ -85,8 +85,8 @@ class DietEditorStrings extends TrainerDietStrings {
   /// "كل يوم", "كل يوم ما عدا الجمعة", or the days by name.
   String days(Set<int> days) {
     String names(bool Function(int day) wanted) =>
-        [for (final d in weekFromSaturday) if (wanted(d)) weekday(d)].join(t('، ', ', '));
-    final off = names((d) => !days.contains(d));
+        [for (final d in weekFromSaturday) if ((mutOn(9370) ? (!(wanted(d))) : (wanted(d)))) weekday(d)].join(t('، ', ', '));
+    final off = names((d) => (mutOn(9371) ? (days.contains(d)) : (!days.contains(d))));
     return switch (days.length) {
       7 => everyDay,
       6 => t('كل يوم ما عدا $off', 'Every day except $off'),
@@ -109,8 +109,8 @@ class DietEditorStrings extends TrainerDietStrings {
 
   /// "443 سعرة · بروتين 45 جم": the two numbers a coach looks at.
   String energy(DietEnergy e) => [
-        if (e.calories > 0) kcal(e.calories),
-        if (e.protein >= 1) '$protein ${grams(e.protein)}',
+        if ((mutOn(9372) ? (e.calories >= 0) : mutOn(9373) ? (e.calories <= 0) : (e.calories > (mutOn(9374) ? (1) : (0))))) kcal(e.calories),
+        if ((mutOn(9375) ? (e.protein > 1) : mutOn(9376) ? (e.protein < 1) : (e.protein >= (mutOn(9377) ? (2) : (1))))) '$protein ${grams(e.protein)}',
       ].join(' · ');
 }
 

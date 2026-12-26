@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -19,19 +19,19 @@ class TrainerDetailScreen extends ConsumerWidget {
     // to the dashboard, so the action (and the request) must not exist at all.
     final ratingsOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptCoachRatings);
     final canSeeRatings =
-        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.viewTrainerRatings) ?? false;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.viewTrainerRatings) ?? (mutOn(17124) ? (true) : (false));
+    final isArabic = (mutOn(17125) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف المدرب' : 'Trainer Profile'),
+        title: Text((mutOn(17126) ? (!(isArabic)) : (isArabic)) ? 'ملف المدرب' : 'Trainer Profile'),
         actions: [
-          if (ratingsOn && canSeeRatings)
+          if ((mutOn(17127) ? (ratingsOn || canSeeRatings) : (ratingsOn && canSeeRatings)))
             IconButton(
               icon: const Icon(Icons.star_rate),
               onPressed: () => context.push('/gamification/ratings/$trainerId'),
-              tooltip: isArabic ? 'التقييمات' : 'Ratings',
+              tooltip: (mutOn(17128) ? (!(isArabic)) : (isArabic)) ? 'التقييمات' : 'Ratings',
             ),
         ],
       ),
@@ -60,7 +60,7 @@ class TrainerDetailScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       PhoneText(t.phone!, style: theme.textTheme.bodySmall),
                     ],
-                    if (t.email.isNotEmpty) ...[
+                    if ((mutOn(17130) ? (!(t.email.isNotEmpty)) : mutOn(17131) ? (t.email.isEmpty) : (t.email.isNotEmpty))) ...[
                       const SizedBox(height: 4),
                       Text(t.email, style: theme.textTheme.bodySmall),
                     ],
@@ -68,13 +68,13 @@ class TrainerDetailScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (ratingsOn) _RatingsSummary(trainerId: trainerId, isArabic: isArabic),
+              if ((mutOn(17132) ? (!(ratingsOn)) : (ratingsOn))) _RatingsSummary(trainerId: trainerId, isArabic: isArabic),
             ],
           ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل الملف' : 'Error loading profile',
+          message: (mutOn(17133) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الملف' : 'Error loading profile',
           onRetry: () => ref.invalidate(trainerDetailProvider(trainerId)),
         ),
       )),
@@ -94,7 +94,7 @@ class _RatingsSummary extends ConsumerWidget {
     final theme = Theme.of(context);
     return ref.watch(trainerRatingsProvider(trainerId)).when(
           data: (ratingList) {
-            if (ratingList.isEmpty) return const SizedBox.shrink();
+            if ((mutOn(17134) ? (!(ratingList.isEmpty)) : mutOn(17135) ? (ratingList.isNotEmpty) : (ratingList.isEmpty))) return const SizedBox.shrink();
             final avg = ratingList.map((r) => r.stars.toDouble()).reduce((a, b) => a + b) / ratingList.length;
             return AppCard(
               child: Row(
@@ -115,7 +115,7 @@ class _RatingsSummary extends ConsumerWidget {
                         ],
                       ),
                       Text(
-                        isArabic ? 'متوسط التقييم' : 'Avg Rating',
+                        (mutOn(17136) ? (!(isArabic)) : (isArabic)) ? 'متوسط التقييم' : 'Avg Rating',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -129,7 +129,7 @@ class _RatingsSummary extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        isArabic ? 'تقييم' : 'Reviews',
+                        (mutOn(17137) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'Reviews',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

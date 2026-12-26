@@ -1,4 +1,4 @@
-/// A validation message available in Arabic and English.
+import 'package:gymapp_core/mut_switch.dart'; /// A validation message available in Arabic and English.
 class LocalizedMessage {
   const LocalizedMessage(this.ar, this.en);
 
@@ -6,7 +6,7 @@ class LocalizedMessage {
   final String en;
 
   /// Arabic for `'ar'`, English for any other locale.
-  String resolve(String locale) => locale == 'ar' ? ar : en;
+  String resolve(String locale) => (mutOn(3364) ? (locale != 'ar') : (locale == 'ar')) ? ar : en;
 }
 
 /// A single validation rule: when [fails] matches, [message] is reported.
@@ -24,7 +24,7 @@ class NumRange {
   final num min;
   final num max;
 
-  bool excludes(num? number) => number == null || number < min || number > max;
+  bool excludes(num? number) => number == null || (mutOn(3368) ? (number <= min) : mutOn(3369) ? (number >= min) : (number < min)) || number > max;
 }
 
 /// How an empty text value is detected before the rules run.
@@ -36,7 +36,7 @@ enum BlankCheck {
   untrimmed;
 
   bool isBlank(String value) =>
-      (this == BlankCheck.trimmed ? value.trim() : value).isEmpty;
+      (mutOn(3372) ? ((this == BlankCheck.trimmed ? value.trim() : value).isNotEmpty) : (((mutOn(3373) ? (this != BlankCheck.trimmed) : (this == BlankCheck.trimmed)) ? value.trim() : value).isEmpty));
 }
 
 /// Runs an ordered list of [ValidationRule]s and returns the first failure.
@@ -51,7 +51,7 @@ class FieldValidator<T> {
   final bool Function(T value)? isBlank;
 
   String? call(T? value, {String locale = 'ar'}) {
-    final failed = value == null || (isBlank?.call(value) ?? false)
+    final failed = value == null || (isBlank?.call(value) ?? (mutOn(3377) ? (true) : (false)))
         ? requiredMessage
         : _firstFailure(value);
     return failed?.resolve(locale);
@@ -59,7 +59,7 @@ class FieldValidator<T> {
 
   LocalizedMessage? _firstFailure(T value) {
     for (final rule in rules) {
-      if (rule.fails(value)) return rule.message;
+      if ((mutOn(3378) ? (!(rule.fails(value))) : (rule.fails(value)))) return rule.message;
     }
     return null;
   }
@@ -84,7 +84,7 @@ ValidationRule<String> _pattern(
   String Function(String value)? normalize,
 }) =>
     ValidationRule(
-      (v) => !pattern.hasMatch(normalize == null ? v.trim() : normalize(v)),
+      (v) => (mutOn(3379) ? (pattern.hasMatch(normalize == null ? v.trim() : normalize(v))) : (!pattern.hasMatch(normalize == null ? v.trim() : normalize(v)))),
       message,
     );
 
@@ -138,21 +138,21 @@ class Validators {
   static final password = _text(
     [
       ValidationRule(
-        (v) => v.length < 8,
+        (v) => (mutOn(3381) ? (v.length <= 8) : mutOn(3382) ? (v.length >= 8) : (v.length < (mutOn(3383) ? (9) : (8)))),
         const LocalizedMessage(
           'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
           'Password must be at least 8 characters',
         ),
       ),
       ValidationRule(
-        (v) => !v.contains(_letter),
+        (v) => (mutOn(3384) ? (v.contains(_letter)) : (!v.contains(_letter))),
         const LocalizedMessage(
           'كلمة المرور يجب أن تحتوي على حرف واحد على الأقل',
           'Password must contain at least one letter',
         ),
       ),
       ValidationRule(
-        (v) => !v.contains(_digit),
+        (v) => (mutOn(3385) ? (v.contains(_digit)) : (!v.contains(_digit))),
         const LocalizedMessage(
           'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل',
           'Password must contain at least one number',
@@ -173,7 +173,7 @@ class Validators {
     return _text(
       [
         ValidationRule(
-          (v) => v != password,
+          (v) => (mutOn(3386) ? (v == password) : (v != password)),
           const LocalizedMessage(
             'كلمات المرور غير متطابقة',
             'Passwords do not match',
@@ -195,14 +195,14 @@ class Validators {
   static final name = _text(
     [
       ValidationRule(
-        (v) => v.trim().length < 2,
+        (v) => (mutOn(3387) ? (v.trim().length <= 2) : mutOn(3388) ? (v.trim().length >= 2) : (v.trim().length < (mutOn(3389) ? (3) : (2)))),
         const LocalizedMessage(
           'الاسم يجب أن يكون حرفين على الأقل',
           'Name must be at least 2 characters',
         ),
       ),
       ValidationRule(
-        (v) => v.trim().length > 50,
+        (v) => (mutOn(3390) ? (v.trim().length >= 50) : mutOn(3391) ? (v.trim().length <= 50) : (v.trim().length > (mutOn(3392) ? (51) : (50)))),
         const LocalizedMessage(
           'الاسم يجب أن لا يتجاوز 50 حرف',
           'Name must not exceed 50 characters',
@@ -230,7 +230,7 @@ class Validators {
           'كود الجيم يجب أن يكون 6 أحرف أو أرقام',
           'Gym code must be 6 alphanumeric characters',
         ),
-        normalize: (v) => v.trim().toUpperCase(),
+        normalize: (v) => (mutOn(3393) ? (v.trim().toLowerCase()) : (v.trim().toUpperCase())),
       ),
     ],
     required: const LocalizedMessage('كود الجيم مطلوب', 'Gym code is required'),
@@ -240,7 +240,7 @@ class Validators {
   static final otp = _text(
     [
       ValidationRule(
-        (v) => v.trim().length != 6 || !_otpRegex.hasMatch(v),
+        (v) => (mutOn(3394) ? (v.trim().length != 6 && !_otpRegex.hasMatch(v)) : ((mutOn(3395) ? (v.trim().length == 6) : (v.trim().length != (mutOn(3396) ? (7) : (6)))) || (mutOn(3397) ? (_otpRegex.hasMatch(v)) : (!_otpRegex.hasMatch(v))))),
         const LocalizedMessage(
           'رمز التحقق يجب أن يكون 6 أرقام',
           'OTP must be 6 digits',
@@ -254,7 +254,7 @@ class Validators {
   static final positiveNumber = _text(
     [
       ValidationRule(
-        (v) => (double.tryParse(v) ?? 0) <= 0,
+        (v) => (mutOn(3398) ? ((double.tryParse(v) ?? 0) < 0) : mutOn(3399) ? ((double.tryParse(v) ?? 0) > 0) : (((mutOn(3400) ? ((0)) : (double.tryParse(v) ?? (mutOn(3401) ? (1) : (0))))) <= (mutOn(3402) ? (1) : (0)))),
         const LocalizedMessage(
           'يرجى إدخال رقم صالح',
           'Please enter a valid number',

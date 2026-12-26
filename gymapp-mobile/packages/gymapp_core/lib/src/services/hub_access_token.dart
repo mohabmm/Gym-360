@@ -1,4 +1,4 @@
-import 'package:signalr_netcore/signalr_client.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:signalr_netcore/signalr_client.dart';
 
 /// The token factory of a live (SignalR) connection.
 ///
@@ -13,7 +13,7 @@ AccessTokenFactory currentAccessTokenFactory({
   return () async {
     try {
       final stored = await read();
-      if (stored != null && stored.isNotEmpty) return stored;
+      if (stored != null && (mutOn(2619) ? (stored.isEmpty) : (stored.isNotEmpty))) return stored;
     } catch (_) {
       // Unreadable store: the token the session started with is the best there is.
     }

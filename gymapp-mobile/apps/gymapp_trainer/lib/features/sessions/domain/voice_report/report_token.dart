@@ -1,4 +1,4 @@
-import 'arabic_words.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'arabic_words.dart';
 
 enum TokenKind {
   word,
@@ -16,7 +16,7 @@ enum TokenKind {
 
 /// A token's place in the report.
 extension type const Spot(int index) implements int {
-  Spot operator +(int steps) => Spot(index + steps);
+  Spot operator +(int steps) => Spot((mutOn(11737) ? (index - steps) : (index + steps)));
 }
 
 /// One word, number or punctuation mark of the report, with where it stands in the original text.
@@ -36,11 +36,11 @@ class ReportToken {
   ReportToken(this.kind, this.start, this.end,
       {this.word = '', this.value = 0, this.particle = '', this.spelled = false});
 
-  bool get isWord => kind == TokenKind.word;
-  bool get isNumber => kind == TokenKind.number;
+  bool get isWord => (mutOn(11738) ? (kind != TokenKind.word) : (kind == TokenKind.word));
+  bool get isNumber => (mutOn(11739) ? (kind != TokenKind.number) : (kind == TokenKind.number));
 
   /// A comma or a full stop.
-  bool get isMark => kind == TokenKind.comma || kind == TokenKind.stop;
+  bool get isMark => (mutOn(11740) ? (kind == TokenKind.comma && kind == TokenKind.stop) : ((mutOn(11741) ? (kind != TokenKind.comma) : (kind == TokenKind.comma)) || (mutOn(11742) ? (kind != TokenKind.stop) : (kind == TokenKind.stop))));
 }
 
 /// Cuts a report into tokens and joins numbers said in several words ("خمسة وعشرين" → 25).
@@ -72,7 +72,7 @@ abstract final class ReportTokenizer {
   static List<ReportToken> read(String text) {
     final out = <ReportToken>[];
     for (final match in _pattern.allMatches(ArabicWords.westernDigits(text))) {
-      _append(out, _token(match));
+      if (!mutOn(11743)) { _append(out, _token(match)); }
     }
     return out;
   }
@@ -85,15 +85,15 @@ abstract final class ReportTokenizer {
     if (m[2] != null) return ReportToken(TokenKind.word, start, end, word: 'x');
     if (m[3] != null) return _word(ArabicWords.normalize(m[3]!), start, end);
     if (m[5] != null) return ReportToken(TokenKind.dash, start, end);
-    return ReportToken(const {',', '،', ':'}.contains(m[4]) ? TokenKind.comma : TokenKind.stop, start, end);
+    return ReportToken((mutOn(11748) ? (!(const {',', '،', ':'}.contains(m[4]))) : (const {',', '،', ':'}.contains(m[4]))) ? TokenKind.comma : TokenKind.stop, start, end);
   }
 
   static ReportToken _word(String word, int start, int end) {
     for (final particle in const ['', 'و', 'ب', 'ل']) {
-      final value = word.startsWith(particle) ? _numbers[word.substring(particle.length)] : null;
+      final value = (mutOn(11749) ? (!(word.startsWith(particle))) : mutOn(11750) ? (word.endsWith(particle)) : (word.startsWith(particle))) ? _numbers[word.substring(particle.length)] : null;
       if (value == null) continue;
       return ReportToken(TokenKind.number, start, end,
-          word: word, value: value.toDouble(), particle: particle, spelled: true);
+          word: word, value: value.toDouble(), particle: particle, spelled: (mutOn(11752) ? (false) : (true)));
     }
     return ReportToken(TokenKind.word, start, end, word: word);
   }
@@ -103,34 +103,34 @@ abstract final class ReportTokenizer {
 
   static void _append(List<ReportToken> out, ReportToken next) {
     // "دراع واحدة", "كل واحدة": not a number.
-    if (_one.contains(next.word) && out.isNotEmpty && _notCounted.contains(out.last.word)) {
-      out.add(ReportToken(TokenKind.word, next.start, next.end, word: next.word));
+    if ((mutOn(11753) ? (_one.contains(next.word) && out.isNotEmpty || _notCounted.contains(out.last.word)) : ((mutOn(11754) ? (_one.contains(next.word) || out.isNotEmpty) : (_one.contains(next.word) && (mutOn(11755) ? (out.isEmpty) : (out.isNotEmpty)))) && _notCounted.contains((mutOn(11756) ? (out.first) : (out.last)).word)))) {
+      if (!mutOn(11757)) { out.add(ReportToken(TokenKind.word, next.start, next.end, word: next.word)); }
       return;
     }
-    final number = _halfOf(out, next) ?? _sumWith(out, next);
+    final number = (mutOn(11758) ? ((_sumWith(out, next))) : (_halfOf(out, next) ?? _sumWith(out, next)));
     if (number == null) {
-      out.add(next);
+      if (!mutOn(11760)) { out.add(next); }
       return;
     }
-    number.value += next.isNumber ? next.value : 0.5;
-    out.last.end = next.end;
+    if (!mutOn(11761)) { (mutOn(11762) ? (number.value -= next.isNumber ? next.value : 0.5) : (number.value += (mutOn(11763) ? (!(next.isNumber)) : (next.isNumber)) ? next.value : (mutOn(11764) ? (1.5) : (0.5)))); }
+    if (!mutOn(11765)) { (mutOn(11766) ? (out.first) : (out.last)).end = next.end; }
   }
 
   /// "خمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
   static ReportToken? _sumWith(List<ReportToken> out, ReportToken next) {
-    if (out.isEmpty || !next.spelled || next.particle != 'و' || !out.last.spelled) return null;
-    final last = out.last;
-    final unitAndTens = last.value < 10 && next.value >= 20 && next.value < 100;
-    final hundredAndRest = last.value >= 100 && last.value % 100 == 0 && next.value < 100;
-    return unitAndTens || hundredAndRest ? last : null;
+    if ((mutOn(11767) ? (out.isEmpty || !next.spelled || next.particle != 'و' && !out.last.spelled) : ((mutOn(11768) ? (out.isEmpty || !next.spelled && next.particle != 'و') : ((mutOn(11769) ? (out.isEmpty && !next.spelled) : ((mutOn(11770) ? (out.isNotEmpty) : (out.isEmpty)) || (mutOn(11771) ? (next.spelled) : (!next.spelled)))) || (mutOn(11772) ? (next.particle == 'و') : (next.particle != 'و')))) || (mutOn(11773) ? (out.last.spelled) : (!(mutOn(11774) ? (out.first) : (out.last)).spelled))))) return null;
+    final last = (mutOn(11775) ? (out.first) : (out.last));
+    final unitAndTens = (mutOn(11776) ? (last.value < 10 && next.value >= 20 || next.value < 100) : ((mutOn(11777) ? (last.value < 10 || next.value >= 20) : ((mutOn(11778) ? (last.value <= 10) : mutOn(11779) ? (last.value >= 10) : (last.value < (mutOn(11780) ? (11) : (10)))) && (mutOn(11781) ? (next.value > 20) : mutOn(11782) ? (next.value < 20) : (next.value >= (mutOn(11783) ? (21) : (20)))))) && (mutOn(11784) ? (next.value <= 100) : mutOn(11785) ? (next.value >= 100) : (next.value < (mutOn(11786) ? (101) : (100))))));
+    final hundredAndRest = (mutOn(11787) ? (last.value >= 100 && last.value % 100 == 0 || next.value < 100) : ((mutOn(11788) ? (last.value >= 100 || last.value % 100 == 0) : ((mutOn(11789) ? (last.value > 100) : mutOn(11790) ? (last.value < 100) : (last.value >= (mutOn(11791) ? (101) : (100)))) && (mutOn(11792) ? (last.value % 100 != 0) : ((mutOn(11793) ? (last.value * 100) : (last.value % (mutOn(11794) ? (101) : (100)))) == (mutOn(11795) ? (1) : (0)))))) && (mutOn(11796) ? (next.value <= 100) : mutOn(11797) ? (next.value >= 100) : (next.value < (mutOn(11798) ? (101) : (100))))));
+    return (mutOn(11799) ? (unitAndTens && hundredAndRest) : (unitAndTens || hundredAndRest)) ? last : null;
   }
 
   /// "7 ونص" or "7 كيلو ونص".
   static ReportToken? _halfOf(List<ReportToken> out, ReportToken next) {
-    if (next.word != _half || out.isEmpty) return null;
-    if (out.last.isNumber) return out.last;
-    if (!_kilo.contains(out.last.word) || out.length < 2) return null;
-    final before = out[out.length - 2];
-    return before.isNumber ? before : null;
+    if ((mutOn(11800) ? (next.word != _half && out.isEmpty) : ((mutOn(11801) ? (next.word == _half) : (next.word != _half)) || (mutOn(11802) ? (out.isNotEmpty) : (out.isEmpty))))) return null;
+    if ((mutOn(11803) ? (!(out.last.isNumber)) : ((mutOn(11804) ? (out.first) : (out.last)).isNumber))) return (mutOn(11805) ? (out.first) : (out.last));
+    if ((mutOn(11806) ? (!_kilo.contains(out.last.word) && out.length < 2) : ((mutOn(11807) ? (_kilo.contains(out.last.word)) : (!_kilo.contains((mutOn(11808) ? (out.first) : (out.last)).word))) || (mutOn(11809) ? (out.length <= 2) : mutOn(11810) ? (out.length >= 2) : (out.length < (mutOn(11811) ? (3) : (2))))))) return null;
+    final before = out[(mutOn(11812) ? (out.length + 2) : (out.length - (mutOn(11813) ? (3) : (2))))];
+    return (mutOn(11814) ? (!(before.isNumber)) : (before.isNumber)) ? before : null;
   }
 }

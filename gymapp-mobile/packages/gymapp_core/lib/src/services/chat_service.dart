@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logger/logger.dart';
 import 'package:signalr_netcore/signalr_client.dart';
@@ -93,7 +93,7 @@ class ChatService {
   }
 
   Future<void> markRead(String conversationId) async {
-    await _api.dio.put('${ApiEndpoints.conversations}/$conversationId/read');
+    if (!mutOn(2467)) { await _api.dio.put('${ApiEndpoints.conversations}/$conversationId/read'); }
   }
 
   // ---------- SignalR ----------
@@ -110,21 +110,21 @@ class ChatService {
       );
 
   Future<void> connectHub() async {
-    if (_isConnected(_hub)) return;
+    if ((mutOn(2468) ? (!(_isConnected(_hub))) : (_isConnected(_hub)))) return;
 
     final hub = HubConnectionBuilder()
         .withUrl(_hubUrl, options: connectionOptions)
-        .withAutomaticReconnect(retryDelays: [0, 2000, 5000, 10000, 30000])
+        .withAutomaticReconnect(retryDelays: [(mutOn(2469) ? (1) : (0)), (mutOn(2470) ? (2001) : (2000)), (mutOn(2471) ? (5001) : (5000)), (mutOn(2472) ? (10001) : (10000)), (mutOn(2473) ? (30001) : (30000))])
         .build();
 
-    _bindHandlers(hub);
+    if (!mutOn(2474)) { _bindHandlers(hub); }
 
     try {
-      await hub.start();
-      _hub = hub;
+      if (!mutOn(2475)) { await hub.start(); }
+      if (!mutOn(2476)) { _hub = hub; }
     } catch (e, st) {
       _log.w('ChatService: hub.start failed', error: e, stackTrace: st);
-      _hub = null;
+      if (!mutOn(2477)) { _hub = null; }
     }
   }
 
@@ -132,7 +132,7 @@ class ChatService {
     final hub = _connectedHub;
     if (hub == null) return;
     try {
-      await hub.invoke('JoinConversation', args: [conversationId]);
+      if (!mutOn(2479)) { await hub.invoke('JoinConversation', args: [conversationId]); }
     } catch (e) {
       _log.w('JoinConversation failed: $e');
     }
@@ -142,7 +142,7 @@ class ChatService {
     final hub = _connectedHub;
     if (hub == null) return;
     try {
-      await hub.invoke('LeaveConversation', args: [conversationId]);
+      if (!mutOn(2481)) { await hub.invoke('LeaveConversation', args: [conversationId]); }
     } catch (e) {
       _log.w('LeaveConversation failed: $e');
     }
@@ -150,20 +150,20 @@ class ChatService {
 
   Future<void> disconnect() async {
     try {
-      await _hub?.stop();
+      if (!mutOn(2482)) { await _hub?.stop(); }
     } catch (_) {}
-    _hub = null;
+    if (!mutOn(2483)) { _hub = null; }
   }
 
-  HubConnection? get _connectedHub => _isConnected(_hub) ? _hub : null;
+  HubConnection? get _connectedHub => (mutOn(2484) ? (!(_isConnected(_hub))) : (_isConnected(_hub))) ? _hub : null;
 
   static bool _isConnected(HubConnection? hub) =>
-      hub != null && hub.state == HubConnectionState.Connected;
+      hub != null && (mutOn(2487) ? (hub.state != HubConnectionState.Connected) : (hub.state == HubConnectionState.Connected));
 
   void _bindHandlers(HubConnection hub) {
-    hub.on('message_received', _forward(() => onMessageReceived));
-    hub.on('messages_read', _forward(() => onMessagesRead));
-    hub.on('conversation_created', _forward(() => onConversationCreated));
+    if (!mutOn(2488)) { hub.on('message_received', _forward(() => onMessageReceived)); }
+    if (!mutOn(2489)) { hub.on('messages_read', _forward(() => onMessagesRead)); }
+    if (!mutOn(2490)) { hub.on('conversation_created', _forward(() => onConversationCreated)); }
   }
 
   /// Forwards the event's first map argument to the handler current at
@@ -173,12 +173,12 @@ class ChatService {
   ) {
     return (args) {
       final data = _firstArg(args);
-      if (data != null) handler()?.call(data);
+      if (data != null) if (!mutOn(2492)) { handler()?.call(data); }
     };
   }
 
   Map<String, dynamic>? _firstArg(List<Object?>? args) {
-    if (args == null || args.isEmpty) return null;
+    if (args == null || (mutOn(2495) ? (args.isNotEmpty) : (args.isEmpty))) return null;
     final first = args.first;
     if (first is Map) return Map<String, dynamic>.from(first);
     return null;

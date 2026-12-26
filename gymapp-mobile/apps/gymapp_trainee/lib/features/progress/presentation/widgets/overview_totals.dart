@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// One exercise's share of the "kg moved" total: what the coach logged and reps × kg added up.
@@ -9,18 +9,18 @@ class LiftedLine {
   const LiftedLine(this.exercise, this.entry);
 
   /// Σ reps × kg over the sets; null for a timed exercise (plank), which is not counted.
-  double? get kg => entry.isTimed ? null : entry.volume;
+  double? get kg => (mutOn(6274) ? (!(entry.isTimed)) : (entry.isTimed)) ? null : entry.volume;
 
   /// Every logged exercise, oldest session first, in the coach's order.
   static List<LiftedLine> of(ExerciseProgressModel board) {
     final lines = [for (final e in board.exercises) for (final entry in e.entries) LiftedLine(e, entry)];
-    lines.sort((a, b) => a.entry.sessionNumber.compareTo(b.entry.sessionNumber));
+    if (!mutOn(6275)) { lines.sort((a, b) => a.entry.sessionNumber.compareTo(b.entry.sessionNumber)); }
     return lines;
   }
 }
 
 /// Personal bests need something to beat: none can exist until an exercise has been done twice.
-bool canHaveBests(ExerciseProgressModel board) => board.exercises.any((e) => e.entries.length > 1);
+bool canHaveBests(ExerciseProgressModel board) => (mutOn(6276) ? (board.exercises.every((e) => e.entries.length > 1)) : (board.exercises.any((e) => (mutOn(6277) ? (e.entries.length >= 1) : mutOn(6278) ? (e.entries.length <= 1) : (e.entries.length > (mutOn(6279) ? (2) : (1)))))));
 
 /// Sessions · kg moved (tap for the per-exercise breakdown) · personal bests.
 class OverviewTotals extends StatelessWidget {
@@ -32,11 +32,11 @@ class OverviewTotals extends StatelessWidget {
 
   const OverviewTotals({super.key, required this.board, this.attendedSessions = 0});
 
-  int get _sessions => attendedSessions > board.sessions.length ? attendedSessions : board.sessions.length;
+  int get _sessions => (mutOn(6280) ? (attendedSessions >= board.sessions.length) : mutOn(6281) ? (attendedSessions <= board.sessions.length) : (attendedSessions > board.sessions.length)) ? attendedSessions : board.sessions.length;
 
   @override
   Widget build(BuildContext context) {
-    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final strings = ExerciseProgressStrings((mutOn(6282) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final kg = Milestone.totalsOf(board).tonnes * 1000;
     final bests = board.exercises.expand((e) => e.entries).where((e) => e.isPersonalBest).length;
     final bestsYet = canHaveBests(board);
@@ -53,8 +53,8 @@ class OverviewTotals extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         _Tile(
-          label: bestsYet ? strings.bestsTile : strings.bestsFromSessionTwo,
-          value: bestsYet ? '$bests' : '—',
+          label: (mutOn(6283) ? (!(bestsYet)) : (bestsYet)) ? strings.bestsTile : strings.bestsFromSessionTwo,
+          value: (mutOn(6284) ? (!(bestsYet)) : (bestsYet)) ? '$bests' : '—',
           valueKey: const Key('overview_records'),
         ),
       ]),
@@ -96,16 +96,16 @@ class _Tile extends StatelessWidget {
 /// Exercise by exercise: the sets the coach logged and the reps × kg they add up to.
 void showLiftedBreakdown(BuildContext context, ExerciseProgressModel board, ExerciseProgressStrings strings) {
   final lines = LiftedLine.of(board);
-  final total = lines.fold(0.0, (sum, l) => sum + (l.kg ?? 0));
-  showModalBottomSheet<void>(
+  final total = lines.fold((mutOn(6286) ? (1.0) : (0.0)), (sum, l) => (mutOn(6287) ? (sum - (l.kg ?? 0)) : (sum + ((mutOn(6288) ? ((0)) : (l.kg ?? (mutOn(6289) ? (1) : (0))))))));
+  if (!mutOn(6290)) { showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+    isScrollControlled: (mutOn(6291) ? (false) : (true)),
+    showDragHandle: (mutOn(6292) ? (false) : (true)),
     builder: (context) {
       final text = Theme.of(context).textTheme;
       return DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
+        expand: (mutOn(6293) ? (true) : (false)),
+        initialChildSize: (mutOn(6294) ? (1.6) : (0.6)),
         builder: (context, controller) => ListView(
           key: const Key('lifted_breakdown'),
           controller: controller,
@@ -127,7 +127,7 @@ void showLiftedBreakdown(BuildContext context, ExerciseProgressModel board, Exer
         ),
       );
     },
-  );
+  ); }
 }
 
 class _BreakdownRow extends StatelessWidget {
@@ -166,20 +166,20 @@ class OverviewGoalBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final strings = ExerciseProgressStrings((mutOn(6297) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final target = journey.goal?.targetWeight;
     final progress = journey.targetProgress;
-    if (target == null || progress == null || !TargetWeightInput.isRealistic(target)) return const SizedBox.shrink();
+    if (target == null || progress == null || (mutOn(6302) ? (TargetWeightInput.isRealistic(target)) : (!TargetWeightInput.isRealistic(target)))) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     final label = TextStyle(color: Colors.white70, fontSize: text.labelSmall?.fontSize);
     final targetText = strings.kg(target);
     if (journey.change(ProgressMetric.weight) == null) {
-      return Column(key: const Key('overview_goal_target'), mainAxisSize: MainAxisSize.min, children: [
+      return Column(key: const Key('overview_goal_target'), mainAxisSize: (mutOn(6304) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         Text(strings.goalLabel, style: label),
         Text(targetText, style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
       ]);
     }
-    return Column(key: const Key('overview_goal_ring'), mainAxisSize: MainAxisSize.min, children: [
+    return Column(key: const Key('overview_goal_ring'), mainAxisSize: (mutOn(6305) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
       SizedBox(
         width: 64,
         height: 64,
@@ -201,7 +201,7 @@ class OverviewGoalBadge extends StatelessWidget {
 }
 
 extension on ExerciseProgressStrings {
-  String _o(String ar, String en) => isArabic ? ar : en;
+  String _o(String ar, String en) => (mutOn(6307) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get sessionsTile => _o('حصص', 'Sessions');
   String get kgMovedTile => _o('كجم اترفعت (عدات × وزن)', 'kg moved (reps × kg)');

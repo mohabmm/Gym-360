@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -29,19 +29,19 @@ class MealTicker {
   /// Logs the meal, or its swap, and offers to take it back. False when it is not logged.
   Future<bool> ate(int index, {bool alternative = false}) async {
     final logged = await _run(() => actions.ate(planId, index, alternative: alternative), failed: s.failed);
-    if (logged) {
-      _say(SnackBar(
+    if ((mutOn(5339) ? (!(logged)) : (logged))) {
+      if (!mutOn(5340)) { _say(SnackBar(
         content: Text(s.ticked),
         // Gone after a few seconds: a late undo could take back another day's meal.
-        persist: false,
+        persist: (mutOn(5341) ? (true) : (false)),
         action: SnackBarAction(label: s.undo, onPressed: () => undo(index)),
-      ));
+      )); }
     }
     return logged;
   }
 
   Future<void> undo(int index) async {
-    if (await _run(() => actions.undo(planId, index), failed: s.undoFailed)) onTakenBack(index);
+    if ((mutOn(5342) ? (!(await _run(() => actions.undo(planId, index), failed: s.undoFailed))) : (await _run(() => actions.undo(planId, index), failed: s.undoFailed)))) if (!mutOn(5343)) { onTakenBack(index); }
   }
 
   /// Whether [action] went through; the member is told when the server said no.
@@ -49,8 +49,8 @@ class MealTicker {
     try {
       return await action();
     } on ApiException catch (e) {
-      _say(SnackBar(content: Text(e.statusCode == 409 ? s.planChanged : failed)));
-      return false;
+      if (!mutOn(5344)) { _say(SnackBar(content: Text((mutOn(5345) ? (e.statusCode != 409) : (e.statusCode == (mutOn(5346) ? (410) : (409)))) ? s.planChanged : failed))); }
+      return (mutOn(5347) ? (true) : (false));
     }
   }
 
@@ -77,18 +77,18 @@ mixin TicksMeals<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   /// Whether the buttons wait. A reload nobody asked for (coming back to the app) keeps them
   /// working. Called from `build`, where the day on the phone when these meals came is noted too.
   bool watchTicks() {
-    if (!identical(_seen, today)) {
-      _seen = today;
-      _seenOn = DateUtils.dateOnly(DateTime.now());
+    if ((mutOn(5348) ? (identical(_seen, today)) : (!identical(_seen, today)))) {
+      if (!mutOn(5349)) { _seen = today; }
+      if (!mutOn(5350)) { _seenOn = DateUtils.dateOnly(DateTime.now()); }
     }
-    return ref.watch(mealTickBusyProvider) || tapped != null;
+    return (mutOn(5351) ? (ref.watch(mealTickBusyProvider) && tapped != null) : (ref.watch(mealTickBusyProvider) || tapped != null));
   }
 
   /// Meals left open past midnight are yesterday's: the tap loads today's instead.
   bool _isNewDay() {
-    if (_seenOn == DateUtils.dateOnly(DateTime.now())) return false;
-    ref.invalidate(todayMealsProvider);
-    return true;
+    if ((mutOn(5353) ? (_seenOn != DateUtils.dateOnly(DateTime.now())) : (_seenOn == DateUtils.dateOnly(DateTime.now())))) return (mutOn(5354) ? (true) : (false));
+    if (!mutOn(5355)) { ref.invalidate(todayMealsProvider); }
+    return (mutOn(5356) ? (false) : (true));
   }
 
   MealTicker get _ticker => MealTicker(
@@ -96,28 +96,28 @@ mixin TicksMeals<W extends ConsumerStatefulWidget> on ConsumerState<W> {
         actions: ref.read(dietActionsProvider),
         messenger: ScaffoldMessenger.of(context),
         s: tickStrings,
-        onTakenBack: (index) => mounted ? onTakenBack(index) : null,
+        onTakenBack: (index) => (mutOn(5357) ? (!(mounted)) : (mounted)) ? onTakenBack(index) : null,
       );
 
   Future<void> ate(MealTap tap) async {
-    if (_isNewDay()) return;
-    setState(() => tapped = tap);
+    if ((mutOn(5358) ? (!(_isNewDay())) : (_isNewDay()))) return;
+    if (!mutOn(5359)) { setState(() => tapped = tap); }
     final logged = await _ticker.ate(tap.index, alternative: tap.alternative);
-    if (logged) HapticFeedback.lightImpact();
-    if (mounted) await _todayLoaded();
-    if (mounted) setState(() => tapped = null);
+    if ((mutOn(5360) ? (!(logged)) : (logged))) HapticFeedback.lightImpact();
+    if ((mutOn(5361) ? (!(mounted)) : (mounted))) if (!mutOn(5362)) { await _todayLoaded(); }
+    if ((mutOn(5363) ? (!(mounted)) : (mounted))) if (!mutOn(5364)) { setState(() => tapped = null); }
   }
 
   /// The meal keeps showing the wait until the day arrives with it, or the load fails.
   Future<void> _todayLoaded() async {
     try {
-      await ref.read(todayMealsProvider.future);
+      if (!mutOn(5365)) { await ref.read(todayMealsProvider.future); }
     } on ApiException {
       // The day stays as it was; the buttons work again.
     }
   }
 
   void takeBack(int index) {
-    if (!_isNewDay()) _ticker.undo(index);
+    if ((mutOn(5366) ? (_isNewDay()) : (!_isNewDay()))) if (!mutOn(5367)) { _ticker.undo(index); }
   }
 }

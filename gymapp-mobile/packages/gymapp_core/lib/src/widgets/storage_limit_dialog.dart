@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'app_button.dart';
 import '../theme/app_colors.dart';
 
@@ -21,7 +21,7 @@ class StorageLimitDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(3910) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return AlertDialog(
@@ -29,7 +29,7 @@ class StorageLimitDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       content: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(3911) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
@@ -45,13 +45,13 @@ class StorageLimitDialog extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            isArabic ? 'تم الوصول للحد الأقصى' : 'Limit Reached',
+            (mutOn(3912) ? (!(isArabic)) : (isArabic)) ? 'تم الوصول للحد الأقصى' : 'Limit Reached',
             style: theme.textTheme.headlineSmall,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
           Text(
-            isArabic
+            (mutOn(3913) ? (!(isArabic)) : (isArabic))
                 ? 'لقد وصلت إلى الحد الأقصى لـ $resourceType ($currentCount/$maxCount). اطلب من الصالة ترقية خطتهم.'
                 : 'You\'ve reached your $resourceType limit ($currentCount/$maxCount). Ask your gym to upgrade their plan for more storage.',
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -61,7 +61,7 @@ class StorageLimitDialog extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           AppButton(
-            text: isArabic ? 'حسنا' : 'OK',
+            text: (mutOn(3914) ? (!(isArabic)) : (isArabic)) ? 'حسنا' : 'OK',
             onPressed: onDismiss ?? () => Navigator.of(context).pop(),
           ),
         ],

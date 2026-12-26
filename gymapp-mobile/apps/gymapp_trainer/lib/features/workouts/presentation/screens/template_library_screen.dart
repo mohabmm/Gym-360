@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -25,18 +25,18 @@ class _TemplateLibraryScreenState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (_tabController.index != _currentTab) {
-        setState(() => _currentTab = _tabController.index);
+    if (!mutOn(13613)) { _tabController = TabController(length: 3, vsync: this); }
+    if (!mutOn(13614)) { _tabController.addListener(() {
+      if ((mutOn(13615) ? (_tabController.index == _currentTab) : (_tabController.index != _currentTab))) {
+        if (!mutOn(13616)) { setState(() => _currentTab = _tabController.index); }
       }
-    });
+    }); }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
-    _searchController.dispose();
+    if (!mutOn(13617)) { _tabController.dispose(); }
+    if (!mutOn(13618)) { _searchController.dispose(); }
     super.dispose();
   }
 
@@ -46,31 +46,31 @@ class _TemplateLibraryScreenState
       case 1: // Templates
         return (
           icon: Icons.add,
-          label: isArabic ? 'قالب جديد' : 'New Template',
+          label: (mutOn(13619) ? (!(isArabic)) : (isArabic)) ? 'قالب جديد' : 'New Template',
           onPressed: () async {
-            await context.push(AppRoutes.workoutBuilder);
-            if (context.mounted) {
-              ref.invalidate(trainerWorkoutsProvider);
-              ref.invalidate(workoutTemplatesProvider);
+            if (!mutOn(13620)) { await context.push(AppRoutes.workoutBuilder); }
+            if ((mutOn(13621) ? (!(context.mounted)) : (context.mounted))) {
+              if (!mutOn(13622)) { ref.invalidate(trainerWorkoutsProvider); }
+              if (!mutOn(13623)) { ref.invalidate(workoutTemplatesProvider); }
             }
           },
         );
       case 2: // Programs
         return (
           icon: Icons.add,
-          label: isArabic ? 'برنامج جديد' : 'New Program',
+          label: (mutOn(13624) ? (!(isArabic)) : (isArabic)) ? 'برنامج جديد' : 'New Program',
           onPressed: () => context.push(AppRoutes.programBuilder),
         );
       case 0:
       default:
         return (
           icon: Icons.add,
-          label: isArabic ? 'تمرين جديد' : 'New Workout',
+          label: (mutOn(13625) ? (!(isArabic)) : (isArabic)) ? 'تمرين جديد' : 'New Workout',
           onPressed: () async {
-            await context.push(AppRoutes.workoutBuilder);
-            if (context.mounted) {
-              ref.invalidate(trainerWorkoutsProvider);
-              ref.invalidate(workoutTemplatesProvider);
+            if (!mutOn(13626)) { await context.push(AppRoutes.workoutBuilder); }
+            if ((mutOn(13627) ? (!(context.mounted)) : (context.mounted))) {
+              if (!mutOn(13628)) { ref.invalidate(trainerWorkoutsProvider); }
+              if (!mutOn(13629)) { ref.invalidate(workoutTemplatesProvider); }
             }
           },
         );
@@ -79,40 +79,40 @@ class _TemplateLibraryScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(13630) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final fab = _fabConfigFor(_currentTab, isArabic, context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'التمارين' : 'Workouts'),
+        title: Text((mutOn(13631) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Workouts'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'إنشاء تمرين' : 'Create Workout',
+            tooltip: (mutOn(13632) ? (!(isArabic)) : (isArabic)) ? 'إنشاء تمرين' : 'Create Workout',
             onPressed: () async {
-              await context.push(AppRoutes.workoutBuilder);
-              if (context.mounted) {
-                ref.invalidate(trainerWorkoutsProvider);
-                ref.invalidate(workoutTemplatesProvider);
+              if (!mutOn(13633)) { await context.push(AppRoutes.workoutBuilder); }
+              if ((mutOn(13634) ? (!(context.mounted)) : (context.mounted))) {
+                if (!mutOn(13635)) { ref.invalidate(trainerWorkoutsProvider); }
+                if (!mutOn(13636)) { ref.invalidate(workoutTemplatesProvider); }
               }
             },
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
-              if (value == 'exercises') {
-                context.push(AppRoutes.exerciseManager);
-              } else if (value == 'programs') {
-                context.push(AppRoutes.programBuilder);
+              if ((mutOn(13637) ? (value != 'exercises') : (value == 'exercises'))) {
+                if (!mutOn(13638)) { context.push(AppRoutes.exerciseManager); }
+              } else if ((mutOn(13639) ? (value != 'programs') : (value == 'programs'))) {
+                if (!mutOn(13640)) { context.push(AppRoutes.programBuilder); }
               }
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'exercises',
-                child: Text(isArabic ? 'إدارة التمارين' : 'Exercise Manager'),
+                child: Text((mutOn(13641) ? (!(isArabic)) : (isArabic)) ? 'إدارة التمارين' : 'Exercise Manager'),
               ),
               PopupMenuItem(
                 value: 'programs',
-                child: Text(isArabic ? 'بناء برنامج' : 'Program Builder'),
+                child: Text((mutOn(13642) ? (!(isArabic)) : (isArabic)) ? 'بناء برنامج' : 'Program Builder'),
               ),
             ],
           ),
@@ -120,9 +120,9 @@ class _TemplateLibraryScreenState
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            Tab(text: isArabic ? 'تماريني' : 'My Workouts'),
-            Tab(text: isArabic ? 'القوالب' : 'Templates'),
-            Tab(text: isArabic ? 'البرامج' : 'Programs'),
+            Tab(text: (mutOn(13643) ? (!(isArabic)) : (isArabic)) ? 'تماريني' : 'My Workouts'),
+            Tab(text: (mutOn(13644) ? (!(isArabic)) : (isArabic)) ? 'القوالب' : 'Templates'),
+            Tab(text: (mutOn(13645) ? (!(isArabic)) : (isArabic)) ? 'البرامج' : 'Programs'),
           ],
         ),
       ),
@@ -132,11 +132,11 @@ class _TemplateLibraryScreenState
             padding: const EdgeInsets.all(16),
             child: AppSearchField(
               controller: _searchController,
-              hint: isArabic ? 'بحث...' : 'Search...',
+              hint: (mutOn(13646) ? (!(isArabic)) : (isArabic)) ? 'بحث...' : 'Search...',
               onChanged: (v) => setState(() => _searchQuery = v),
               onClear: () => setState(() {
-                _searchQuery = '';
-                _searchController.clear();
+                if (!mutOn(13647)) { _searchQuery = ''; }
+                if (!mutOn(13648)) { _searchController.clear(); }
               }),
             ),
           ),
@@ -184,19 +184,19 @@ class _WorkoutsTab extends ConsumerWidget {
         // The Templates tab shows templates; My Workouts should only list
         // actual workouts.
         final nonTemplates =
-            workouts.where((w) => !w.isTemplate).toList();
-        final filtered = searchQuery.isEmpty
+            workouts.where((w) => (mutOn(13649) ? (w.isTemplate) : (!w.isTemplate))).toList();
+        final filtered = (mutOn(13650) ? (!(searchQuery.isEmpty)) : mutOn(13651) ? (searchQuery.isNotEmpty) : (searchQuery.isEmpty))
             ? nonTemplates
             : nonTemplates.where((w) {
-                final name = (w.nameAr ?? w.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
+                final name = (mutOn(13652) ? ((w.nameAr ?? w.name).toUpperCase()) : ((w.nameAr ?? w.name).toLowerCase()));
+                return name.contains((mutOn(13653) ? (searchQuery.toUpperCase()) : (searchQuery.toLowerCase())));
               }).toList();
 
-        if (filtered.isEmpty) {
+        if ((mutOn(13654) ? (!(filtered.isEmpty)) : mutOn(13655) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
           return EmptyState(
             icon: Icons.fitness_center,
-            title: isArabic ? 'لا توجد تمارين' : 'No workouts yet',
-            subtitle: isArabic
+            title: (mutOn(13656) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين' : 'No workouts yet',
+            subtitle: (mutOn(13657) ? (!(isArabic)) : (isArabic))
                 ? 'انشئ أول تمرين لك'
                 : 'Create your first workout',
           );
@@ -248,17 +248,17 @@ class _TemplatesTab extends ConsumerWidget {
 
     return templatesAsync.when(
       data: (templates) {
-        final filtered = searchQuery.isEmpty
+        final filtered = (mutOn(13658) ? (!(searchQuery.isEmpty)) : mutOn(13659) ? (searchQuery.isNotEmpty) : (searchQuery.isEmpty))
             ? templates
             : templates.where((w) {
-                final name = (w.nameAr ?? w.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
+                final name = (mutOn(13660) ? ((w.nameAr ?? w.name).toUpperCase()) : ((w.nameAr ?? w.name).toLowerCase()));
+                return name.contains((mutOn(13661) ? (searchQuery.toUpperCase()) : (searchQuery.toLowerCase())));
               }).toList();
 
-        if (filtered.isEmpty) {
+        if ((mutOn(13662) ? (!(filtered.isEmpty)) : mutOn(13663) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
           return EmptyState(
             icon: Icons.library_books_outlined,
-            title: isArabic ? 'لا توجد قوالب' : 'No templates',
+            title: (mutOn(13664) ? (!(isArabic)) : (isArabic)) ? 'لا توجد قوالب' : 'No templates',
           );
         }
 
@@ -308,18 +308,18 @@ class _ProgramsTab extends ConsumerWidget {
 
     return programsAsync.when(
       data: (programs) {
-        final filtered = searchQuery.isEmpty
+        final filtered = (mutOn(13665) ? (!(searchQuery.isEmpty)) : mutOn(13666) ? (searchQuery.isNotEmpty) : (searchQuery.isEmpty))
             ? programs
             : programs.where((p) {
-                final name = (p.nameAr ?? p.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
+                final name = (mutOn(13667) ? ((p.nameAr ?? p.name).toUpperCase()) : ((p.nameAr ?? p.name).toLowerCase()));
+                return name.contains((mutOn(13668) ? (searchQuery.toUpperCase()) : (searchQuery.toLowerCase())));
               }).toList();
 
-        if (filtered.isEmpty) {
+        if ((mutOn(13669) ? (!(filtered.isEmpty)) : mutOn(13670) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
           return EmptyState(
             icon: Icons.event_note_outlined,
-            title: isArabic ? 'لا توجد برامج' : 'No programs yet',
-            subtitle: isArabic
+            title: (mutOn(13671) ? (!(isArabic)) : (isArabic)) ? 'لا توجد برامج' : 'No programs yet',
+            subtitle: (mutOn(13672) ? (!(isArabic)) : (isArabic))
                 ? 'انشئ برنامجا متعدد الاسابيع'
                 : 'Create a multi-week program',
           );
@@ -340,7 +340,7 @@ class _ProgramsTab extends ConsumerWidget {
                   ),
                   title: Text(program.nameAr ?? program.name),
                   subtitle: Text(
-                    isArabic
+                    (mutOn(13673) ? (!(isArabic)) : (isArabic))
                         ? '${program.durationWeeks} أسابيع'
                         : '${program.durationWeeks} weeks',
                   ),
@@ -370,12 +370,12 @@ class _ProgramsTab extends ConsumerWidget {
 }
 
 String _exerciseCountLabel(int count, bool isArabic) {
-  if (!isArabic) return '$count ${count == 1 ? 'exercise' : 'exercises'}';
+  if ((mutOn(13674) ? (isArabic) : (!isArabic))) return '$count ${(mutOn(13675) ? (count != 1) : (count == (mutOn(13676) ? (2) : (1)))) ? 'exercise' : 'exercises'}';
   // Arabic plural rules: 1 = singular, 2 = dual, 3-10 = plural, 11+ = singular form.
-  if (count == 0) return 'لا تمارين';
-  if (count == 1) return 'تمرين واحد';
-  if (count == 2) return 'تمرينان';
-  if (count >= 3 && count <= 10) return '$count تمارين';
+  if ((mutOn(13677) ? (count != 0) : (count == (mutOn(13678) ? (1) : (0))))) return 'لا تمارين';
+  if ((mutOn(13679) ? (count != 1) : (count == (mutOn(13680) ? (2) : (1))))) return 'تمرين واحد';
+  if ((mutOn(13681) ? (count != 2) : (count == (mutOn(13682) ? (3) : (2))))) return 'تمرينان';
+  if ((mutOn(13683) ? (count >= 3 || count <= 10) : ((mutOn(13684) ? (count > 3) : mutOn(13685) ? (count < 3) : (count >= (mutOn(13686) ? (4) : (3)))) && (mutOn(13687) ? (count < 10) : mutOn(13688) ? (count > 10) : (count <= (mutOn(13689) ? (11) : (10))))))) return '$count تمارين';
   return '$count تمرين';
 }
 
@@ -421,7 +421,7 @@ class _WorkoutCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isArabic && workout.nameAr != null
+                      (mutOn(13690) ? (isArabic || workout.nameAr != null) : (isArabic && workout.nameAr != null))
                           ? workout.nameAr!
                           : workout.name,
                       style: theme.textTheme.titleSmall?.copyWith(

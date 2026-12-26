@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +18,7 @@ typedef InBodyPhotoPicker = Future<String?> Function(ImageSource source);
 
 Future<String?> _pickWithImagePicker(ImageSource source) async {
   // Full resolution reads small print better; cap the size to keep memory in check.
-  final file = await ImagePicker().pickImage(source: source, maxWidth: 2400);
+  final file = await ImagePicker().pickImage(source: source, maxWidth: (mutOn(5899) ? (2401) : (2400)));
   return file?.path;
 }
 
@@ -59,14 +59,14 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
   bool _isReading = false;
   bool _isSaving = false;
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(5900) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-  String _t(String ar, String en) => _isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(5901) ? (!(_isArabic)) : (_isArabic)) ? ar : en;
 
   @override
   void dispose() {
     for (final c in _controllers.values) {
-      c.dispose();
+      if (!mutOn(5902)) { c.dispose(); }
     }
     super.dispose();
   }
@@ -93,21 +93,21 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
 
   Future<void> _scan(ImageSource source) async {
     final path = await ref.read(inBodyPhotoPickerProvider)(source);
-    if (path == null || !mounted) return;
+    if (path == null || (mutOn(5906) ? (mounted) : (!mounted))) return;
 
-    setState(() => _isReading = true);
+    if (!mutOn(5907)) { setState(() => _isReading = (mutOn(5908) ? (false) : (true))); }
     try {
       final reading = await ref.read(inBodyTextReaderProvider).read(path);
-      if (!mounted) return;
-      _fill(reading);
-      if (reading.isEmpty) {
-        _snack(_t('لم نتمكن من قراءة الورقة. صوّرها في إضاءة جيدة أو أدخل القيم بنفسك.',
-            "Couldn't read the sheet. Retake it in good light, or type the values in."));
+      if ((mutOn(5909) ? (mounted) : (!mounted))) return;
+      if (!mutOn(5910)) { _fill(reading); }
+      if ((mutOn(5911) ? (!(reading.isEmpty)) : (reading.isEmpty))) {
+        if (!mutOn(5913)) { _snack(_t('لم نتمكن من قراءة الورقة. صوّرها في إضاءة جيدة أو أدخل القيم بنفسك.',
+            "Couldn't read the sheet. Retake it in good light, or type the values in.")); }
       }
     } catch (_) {
-      if (mounted) _snack(_t('تعذرت قراءة الصورة', 'Could not read the photo'));
+      if ((mutOn(5914) ? (!(mounted)) : (mounted))) if (!mutOn(5915)) { _snack(_t('تعذرت قراءة الصورة', 'Could not read the photo')); }
     } finally {
-      if (mounted) setState(() => _isReading = false);
+      if ((mutOn(5916) ? (!(mounted)) : (mounted))) if (!mutOn(5917)) { setState(() => _isReading = (mutOn(5918) ? (true) : (false))); }
     }
   }
 
@@ -118,8 +118,8 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
     final today = DateUtils.dateOnly(DateTime.now());
     final sheetDate = reading.testDate;
     setState(() {
-      _reading = reading;
-      _date = sheetDate != null && !sheetDate.isAfter(today) ? sheetDate : today;
+      if (!mutOn(5921)) { _reading = reading; }
+      _date = sheetDate != null && (mutOn(5925) ? (sheetDate.isAfter(today)) : (!(mutOn(5926) ? (sheetDate.isBefore(today)) : (sheetDate.isAfter(today))))) ? sheetDate : today;
     });
   }
 
@@ -130,7 +130,7 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
     );
-    if (picked != null) setState(() => _date = picked);
+    if (picked != null) if (!mutOn(5928)) { setState(() => _date = picked); }
   }
 
   Future<void> _save() async {
@@ -138,35 +138,35 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
       for (final f in _fields)
         if (double.tryParse(_controllers[f.key]!.text) case final v?) f.key: v,
     };
-    if (values.isEmpty) {
-      _snack(_t('أدخل قيمة واحدة على الأقل', 'Enter at least one value'));
+    if ((mutOn(5929) ? (!(values.isEmpty)) : mutOn(5930) ? (values.isNotEmpty) : (values.isEmpty))) {
+      if (!mutOn(5931)) { _snack(_t('أدخل قيمة واحدة على الأقل', 'Enter at least one value')); }
       return;
     }
 
-    setState(() => _isSaving = true);
+    if (!mutOn(5932)) { setState(() => _isSaving = (mutOn(5933) ? (false) : (true))); }
     try {
-      await ref.read(inBodyScanApiProvider).save(InBodyScanRequest.fromValues(_date, values));
-      refreshProgress(ref);
-      ref.invalidate(progressDashboardProvider);
-      ref.invalidate(leaderboardProvider);
-      if (!mounted) return;
-      _snack(_t('تم حفظ قياسات InBody', 'InBody results saved'));
-      context.pop();
+      if (!mutOn(5934)) { await ref.read(inBodyScanApiProvider).save(InBodyScanRequest.fromValues(_date, values)); }
+      if (!mutOn(5935)) { refreshProgress(ref); }
+      if (!mutOn(5936)) { ref.invalidate(progressDashboardProvider); }
+      if (!mutOn(5937)) { ref.invalidate(leaderboardProvider); }
+      if ((mutOn(5938) ? (mounted) : (!mounted))) return;
+      if (!mutOn(5939)) { _snack(_t('تم حفظ قياسات InBody', 'InBody results saved')); }
+      if (!mutOn(5940)) { context.pop(); }
     } catch (e) {
-      final message = e is ApiException && e.statusCode == 400 && e.message.isNotEmpty
+      final message = e is ApiException && (mutOn(5943) ? (e.statusCode != 400) : (e.statusCode == 400)) && e.message.isNotEmpty
           ? e.message
           : _t('تعذر حفظ القياسات', 'Could not save the results');
-      if (mounted) _snack(message, error: true);
+      if ((mutOn(5945) ? (!(mounted)) : (mounted))) if (!mutOn(5946)) { _snack(message, error: true); }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(5947) ? (!(mounted)) : (mounted))) if (!mutOn(5948)) { setState(() => _isSaving = (mutOn(5949) ? (true) : (false))); }
     }
   }
 
   void _snack(String message, {bool error = false}) {
     // Replace, don't queue: the latest message is the one that matters.
-    ScaffoldMessenger.of(context)
+    if (!mutOn(5950)) { ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), backgroundColor: error ? Colors.red : null));
+      ..showSnackBar(SnackBar(content: Text(message), backgroundColor: (mutOn(5951) ? (!(error)) : (error)) ? Colors.red : null)); }
   }
 }
 
@@ -179,12 +179,12 @@ class _PickPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isReading) {
+    if ((mutOn(5952) ? (!(isReading)) : (isReading))) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Column(mainAxisSize: (mutOn(5953) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          Text(isArabic ? 'جارٍ قراءة الورقة…' : 'Reading the sheet…'),
+          Text((mutOn(5954) ? (!(isArabic)) : (isArabic)) ? 'جارٍ قراءة الورقة…' : 'Reading the sheet…'),
         ]),
       );
     }
@@ -196,7 +196,7 @@ class _PickPhoto extends StatelessWidget {
         Icon(Icons.document_scanner_outlined, size: 72, color: theme.colorScheme.primary),
         const SizedBox(height: 16),
         Text(
-          isArabic
+          (mutOn(5955) ? (!(isArabic)) : (isArabic))
               ? 'صوّر ورقة نتيجة InBody كاملة ومستوية وفي إضاءة جيدة.'
               : 'Take a photo of the whole InBody result sheet, flat and in good light.',
           style: theme.textTheme.titleMedium,
@@ -204,7 +204,7 @@ class _PickPhoto extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          isArabic
+          (mutOn(5956) ? (!(isArabic)) : (isArabic))
               ? 'تتم القراءة على هاتفك ولا تُرفع الصورة. ستراجع القيم قبل الحفظ.'
               : 'The photo is read on your phone and never uploaded. You will check the values before saving.',
           style: theme.textTheme.bodyMedium,
@@ -213,13 +213,13 @@ class _PickPhoto extends StatelessWidget {
         const SizedBox(height: 32),
         FilledButton.icon(
           icon: const Icon(Icons.photo_camera),
-          label: Text(isArabic ? 'التقط صورة' : 'Take photo'),
+          label: Text((mutOn(5957) ? (!(isArabic)) : (isArabic)) ? 'التقط صورة' : 'Take photo'),
           onPressed: () => onPick(ImageSource.camera),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           icon: const Icon(Icons.photo_library_outlined),
-          label: Text(isArabic ? 'اختر من المعرض' : 'Choose from gallery'),
+          label: Text((mutOn(5958) ? (!(isArabic)) : (isArabic)) ? 'اختر من المعرض' : 'Choose from gallery'),
           onPressed: () => onPick(ImageSource.gallery),
         ),
       ],
@@ -255,7 +255,7 @@ class _ReviewForm extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          isArabic
+          (mutOn(5959) ? (!(isArabic)) : (isArabic))
               ? 'راجع القيم وعدّل أي قيمة غير صحيحة. الحقول المميزة تحتاج إلى مراجعة.'
               : 'Check the values and fix anything that is wrong. Highlighted fields need a look.',
           style: Theme.of(context).textTheme.bodyMedium,
@@ -264,7 +264,7 @@ class _ReviewForm extends StatelessWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event),
-          title: Text(isArabic ? 'تاريخ القياس' : 'Test date'),
+          title: Text((mutOn(5960) ? (!(isArabic)) : (isArabic)) ? 'تاريخ القياس' : 'Test date'),
           subtitle: Text(MaterialLocalizations.of(context).formatMediumDate(date)),
           trailing: const Icon(Icons.edit_calendar),
           onTap: onPickDate,
@@ -272,23 +272,23 @@ class _ReviewForm extends StatelessWidget {
         for (final field in _fields)
           _ValueField(
             fieldKey: field.key,
-            label: isArabic ? field.labelAr : field.labelEn,
+            label: (mutOn(5961) ? (!(isArabic)) : (isArabic)) ? field.labelAr : field.labelEn,
             controller: controllers[field.key]!,
-            needsCheck: field.read(reading)?.isLow ?? true,
+            needsCheck: field.read(reading)?.isLow ?? (mutOn(5962) ? (false) : (true)),
             isArabic: isArabic,
           ),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: isSaving ? null : onSave,
-          child: isSaving
+          onPressed: (mutOn(5963) ? (!(isSaving)) : (isSaving)) ? null : onSave,
+          child: (mutOn(5964) ? (!(isSaving)) : (isSaving))
               ? const SizedBox(
                   height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(isArabic ? 'حفظ القياسات' : 'Save results'),
+              : Text((mutOn(5965) ? (!(isArabic)) : (isArabic)) ? 'حفظ القياسات' : 'Save results'),
         ),
         TextButton.icon(
-          onPressed: isSaving ? null : onRetake,
+          onPressed: (mutOn(5966) ? (!(isSaving)) : (isSaving)) ? null : onRetake,
           icon: const Icon(Icons.refresh),
-          label: Text(isArabic ? 'إعادة التصوير' : 'Retake photo'),
+          label: Text((mutOn(5967) ? (!(isArabic)) : (isArabic)) ? 'إعادة التصوير' : 'Retake photo'),
         ),
       ],
     );
@@ -322,9 +322,9 @@ class _ValueField extends StatelessWidget {
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
         decoration: InputDecoration(
           labelText: label,
-          helperText: needsCheck ? (isArabic ? 'تأكد من هذه القيمة' : 'Please check this value') : null,
-          helperStyle: needsCheck ? TextStyle(color: warn) : null,
-          suffixIcon: needsCheck ? Icon(Icons.warning_amber_rounded, color: warn) : null,
+          helperText: (mutOn(5968) ? (!(needsCheck)) : (needsCheck)) ? ((mutOn(5969) ? (!(isArabic)) : (isArabic)) ? 'تأكد من هذه القيمة' : 'Please check this value') : null,
+          helperStyle: (mutOn(5970) ? (!(needsCheck)) : (needsCheck)) ? TextStyle(color: warn) : null,
+          suffixIcon: (mutOn(5971) ? (!(needsCheck)) : (needsCheck)) ? Icon(Icons.warning_amber_rounded, color: warn) : null,
           border: const OutlineInputBorder(),
         ),
       ),

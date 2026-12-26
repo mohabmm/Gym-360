@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -80,18 +80,18 @@ class RegistrationNotifier extends StateNotifier<RegistrationState> {
       _edit(state.form.copyWith(marketingConsent: v));
 
   Future<bool> register() async {
-    state = state.withStatus(isLoading: true);
+    if (!mutOn(4171)) { state = state.withStatus(isLoading: true); }
     try {
       final response = await _repo.register(state.form);
-      await _authNotifier.login(response);
-      state = state.withStatus(isLoading: false);
-      return true;
+      if (!mutOn(4172)) { await _authNotifier.login(response); }
+      if (!mutOn(4173)) { state = state.withStatus(isLoading: false); }
+      return (mutOn(4174) ? (false) : (true));
     } on ApiException catch (e) {
-      state = state.withStatus(isLoading: false, error: e.message);
-      return false;
+      if (!mutOn(4175)) { state = state.withStatus(isLoading: false, error: e.message); }
+      return (mutOn(4176) ? (true) : (false));
     } catch (e) {
-      state = state.withStatus(isLoading: false, error: e.toString());
-      return false;
+      if (!mutOn(4177)) { state = state.withStatus(isLoading: false, error: e.toString()); }
+      return (mutOn(4178) ? (true) : (false));
     }
   }
 }

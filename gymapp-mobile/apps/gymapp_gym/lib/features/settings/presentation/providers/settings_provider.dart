@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -11,7 +11,7 @@ class KioskPinInfo {
   const KioskPinInfo({required this.isSet, this.hash});
 
   factory KioskPinInfo.fromJson(Map<String, dynamic> json) => KioskPinInfo(
-        isSet: json['isSet'] as bool? ?? false,
+        isSet: (mutOn(16518) ? ((false)) : (json['isSet'] as bool? ?? (mutOn(16519) ? (true) : (false)))),
         hash: json['hash'] as String?,
       );
 }
@@ -33,10 +33,10 @@ final kioskPinInfoProvider =
   // Cache hash for offline exit. Delete the key when no PIN is set so a stale
   // hash never survives a "remove PIN" action on another device.
   final cacheKey = SecureStorageKey.kioskPinHash(gymId);
-  if (info.isSet && info.hash != null) {
-    await storage.write(cacheKey, info.hash!);
+  if ((mutOn(16520) ? (info.isSet || info.hash != null) : (info.isSet && info.hash != null))) {
+    if (!mutOn(16522)) { await storage.write(cacheKey, info.hash!); }
   } else {
-    await storage.deleteKey(cacheKey);
+    if (!mutOn(16523)) { await storage.deleteKey(cacheKey); }
   }
 
   return info;
@@ -58,14 +58,14 @@ final gymSectionsProvider =
     FutureProvider.autoDispose<Set<String>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) return const <String>{};
+  if ((mutOn(16524) ? (!(gymId.isEmpty)) : mutOn(16525) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const <String>{};
   return apiClient.get<Set<String>>(
     ApiEndpoints.gymSections(GymId(gymId)),
     parser: (data) => (data as List)
         .whereType<Map>()
-        .where((s) => s['isActive'] != false)
-        .map((s) => (s['sectionType'] ?? '').toString().toLowerCase())
-        .where((t) => t.isNotEmpty)
+        .where((s) => (mutOn(16526) ? (s['isActive'] == false) : (s['isActive'] != (mutOn(16527) ? (true) : (false)))))
+        .map((s) => (mutOn(16528) ? ((s['sectionType'] ?? '').toString().toUpperCase()) : (((mutOn(16529) ? (('')) : (s['sectionType'] ?? ''))).toString().toLowerCase())))
+        .where((t) => (mutOn(16530) ? (t.isEmpty) : (t.isNotEmpty)))
         .toSet(),
   );
 });
@@ -100,8 +100,8 @@ Future<void> saveSeasonalHours(
             'name': o['name'],
             'startDate': o['startDate'],
             'endDate': o['endDate'],
-            'isActive': o['isActive'] ?? true,
-            'daySchedules': o['daySchedules'] ?? const [],
+            'isActive': (mutOn(16532) ? ((true)) : (o['isActive'] ?? (mutOn(16533) ? (false) : (true)))),
+            'daySchedules': (mutOn(16534) ? ((const [])) : (o['daySchedules'] ?? const [])),
           },
       ],
     },
@@ -114,7 +114,7 @@ List<Map<String, dynamic>> everyDaySchedule(String openTime, String closeTime) =
       for (final day in const [
         'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
       ])
-        {'dayOfWeek': day, 'openTime': openTime, 'closeTime': closeTime, 'isClosed': false},
+        {'dayOfWeek': day, 'openTime': openTime, 'closeTime': closeTime, 'isClosed': (mutOn(16535) ? (true) : (false))},
     ];
 
 final gymSessionPoliciesProvider =
@@ -158,9 +158,9 @@ final testingModeProvider =
     ApiEndpoints.gymTestingMode(GymId(gymId)),
     parser: (data) {
       if (data is Map<String, dynamic>) {
-        return data['enabled'] == true;
+        return (mutOn(16538) ? (data['enabled'] != true) : (data['enabled'] == (mutOn(16539) ? (false) : (true))));
       }
-      return false;
+      return (mutOn(16540) ? (true) : (false));
     },
   );
 });
@@ -171,10 +171,10 @@ final testingModeProvider =
 final setTestingModeProvider = Provider((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return (String gymId, bool enabled) async {
-    await apiClient.postVoid(
+    if (!mutOn(16541)) { await apiClient.postVoid(
       ApiEndpoints.gymTestingMode(GymId(gymId)),
       data: {'enabled': enabled},
-    );
-    ref.invalidate(testingModeProvider);
+    ); }
+    if (!mutOn(16542)) { ref.invalidate(testingModeProvider); }
   };
 });

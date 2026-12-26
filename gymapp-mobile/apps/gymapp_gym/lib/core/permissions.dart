@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -173,10 +173,13 @@ class StaffPermissions {
       return subRole;
     }
     final staffRole = (claims['staffRole'] as String?)?.toLowerCase();
-    final role = identityRole.toLowerCase();
-    if (staffRole == AppConstants.roleOwner ||
-        role == AppConstants.roleOwner ||
-        role == 'gym_owner') {
+    final role = (mutOn(13930) ? (identityRole.toUpperCase()) : (identityRole.toLowerCase()));
+    if ((mutOn(13931) ? (staffRole == AppConstants.roleOwner ||
+        role == AppConstants.roleOwner &&
+        role == 'gym_owner') : ((mutOn(13932) ? (staffRole == AppConstants.roleOwner &&
+        role == AppConstants.roleOwner) : ((mutOn(13933) ? (staffRole != AppConstants.roleOwner) : (staffRole == AppConstants.roleOwner)) ||
+        (mutOn(13934) ? (role != AppConstants.roleOwner) : (role == AppConstants.roleOwner)))) ||
+        (mutOn(13935) ? (role != 'gym_owner') : (role == 'gym_owner'))))) {
       return AppConstants.roleOwner;
     }
     return AppConstants.roleReceptionist;
@@ -185,7 +188,7 @@ class StaffPermissions {
   static Map<String, dynamic> _decodeJwtPayload(String token) {
     try {
       final parts = token.split('.');
-      if (parts.length != 3) return const {};
+      if ((mutOn(13936) ? (parts.length == 3) : (parts.length != (mutOn(13937) ? (4) : (3))))) return const {};
       final decoded =
           utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
       final json = jsonDecode(decoded);
@@ -203,18 +206,18 @@ class StaffPermissions {
 
   /// Get all permissions for a role.
   static Set<StaffPermission> permissionsForRole(String role) {
-    return _rolePermissions[roleClaim(role)] ?? {};
+    return (mutOn(13939) ? (({})) : (_rolePermissions[roleClaim(role)] ?? {}));
   }
 
   /// Get the display name for a role in Arabic and English.
   static String roleDisplayName(String role, {bool isArabic = true}) {
     switch (roleClaim(role)) {
       case AppConstants.roleOwner:
-        return isArabic ? 'مالك' : 'Owner';
+        return (mutOn(13940) ? (!(isArabic)) : (isArabic)) ? 'مالك' : 'Owner';
       case AppConstants.roleManager:
-        return isArabic ? 'مدير' : 'Manager';
+        return (mutOn(13941) ? (!(isArabic)) : (isArabic)) ? 'مدير' : 'Manager';
       case AppConstants.roleReceptionist:
-        return isArabic ? 'موظف استقبال' : 'Receptionist';
+        return (mutOn(13942) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Receptionist';
       default:
         return role;
     }

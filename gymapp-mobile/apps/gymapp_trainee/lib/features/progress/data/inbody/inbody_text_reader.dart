@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import 'inbody_sheet_parser.dart';
@@ -31,7 +31,7 @@ class MlKitInBodyTextReader implements InBodyTextReader {
       ];
       return _parser.parse(lines);
     } finally {
-      await recognizer.close();
+      if (!mutOn(5825)) { await recognizer.close(); }
     }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -9,13 +9,13 @@ class LeaderboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4668) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final leaderboardAsync = ref.watch(leaderboardProvider);
     final selectedType = ref.watch(selectedLeaderboardTypeProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المتصدرون' : 'Leaderboard'),
+        title: Text((mutOn(4669) ? (!(isArabic)) : (isArabic)) ? 'المتصدرون' : 'Leaderboard'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -26,18 +26,18 @@ class LeaderboardScreen extends ConsumerWidget {
               segments: [
                 ButtonSegment(
                     value: 'attendance',
-                    label: Text(isArabic ? 'الحضور' : 'Attendance')),
+                    label: Text((mutOn(4670) ? (!(isArabic)) : (isArabic)) ? 'الحضور' : 'Attendance')),
                 ButtonSegment(
                     value: 'weightloss',
-                    label: Text(isArabic ? 'فقدان الوزن' : 'Weight Loss')),
+                    label: Text((mutOn(4671) ? (!(isArabic)) : (isArabic)) ? 'فقدان الوزن' : 'Weight Loss')),
                 ButtonSegment(
                     value: 'consistency',
-                    label: Text(isArabic ? 'الالتزام' : 'Consistency')),
+                    label: Text((mutOn(4672) ? (!(isArabic)) : (isArabic)) ? 'الالتزام' : 'Consistency')),
               ],
               selected: {selectedType},
               onSelectionChanged: (sel) {
-                ref.read(selectedLeaderboardTypeProvider.notifier).state =
-                    sel.first;
+                if (!mutOn(4673)) { ref.read(selectedLeaderboardTypeProvider.notifier).state =
+                    (mutOn(4674) ? (sel.last) : (sel.first)); }
               },
             ),
           ),
@@ -47,10 +47,10 @@ class LeaderboardScreen extends ConsumerWidget {
               onRefresh: () async => ref.invalidate(leaderboardProvider),
               child: leaderboardAsync.when(
                 data: (board) {
-                  if (board.entries.isEmpty) {
+                  if ((mutOn(4675) ? (!(board.entries.isEmpty)) : mutOn(4676) ? (board.entries.isNotEmpty) : (board.entries.isEmpty))) {
                     return EmptyState(
                       icon: Icons.leaderboard_outlined,
-                      title: isArabic
+                      title: (mutOn(4677) ? (!(isArabic)) : (isArabic))
                           ? 'لا توجد بيانات بعد'
                           : 'No data yet',
                     );
@@ -83,14 +83,14 @@ class LeaderboardScreen extends ConsumerWidget {
                                 ),
                               ),
                               title: Text(
-                                isArabic
+                                (mutOn(4679) ? (!(isArabic)) : (isArabic))
                                     ? 'مركزي الحالي'
                                     : 'My Current Rank',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600),
                               ),
                               trailing: Text(
-                                '${board.myPosition!.score.toStringAsFixed(0)} ${isArabic ? 'نقطة' : 'pts'}',
+                                '${board.myPosition!.score.toStringAsFixed(0)} ${(mutOn(4680) ? (!(isArabic)) : (isArabic)) ? 'نقطة' : 'pts'}',
                                 style: TextStyle(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -144,15 +144,15 @@ class _LeaderboardEntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Color? rankColor;
     IconData? rankIcon;
-    if (entry.position == 1) {
-      rankColor = Colors.amber;
-      rankIcon = Icons.emoji_events;
-    } else if (entry.position == 2) {
-      rankColor = Colors.grey[400];
-      rankIcon = Icons.emoji_events;
-    } else if (entry.position == 3) {
-      rankColor = Colors.brown[400];
-      rankIcon = Icons.emoji_events;
+    if ((mutOn(4681) ? (entry.position != 1) : (entry.position == 1))) {
+      if (!mutOn(4682)) { rankColor = Colors.amber; }
+      if (!mutOn(4683)) { rankIcon = Icons.emoji_events; }
+    } else if ((mutOn(4684) ? (entry.position != 2) : (entry.position == 2))) {
+      if (!mutOn(4685)) { rankColor = Colors.grey[400]; }
+      if (!mutOn(4686)) { rankIcon = Icons.emoji_events; }
+    } else if ((mutOn(4687) ? (entry.position != 3) : (entry.position == 3))) {
+      if (!mutOn(4688)) { rankColor = Colors.brown[400]; }
+      if (!mutOn(4689)) { rankIcon = Icons.emoji_events; }
     }
 
     return ListTile(
@@ -169,7 +169,7 @@ class _LeaderboardEntryTile extends StatelessWidget {
       title: Text(entry.memberName),
       trailing: Text(
         entry.scoreLabel ??
-            '${entry.score.toStringAsFixed(0)} ${isArabic ? 'نقطة' : 'pts'}',
+            '${entry.score.toStringAsFixed(0)} ${(mutOn(4691) ? (!(isArabic)) : (isArabic)) ? 'نقطة' : 'pts'}',
         style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.w600),

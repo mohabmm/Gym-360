@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -16,28 +16,31 @@ class NextSessionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessionsAsync = ref.watch(upcomingSessionsProvider);
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5059) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return sessionsAsync.when(
       skipError: ref.watch(keepLastDataProvider),
       // This list follows the Schedule tab's, so its reload counts as a new load: keep the card.
       skipLoadingOnReload: ref.watch(keepLastDataProvider),
       data: (sessions) {
-        if (sessions.isEmpty) return const SizedBox.shrink();
+        if ((mutOn(5060) ? (!(sessions.isEmpty)) : mutOn(5061) ? (sessions.isNotEmpty) : (sessions.isEmpty))) return const SizedBox.shrink();
 
-        final next = sessions.first;
+        final next = (mutOn(5062) ? (sessions.last) : (sessions.first));
         final isToday = DateUtils.isSameDay(next.scheduledAt, DateTime.now());
         final memberships =
             ref.watch(authProvider).valueOrNull?.user?.gymMemberships ??
                 const [];
-        final trainerMatch = memberships.firstWhere(
+        final trainerMatch = (mutOn(5063) ? (memberships.lastWhere(
           (m) => m.assignedTrainerId == next.trainerId,
           orElse: () => const GymMembershipModel(gymId: ''),
-        );
+        )) : (memberships.firstWhere(
+          (m) => (mutOn(5064) ? (m.assignedTrainerId != next.trainerId) : (m.assignedTrainerId == next.trainerId)),
+          orElse: () => const GymMembershipModel(gymId: ''),
+        )));
         final trainerName = trainerMatch.assignedTrainerName?.trim();
-        final withTrainerLabel = (trainerName == null || trainerName.isEmpty)
-            ? (isArabic ? 'مع المدرب' : 'with Trainer')
-            : (isArabic ? 'مع $trainerName' : 'with $trainerName');
+        final withTrainerLabel = (trainerName == null || (mutOn(5067) ? (trainerName.isNotEmpty) : (trainerName.isEmpty)))
+            ? ((mutOn(5068) ? (!(isArabic)) : (isArabic)) ? 'مع المدرب' : 'with Trainer')
+            : ((mutOn(5069) ? (!(isArabic)) : (isArabic)) ? 'مع $trainerName' : 'with $trainerName');
 
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -64,14 +67,14 @@ class NextSessionCard extends ConsumerWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: isToday
+                      color: (mutOn(5070) ? (!(isToday)) : (isToday))
                           ? theme.colorScheme.primary.withOpacity(0.1)
                           : theme.colorScheme.secondary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.calendar_today,
-                      color: isToday
+                      color: (mutOn(5071) ? (!(isToday)) : (isToday))
                           ? theme.colorScheme.primary
                           : theme.colorScheme.secondary,
                     ),
@@ -82,7 +85,7 @@ class NextSessionCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isArabic ? 'الجلسة القادمة' : 'Next Session',
+                          (mutOn(5072) ? (!(isArabic)) : (isArabic)) ? 'الجلسة القادمة' : 'Next Session',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color:
                                 theme.colorScheme.onSurface.withOpacity(0.5),
@@ -104,15 +107,15 @@ class NextSessionCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        isToday
-                            ? (isArabic ? 'اليوم' : 'Today')
+                        (mutOn(5073) ? (!(isToday)) : (isToday))
+                            ? ((mutOn(5074) ? (!(isArabic)) : (isArabic)) ? 'اليوم' : 'Today')
                             : DateFormatter.formatLong(
                                 next.scheduledAt,
-                                locale: isArabic ? 'ar' : 'en',
+                                locale: (mutOn(5075) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
                               ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: isToday
+                          color: (mutOn(5076) ? (!(isToday)) : (isToday))
                               ? theme.colorScheme.primary
                               : null,
                         ),
@@ -120,7 +123,7 @@ class NextSessionCard extends ConsumerWidget {
                       Text(
                         DateFormatter.formatTime(
                           next.scheduledAt,
-                          locale: isArabic ? 'ar' : 'en',
+                          locale: (mutOn(5077) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
                         ),
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -131,7 +134,7 @@ class NextSessionCard extends ConsumerWidget {
                   const SizedBox(width: 4),
                   IconButton(
                     icon: const Icon(Icons.chat_bubble_outline),
-                    tooltip: isArabic ? 'محادثة' : 'Chat',
+                    tooltip: (mutOn(5078) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
                     color: theme.colorScheme.primary,
                     onPressed: () =>
                         _startChat(context, ref, next.trainerId),
@@ -156,14 +159,14 @@ class NextSessionCard extends ConsumerWidget {
 
   Future<void> _startChat(
       BuildContext context, WidgetRef ref, String trainerId) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5079) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final auth = ref.read(authProvider).valueOrNull;
     final gymId = auth?.currentGymId;
     if (gymId == null) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'لا يوجد جيم نشط' : 'No active gym'),
-      ));
+      if ((mutOn(5081) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(5082)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(5083) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد جيم نشط' : 'No active gym'),
+      )); }
       return;
     }
     try {
@@ -173,18 +176,18 @@ class NextSessionCard extends ConsumerWidget {
         data: {'gymId': gymId, 'participant2': trainerId},
         parser: (data) => data.toString(),
       );
-      ref.read(activeConversationIdProvider.notifier).state =
-          conversationId;
-      ref.invalidate(conversationsProvider);
-      if (!context.mounted) return;
-      context.go(AppRoutes.chat);
+      if (!mutOn(5084)) { ref.read(activeConversationIdProvider.notifier).state =
+          conversationId; }
+      if (!mutOn(5085)) { ref.invalidate(conversationsProvider); }
+      if ((mutOn(5086) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(5087)) { context.go(AppRoutes.chat); }
     } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
+      if ((mutOn(5088) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(5089)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(5090) ? (!(isArabic)) : (isArabic))
             ? 'تعذر بدء المحادثة. حاول مرة أخرى.'
             : 'Could not start chat. Try again.'),
-      ));
+      )); }
     }
   }
 }

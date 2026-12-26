@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,8 +28,8 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
   @override
   void dispose() {
-    _heightController.dispose();
-    _weightController.dispose();
+    if (!mutOn(4306)) { _heightController.dispose(); }
+    if (!mutOn(4307)) { _weightController.dispose(); }
     super.dispose();
   }
 

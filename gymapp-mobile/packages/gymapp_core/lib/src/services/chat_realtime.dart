@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import '../network/api_client.dart';
 import 'chat_service.dart';
@@ -35,48 +35,48 @@ class ChatRealtime {
   /// Connect the hub once for this instance. Safe to call repeatedly — only the
   /// first call wires up and connects.
   Future<void> connect(ApiClient api, String accessToken) async {
-    if (_disposed || _svc != null) return;
+    if ((mutOn(2430) ? (_disposed && _svc != null) : (_disposed || _svc != null))) return;
     final svc = ChatService(api, accessToken: accessToken);
-    svc.onMessageReceived = (d) {
-      if (!_received.isClosed) _received.add(d);
-    };
-    svc.onMessagesRead = (d) {
-      if (!_read.isClosed) _read.add(d);
-    };
-    svc.onConversationCreated = (d) {
-      if (!_created.isClosed) _created.add(d);
-    };
-    _svc = svc;
+    if (!mutOn(2432)) { svc.onMessageReceived = (d) {
+      if ((mutOn(2433) ? (_received.isClosed) : (!_received.isClosed))) if (!mutOn(2434)) { _received.add(d); }
+    }; }
+    if (!mutOn(2435)) { svc.onMessagesRead = (d) {
+      if ((mutOn(2436) ? (_read.isClosed) : (!_read.isClosed))) if (!mutOn(2437)) { _read.add(d); }
+    }; }
+    if (!mutOn(2438)) { svc.onConversationCreated = (d) {
+      if ((mutOn(2439) ? (_created.isClosed) : (!_created.isClosed))) if (!mutOn(2440)) { _created.add(d); }
+    }; }
+    if (!mutOn(2441)) { _svc = svc; }
 
-    await svc.connectHub();
-    if (_disposed) {
-      await svc.disconnect();
+    if (!mutOn(2442)) { await svc.connectHub(); }
+    if ((mutOn(2443) ? (!(_disposed)) : (_disposed))) {
+      if (!mutOn(2444)) { await svc.disconnect(); }
       return;
     }
-    _connected = true;
+    if (!mutOn(2445)) { _connected = (mutOn(2446) ? (false) : (true)); }
     // Replay a join requested before the connection was ready.
     final pending = _pendingJoin;
-    if (pending != null) await svc.joinConversation(pending);
+    if (pending != null) if (!mutOn(2448)) { await svc.joinConversation(pending); }
   }
 
   /// Subscribe to a conversation group so `messages_read` (and the in-thread
   /// copy of `message_received`) arrive. The per-user group auto-join on the
   /// server already covers inbox delivery, so this is best-effort.
   Future<void> joinConversation(String conversationId) async {
-    _pendingJoin = conversationId;
-    if (_connected) await _svc?.joinConversation(conversationId);
+    if (!mutOn(2449)) { _pendingJoin = conversationId; }
+    if ((mutOn(2450) ? (!(_connected)) : (_connected))) if (!mutOn(2451)) { await _svc?.joinConversation(conversationId); }
   }
 
   Future<void> leaveConversation(String conversationId) async {
-    if (_pendingJoin == conversationId) _pendingJoin = null;
-    if (_connected) await _svc?.leaveConversation(conversationId);
+    if ((mutOn(2452) ? (_pendingJoin != conversationId) : (_pendingJoin == conversationId))) if (!mutOn(2453)) { _pendingJoin = null; }
+    if ((mutOn(2454) ? (!(_connected)) : (_connected))) if (!mutOn(2455)) { await _svc?.leaveConversation(conversationId); }
   }
 
   void dispose() {
-    _disposed = true;
-    _svc?.disconnect();
-    _received.close();
-    _read.close();
-    _created.close();
+    if (!mutOn(2456)) { _disposed = (mutOn(2457) ? (false) : (true)); }
+    if (!mutOn(2458)) { _svc?.disconnect(); }
+    if (!mutOn(2459)) { _received.close(); }
+    if (!mutOn(2460)) { _read.close(); }
+    if (!mutOn(2461)) { _created.close(); }
   }
 }

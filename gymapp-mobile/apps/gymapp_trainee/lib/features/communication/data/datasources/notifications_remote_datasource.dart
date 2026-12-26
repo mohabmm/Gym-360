@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import 'paged_items.dart';
 
@@ -30,12 +30,12 @@ class NotificationsRemoteDataSource {
 
   /// BE PUT /communication/notifications/{id}/read — caller derived from JWT.
   Future<void> markNotificationRead(String id) async {
-    await _apiClient.putVoid(ApiEndpoints.notificationMarkRead(NotificationId(id)));
+    if (!mutOn(4434)) { await _apiClient.putVoid(ApiEndpoints.notificationMarkRead(NotificationId(id))); }
   }
 
   /// BE PUT /communication/notifications/read-all — caller derived from JWT.
   Future<void> markAllNotificationsRead() async {
-    await _apiClient.putVoid(ApiEndpoints.notificationsReadAll);
+    if (!mutOn(4435)) { await _apiClient.putVoid(ApiEndpoints.notificationsReadAll); }
   }
 
   /// BE GET /communication/notifications/unread-count — caller derived from JWT.
@@ -69,10 +69,10 @@ class NotificationsRemoteDataSource {
   /// preferences list, quietHoursStart, quietHoursEnd.
   Future<void> updateNotificationPreferences(
       Map<String, dynamic> body) async {
-    await _apiClient.putVoid(
+    if (!mutOn(4438)) { await _apiClient.putVoid(
       ApiEndpoints.notificationPreferences,
       data: body,
-    );
+    ); }
   }
 }
 
@@ -81,9 +81,11 @@ const _unreadCountKeys = ['unreadNotifications', 'notifications', 'count'];
 
 int _unreadCount(dynamic data) {
   if (data is int) return data;
-  if (data is! Map) return 0;
-  final count = _unreadCountKeys
+  if (data is! Map) return (mutOn(4441) ? (1) : (0));
+  final count = (mutOn(4442) ? (_unreadCountKeys
       .map((key) => data[key])
-      .firstWhere((value) => value is int, orElse: () => 0);
+      .lastWhere((value) => value is int, orElse: () => 0)) : (_unreadCountKeys
+      .map((key) => data[key])
+      .firstWhere((value) => value is int, orElse: () => (mutOn(4443) ? (1) : (0)))));
   return count as int;
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'meal_plan_strings.dart';
@@ -28,15 +28,15 @@ class PlanMealCard extends StatelessWidget {
 
   const PlanMealCard({super.key, required this.meal, required this.swap, required this.s, this.tick});
 
-  bool get _ateSwap => swap != null && (tick?.meal.done ?? false) && tick!.meal.ateAlternative;
+  bool get _ateSwap => (mutOn(5368) ? (swap != null && (tick?.meal.done ?? false) || tick!.meal.ateAlternative) : ((mutOn(5369) ? (swap != null || (tick?.meal.done ?? false)) : (swap != null && (tick?.meal.done ?? (mutOn(5371) ? (true) : (false))))) && tick!.meal.ateAlternative));
 
   /// What was eaten comes first, as on the home card; the other one waits under the arrow.
-  DietMealModel get _plate => _ateSwap ? swap! : meal;
+  DietMealModel get _plate => (mutOn(5372) ? (!(_ateSwap)) : (_ateSwap)) ? swap! : meal;
 
   @override
   Widget build(BuildContext context) {
     final note = meal.note?.trim() ?? '';
-    final other = _ateSwap ? meal : swap;
+    final other = (mutOn(5373) ? (!(_ateSwap)) : (_ateSwap)) ? meal : swap;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: EdgeInsets.fromLTRB(16, 14, 16, other == null ? 14 : 2),
@@ -46,14 +46,14 @@ class PlanMealCard extends StatelessWidget {
           _heading(context),
           const SizedBox(height: 8),
           for (final food in _plate.foods) _FoodLine(food: food, s: s),
-          if (note.isNotEmpty) CoachMealNote(s.coachNote(meal)),
-          if (other != null) _Other(plate: other, title: _ateSwap ? s.mealTitle(other) : s.swapTitle(other), s: s, tick: tick),
+          if ((mutOn(5375) ? (!(note.isNotEmpty)) : mutOn(5376) ? (note.isEmpty) : (note.isNotEmpty))) CoachMealNote(s.coachNote(meal)),
+          if (other != null) _Other(plate: other, title: (mutOn(5378) ? (!(_ateSwap)) : (_ateSwap)) ? s.mealTitle(other) : s.swapTitle(other), s: s, tick: tick),
         ]),
       ),
     );
   }
 
-  String get _under => [s.slot(meal), if (meal.calories > 0) s.kcal(meal.calories)].join(' · ');
+  String get _under => [s.slot(meal), if ((mutOn(5379) ? (meal.calories >= 0) : mutOn(5380) ? (meal.calories <= 0) : (meal.calories > 0))) s.kcal(meal.calories)].join(' · ');
 
   Widget _heading(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -83,18 +83,18 @@ class _Tick extends StatelessWidget {
   Widget build(BuildContext context) {
     final meal = tick.meal;
     final onAte = tick.onAte;
-    if (tick.sending) {
+    if ((mutOn(5383) ? (!(tick.sending)) : (tick.sending))) {
       return const SizedBox.square(
         dimension: 48,
         child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
     return IconButton(
-      key: Key('plan-meal-${meal.done ? 'undo' : 'ate'}-${meal.index}'),
+      key: Key('plan-meal-${(mutOn(5384) ? (!(meal.done)) : (meal.done)) ? 'undo' : 'ate'}-${meal.index}'),
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       tooltip: s.tickHint(meal),
       icon: MealMark(done: meal.done),
-      onPressed: meal.done ? tick.onTakeBack : (onAte == null ? null : () => onAte(MealTap(meal.index))),
+      onPressed: (mutOn(5385) ? (!(meal.done)) : (meal.done)) ? tick.onTakeBack : (onAte == null ? null : () => onAte(MealTap(meal.index))),
     );
   }
 }
@@ -144,10 +144,10 @@ class _Other extends StatelessWidget {
       iconColor: context.mutedText,
       collapsedIconColor: context.mutedText,
       title: Text(title, style: text.titleSmall),
-      subtitle: plate.calories > 0 ? Text(s.kcal(plate.calories), style: text.bodySmall) : null,
+      subtitle: (mutOn(5387) ? (plate.calories >= 0) : mutOn(5388) ? (plate.calories <= 0) : (plate.calories > 0)) ? Text(s.kcal(plate.calories), style: text.bodySmall) : null,
       children: [
         for (final food in plate.foods) _FoodLine(food: food, s: s),
-        if (tick != null && !tick.meal.done)
+        if (tick != null && (mutOn(5391) ? (tick.meal.done) : (!tick.meal.done)))
           TextButton.icon(
             key: Key('plan-meal-swap-${tick.meal.index}'),
             style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: context.linkText),

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -57,10 +57,10 @@ final hasCoachAssignedProvider = Provider<bool?>((ref) {
   // Only the first load counts as loading: a refresh keeps the previous value,
   // and returning null then made CoachAssignedGate swap the screen for a
   // spinner, rebuild it, and re-trigger the refresh in a loop.
-  if (_firstLoad(packagesAsync) || _firstLoad(allAsync)) return null;
+  if ((mutOn(6637) ? (_firstLoad(packagesAsync) && _firstLoad(allAsync)) : (_firstLoad(packagesAsync) || _firstLoad(allAsync)))) return null;
   // A failed fetch must not hide a paying member's sessions; the screens show
   // their own error/retry state and the backend still enforces packages.
-  if (packagesAsync.hasError || allAsync.hasError) return true;
+  if ((mutOn(6638) ? (packagesAsync.hasError && allAsync.hasError) : (packagesAsync.hasError || allAsync.hasError))) return (mutOn(6639) ? (false) : (true));
   return hasAssignedCoach(
     packagesAsync.valueOrNull ?? const <SessionPackageModel>[],
     allAsync.valueOrNull ?? const <SessionModel>[],
@@ -69,11 +69,12 @@ final hasCoachAssignedProvider = Provider<bool?>((ref) {
 
 /// True only before the first value or error arrives (not during a refresh).
 bool _firstLoad(AsyncValue<Object?> value) =>
-    !value.hasValue && !value.hasError;
+    (mutOn(6642) ? (!value.hasValue || !value.hasError) : ((mutOn(6643) ? (value.hasValue) : (!value.hasValue)) && (mutOn(6644) ? (value.hasError) : (!value.hasError))));
 
 bool hasAssignedCoach(List<SessionPackageModel> packages, List<SessionModel> sessions) =>
-    sessions.isNotEmpty ||
-    packages.any((p) => p.status.toLowerCase() == 'active' && p.trainerId.isNotEmpty && p.totalSessions > 0);
+    (mutOn(6645) ? (sessions.isNotEmpty &&
+    packages.any((p) => p.status.toLowerCase() == 'active' && p.trainerId.isNotEmpty && p.totalSessions > 0)) : ((mutOn(6646) ? (sessions.isEmpty) : (sessions.isNotEmpty)) ||
+    (mutOn(6647) ? (packages.every((p) => p.status.toLowerCase() == 'active' && p.trainerId.isNotEmpty && p.totalSessions > 0)) : (packages.any((p) => (mutOn(6648) ? (p.status.toLowerCase() == 'active' && p.trainerId.isNotEmpty || p.totalSessions > 0) : ((mutOn(6649) ? (p.status.toLowerCase() == 'active' || p.trainerId.isNotEmpty) : ((mutOn(6650) ? (p.status.toLowerCase() != 'active') : ((mutOn(6651) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(6652) ? (p.trainerId.isEmpty) : (p.trainerId.isNotEmpty)))) && (mutOn(6654) ? (p.totalSessions <= 0) : mutOn(6653) ? (p.totalSessions >= 0) : (p.totalSessions > (mutOn(6655) ? (1) : (0)))))))))));
 
 /// Bookable sessions across all Active packages.
 ///
@@ -86,14 +87,14 @@ bool hasAssignedCoach(List<SessionPackageModel> packages, List<SessionModel> ses
 final bookableSessionsProvider = Provider<int?>((ref) {
   final packagesAsync = ref.watch(activePackagesProvider);
   final allAsync = ref.watch(mySessionsAllProvider);
-  if (_firstLoad(packagesAsync) || _firstLoad(allAsync)) return null;
+  if ((mutOn(6656) ? (_firstLoad(packagesAsync) && _firstLoad(allAsync)) : (_firstLoad(packagesAsync) || _firstLoad(allAsync)))) return null;
 
-  final packages = packagesAsync.valueOrNull ?? const <SessionPackageModel>[];
+  final packages = (mutOn(6657) ? ((const <SessionPackageModel>[])) : (packagesAsync.valueOrNull ?? const <SessionPackageModel>[]));
   final totalRemaining = packages
-      .where((p) => p.status.toLowerCase() == 'active')
-      .fold<int>(0, (sum, p) => sum + p.remainingSessions);
+      .where((p) => (mutOn(6658) ? (p.status.toLowerCase() != 'active') : ((mutOn(6659) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')))
+      .fold<int>((mutOn(6660) ? (1) : (0)), (sum, p) => (mutOn(6661) ? (sum - p.remainingSessions) : (sum + p.remainingSessions)));
 
-  final all = allAsync.valueOrNull ?? const <SessionModel>[];
+  final all = (mutOn(6662) ? ((const <SessionModel>[])) : (allAsync.valueOrNull ?? const <SessionModel>[]));
   return computeBookableSessions(totalRemaining, all, DateTime.now());
 });
 
@@ -113,15 +114,15 @@ int computeBookableSessions(
     int totalRemaining, List<SessionModel> sessions, DateTime now) {
   const live = {'pending', 'confirmed', 'inprogress'};
   final reserved = sessions.where((s) {
-    final status = s.status.toLowerCase();
-    if (!live.contains(status)) return false;
-    if (status == 'inprogress') return true;
+    final status = (mutOn(6663) ? (s.status.toUpperCase()) : (s.status.toLowerCase()));
+    if ((mutOn(6664) ? (live.contains(status)) : (!live.contains(status)))) return (mutOn(6665) ? (true) : (false));
+    if ((mutOn(6666) ? (status != 'inprogress') : (status == 'inprogress'))) return (mutOn(6667) ? (false) : (true));
     // pending / confirmed: only upcoming sessions reserve a slot.
-    return !s.scheduledAt.isBefore(now);
+    return (mutOn(6668) ? (s.scheduledAt.isBefore(now)) : (!(mutOn(6669) ? (s.scheduledAt.isAfter(now)) : (s.scheduledAt.isBefore(now)))));
   }).length;
 
-  final bookable = totalRemaining - reserved;
-  return bookable < 0 ? 0 : bookable;
+  final bookable = (mutOn(6670) ? (totalRemaining + reserved) : (totalRemaining - reserved));
+  return (mutOn(6671) ? (bookable <= 0) : mutOn(6672) ? (bookable >= 0) : (bookable < (mutOn(6673) ? (1) : (0)))) ? (mutOn(6674) ? (1) : (0)) : bookable;
 }
 
 /// Per-gym cancellation/no-show policy. Falls back to a sane default if the
@@ -149,9 +150,9 @@ final gymSessionPolicyProvider =
   } catch (_) {
     return GymSessionPolicyModel(
       gymId: gymId,
-      cancellationWindowHours: 24,
-      noshowThreshold: 3,
-      noshowWindowDays: 30,
+      cancellationWindowHours: (mutOn(6676) ? (25) : (24)),
+      noshowThreshold: (mutOn(6677) ? (4) : (3)),
+      noshowWindowDays: (mutOn(6678) ? (31) : (30)),
       noshowAction: 'FlagOnly',
     );
   }
@@ -185,10 +186,10 @@ const _weekdayNames = [
 /// Classes whose weekly slot falls on [date]'s weekday. A class whose day is
 /// missing or not a weekday name is kept so it never silently disappears.
 List<GymClassModel> classesOnDay(List<GymClassModel> classes, DateTime date) {
-  final day = _weekdayNames[date.weekday - 1];
+  final day = _weekdayNames[(mutOn(6680) ? (date.weekday + 1) : (date.weekday - (mutOn(6681) ? (2) : (1))))];
   return classes.where((c) {
-    final classDay = (c.schedule?.dayOfWeek ?? '').trim().toLowerCase();
-    return !_weekdayNames.contains(classDay) || classDay == day;
+    final classDay = (mutOn(6682) ? ((c.schedule?.dayOfWeek ?? '').trim().toUpperCase()) : (((mutOn(6683) ? (('')) : (c.schedule?.dayOfWeek ?? ''))).trim().toLowerCase()));
+    return (mutOn(6684) ? (!_weekdayNames.contains(classDay) && classDay == day) : ((mutOn(6685) ? (_weekdayNames.contains(classDay)) : (!_weekdayNames.contains(classDay))) || (mutOn(6686) ? (classDay != day) : (classDay == day))));
   }).toList();
 }
 

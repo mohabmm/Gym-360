@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../exercise_progress/exercise_progress_model.dart';
 
@@ -12,7 +12,7 @@ Map<String, dynamic> _normalizeScheduledAt(Map<String, dynamic> json) {
   if (json['scheduledAt'] != null) return json;
   final date = json['scheduledDate'];
   final time = json['scheduledTime'];
-  if (date is String && time is String) {
+  if ((mutOn(1153) ? (date is String || time is String) : (date is String && time is String))) {
     return {...json, 'scheduledAt': '${date}T$time'};
   }
   return json;

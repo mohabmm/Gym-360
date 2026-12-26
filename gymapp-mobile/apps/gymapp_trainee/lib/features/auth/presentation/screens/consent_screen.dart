@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,13 +14,13 @@ class ConsentScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4179) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final regState = ref.watch(registrationProvider);
     final notifier = ref.read(registrationProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الموافقة على البيانات' : 'Data Consent'),
+        title: Text((mutOn(4180) ? (!(isArabic)) : (isArabic)) ? 'الموافقة على البيانات' : 'Data Consent'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go(AppRoutes.register),
@@ -39,7 +39,7 @@ class ConsentScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                isArabic
+                (mutOn(4181) ? (!(isArabic)) : (isArabic))
                     ? 'حماية بياناتك الشخصية'
                     : 'Your Data Privacy',
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -49,7 +49,7 @@ class ConsentScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                isArabic
+                (mutOn(4182) ? (!(isArabic)) : (isArabic))
                     ? 'وفقا لقانون حماية البيانات الشخصية المصري، نحتاج موافقتك على معالجة بياناتك.'
                     : 'In compliance with the Egypt Personal Data Protection Law (PDPL), we need your consent to process your data.',
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -64,7 +64,7 @@ class ConsentScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: regState.dataProcessingConsent
+                    color: (mutOn(4183) ? (!(regState.dataProcessingConsent)) : (regState.dataProcessingConsent))
                         ? theme.colorScheme.primary
                         : theme.dividerColor,
                   ),
@@ -75,7 +75,7 @@ class ConsentScreen extends ConsumerWidget {
                   children: [
                     Checkbox(
                       value: regState.dataProcessingConsent,
-                      onChanged: (v) => notifier.setDataConsent(v ?? false),
+                      onChanged: (v) => notifier.setDataConsent(v ?? (mutOn(4184) ? (true) : (false))),
                     ),
                     Expanded(
                       child: Column(
@@ -85,7 +85,7 @@ class ConsentScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  isArabic
+                                  (mutOn(4185) ? (!(isArabic)) : (isArabic))
                                       ? 'موافقة معالجة البيانات (مطلوب)'
                                       : 'Data Processing Consent (Required)',
                                   style: theme.textTheme.titleSmall?.copyWith(
@@ -103,7 +103,7 @@ class ConsentScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  isArabic ? 'مطلوب' : 'Required',
+                                  (mutOn(4186) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: theme.colorScheme.error,
@@ -115,7 +115,7 @@ class ConsentScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            isArabic
+                            (mutOn(4187) ? (!(isArabic)) : (isArabic))
                                 ? 'أوافق على جمع ومعالجة بياناتي الشخصية بما في ذلك معلومات اللياقة البدنية والصحة لتوفير خدمات إدارة الصالة الرياضية.'
                                 : 'I agree to the collection and processing of my personal data including fitness and health information to provide gym management services.',
                             style: theme.textTheme.bodySmall,
@@ -141,7 +141,7 @@ class ConsentScreen extends ConsumerWidget {
                     Checkbox(
                       value: regState.marketingConsent,
                       onChanged: (v) =>
-                          notifier.setMarketingConsent(v ?? false),
+                          notifier.setMarketingConsent(v ?? (mutOn(4188) ? (true) : (false))),
                     ),
                     Expanded(
                       child: Column(
@@ -151,7 +151,7 @@ class ConsentScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  isArabic
+                                  (mutOn(4189) ? (!(isArabic)) : (isArabic))
                                       ? 'موافقة التسويق (اختياري)'
                                       : 'Marketing Consent (Optional)',
                                   style: theme.textTheme.titleSmall?.copyWith(
@@ -170,7 +170,7 @@ class ConsentScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
-                                  isArabic ? 'اختياري' : 'Optional',
+                                  (mutOn(4190) ? (!(isArabic)) : (isArabic)) ? 'اختياري' : 'Optional',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: theme.colorScheme.primary,
@@ -182,7 +182,7 @@ class ConsentScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            isArabic
+                            (mutOn(4191) ? (!(isArabic)) : (isArabic))
                                 ? 'أوافق على تلقي عروض ترويجية ونصائح لياقة بدنية عبر البريد الإلكتروني والإشعارات.'
                                 : 'I agree to receive promotional offers and fitness tips via email and notifications.',
                             style: theme.textTheme.bodySmall,
@@ -207,23 +207,23 @@ class ConsentScreen extends ConsumerWidget {
                 ),
 
               AppButton(
-                text: isArabic ? 'إنشاء الحساب' : 'Create Account',
+                text: (mutOn(4193) ? (!(isArabic)) : (isArabic)) ? 'إنشاء الحساب' : 'Create Account',
                 isLoading: regState.isLoading,
                 onPressed:
-                    regState.dataProcessingConsent && !regState.isLoading
+                    (mutOn(4194) ? (regState.dataProcessingConsent || !regState.isLoading) : (regState.dataProcessingConsent && (mutOn(4195) ? (regState.isLoading) : (!regState.isLoading))))
                         ? () async {
                             final success = await ref
                                 .read(registrationProvider.notifier)
                                 .register();
-                            if (success && context.mounted) {
-                              context.go(AppRoutes.profileSetup);
+                            if ((mutOn(4196) ? (success || context.mounted) : (success && context.mounted))) {
+                              if (!mutOn(4197)) { context.go(AppRoutes.profileSetup); }
                             }
                           }
                         : null,
               ),
               const SizedBox(height: 8),
               Text(
-                isArabic
+                (mutOn(4198) ? (!(isArabic)) : (isArabic))
                     ? 'يمكنك تغيير هذه الإعدادات لاحقا من الإعدادات.'
                     : 'You can change these settings later in Settings.',
                 style: theme.textTheme.bodySmall?.copyWith(

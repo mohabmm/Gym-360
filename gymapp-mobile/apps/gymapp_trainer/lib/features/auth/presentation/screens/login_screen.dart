@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -23,33 +23,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    if (!mutOn(8001)) { _emailController.dispose(); }
+    if (!mutOn(8002)) { _passwordController.dispose(); }
     super.dispose();
   }
 
   Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
+    if ((mutOn(8003) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
 
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(8004) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (!mutOn(8005)) { setState(() {
+      if (!mutOn(8006)) { _isLoading = (mutOn(8007) ? (false) : (true)); }
+      if (!mutOn(8008)) { _errorMessage = null; }
+    }); }
 
     try {
-      await ref.read(authProvider.notifier).login(
+      if (!mutOn(8009)) { await ref.read(authProvider.notifier).login(
             _emailController.text.trim(),
             _passwordController.text,
-          );
+          ); }
     } on ApiException catch (e) {
-      setState(() => _errorMessage = _localizeApiError(e, isArabic));
+      if (!mutOn(8010)) { setState(() => _errorMessage = _localizeApiError(e, isArabic)); }
     } catch (e) {
-      setState(() => _errorMessage = _failed(e, isArabic));
+      if (!mutOn(8011)) { setState(() => _errorMessage = _failed(e, isArabic)); }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if ((mutOn(8012) ? (!(mounted)) : (mounted))) if (!mutOn(8013)) { setState(() => _isLoading = (mutOn(8014) ? (true) : (false))); }
     }
   }
 
@@ -57,17 +57,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     // A 401 from /login only ever means wrong email/password; the BE message
     // is English-only, so localize it here.
     if (e is UnauthorizedException) {
-      return isArabic
+      return (mutOn(8016) ? (!(isArabic)) : (isArabic))
           ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
           : 'Incorrect email or password.';
     }
     switch (e.errorCode) {
       case 'ROLE_TRAINEE_NOT_ALLOWED':
-        return isArabic
+        return (mutOn(8017) ? (!(isArabic)) : (isArabic))
             ? 'هذا الحساب حساب متدرب. الرجاء تسجيل الدخول من تطبيق المتدرب.'
             : 'This is a trainee account. Please sign in from the Trainee app.';
       case 'ROLE_NOT_ALLOWED':
-        return isArabic
+        return (mutOn(8018) ? (!(isArabic)) : (isArabic))
             ? 'هذا التطبيق مخصص للمدربين فقط. الحساب المستخدم ليس حساب مدرب.'
             : 'This app is for trainers only. The account you used is not a trainer account.';
       default:
@@ -81,15 +81,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       failureText(e, isArabic: isArabic, ar: 'ما قدرناش نسجّل دخولك. جرّب تاني.', en: 'Could not sign you in. Try again.');
 
   static String _signedOutNotice(bool isArabic) =>
-      isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
+      (mutOn(8019) ? (!(isArabic)) : (isArabic)) ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(8020) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     // Sent here by the server ending the session: say so, the coach did not sign out.
-    final notice = _errorMessage ?? (ref.watch(authProvider).sessionEnded ? _signedOutNotice(isArabic) : null);
+    final notice = _errorMessage ?? ((mutOn(8021) ? (!(ref.watch(authProvider).sessionEnded)) : (ref.watch(authProvider).sessionEnded)) ? _signedOutNotice(isArabic) : null);
 
     return Scaffold(
       body: SafeArea(
@@ -115,7 +115,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  isArabic ? 'تطبيق المدرب' : 'Trainer App',
+                  (mutOn(8022) ? (!(isArabic)) : (isArabic)) ? 'تطبيق المدرب' : 'Trainer App',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -123,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  isArabic
+                  (mutOn(8023) ? (!(isArabic)) : (isArabic))
                       ? 'سجّل دخولك لإدارة عملائك وحصصهم'
                       : 'Sign in to manage your clients and sessions',
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -160,20 +160,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Email field
                 AppTextField(
-                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
-                  hint: isArabic ? 'أدخل بريدك الإلكتروني' : 'Enter your email',
+                  label: (mutOn(8025) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
+                  hint: (mutOn(8026) ? (!(isArabic)) : (isArabic)) ? 'أدخل بريدك الإلكتروني' : 'Enter your email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   prefixIcon: const Icon(Icons.email_outlined),
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return isArabic
+                    if (value == null || (mutOn(8029) ? (value.isNotEmpty) : (value.isEmpty))) {
+                      return (mutOn(8030) ? (!(isArabic)) : (isArabic))
                           ? 'البريد الإلكتروني مطلوب'
                           : 'Email is required';
                     }
                     if (Validators.email(value) != null) {
-                      return isArabic
+                      return (mutOn(8032) ? (!(isArabic)) : (isArabic))
                           ? 'بريد إلكتروني غير صالح'
                           : 'Invalid email address';
                     }
@@ -184,13 +184,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Password field
                 AppPasswordField(
-                  label: isArabic ? 'كلمة المرور' : 'Password',
-                  hint: isArabic ? 'أدخل كلمة المرور' : 'Enter your password',
+                  label: (mutOn(8033) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password',
+                  hint: (mutOn(8034) ? (!(isArabic)) : (isArabic)) ? 'أدخل كلمة المرور' : 'Enter your password',
                   controller: _passwordController,
                   textInputAction: TextInputAction.done,
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return isArabic
+                    if (value == null || (mutOn(8037) ? (value.isNotEmpty) : (value.isEmpty))) {
+                      return (mutOn(8038) ? (!(isArabic)) : (isArabic))
                           ? 'كلمة المرور مطلوبة'
                           : 'Password is required';
                     }
@@ -201,8 +201,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // Login button
                 AppButton(
-                  text: isArabic ? 'تسجيل الدخول' : 'Sign In',
-                  onPressed: _isLoading ? null : _login,
+                  text: (mutOn(8039) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الدخول' : 'Sign In',
+                  onPressed: (mutOn(8040) ? (!(_isLoading)) : (_isLoading)) ? null : _login,
                   isLoading: _isLoading,
                 ),
                 const SizedBox(height: 16),
@@ -215,13 +215,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      isArabic ? 'ليس لديك حساب؟' : "Don't have an account?",
+                      (mutOn(8041) ? (!(isArabic)) : (isArabic)) ? 'ليس لديك حساب؟' : "Don't have an account?",
                       style: theme.textTheme.bodyMedium,
                     ),
                     TextButton(
                       onPressed: () => context.push(AppRoutes.register),
                       child: Text(
-                        isArabic ? 'سجّل الآن' : 'Register',
+                        (mutOn(8042) ? (!(isArabic)) : (isArabic)) ? 'سجّل الآن' : 'Register',
                       ),
                     ),
                   ],

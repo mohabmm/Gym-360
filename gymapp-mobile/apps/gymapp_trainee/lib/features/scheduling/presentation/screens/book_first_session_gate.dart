@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -22,25 +22,28 @@ class BookFirstSessionGate extends ConsumerWidget {
     final memberships = auth?.user?.gymMemberships ?? const [];
     final gymId = auth?.currentGymId;
 
-    final hasTrainer = memberships.any((m) =>
-        (gymId == null || m.gymId == gymId) && m.assignedTrainerId != null);
+    final hasTrainer = (mutOn(6687) ? (memberships.every((m) =>
+        (gymId == null || m.gymId == gymId) && m.assignedTrainerId != null)) : (memberships.any((m) =>
+        (mutOn(6688) ? ((gymId == null || m.gymId == gymId) || m.assignedTrainerId != null) : (((mutOn(6689) ? (gymId == null && m.gymId == gymId) : (gymId == null || (mutOn(6691) ? (m.gymId != gymId) : (m.gymId == gymId))))) && m.assignedTrainerId != null)))));
 
-    if (!hasTrainer) return child;
+    if ((mutOn(6693) ? (hasTrainer) : (!hasTrainer))) return child;
 
     final packagesAsync = ref.watch(activePackagesProvider);
     final packages = packagesAsync.valueOrNull;
     if (packages == null) return child;
-    final hasActiveCapacity = packages.any((p) =>
-        p.status.toLowerCase() == 'active' && p.remainingSessions > 0);
-    if (!hasActiveCapacity) return child;
+    final hasActiveCapacity = (mutOn(6695) ? (packages.every((p) =>
+        p.status.toLowerCase() == 'active' && p.remainingSessions > 0)) : (packages.any((p) =>
+        (mutOn(6696) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(6697) ? (p.status.toLowerCase() != 'active') : ((mutOn(6698) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(6699) ? (p.remainingSessions >= 0) : mutOn(6700) ? (p.remainingSessions <= 0) : (p.remainingSessions > 0)))))));
+    if ((mutOn(6701) ? (hasActiveCapacity) : (!hasActiveCapacity))) return child;
 
     final upcoming = ref.watch(upcomingSessionsListProvider).valueOrNull;
     final all = ref.watch(mySessionsAllProvider).valueOrNull;
-    final hasAny = (upcoming != null && upcoming.isNotEmpty) ||
-        (all != null && all.isNotEmpty);
+    final hasAny = (mutOn(6702) ? ((upcoming != null && upcoming.isNotEmpty) &&
+        (all != null && all.isNotEmpty)) : ((upcoming != null && (mutOn(6705) ? (upcoming.isEmpty) : (upcoming.isNotEmpty))) ||
+        (all != null && (mutOn(6708) ? (all.isEmpty) : (all.isNotEmpty)))));
 
-    if (hasAny) return child;
-    if (upcoming == null || all == null) return child;
+    if ((mutOn(6709) ? (!(hasAny)) : (hasAny))) return child;
+    if ((mutOn(6710) ? (upcoming == null && all == null) : (upcoming == null || all == null))) return child;
 
     return const _GateScreen();
   }
@@ -51,7 +54,7 @@ class _GateScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(6713) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return Scaffold(
       body: TabletBody(child: SafeArea(
         child: Padding(
@@ -65,7 +68,7 @@ class _GateScreen extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 16),
               Text(
-                isArabic ? 'احجز جلستك الأولى' : 'Book your first session',
+                (mutOn(6714) ? (!(isArabic)) : (isArabic)) ? 'احجز جلستك الأولى' : 'Book your first session',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -74,7 +77,7 @@ class _GateScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                isArabic
+                (mutOn(6715) ? (!(isArabic)) : (isArabic))
                     ? 'حدد موعد جلستك الأولى مع المدرب لتفعيل باقي ميزات التطبيق.'
                     : 'Pick a slot with your trainer. The rest of the app unlocks once your first session is booked.',
                 textAlign: TextAlign.center,
@@ -83,7 +86,7 @@ class _GateScreen extends StatelessWidget {
               const SizedBox(height: 24),
               FilledButton.icon(
                 icon: const Icon(Icons.calendar_today),
-                label: Text(isArabic ? 'اختر موعداً' : 'Pick a time'),
+                label: Text((mutOn(6716) ? (!(isArabic)) : (isArabic)) ? 'اختر موعداً' : 'Pick a time'),
                 onPressed: () => context.push(AppRoutes.bookSession),
               ),
             ],

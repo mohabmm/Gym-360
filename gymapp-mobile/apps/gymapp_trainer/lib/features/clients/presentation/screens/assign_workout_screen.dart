@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -21,20 +21,20 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
   String? _assigningId;
 
   Future<void> _assign(WorkoutModel workout) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    setState(() => _assigningId = workout.id);
+    final isArabic = (mutOn(8206) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    if (!mutOn(8207)) { setState(() => _assigningId = workout.id); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(8208) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(8211)) { throw Exception('No authenticated trainer or active gym'); }
       }
       final today = DateTime.now();
       final startDate =
           '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}T00:00:00';
-      await apiClient.postVoid(
+      if (!mutOn(8212)) { await apiClient.postVoid(
         ApiEndpoints.assignWorkout,
         data: {
           'clientId': widget.clientId,
@@ -43,34 +43,34 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
           'gymId': gymId,
           'startDate': startDate,
         },
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic
+      ); }
+      if ((mutOn(8213) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(8214)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(8215) ? (!(isArabic)) : (isArabic))
               ? 'تم تعيين التمرين بنجاح'
               : 'Workout assigned successfully'),
-        ));
-        context.pop();
+        )); }
+        if (!mutOn(8216)) { context.pop(); }
       }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(8217) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(8218)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _assigningId = null);
+      if ((mutOn(8219) ? (!(mounted)) : (mounted))) if (!mutOn(8220)) { setState(() => _assigningId = null); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8221) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final workoutsAsync = ref.watch(trainerWorkoutsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تعيين تمرين' : 'Assign Workout'),
+        title: Text((mutOn(8222) ? (!(isArabic)) : (isArabic)) ? 'تعيين تمرين' : 'Assign Workout'),
       ),
       body: TabletBody(child: workoutsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -78,9 +78,9 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
           child: Text(failureOf(context, e)),
         ),
         data: (workouts) {
-          if (workouts.isEmpty) {
+          if ((mutOn(8223) ? (!(workouts.isEmpty)) : mutOn(8224) ? (workouts.isNotEmpty) : (workouts.isEmpty))) {
             return Center(
-              child: Text(isArabic
+              child: Text((mutOn(8225) ? (!(isArabic)) : (isArabic))
                   ? 'لا توجد تمارين. أنشئ تمريناً أولاً.'
                   : 'No workouts. Create one first.'),
             );
@@ -91,20 +91,20 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final w = workouts[index];
-              final isAssigning = _assigningId == w.id;
+              final isAssigning = (mutOn(8226) ? (_assigningId != w.id) : (_assigningId == w.id));
               return Card(
                 child: ListTile(
-                  title: Text(isArabic && w.nameAr != null && w.nameAr!.isNotEmpty
+                  title: Text((mutOn(8227) ? (isArabic && w.nameAr != null || w.nameAr!.isNotEmpty) : ((mutOn(8228) ? (isArabic || w.nameAr != null) : (isArabic && w.nameAr != null)) && (mutOn(8230) ? (w.nameAr!.isEmpty) : (w.nameAr!.isNotEmpty))))
                       ? w.nameAr!
                       : w.name),
                   subtitle: Text(
-                    isArabic
+                    (mutOn(8231) ? (!(isArabic)) : (isArabic))
                         ? '${w.exerciseCount ?? w.exercises.length} تمرين'
                         : '${w.exerciseCount ?? w.exercises.length} exercises',
                   ),
                   trailing: SizedBox(
                     width: 72,
-                    child: isAssigning
+                    child: (mutOn(8232) ? (!(isAssigning)) : (isAssigning))
                         ? const Center(
                             child: SizedBox(
                               width: 24,
@@ -119,7 +119,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
                             style: ElevatedButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
-                            child: Text(isArabic ? 'تعيين' : 'Assign'),
+                            child: Text((mutOn(8234) ? (!(isArabic)) : (isArabic)) ? 'تعيين' : 'Assign'),
                           ),
                   ),
                 ),

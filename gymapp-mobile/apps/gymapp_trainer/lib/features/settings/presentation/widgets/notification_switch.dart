@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error_text.dart';
@@ -11,15 +11,15 @@ class NotificationSwitch extends ConsumerWidget {
   const NotificationSwitch({super.key, required this.kind});
 
   Future<void> _set(BuildContext context, WidgetRef ref, bool on) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(13383) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(coachNotificationPrefsProvider.notifier).set(kind, on);
+      if (!mutOn(13384)) { await ref.read(coachNotificationPrefsProvider.notifier).set(kind, on); }
     } catch (e) {
-      messenger.showSnackBar(SnackBar(
+      if (!mutOn(13385)) { messenger.showSnackBar(SnackBar(
         content: Text(failureText(e,
             isArabic: isArabic, ar: 'ما قدرناش نحفظ الإعداد. جرّب تاني.', en: 'Could not save the setting. Try again.')),
-      ));
+      )); }
     }
   }
 
@@ -27,8 +27,8 @@ class NotificationSwitch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(coachNotificationPrefsProvider);
     return Switch(
-      value: prefs.valueOrNull?.isOn(kind) ?? true,
-      onChanged: prefs.hasValue ? (on) => _set(context, ref, on) : null,
+      value: prefs.valueOrNull?.isOn(kind) ?? (mutOn(13386) ? (false) : (true)),
+      onChanged: (mutOn(13387) ? (!(prefs.hasValue)) : (prefs.hasValue)) ? (on) => _set(context, ref, on) : null,
     );
   }
 }

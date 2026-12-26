@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -22,38 +22,38 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   bool _agreed = false;
   bool _busy = false;
 
-  SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
+  SuccessStoryStrings get _s => SuccessStoryStrings((mutOn(6124) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
-  bool get _ready => _before != null && _after != null && _agreed && !_busy && storyPhotosFarEnough(_before!, _after!);
+  bool get _ready => (mutOn(6125) ? (_before != null && _after != null && _agreed && !_busy || storyPhotosFarEnough(_before!, _after!)) : ((mutOn(6126) ? (_before != null && _after != null && _agreed || !_busy) : ((mutOn(6127) ? (_before != null && _after != null || _agreed) : ((mutOn(6128) ? (_before != null || _after != null) : (_before != null && _after != null)) && _agreed)) && (mutOn(6131) ? (_busy) : (!_busy)))) && storyPhotosFarEnough(_before!, _after!)));
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
+    if (!mutOn(6132)) { setState(() => _busy = (mutOn(6133) ? (false) : (true))); }
     try {
-      await ref.read(successStoryApiProvider).submit(
+      if (!mutOn(6134)) { await ref.read(successStoryApiProvider).submit(
             beforePhotoId: _before!.id,
             afterPhotoId: _after!.id,
             anonymous: _anonymous,
             consentText: _s.consent,
-          );
-      ref.invalidate(mySuccessStoriesProvider);
-      messenger.showSnackBar(SnackBar(content: Text(_s.submitted)));
+          ); }
+      if (!mutOn(6135)) { ref.invalidate(mySuccessStoriesProvider); }
+      if (!mutOn(6136)) { messenger.showSnackBar(SnackBar(content: Text(_s.submitted))); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(_s.failed)));
+      if (!mutOn(6137)) { messenger.showSnackBar(SnackBar(content: Text(_s.failed))); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(6138) ? (!(mounted)) : (mounted))) if (!mutOn(6139)) { setState(() => _busy = (mutOn(6140) ? (true) : (false))); }
     }
   }
 
   Future<void> _withdraw(SuccessStoryModel story) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(successStoryApiProvider).withdraw(story.id);
-      ref.invalidate(mySuccessStoriesProvider);
-      ref.invalidate(successStoriesFeedProvider);
-      messenger.showSnackBar(SnackBar(content: Text(_s.withdrawn)));
+      if (!mutOn(6141)) { await ref.read(successStoryApiProvider).withdraw(story.id); }
+      if (!mutOn(6142)) { ref.invalidate(mySuccessStoriesProvider); }
+      if (!mutOn(6143)) { ref.invalidate(successStoriesFeedProvider); }
+      if (!mutOn(6144)) { messenger.showSnackBar(SnackBar(content: Text(_s.withdrawn))); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(_s.failed)));
+      if (!mutOn(6145)) { messenger.showSnackBar(SnackBar(content: Text(_s.failed))); }
     }
   }
 
@@ -61,7 +61,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   Widget build(BuildContext context) {
     final s = _s;
     final mine = ref.watch(mySuccessStoriesProvider).valueOrNull ?? const <SuccessStoryModel>[];
-    final live = mine.where((x) => x.isLive).firstOrNull;
+    final live = (mutOn(6146) ? (mine.where((x) => x.isLive).lastOrNull) : (mine.where((x) => x.isLive).firstOrNull));
     return Scaffold(
       appBar: AppBar(title: Text(s.shareTitle)),
       body: TabletBody(child: live != null
@@ -88,11 +88,11 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
 
   Widget _form(List<StoryPhotoChoice> photos) {
     final s = _s;
-    final hasPair = photos.length >= 2 && storyPhotosFarEnough(photos.first, photos.last);
-    if (!hasPair) {
+    final hasPair = (mutOn(6148) ? (photos.length >= 2 || storyPhotosFarEnough(photos.first, photos.last)) : ((mutOn(6149) ? (photos.length > 2) : mutOn(6150) ? (photos.length < 2) : (photos.length >= 2)) && storyPhotosFarEnough((mutOn(6151) ? (photos.last) : (photos.first)), (mutOn(6152) ? (photos.first) : (photos.last)))));
+    if ((mutOn(6153) ? (hasPair) : (!hasPair))) {
       return EmptyState(icon: Icons.photo_library_outlined, title: s.shareTitle, subtitle: s.notEnoughPhotos);
     }
-    final tooClose = _before != null && _after != null && !storyPhotosFarEnough(_before!, _after!);
+    final tooClose = (mutOn(6154) ? (_before != null && _after != null || !storyPhotosFarEnough(_before!, _after!)) : ((mutOn(6155) ? (_before != null || _after != null) : (_before != null && _after != null)) && (mutOn(6158) ? (storyPhotosFarEnough(_before!, _after!)) : (!storyPhotosFarEnough(_before!, _after!)))));
     return ListView(padding: const EdgeInsets.all(16), children: [
       Text(s.shareIntro),
       const SizedBox(height: 16),
@@ -101,7 +101,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
       const SizedBox(height: 12),
       Text(s.pickAfter, style: Theme.of(context).textTheme.titleSmall),
       _PhotoStrip(photos: photos, selected: _after, onPick: (p) => setState(() => _after = p)),
-      if (tooClose)
+      if ((mutOn(6159) ? (!(tooClose)) : (tooClose)))
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(s.tooClose, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -120,13 +120,13 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(s.consent),
         value: _agreed,
-        onChanged: (v) => setState(() => _agreed = v ?? false),
+        onChanged: (v) => setState(() => _agreed = v ?? (mutOn(6160) ? (true) : (false))),
       ),
       const SizedBox(height: 12),
       FilledButton(
         key: const Key('story_submit'),
-        onPressed: _ready ? _submit : null,
-        child: _busy
+        onPressed: (mutOn(6161) ? (!(_ready)) : (_ready)) ? _submit : null,
+        child: (mutOn(6162) ? (!(_busy)) : (_busy))
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : Text(s.submit),
       ),
@@ -154,7 +154,7 @@ class _PhotoStrip extends ConsumerWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final p = photos[i];
-          final isSelected = selected?.id == p.id;
+          final isSelected = (mutOn(6163) ? (selected?.id != p.id) : (selected?.id == p.id));
           return GestureDetector(
             onTap: () => onPick(p),
             child: Column(children: [
@@ -163,7 +163,7 @@ class _PhotoStrip extends ConsumerWidget {
                 height: 92,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: isSelected ? primary : Colors.transparent, width: 3),
+                  border: Border.all(color: (mutOn(6164) ? (!(isSelected)) : (isSelected)) ? primary : Colors.transparent, width: 3),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(6),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -10,19 +10,19 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(8762) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final summaryAsync = ref.watch(myRatingsSummaryProvider);
     final testimonialsAsync = ref.watch(myTestimonialsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تقييماتي' : 'My Ratings'),
+        title: Text((mutOn(8763) ? (!(isArabic)) : (isArabic)) ? 'تقييماتي' : 'My Ratings'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(myRatingsSummaryProvider);
-          ref.invalidate(myTestimonialsProvider);
+          if (!mutOn(8764)) { ref.invalidate(myRatingsSummaryProvider); }
+          if (!mutOn(8765)) { ref.invalidate(myTestimonialsProvider); }
         },
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -44,7 +44,7 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                 // Treat both an explicit 0-count and a 0 average as "no
                 // ratings" — the BE public profile doesn't always return a
                 // ratings count, so `avg == 0` is our primary signal.
-                if ((count ?? 0) == 0 && avg == 0) {
+                if ((mutOn(8766) ? ((count ?? 0) == 0 || avg == 0) : ((mutOn(8767) ? ((count ?? 0) != 0) : ((count ?? 0) == 0)) && (mutOn(8768) ? (avg != 0) : (avg == 0))))) {
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -57,14 +57,14 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            isArabic ? 'لا توجد تقييمات بعد' : 'No ratings yet',
+                            (mutOn(8769) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تقييمات بعد' : 'No ratings yet',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            isArabic
+                            (mutOn(8770) ? (!(isArabic)) : (isArabic))
                                 ? 'ستظهر تقييمات العملاء هنا بعد الجلسات'
                                 : "Client ratings will appear here after sessions",
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -72,11 +72,11 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          if (coachCount > 0) ...[
+                          if ((mutOn(8771) ? (coachCount >= 0) : mutOn(8772) ? (coachCount <= 0) : (coachCount > 0))) ...[
                             const Divider(height: 24),
                             _StatItem(
                               value: '$coachCount',
-                              label: isArabic
+                              label: (mutOn(8773) ? (!(isArabic)) : (isArabic))
                                   ? 'مدرب الشهر'
                                   : 'Coach of the Month',
                               color: Colors.amber,
@@ -97,14 +97,17 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(5, (i) {
-                            final filled = i < avg.floor();
-                            final half = !filled &&
-                                i < avg &&
-                                (avg - i) >= 0.5;
+                            final filled = (mutOn(8774) ? (i <= avg.floor()) : mutOn(8775) ? (i >= avg.floor()) : (i < (mutOn(8776) ? (avg.ceil()) : (avg.floor()))));
+                            final half = (mutOn(8777) ? (!filled &&
+                                i < avg ||
+                                (avg - i) >= 0.5) : ((mutOn(8778) ? (!filled ||
+                                i < avg) : ((mutOn(8779) ? (filled) : (!filled)) &&
+                                (mutOn(8780) ? (i <= avg) : mutOn(8781) ? (i >= avg) : (i < avg)))) &&
+                                (mutOn(8782) ? ((avg - i) > 0.5) : mutOn(8783) ? ((avg - i) < 0.5) : ((avg - i) >= 0.5))));
                             return Icon(
-                              filled
+                              (mutOn(8784) ? (!(filled)) : (filled))
                                   ? Icons.star
-                                  : half
+                                  : (mutOn(8785) ? (!(half)) : (half))
                                       ? Icons.star_half
                                       : Icons.star_border,
                               color: Colors.amber,
@@ -122,11 +125,11 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                         ),
                         if (count != null)
                           Text(
-                            '$count ${isArabic ? 'تقييم' : 'ratings'}',
+                            '$count ${(mutOn(8787) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'ratings'}',
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(color: AppColors.grey500),
                           ),
-                        if (coachCount > 0) ...[
+                        if ((mutOn(8788) ? (coachCount >= 0) : mutOn(8789) ? (coachCount <= 0) : (coachCount > 0))) ...[
                           const Divider(height: 24),
                           Row(
                             mainAxisAlignment:
@@ -134,7 +137,7 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
                             children: [
                               _StatItem(
                                 value: '$coachCount',
-                                label: isArabic
+                                label: (mutOn(8790) ? (!(isArabic)) : (isArabic))
                                     ? 'مرات مدرب الشهر'
                                     : 'Times Coach of the Month',
                                 color: Colors.amber,
@@ -154,19 +157,19 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
 
             // Testimonials list (anonymized, from public profile)
             Text(
-              isArabic ? 'اراء العملاء' : 'Client Testimonials',
+              (mutOn(8791) ? (!(isArabic)) : (isArabic)) ? 'اراء العملاء' : 'Client Testimonials',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             testimonialsAsync.when(
               data: (testimonials) {
-                if (testimonials.isEmpty) {
+                if ((mutOn(8792) ? (!(testimonials.isEmpty)) : mutOn(8793) ? (testimonials.isNotEmpty) : (testimonials.isEmpty))) {
                   return EmptyState(
                     icon: Icons.star_outline,
                     title:
-                        isArabic ? 'لا توجد اراء بعد' : 'No testimonials yet',
-                    subtitle: isArabic
+                        (mutOn(8794) ? (!(isArabic)) : (isArabic)) ? 'لا توجد اراء بعد' : 'No testimonials yet',
+                    subtitle: (mutOn(8795) ? (!(isArabic)) : (isArabic))
                         ? 'ستظهر اراء العملاء المعتمدة هنا'
                         : 'Approved client testimonials will appear here',
                   );
@@ -257,13 +260,13 @@ class _TestimonialCard extends StatelessWidget {
                 const Icon(Icons.format_quote, color: AppColors.grey400),
                 const SizedBox(width: 8),
                 Text(
-                  isArabic ? 'رأي عميل' : 'Client Testimonial',
+                  (mutOn(8796) ? (!(isArabic)) : (isArabic)) ? 'رأي عميل' : 'Client Testimonial',
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
-            if (comment.isNotEmpty) ...[
+            if ((mutOn(8797) ? (!(comment.isNotEmpty)) : mutOn(8798) ? (comment.isEmpty) : (comment.isNotEmpty))) ...[
               const SizedBox(height: 8),
               Text(
                 comment,

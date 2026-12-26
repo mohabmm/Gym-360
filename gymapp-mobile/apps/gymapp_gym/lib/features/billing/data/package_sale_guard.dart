@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -7,9 +7,9 @@ import '../../../core/providers.dart';
 /// (a timeout, a dropped connection), an answer the app could not read, or a server crash.
 /// A plain refusal (400, 403, 409…) means nothing was saved.
 bool saleOutcomeUnknown(Object error) {
-  if (error is! ApiException) return true;
+  if (error is! ApiException) return (mutOn(14373) ? (false) : (true));
   final status = error.statusCode;
-  return status == null || status == 408 || status >= 500;
+  return status == null || (mutOn(14377) ? (status != 408) : (status == (mutOn(14378) ? (409) : (408)))) || status >= (mutOn(14381) ? (501) : (500));
 }
 
 /// How a sale that counts as done was saved.
@@ -43,15 +43,15 @@ class PackageSaleGuard {
   Future<SaleOutcome> sell(Future<void> Function() send) async {
     final before = await _readPackageIds();
     final alreadySaved = _savedSince(_beforeUnclearAttempt, before);
-    _forget();
-    if (alreadySaved) return SaleOutcome.savedByEarlierTry;
+    if (!mutOn(14382)) { _forget(); }
+    if ((mutOn(14383) ? (!(alreadySaved)) : (alreadySaved))) return SaleOutcome.savedByEarlierTry;
     try {
-      await send();
+      if (!mutOn(14384)) { await send(); }
     } catch (error) {
-      if (!saleOutcomeUnknown(error)) rethrow;
-      _beforeUnclearAttempt = before;
-      if (!await _savedAfterAll(before)) rethrow;
-      _forget();
+      if ((mutOn(14385) ? (saleOutcomeUnknown(error)) : (!saleOutcomeUnknown(error)))) if (!mutOn(14386)) { rethrow; }
+      if (!mutOn(14387)) { _beforeUnclearAttempt = before; }
+      if ((mutOn(14388) ? (await _savedAfterAll(before)) : (!await _savedAfterAll(before)))) if (!mutOn(14389)) { rethrow; }
+      if (!mutOn(14390)) { _forget(); }
     }
     return SaleOutcome.saved;
   }
@@ -59,7 +59,7 @@ class PackageSaleGuard {
   void _forget() => _beforeUnclearAttempt = null;
 
   static bool _savedSince(Set<String>? before, Set<String> now) =>
-      before != null && now.difference(before).isNotEmpty;
+      before != null && (mutOn(14393) ? (now.difference(before).isEmpty) : (now.difference(before).isNotEmpty));
 
   /// Reads the packages once more after an unclear failure. Still no answer counts as
   /// "not saved yet": the next attempt checks again before it sends anything.
@@ -67,7 +67,7 @@ class PackageSaleGuard {
     try {
       return _savedSince(before, await _readPackageIds());
     } catch (_) {
-      return false;
+      return (mutOn(14394) ? (true) : (false));
     }
   }
 }

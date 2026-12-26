@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -9,8 +9,8 @@ import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 /// The paid package that is about to run out (2 sessions or fewer left), if any.
 final lowPackageProvider = Provider<SessionPackageModel?>((ref) {
-  final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  return active.where((p) => !p.isTrial && p.remainingSessions > 0 && p.remainingSessions <= 2).firstOrNull;
+  final active = (mutOn(6248) ? ((const <SessionPackageModel>[])) : (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  return (mutOn(6249) ? (active.where((p) => !p.isTrial && p.remainingSessions > 0 && p.remainingSessions <= 2).lastOrNull) : (active.where((p) => (mutOn(6250) ? (!p.isTrial && p.remainingSessions > 0 || p.remainingSessions <= 2) : ((mutOn(6251) ? (!p.isTrial || p.remainingSessions > 0) : ((mutOn(6252) ? (p.isTrial) : (!p.isTrial)) && (mutOn(6253) ? (p.remainingSessions >= 0) : mutOn(6254) ? (p.remainingSessions <= 0) : (p.remainingSessions > (mutOn(6255) ? (1) : (0)))))) && (mutOn(6256) ? (p.remainingSessions < 2) : mutOn(6257) ? (p.remainingSessions > 2) : (p.remainingSessions <= (mutOn(6258) ? (3) : (2))))))).firstOrNull));
 });
 
 /// "2 sessions left in your package · I want to renew": shown when the paid package is nearly used.
@@ -66,12 +66,12 @@ class FirstSessionInfo extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-    final coach = packages.map((p) => p.trainerName).whereType<String>().where((n) => n.trim().isNotEmpty).firstOrNull;
+    final coach = (mutOn(6260) ? (packages.map((p) => p.trainerName).whereType<String>().where((n) => n.trim().isNotEmpty).lastOrNull) : (packages.map((p) => p.trainerName).whereType<String>().where((n) => (mutOn(6261) ? (n.trim().isEmpty) : (n.trim().isNotEmpty))).firstOrNull));
     final now = DateTime.now();
     final next = (ref.watch(upcomingSessionsProvider).valueOrNull ?? const <SessionModel>[])
-        .where((s) => s.scheduledAt.isAfter(now) && !_isCancelled(s.status))
-        .fold<SessionModel?>(null, (a, b) => a == null || b.scheduledAt.isBefore(a.scheduledAt) ? b : a);
-    final locale = strings.isArabic ? 'ar' : 'en';
+        .where((s) => (mutOn(6262) ? (s.scheduledAt.isAfter(now) || !_isCancelled(s.status)) : ((mutOn(6263) ? (s.scheduledAt.isBefore(now)) : (s.scheduledAt.isAfter(now))) && (mutOn(6264) ? (_isCancelled(s.status)) : (!_isCancelled(s.status))))))
+        .fold<SessionModel?>(null, (a, b) => a == null || (mutOn(6267) ? (b.scheduledAt.isAfter(a.scheduledAt)) : (b.scheduledAt.isBefore(a.scheduledAt))) ? b : a);
+    final locale = (mutOn(6268) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'ar' : 'en';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,7 +103,7 @@ class FirstSessionInfo extends ConsumerWidget {
                   ],
                 ),
               ],
-              if (summary.trialSessionsTotal > 0) ...[
+              if ((mutOn(6271) ? (summary.trialSessionsTotal >= 0) : mutOn(6272) ? (summary.trialSessionsTotal <= 0) : (summary.trialSessionsTotal > 0))) ...[
                 const SizedBox(height: 6),
                 Text(strings.freeLeft(summary), style: text.bodySmall?.copyWith(color: AppColors.accentGold, fontWeight: FontWeight.w700)),
               ],
@@ -118,7 +118,7 @@ class FirstSessionInfo extends ConsumerWidget {
     );
   }
 
-  static bool _isCancelled(String status) => status.toLowerCase().contains('cancel');
+  static bool _isCancelled(String status) => (mutOn(6273) ? (status.toUpperCase()) : (status.toLowerCase())).contains('cancel');
 }
 
 class _InfoList extends StatelessWidget {

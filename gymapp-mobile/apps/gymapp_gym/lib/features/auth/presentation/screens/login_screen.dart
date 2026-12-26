@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -11,18 +11,18 @@ import '../widgets/saved_login_notice.dart';
 /// Staff have no self-service reset yet: say who can change the password instead of a
 /// button that does nothing.
 Future<void> showForgotPasswordHelp(BuildContext context) {
-  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  final isArabic = (mutOn(14277) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
-      content: Text(isArabic
+      title: Text((mutOn(14278) ? (!(isArabic)) : (isArabic)) ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
+      content: Text((mutOn(14279) ? (!(isArabic)) : (isArabic))
           ? 'اطلب من مدير الجيم يغيّر كلمة المرور.'
           : 'Ask the gym manager to change your password.'),
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text(isArabic ? 'تمام' : 'OK'),
+          child: Text((mutOn(14280) ? (!(isArabic)) : (isArabic)) ? 'تمام' : 'OK'),
         ),
       ],
     ),
@@ -46,18 +46,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    if (!mutOn(14281)) { _emailController.dispose(); }
+    if (!mutOn(14282)) { _passwordController.dispose(); }
     super.dispose();
   }
 
   Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
+    if ((mutOn(14283) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
 
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (!mutOn(14284)) { setState(() {
+      if (!mutOn(14285)) { _isLoading = (mutOn(14286) ? (false) : (true)); }
+      if (!mutOn(14287)) { _errorMessage = null; }
+    }); }
 
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -71,8 +71,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         parser: (data) {
           final json = data as Map<String, dynamic>;
           final user = json['user'];
-          if (user is Map && user['ownedGyms'] is List) {
-            ownedGyms = user['ownedGyms'] as List<dynamic>;
+          if ((mutOn(14288) ? (user is Map || user['ownedGyms'] is List) : (user is Map && user['ownedGyms'] is List))) {
+            if (!mutOn(14289)) { ownedGyms = user['ownedGyms'] as List<dynamic>; }
           }
           return AuthResponse.fromJson(json);
         },
@@ -83,67 +83,70 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       // receptionist) travels in the access token and is resolved by
       // AuthNotifier.login.
       final role = roleClaim(response.user.role);
-      final isOwner = role == 'owner';
-      final isStaff = isOwner || role == 'staff';
+      final isOwner = (mutOn(14290) ? (role != 'owner') : (role == 'owner'));
+      final isStaff = (mutOn(14291) ? (isOwner && role == 'staff') : (isOwner || (mutOn(14292) ? (role != 'staff') : (role == 'staff'))));
 
-      if (!isStaff) {
-        if (!mounted) return;
-        setState(() {
-          _errorMessage = _isArabic
+      if ((mutOn(14293) ? (isStaff) : (!isStaff))) {
+        if ((mutOn(14294) ? (mounted) : (!mounted))) return;
+        if (!mutOn(14295)) { setState(() {
+          if (!mutOn(14296)) { _errorMessage = (mutOn(14297) ? (!(_isArabic)) : (_isArabic))
               ? 'هذا الحساب ليس حساب موظف. يرجى استخدام التطبيق الخاص بدورك.'
-              : 'This account is not a staff account. Please use the app for your role.';
-          _isLoading = false;
-        });
+              : 'This account is not a staff account. Please use the app for your role.'; }
+          if (!mutOn(14298)) { _isLoading = (mutOn(14299) ? (true) : (false)); }
+        }); }
         return;
       }
 
       // Owners log in without a gym-scoped token. Scope it to one of their
       // gyms before entering the app, otherwise every gym screen is empty.
-      if (isOwner &&
-          (response.user.gymId ?? '').isEmpty &&
-          ownedGyms.isNotEmpty) {
+      if ((mutOn(14300) ? (isOwner &&
+          (response.user.gymId ?? '').isEmpty ||
+          ownedGyms.isNotEmpty) : ((mutOn(14301) ? (isOwner ||
+          (response.user.gymId ?? '').isEmpty) : (isOwner &&
+          (mutOn(14302) ? ((response.user.gymId ?? '').isNotEmpty) : ((response.user.gymId ?? '').isEmpty)))) &&
+          (mutOn(14303) ? (ownedGyms.isEmpty) : (ownedGyms.isNotEmpty))))) {
         final gymId = await _chooseOwnedGym(ownedGyms);
         if (gymId == null) {
-          if (mounted) setState(() => _isLoading = false);
+          if ((mutOn(14305) ? (!(mounted)) : (mounted))) if (!mutOn(14306)) { setState(() => _isLoading = (mutOn(14307) ? (true) : (false))); }
           return;
         }
         final storage = ref.read(secureStorageProvider);
-        await storage.saveTokens(
+        if (!mutOn(14308)) { await storage.saveTokens(
           accessToken: AccessToken(response.accessToken),
           refreshToken: RefreshToken(response.refreshToken),
-        );
+        ); }
         try {
-          response = await apiClient.post<AuthResponse>(
+          if (!mutOn(14309)) { response = await apiClient.post<AuthResponse>(
             ApiEndpoints.selectGym,
             data: {'gymId': gymId},
             parser: (data) =>
                 AuthResponse.fromJson(data as Map<String, dynamic>),
-          );
+          ); }
         } catch (_) {
-          await storage.clearTokens();
-          rethrow;
+          if (!mutOn(14310)) { await storage.clearTokens(); }
+          if (!mutOn(14311)) { rethrow; }
         }
       }
 
-      await ref.read(authProvider.notifier).login(response);
+      if (!mutOn(14312)) { await ref.read(authProvider.notifier).login(response); }
 
-      if (mounted) {
-        context.go(RoutePaths.dashboard);
+      if ((mutOn(14313) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(14314)) { context.go(RoutePaths.dashboard); }
       }
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = staffErrorText(e, isArabic: _isArabic);
-        _isLoading = false;
-      });
+      if ((mutOn(14315) ? (mounted) : (!mounted))) return;
+      if (!mutOn(14316)) { setState(() {
+        if (!mutOn(14317)) { _errorMessage = staffErrorText(e, isArabic: _isArabic); }
+        if (!mutOn(14318)) { _isLoading = (mutOn(14319) ? (true) : (false)); }
+      }); }
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = _isArabic
+      if ((mutOn(14320) ? (mounted) : (!mounted))) return;
+      if (!mutOn(14321)) { setState(() {
+        if (!mutOn(14322)) { _errorMessage = (mutOn(14323) ? (!(_isArabic)) : (_isArabic))
             ? 'حدث خطأ. يرجى المحاولة مرة أخرى.'
-            : 'An error occurred. Please try again.';
-        _isLoading = false;
-      });
+            : 'An error occurred. Please try again.'; }
+        if (!mutOn(14324)) { _isLoading = (mutOn(14325) ? (true) : (false)); }
+      }); }
     }
   }
 
@@ -156,22 +159,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               id: (g['gymId'] ?? g['id'] ?? '').toString(),
               name: (g['name'] ?? '').toString(),
             ))
-        .where((g) => g.id.isNotEmpty)
+        .where((g) => (mutOn(14326) ? (g.id.isEmpty) : (g.id.isNotEmpty)))
         .toList();
-    if (gyms.isEmpty) return null;
-    if (gyms.length == 1) return gyms.first.id;
-    if (!mounted) return null;
+    if ((mutOn(14327) ? (!(gyms.isEmpty)) : mutOn(14328) ? (gyms.isNotEmpty) : (gyms.isEmpty))) return null;
+    if ((mutOn(14329) ? (gyms.length != 1) : (gyms.length == 1))) return (mutOn(14330) ? (gyms.last) : (gyms.first)).id;
+    if ((mutOn(14331) ? (mounted) : (!mounted))) return null;
 
     final isArabic = _isArabic;
     return showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(isArabic ? 'اختر الصالة' : 'Choose a gym'),
+        title: Text((mutOn(14332) ? (!(isArabic)) : (isArabic)) ? 'اختر الصالة' : 'Choose a gym'),
         children: [
           for (final gym in gyms)
             SimpleDialogOption(
               onPressed: () => Navigator.of(ctx).pop(gym.id),
-              child: Text(gym.name.isEmpty ? gym.id : gym.name),
+              child: Text((mutOn(14333) ? (!(gym.name.isEmpty)) : mutOn(14334) ? (gym.name.isNotEmpty) : (gym.name.isEmpty)) ? gym.id : gym.name),
             ),
         ],
       ),
@@ -179,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   bool get _isArabic =>
-      Localizations.localeOf(context).languageCode == 'ar';
+      (mutOn(14335) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +199,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Form(
                 key: _formKey,
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: (mutOn(14336) ? (MainAxisSize.max) : (MainAxisSize.min)),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Logo & Title
@@ -208,7 +211,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      isArabic ? 'جيم 360 - الإدارة' : 'Gym 360 - Staff',
+                      (mutOn(14337) ? (!(isArabic)) : (isArabic)) ? 'جيم 360 - الإدارة' : 'Gym 360 - Staff',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -216,7 +219,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      isArabic
+                      (mutOn(14338) ? (!(isArabic)) : (isArabic))
                           ? 'تسجيل دخول موظفي الصالة'
                           : 'Gym Staff Login',
                       textAlign: TextAlign.center,
@@ -231,8 +234,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Email field
                     AppTextField(
                       controller: _emailController,
-                      label: isArabic ? 'البريد الإلكتروني' : 'Email',
-                      hint: isArabic
+                      label: (mutOn(14339) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
+                      hint: (mutOn(14340) ? (!(isArabic)) : (isArabic))
                           ? 'أدخل بريدك الإلكتروني'
                           : 'Enter your email',
                       keyboardType: TextInputType.emailAddress,
@@ -242,7 +245,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       prefixIcon: const Icon(Icons.email_outlined),
                       validator: (value) => Validators.email(
                         value,
-                        locale: isArabic ? 'ar' : 'en',
+                        locale: (mutOn(14341) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -250,25 +253,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Password field
                     AppTextField(
                       controller: _passwordController,
-                      label: isArabic ? 'كلمة المرور' : 'Password',
-                      hint: isArabic
+                      label: (mutOn(14342) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password',
+                      hint: (mutOn(14343) ? (!(isArabic)) : (isArabic))
                           ? 'أدخل كلمة المرور'
                           : 'Enter your password',
                       obscureText: _obscurePassword,
                       prefixIcon: const Icon(Icons.lock_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscurePassword
+                          (mutOn(14344) ? (!(_obscurePassword)) : (_obscurePassword))
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
                         ),
                         onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
+                          if (!mutOn(14345)) { setState(() => _obscurePassword = (mutOn(14346) ? (_obscurePassword) : (!_obscurePassword))); }
                         },
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return isArabic
+                        if (value == null || (mutOn(14349) ? (value.isNotEmpty) : (value.isEmpty))) {
+                          return (mutOn(14350) ? (!(isArabic)) : (isArabic))
                               ? 'كلمة المرور مطلوبة'
                               : 'Password is required';
                         }
@@ -301,8 +304,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                     // Login button
                     AppButton(
-                      text: isArabic ? 'تسجيل الدخول' : 'Sign In',
-                      onPressed: _isLoading ? null : _login,
+                      text: (mutOn(14352) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الدخول' : 'Sign In',
+                      onPressed: (mutOn(14353) ? (!(_isLoading)) : (_isLoading)) ? null : _login,
                       isLoading: _isLoading,
                     ),
                     const SizedBox(height: 16),
@@ -312,7 +315,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       key: const ValueKey('forgot-password'),
                       onPressed: () => showForgotPasswordHelp(context),
                       child: Text(
-                        isArabic
+                        (mutOn(14354) ? (!(isArabic)) : (isArabic))
                             ? 'نسيت كلمة المرور؟'
                             : 'Forgot Password?',
                       ),

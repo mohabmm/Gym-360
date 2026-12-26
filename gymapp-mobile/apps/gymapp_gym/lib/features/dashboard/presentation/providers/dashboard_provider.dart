@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -43,8 +43,8 @@ class RevenueDataPoint {
 
   factory RevenueDataPoint.fromJson(Map<String, dynamic> json) {
     return RevenueDataPoint(
-      label: json['label'] as String? ?? '',
-      amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      label: (mutOn(15462) ? (('')) : (json['label'] as String? ?? '')),
+      amount: (mutOn(15463) ? ((0)) : ((json['amount'] as num?)?.toDouble() ?? (mutOn(15464) ? (1) : (0)))),
     );
   }
 }
@@ -62,9 +62,9 @@ class PeakHourEntry {
 
   factory PeakHourEntry.fromJson(Map<String, dynamic> json) {
     return PeakHourEntry(
-      hour: json['hour'] as int? ?? 0,
-      dayOfWeek: json['dayOfWeek'] as int? ?? 0,
-      count: json['count'] as int? ?? 0,
+      hour: (mutOn(15465) ? ((0)) : (json['hour'] as int? ?? (mutOn(15466) ? (1) : (0)))),
+      dayOfWeek: (mutOn(15467) ? ((0)) : (json['dayOfWeek'] as int? ?? (mutOn(15468) ? (1) : (0)))),
+      count: (mutOn(15469) ? ((0)) : (json['count'] as int? ?? (mutOn(15470) ? (1) : (0)))),
     );
   }
 }
@@ -82,9 +82,9 @@ class TopClassEntry {
 
   factory TopClassEntry.fromJson(Map<String, dynamic> json) {
     return TopClassEntry(
-      className: json['className'] as String? ?? '',
-      instructorName: json['instructorName'] as String? ?? '',
-      bookings: json['bookings'] as int? ?? 0,
+      className: (mutOn(15471) ? (('')) : (json['className'] as String? ?? '')),
+      instructorName: (mutOn(15472) ? (('')) : (json['instructorName'] as String? ?? '')),
+      bookings: (mutOn(15473) ? ((0)) : (json['bookings'] as int? ?? (mutOn(15474) ? (1) : (0)))),
     );
   }
 }
@@ -106,10 +106,10 @@ class AtRiskMember {
 
   factory AtRiskMember.fromJson(Map<String, dynamic> json) {
     return AtRiskMember(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? '',
+      id: (mutOn(15475) ? (('')) : (json['id'] as String? ?? '')),
+      name: (mutOn(15476) ? (('')) : (json['name'] as String? ?? '')),
       photoUrl: json['photoUrl'] as String?,
-      daysSinceLastVisit: json['daysSinceLastVisit'] as int? ?? 0,
+      daysSinceLastVisit: (mutOn(15477) ? ((0)) : (json['daysSinceLastVisit'] as int? ?? (mutOn(15478) ? (1) : (0)))),
       planName: json['planName'] as String?,
     );
   }
@@ -132,11 +132,11 @@ class CoachOfMonthData {
 
   factory CoachOfMonthData.fromJson(Map<String, dynamic> json) {
     return CoachOfMonthData(
-      trainerId: json['trainerId'] as String? ?? '',
-      trainerName: json['trainerName'] as String? ?? '',
+      trainerId: (mutOn(15479) ? (('')) : (json['trainerId'] as String? ?? '')),
+      trainerName: (mutOn(15480) ? (('')) : (json['trainerName'] as String? ?? '')),
       trainerPhotoUrl: json['trainerPhotoUrl'] as String?,
-      averageRating: (json['averageRating'] as num?)?.toDouble() ?? 0,
-      sessionsCompleted: json['sessionsCompleted'] as int? ?? 0,
+      averageRating: (mutOn(15481) ? ((0)) : ((json['averageRating'] as num?)?.toDouble() ?? (mutOn(15482) ? (1) : (0)))),
+      sessionsCompleted: (mutOn(15483) ? ((0)) : (json['sessionsCompleted'] as int? ?? (mutOn(15484) ? (1) : (0)))),
     );
   }
 }
@@ -154,10 +154,10 @@ class ActivityEntry {
 
   factory ActivityEntry.fromJson(Map<String, dynamic> json) {
     return ActivityEntry(
-      type: json['type'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
-          DateTime.now(),
+      type: (mutOn(15485) ? (('')) : (json['type'] as String? ?? '')),
+      description: (mutOn(15486) ? (('')) : (json['description'] as String? ?? '')),
+      timestamp: (mutOn(15487) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(15488) ? (('')) : (json['timestamp'] as String? ?? ''))) ??
+          DateTime.now())),
     );
   }
 }

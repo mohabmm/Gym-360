@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -23,20 +23,20 @@ class _MealPlanBuilderScreenState
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
+    if (!mutOn(9682)) { _nameController.dispose(); }
+    if (!mutOn(9683)) { _descriptionController.dispose(); }
     super.dispose();
   }
 
   Future<bool> _save() async {
-    if (_nameController.text.trim().isEmpty) return false;
-    setState(() => _isSaving = true);
+    if ((mutOn(9684) ? (!(_nameController.text.trim().isEmpty)) : mutOn(9685) ? (_nameController.text.trim().isNotEmpty) : (_nameController.text.trim().isEmpty))) return (mutOn(9686) ? (true) : (false));
+    if (!mutOn(9687)) { setState(() => _isSaving = (mutOn(9688) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(9689) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(9692)) { throw Exception('No authenticated trainer or active gym'); }
       }
 
       // Default macro split: 30% protein, 45% carbs, 25% fat.
@@ -44,50 +44,50 @@ class _MealPlanBuilderScreenState
       final carbsCalories = _targetCalories * 0.45;
       final fatCalories = _targetCalories * 0.25;
       final macros = {
-        'proteinGrams': (proteinCalories / 4).round(),
-        'carbsGrams': (carbsCalories / 4).round(),
-        'fatGrams': (fatCalories / 9).round(),
+        'proteinGrams': (mutOn(9693) ? ((proteinCalories / 4).floor()) : ((proteinCalories / 4).round())),
+        'carbsGrams': (mutOn(9694) ? ((carbsCalories / 4).floor()) : ((carbsCalories / 4).round())),
+        'fatGrams': (mutOn(9695) ? ((fatCalories / 9).floor()) : ((fatCalories / 9).round())),
       };
 
       final apiClient = ref.read(apiClientProvider);
-      await apiClient.postVoid(
+      if (!mutOn(9696)) { await apiClient.postVoid(
         ApiEndpoints.mealPlans,
         data: {
           'trainerId': trainerId,
           'gymId': gymId,
           'name': _nameController.text.trim(),
-          'description': _descriptionController.text.trim().isEmpty
+          'description': (mutOn(9697) ? (!(_descriptionController.text.trim().isEmpty)) : mutOn(9698) ? (_descriptionController.text.trim().isNotEmpty) : (_descriptionController.text.trim().isEmpty))
               ? null
               : _descriptionController.text.trim(),
           'dailyCalorieTarget': _targetCalories,
           'macroTargets': macros,
           'days': <Map<String, dynamic>>[],
-          'isTemplate': false,
+          'isTemplate': (mutOn(9699) ? (true) : (false)),
         },
-      );
-      ref.invalidate(trainerMealPlansProvider);
-      return true;
+      ); }
+      if (!mutOn(9700)) { ref.invalidate(trainerMealPlansProvider); }
+      return (mutOn(9701) ? (false) : (true));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
+      if ((mutOn(9702) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(9703)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e)))); }
       }
-      return false;
+      return (mutOn(9704) ? (true) : (false));
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(9705) ? (!(mounted)) : (mounted))) if (!mutOn(9706)) { setState(() => _isSaving = (mutOn(9707) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(9708) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final mealPlansAsync = ref.watch(trainerMealPlansProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'خطط التغذية' : 'Meal Plans'),
+        title: Text((mutOn(9709) ? (!(isArabic)) : (isArabic)) ? 'خطط التغذية' : 'Meal Plans'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
@@ -99,11 +99,11 @@ class _MealPlanBuilderScreenState
         onRefresh: () async => ref.invalidate(trainerMealPlansProvider),
         child: mealPlansAsync.when(
           data: (plans) {
-            if (plans.isEmpty) {
+            if ((mutOn(9710) ? (!(plans.isEmpty)) : mutOn(9711) ? (plans.isNotEmpty) : (plans.isEmpty))) {
               return EmptyState(
                 icon: Icons.restaurant_menu,
-                title: isArabic ? 'لا توجد خطط تغذية' : 'No meal plans yet',
-                subtitle: isArabic
+                title: (mutOn(9712) ? (!(isArabic)) : (isArabic)) ? 'لا توجد خطط تغذية' : 'No meal plans yet',
+                subtitle: (mutOn(9713) ? (!(isArabic)) : (isArabic))
                     ? 'انشئ خطة تغذية للعملاء'
                     : 'Create a nutrition plan for your clients',
               );
@@ -130,7 +130,7 @@ class _MealPlanBuilderScreenState
                     subtitle: Text(
                       [
                         '${plan.totalCalories ?? 0} kcal',
-                        if (plan.status.isNotEmpty) plan.status,
+                        if ((mutOn(9714) ? (!(plan.status.isNotEmpty)) : mutOn(9715) ? (plan.status.isEmpty) : (plan.status.isNotEmpty))) plan.status,
                       ].join(' • '),
                     ),
                     trailing: const Icon(Icons.chevron_right),
@@ -149,7 +149,7 @@ class _MealPlanBuilderScreenState
             ),
           ),
           error: (e, _) => AppErrorWidget(
-            message: isArabic
+            message: (mutOn(9716) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل خطط التغذية. يرجى المحاولة مرة أخرى.'
                 : 'Could not load meal plans. Please try again.',
             onRetry: () => ref.invalidate(trainerMealPlansProvider),
@@ -159,7 +159,7 @@ class _MealPlanBuilderScreenState
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateDialog(context, isArabic),
         icon: const Icon(Icons.add),
-        label: Text(isArabic ? 'خطة جديدة' : 'New Plan'),
+        label: Text((mutOn(9717) ? (!(isArabic)) : (isArabic)) ? 'خطة جديدة' : 'New Plan'),
       ),
     );
   }
@@ -167,53 +167,53 @@ class _MealPlanBuilderScreenState
   void _showPlanDetails(
       BuildContext context, MealPlanModel plan, bool isArabic) {
     final theme = Theme.of(context);
-    showModalBottomSheet(
+    if (!mutOn(9718)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(9719) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(plan.name ?? '', style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
-              if (plan.description != null && plan.description!.isNotEmpty)
+              if ((mutOn(9720) ? (plan.description != null || plan.description!.isNotEmpty) : (plan.description != null && (mutOn(9722) ? (plan.description!.isEmpty) : (plan.description!.isNotEmpty)))))
                 Text(plan.description!, style: theme.textTheme.bodyMedium),
               const SizedBox(height: 16),
               _DetailLine(
-                label: isArabic ? 'السعرات' : 'Calories',
+                label: (mutOn(9723) ? (!(isArabic)) : (isArabic)) ? 'السعرات' : 'Calories',
                 value: '${plan.totalCalories ?? 0} kcal',
               ),
               _DetailLine(
-                label: isArabic ? 'الحالة' : 'Status',
+                label: (mutOn(9724) ? (!(isArabic)) : (isArabic)) ? 'الحالة' : 'Status',
                 value: plan.status,
               ),
               if (plan.startDate != null)
                 _DetailLine(
-                  label: isArabic ? 'البداية' : 'Start',
+                  label: (mutOn(9726) ? (!(isArabic)) : (isArabic)) ? 'البداية' : 'Start',
                   value: DateFormatter.formatShort(plan.startDate!),
                 ),
               if (plan.endDate != null)
                 _DetailLine(
-                  label: isArabic ? 'النهاية' : 'End',
+                  label: (mutOn(9728) ? (!(isArabic)) : (isArabic)) ? 'النهاية' : 'End',
                   value: DateFormatter.formatShort(plan.endDate!),
                 ),
               const SizedBox(height: 16),
               AppButton(
-                text: isArabic ? 'إغلاق' : 'Close',
+                text: (mutOn(9729) ? (!(isArabic)) : (isArabic)) ? 'إغلاق' : 'Close',
                 onPressed: () => Navigator.pop(ctx),
               ),
             ],
           ),
         ),
       ),
-    );
+    ); }
   }
 
   void _showCreateDialog(BuildContext context, bool isArabic) {
-    showModalBottomSheet(
+    if (!mutOn(9730)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -228,21 +228,21 @@ class _MealPlanBuilderScreenState
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(9731) ? (MainAxisSize.max) : (MainAxisSize.min)),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isArabic ? 'خطة تغذية جديدة' : 'New Meal Plan',
+                  (mutOn(9732) ? (!(isArabic)) : (isArabic)) ? 'خطة تغذية جديدة' : 'New Meal Plan',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
-                  label: isArabic ? 'اسم الخطة' : 'Plan Name',
+                  label: (mutOn(9733) ? (!(isArabic)) : (isArabic)) ? 'اسم الخطة' : 'Plan Name',
                   controller: _nameController,
                 ),
                 const SizedBox(height: 12),
                 AppTextField(
-                  label: isArabic ? 'الوصف' : 'Description',
+                  label: (mutOn(9734) ? (!(isArabic)) : (isArabic)) ? 'الوصف' : 'Description',
                   controller: _descriptionController,
                   maxLines: 2,
                 ),
@@ -256,23 +256,23 @@ class _MealPlanBuilderScreenState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isArabic ? 'السعرات' : 'Calories',
+                            (mutOn(9735) ? (!(isArabic)) : (isArabic)) ? 'السعرات' : 'Calories',
                             style: Theme.of(context).textTheme.labelMedium,
                           ),
                           Row(
                             children: [
                               IconButton(
                                 icon: const Icon(Icons.remove),
-                                onPressed: _targetCalories > 1200
+                                onPressed: (mutOn(9736) ? (_targetCalories >= 1200) : mutOn(9737) ? (_targetCalories <= 1200) : (_targetCalories > 1200))
                                     ? () => setSheet(
-                                        () => _targetCalories -= 100)
+                                        () => (mutOn(9738) ? (_targetCalories += 100) : (_targetCalories -= 100)))
                                     : null,
                               ),
                               Text('$_targetCalories'),
                               IconButton(
                                 icon: const Icon(Icons.add),
                                 onPressed: () => setSheet(
-                                    () => _targetCalories += 100),
+                                    () => (mutOn(9739) ? (_targetCalories -= 100) : (_targetCalories += 100))),
                               ),
                             ],
                           ),
@@ -283,26 +283,26 @@ class _MealPlanBuilderScreenState
                 ),
                 const SizedBox(height: 16),
                 AppButton(
-                  text: isArabic ? 'إنشاء الخطة' : 'Create Plan',
-                  onPressed: _isSaving ? null : () async {
+                  text: (mutOn(9740) ? (!(isArabic)) : (isArabic)) ? 'إنشاء الخطة' : 'Create Plan',
+                  onPressed: (mutOn(9741) ? (!(_isSaving)) : (_isSaving)) ? null : () async {
                     // Validate before dismissing — popping first meant an empty
                     // name silently did nothing and the save error/loading state
                     // could never reach the user.
-                    if (_nameController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
+                    if ((mutOn(9742) ? (!(_nameController.text.trim().isEmpty)) : mutOn(9743) ? (_nameController.text.trim().isNotEmpty) : (_nameController.text.trim().isEmpty))) {
+                      if (!mutOn(9744)) { ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
                         content: Text(
-                            isArabic ? 'أدخل اسم الخطة' : 'Enter a plan name'),
-                      ));
+                            (mutOn(9745) ? (!(isArabic)) : (isArabic)) ? 'أدخل اسم الخطة' : 'Enter a plan name'),
+                      )); }
                       return;
                     }
                     final saving = _save();
-                    setSheet(() {});
+                    if (!mutOn(9746)) { setSheet(() {}); }
                     final ok = await saving;
-                    if (!ctx.mounted) return;
-                    if (ok) {
-                      Navigator.pop(ctx);
+                    if ((mutOn(9747) ? (ctx.mounted) : (!ctx.mounted))) return;
+                    if ((mutOn(9748) ? (!(ok)) : (ok))) {
+                      if (!mutOn(9749)) { Navigator.pop(ctx); }
                     } else {
-                      setSheet(() {});
+                      if (!mutOn(9750)) { setSheet(() {}); }
                     }
                   },
                   isLoading: _isSaving,
@@ -312,7 +312,7 @@ class _MealPlanBuilderScreenState
             ),
           ),
       ),
-    );
+    ); }
   }
 }
 

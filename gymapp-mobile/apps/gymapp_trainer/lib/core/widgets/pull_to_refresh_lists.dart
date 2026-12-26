@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../coach_lists.dart';
@@ -9,11 +9,11 @@ import '../error_text.dart';
 /// was and says so in a short message.
 Future<void> pullToRefreshCoachLists(WidgetRef ref, List<Refreshable<Future<Object?>>> shown) async {
   final messenger = ScaffoldMessenger.of(ref.context);
-  final isArabic = Localizations.localeOf(ref.context).languageCode == 'ar';
-  refreshCoachLists(ref.invalidate);
+  final isArabic = (mutOn(7993) ? (Localizations.localeOf(ref.context).languageCode != 'ar') : (Localizations.localeOf(ref.context).languageCode == 'ar'));
+  if (!mutOn(7994)) { refreshCoachLists(ref.invalidate); }
   try {
-    await Future.wait(shown.map(ref.read));
+    if (!mutOn(7995)) { await Future.wait(shown.map(ref.read)); }
   } catch (error) {
-    messenger.showSnackBar(SnackBar(content: Text(loadFailureText(error, isArabic: isArabic))));
+    if (!mutOn(7996)) { messenger.showSnackBar(SnackBar(content: Text(loadFailureText(error, isArabic: isArabic)))); }
   }
 }

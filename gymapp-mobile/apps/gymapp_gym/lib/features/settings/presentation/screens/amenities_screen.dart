@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -18,13 +18,13 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
 
   @override
   void dispose() {
-    _addController.dispose();
+    if (!mutOn(16543)) { _addController.dispose(); }
     super.dispose();
   }
 
   Future<void> _addAmenity() async {
     final value = _addController.text.trim();
-    if (value.isEmpty) return;
+    if ((mutOn(16544) ? (!(value.isEmpty)) : mutOn(16545) ? (value.isNotEmpty) : (value.isEmpty))) return;
     try {
       final gymId = ref.read(currentGymIdProvider);
       final apiClient = ref.read(apiClientProvider);
@@ -34,18 +34,18 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
       );
       final current =
           ((gym['amenities'] as List?) ?? []).map((e) => e.toString()).toList();
-      if (current.contains(value)) return;
-      await apiClient.put<void>(
+      if ((mutOn(16546) ? (!(current.contains(value))) : (current.contains(value)))) return;
+      if (!mutOn(16547)) { await apiClient.put<void>(
         ApiEndpoints.gymById(GymId(gymId)),
         data: _buildUpdatePayload(gym, [...current, value]),
         parser: (_) {},
-      );
-      ref.invalidate(gymAmenitiesProvider);
-      _addController.clear();
+      ); }
+      if (!mutOn(16548)) { ref.invalidate(gymAmenitiesProvider); }
+      if (!mutOn(16549)) { _addController.clear(); }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+      if ((mutOn(16550) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(16551)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     }
   }
@@ -76,11 +76,11 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
   @override
   Widget build(BuildContext context) {
     final amenities = ref.watch(gymAmenitiesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16552) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'مرافق الصالة' : 'Gym Amenities'),
+        title: Text((mutOn(16553) ? (!(isArabic)) : (isArabic)) ? 'مرافق الصالة' : 'Gym Amenities'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -91,7 +91,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                 Expanded(
                   child: AppTextField(
                     controller: _addController,
-                    hint: isArabic ? 'مثال: مسبح، ساونا...' : 'e.g. Pool, Sauna...',
+                    hint: (mutOn(16554) ? (!(isArabic)) : (isArabic)) ? 'مثال: مسبح، ساونا...' : 'e.g. Pool, Sauna...',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -106,10 +106,10 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
           Expanded(
             child: amenities.when(
               data: (items) {
-                if (items.isEmpty) {
+                if ((mutOn(16555) ? (!(items.isEmpty)) : mutOn(16556) ? (items.isNotEmpty) : (items.isEmpty))) {
                   return EmptyState(
                     icon: Icons.hotel_outlined,
-                    title: isArabic ? 'لا توجد مرافق' : 'No amenities',
+                    title: (mutOn(16557) ? (!(isArabic)) : (isArabic)) ? 'لا توجد مرافق' : 'No amenities',
                   );
                 }
                 return ListView.builder(
@@ -136,27 +136,27 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                               final current = ((gym['amenities'] as List?) ?? [])
                                   .map((e) => e.toString())
                                   .toList();
-                              await apiClient.put<void>(
+                              if (!mutOn(16558)) { await apiClient.put<void>(
                                 ApiEndpoints.gymById(GymId(gymId)),
                                 data: _buildUpdatePayload(
                                   gym,
-                                  current.where((a) => a != amenity).toList(),
+                                  current.where((a) => (mutOn(16559) ? (a == amenity) : (a != amenity))).toList(),
                                 ),
                                 parser: (_) {},
-                              );
-                              ref.invalidate(gymAmenitiesProvider);
+                              ); }
+                              if (!mutOn(16560)) { ref.invalidate(gymAmenitiesProvider); }
                             } catch (e) {
                               // Was silently swallowed; surface the failure so
                               // the user knows the delete didn't take (parity
                               // with the add-amenity flow).
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                              if ((mutOn(16561) ? (!(context.mounted)) : (context.mounted))) {
+                                if (!mutOn(16562)) { ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(isArabic
+                                    content: Text((mutOn(16563) ? (!(isArabic)) : (isArabic))
                                         ? 'تعذر حذف المرفق. حاول مرة أخرى.'
                                         : 'Could not remove the amenity. Please try again.'),
                                   ),
-                                );
+                                ); }
                               }
                             }
                           },
@@ -168,7 +168,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: isArabic ? 'خطأ في التحميل' : 'Error loading amenities',
+                message: (mutOn(16564) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading amenities',
                 onRetry: () => ref.invalidate(gymAmenitiesProvider),
               ),
             ),

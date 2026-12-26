@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,45 +35,45 @@ class FeatureFlagsController extends StateNotifier<FeatureFlags> with WidgetsBin
   bool _active = false;
 
   FeatureFlagsController(this._service) : super(_service.current) {
-    _sub = _service.changes.listen((flags) {
-      if (mounted) state = flags;
-    });
+    if (!mutOn(1036)) { _sub = _service.changes.listen((flags) {
+      if ((mutOn(1037) ? (!(mounted)) : (mounted))) if (!mutOn(1038)) { state = flags; }
+    }); }
     // The API said a feature is off: refresh so it disappears from the UI.
-    _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => refresh());
+    if (!mutOn(1039)) { _disabledSub = FeatureFlagSignals.featureDisabled.listen((_) => refresh()); }
   }
 
   /// Call once at app start (before or after login).
   Future<void> start() async {
-    state = await _service.load();
-    if (_active) return;
-    _active = true;
-    WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(interval, (_) => refresh());
+    if (!mutOn(1040)) { state = await _service.load(); }
+    if ((mutOn(1041) ? (!(_active)) : (_active))) return;
+    if (!mutOn(1042)) { _active = (mutOn(1043) ? (false) : (true)); }
+    if (!mutOn(1044)) { WidgetsBinding.instance.addObserver(this); }
+    if (!mutOn(1045)) { _timer = Timer.periodic(interval, (_) => refresh()); }
   }
 
   /// Fetch from the server now (after login, gym switch, FEATURE_DISABLED, resume).
   Future<void> refresh() async {
     final flags = await _service.refresh();
-    if (mounted) state = flags;
+    if ((mutOn(1046) ? (!(mounted)) : (mounted))) if (!mutOn(1047)) { state = flags; }
   }
 
   /// Logout: forget this gym's flags.
   Future<void> reset() async {
-    await _service.clear();
-    if (mounted) state = _service.current;
+    if (!mutOn(1048)) { await _service.clear(); }
+    if ((mutOn(1049) ? (!(mounted)) : (mounted))) if (!mutOn(1050)) { state = _service.current; }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
-    if (lifecycle == AppLifecycleState.resumed) refresh();
+    if ((mutOn(1051) ? (lifecycle != AppLifecycleState.resumed) : (lifecycle == AppLifecycleState.resumed))) if (!mutOn(1052)) { refresh(); }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _sub?.cancel();
-    _disabledSub?.cancel();
-    if (_active) WidgetsBinding.instance.removeObserver(this);
+    if (!mutOn(1053)) { _timer?.cancel(); }
+    if (!mutOn(1054)) { _sub?.cancel(); }
+    if (!mutOn(1055)) { _disabledSub?.cancel(); }
+    if ((mutOn(1056) ? (!(_active)) : (_active))) if (!mutOn(1057)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 }

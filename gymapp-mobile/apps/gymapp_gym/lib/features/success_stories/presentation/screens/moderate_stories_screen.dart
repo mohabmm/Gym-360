@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -21,20 +21,20 @@ class ModerateStoriesScreen extends ConsumerStatefulWidget {
 class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
   final _busy = <String>{};
 
-  SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
+  SuccessStoryStrings get _s => SuccessStoryStrings((mutOn(17016) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   Future<void> _moderate(SuccessStoryModel story, {required bool approve}) async {
     final messenger = ScaffoldMessenger.of(context);
     final s = _s;
-    setState(() => _busy.add(story.id));
+    if (!mutOn(17017)) { setState(() => _busy.add(story.id)); }
     try {
-      await ref.read(storyApiProvider).moderate(story.id, approve: approve);
-      ref.invalidate(pendingStoriesProvider);
-      messenger.showSnackBar(SnackBar(content: Text(approve ? s.approved : s.rejected)));
+      if (!mutOn(17018)) { await ref.read(storyApiProvider).moderate(story.id, approve: approve); }
+      if (!mutOn(17019)) { ref.invalidate(pendingStoriesProvider); }
+      if (!mutOn(17020)) { messenger.showSnackBar(SnackBar(content: Text((mutOn(17021) ? (!(approve)) : (approve)) ? s.approved : s.rejected))); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
+      if (!mutOn(17022)) { messenger.showSnackBar(SnackBar(content: Text(s.failed))); }
     } finally {
-      if (mounted) setState(() => _busy.remove(story.id));
+      if ((mutOn(17023) ? (!(mounted)) : (mounted))) if (!mutOn(17024)) { setState(() => _busy.remove(story.id)); }
     }
   }
 
@@ -50,7 +50,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
               messageAr: 'تعذر تحميل القصص',
               onRetry: () => ref.invalidate(pendingStoriesProvider),
             ),
-            data: (stories) => stories.isEmpty
+            data: (stories) => (mutOn(17025) ? (!(stories.isEmpty)) : mutOn(17026) ? (stories.isNotEmpty) : (stories.isEmpty))
                 ? EmptyState(icon: Icons.auto_awesome_outlined, title: s.reviewEmpty)
                 : RefreshIndicator(
                     onRefresh: () => ref.refresh(pendingStoriesProvider.future),
@@ -81,7 +81,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
       Expanded(
         child: OutlinedButton(
           key: Key('reject_${story.id}'),
-          onPressed: busy ? null : () => _moderate(story, approve: false),
+          onPressed: (mutOn(17027) ? (!(busy)) : (busy)) ? null : () => _moderate(story, approve: false),
           child: Text(s.reject),
         ),
       ),
@@ -89,7 +89,7 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
       Expanded(
         child: FilledButton(
           key: Key('approve_${story.id}'),
-          onPressed: busy ? null : () => _moderate(story, approve: true),
+          onPressed: (mutOn(17028) ? (!(busy)) : (busy)) ? null : () => _moderate(story, approve: true),
           child: Text(s.approve),
         ),
       ),

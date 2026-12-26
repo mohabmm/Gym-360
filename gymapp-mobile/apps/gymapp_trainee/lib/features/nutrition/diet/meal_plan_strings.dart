@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import 'today_meals_strings.dart';
 
@@ -6,7 +6,7 @@ import 'today_meals_strings.dart';
 class MealPlanStrings extends TodayMealsStrings {
   const MealPlanStrings(super.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(5292) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get pageTitle => _t('خطة الأكل', 'Diet plan');
   String get log => _t('سجل التغذية', 'Nutrition log');
@@ -20,16 +20,16 @@ class MealPlanStrings extends TodayMealsStrings {
   String get noMealsThisDay => _t('مفيش وجبات مكتوبة لليوم ده', 'No meals written for this day');
 
   /// "البديل: كفتة ورز وسلطة": the label of the closed swap.
-  String swapTitle(DietMealModel swap) => _t('البديل: ${swap.plateName(true)}', 'Swap: ${swap.plateName(false)}');
+  String swapTitle(DietMealModel swap) => _t('البديل: ${swap.plateName((mutOn(5293) ? (false) : (true)))}', 'Swap: ${swap.plateName((mutOn(5294) ? (true) : (false)))}');
 
   /// The same line once the swap was eaten in the meal's place.
-  String mealTitle(DietMealModel meal) => _t('الوجبة: ${meal.plateName(true)}', 'The meal: ${meal.plateName(false)}');
+  String mealTitle(DietMealModel meal) => _t('الوجبة: ${meal.plateName((mutOn(5295) ? (false) : (true)))}', 'The meal: ${meal.plateName((mutOn(5296) ? (true) : (false)))}');
 
   String get ateTheSwap => _t('أكلت البديل', 'I ate the swap');
 
   /// What the circle beside a meal does.
   String tickHint(TodayMealModel meal) {
     final name = meal.plate.plateName(isArabic);
-    return meal.done ? markHint(meal) : _t('أكلت $name', 'I ate $name');
+    return (mutOn(5297) ? (!(meal.done)) : (meal.done)) ? markHint(meal) : _t('أكلت $name', 'I ate $name');
   }
 }

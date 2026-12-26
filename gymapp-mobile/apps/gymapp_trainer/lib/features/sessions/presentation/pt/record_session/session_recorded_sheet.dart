@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'record_session_strings.dart';
@@ -33,14 +33,14 @@ class SessionRecordedSheet extends StatelessWidget {
   /// What happened to the client's sessions. After a retry the count is left out: the server may
   /// not have taken the session off the package yet.
   String get _body {
-    if (result.alreadyLogged) return strings.alreadyBody;
-    final sessions = result.savedByEarlierTry ? strings.savedOnce : strings.left(result.remaining);
+    if ((mutOn(12706) ? (!(result.alreadyLogged)) : (result.alreadyLogged))) return strings.alreadyBody;
+    final sessions = (mutOn(12707) ? (!(result.savedByEarlierTry)) : (result.savedByEarlierTry)) ? strings.savedOnce : strings.left(result.remaining);
     return '$sessions · ${strings.willConfirm(clientName)}';
   }
 
   void _go(BuildContext context, VoidCallback action) {
-    Navigator.of(context).pop();
-    action();
+    if (!mutOn(12708)) { Navigator.of(context).pop(); }
+    if (!mutOn(12709)) { action(); }
   }
 
   @override
@@ -53,10 +53,10 @@ class SessionRecordedSheet extends StatelessWidget {
         // Scrolls when the three next steps and large text do not fit a short phone.
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(12710) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(result.alreadyLogged ? strings.alreadyTitle : strings.recordedTitle,
+              Text((mutOn(12711) ? (!(result.alreadyLogged)) : (result.alreadyLogged)) ? strings.alreadyTitle : strings.recordedTitle,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),

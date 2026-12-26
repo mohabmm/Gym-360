@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/plan_draft.dart';
@@ -28,11 +28,11 @@ class PlanDayCard extends StatelessWidget {
     final result = await showPlanExerciseSheet(context, initial: at == null ? null : day.exercises[at]);
     if (result == null) return;
     if (at == null) {
-      day.exercises.add(result);
+      if (!mutOn(10079)) { day.exercises.add(result); }
     } else {
-      day.exercises[at] = result;
+      if (!mutOn(10080)) { day.exercises[at] = result; }
     }
-    onChanged();
+    if (!mutOn(10081)) { onChanged(); }
   }
 
   @override
@@ -47,21 +47,21 @@ class PlanDayCard extends StatelessWidget {
             Expanded(
               child: TextFormField(
                 key: ValueKey('day-title-${identityHashCode(day)}'),
-                initialValue: s.isArabic ? (day.titleAr ?? day.title) : day.title,
+                initialValue: (mutOn(10082) ? (!(s.isArabic)) : (s.isArabic)) ? (day.titleAr ?? day.title) : day.title,
                 decoration: InputDecoration(labelText: s.dayTitle, hintText: s.dayHint(index)),
                 onChanged: (v) {
-                  if (s.isArabic) {
-                    day.titleAr = v;
-                    if (day.title.trim().isEmpty || day.key.isEmpty) day.title = v;
+                  if ((mutOn(10083) ? (!(s.isArabic)) : (s.isArabic))) {
+                    if (!mutOn(10084)) { day.titleAr = v; }
+                    if ((mutOn(10085) ? (day.title.trim().isEmpty && day.key.isEmpty) : ((mutOn(10086) ? (day.title.trim().isNotEmpty) : (day.title.trim().isEmpty)) || (mutOn(10087) ? (day.key.isNotEmpty) : (day.key.isEmpty))))) if (!mutOn(10088)) { day.title = v; }
                   } else {
-                    day.title = v;
+                    if (!mutOn(10089)) { day.title = v; }
                   }
-                  onChanged();
+                  if (!mutOn(10090)) { onChanged(); }
                 },
               ),
             ),
             PopupMenuButton<String>(
-              onSelected: (v) => v == 'copy' ? onDuplicate() : onDelete(),
+              onSelected: (v) => (mutOn(10091) ? (v != 'copy') : (v == 'copy')) ? onDuplicate() : onDelete(),
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'copy', child: Text(s.duplicateDay)),
                 PopupMenuItem(value: 'delete', child: Text(s.deleteDay)),
@@ -73,8 +73,8 @@ class PlanDayCard extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             onReorderItem: (from, to) {
-              day.moveExercise(from, to);
-              onChanged();
+              if (!mutOn(10092)) { day.moveExercise(from, to); }
+              if (!mutOn(10093)) { onChanged(); }
             },
             children: [
               for (var i = 0; i < day.exercises.length; i++)
@@ -85,8 +85,8 @@ class PlanDayCard extends StatelessWidget {
                   strings: s,
                   onTap: () => _edit(context, i),
                   onRemove: () {
-                    day.exercises.removeAt(i);
-                    onChanged();
+                    if (!mutOn(10094)) { day.exercises.removeAt(i); }
+                    if (!mutOn(10095)) { onChanged(); }
                   },
                 ),
             ],

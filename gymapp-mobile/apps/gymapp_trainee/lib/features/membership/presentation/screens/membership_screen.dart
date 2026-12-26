@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -14,7 +14,7 @@ class MembershipScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5120) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider);
     final user = authState.valueOrNull?.user;
     final memberships = user?.gymMemberships ?? [];
@@ -25,23 +25,23 @@ class MembershipScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(showMembership
-            ? (isArabic ? 'عضويتي' : 'My Membership')
-            : (isArabic ? 'باقاتي' : 'My packages')),
+        title: Text((mutOn(5121) ? (!(showMembership)) : (showMembership))
+            ? ((mutOn(5122) ? (!(isArabic)) : (isArabic)) ? 'عضويتي' : 'My Membership')
+            : ((mutOn(5123) ? (!(isArabic)) : (isArabic)) ? 'باقاتي' : 'My packages')),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => reloadOrSay(context, [
           ref.refresh(activePackagesProvider.future),
           ref.refresh(allPackagesProvider.future),
           ref.refresh(myPackageInterestProvider.future),
-          if (showPayments) ref.refresh(paymentHistoryProvider.future),
+          if ((mutOn(5124) ? (!(showPayments)) : (showPayments))) ref.refresh(paymentHistoryProvider.future),
         ]),
         child: CustomScrollView(
           // Always pullable: one package does not fill the screen.
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Current gym membership
-            if (showMembership && memberships.isNotEmpty)
+            if ((mutOn(5125) ? (showMembership || memberships.isNotEmpty) : (showMembership && (mutOn(5126) ? (memberships.isEmpty) : (memberships.isNotEmpty)))))
               SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (context, index) => _MembershipCard(
@@ -57,7 +57,7 @@ class MembershipScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Text(
-                  isArabic ? 'باقات الحصص' : 'Session packages',
+                  (mutOn(5127) ? (!(isArabic)) : (isArabic)) ? 'باقات الحصص' : 'Session packages',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -69,12 +69,12 @@ class MembershipScreen extends ConsumerWidget {
             const SliverToBoxAdapter(child: SessionPackagesSection()),
 
             // Payment history
-            if (showPayments)
+            if ((mutOn(5128) ? (!(showPayments)) : (showPayments)))
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(
-                    isArabic ? 'سجل المدفوعات' : 'Payment History',
+                    (mutOn(5129) ? (!(isArabic)) : (isArabic)) ? 'سجل المدفوعات' : 'Payment History',
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
@@ -83,19 +83,19 @@ class MembershipScreen extends ConsumerWidget {
                 ),
               ),
 
-            if (showPayments)
+            if ((mutOn(5130) ? (!(showPayments)) : (showPayments)))
               Consumer(
                 builder: (context, ref, _) {
                   final paymentsAsync = ref.watch(paymentHistoryProvider);
                   return paymentsAsync.when(
                     data: (payments) {
-                      if (payments.isEmpty) {
+                      if ((mutOn(5131) ? (!(payments.isEmpty)) : mutOn(5132) ? (payments.isNotEmpty) : (payments.isEmpty))) {
                         return SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 8),
                             child: Text(
-                              isArabic ? 'لا توجد مدفوعات' : 'No payments',
+                              (mutOn(5133) ? (!(isArabic)) : (isArabic)) ? 'لا توجد مدفوعات' : 'No payments',
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
@@ -145,21 +145,21 @@ class _MembershipCard extends StatelessWidget {
     // entirely when we have nothing meaningful to show (fixes BUG-12 where
     // the card rendered with two empty rows).
     final active =
-        membership.isActive ?? (membership.status?.toLowerCase() == 'active');
-    final statusText = active
-        ? (isArabic ? 'نشط' : 'Active')
-        : (membership.status != null && membership.status!.isNotEmpty
+        membership.isActive ?? ((mutOn(5134) ? (membership.status?.toLowerCase() != 'active') : ((mutOn(5135) ? (membership.status?.toUpperCase()) : (membership.status?.toLowerCase())) == 'active')));
+    final statusText = (mutOn(5136) ? (!(active)) : (active))
+        ? ((mutOn(5137) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active')
+        : ((mutOn(5138) ? (membership.status != null || membership.status!.isNotEmpty) : (membership.status != null && (mutOn(5140) ? (membership.status!.isEmpty) : (membership.status!.isNotEmpty))))
             ? membership.status!
-            : (isArabic ? 'غير نشط' : 'Inactive'));
-    final statusColor = active
+            : ((mutOn(5141) ? (!(isArabic)) : (isArabic)) ? 'غير نشط' : 'Inactive'));
+    final statusColor = (mutOn(5142) ? (!(active)) : (active))
         ? Colors.green
-        : (membership.status?.toLowerCase() == 'frozen'
+        : ((mutOn(5143) ? (membership.status?.toLowerCase() != 'frozen') : ((mutOn(5144) ? (membership.status?.toUpperCase()) : (membership.status?.toLowerCase())) == 'frozen'))
             ? Colors.blue
             : Colors.red);
 
     final subtitle = membership.membershipType ??
         (membership.section != null
-            ? (isArabic
+            ? ((mutOn(5146) ? (!(isArabic)) : (isArabic))
                 ? 'قسم: ${membership.section}'
                 : 'Section: ${membership.section}')
             : null);
@@ -175,7 +175,7 @@ class _MembershipCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    membership.gymName ?? (isArabic ? 'الصالة' : 'Gym'),
+                    membership.gymName ?? ((mutOn(5147) ? (!(isArabic)) : (isArabic)) ? 'الصالة' : 'Gym'),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
@@ -199,11 +199,12 @@ class _MembershipCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (membership.memberNumber != null &&
-                membership.memberNumber!.isNotEmpty) ...[
+            if ((mutOn(5148) ? (membership.memberNumber != null ||
+                membership.memberNumber!.isNotEmpty) : (membership.memberNumber != null &&
+                (mutOn(5150) ? (membership.memberNumber!.isEmpty) : (membership.memberNumber!.isNotEmpty))))) ...[
               const SizedBox(height: 4),
               Text(
-                '${isArabic ? 'رقم العضوية:' : 'Member #'} ${membership.memberNumber}',
+                '${(mutOn(5151) ? (!(isArabic)) : (isArabic)) ? 'رقم العضوية:' : 'Member #'} ${membership.memberNumber}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -224,7 +225,7 @@ class _MembershipCard extends StatelessWidget {
                   const Icon(Icons.event_outlined, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    '${isArabic ? 'تنتهي في:' : 'Expires:'} ${DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy').format(membership.endDate!)}',
+                    '${(mutOn(5154) ? (!(isArabic)) : (isArabic)) ? 'تنتهي في:' : 'Expires:'} ${DateFormat((mutOn(5155) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy').format(membership.endDate!)}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -237,7 +238,7 @@ class _MembershipCard extends StatelessWidget {
                   const Icon(Icons.person_outline, size: 14),
                   const SizedBox(width: 4),
                   Text(
-                    '${isArabic ? 'المدرب:' : 'Trainer:'} ${membership.assignedTrainerName}',
+                    '${(mutOn(5157) ? (!(isArabic)) : (isArabic)) ? 'المدرب:' : 'Trainer:'} ${membership.assignedTrainerName}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -259,20 +260,20 @@ class _PaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateStr = payment.paidAt != null
-        ? DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
+        ? DateFormat((mutOn(5159) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
             .format(payment.paidAt!)
         : '-';
 
     final method = payment.method;
     final hasMethod =
-        method.trim().isNotEmpty && method.toLowerCase() != 'none';
+        (mutOn(5160) ? (method.trim().isNotEmpty || method.toLowerCase() != 'none') : ((mutOn(5161) ? (method.trim().isEmpty) : (method.trim().isNotEmpty)) && (mutOn(5162) ? (method.toLowerCase() == 'none') : ((mutOn(5163) ? (method.toUpperCase()) : (method.toLowerCase())) != 'none'))));
     final subtitleText =
-        hasMethod ? '$dateStr • ${_methodLabel(method, isArabic)}' : dateStr;
+        (mutOn(5164) ? (!(hasMethod)) : (hasMethod)) ? '$dateStr • ${_methodLabel(method, isArabic)}' : dateStr;
 
     return ListTile(
       leading: Icon(
         Icons.receipt_outlined,
-        color: payment.status.toLowerCase() == 'voided'
+        color: (mutOn(5165) ? (payment.status.toLowerCase() != 'voided') : ((mutOn(5166) ? (payment.status.toUpperCase()) : (payment.status.toLowerCase())) == 'voided'))
             ? Colors.red
             : Colors.green,
       ),
@@ -281,7 +282,7 @@ class _PaymentTile extends StatelessWidget {
       trailing: Text(
         '${payment.amount.toStringAsFixed(0)} ${payment.currency}',
         style: TextStyle(
-          color: payment.status.toLowerCase() == 'voided'
+          color: (mutOn(5167) ? (payment.status.toLowerCase() != 'voided') : ((mutOn(5168) ? (payment.status.toUpperCase()) : (payment.status.toLowerCase())) == 'voided'))
               ? Colors.red
               : Colors.green,
           fontWeight: FontWeight.w600,
@@ -296,14 +297,14 @@ class _PaymentTile extends StatelessWidget {
 String _purposeLabel(String purpose, bool isArabic) {
   switch (purpose) {
     case 'Membership':
-      return isArabic ? 'اشتراك العضوية' : 'Membership';
+      return (mutOn(5169) ? (!(isArabic)) : (isArabic)) ? 'اشتراك العضوية' : 'Membership';
     case 'SessionPackage':
-      return isArabic ? 'باقة حصص' : 'Session Package';
+      return (mutOn(5170) ? (!(isArabic)) : (isArabic)) ? 'باقة حصص' : 'Session Package';
     case 'DropIn':
     case 'SingleSession':
-      return isArabic ? 'حصة مفردة' : 'Single Session';
+      return (mutOn(5171) ? (!(isArabic)) : (isArabic)) ? 'حصة مفردة' : 'Single Session';
     case 'Other':
-      return isArabic ? 'أخرى' : 'Other';
+      return (mutOn(5172) ? (!(isArabic)) : (isArabic)) ? 'أخرى' : 'Other';
     default:
       return purpose;
   }
@@ -312,13 +313,13 @@ String _purposeLabel(String purpose, bool isArabic) {
 String _methodLabel(String method, bool isArabic) {
   switch (method) {
     case 'Cash':
-      return isArabic ? 'نقداً' : 'Cash';
+      return (mutOn(5173) ? (!(isArabic)) : (isArabic)) ? 'نقداً' : 'Cash';
     case 'Card':
-      return isArabic ? 'بطاقة' : 'Card';
+      return (mutOn(5174) ? (!(isArabic)) : (isArabic)) ? 'بطاقة' : 'Card';
     case 'BankTransfer':
-      return isArabic ? 'تحويل بنكي' : 'Bank transfer';
+      return (mutOn(5175) ? (!(isArabic)) : (isArabic)) ? 'تحويل بنكي' : 'Bank transfer';
     case 'Wallet':
-      return isArabic ? 'محفظة إلكترونية' : 'Wallet';
+      return (mutOn(5176) ? (!(isArabic)) : (isArabic)) ? 'محفظة إلكترونية' : 'Wallet';
     default:
       return method;
   }

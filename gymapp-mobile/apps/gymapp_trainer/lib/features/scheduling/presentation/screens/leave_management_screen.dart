@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -25,7 +25,7 @@ class _LeaveManagementScreenState
     final apiClient = ref.watch(apiClientProvider);
     final gymId = ref.watch(activeGymIdProvider);
     final trainerId = ref.watch(authProvider).user?.id;
-    if (gymId == null || trainerId == null) return <DateTime>[];
+    if ((mutOn(10564) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <DateTime>[];
 
     final dates = await apiClient.get<List<String>>(
       ApiEndpoints.trainerAvailability,
@@ -43,7 +43,7 @@ class _LeaveManagementScreenState
                   }
                   return e.toString();
                 })
-                .where((s) => s.isNotEmpty)
+                .where((s) => (mutOn(10570) ? (s.isEmpty) : (s.isNotEmpty)))
                 .toList();
           }
         }
@@ -62,17 +62,17 @@ class _LeaveManagementScreenState
       context: context,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
-      helpText: isArabic ? 'اختر فترة الإجازة' : 'Select leave period',
+      helpText: (mutOn(10571) ? (!(isArabic)) : (isArabic)) ? 'اختر فترة الإجازة' : 'Select leave period',
     );
     if (picked == null) return;
 
-    setState(() => _isSaving = true);
+    if (!mutOn(10573)) { setState(() => _isSaving = (mutOn(10574) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(10575) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(10578)) { throw Exception('No authenticated trainer or active gym'); }
       }
       final apiClient = ref.read(apiClientProvider);
       final alreadyBlocked =
@@ -84,77 +84,77 @@ class _LeaveManagementScreenState
           day = day.add(const Duration(days: 1))) {
         // A day that is already blocked answers 400 and would stop the loop,
         // leaving the rest of the range unblocked; skip it.
-        if (alreadyBlocked.any((d) => _sameDay(d, day))) continue;
+        if ((mutOn(10579) ? (!(alreadyBlocked.any((d) => _sameDay(d, day)))) : mutOn(10580) ? (alreadyBlocked.every((d) => _sameDay(d, day))) : (alreadyBlocked.any((d) => _sameDay(d, day))))) continue;
         final dateStr = day.toIso8601String().split('T')[0];
-        await apiClient.postVoid(
+        if (!mutOn(10581)) { await apiClient.postVoid(
           ApiEndpoints.blockDate,
           data: {
             'trainerId': trainerId,
             'gymId': gymId,
             'date': dateStr,
-            'autoNotifyClients': true,
+            'autoNotifyClients': (mutOn(10582) ? (false) : (true)),
           },
-        );
+        ); }
       }
-      ref.invalidate(_blockedDatesProvider);
+      if (!mutOn(10583)) { ref.invalidate(_blockedDatesProvider); }
     } catch (e) {
-      if (context.mounted) {
+      if ((mutOn(10584) ? (!(context.mounted)) : (context.mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(10585)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(10586) ? (!(mounted)) : (mounted))) if (!mutOn(10587)) { setState(() => _isSaving = (mutOn(10588) ? (true) : (false))); }
     }
   }
 
   static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
+      (mutOn(10589) ? (a.year == b.year && a.month == b.month || a.day == b.day) : ((mutOn(10590) ? (a.year == b.year || a.month == b.month) : ((mutOn(10591) ? (a.year != b.year) : (a.year == b.year)) && (mutOn(10592) ? (a.month != b.month) : (a.month == b.month)))) && (mutOn(10593) ? (a.day != b.day) : (a.day == b.day))));
 
   Future<void> _removeBlock(DateTime date) async {
-    setState(() => _isSaving = true);
+    if (!mutOn(10594)) { setState(() => _isSaving = (mutOn(10595) ? (false) : (true))); }
     try {
       final gymId = ref.read(activeGymIdProvider);
-      if (gymId == null) throw Exception('No active gym');
-      await ref.read(apiClientProvider).postVoid(
+      if (gymId == null) if (!mutOn(10597)) { throw Exception('No active gym'); }
+      if (!mutOn(10598)) { await ref.read(apiClientProvider).postVoid(
         ApiEndpoints.unblockDate,
         data: {'gymId': gymId, 'date': date.toIso8601String().split('T')[0]},
-      );
-      ref.invalidate(_blockedDatesProvider);
+      ); }
+      if (!mutOn(10599)) { ref.invalidate(_blockedDatesProvider); }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(10600) ? (!(mounted)) : (mounted))) {
         final msg = failureOf(context, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(10601)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(10602) ? (!(mounted)) : (mounted))) if (!mutOn(10603)) { setState(() => _isSaving = (mutOn(10604) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10605) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final blockedAsync = ref.watch(_blockedDatesProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إدارة الاجازات' : 'Leave Management'),
+        title: Text((mutOn(10606) ? (!(isArabic)) : (isArabic)) ? 'إدارة الاجازات' : 'Leave Management'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'إضافة إجازة' : 'Add leave',
+            tooltip: (mutOn(10607) ? (!(isArabic)) : (isArabic)) ? 'إضافة إجازة' : 'Add leave',
             onPressed: () => _addBlock(context, isArabic),
           ),
         ],
       ),
       body: TabletBody(child: blockedAsync.when(
         data: (dates) {
-          if (dates.isEmpty) {
+          if ((mutOn(10608) ? (!(dates.isEmpty)) : mutOn(10609) ? (dates.isNotEmpty) : (dates.isEmpty))) {
             return EmptyState(
               icon: Icons.event_available,
-              title: isArabic ? 'لا توجد اجازات محجوزة' : 'No blocked dates',
-              subtitle: isArabic
+              title: (mutOn(10610) ? (!(isArabic)) : (isArabic)) ? 'لا توجد اجازات محجوزة' : 'No blocked dates',
+              subtitle: (mutOn(10611) ? (!(isArabic)) : (isArabic))
                   ? 'أضف اجازات لمنع الحجز في تلك الأيام'
                   : 'Add leave dates to block bookings',
             );
@@ -173,7 +173,7 @@ class _LeaveManagementScreenState
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline,
                         color: AppColors.error),
-                    onPressed: _isSaving ? null : () => _removeBlock(date),
+                    onPressed: (mutOn(10612) ? (!(_isSaving)) : (_isSaving)) ? null : () => _removeBlock(date),
                   ),
                 ),
               );
@@ -189,7 +189,7 @@ class _LeaveManagementScreenState
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addBlock(context, isArabic),
         icon: const Icon(Icons.event_busy),
-        label: Text(isArabic ? 'إضافة إجازة' : 'Add Leave'),
+        label: Text((mutOn(10613) ? (!(isArabic)) : (isArabic)) ? 'إضافة إجازة' : 'Add Leave'),
       ),
     );
   }

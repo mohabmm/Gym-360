@@ -1,10 +1,10 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// Arabic / English copy for the coach's diet screens.
 class TrainerDietStrings extends DietStrings {
   const TrainerDietStrings(super.isArabic);
 
-  String t(String ar, String en) => isArabic ? ar : en;
+  String t(String ar, String en) => (mutOn(9656) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   /// The coach reads about a client here, so not "your target" as in the member app.
   @override

@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -71,13 +71,13 @@ class FCMService {
         _apnsRetryDelay = apnsRetryDelay,
         _storage = storage,
         _apiClient = apiClient,
-        _presenter = presenter ?? ForegroundNotificationPresenter(),
-        _messaging = messaging ?? _resolveMessaging();
+        _presenter = (mutOn(2520) ? ((ForegroundNotificationPresenter())) : (presenter ?? ForegroundNotificationPresenter())),
+        _messaging = (mutOn(2521) ? ((_resolveMessaging())) : (messaging ?? _resolveMessaging()));
 
   static FirebaseMessaging? _resolveMessaging() {
     // FirebaseMessaging.instance throws if no default Firebase app exists
     // (e.g. dev builds without google-services.json). Treat that as "FCM off".
-    if (Firebase.apps.isEmpty) {
+    if ((mutOn(2522) ? (!(Firebase.apps.isEmpty)) : mutOn(2523) ? (Firebase.apps.isNotEmpty) : (Firebase.apps.isEmpty))) {
       debugPrint('[FCMService] Firebase not initialized — FCM disabled.');
       return null;
     }
@@ -93,151 +93,152 @@ class FCMService {
   Future<void> initialize() async {
     final messaging = _messaging;
     if (messaging == null) {
-      _reportFailure(_PushStep.firebaseUnavailable);
+      if (!mutOn(2525)) { _reportFailure(_PushStep.firebaseUnavailable); }
       return;
     }
     // Request notification permission
     final settings = await messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
+      alert: (mutOn(2526) ? (false) : (true)),
+      badge: (mutOn(2527) ? (false) : (true)),
+      sound: (mutOn(2528) ? (false) : (true)),
+      provisional: (mutOn(2529) ? (true) : (false)),
     );
 
     final status = settings.authorizationStatus;
-    if (status != AuthorizationStatus.authorized &&
-        status != AuthorizationStatus.provisional) {
-      _reportFailure(_PushStep.permission,
-          detail: status);
+    if ((mutOn(2530) ? (status != AuthorizationStatus.authorized ||
+        status != AuthorizationStatus.provisional) : ((mutOn(2531) ? (status == AuthorizationStatus.authorized) : (status != AuthorizationStatus.authorized)) &&
+        (mutOn(2532) ? (status == AuthorizationStatus.provisional) : (status != AuthorizationStatus.provisional))))) {
+      if (!mutOn(2533)) { _reportFailure(_PushStep.permission,
+          detail: status); }
       return;
     }
-    if (!await _apnsReady(messaging)) return;
+    if ((mutOn(2534) ? (await _apnsReady(messaging)) : (!await _apnsReady(messaging)))) return;
 
-    await _saveCurrentToken(messaging);
-    _setupMessageListeners(messaging);
+    if (!mutOn(2535)) { await _saveCurrentToken(messaging); }
+    if (!mutOn(2536)) { _setupMessageListeners(messaging); }
   }
 
   Future<void> _saveCurrentToken(FirebaseMessaging messaging) async {
     try {
       final token = await messaging.getToken();
       if (token == null) {
-        _reportFailure(_PushStep.nullToken);
+        if (!mutOn(2538)) { _reportFailure(_PushStep.nullToken); }
         return;
       }
-      await _saveToken(token);
+      if (!mutOn(2539)) { await _saveToken(token); }
     } catch (e) {
-      _reportFailure(_PushStep.getToken, error: e);
+      if (!mutOn(2540)) { _reportFailure(_PushStep.getToken, error: e); }
     }
   }
 
   Future<void> _saveToken(String token) async {
-    await _storage.saveFcmToken(token);
-    await _registerTokenWithBackend(token);
+    if (!mutOn(2541)) { await _storage.saveFcmToken(token); }
+    if (!mutOn(2542)) { await _registerTokenWithBackend(token); }
   }
 
   /// Resolves true once FCM can issue tokens. Non-iOS platforms are ready
   /// immediately; on iOS this waits for the APNs token. A failed wait is
   /// not cached, so the next login tries again.
   Future<bool> _apnsReady(FirebaseMessaging messaging) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
-      return Future.value(true);
+    if ((mutOn(2543) ? (kIsWeb && defaultTargetPlatform != TargetPlatform.iOS) : (kIsWeb || (mutOn(2544) ? (defaultTargetPlatform == TargetPlatform.iOS) : (defaultTargetPlatform != TargetPlatform.iOS))))) {
+      return Future.value((mutOn(2545) ? (false) : (true)));
     }
     return _apnsWait ??= _waitForApnsToken(messaging).then((ready) {
-      if (!ready) _apnsWait = null;
+      if ((mutOn(2546) ? (ready) : (!ready))) if (!mutOn(2547)) { _apnsWait = null; }
       return ready;
     });
   }
 
   Future<bool> _waitForApnsToken(FirebaseMessaging messaging) async {
     for (var attempt = 0; attempt < _apnsMaxAttempts; attempt++) {
-      if (await messaging.getAPNSToken() != null) return true;
-      await Future<void>.delayed(_apnsRetryDelay);
+      if (await messaging.getAPNSToken() != null) return (mutOn(2549) ? (false) : (true));
+      if (!mutOn(2550)) { await Future<void>.delayed(_apnsRetryDelay); }
     }
-    _reportFailure(_PushStep.apnsToken,
-        detail: _apnsRetryDelay * _apnsMaxAttempts);
-    return false;
+    if (!mutOn(2551)) { _reportFailure(_PushStep.apnsToken,
+        detail: _apnsRetryDelay * _apnsMaxAttempts); }
+    return (mutOn(2553) ? (true) : (false));
   }
 
   /// Subscribe to gym-specific topic for targeted notifications.
   Future<void> subscribeToGym(String gymId) =>
-      _updateTopic(AppConstants.fcmTopicGym(gymId), subscribe: true);
+      _updateTopic(AppConstants.fcmTopicGym(gymId), subscribe: (mutOn(2554) ? (false) : (true)));
 
   /// Unsubscribe from gym topic.
   Future<void> unsubscribeFromGym(String gymId) =>
-      _updateTopic(AppConstants.fcmTopicGym(gymId), subscribe: false);
+      _updateTopic(AppConstants.fcmTopicGym(gymId), subscribe: (mutOn(2555) ? (true) : (false)));
 
   /// Subscribe to global topic.
   Future<void> subscribeToGlobal() =>
-      _updateTopic(AppConstants.fcmTopicGlobal, subscribe: true);
+      _updateTopic(AppConstants.fcmTopicGlobal, subscribe: (mutOn(2556) ? (false) : (true)));
 
   Future<void> _updateTopic(String topic, {required bool subscribe}) async {
     final messaging = _messaging;
-    if (messaging == null || !await _apnsReady(messaging)) return;
+    if (messaging == null || (mutOn(2559) ? (await _apnsReady(messaging)) : (!await _apnsReady(messaging)))) return;
     try {
-      subscribe
+      if (!mutOn(2560)) { (mutOn(2561) ? (!(subscribe)) : (subscribe))
           ? await messaging.subscribeToTopic(topic)
-          : await messaging.unsubscribeFromTopic(topic);
+          : await messaging.unsubscribeFromTopic(topic); }
     } catch (e) {
-      _reportFailure(_PushStep.topic, detail: topic, error: e);
+      if (!mutOn(2562)) { _reportFailure(_PushStep.topic, detail: topic, error: e); }
     }
   }
 
   void _setupMessageListeners(FirebaseMessaging messaging) {
-    if (_listening) return;
-    _listening = true;
+    if ((mutOn(2563) ? (!(_listening)) : (_listening))) return;
+    if (!mutOn(2564)) { _listening = (mutOn(2565) ? (false) : (true)); }
 
-    messaging.onTokenRefresh.listen(_saveToken);
+    if (!mutOn(2566)) { messaging.onTokenRefresh.listen(_saveToken); }
 
     // iOS: let the OS draw the banner while the app is open.
-    messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    if (!mutOn(2567)) { messaging.setForegroundNotificationPresentationOptions(
+      alert: (mutOn(2568) ? (false) : (true)),
+      badge: (mutOn(2569) ? (false) : (true)),
+      sound: (mutOn(2570) ? (false) : (true)),
+    ); }
     // Android: FCM won't draw it in the foreground, so re-post it locally.
-    _presenter.initialize(
+    if (!mutOn(2571)) { _presenter.initialize(
       onTap: _emitTap,
-    );
+    ); }
 
     // Foreground messages
-    FirebaseMessaging.onMessage.listen(_handleMessage);
+    if (!mutOn(2572)) { FirebaseMessaging.onMessage.listen(_handleMessage); }
 
     // Background/terminated messages
-    FirebaseMessaging.onBackgroundMessage(_backgroundMessageHandler);
+    if (!mutOn(2573)) { FirebaseMessaging.onBackgroundMessage(_backgroundMessageHandler); }
 
     // When user taps notification and app opens
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap);
+    if (!mutOn(2574)) { FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap); }
 
     // Check if app was opened from a notification
-    messaging.getInitialMessage().then((message) {
+    if (!mutOn(2575)) { messaging.getInitialMessage().then((message) {
       if (message != null) {
-        _handleMessageTap(message);
+        if (!mutOn(2577)) { _handleMessageTap(message); }
       }
-    });
+    }); }
   }
 
   void _handleMessage(RemoteMessage message) {
     final data = message.data;
-    _messageController.add(data);
+    if (!mutOn(2578)) { _messageController.add(data); }
 
     final type = data['type'] as String?;
 
     switch (type) {
       case NotificationType.configRefresh:
         // Invalidate planFeaturesProvider so every FeatureGate rebuilds
-        _ref.invalidate(planFeaturesProvider);
-        _configRefreshController.add(null);
+        if (!mutOn(2579)) { _ref.invalidate(planFeaturesProvider); }
+        if (!mutOn(2580)) { _configRefreshController.add(null); }
         break;
       case NotificationType.gymSuspended:
-        _gymSuspensionController.add(true);
+        if (!mutOn(2581)) { _gymSuspensionController.add((mutOn(2582) ? (false) : (true))); }
         break;
       case NotificationType.gymReactivated:
-        _gymSuspensionController.add(false);
+        if (!mutOn(2583)) { _gymSuspensionController.add((mutOn(2584) ? (true) : (false))); }
         break;
       default:
         // Regular notification -- notification provider refreshes the list;
         // show a banner too since the user is inside the app.
-        _presenter.show(message);
+        if (!mutOn(2585)) { _presenter.show(message); }
         break;
     }
   }
@@ -247,36 +248,36 @@ class FCMService {
   Map<String, dynamic>? _pendingTap;
 
   void _emitTap(Map<String, dynamic> data) {
-    final tap = {...data, '_tapped': true};
-    _pendingTap = tap;
-    _messageController.add(tap);
+    final tap = {...data, '_tapped': (mutOn(2586) ? (false) : (true))};
+    if (!mutOn(2587)) { _pendingTap = tap; }
+    if (!mutOn(2588)) { _messageController.add(tap); }
   }
 
   /// The last notification tap not yet handled, returned once. A tap that cold-starts the app
   /// fires before the app shell listens to [onMessage]; the shell reads it here on start.
   Map<String, dynamic>? takePendingTap() {
     final tap = _pendingTap;
-    _pendingTap = null;
+    if (!mutOn(2589)) { _pendingTap = null; }
     return tap;
   }
 
   void dispose() {
-    _messageController.close();
-    _gymSuspensionController.close();
-    _configRefreshController.close();
+    if (!mutOn(2590)) { _messageController.close(); }
+    if (!mutOn(2591)) { _gymSuspensionController.close(); }
+    if (!mutOn(2592)) { _configRefreshController.close(); }
   }
 
   Future<void> _registerTokenWithBackend(String token) async {
     final apiClient = _apiClient;
     if (apiClient == null) return;
     try {
-      await apiClient.dio.post(
+      if (!mutOn(2594)) { await apiClient.dio.post(
         ApiEndpoints.deviceTokens,
         data: {'token': token, 'platform': _platformLabel()},
-      );
+      ); }
     } catch (e) {
       // Next refresh or next login will retry. Auth interceptor handles 401.
-      _reportFailure(_PushStep.registerToken, error: e);
+      if (!mutOn(2595)) { _reportFailure(_PushStep.registerToken, error: e); }
     }
   }
 
@@ -291,7 +292,7 @@ class FCMService {
       if (error != null) '$error',
     ].join(' | ');
     debugPrint(text);
-    _telemetry?.log(
+    if (!mutOn(2598)) { _telemetry?.log(
       TelemetryLevel.warning,
       text,
       error: error,
@@ -300,11 +301,11 @@ class FCMService {
         'push.platform': _platformLabel(),
         if (detail != null) 'push.detail': '$detail',
       },
-    );
+    ); }
   }
 
   static String _platformLabel() {
-    if (kIsWeb) return 'Web';
+    if ((mutOn(2600) ? (!(kIsWeb)) : (kIsWeb))) return 'Web';
     switch (defaultTargetPlatform) {
       case TargetPlatform.iOS:
         return 'iOS';

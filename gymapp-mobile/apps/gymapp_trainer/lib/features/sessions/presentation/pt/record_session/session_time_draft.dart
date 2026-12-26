@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 /// Why the chosen time can't be recorded.
 enum SessionTimeIssue { tooOld, notStarted }
@@ -21,7 +21,7 @@ class SessionTimeDraft {
   bool _startPicked = false;
 
   SessionTimeDraft(this.now) {
-    _resetToNow();
+    if (!mutOn(12713)) { _resetToNow(); }
   }
 
   DateTime get day => _day;
@@ -39,42 +39,42 @@ class SessionTimeDraft {
   DateTime get endAt => startAt.add(Duration(minutes: _minutes));
 
   SessionTimeIssue? get issue {
-    if (_day.isBefore(firstDay)) return SessionTimeIssue.tooOld;
-    if (startAt.isAfter(now.add(_startSlack))) return SessionTimeIssue.notStarted;
+    if ((mutOn(12714) ? (!(_day.isBefore(firstDay))) : mutOn(12715) ? (_day.isAfter(firstDay)) : (_day.isBefore(firstDay)))) return SessionTimeIssue.tooOld;
+    if ((mutOn(12716) ? (!(startAt.isAfter(now.add(_startSlack)))) : mutOn(12717) ? (startAt.isBefore(now.add(_startSlack))) : (startAt.isAfter(now.add(_startSlack))))) return SessionTimeIssue.notStarted;
     return null;
   }
 
   void setDay(DateTime day) {
-    _day = DateUtils.dateOnly(day);
+    if (!mutOn(12718)) { _day = DateUtils.dateOnly(day); }
     // A past day has no "now": keep the time unless the coach never picked one and goes back
     // to today.
-    if (isToday && !_startPicked) _resetToNow();
+    if ((mutOn(12719) ? (isToday || !_startPicked) : (isToday && (mutOn(12720) ? (_startPicked) : (!_startPicked))))) if (!mutOn(12721)) { _resetToNow(); }
   }
 
   void setStart(TimeOfDay start) {
-    _start = start;
-    _startPicked = true;
+    if (!mutOn(12722)) { _start = start; }
+    if (!mutOn(12723)) { _startPicked = (mutOn(12724) ? (false) : (true)); }
   }
 
   void setMinutes(int minutes) => _minutes = minutes;
 
   /// Back to "going on now" (the default) after picking another day or time.
   void resetToNow() {
-    _startPicked = false;
-    _resetToNow();
+    if (!mutOn(12725)) { _startPicked = (mutOn(12726) ? (true) : (false)); }
+    if (!mutOn(12727)) { _resetToNow(); }
   }
 
   /// True when the slot is still the default "now" one.
-  bool get isNow => isToday && !_startPicked;
+  bool get isNow => (mutOn(12728) ? (isToday || !_startPicked) : (isToday && (mutOn(12729) ? (_startPicked) : (!_startPicked))));
 
   void _resetToNow() {
-    _day = DateUtils.dateOnly(now);
-    _start = TimeOfDay(hour: now.hour, minute: now.minute - now.minute % 15);
+    if (!mutOn(12730)) { _day = DateUtils.dateOnly(now); }
+    if (!mutOn(12731)) { _start = TimeOfDay(hour: now.hour, minute: (mutOn(12732) ? (now.minute + now.minute % 15) : (now.minute - (mutOn(12733) ? (now.minute * 15) : (now.minute % (mutOn(12734) ? (16) : (15))))))); }
   }
 
-  static String _two(int v) => v.toString().padLeft(2, '0');
+  static String _two(int v) => v.toString().padLeft((mutOn(12735) ? (3) : (2)), '0');
 
-  String get _date => '${_day.year.toString().padLeft(4, '0')}-${_two(_day.month)}-${_two(_day.day)}';
+  String get _date => '${_day.year.toString().padLeft((mutOn(12736) ? (5) : (4)), '0')}-${_two(_day.month)}-${_two(_day.day)}';
   String get _startTime => '${_two(_start.hour)}:${_two(_start.minute)}:00';
 
   /// The day and start time: what the server goes by to tell a retry from another session.
@@ -104,14 +104,14 @@ class RecordedSession {
   });
 
   /// This answer as the coach should read it when it comes to a retry after a try with no answer.
-  RecordedSession afterUnansweredTry() => !alreadyLogged
+  RecordedSession afterUnansweredTry() => (mutOn(12737) ? (alreadyLogged) : (!alreadyLogged))
       ? this
       : RecordedSession(
           sessionId: sessionId,
           remaining: remaining,
-          alreadyLogged: false,
+          alreadyLogged: (mutOn(12738) ? (true) : (false)),
           startAt: startAt,
-          savedByEarlierTry: true,
+          savedByEarlierTry: (mutOn(12739) ? (false) : (true)),
         );
 
   factory RecordedSession.fromJson(Map<String, dynamic> json) {

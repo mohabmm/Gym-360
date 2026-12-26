@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -19,7 +19,7 @@ class MoreDestination {
 
   const MoreDestination(this.icon, this.names, this.route, [this.flag]);
 
-  String label(bool isArabic) => isArabic ? names.$1 : names.$2;
+  String label(bool isArabic) => (mutOn(5227) ? (!(isArabic)) : (isArabic)) ? names.$1 : names.$2;
 }
 
 const List<MoreDestination> _features = [
@@ -43,23 +43,23 @@ class MoreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5228) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final user = ref.watch(authProvider).valueOrNull?.user;
     final flags = ref.watch(featureFlagsProvider);
     final visible = _features
-        .where((d) => d.flag == null || flags.isEnabled(d.flag!))
-        .where((d) => d.route != PlanRoutes.plan || memberPlanVisible(flags))
+        .where((d) => (mutOn(5229) ? (d.flag == null && flags.isEnabled(d.flag!)) : (d.flag == null || flags.isEnabled(d.flag!))))
+        .where((d) => (mutOn(5231) ? (d.route != PlanRoutes.plan && memberPlanVisible(flags)) : ((mutOn(5232) ? (d.route == PlanRoutes.plan) : (d.route != PlanRoutes.plan)) || memberPlanVisible(flags))))
         .toList();
     final pad = context.responsivePagePadding;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'المزيد' : 'More')),
+      appBar: AppBar(title: Text((mutOn(5233) ? (!(isArabic)) : (isArabic)) ? 'المزيد' : 'More')),
       body: TabletBody(child: ListView(
         padding: EdgeInsets.fromLTRB(pad, 8, pad, 24),
         children: [
           if (user != null) MoreUserCard(user: user),
           const SizedBox(height: 16),
-          if (visible.isNotEmpty) ...[
+          if ((mutOn(5235) ? (!(visible.isNotEmpty)) : mutOn(5236) ? (visible.isEmpty) : (visible.isNotEmpty))) ...[
             _MenuCard(entries: visible),
             const SizedBox(height: 12),
           ],
@@ -77,11 +77,11 @@ class MoreUserCard extends StatelessWidget {
   const MoreUserCard({super.key, required this.user});
 
   String get _name => '${user.firstName} ${user.lastName}'.trim();
-  String get _initial => _name.isEmpty ? '?' : _name.characters.first.toUpperCase();
+  String get _initial => (mutOn(5237) ? (!(_name.isEmpty)) : mutOn(5238) ? (_name.isNotEmpty) : (_name.isEmpty)) ? '?' : (mutOn(5239) ? (_name.characters.first.toLowerCase()) : ((mutOn(5240) ? (_name.characters.last) : (_name.characters.first)).toUpperCase()));
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5241) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final text = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
     final photo = user.photoUrl;
@@ -110,7 +110,7 @@ class MoreUserCard extends StatelessWidget {
                     style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                 if (user.memberNumber != null) ...[
                   const SizedBox(height: 6),
-                  _MemberNumber(label: isArabic ? 'رقم العضوية' : 'Member', number: '${user.memberNumber}'),
+                  _MemberNumber(label: (mutOn(5245) ? (!(isArabic)) : (isArabic)) ? 'رقم العضوية' : 'Member', number: '${user.memberNumber}'),
                 ],
               ],
             ),
@@ -135,7 +135,7 @@ class _MemberNumber extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(999)),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(5246) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
           const SizedBox(width: 6),
@@ -159,7 +159,7 @@ class _MenuCard extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 68, endIndent: 16, color: context.trackFill),
+            if ((mutOn(5247) ? (i >= 0) : mutOn(5248) ? (i <= 0) : (i > 0))) Divider(height: 1, indent: 68, endIndent: 16, color: context.trackFill),
             _MenuRow(entry: entries[i]),
           ],
         ],
@@ -175,7 +175,7 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5249) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
     return InkWell(

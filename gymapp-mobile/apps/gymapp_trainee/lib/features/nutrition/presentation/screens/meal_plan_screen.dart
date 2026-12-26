@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -16,7 +16,7 @@ class MealPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = MealPlanStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = MealPlanStrings((mutOn(5475) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final plan = ref.watch(myDietPlanProvider);
     return RtlScaffold(
       isArabic: s.isArabic,
@@ -32,12 +32,12 @@ class MealPlanScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          ref.invalidate(todayMealsProvider);
+          if (!mutOn(5476)) { ref.invalidate(todayMealsProvider); }
           return ref.refresh(myDietPlanProvider.future);
         },
         child: plan.when(
           skipError: ref.watch(keepLastDataProvider),
-          data: (plan) => plan == null || plan.days.isEmpty ? _noPlan(s) : MealPlanView(plan: plan, s: s),
+          data: (plan) => plan == null || (mutOn(5479) ? (plan.days.isNotEmpty) : (plan.days.isEmpty)) ? _noPlan(s) : MealPlanView(plan: plan, s: s),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(message: s.loadFailed, onRetry: () => ref.invalidate(myDietPlanProvider)),
         ),

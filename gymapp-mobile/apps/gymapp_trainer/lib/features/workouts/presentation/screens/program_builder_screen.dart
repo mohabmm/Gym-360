@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -45,17 +45,17 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
   @override
   void initState() {
     super.initState();
-    if (_isViewing) {
-      _isLoading = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadProgram());
+    if ((mutOn(13503) ? (!(_isViewing)) : (_isViewing))) {
+      if (!mutOn(13504)) { _isLoading = (mutOn(13505) ? (false) : (true)); }
+      if (!mutOn(13506)) { WidgetsBinding.instance.addPostFrameCallback((_) => _loadProgram()); }
     }
   }
 
   Future<void> _loadProgram() async {
-    setState(() {
-      _isLoading = true;
-      _loadError = null;
-    });
+    if (!mutOn(13507)) { setState(() {
+      if (!mutOn(13508)) { _isLoading = (mutOn(13509) ? (false) : (true)); }
+      if (!mutOn(13510)) { _loadError = null; }
+    }); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final raw = await apiClient.get<Map<String, dynamic>>(
@@ -63,7 +63,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
         parser: (data) =>
             data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{},
       );
-      if (!mounted) return;
+      if ((mutOn(13512) ? (mounted) : (!mounted))) return;
 
       final schedule = <String, String?>{};
       final weeks = raw['weeks'];
@@ -71,62 +71,62 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
         for (final week in weeks.whereType<Map>()) {
           final weekNumber = (week['weekNumber'] as num?)?.toInt();
           final dayWorkouts = week['dayWorkouts'];
-          if (weekNumber == null || dayWorkouts is! List) continue;
+          if ((mutOn(13514) ? (weekNumber == null && dayWorkouts is! List) : (weekNumber == null || dayWorkouts is! List))) continue;
           for (final day in dayWorkouts.whereType<Map>()) {
             final dayIndex = _dayNames.indexWhere((d) =>
-                d.toLowerCase() == day['dayOfWeek']?.toString().toLowerCase());
+                (mutOn(13516) ? (d.toLowerCase() != day['dayOfWeek']?.toString().toLowerCase()) : ((mutOn(13517) ? (d.toUpperCase()) : (d.toLowerCase())) == (mutOn(13518) ? (day['dayOfWeek']?.toString().toUpperCase()) : (day['dayOfWeek']?.toString().toLowerCase())))));
             final workoutId = day['workoutId']?.toString();
-            if (dayIndex < 0 || workoutId == null) continue;
-            schedule['$weekNumber-$dayIndex'] = workoutId;
+            if ((mutOn(13519) ? (dayIndex < 0 && workoutId == null) : ((mutOn(13520) ? (dayIndex <= 0) : mutOn(13521) ? (dayIndex >= 0) : (dayIndex < 0)) || workoutId == null))) continue;
+            if (!mutOn(13523)) { schedule['$weekNumber-$dayIndex'] = workoutId; }
           }
         }
       }
 
-      setState(() {
-        _nameController.text = raw['name']?.toString() ?? '';
-        _nameArController.text = raw['nameAr']?.toString() ?? '';
-        _descriptionController.text = raw['description']?.toString() ?? '';
-        _durationWeeks =
-            ((raw['durationWeeks'] as num?)?.toInt() ?? 4).clamp(1, 52);
-        _weekDayWorkouts
+      if (!mutOn(13524)) { setState(() {
+        if (!mutOn(13525)) { _nameController.text = raw['name']?.toString() ?? ''; }
+        if (!mutOn(13526)) { _nameArController.text = raw['nameAr']?.toString() ?? ''; }
+        if (!mutOn(13527)) { _descriptionController.text = raw['description']?.toString() ?? ''; }
+        if (!mutOn(13528)) { _durationWeeks =
+            ((raw['durationWeeks'] as num?)?.toInt() ?? 4).clamp(1, 52); }
+        if (!mutOn(13529)) { _weekDayWorkouts
           ..clear()
-          ..addAll(schedule);
-        _isLoading = false;
-      });
+          ..addAll(schedule); }
+        if (!mutOn(13530)) { _isLoading = (mutOn(13531) ? (true) : (false)); }
+      }); }
     } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _loadError = failureOf(context, e);
-      });
+      if ((mutOn(13532) ? (mounted) : (!mounted))) return;
+      if (!mutOn(13533)) { setState(() {
+        if (!mutOn(13534)) { _isLoading = (mutOn(13535) ? (true) : (false)); }
+        if (!mutOn(13536)) { _loadError = failureOf(context, e); }
+      }); }
     }
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _nameArController.dispose();
-    _descriptionController.dispose();
+    if (!mutOn(13537)) { _nameController.dispose(); }
+    if (!mutOn(13538)) { _nameArController.dispose(); }
+    if (!mutOn(13539)) { _descriptionController.dispose(); }
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_nameController.text.trim().isEmpty) {
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
+    if ((mutOn(13540) ? (!(_nameController.text.trim().isEmpty)) : mutOn(13541) ? (_nameController.text.trim().isNotEmpty) : (_nameController.text.trim().isEmpty))) {
+      final isArabic = (mutOn(13542) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+      if (!mutOn(13543)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(13544) ? (!(isArabic)) : (isArabic))
             ? 'أدخل اسم البرنامج (انجليزي)'
             : 'Enter the program name (English)'),
-      ));
+      )); }
       return;
     }
-    setState(() => _isSaving = true);
+    if (!mutOn(13545)) { setState(() => _isSaving = (mutOn(13546) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if ((mutOn(13547) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+        if (!mutOn(13550)) { throw Exception('No authenticated trainer or active gym'); }
       }
 
       const dayNames = _dayNames;
@@ -138,10 +138,10 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
         final parts = entry.key.split('-');
         final weekNumber = int.parse(parts[0]);
         final dayOfWeek = int.parse(parts[1]);
-        weeksMap.putIfAbsent(weekNumber, () => []).add({
+        if (!mutOn(13552)) { weeksMap.putIfAbsent(weekNumber, () => []).add({
           'dayOfWeek': dayNames[dayOfWeek.clamp(0, 6)],
           'workoutId': entry.value,
-        });
+        }); }
       }
 
       final weeks = List.generate(_durationWeeks, (i) => i + 1)
@@ -152,53 +152,53 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
           .toList();
 
       final apiClient = ref.read(apiClientProvider);
-      await apiClient.postVoid(
+      if (!mutOn(13553)) { await apiClient.postVoid(
         ApiEndpoints.programs,
         data: {
           'trainerId': trainerId,
           'gymId': gymId,
           'name': _nameController.text.trim(),
-          if (_nameArController.text.trim().isNotEmpty)
+          if ((mutOn(13554) ? (!(_nameArController.text.trim().isNotEmpty)) : mutOn(13555) ? (_nameArController.text.trim().isEmpty) : (_nameArController.text.trim().isNotEmpty)))
             'nameAr': _nameArController.text.trim(),
-          'description': _descriptionController.text.trim().isEmpty
+          'description': (mutOn(13556) ? (!(_descriptionController.text.trim().isEmpty)) : mutOn(13557) ? (_descriptionController.text.trim().isNotEmpty) : (_descriptionController.text.trim().isEmpty))
               ? null
               : _descriptionController.text.trim(),
           'durationWeeks': _durationWeeks,
           'weeks': weeks,
-          'isTemplate': false,
+          'isTemplate': (mutOn(13558) ? (true) : (false)),
         },
-      );
-      ref.invalidate(trainerProgramsProvider);
-      if (mounted) Navigator.of(context).pop();
+      ); }
+      if (!mutOn(13559)) { ref.invalidate(trainerProgramsProvider); }
+      if ((mutOn(13560) ? (!(mounted)) : (mounted))) if (!mutOn(13561)) { Navigator.of(context).pop(); }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
+      if ((mutOn(13562) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(13563)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e)))); }
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if ((mutOn(13564) ? (!(mounted)) : (mounted))) if (!mutOn(13565)) { setState(() => _isSaving = (mutOn(13566) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(13567) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final workoutsAsync = ref.watch(trainerWorkoutsProvider);
 
-    final dayNames = isArabic
+    final dayNames = (mutOn(13568) ? (!(isArabic)) : (isArabic))
         ? ['احد', 'اثنين', 'ثلاثاء', 'اربعاء', 'خميس', 'جمعة', 'سبت']
         : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isViewing
-            ? (isArabic ? 'تفاصيل البرنامج' : 'Program Details')
-            : (isArabic ? 'بناء برنامج' : 'Build Program')),
+        title: Text((mutOn(13569) ? (!(_isViewing)) : (_isViewing))
+            ? ((mutOn(13570) ? (!(isArabic)) : (isArabic)) ? 'تفاصيل البرنامج' : 'Program Details')
+            : ((mutOn(13571) ? (!(isArabic)) : (isArabic)) ? 'بناء برنامج' : 'Build Program')),
         actions: [
-          if (_isViewing)
+          if ((mutOn(13572) ? (!(_isViewing)) : (_isViewing)))
             const SizedBox.shrink()
-          else if (_isSaving)
+          else if ((mutOn(13573) ? (!(_isSaving)) : (_isSaving)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -209,11 +209,11 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
           else
             TextButton(
               onPressed: _save,
-              child: Text(isArabic ? 'حفظ' : 'Save'),
+              child: Text((mutOn(13574) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
             ),
         ],
       ),
-      body: TabletBody(child: _isLoading
+      body: TabletBody(child: (mutOn(13575) ? (!(_isLoading)) : (_isLoading))
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
               ? AppErrorWidget(message: _loadError!, onRetry: _loadProgram)
@@ -221,7 +221,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     AppTextField(
-                      label: isArabic
+                      label: (mutOn(13577) ? (!(isArabic)) : (isArabic))
                           ? 'اسم البرنامج (عربي)'
                           : 'Program Name (Arabic)',
                       controller: _nameArController,
@@ -229,7 +229,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                     ),
                     const SizedBox(height: 12),
                     AppTextField(
-                      label: isArabic
+                      label: (mutOn(13578) ? (!(isArabic)) : (isArabic))
                           ? 'اسم البرنامج (انجليزي)'
                           : 'Program Name (English)',
                       controller: _nameController,
@@ -237,7 +237,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                     ),
                     const SizedBox(height: 12),
                     AppTextField(
-                      label: isArabic ? 'الوصف' : 'Description',
+                      label: (mutOn(13579) ? (!(isArabic)) : (isArabic)) ? 'الوصف' : 'Description',
                       controller: _descriptionController,
                       readOnly: _isViewing,
                       maxLines: 2,
@@ -249,14 +249,14 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          isArabic ? 'المدة (أسابيع)' : 'Duration (weeks)',
+                          (mutOn(13580) ? (!(isArabic)) : (isArabic)) ? 'المدة (أسابيع)' : 'Duration (weeks)',
                           style: theme.textTheme.titleSmall,
                         ),
                         Row(
                           children: [
                             IconButton(
                               icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: !_isViewing && _durationWeeks > 1
+                              onPressed: (mutOn(13581) ? (!_isViewing || _durationWeeks > 1) : ((mutOn(13582) ? (_isViewing) : (!_isViewing)) && (mutOn(13583) ? (_durationWeeks >= 1) : mutOn(13584) ? (_durationWeeks <= 1) : (_durationWeeks > 1))))
                                   ? () => setState(() => _durationWeeks--)
                                   : null,
                             ),
@@ -267,7 +267,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                             ),
                             IconButton(
                               icon: const Icon(Icons.add_circle_outline),
-                              onPressed: !_isViewing && _durationWeeks < 52
+                              onPressed: (mutOn(13585) ? (!_isViewing || _durationWeeks < 52) : ((mutOn(13586) ? (_isViewing) : (!_isViewing)) && (mutOn(13587) ? (_durationWeeks <= 52) : mutOn(13588) ? (_durationWeeks >= 52) : (_durationWeeks < 52))))
                                   ? () => setState(() => _durationWeeks++)
                                   : null,
                             ),
@@ -280,7 +280,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
 
                     // Weekly schedule grid
                     Text(
-                      isArabic ? 'جدول الأسبوع' : 'Weekly Schedule',
+                      (mutOn(13589) ? (!(isArabic)) : (isArabic)) ? 'جدول الأسبوع' : 'Weekly Schedule',
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -293,7 +293,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isArabic ? 'الأسبوع $week' : 'Week $week',
+                                (mutOn(13590) ? (!(isArabic)) : (isArabic)) ? 'الأسبوع $week' : 'Week $week',
                                 style: theme.textTheme.titleSmall
                                     ?.copyWith(fontWeight: FontWeight.w600),
                               ),
@@ -303,9 +303,11 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                                 final selectedWorkoutId = _weekDayWorkouts[key];
                                 final selectedWorkout = selectedWorkoutId !=
                                         null
-                                    ? workouts
+                                    ? (mutOn(13592) ? (workouts
                                         .where((w) => w.id == selectedWorkoutId)
-                                        .firstOrNull
+                                        .lastOrNull) : (workouts
+                                        .where((w) => (mutOn(13593) ? (w.id != selectedWorkoutId) : (w.id == selectedWorkoutId)))
+                                        .firstOrNull))
                                     : null;
 
                                 return ListTile(
@@ -316,21 +318,22 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                                   ),
                                   title: Text(
                                     selectedWorkout != null
-                                        ? (isArabic &&
-                                                selectedWorkout.nameAr != null
+                                        ? ((mutOn(13595) ? (isArabic ||
+                                                selectedWorkout.nameAr != null) : (isArabic &&
+                                                selectedWorkout.nameAr != null))
                                             ? selectedWorkout.nameAr!
                                             : selectedWorkout.name)
-                                        : (isArabic ? 'يوم راحة' : 'Rest day'),
+                                        : ((mutOn(13597) ? (!(isArabic)) : (isArabic)) ? 'يوم راحة' : 'Rest day'),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: selectedWorkout != null
                                           ? theme.colorScheme.primary
                                           : AppColors.grey400,
                                     ),
                                   ),
-                                  trailing: _isViewing
+                                  trailing: (mutOn(13599) ? (!(_isViewing)) : (_isViewing))
                                       ? null
                                       : const Icon(Icons.edit, size: 16),
-                                  onTap: _isViewing
+                                  onTap: (mutOn(13600) ? (!(_isViewing)) : (_isViewing))
                                       ? null
                                       : () => _pickWorkout(
                                           context, key, workouts, isArabic),
@@ -347,10 +350,10 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                     ),
 
                     const SizedBox(height: 24),
-                    if (!_isViewing)
+                    if ((mutOn(13601) ? (_isViewing) : (!_isViewing)))
                       AppButton(
-                        text: isArabic ? 'حفظ البرنامج' : 'Save Program',
-                        onPressed: _isSaving ? null : _save,
+                        text: (mutOn(13602) ? (!(isArabic)) : (isArabic)) ? 'حفظ البرنامج' : 'Save Program',
+                        onPressed: (mutOn(13603) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
                         isLoading: _isSaving,
                       ),
                   ],
@@ -364,36 +367,36 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
     List<WorkoutModel> workouts,
     bool isArabic,
   ) {
-    showModalBottomSheet(
+    if (!mutOn(13604)) { showModalBottomSheet(
       context: context,
       builder: (ctx) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            isArabic ? 'اختر تمرينا' : 'Select Workout',
+            (mutOn(13605) ? (!(isArabic)) : (isArabic)) ? 'اختر تمرينا' : 'Select Workout',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           ListTile(
-            title: Text(isArabic ? 'يوم راحة' : 'Rest day'),
+            title: Text((mutOn(13606) ? (!(isArabic)) : (isArabic)) ? 'يوم راحة' : 'Rest day'),
             leading: const Icon(Icons.hotel),
             onTap: () {
-              setState(() => _weekDayWorkouts[key] = null);
-              Navigator.pop(ctx);
+              if (!mutOn(13607)) { setState(() => _weekDayWorkouts[key] = null); }
+              if (!mutOn(13608)) { Navigator.pop(ctx); }
             },
           ),
           ...workouts.map(
             (w) => ListTile(
-              title: Text(isArabic && w.nameAr != null ? w.nameAr! : w.name),
+              title: Text((mutOn(13609) ? (isArabic || w.nameAr != null) : (isArabic && w.nameAr != null)) ? w.nameAr! : w.name),
               leading: const Icon(Icons.fitness_center),
               onTap: () {
-                setState(() => _weekDayWorkouts[key] = w.id);
-                Navigator.pop(ctx);
+                if (!mutOn(13611)) { setState(() => _weekDayWorkouts[key] = w.id); }
+                if (!mutOn(13612)) { Navigator.pop(ctx); }
               },
             ),
           ),
         ],
       ),
-    );
+    ); }
   }
 }

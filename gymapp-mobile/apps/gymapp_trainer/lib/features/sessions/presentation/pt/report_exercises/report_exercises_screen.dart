@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -22,7 +22,7 @@ class ReportExercisesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ReportReviewStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final strings = ReportReviewStrings((mutOn(12777) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final review = ref.watch(reportReviewProvider(sessionId));
     return review.when(
       skipLoadingOnReload: true,
@@ -30,13 +30,13 @@ class ReportExercisesScreen extends ConsumerWidget {
       error: (_, __) => _frame(
         strings,
         Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: Column(mainAxisSize: (mutOn(12778) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
             Text(strings.loadFailed, key: const Key('review_load_error')),
             TextButton(
               onPressed: () => ref
                 ..invalidate(savedSessionExercisesProvider(sessionId))
                 ..invalidate(reportReviewProvider(sessionId)),
-              child: Text(strings.isArabic ? 'حاول تاني' : 'Try again'),
+              child: Text((mutOn(12779) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'حاول تاني' : 'Try again'),
             ),
           ]),
         ),
@@ -69,28 +69,28 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   bool _showErrors = false;
 
   ReportReviewStrings get _s => widget.strings;
-  bool get _hasLibrary => widget.review.library.isNotEmpty;
+  bool get _hasLibrary => (mutOn(12781) ? (widget.review.library.isEmpty) : (widget.review.library.isNotEmpty));
 
   void _pick(ReviewRow row, LibraryName exercise) => setState(() {
-        row.pick(exercise);
+        if (!mutOn(12782)) { row.pick(exercise); }
         // The name field keeps its own text, so the editor is built again with the picked name.
-        _editorKeys[row.draft] = GlobalKey();
+        if (!mutOn(12783)) { _editorKeys[row.draft] = GlobalKey(); }
       });
 
   Future<void> _openLibrary(ReviewRow row) async {
     final picked = await pickLibraryExercise(context, library: widget.review.library, strings: _s);
-    if (picked != null && mounted) _pick(row, picked);
+    if (picked != null && mounted) if (!mutOn(12786)) { _pick(row, picked); }
   }
 
   /// Marks what still blocks saving and brings the first incomplete exercise into view.
   bool _isBlocked(SessionExercisesDraft draft) {
     final invalid = draft.firstInvalid;
-    if (invalid == null) return false;
-    setState(() => _showErrors = true);
-    _say(exerciseIssueMessage(invalid, isArabic: _s.isArabic));
+    if (invalid == null) return (mutOn(12788) ? (true) : (false));
+    if (!mutOn(12789)) { setState(() => _showErrors = (mutOn(12790) ? (false) : (true))); }
+    if (!mutOn(12791)) { _say(exerciseIssueMessage(invalid, isArabic: _s.isArabic)); }
     final at = _editorKeys[invalid]?.currentContext;
-    if (at != null) Scrollable.ensureVisible(at, duration: const Duration(milliseconds: 300), alignment: 0.1);
-    return true;
+    if (at != null) if (!mutOn(12793)) { Scrollable.ensureVisible(at, duration: const Duration(milliseconds: 300), alignment: 0.1); }
+    return (mutOn(12794) ? (false) : (true));
   }
 
   void _say(String message) => ScaffoldMessenger.of(context)
@@ -99,39 +99,39 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
 
   Future<bool> _confirmsUnsure() async {
     final open = _form.attentionCount;
-    if (open == 0) return true;
+    if ((mutOn(12795) ? (open != 0) : (open == 0))) return (mutOn(12796) ? (false) : (true));
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_s.stillOpenTitle),
         content: Text(_s.stillOpenBody(open)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_s.goBack)),
+          TextButton(onPressed: () => Navigator.pop(context, (mutOn(12797) ? (true) : (false))), child: Text(_s.goBack)),
           FilledButton(
             key: const Key('review_confirm_anyway'),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, (mutOn(12798) ? (false) : (true))),
             child: Text(_s.confirmAnyway),
           ),
         ],
       ),
     );
-    return confirmed ?? false;
+    return confirmed ?? (mutOn(12799) ? (true) : (false));
   }
 
   Future<void> _confirm() async {
     final draft = _form.draft;
-    if (_isBlocked(draft) || !await _confirmsUnsure() || !mounted) return;
+    if ((mutOn(12800) ? (_isBlocked(draft) || !await _confirmsUnsure() && !mounted) : ((mutOn(12801) ? (_isBlocked(draft) && !await _confirmsUnsure()) : (_isBlocked(draft) || (mutOn(12802) ? (await _confirmsUnsure()) : (!await _confirmsUnsure())))) || (mutOn(12803) ? (mounted) : (!mounted))))) return;
     final router = GoRouter.of(context);
-    setState(() => _saving = true);
+    if (!mutOn(12804)) { setState(() => _saving = (mutOn(12805) ? (false) : (true))); }
     try {
-      await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.review.clientId, draft: draft);
-      if (!mounted) return;
-      _say(_s.confirmed);
-      router.pop();
+      if (!mutOn(12806)) { await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.review.clientId, draft: draft); }
+      if ((mutOn(12807) ? (mounted) : (!mounted))) return;
+      if (!mutOn(12808)) { _say(_s.confirmed); }
+      if (!mutOn(12809)) { router.pop(); }
     } on ApiException catch (_) {
-      if (mounted) _say(_s.saveFailed);
+      if ((mutOn(12810) ? (!(mounted)) : (mounted))) if (!mutOn(12811)) { _say(_s.saveFailed); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(12812) ? (!(mounted)) : (mounted))) if (!mutOn(12813)) { setState(() => _saving = (mutOn(12814) ? (true) : (false))); }
     }
   }
 
@@ -151,7 +151,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               icon: const Icon(Icons.add),
               label: Text(_s.addExercise),
             ),
-            if (_form.leftOut.isNotEmpty)
+            if ((mutOn(12815) ? (!(_form.leftOut.isNotEmpty)) : mutOn(12816) ? (_form.leftOut.isEmpty) : (_form.leftOut.isNotEmpty)))
               LeftOutCard(
                 parts: _form.leftOut,
                 strings: _s,
@@ -166,8 +166,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: FilledButton(
                 key: const Key('review_confirm'),
-                onPressed: _form.draft.hasEntries && !_saving ? _confirm : null,
-                child: _saving
+                onPressed: (mutOn(12817) ? (_form.draft.hasEntries || !_saving) : (_form.draft.hasEntries && (mutOn(12818) ? (_saving) : (!_saving)))) ? _confirm : null,
+                child: (mutOn(12819) ? (!(_saving)) : (_saving))
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_s.confirm),
               ),
@@ -177,10 +177,10 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       );
 
   List<Widget> _header() => [
-        Text(_form.fromReport.isEmpty ? _s.nothingFound : _s.intro, style: Theme.of(context).textTheme.bodyMedium),
-        if (!_hasLibrary) ReviewWarning(_s.noLibrary),
+        Text((mutOn(12820) ? (!(_form.fromReport.isEmpty)) : mutOn(12821) ? (_form.fromReport.isNotEmpty) : (_form.fromReport.isEmpty)) ? _s.nothingFound : _s.intro, style: Theme.of(context).textTheme.bodyMedium),
+        if ((mutOn(12822) ? (_hasLibrary) : (!_hasLibrary))) ReviewWarning(_s.noLibrary),
         const SizedBox(height: 12),
-        if (_form.saved.isNotEmpty)
+        if ((mutOn(12823) ? (!(_form.saved.isNotEmpty)) : mutOn(12824) ? (_form.saved.isEmpty) : (_form.saved.isNotEmpty)))
           SavedExercisesChoice(
             count: _form.saved.length,
             keep: _form.keepSaved,
@@ -199,13 +199,13 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       onOpenLibrary: () => _openLibrary(row),
     );
     void remove() => setState(() => _form.remove(row));
-    if (!row.isOpen) {
+    if ((mutOn(12825) ? (row.isOpen) : (!row.isOpen))) {
       return [
         ReviewSummaryCard(
           row: row,
           strings: _s,
           notes: notes,
-          onEdit: () => setState(() => row.isOpen = true),
+          onEdit: () => setState(() => row.isOpen = (mutOn(12826) ? (false) : (true))),
           onRemove: remove,
         ),
       ];

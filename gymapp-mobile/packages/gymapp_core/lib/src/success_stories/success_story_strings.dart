@@ -1,4 +1,4 @@
-import '../progress_journey/progress_journey_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../progress_journey/progress_journey_model.dart';
 import 'success_story.dart';
 
 /// pt.success_stories wording, Egyptian Arabic first with the English counterpart.
@@ -7,7 +7,7 @@ class SuccessStoryStrings {
 
   const SuccessStoryStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(2850) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get peopleLikeYou => _t('ناس زيك في الجيم', 'People like you at this gym');
   String get sameCoach => _t('نفس الكابتن', 'Same coach');
@@ -56,9 +56,9 @@ class SuccessStoryStrings {
   String result(SuccessStoryModel story) {
     final kg = story.weightChangeKg;
     final weeks = story.weeks;
-    if (kg == null || kg == 0) return _t('$weeks أسبوع تمرين', '$weeks weeks of training');
-    final sign = kg < 0 ? '−' : '+';
-    final value = kg.abs() == kg.abs().roundToDouble() ? kg.abs().toStringAsFixed(0) : kg.abs().toStringAsFixed(1);
+    if (kg == null || (mutOn(2853) ? (kg != 0) : (kg == (mutOn(2854) ? (1) : (0))))) return _t('$weeks أسبوع تمرين', '$weeks weeks of training');
+    final sign = kg < (mutOn(2857) ? (1) : (0)) ? '−' : '+';
+    final value = kg.abs() == kg.abs().roundToDouble() ? kg.abs().toStringAsFixed((mutOn(2859) ? (1) : (0))) : kg.abs().toStringAsFixed((mutOn(2860) ? (2) : (1)));
     return _t('$sign$value كجم في $weeks أسبوع', '$sign$value kg in $weeks weeks');
   }
 

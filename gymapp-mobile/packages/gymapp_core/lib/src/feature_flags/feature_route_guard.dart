@@ -1,4 +1,4 @@
-import 'feature_flags.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'feature_flags.dart';
 
 /// Maps route path prefixes to the flag that owns them, for go_router redirects.
 /// Deep links go through the same redirect, so a disabled route is never shown.
@@ -13,17 +13,17 @@ class FeatureRouteGuard {
     final path = Uri.parse(location).path;
     String? bestPrefix;
     for (final prefix in routeFlags.keys.where((p) => _matches(path, p))) {
-      if (prefix.length > (bestPrefix?.length ?? -1)) bestPrefix = prefix;
+      if ((mutOn(1058) ? (prefix.length >= (bestPrefix?.length ?? -1)) : mutOn(1059) ? (prefix.length <= (bestPrefix?.length ?? -1)) : (prefix.length > ((mutOn(1060) ? ((-1)) : (bestPrefix?.length ?? -(mutOn(1061) ? (2) : (1)))))))) if (!mutOn(1062)) { bestPrefix = prefix; }
     }
     return bestPrefix == null ? null : routeFlags[bestPrefix];
   }
 
   static bool _matches(String path, String prefix) =>
-      path == prefix || path.startsWith(prefix.endsWith('/') ? prefix : '$prefix/');
+      (mutOn(1064) ? (path == prefix && path.startsWith(prefix.endsWith('/') ? prefix : '$prefix/')) : ((mutOn(1065) ? (path != prefix) : (path == prefix)) || (mutOn(1066) ? (path.endsWith(prefix.endsWith('/') ? prefix : '$prefix/')) : (path.startsWith((mutOn(1067) ? (!(prefix.endsWith('/'))) : mutOn(1068) ? (prefix.startsWith('/')) : (prefix.endsWith('/'))) ? prefix : '$prefix/')))));
 
   /// `homePath` when [location] belongs to a disabled feature, otherwise null.
   String? redirect(String location, FeatureFlags flags) {
     final flag = flagFor(location);
-    return flag != null && !flags.isEnabled(flag) ? homePath : null;
+    return flag != null && (mutOn(1071) ? (flags.isEnabled(flag)) : (!flags.isEnabled(flag))) ? homePath : null;
   }
 }

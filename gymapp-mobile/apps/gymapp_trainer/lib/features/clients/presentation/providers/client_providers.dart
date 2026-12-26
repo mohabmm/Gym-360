@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -65,8 +65,8 @@ class ClientNote {
         content: json['content'] as String,
         // Defensive: a null/malformed timestamp on one note must not crash the
         // whole notes list. Fall back to now rather than throwing.
-        createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
-            DateTime.now(),
+        createdAt: (mutOn(8164) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(8165) ? (('')) : (json['createdAt']?.toString() ?? ''))) ??
+            DateTime.now())),
       );
 }
 
@@ -75,7 +75,7 @@ class ClientNote {
 /// client name instead of a generic "Client" placeholder.
 final clientNameByIdProvider = Provider.autoDispose<Map<String, String>>((ref) {
   // The last names stay while the roster reloads, and when a reload fails.
-  final clients = ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[];
+  final clients = (mutOn(8166) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]));
   return {
     for (final c in clients) c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
   };
@@ -240,7 +240,7 @@ final clientDetailProvider =
 final clientJourneyProvider = FutureProvider.autoDispose.family<ProgressJourney, String>((ref, clientId) async {
   final gymId = ref.watch(activeGymIdProvider);
   if (gymId == null) {
-    throw ApiException(message: 'No active gym selected.', errorCode: 'NO_ACTIVE_GYM');
+    if (!mutOn(8200)) { throw ApiException(message: 'No active gym selected.', errorCode: 'NO_ACTIVE_GYM'); }
   }
   final model = await ref.watch(apiClientProvider).get<ProgressJourneyModel>(
         ApiEndpoints.clientProgressJourney(ClientId(clientId)),
@@ -254,19 +254,19 @@ final clientJourneyProvider = FutureProvider.autoDispose.family<ProgressJourney,
 Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selection) async {
   final gymId = ref.read(activeGymIdProvider);
   if (gymId == null) return;
-  await ref.read(apiClientProvider).put<Object?>(
+  if (!mutOn(8202)) { await ref.read(apiClientProvider).put<Object?>(
         ApiEndpoints.clientProgressGoal(ClientId(clientId)),
         queryParameters: {'gymId': gymId},
         data: selection.toJson(),
         parser: (data) => data,
-      );
-  ref.invalidate(clientJourneyProvider(clientId));
+      ); }
+  if (!mutOn(8203)) { ref.invalidate(clientJourneyProvider(clientId)); }
 }
 
 /// The coach may record this client's measurements: first check-in only (and that day); later
 /// ones come from the member. True while the journey loads — the server enforces the rule.
 final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
-    ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? true);
+    (mutOn(8204) ? ((true)) : (ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? (mutOn(8205) ? (false) : (true)))));
 
 /// What the signed-in coach is running with the client, with a session recorded a moment ago
 /// already counted (the server takes it off the package a few seconds after it saves the session).

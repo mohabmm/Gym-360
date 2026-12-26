@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'exercise_model.freezed.dart';
 part 'exercise_model.g.dart';
@@ -30,9 +30,9 @@ class ExerciseModel with _$ExerciseModel {
   /// BE's PagedResponse returns `muscleGroups: List<string>`; UI historically
   /// showed a single label, so we expose the first entry here.
   String get muscleGroup =>
-      muscleGroups.isNotEmpty ? muscleGroups.first : '';
+      (mutOn(1072) ? (!(muscleGroups.isNotEmpty)) : mutOn(1073) ? (muscleGroups.isEmpty) : (muscleGroups.isNotEmpty)) ? (mutOn(1074) ? (muscleGroups.last) : (muscleGroups.first)) : '';
 
-  bool get isCustom => scope.toLowerCase() == 'custom';
+  bool get isCustom => (mutOn(1075) ? (scope.toLowerCase() != 'custom') : ((mutOn(1076) ? (scope.toUpperCase()) : (scope.toLowerCase())) == 'custom'));
 }
 
 @freezed

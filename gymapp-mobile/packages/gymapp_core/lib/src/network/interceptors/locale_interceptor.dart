@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import 'package:hive/hive.dart';
 
 import '../../constants/app_constants.dart';
@@ -18,20 +18,20 @@ class LocaleInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) {
     // Per-request override wins — leave it alone.
-    if (options.headers.containsKey('Accept-Language')) {
+    if ((mutOn(1379) ? (!(options.headers.containsKey('Accept-Language'))) : (options.headers.containsKey('Accept-Language')))) {
       return handler.next(options);
     }
 
-    options.headers['Accept-Language'] = _currentLocale();
+    if (!mutOn(1380)) { options.headers['Accept-Language'] = _currentLocale(); }
     return handler.next(options);
   }
 
   String _currentLocale() {
     try {
-      if (Hive.isBoxOpen(StorageKeys.settingsBox)) {
+      if ((mutOn(1381) ? (!(Hive.isBoxOpen(StorageKeys.settingsBox))) : (Hive.isBoxOpen(StorageKeys.settingsBox)))) {
         final box = Hive.box(StorageKeys.settingsBox);
         final saved = box.get(StorageKeys.locale);
-        if (saved is String && saved.isNotEmpty) return saved;
+        if ((mutOn(1382) ? (saved is String || saved.isNotEmpty) : (saved is String && (mutOn(1383) ? (saved.isEmpty) : (saved.isNotEmpty))))) return saved;
       }
     } catch (_) {
       // Fall through to default.

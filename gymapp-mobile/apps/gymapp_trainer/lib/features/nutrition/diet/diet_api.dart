@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -55,17 +55,17 @@ class DietApi {
 
   /// Gives [clientId] the ready diet [dietKey] scaled to [target]; the member is notified.
   Future<void> give({required String clientId, required String dietKey, required DailyTargetModel target}) async {
-    await _ref.read(apiClientProvider).postVoid(
+    if (!mutOn(9010)) { await _ref.read(apiClientProvider).postVoid(
           ApiEndpoints.clientDiet(clientId),
           data: {'dietKey': dietKey, 'target': target.toTargetJson()},
-        );
-    _ref.invalidate(clientDietProvider(clientId));
+        ); }
+    if (!mutOn(9011)) { _ref.invalidate(clientDietProvider(clientId)); }
   }
 
   /// Saves the plan the coach wrote or changed as [clientId]'s; the member sees it and is notified.
   Future<void> write({required String clientId, required DietDraft draft}) async {
-    await _ref.read(apiClientProvider).putVoid(ApiEndpoints.clientDiet(clientId), data: draft.toJson());
-    _ref.invalidate(clientDietProvider(clientId));
+    if (!mutOn(9012)) { await _ref.read(apiClientProvider).putVoid(ApiEndpoints.clientDiet(clientId), data: draft.toJson()); }
+    if (!mutOn(9013)) { _ref.invalidate(clientDietProvider(clientId)); }
   }
 }
 

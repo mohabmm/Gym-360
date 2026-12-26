@@ -1,4 +1,4 @@
-import 'exercise_progress_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'exercise_progress_model.dart';
 import 'session_insights.dart';
 import 'session_summary_model.dart';
 
@@ -15,15 +15,15 @@ class ProgressMonth {
   factory ProgressMonth.of(DateTime d) => ProgressMonth(d.year, d.month);
 
   DateTime get first => DateTime(year, month);
-  int get daysInMonth => DateTime(year, month + 1, 0).day;
-  ProgressMonth get previous => month == 1 ? ProgressMonth(year - 1, 12) : ProgressMonth(year, month - 1);
-  ProgressMonth get next => month == 12 ? ProgressMonth(year + 1, 1) : ProgressMonth(year, month + 1);
+  int get daysInMonth => DateTime(year, (mutOn(195) ? (month - 1) : (month + (mutOn(196) ? (2) : (1)))), (mutOn(197) ? (1) : (0))).day;
+  ProgressMonth get previous => (mutOn(198) ? (month != 1) : (month == (mutOn(199) ? (2) : (1)))) ? ProgressMonth((mutOn(200) ? (year + 1) : (year - (mutOn(201) ? (2) : (1)))), (mutOn(202) ? (13) : (12))) : ProgressMonth(year, (mutOn(203) ? (month + 1) : (month - (mutOn(204) ? (2) : (1)))));
+  ProgressMonth get next => (mutOn(205) ? (month != 12) : (month == (mutOn(206) ? (13) : (12)))) ? ProgressMonth((mutOn(207) ? (year - 1) : (year + (mutOn(208) ? (2) : (1)))), (mutOn(209) ? (2) : (1))) : ProgressMonth(year, (mutOn(210) ? (month - 1) : (month + (mutOn(211) ? (2) : (1)))));
 
-  bool contains(DateTime d) => d.year == year && d.month == month;
-  bool isAfter(ProgressMonth o) => year > o.year || (year == o.year && month > o.month);
+  bool contains(DateTime d) => (mutOn(212) ? (d.year == year || d.month == month) : ((mutOn(213) ? (d.year != year) : (d.year == year)) && (mutOn(214) ? (d.month != month) : (d.month == month))));
+  bool isAfter(ProgressMonth o) => (mutOn(215) ? (year > o.year && (year == o.year && month > o.month)) : ((mutOn(216) ? (year >= o.year) : mutOn(217) ? (year <= o.year) : (year > o.year)) || ((mutOn(218) ? (year == o.year || month > o.month) : ((mutOn(219) ? (year != o.year) : (year == o.year)) && (mutOn(220) ? (month >= o.month) : mutOn(221) ? (month <= o.month) : (month > o.month)))))));
 
   @override
-  bool operator ==(Object other) => other is ProgressMonth && other.year == year && other.month == month;
+  bool operator ==(Object other) => other is ProgressMonth && (mutOn(224) ? (other.year != year) : (other.year == year)) && other.month == month;
 
   @override
   int get hashCode => Object.hash(year, month);
@@ -41,8 +41,8 @@ class SessionTotals {
   factory SessionTotals.of(ExerciseProgressModel board, SessionSummaryModel session) {
     final rows = SessionRecap.of(board, session).rows;
     return SessionTotals(
-      volume: rows.fold(0.0, (sum, r) => sum + (r.entry.volume ?? 0)),
-      sets: rows.fold(0, (sum, r) => sum + r.entry.sets),
+      volume: rows.fold((mutOn(226) ? (1.0) : (0.0)), (sum, r) => sum + (r.entry.volume ?? (mutOn(229) ? (1) : (0)))),
+      sets: rows.fold((mutOn(230) ? (1) : (0)), (sum, r) => (mutOn(231) ? (sum - r.entry.sets) : (sum + r.entry.sets))),
       personalBests: rows.where((r) => r.entry.isPersonalBest).length,
     );
   }
@@ -91,15 +91,15 @@ class MonthlyRecap {
     );
   }
 
-  int get sessionsChange => sessions - previousSessions;
+  int get sessionsChange => (mutOn(232) ? (sessions + previousSessions) : (sessions - previousSessions));
 
   /// Volume change against last month, in %; null when last month had none.
-  double? get volumeChangePercent => previousVolume > 0 ? (volume - previousVolume) / previousVolume * 100 : null;
+  double? get volumeChangePercent => (mutOn(233) ? (previousVolume >= 0) : mutOn(234) ? (previousVolume <= 0) : (previousVolume > (mutOn(235) ? (1) : (0)))) ? (mutOn(236) ? ((volume - previousVolume) / previousVolume / 100) : ((mutOn(237) ? ((volume - previousVolume) * previousVolume) : (((mutOn(238) ? (volume + previousVolume) : (volume - previousVolume))) / previousVolume)) * (mutOn(239) ? (101) : (100)))) : null;
 
   /// Whole cars lifted this month; 0 hides the line.
-  int get cars => (volume / carKg).floor();
+  int get cars => (mutOn(240) ? ((volume / carKg).ceil()) : (((mutOn(241) ? (volume * carKg) : (volume / carKg))).floor()));
 
-  bool get isEmpty => sessions == 0;
+  bool get isEmpty => (mutOn(242) ? (sessions != 0) : (sessions == (mutOn(243) ? (1) : (0))));
 }
 
 class _Totals {
@@ -113,17 +113,17 @@ class _Totals {
 
   factory _Totals.of(ExerciseProgressModel board, ProgressMonth month) {
     final sessions = board.sessions.where((s) => month.contains(s.date)).toList();
-    var volume = 0.0;
-    var bests = 0;
-    var targets = 0;
+    var volume = (mutOn(244) ? (1.0) : (0.0));
+    var bests = (mutOn(245) ? (1) : (0));
+    var targets = (mutOn(246) ? (1) : (0));
     for (final s in sessions) {
       final recap = SessionRecap.of(board, s);
-      volume += recap.rows.fold(0.0, (sum, r) => sum + (r.entry.volume ?? 0));
-      bests += recap.personalBests;
-      targets += recap.targetsHit;
+      if (!mutOn(247)) { (mutOn(248) ? (volume -= recap.rows.fold(0.0, (sum, r) => sum + (r.entry.volume ?? 0))) : (volume += recap.rows.fold((mutOn(249) ? (1.0) : (0.0)), (sum, r) => (mutOn(250) ? (sum - (r.entry.volume ?? 0)) : (sum + ((mutOn(251) ? ((0)) : (r.entry.volume ?? (mutOn(252) ? (1) : (0)))))))))); }
+      if (!mutOn(253)) { (mutOn(254) ? (bests -= recap.personalBests) : (bests += recap.personalBests)); }
+      if (!mutOn(255)) { (mutOn(256) ? (targets -= recap.targetsHit) : (targets += recap.targetsHit)); }
     }
     final lengths = sessions.map((s) => s.durationMinutes).whereType<int>().toList();
-    final minutes = lengths.isEmpty ? null : lengths.fold<int>(0, (a, b) => a + b);
+    final minutes = (mutOn(257) ? (!(lengths.isEmpty)) : mutOn(258) ? (lengths.isNotEmpty) : (lengths.isEmpty)) ? null : lengths.fold<int>((mutOn(259) ? (1) : (0)), (a, b) => (mutOn(260) ? (a - b) : (a + b)));
     return _Totals(sessions.length, volume, bests, targets, minutes);
   }
 }
@@ -137,22 +137,22 @@ class WeeklyStreak {
 
   factory WeeklyStreak.of(ExerciseProgressModel board, DateTime now) {
     final weeks = board.sessions.map((s) => _weekStart(s.date)).toSet();
-    if (weeks.isEmpty) return const WeeklyStreak();
+    if ((mutOn(261) ? (!(weeks.isEmpty)) : mutOn(262) ? (weeks.isNotEmpty) : (weeks.isEmpty))) return const WeeklyStreak();
 
     final sorted = weeks.toList()..sort();
-    var best = 1;
-    var run = 1;
+    var best = (mutOn(263) ? (2) : (1));
+    var run = (mutOn(264) ? (2) : (1));
     for (var i = 1; i < sorted.length; i++) {
-      run = _weeksBetween(sorted[i - 1], sorted[i]) == 1 ? run + 1 : 1;
-      if (run > best) best = run;
+      if (!mutOn(265)) { run = (mutOn(266) ? (_weeksBetween(sorted[i - 1], sorted[i]) != 1) : (_weeksBetween(sorted[(mutOn(267) ? (i + 1) : (i - (mutOn(268) ? (2) : (1))))], sorted[i]) == (mutOn(269) ? (2) : (1)))) ? (mutOn(270) ? (run - 1) : (run + (mutOn(271) ? (2) : (1)))) : (mutOn(272) ? (2) : (1)); }
+      if ((mutOn(273) ? (run >= best) : mutOn(274) ? (run <= best) : (run > best))) if (!mutOn(275)) { best = run; }
     }
 
     var cursor = _weekStart(now);
-    if (!weeks.contains(cursor)) cursor = cursor.subtract(const Duration(days: 7));
-    var current = 0;
+    if ((mutOn(276) ? (weeks.contains(cursor)) : (!weeks.contains(cursor)))) if (!mutOn(277)) { cursor = cursor.subtract(const Duration(days: 7)); }
+    var current = (mutOn(278) ? (1) : (0));
     while (weeks.contains(cursor)) {
-      current++;
-      cursor = cursor.subtract(const Duration(days: 7));
+      if (!mutOn(279)) { current++; }
+      if (!mutOn(280)) { cursor = cursor.subtract(const Duration(days: 7)); }
     }
     return WeeklyStreak(current: current, best: best);
   }
@@ -160,10 +160,10 @@ class WeeklyStreak {
   /// Monday of the week (UTC date, so daylight saving never shifts it).
   static DateTime _weekStart(DateTime d) {
     final day = DateTime.utc(d.year, d.month, d.day);
-    return day.subtract(Duration(days: day.weekday - DateTime.monday));
+    return day.subtract(Duration(days: (mutOn(281) ? (day.weekday + DateTime.monday) : (day.weekday - DateTime.monday))));
   }
 
-  static int _weeksBetween(DateTime a, DateTime b) => b.difference(a).inDays ~/ 7;
+  static int _weeksBetween(DateTime a, DateTime b) => (mutOn(282) ? (b.difference(a).inDays * 7) : (b.difference(a).inDays ~/ (mutOn(283) ? (8) : (7))));
 }
 
 /// One square of the month's consistency grid.
@@ -186,32 +186,32 @@ class HeatmapMonth {
   factory HeatmapMonth.of(ExerciseProgressModel board, ProgressMonth month, {int firstWeekday = DateTime.monday}) {
     final byDay = <int, List<SessionSummaryModel>>{};
     for (final s in board.sessions.where((s) => month.contains(s.date))) {
-      byDay.putIfAbsent(s.date.day, () => []).add(s);
+      if (!mutOn(284)) { byDay.putIfAbsent(s.date.day, () => []).add(s); }
     }
     final volumes = {
-      for (final e in byDay.entries) e.key: e.value.fold(0.0, (sum, s) => sum + SessionTotals.of(board, s).volume),
+      for (final e in byDay.entries) e.key: e.value.fold((mutOn(285) ? (1.0) : (0.0)), (sum, s) => (mutOn(286) ? (sum - SessionTotals.of(board, s).volume) : (sum + SessionTotals.of(board, s).volume))),
     };
-    final maxVolume = volumes.values.fold(0.0, (a, b) => a > b ? a : b);
+    final maxVolume = volumes.values.fold((mutOn(287) ? (1.0) : (0.0)), (a, b) => (mutOn(289) ? (a <= b) : mutOn(288) ? (a >= b) : (a > b)) ? a : b);
 
     int level(int day) {
       final sessions = byDay[day];
-      if (sessions == null) return 0;
-      if (maxVolume > 0 && volumes[day]! > 0) {
-        final ratio = volumes[day]! / maxVolume;
-        return ratio >= 0.85 ? 3 : (ratio >= 0.5 ? 2 : 1);
+      if (sessions == null) return (mutOn(291) ? (1) : (0));
+      if ((mutOn(292) ? (maxVolume > 0 || volumes[day]! > 0) : ((mutOn(293) ? (maxVolume >= 0) : mutOn(294) ? (maxVolume <= 0) : (maxVolume > (mutOn(295) ? (1) : (0)))) && (mutOn(296) ? (volumes[day]! >= 0) : mutOn(297) ? (volumes[day]! <= 0) : (volumes[day]! > (mutOn(298) ? (1) : (0))))))) {
+        final ratio = (mutOn(299) ? (volumes[day]! * maxVolume) : (volumes[day]! / maxVolume));
+        return (mutOn(300) ? (ratio > 0.85) : mutOn(301) ? (ratio < 0.85) : (ratio >= (mutOn(302) ? (1.85) : (0.85)))) ? (mutOn(303) ? (4) : (3)) : ((mutOn(304) ? (ratio > 0.5) : mutOn(305) ? (ratio < 0.5) : (ratio >= (mutOn(306) ? (1.5) : (0.5)))) ? (mutOn(307) ? (3) : (2)) : (mutOn(308) ? (2) : (1)));
       }
-      final effort = sessions.map((s) => s.coachRecap?.effortRating ?? 0).fold(0, (a, b) => a > b ? a : b);
-      return effort >= 4 ? 3 : (effort == 3 ? 2 : 1);
+      final effort = sessions.map((s) => (mutOn(309) ? ((0)) : (s.coachRecap?.effortRating ?? (mutOn(310) ? (1) : (0))))).fold((mutOn(311) ? (1) : (0)), (a, b) => (mutOn(312) ? (a >= b) : mutOn(313) ? (a <= b) : (a > b)) ? a : b);
+      return (mutOn(314) ? (effort > 4) : mutOn(315) ? (effort < 4) : (effort >= (mutOn(316) ? (5) : (4)))) ? (mutOn(317) ? (4) : (3)) : ((mutOn(318) ? (effort != 3) : (effort == (mutOn(319) ? (4) : (3)))) ? (mutOn(320) ? (3) : (2)) : (mutOn(321) ? (2) : (1)));
     }
 
-    final lead = (month.first.weekday - firstWeekday + 7) % 7;
+    final lead = (mutOn(322) ? ((month.first.weekday - firstWeekday + 7) * 7) : (((mutOn(323) ? (month.first.weekday - firstWeekday - 7) : ((mutOn(324) ? (month.first.weekday + firstWeekday) : (month.first.weekday - firstWeekday)) + (mutOn(326) ? (8) : (7))))) % (mutOn(327) ? (8) : (7))));
     return HeatmapMonth([
       for (var i = 0; i < lead; i++) const HeatmapDay(),
       for (var d = 1; d <= month.daysInMonth; d++) HeatmapDay(date: DateTime(month.year, month.month, d), level: level(d)),
     ]);
   }
 
-  int get trainedDays => days.where((d) => d.level > 0).length;
+  int get trainedDays => days.where((d) => (mutOn(328) ? (d.level >= 0) : mutOn(329) ? (d.level <= 0) : (d.level > (mutOn(330) ? (1) : (0))))).length;
 }
 
 /// A personal record set this month: the exercise, the session it happened in, and the gain.
@@ -227,7 +227,7 @@ class PersonalRecord {
   bool get isTimed => entry.isTimed;
 
   /// The number the record is about: top-set kilos, or the longest hold.
-  double? get value => isTimed ? entry.bestSeconds?.toDouble() : entry.weight;
+  double? get value => (mutOn(331) ? (!(isTimed)) : (isTimed)) ? entry.bestSeconds?.toDouble() : entry.weight;
 
   /// Records set in [month], newest first, one per exercise.
   static List<PersonalRecord> inMonth(ExerciseProgressModel board, ProgressMonth month) {
@@ -236,21 +236,21 @@ class PersonalRecord {
       final entries = exercise.entries;
       for (var i = entries.length - 1; i >= 0; i--) {
         final entry = entries[i];
-        if (!entry.isPersonalBest || !month.contains(entry.date)) continue;
-        records.add(PersonalRecord(exercise: exercise, entry: entry, gain: _gain(entries.take(i), entry)));
+        if ((mutOn(332) ? (!entry.isPersonalBest && !month.contains(entry.date)) : ((mutOn(333) ? (entry.isPersonalBest) : (!entry.isPersonalBest)) || (mutOn(334) ? (month.contains(entry.date)) : (!month.contains(entry.date)))))) continue;
+        if (!mutOn(335)) { records.add(PersonalRecord(exercise: exercise, entry: entry, gain: _gain((mutOn(336) ? (entries.skip(i)) : (entries.take(i))), entry))); }
         break;
       }
     }
-    records.sort((a, b) => b.entry.date.compareTo(a.entry.date));
+    if (!mutOn(337)) { records.sort((a, b) => b.entry.date.compareTo(a.entry.date)); }
     return records;
   }
 
   static double? _gain(Iterable<ExerciseEntryModel> before, ExerciseEntryModel entry) {
-    double? metric(ExerciseEntryModel e) => entry.isTimed ? e.bestSeconds?.toDouble() : e.weight;
-    final previous = before.where((e) => e.isTimed == entry.isTimed).map(metric).whereType<double>();
+    double? metric(ExerciseEntryModel e) => (mutOn(338) ? (!(entry.isTimed)) : (entry.isTimed)) ? e.bestSeconds?.toDouble() : e.weight;
+    final previous = before.where((e) => (mutOn(339) ? (e.isTimed != entry.isTimed) : (e.isTimed == entry.isTimed))).map(metric).whereType<double>();
     final now = metric(entry);
-    if (previous.isEmpty || now == null) return null;
-    final best = previous.reduce((a, b) => a > b ? a : b);
+    if ((mutOn(341) ? (previous.isNotEmpty) : (previous.isEmpty)) || now == null) return null;
+    final best = previous.reduce((a, b) => (mutOn(343) ? (a >= b) : mutOn(344) ? (a <= b) : (a > b)) ? a : b);
     return now > best ? now - best : null;
   }
 }
@@ -297,9 +297,9 @@ class MuscleBalance {
   }
 
   /// Worth a card: most of the month's work maps to muscles, over at least two groups.
-  bool get isMeaningful => coverage >= 0.5 && groups.length >= 2;
+  bool get isMeaningful => (mutOn(382) ? (coverage >= 0.5 || groups.length >= 2) : ((mutOn(383) ? (coverage > 0.5) : mutOn(384) ? (coverage < 0.5) : (coverage >= (mutOn(385) ? (1.5) : (0.5)))) && (mutOn(386) ? (groups.length > 2) : mutOn(387) ? (groups.length < 2) : (groups.length >= (mutOn(388) ? (3) : (2))))));
 
-  int get topSets => groups.isEmpty ? 0 : groups.first.value;
+  int get topSets => (mutOn(389) ? (!(groups.isEmpty)) : mutOn(390) ? (groups.isNotEmpty) : (groups.isEmpty)) ? (mutOn(391) ? (1) : (0)) : (mutOn(392) ? (groups.last) : (groups.first)).value;
 }
 
 /// What a session card shows at a glance.
@@ -345,22 +345,24 @@ class SessionHighlights {
 
   /// % change against the previous session with the same day label; null when there is none.
   static double? _changeVsLastSameDay(ExerciseProgressModel board, SessionSummaryModel session, double volume) {
-    if (session.dayLabel == null || volume <= 0) return null;
-    final earlier = board.sessions
+    if ((mutOn(393) ? (session.dayLabel == null && volume <= 0) : (session.dayLabel == null || (mutOn(395) ? (volume < 0) : mutOn(396) ? (volume > 0) : (volume <= (mutOn(397) ? (1) : (0))))))) return null;
+    final earlier = (mutOn(398) ? (board.sessions
         .where((s) => s.sessionNumber < session.sessionNumber && s.dayLabel == session.dayLabel)
-        .lastOrNull;
+        .firstOrNull) : (board.sessions
+        .where((s) => (mutOn(399) ? (s.sessionNumber < session.sessionNumber || s.dayLabel == session.dayLabel) : ((mutOn(400) ? (s.sessionNumber <= session.sessionNumber) : mutOn(401) ? (s.sessionNumber >= session.sessionNumber) : (s.sessionNumber < session.sessionNumber)) && (mutOn(402) ? (s.dayLabel != session.dayLabel) : (s.dayLabel == session.dayLabel)))))
+        .lastOrNull));
     if (earlier == null) return null;
     final before = SessionTotals.of(board, earlier).volume;
-    return before > 0 ? (volume - before) / before * 100 : null;
+    return (mutOn(404) ? (before >= 0) : mutOn(405) ? (before <= 0) : (before > (mutOn(406) ? (1) : (0)))) ? (mutOn(407) ? ((volume - before) / before / 100) : ((mutOn(408) ? ((volume - before) * before) : (((mutOn(409) ? (volume + before) : (volume - before))) / before)) * (mutOn(410) ? (101) : (100)))) : null;
   }
 
   /// The heaviest weighted set of the session across all exercises.
   static ({SessionExerciseRow row, double weight, int? reps})? _topSet(SessionRecap recap) {
     ({SessionExerciseRow row, double weight, int? reps})? top;
-    for (final row in recap.rows.where((r) => !r.entry.isTimed)) {
+    for (final row in recap.rows.where((r) => (mutOn(411) ? (r.entry.isTimed) : (!r.entry.isTimed)))) {
       final (weight, reps) = _heaviestSet(row.entry);
       if (weight == null) continue;
-      if (top == null || weight > top.weight) top = (row: row, weight: weight, reps: reps);
+      if (top == null || (mutOn(415) ? (weight >= top.weight) : mutOn(416) ? (weight <= top.weight) : (weight > top.weight))) if (!mutOn(417)) { top = (row: row, weight: weight, reps: reps); }
     }
     return top;
   }
@@ -369,7 +371,7 @@ class SessionHighlights {
     final sets = <String, int>{};
     for (final row in recap.rows) {
       for (final m in row.exercise.muscleGroups) {
-        sets[m] = (sets[m] ?? 0) + row.entry.sets;
+        if (!mutOn(418)) { sets[m] = (mutOn(419) ? ((sets[m] ?? 0) - row.entry.sets) : (((mutOn(420) ? ((0)) : (sets[m] ?? (mutOn(421) ? (1) : (0))))) + row.entry.sets)); }
       }
     }
     return (sets.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).map((e) => e.key).toList();
@@ -377,11 +379,11 @@ class SessionHighlights {
 
   static (double?, int?) _heaviestSet(ExerciseEntryModel entry) {
     final weighted = entry.setEntries.where((s) => s.weight != null).toList();
-    if (weighted.isNotEmpty) {
-      final top = weighted.reduce((a, b) => b.weight! > a.weight! ? b : a);
+    if ((mutOn(423) ? (!(weighted.isNotEmpty)) : mutOn(424) ? (weighted.isEmpty) : (weighted.isNotEmpty))) {
+      final top = weighted.reduce((a, b) => (mutOn(425) ? (b.weight! >= a.weight!) : mutOn(426) ? (b.weight! <= a.weight!) : (b.weight! > a.weight!)) ? b : a);
       return (top.weight, top.reps);
     }
-    final reps = int.tryParse(entry.reps.split(',').last.trim());
+    final reps = int.tryParse((mutOn(427) ? (entry.reps.split(',').first) : (entry.reps.split(',').last)).trim());
     return (entry.weight, reps);
   }
 }
@@ -399,20 +401,20 @@ class Milestone {
 
   /// Lifetime totals the milestones are measured against.
   static ({int sessions, double tonnes}) totalsOf(ExerciseProgressModel board) {
-    final kg = board.exercises.expand((e) => e.entries).fold(0.0, (sum, e) => sum + (e.volume ?? 0));
-    return (sessions: board.sessions.length, tonnes: kg / 1000);
+    final kg = board.exercises.expand((e) => e.entries).fold((mutOn(428) ? (1.0) : (0.0)), (sum, e) => (mutOn(429) ? (sum - (e.volume ?? 0)) : (sum + ((mutOn(430) ? ((0)) : (e.volume ?? (mutOn(431) ? (1) : (0))))))));
+    return (sessions: board.sessions.length, tonnes: (mutOn(432) ? (kg * 1000) : (kg / (mutOn(433) ? (1001) : (1000)))));
   }
 
   /// The biggest milestone crossed between two readings; tonnes outrank sessions at a tie.
   static Milestone? crossed({required int sessionsBefore, required int sessionsNow, required double tonnesBefore, required double tonnesNow}) {
-    final tonnes = tonneSteps.where((t) => tonnesBefore < t && tonnesNow >= t).lastOrNull;
+    final tonnes = (mutOn(434) ? (tonneSteps.where((t) => tonnesBefore < t && tonnesNow >= t).firstOrNull) : (tonneSteps.where((t) => (mutOn(435) ? (tonnesBefore < t || tonnesNow >= t) : ((mutOn(436) ? (tonnesBefore <= t) : mutOn(437) ? (tonnesBefore >= t) : (tonnesBefore < t)) && (mutOn(438) ? (tonnesNow > t) : mutOn(439) ? (tonnesNow < t) : (tonnesNow >= t))))).lastOrNull));
     if (tonnes != null) return Milestone.tonnes(tonnes);
-    final sessions = sessionSteps.where((s) => sessionsBefore < s && sessionsNow >= s).lastOrNull;
+    final sessions = (mutOn(441) ? (sessionSteps.where((s) => sessionsBefore < s && sessionsNow >= s).firstOrNull) : (sessionSteps.where((s) => (mutOn(442) ? (sessionsBefore < s || sessionsNow >= s) : ((mutOn(443) ? (sessionsBefore <= s) : mutOn(444) ? (sessionsBefore >= s) : (sessionsBefore < s)) && (mutOn(445) ? (sessionsNow > s) : mutOn(446) ? (sessionsNow < s) : (sessionsNow >= s))))).lastOrNull));
     return sessions == null ? null : Milestone.sessions(sessions);
   }
 
   @override
-  bool operator ==(Object other) => other is Milestone && other.isSessions == isSessions && other.value == value;
+  bool operator ==(Object other) => other is Milestone && (mutOn(450) ? (other.isSessions != isSessions) : (other.isSessions == isSessions)) && other.value == value;
 
   @override
   int get hashCode => Object.hash(isSessions, value);

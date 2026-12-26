@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
 import '../../../widgets/app_card.dart';
@@ -35,7 +35,7 @@ class CheckInHeader extends StatelessWidget {
       lastDate: today,
       helpText: strings.checkInDate,
     );
-    if (picked != null) onDate(picked);
+    if (picked != null) if (!mutOn(1842)) { onDate(picked); }
   }
 
   @override
@@ -61,7 +61,7 @@ class CheckInHeader extends StatelessWidget {
               onPressed: () => _pick(context),
             ),
           ]),
-          if (alreadyRecorded) ...[const SizedBox(height: 12), _Warning(text: strings.alreadyRecorded)],
+          if ((mutOn(1845) ? (!(alreadyRecorded)) : (alreadyRecorded))) ...[const SizedBox(height: 12), _Warning(text: strings.alreadyRecorded)],
         ],
       ),
     );

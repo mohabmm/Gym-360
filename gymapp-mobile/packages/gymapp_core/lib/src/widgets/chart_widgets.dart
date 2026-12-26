@@ -1,4 +1,4 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 /// Weekly bar chart for activity/workout tracking.
@@ -21,7 +21,7 @@ class WeeklyBarChart extends StatelessWidget {
     final theme = Theme.of(context);
     final color = barColor ?? theme.colorScheme.primary;
     final maxY =
-        values.isEmpty ? 10.0 : (values.reduce((a, b) => a > b ? a : b) * 1.2);
+        (mutOn(3571) ? (!(values.isEmpty)) : mutOn(3572) ? (values.isNotEmpty) : (values.isEmpty)) ? 10.0 : (values.reduce((a, b) => (mutOn(3573) ? (a >= b) : mutOn(3574) ? (a <= b) : (a > b)) ? a : b) * 1.2);
 
     return SizedBox(
       height: height,
@@ -47,7 +47,7 @@ class WeeklyBarChart extends StatelessWidget {
                 showTitles: true,
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
-                  if (index < 0 || index >= labels.length) {
+                  if ((mutOn(3575) ? (index < 0 && index >= labels.length) : ((mutOn(3576) ? (index <= 0) : mutOn(3577) ? (index >= 0) : (index < 0)) || (mutOn(3578) ? (index > labels.length) : mutOn(3579) ? (index < labels.length) : (index >= labels.length))))) {
                     return const SizedBox.shrink();
                   }
                   return Text(
@@ -111,7 +111,7 @@ class TrendLineChart extends StatelessWidget {
     final theme = Theme.of(context);
     final color = lineColor ?? theme.colorScheme.primary;
 
-    if (spots.isEmpty) {
+    if ((mutOn(3580) ? (!(spots.isEmpty)) : mutOn(3581) ? (spots.isNotEmpty) : (spots.isEmpty))) {
       return SizedBox(
         height: height,
         child: const Center(child: Text('No data')),
@@ -129,7 +129,7 @@ class TrendLineChart extends StatelessWidget {
               color: color,
               barWidth: 3,
               dotData: FlDotData(show: showDots),
-              belowBarData: showArea
+              belowBarData: (mutOn(3582) ? (!(showArea)) : (showArea))
                   ? BarAreaData(
                       show: true,
                       color: color.withOpacity(0.1),
@@ -144,9 +144,12 @@ class TrendLineChart extends StatelessWidget {
                 showTitles: bottomLabels != null,
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
-                  if (bottomLabels == null ||
-                      index < 0 ||
-                      index >= bottomLabels!.length) {
+                  if ((mutOn(3584) ? (bottomLabels == null ||
+                      index < 0 &&
+                      index >= bottomLabels!.length) : ((mutOn(3585) ? (bottomLabels == null &&
+                      index < 0) : (bottomLabels == null ||
+                      (mutOn(3587) ? (index <= 0) : mutOn(3588) ? (index >= 0) : (index < 0)))) ||
+                      (mutOn(3589) ? (index > bottomLabels!.length) : mutOn(3590) ? (index < bottomLabels!.length) : (index >= bottomLabels!.length))))) {
                     return const SizedBox.shrink();
                   }
                   return Text(

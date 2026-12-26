@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +10,7 @@ String memberName(UserModel m) => '${m.firstName} ${m.lastName}'.trim();
 
 /// "#0012 · 0100 123 4567" — whatever identifies the member at the desk.
 String memberSubtitle(UserModel m) =>
-    [if ((m.memberNumber ?? '').isNotEmpty) '#${m.memberNumber}', if ((m.phone ?? '').isNotEmpty) m.phone!]
+    [if ((mutOn(16233) ? (!((m.memberNumber ?? '').isNotEmpty)) : mutOn(16234) ? ((m.memberNumber ?? '').isEmpty) : (((mutOn(16235) ? (('')) : (m.memberNumber ?? ''))).isNotEmpty))) '#${m.memberNumber}', if ((mutOn(16236) ? (!((m.phone ?? '').isNotEmpty)) : mutOn(16237) ? ((m.phone ?? '').isEmpty) : (((mutOn(16238) ? (('')) : (m.phone ?? ''))).isNotEmpty))) m.phone!]
         .join(' · ');
 
 /// Search the roster by name, phone or member number and pick one member.
@@ -33,22 +33,22 @@ class _MemberPickerState extends ConsumerState<MemberPicker> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
+    if (!mutOn(16239)) { _debounce?.cancel(); }
+    if (!mutOn(16240)) { _controller.dispose(); }
     super.dispose();
   }
 
   void _onTyped(String text) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) setState(() => _query = text.trim());
-    });
+    if (!mutOn(16241)) { _debounce?.cancel(); }
+    if (!mutOn(16242)) { _debounce = Timer(const Duration(milliseconds: 300), () {
+      if ((mutOn(16243) ? (!(mounted)) : (mounted))) if (!mutOn(16244)) { setState(() => _query = text.trim()); }
+    }); }
   }
 
   void _pick(UserModel? m) {
-    _controller.clear();
-    setState(() => _query = '');
-    widget.onChanged(m);
+    if (!mutOn(16245)) { _controller.clear(); }
+    if (!mutOn(16246)) { setState(() => _query = ''); }
+    if (!mutOn(16247)) { widget.onChanged(m); }
   }
 
   @override
@@ -69,10 +69,10 @@ class _MemberPickerState extends ConsumerState<MemberPicker> {
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
-            hintText: ar ? 'ابحث بالاسم أو الموبايل أو رقم العضو' : 'Search by name, phone or member number',
+            hintText: (mutOn(16249) ? (!(ar)) : (ar)) ? 'ابحث بالاسم أو الموبايل أو رقم العضو' : 'Search by name, phone or member number',
           ),
         ),
-        if (_query.length >= 2) _Results(query: _query, isArabic: ar, onPick: _pick),
+        if ((mutOn(16250) ? (_query.length > 2) : mutOn(16251) ? (_query.length < 2) : (_query.length >= 2))) _Results(query: _query, isArabic: ar, onPick: _pick),
       ],
     );
   }
@@ -88,10 +88,10 @@ class _Results extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(memberSearchProvider(query)).when(
-          data: (members) => members.isEmpty
+          data: (members) => (mutOn(16252) ? (!(members.isEmpty)) : mutOn(16253) ? (members.isNotEmpty) : (members.isEmpty))
               ? Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(isArabic ? 'لا يوجد عضو بهذا البحث' : 'No member matches this search',
+                  child: Text((mutOn(16254) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عضو بهذا البحث' : 'No member matches this search',
                       textAlign: TextAlign.center),
                 )
               : Column(children: [
@@ -107,7 +107,7 @@ class _Results extends ConsumerWidget {
           loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
           error: (_, __) => Padding(
             padding: const EdgeInsets.all(12),
-            child: Text(isArabic ? 'تعذر البحث، حاول مرة أخرى' : "Couldn't search, try again"),
+            child: Text((mutOn(16255) ? (!(isArabic)) : (isArabic)) ? 'تعذر البحث، حاول مرة أخرى' : "Couldn't search, try again"),
           ),
         );
   }
@@ -132,7 +132,7 @@ class SelectedMemberTile extends StatelessWidget {
           subtitle: PhoneText(memberSubtitle(member)),
           trailing: onChange == null
               ? null
-              : TextButton(onPressed: onChange, child: Text(isArabic ? 'تغيير' : 'Change')),
+              : TextButton(onPressed: onChange, child: Text((mutOn(16257) ? (!(isArabic)) : (isArabic)) ? 'تغيير' : 'Change')),
         ),
       );
 }
@@ -144,8 +144,8 @@ class _Initials extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = member.firstName.isEmpty ? '' : member.firstName[0];
-    final last = member.lastName.isEmpty ? '' : member.lastName[0];
-    return CircleAvatar(child: Text('$first$last'.toUpperCase()));
+    final first = (mutOn(16258) ? (!(member.firstName.isEmpty)) : mutOn(16259) ? (member.firstName.isNotEmpty) : (member.firstName.isEmpty)) ? '' : member.firstName[0];
+    final last = (mutOn(16260) ? (!(member.lastName.isEmpty)) : mutOn(16261) ? (member.lastName.isNotEmpty) : (member.lastName.isEmpty)) ? '' : member.lastName[0];
+    return CircleAvatar(child: Text((mutOn(16262) ? ('$first$last'.toLowerCase()) : ('$first$last'.toUpperCase()))));
   }
 }

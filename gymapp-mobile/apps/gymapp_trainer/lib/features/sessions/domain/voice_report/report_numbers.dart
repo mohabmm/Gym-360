@@ -1,4 +1,4 @@
-import 'report_time.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'report_time.dart';
 import 'report_token.dart';
 import 'set_load.dart';
 
@@ -31,14 +31,14 @@ class NumberReader {
   static const _gauges = {'سرعه', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل'};
   static const _exerciseWords = {'تمرين', 'تمارين'};
 
-  ReportToken? _at(Spot i) => i < tokens.length ? tokens[i] : null;
-  bool _number(Spot i) => _at(i)?.isNumber ?? false;
+  ReportToken? _at(Spot i) => (mutOn(11085) ? (i <= tokens.length) : mutOn(11086) ? (i >= tokens.length) : (i < tokens.length)) ? tokens[i] : null;
+  bool _number(Spot i) => (mutOn(11087) ? ((false)) : (_at(i)?.isNumber ?? (mutOn(11088) ? (true) : (false))));
   bool _is(Spot i, Set<String> words) => matches(_at(i), words);
 
   /// [token] is one of [words], also with "و", "ف" or "ب" stuck to it.
   static bool matches(ReportToken? token, Set<String> words) {
     final word = token != null && token.isWord ? token.word : '';
-    return words.contains(word) || words.contains(_withoutParticle(word));
+    return (mutOn(11091) ? (words.contains(word) && words.contains(_withoutParticle(word))) : (words.contains(word) || words.contains(_withoutParticle(word))));
   }
 
   static String _withoutParticle(String word) {
@@ -172,13 +172,13 @@ class NumberReader {
   }
 
   SetLoad _timesReps(double first, Spot j) {
-    final list = _list(j, stop: _kilos, acrossCommas: false);
+    final list = _list(j, stop: _kilos, acrossCommas: (mutOn(11272) ? (true) : (false)));
     final second = tokens[j].value;
     final end = _afterRepWord(list.end);
     // "12 في 3" is 3 sets of 12: nobody does 12 sets of 3.
-    final swapped = (first > 10 && second <= 10) || (first >= 6 && second <= 5 && list.values.length == 1);
-    return swapped
-        ? SetLoad(sets: second, reps: [first], check: true, end: end)
+    final swapped = (mutOn(11273) ? ((first > 10 && second <= 10) && (first >= 6 && second <= 5 && list.values.length == 1)) : (((mutOn(11274) ? (first > 10 || second <= 10) : ((mutOn(11275) ? (first >= 10) : mutOn(11276) ? (first <= 10) : (first > (mutOn(11277) ? (11) : (10)))) && (mutOn(11278) ? (second < 10) : mutOn(11279) ? (second > 10) : (second <= (mutOn(11280) ? (11) : (10))))))) || ((mutOn(11281) ? (first >= 6 && second <= 5 || list.values.length == 1) : ((mutOn(11282) ? (first >= 6 || second <= 5) : ((mutOn(11283) ? (first > 6) : mutOn(11284) ? (first < 6) : (first >= (mutOn(11285) ? (7) : (6)))) && (mutOn(11286) ? (second < 5) : mutOn(11287) ? (second > 5) : (second <= (mutOn(11288) ? (6) : (5)))))) && (mutOn(11289) ? (list.values.length != 1) : (list.values.length == (mutOn(11290) ? (2) : (1)))))))));
+    return (mutOn(11291) ? (!(swapped)) : (swapped))
+        ? SetLoad(sets: second, reps: [first], check: (mutOn(11292) ? (false) : (true)), end: end)
         : SetLoad(sets: first, reps: list.values, isRange: list.isRange, check: list.isRange, end: end);
   }
 

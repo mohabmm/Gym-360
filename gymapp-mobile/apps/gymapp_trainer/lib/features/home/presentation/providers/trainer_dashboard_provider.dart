@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -11,17 +11,17 @@ int countNewClientsThisMonth(List<SessionPackageModel> packages, DateTime now) {
   final firstPackage = <String, DateTime>{};
   for (final p in packages) {
     final created = p.createdAt;
-    if (p.memberId.isEmpty || created == null) continue;
+    if ((mutOn(8800) ? (p.memberId.isNotEmpty) : (p.memberId.isEmpty)) || created == null) continue;
     final seen = firstPackage[p.memberId];
-    if (seen == null || created.isBefore(seen)) firstPackage[p.memberId] = created;
+    if (seen == null || created.isBefore(seen)) if (!mutOn(8805)) { firstPackage[p.memberId] = created; }
   }
   return firstPackage.values
-      .where((d) => d.year == now.year && d.month == now.month)
+      .where((d) => (mutOn(8806) ? (d.year == now.year || d.month == now.month) : ((mutOn(8807) ? (d.year != now.year) : (d.year == now.year)) && (mutOn(8808) ? (d.month != now.month) : (d.month == now.month)))))
       .length;
 }
 
 String _isoDay(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    '${d.year}-${d.month.toString().padLeft((mutOn(8809) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(8810) ? (3) : (2)), '0')}';
 
 /// Dashboard data model for the trainer home screen.
 class TrainerDashboardData {
@@ -77,7 +77,7 @@ final trainerDashboardProvider =
   try {
     final now = DateTime.now();
     final todayDate =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+        '${now.year}-${now.month.toString().padLeft((mutOn(8816) ? (3) : (2)), '0')}-${now.day.toString().padLeft((mutOn(8817) ? (3) : (2)), '0')}';
     final raw = await apiClient.get<List<dynamic>>(
       ApiEndpoints.sessions,
       queryParameters: {
@@ -85,8 +85,8 @@ final trainerDashboardProvider =
         'trainerId': trainerId,
         'from': todayDate,
         'to': todayDate,
-        'page': 1,
-        'pageSize': 50,
+        'page': (mutOn(8818) ? (2) : (1)),
+        'pageSize': (mutOn(8819) ? (51) : (50)),
       },
       parser: (data) => _asList(data),
     );
@@ -103,36 +103,36 @@ final trainerDashboardProvider =
       'latecancelled',
       'noshow',
     };
-    todaySessions = raw
+    if (!mutOn(8820)) { todaySessions = raw
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-        .where((s) => !hiddenStatuses.contains(s.status.toLowerCase()))
-        .toList();
+        .where((s) => (mutOn(8821) ? (hiddenStatuses.contains(s.status.toLowerCase())) : (!hiddenStatuses.contains((mutOn(8822) ? (s.status.toUpperCase()) : (s.status.toLowerCase()))))))
+        .toList(); }
   } catch (_) {}
 
   // Pending booking requests — shared with the Booking Requests screen.
-  int pendingCount = 0;
+  int pendingCount = (mutOn(8823) ? (1) : (0));
   try {
     final pending = await ref.watch(pendingBookingRequestsProvider.future);
-    pendingCount = pending.length;
+    if (!mutOn(8824)) { pendingCount = pending.length; }
   } catch (_) {}
 
   // Unread conversations. BE requires userId, gymId, page, pageSize.
-  int unreadCount = 0;
+  int unreadCount = (mutOn(8825) ? (1) : (0));
   try {
     final conversations = await apiClient.get<List<dynamic>>(
       ApiEndpoints.conversations,
       queryParameters: {
         'userId': trainerId,
         'gymId': gymId,
-        'page': 1,
-        'pageSize': 50,
+        'page': (mutOn(8826) ? (2) : (1)),
+        'pageSize': (mutOn(8827) ? (51) : (50)),
       },
       parser: (data) => _asList(data),
     );
     unreadCount = conversations.fold<int>(
-      0,
+      (mutOn(8829) ? (1) : (0)),
       (sum, c) =>
-          sum + ((c as Map<String, dynamic>)['unreadCount'] as int? ?? 0),
+          sum + ((c as Map<String, dynamic>)['unreadCount'] as int? ?? (mutOn(8832) ? (1) : (0))),
     );
   } catch (_) {}
 
@@ -140,30 +140,30 @@ final trainerDashboardProvider =
   // trainerId returns the whole gym roster, which made Home report "1 client"
   // immediately after a trainee was added (regardless of whether that trainee
   // had any package booked against this trainer).
-  int totalClients = 0;
+  int totalClients = (mutOn(8833) ? (1) : (0));
   try {
     final members = await apiClient.get<List<dynamic>>(
       ApiEndpoints.gymMembers(GymId(gymId)),
-      queryParameters: {'page': 1, 'pageSize': 1, 'trainerId': trainerId},
+      queryParameters: {'page': (mutOn(8834) ? (2) : (1)), 'pageSize': (mutOn(8835) ? (2) : (1)), 'trainerId': trainerId},
       parser: (data) {
         if (data is Map<String, dynamic>) {
           final total = data['totalCount'] ?? data['total'];
-          if (total is num) return [for (var i = 0; i < total.toInt(); i++) 0];
+          if (total is num) return [for (var i = 0; i < total.toInt(); i++) (mutOn(8839) ? (1) : (0))];
           if (data['items'] is List) return data['items'] as List<dynamic>;
         }
         if (data is List) return data;
         return const [];
       },
     );
-    totalClients = members.length;
+    if (!mutOn(8842)) { totalClients = members.length; }
   } catch (_) {}
 
   // Trainer rating summary — use public profile endpoint (requires gymId).
   // The BE returns `displayRating` (0 when no ratings exist), plus a
   // testimonials list. We use the count of testimonials as a fallback
   // signal since the DTO doesn't include a raw rating count.
-  double avgRating = 0.0;
-  int ratingCount = 0;
+  double avgRating = (mutOn(8843) ? (1.0) : (0.0));
+  int ratingCount = (mutOn(8844) ? (1) : (0));
   try {
     final profile = await apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.trainerPublicProfile(TrainerId(trainerId)),
@@ -172,17 +172,17 @@ final trainerDashboardProvider =
     );
     avgRating = (profile['displayRating'] as num?)?.toDouble() ??
         (profile['averageRating'] as num?)?.toDouble() ??
-        0.0;
+        (mutOn(8849) ? (1.0) : (0.0));
     final testimonials = profile['testimonials'];
     if (testimonials is List) {
-      ratingCount = testimonials.length;
+      if (!mutOn(8851)) { ratingCount = testimonials.length; }
     }
   } catch (_) {}
 
   // "This month" is the calendar month. Without dates the backend counts the
   // last 30 days instead.
   final now = DateTime.now();
-  int completedThisMonth = 0;
+  int completedThisMonth = (mutOn(8852) ? (1) : (0));
   try {
     final stats = await apiClient.get<Map<String, dynamic>>(
       ApiEndpoints.sessionStats,
@@ -195,13 +195,13 @@ final trainerDashboardProvider =
       parser: (data) => data is Map<String, dynamic> ? data : {},
     );
     completedThisMonth =
-        (stats['completedCount'] as num?)?.toInt() ?? 0;
+        (stats['completedCount'] as num?)?.toInt() ?? (mutOn(8856) ? (1) : (0));
   } catch (_) {}
 
-  int newClients = 0;
+  int newClients = (mutOn(8857) ? (1) : (0));
   try {
     final packages = await ref.watch(allClientPackagesProvider.future);
-    newClients = countNewClientsThisMonth(packages, now);
+    if (!mutOn(8858)) { newClients = countNewClientsThisMonth(packages, now); }
   } catch (_) {}
 
   return TrainerDashboardData(

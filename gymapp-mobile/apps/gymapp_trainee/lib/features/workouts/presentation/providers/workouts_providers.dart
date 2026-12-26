@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -53,7 +53,7 @@ final exerciseLibraryProvider =
   final muscleGroup = ref.watch(exerciseMuscleGroupFilterProvider);
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getExercises(
-    query: query.isEmpty ? null : query,
+    query: (mutOn(7628) ? (!(query.isEmpty)) : mutOn(7629) ? (query.isNotEmpty) : (query.isEmpty)) ? null : query,
     muscleGroup: muscleGroup,
   );
 });

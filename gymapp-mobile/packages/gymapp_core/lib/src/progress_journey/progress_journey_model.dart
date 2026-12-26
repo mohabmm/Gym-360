@@ -1,4 +1,4 @@
-import '../models/body_metric_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../models/body_metric_model.dart';
 
 /// What the member is training for (backend `ProgressGoalType`).
 enum ProgressGoalType {
@@ -14,7 +14,7 @@ enum ProgressGoalType {
   static ProgressGoalType? tryParse(String? raw) {
     if (raw == null) return null;
     for (final g in values) {
-      if (g.apiValue.toLowerCase() == raw.toLowerCase()) return g;
+      if ((mutOn(2007) ? (g.apiValue.toLowerCase() != raw.toLowerCase()) : ((mutOn(2008) ? (g.apiValue.toUpperCase()) : (g.apiValue.toLowerCase())) == (mutOn(2009) ? (raw.toUpperCase()) : (raw.toLowerCase()))))) return g;
     }
     return null;
   }
@@ -35,7 +35,7 @@ enum GoalEventType {
   static GoalEventType? tryParse(String? raw) {
     if (raw == null) return null;
     for (final e in values) {
-      if (e.apiValue.toLowerCase() == raw.toLowerCase()) return e;
+      if ((mutOn(2011) ? (e.apiValue.toLowerCase() != raw.toLowerCase()) : ((mutOn(2012) ? (e.apiValue.toUpperCase()) : (e.apiValue.toLowerCase())) == (mutOn(2013) ? (raw.toUpperCase()) : (raw.toLowerCase()))))) return e;
     }
     return null;
   }
@@ -70,9 +70,9 @@ class ProgressGoalModel {
     this.expectedSetBy,
   });
 
-  bool get hasEvent => eventType != null && eventDate != null;
+  bool get hasEvent => (mutOn(2014) ? (eventType != null || eventDate != null) : (eventType != null && eventDate != null));
 
-  bool get hasCoachRange => expectedMinKg != null && expectedMaxKg != null;
+  bool get hasCoachRange => (mutOn(2017) ? (expectedMinKg != null || expectedMaxKg != null) : (expectedMinKg != null && expectedMaxKg != null));
 
   /// Null when the goal value is unknown (treated as "no goal").
   static ProgressGoalModel? tryFromJson(Object? json) {
@@ -82,10 +82,10 @@ class ProgressGoalModel {
     return ProgressGoalModel(
       goal: goal,
       targetWeight: (json['targetWeight'] as num?)?.toDouble(),
-      setBy: json['setBy']?.toString() ?? '',
-      updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? ''),
+      setBy: (mutOn(2022) ? (('')) : (json['setBy']?.toString() ?? '')),
+      updatedAt: DateTime.tryParse((mutOn(2023) ? (('')) : (json['updatedAt']?.toString() ?? ''))),
       eventType: GoalEventType.tryParse(json['eventType']?.toString()),
-      eventDate: DateTime.tryParse(json['eventDate']?.toString() ?? ''),
+      eventDate: DateTime.tryParse((mutOn(2024) ? (('')) : (json['eventDate']?.toString() ?? ''))),
       eventLabel: _text(json['eventLabel']),
       expectedMinKg: (json['expectedMinKg'] as num?)?.toDouble(),
       expectedMaxKg: (json['expectedMaxKg'] as num?)?.toDouble(),
@@ -95,7 +95,7 @@ class ProgressGoalModel {
 
   static String? _text(Object? raw) {
     final value = raw?.toString().trim();
-    return value == null || value.isEmpty ? null : value;
+    return value == null || (mutOn(2027) ? (value.isNotEmpty) : (value.isEmpty)) ? null : value;
   }
 }
 
@@ -111,7 +111,7 @@ class ProgressJourneyModel {
   factory ProgressJourneyModel.fromJson(Map<String, dynamic> json) {
     final raw = json['entries'];
     return ProgressJourneyModel(
-      userId: json['userId']?.toString() ?? '',
+      userId: (mutOn(2028) ? (('')) : (json['userId']?.toString() ?? '')),
       entries: raw is List
           ? raw.map((e) => BodyMetricEntryModel.fromJson(Map<String, dynamic>.from(e as Map))).toList()
           : const [],

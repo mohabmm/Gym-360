@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:hive/hive.dart';
 
 /// The web only. The coach, member and staff web apps run on one site, and Hive keeps each
@@ -14,13 +14,13 @@ class WebCacheOwner {
 
   /// Call after the app's Hive boxes are open, with their names.
   static Future<void> claim(String appName, Iterable<String> boxNames) async {
-    if (!kIsWeb) return;
+    if ((mutOn(2825) ? (kIsWeb) : (!kIsWeb))) return;
     final owner = await Hive.openBox(boxName);
-    if (owner.get(_appKey) == appName) return;
+    if ((mutOn(2826) ? (owner.get(_appKey) != appName) : (owner.get(_appKey) == appName))) return;
     for (final name in boxNames) {
-      final box = Hive.isBoxOpen(name) ? Hive.box(name) : await Hive.openBox(name);
-      await box.clear();
+      final box = (mutOn(2827) ? (!(Hive.isBoxOpen(name))) : (Hive.isBoxOpen(name))) ? Hive.box(name) : await Hive.openBox(name);
+      if (!mutOn(2828)) { await box.clear(); }
     }
-    await owner.put(_appKey, appName);
+    if (!mutOn(2829)) { await owner.put(_appKey, appName); }
   }
 }

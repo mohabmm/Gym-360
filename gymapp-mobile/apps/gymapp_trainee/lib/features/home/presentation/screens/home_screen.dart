@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -31,14 +31,14 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4871) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider);
     final user = authState.valueOrNull?.user;
     final pagePad = context.responsivePagePadding;
     final flags = ref.watch(featureFlagsProvider);
 
     List<Widget> section(double pad, String flag, Widget child, {double top = 0}) =>
-        flags.isEnabled(flag)
+        (mutOn(4872) ? (!(flags.isEnabled(flag))) : (flags.isEnabled(flag)))
             ? [SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(pad, top, pad, 8), child: child))]
             : const [];
 
@@ -46,19 +46,19 @@ class HomeScreen extends ConsumerWidget {
       isArabic: isArabic,
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(mySessionsAllProvider);
-          ref.invalidate(activePackagesProvider);
-          ref.invalidate(allPackagesProvider);
-          ref.invalidate(myTrialRecapProvider);
-          ref.invalidate(myPackageInterestProvider);
-          ref.invalidate(todayMealsProvider);
-          ref.invalidate(upcomingSessionsListProvider);
-          ref.invalidate(progressDashboardProvider);
-          ref.invalidate(todaysWaterProvider);
-          ref.invalidate(progressJourneyProvider);
-          ref.invalidate(myExerciseProgressProvider);
-          ref.invalidate(myPlanProvider);
-          ref.invalidate(myChallengeProvider);
+          if (!mutOn(4873)) { ref.invalidate(mySessionsAllProvider); }
+          if (!mutOn(4874)) { ref.invalidate(activePackagesProvider); }
+          if (!mutOn(4875)) { ref.invalidate(allPackagesProvider); }
+          if (!mutOn(4876)) { ref.invalidate(myTrialRecapProvider); }
+          if (!mutOn(4877)) { ref.invalidate(myPackageInterestProvider); }
+          if (!mutOn(4878)) { ref.invalidate(todayMealsProvider); }
+          if (!mutOn(4879)) { ref.invalidate(upcomingSessionsListProvider); }
+          if (!mutOn(4880)) { ref.invalidate(progressDashboardProvider); }
+          if (!mutOn(4881)) { ref.invalidate(todaysWaterProvider); }
+          if (!mutOn(4882)) { ref.invalidate(progressJourneyProvider); }
+          if (!mutOn(4883)) { ref.invalidate(myExerciseProgressProvider); }
+          if (!mutOn(4884)) { ref.invalidate(myPlanProvider); }
+          if (!mutOn(4885)) { ref.invalidate(myChallengeProvider); }
         },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -80,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
             ...section(pagePad, FeatureFlagKeys.ptDualSessionLogging, const ConfirmSessionsCard()),
             // The coach's plan: what the next session with the coach holds.
             // pt.plan_assignment off: coaches keep plans as their own library, members get none.
-            if (memberPlanVisible(flags)) ...[
+            if ((mutOn(4886) ? (!(memberPlanVisible(flags))) : (memberPlanVisible(flags)))) ...[
               ...section(pagePad, FeatureFlagKeys.ptTrainingPlan, const PlanTodayCard(), top: 4),
               ...section(pagePad, FeatureFlagKeys.memFirstMonthChallenge, const ChallengeCard()),
             ],
@@ -98,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             ...section(pagePad, FeatureFlagKeys.trainingWorkouts, const WeeklyActivityChart(), top: 12),
-            if (flags.isEnabled(FeatureFlagKeys.communicationAnnouncements))
+            if ((mutOn(4887) ? (!(flags.isEnabled(FeatureFlagKeys.communicationAnnouncements))) : (flags.isEnabled(FeatureFlagKeys.communicationAnnouncements))))
               SliverToBoxAdapter(
                 child: _AnnouncementsFeed(
                   isArabic: isArabic,
@@ -125,9 +125,9 @@ class _GreetingRow extends ConsumerWidget {
 
   String _greeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return isArabic ? 'صباح الخير' : 'Good morning';
-    if (hour < 17) return isArabic ? 'مساء النور' : 'Good afternoon';
-    return isArabic ? 'مساء الخير' : 'Good evening';
+    if ((mutOn(4888) ? (hour <= 12) : mutOn(4889) ? (hour >= 12) : (hour < 12))) return (mutOn(4890) ? (!(isArabic)) : (isArabic)) ? 'صباح الخير' : 'Good morning';
+    if ((mutOn(4891) ? (hour <= 17) : mutOn(4892) ? (hour >= 17) : (hour < 17))) return (mutOn(4893) ? (!(isArabic)) : (isArabic)) ? 'مساء النور' : 'Good afternoon';
+    return (mutOn(4894) ? (!(isArabic)) : (isArabic)) ? 'مساء الخير' : 'Good evening';
   }
 
   @override
@@ -177,14 +177,14 @@ class _AnnouncementsFeed extends ConsumerWidget {
 
     return announcementsAsync.when(
       data: (announcements) {
-        if (announcements.isEmpty) return const SizedBox.shrink();
-        final recent = announcements.take(3).toList();
+        if ((mutOn(4895) ? (!(announcements.isEmpty)) : mutOn(4896) ? (announcements.isNotEmpty) : (announcements.isEmpty))) return const SizedBox.shrink();
+        final recent = (mutOn(4897) ? (announcements.skip(3)) : (announcements.take(3))).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: isArabic ? 'إعلانات الصالة' : 'Gym Announcements',
-              actionText: isArabic ? 'عرض الكل' : 'View All',
+              title: (mutOn(4898) ? (!(isArabic)) : (isArabic)) ? 'إعلانات الصالة' : 'Gym Announcements',
+              actionText: (mutOn(4899) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View All',
               onAction: () => context.go(AppRoutes.announcements),
               icon: Icons.campaign_rounded,
             ),
@@ -205,8 +205,8 @@ class _AnnouncementsFeed extends ConsumerWidget {
                       size: 20,
                     ),
                   ),
-                  title: isArabic && a.titleAr != null ? a.titleAr! : a.title,
-                  subtitle: isArabic && a.contentAr != null
+                  title: (mutOn(4900) ? (isArabic || a.titleAr != null) : (isArabic && a.titleAr != null)) ? a.titleAr! : a.title,
+                  subtitle: (mutOn(4902) ? (isArabic || a.contentAr != null) : (isArabic && a.contentAr != null))
                       ? a.contentAr!
                       : a.content,
                   onTap: () => context.go(AppRoutes.announcements),
@@ -228,12 +228,12 @@ class _GymLogo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branding = ref.watch(gymBrandingProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final semanticLabel = isArabic ? 'الدخول إلى النادي' : 'Check in';
+    final isArabic = (mutOn(4904) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final semanticLabel = (mutOn(4905) ? (!(isArabic)) : (isArabic)) ? 'الدخول إلى النادي' : 'Check in';
     final canCheckIn = ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gymAttendance));
 
     Widget wrap(Widget child) {
-      if (!canCheckIn) return child;
+      if ((mutOn(4906) ? (canCheckIn) : (!canCheckIn))) return child;
       return Semantics(
         button: true,
         label: semanticLabel,
@@ -291,16 +291,16 @@ class _StatsRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final flags = ref.watch(featureFlagsProvider);
     final cards = <Widget>[
-      if (flags.isEnabled(FeatureFlagKeys.gamificationStreaks)) const _StreakStat(),
+      if ((mutOn(4908) ? (!(flags.isEnabled(FeatureFlagKeys.gamificationStreaks))) : (flags.isEnabled(FeatureFlagKeys.gamificationStreaks)))) const _StreakStat(),
       // Water goes with a diet: a member whose coach gave none is not shown an empty counter.
-      if (flags.isEnabled(FeatureFlagKeys.nutrition) && ref.watch(todayMealsProvider).valueOrNull != null) const _WaterStat(),
+      if ((mutOn(4909) ? (flags.isEnabled(FeatureFlagKeys.nutrition) || ref.watch(todayMealsProvider).valueOrNull != null) : (flags.isEnabled(FeatureFlagKeys.nutrition) && ref.watch(todayMealsProvider).valueOrNull != null))) const _WaterStat(),
     ];
-    if (cards.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(4911) ? (!(cards.isEmpty)) : mutOn(4912) ? (cards.isNotEmpty) : (cards.isEmpty))) return const SizedBox.shrink();
 
     return Row(
       children: [
         for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if ((mutOn(4913) ? (i >= 0) : mutOn(4914) ? (i <= 0) : (i > 0))) const SizedBox(width: 10),
           Expanded(child: cards[i]),
         ],
       ],
@@ -313,8 +313,8 @@ class _StreakStat extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final label = isArabic ? 'السلسلة' : 'Streak';
+    final isArabic = (mutOn(4915) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final label = (mutOn(4916) ? (!(isArabic)) : (isArabic)) ? 'السلسلة' : 'Streak';
     return ref.watch(progressDashboardProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           data: (progress) => StatCard.gradient(
@@ -345,7 +345,7 @@ class _SinceDayOneSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4917) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return ref.watch(progressJourneyProvider).maybeWhen(
           skipError: ref.watch(keepLastDataProvider),
           data: (journey) => SinceDayOneCard(
@@ -363,8 +363,8 @@ class _WaterStat extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final label = isArabic ? 'الماء' : 'Water';
+    final isArabic = (mutOn(4918) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final label = (mutOn(4919) ? (!(isArabic)) : (isArabic)) ? 'الماء' : 'Water';
     return ref.watch(todaysWaterProvider).when(
           skipError: ref.watch(keepLastDataProvider),
           data: (water) => StatCard(

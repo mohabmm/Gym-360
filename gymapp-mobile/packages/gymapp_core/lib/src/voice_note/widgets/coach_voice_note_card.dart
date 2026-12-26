@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
@@ -58,13 +58,13 @@ class CoachVoiceNoteCard extends StatelessWidget {
                 Text(s.textTitle, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
-                  note.hasText
+                  (mutOn(3432) ? (!(note.hasText)) : (note.hasText))
                       ? note.transcript!.trim()
-                      : note.status == VoiceTranscriptStatus.pending
+                      : (mutOn(3433) ? (note.status != VoiceTranscriptStatus.pending) : (note.status == VoiceTranscriptStatus.pending))
                           ? s.textPending
                           : s.textMissing,
                   key: const Key('coach_voice_note_text'),
-                  style: note.hasText
+                  style: (mutOn(3434) ? (!(note.hasText)) : (note.hasText))
                       ? text.bodyMedium?.copyWith(color: AppColors.grey900, height: 1.5)
                       : text.bodySmall?.copyWith(color: AppColors.grey600),
                 ),

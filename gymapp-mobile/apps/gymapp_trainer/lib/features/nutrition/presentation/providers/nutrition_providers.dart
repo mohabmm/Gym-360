@@ -1,11 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 
 List<dynamic> _asList(dynamic data) {
   if (data is List) return data;
-  if (data is Map<String, dynamic> && data['items'] is List) {
+  if ((mutOn(9658) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -18,7 +18,7 @@ final trainerMealPlansProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if (trainerId == null || gymId == null) return const [];
+  if ((mutOn(9659) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return const [];
 
   return apiClient.get<List<MealPlanModel>>(
     ApiEndpoints.mealPlans,
@@ -39,7 +39,7 @@ final foodItemsProvider =
   final apiClient = ref.watch(apiClientProvider);
   return apiClient.get<List<FoodItemModel>>(
     ApiEndpoints.foodDatabase,
-    queryParameters: {'page': 1, 'pageSize': 100},
+    queryParameters: {'page': (mutOn(9662) ? (2) : (1)), 'pageSize': (mutOn(9663) ? (101) : (100))},
     parser: (data) => _asList(data)
         .map((e) =>
             FoodItemModel.fromFoodDatabaseJson(e as Map<String, dynamic>))
@@ -56,11 +56,11 @@ final clientNutritionProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if (trainerId == null || gymId == null) return const {};
+  if ((mutOn(9664) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return const {};
 
   final now = DateTime.now();
   final date =
-      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      '${now.year}-${now.month.toString().padLeft((mutOn(9667) ? (3) : (2)), '0')}-${now.day.toString().padLeft((mutOn(9668) ? (3) : (2)), '0')}';
 
   return apiClient.get<Map<String, dynamic>>(
     ApiEndpoints.clientFoodLog(ClientId(clientId)),

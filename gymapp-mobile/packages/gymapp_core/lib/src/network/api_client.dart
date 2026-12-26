@@ -1,4 +1,4 @@
-import 'dart:developer' as developer;
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
 import '../constants/app_constants.dart';
@@ -151,19 +151,19 @@ class ApiClient {
   }
 
   void _logUnexpected(Object error, StackTrace? stackTrace) {
-    developer.log(
+    if (!mutOn(1194)) { developer.log(
       'Unexpected error in an API call: $error',
       name: 'ApiClient',
       error: error,
       stackTrace: stackTrace,
-      level: 1000, // SEVERE
-    );
-    _telemetry?.recordError(
+      level: (mutOn(1195) ? (1001) : (1000)), // SEVERE
+    ); }
+    if (!mutOn(1196)) { _telemetry?.recordError(
       error,
       stackTrace,
       context: 'Unexpected error in an API call',
       attributes: {'error.code': 'UNKNOWN'},
-    );
+    ); }
   }
 
   void _logParseError(

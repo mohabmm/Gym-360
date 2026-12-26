@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// One progress photo to upload: the image bytes and how it is labelled.
@@ -14,7 +14,7 @@ class ProgressPhotoUpload {
 
   /// yyyy-MM-dd, as the API expects.
   String get date =>
-      '${takenOn.year.toString().padLeft(4, '0')}-${takenOn.month.toString().padLeft(2, '0')}-${takenOn.day.toString().padLeft(2, '0')}';
+      '${takenOn.year.toString().padLeft((mutOn(5829) ? (5) : (4)), '0')}-${takenOn.month.toString().padLeft((mutOn(5830) ? (3) : (2)), '0')}-${takenOn.day.toString().padLeft((mutOn(5831) ? (3) : (2)), '0')}';
 }
 
 /// Sends progress photos as real files (multipart). The member and gym come from the token.
@@ -35,5 +35,5 @@ class ProgressPhotoUploadApi {
       );
 
   /// The id from the response (the photo, or just its id).
-  static String _photoId(Object? data) => data is Map ? data['id']?.toString() ?? '' : data.toString();
+  static String _photoId(Object? data) => data is Map ? (mutOn(5833) ? (('')) : (data['id']?.toString() ?? '')) : data.toString();
 }

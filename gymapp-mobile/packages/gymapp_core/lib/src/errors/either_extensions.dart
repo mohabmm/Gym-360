@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dartz/dartz.dart';
 import 'failure.dart';
 
 /// Type alias for the common Either pattern used in usecases.
@@ -23,13 +23,13 @@ extension EitherExtensions<L, R> on Either<L, R> {
 
   /// Execute a side effect on the right value.
   Either<L, R> tap(void Function(R r) f) {
-    fold((_) {}, (r) => f(r));
+    if (!mutOn(2)) { fold((_) {}, (r) => f(r)); }
     return this;
   }
 
   /// Execute a side effect on the left value.
   Either<L, R> tapLeft(void Function(L l) f) {
-    fold((l) => f(l), (_) {});
+    if (!mutOn(3)) { fold((l) => f(l), (_) {}); }
     return this;
   }
 }

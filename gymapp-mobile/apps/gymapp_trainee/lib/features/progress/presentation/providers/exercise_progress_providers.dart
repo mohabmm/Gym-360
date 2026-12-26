@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -15,7 +15,7 @@ final myExerciseProgressProvider = FutureProvider.autoDispose<ExerciseProgressMo
 /// The member's coach, by name, for the recap's coach card and the share card: the trainer on
 /// their packages (newest first as the API returns them), else the membership's assigned trainer.
 final myCoachNameProvider = Provider<String?>((ref) {
-  String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+  String? clean(String? s) => s == null || (mutOn(5836) ? (s.trim().isNotEmpty) : (s.trim().isEmpty)) ? null : s.trim();
   final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   final fromPackage = packages.map((p) => clean(p.trainerName)).whereType<String>().firstOrNull;
   if (fromPackage != null) return fromPackage;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -29,31 +29,31 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
 
   @override
   void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
+    if (!mutOn(15865)) { _firstNameController.dispose(); }
+    if (!mutOn(15866)) { _lastNameController.dispose(); }
+    if (!mutOn(15867)) { _phoneController.dispose(); }
+    if (!mutOn(15868)) { _emailController.dispose(); }
     super.dispose();
   }
 
   void _initializeForm(UserModel member) {
-    if (_initialized) return;
-    _initialized = true;
-    _firstNameController.text = member.firstName;
-    _lastNameController.text = member.lastName;
-    _phoneController.text = member.phone ?? '';
-    _emailController.text = member.email ?? '';
+    if ((mutOn(15869) ? (!(_initialized)) : (_initialized))) return;
+    if (!mutOn(15870)) { _initialized = (mutOn(15871) ? (false) : (true)); }
+    if (!mutOn(15872)) { _firstNameController.text = member.firstName; }
+    if (!mutOn(15873)) { _lastNameController.text = member.lastName; }
+    if (!mutOn(15874)) { _phoneController.text = member.phone ?? ''; }
+    if (!mutOn(15875)) { _emailController.text = member.email ?? ''; }
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if ((mutOn(15876) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
     final container = ProviderScope.containerOf(context, listen: false);
-    setState(() => _loading = true);
+    if (!mutOn(15877)) { setState(() => _loading = (mutOn(15878) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
       // migrated to currentGymIdProvider
       final gymId = ref.read(currentGymIdProvider);
-      await apiClient.put<void>(
+      if (!mutOn(15879)) { await apiClient.put<void>(
         ApiEndpoints.gymMemberById(GymId(gymId), MemberId(widget.memberId)),
         // BE PUT /gyms/{gymId}/members/{memberId} takes one `name` (split
         // into first and last on the server), `phone` and `section`.
@@ -61,38 +61,38 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
           'name': [
             _firstNameController.text.trim(),
             _lastNameController.text.trim(),
-          ].where((part) => part.isNotEmpty).join(' '),
+          ].where((part) => (mutOn(15880) ? (part.isEmpty) : (part.isNotEmpty))).join(' '),
           'phone': _phoneController.text.trim(),
           // The email is the member's login, so it isn't changed here.
         },
         parser: (_) {},
-      );
+      ); }
       // Also when the screen was closed before the answer: the member did change.
-      refreshDeskNumbers(container, widget.memberId);
-      if (mounted) {
-        closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId));
+      if (!mutOn(15881)) { refreshDeskNumbers(container, widget.memberId); }
+      if ((mutOn(15882) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15883)) { closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId)); }
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+      if ((mutOn(15884) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15885)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if ((mutOn(15886) ? (!(mounted)) : (mounted))) if (!mutOn(15887)) { setState(() => _loading = (mutOn(15888) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final member = ref.watch(memberDetailProvider(widget.memberId));
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(15889) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تعديل العضو' : 'Edit Member'),
+        title: Text((mutOn(15890) ? (!(isArabic)) : (isArabic)) ? 'تعديل العضو' : 'Edit Member'),
       ),
       body: TabletBody(child: member.when(
         data: (m) {
-          _initializeForm(m);
+          if (!mutOn(15891)) { _initializeForm(m); }
           return Form(
             key: _formKey,
             child: ListView(
@@ -100,36 +100,36 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
               children: [
                 AppTextField(
                   controller: _firstNameController,
-                  label: isArabic ? 'الاسم الأول' : 'First Name',
+                  label: (mutOn(15892) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
                   validator: (v) =>
-                      v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                      v == null || (mutOn(15895) ? (v.isNotEmpty) : (v.isEmpty)) ? ((mutOn(15896) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _lastNameController,
-                  label: isArabic ? 'الاسم الأخير' : 'Last Name',
+                  label: (mutOn(15897) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
                   validator: (v) =>
-                      v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                      v == null || (mutOn(15900) ? (v.isNotEmpty) : (v.isEmpty)) ? ((mutOn(15901) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _phoneController,
-                  label: isArabic ? 'رقم الهاتف' : 'Phone Number',
+                  label: (mutOn(15902) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _emailController,
-                  label: isArabic ? 'البريد الإلكتروني' : 'Email',
+                  label: (mutOn(15903) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
                   enabled: false,
-                  hint: isArabic
+                  hint: (mutOn(15904) ? (!(isArabic)) : (isArabic))
                       ? 'العضو يدخل به، فلا يمكن تغييره هنا'
                       : 'The member signs in with it, so it can\'t be changed here',
                 ),
                 const SizedBox(height: 32),
                 AppButton(
-                  text: isArabic ? 'حفظ التعديلات' : 'Save Changes',
+                  text: (mutOn(15905) ? (!(isArabic)) : (isArabic)) ? 'حفظ التعديلات' : 'Save Changes',
                   isLoading: _loading,
                   onPressed: _submit,
                 ),
@@ -139,7 +139,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
+          message: (mutOn(15906) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () => ref.invalidate(memberDetailProvider(widget.memberId)),
         ),
       )),

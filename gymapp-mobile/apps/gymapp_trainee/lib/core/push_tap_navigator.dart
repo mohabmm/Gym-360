@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'member_data.dart';
@@ -7,9 +7,9 @@ import 'router.dart';
 
 /// The in-app screen a tapped push opens: its `data.route` when that is an app path.
 String? pushTapRoute(Map<String, dynamic>? data) {
-  if (data == null || data['_tapped'] != true) return null;
+  if (data == null || (mutOn(4091) ? (data['_tapped'] == true) : (data['_tapped'] != (mutOn(4092) ? (false) : (true))))) return null;
   final route = data['route'];
-  return route is String && route.startsWith('/') ? route : null;
+  return route is String && (mutOn(4094) ? (route.endsWith('/')) : (route.startsWith('/'))) ? route : null;
 }
 
 /// Opens the screen a tapped push points at (e.g. "your session recap is ready" →
@@ -24,12 +24,12 @@ final pushTapNavigatorProvider = Provider<void>((ref) {
   void openPending() {
     final route = pushTapRoute(fcm.takePendingTap());
     if (route == null) return;
-    refresher.refresh();
-    router.push(route);
+    if (!mutOn(4096)) { refresher.refresh(); }
+    if (!mutOn(4097)) { router.push(route); }
   }
 
-  final sub = fcm.onMessage.where((m) => m['_tapped'] == true).listen((_) => openPending());
-  ref.onDispose(sub.cancel);
+  final sub = fcm.onMessage.where((m) => (mutOn(4098) ? (m['_tapped'] != true) : (m['_tapped'] == (mutOn(4099) ? (false) : (true))))).listen((_) => openPending());
+  if (!mutOn(4100)) { ref.onDispose(sub.cancel); }
   // A tap that cold-started the app fired before this listener existed.
-  WidgetsBinding.instance.addPostFrameCallback((_) => openPending());
+  if (!mutOn(4101)) { WidgetsBinding.instance.addPostFrameCallback((_) => openPending()); }
 });

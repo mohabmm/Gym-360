@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -39,7 +39,7 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
         loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
         error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
         data: (list) => Column(children: [
-          for (final p in list.where((p) => _category == null || p.category == _category))
+          for (final p in list.where((p) => (mutOn(10158) ? (_category == null && p.category == _category) : (_category == null || (mutOn(10160) ? (p.category != _category) : (p.category == _category))))))
             ReadyProgramTile(program: p, strings: s, onTap: () => widget.onTap(p)),
         ]),
       ),
@@ -48,7 +48,7 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
 
   Widget _chip(String label, ProgramCategory? value) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 6),
-        child: ChoiceChip(label: Text(label), selected: _category == value, onSelected: (_) => setState(() => _category = value)),
+        child: ChoiceChip(label: Text(label), selected: (mutOn(10161) ? (_category != value) : (_category == value)), onSelected: (_) => setState(() => _category = value)),
       );
 }
 
@@ -71,7 +71,7 @@ class ReadyProgramTile extends StatelessWidget {
         subtitle: Text([
           p.displayDescription(s.isArabic),
           '${s.level(p.isBeginner)} · ${s.goal(p.goal)} · ${s.daysPerWeek(p.daysPerWeek)} · ${s.weeks(p.durationWeeks)}',
-        ].where((line) => line.isNotEmpty).join('\n')),
+        ].where((line) => (mutOn(10162) ? (line.isEmpty) : (line.isNotEmpty))).join('\n')),
         isThreeLine: true,
         onTap: onTap,
       ),

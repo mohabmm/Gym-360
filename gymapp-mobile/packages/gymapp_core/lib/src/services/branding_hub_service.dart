@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logger/logger.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
@@ -22,7 +22,7 @@ typedef BrandingUpdatedHandler = void Function(Map<String, dynamic> payload);
 class BrandingHubService {
   /// [readAccessToken] gives the token stored now; it defaults to the app's secure storage.
   BrandingHubService({required this.accessToken, Future<String?> Function()? readAccessToken})
-      : _readAccessToken = readAccessToken ?? SecureStorageService().getAccessToken;
+      : _readAccessToken = (mutOn(2392) ? ((SecureStorageService().getAccessToken)) : (readAccessToken ?? SecureStorageService().getAccessToken));
 
   /// The token the session started with. The hub connects with the token stored at the time
   /// of each (re)connect; this one is only the fallback when none can be read.
@@ -36,7 +36,7 @@ class BrandingHubService {
   BrandingUpdatedHandler? onBrandingUpdated;
 
   bool get isConnected =>
-      _hub != null && _hub!.state == HubConnectionState.Connected;
+      (mutOn(2393) ? (_hub != null || _hub!.state == HubConnectionState.Connected) : (_hub != null && (mutOn(2395) ? (_hub!.state != HubConnectionState.Connected) : (_hub!.state == HubConnectionState.Connected))));
 
   String get _hubUrl {
     final base = ApiBaseUrl.resolve();
@@ -50,45 +50,45 @@ class BrandingHubService {
       );
 
   Future<void> connect() async {
-    if (isConnected) return;
+    if ((mutOn(2396) ? (!(isConnected)) : (isConnected))) return;
 
     final hub = HubConnectionBuilder()
         .withUrl(_hubUrl, options: connectionOptions)
-        .withAutomaticReconnect(retryDelays: [0, 2000, 5000, 10000, 30000])
+        .withAutomaticReconnect(retryDelays: [(mutOn(2397) ? (1) : (0)), (mutOn(2398) ? (2001) : (2000)), (mutOn(2399) ? (5001) : (5000)), (mutOn(2400) ? (10001) : (10000)), (mutOn(2401) ? (30001) : (30000))])
         .build();
 
-    hub.on('branding_updated', (args) {
+    if (!mutOn(2402)) { hub.on('branding_updated', (args) {
       final data = _firstArg(args);
-      if (data != null) onBrandingUpdated?.call(data);
-    });
+      if (data != null) if (!mutOn(2404)) { onBrandingUpdated?.call(data); }
+    }); }
 
     // Re-subscribe after a reconnect so the new connection picks up gym events.
-    hub.onreconnected(({connectionId}) async {
+    if (!mutOn(2405)) { hub.onreconnected(({connectionId}) async {
       final gymId = _subscribedGymId;
       if (gymId != null) {
         try {
-          await hub.invoke('SubscribeToGym', args: [gymId]);
+          if (!mutOn(2407)) { await hub.invoke('SubscribeToGym', args: [gymId]); }
         } catch (e) {
           _log.w('BrandingHub: re-subscribe failed: $e');
         }
       }
-    });
+    }); }
 
     try {
-      await hub.start();
-      _hub = hub;
+      if (!mutOn(2408)) { await hub.start(); }
+      if (!mutOn(2409)) { _hub = hub; }
     } catch (e, st) {
       _log.w('BrandingHub: hub.start failed', error: e, stackTrace: st);
-      _hub = null;
+      if (!mutOn(2410)) { _hub = null; }
     }
   }
 
   Future<void> subscribeToGym(String gymId) async {
     final hub = _hub;
-    if (hub == null || hub.state != HubConnectionState.Connected) return;
+    if (hub == null || (mutOn(2413) ? (hub.state == HubConnectionState.Connected) : (hub.state != HubConnectionState.Connected))) return;
     try {
-      await hub.invoke('SubscribeToGym', args: [gymId]);
-      _subscribedGymId = gymId;
+      if (!mutOn(2414)) { await hub.invoke('SubscribeToGym', args: [gymId]); }
+      if (!mutOn(2415)) { _subscribedGymId = gymId; }
     } catch (e) {
       _log.w('SubscribeToGym failed: $e');
     }
@@ -96,25 +96,25 @@ class BrandingHubService {
 
   Future<void> unsubscribeFromGym(String gymId) async {
     final hub = _hub;
-    if (hub == null || hub.state != HubConnectionState.Connected) return;
+    if (hub == null || (mutOn(2418) ? (hub.state == HubConnectionState.Connected) : (hub.state != HubConnectionState.Connected))) return;
     try {
-      await hub.invoke('UnsubscribeFromGym', args: [gymId]);
+      if (!mutOn(2419)) { await hub.invoke('UnsubscribeFromGym', args: [gymId]); }
     } catch (e) {
       _log.w('UnsubscribeFromGym failed: $e');
     }
-    if (_subscribedGymId == gymId) _subscribedGymId = null;
+    if ((mutOn(2420) ? (_subscribedGymId != gymId) : (_subscribedGymId == gymId))) _subscribedGymId = null;
   }
 
   Future<void> disconnect() async {
     try {
-      await _hub?.stop();
+      if (!mutOn(2422)) { await _hub?.stop(); }
     } catch (_) {}
-    _hub = null;
-    _subscribedGymId = null;
+    if (!mutOn(2423)) { _hub = null; }
+    if (!mutOn(2424)) { _subscribedGymId = null; }
   }
 
   Map<String, dynamic>? _firstArg(List<Object?>? args) {
-    if (args == null || args.isEmpty) return null;
+    if (args == null || (mutOn(2427) ? (args.isNotEmpty) : (args.isEmpty))) return null;
     final first = args.first;
     if (first is Map) return Map<String, dynamic>.from(first);
     return null;

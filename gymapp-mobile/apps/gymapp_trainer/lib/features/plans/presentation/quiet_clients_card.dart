@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,9 +14,9 @@ class QuietClientsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ClientPlansStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = ClientPlansStrings((mutOn(10154) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final overview = ref.watch(coachPlanOverviewProvider).valueOrNull;
-    if (overview == null || overview.quiet.isEmpty) return const SizedBox.shrink();
+    if (overview == null || (mutOn(10157) ? (overview.quiet.isNotEmpty) : (overview.quiet.isEmpty))) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: AppCard(

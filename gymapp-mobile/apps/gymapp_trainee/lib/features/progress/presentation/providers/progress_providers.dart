@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -55,9 +55,9 @@ final assignedCoachProvider = Provider<({String? id, String? name})>((ref) {
 
 /// Refreshes everything that shows body metrics after a new entry or goal.
 void refreshProgress(WidgetRef ref) {
-  ref.invalidate(progressJourneyProvider);
-  ref.invalidate(progressDashboardDetailProvider);
-  ref.invalidate(bodyMetricsProvider);
+  if (!mutOn(5861)) { ref.invalidate(progressJourneyProvider); }
+  if (!mutOn(5862)) { ref.invalidate(progressDashboardDetailProvider); }
+  if (!mutOn(5863)) { ref.invalidate(bodyMetricsProvider); }
 }
 
 final selectedMetricTypeProvider = StateProvider<String>((ref) => 'weight');

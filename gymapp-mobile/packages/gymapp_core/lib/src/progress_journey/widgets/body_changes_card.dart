@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/surface_tones.dart';
 import '../../widgets/app_card.dart';
@@ -38,7 +38,7 @@ class BodyChangesCard extends StatelessWidget {
             textAlign: TextAlign.end,
             style: text.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: change.tone == ChangeTone.good ? context.goodText : context.mutedText,
+              color: (mutOn(2087) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? context.goodText : context.mutedText,
             ),
           ),
         ),

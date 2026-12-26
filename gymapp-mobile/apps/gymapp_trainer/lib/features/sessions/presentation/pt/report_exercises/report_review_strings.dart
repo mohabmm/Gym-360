@@ -1,4 +1,4 @@
-import '../../../domain/voice_report/report_exercises.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../../../domain/voice_report/report_exercises.dart';
 import '../exercises/session_exercises_draft.dart';
 
 /// Arabic-first labels for reviewing the exercises read from a voice report.
@@ -7,7 +7,7 @@ class ReportReviewStrings {
 
   const ReportReviewStrings(this.isArabic);
 
-  String _r(String ar, String en) => isArabic ? ar : en;
+  String _r(String ar, String en) => (mutOn(12864) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get title => _r('راجع تمارين التقرير', "Review the report's exercises");
   String get intro => _r('دي التمارين اللي فهمناها من كلامك. عدّل اللي محتاج تعديل وبعدها أكّد. مفيش حاجة هتظهر للمتدرب قبل ما تأكد.',
@@ -33,7 +33,7 @@ class ReportReviewStrings {
   String get search => _r('دوّر على تمرين', 'Search exercises');
 
   String savedCount(int n) => _r('الحصة دي متسجل عليها ${_exercises(n)} من قبل',
-      n == 1 ? 'This session already has 1 exercise' : 'This session already has $n exercises');
+      (mutOn(12865) ? (n != 1) : (n == (mutOn(12866) ? (2) : (1)))) ? 'This session already has 1 exercise' : 'This session already has $n exercises');
   String get keepSaved => _r('ضيف عليهم', 'Add to them');
   String get replaceSaved => _r('استبدلهم', 'Replace them');
   String get replaceWarning => _r('التمارين القديمة هتتمسح لما تأكد.', 'The old exercises are removed when you confirm.');
@@ -50,17 +50,17 @@ class ReportReviewStrings {
 
   /// "3 مجموعات × 10 عدات، 60 كجم" or "12، 10، 8 عدات": what is saved, in one line.
   String summary(ExerciseRowDraft row) {
-    final done = [for (final s in row.sets) row.isTimed ? s.time : s.reps];
-    final unit = row.isTimed ? _r('ثانية', 'sec') : _r('عدات', 'reps');
-    final same = done.toSet().length == 1;
-    final sets = same ? '${_sets(done.length)} × ${done.first} $unit' : '${done.join(_comma)} $unit';
+    final done = [for (final s in row.sets) (mutOn(12867) ? (!(row.isTimed)) : (row.isTimed)) ? s.time : s.reps];
+    final unit = (mutOn(12868) ? (!(row.isTimed)) : (row.isTimed)) ? _r('ثانية', 'sec') : _r('عدات', 'reps');
+    final same = (mutOn(12869) ? (done.toSet().length != 1) : (done.toSet().length == (mutOn(12870) ? (2) : (1))));
+    final sets = (mutOn(12871) ? (!(same)) : (same)) ? '${_sets(done.length)} × ${(mutOn(12872) ? (done.last) : (done.first))} $unit' : '${done.join(_comma)} $unit';
     final kilos = [for (final s in row.sets) if (s.weight case final w?) _plain(w)];
-    if (kilos.isEmpty) return sets;
-    return '$sets$_comma${kilos.toSet().length == 1 ? kilos.first : kilos.join(_comma)} ${_r('كجم', 'kg')}';
+    if ((mutOn(12873) ? (!(kilos.isEmpty)) : mutOn(12874) ? (kilos.isNotEmpty) : (kilos.isEmpty))) return sets;
+    return '$sets$_comma${(mutOn(12875) ? (kilos.toSet().length != 1) : (kilos.toSet().length == (mutOn(12876) ? (2) : (1)))) ? (mutOn(12877) ? (kilos.last) : (kilos.first)) : kilos.join(_comma)} ${_r('كجم', 'kg')}';
   }
 
   String get _comma => _r('، ', ', ');
-  static String _plain(double v) => v == v.truncateToDouble() ? v.toStringAsFixed(0) : '$v';
+  static String _plain(double v) => (mutOn(12878) ? (v != v.truncateToDouble()) : (v == v.truncateToDouble())) ? v.toStringAsFixed((mutOn(12879) ? (1) : (0))) : '$v';
   String _sets(int n) => switch (n) {
         1 => _r('مجموعة', '1 set'),
         2 => _r('مجموعتين', '2 sets'),
@@ -83,7 +83,7 @@ class ReportReviewStrings {
   String get stillOpenTitle => _r('فيه حاجات محتاجة نظرة', 'Some things need a look');
   String stillOpenBody(int n) => _r(
       'لسه ${_exercises(n)} محتاج نظرة: الاسم أو الأرقام مش أكيدة، أو متسجل من قبل. تأكد زي ما هي؟',
-      n == 1 ? '1 exercise needs a look: its name, numbers or a repeat. Confirm as it is?' : '$n exercises need a look: a name, numbers or a repeat. Confirm as they are?');
+      (mutOn(12880) ? (n != 1) : (n == (mutOn(12881) ? (2) : (1)))) ? '1 exercise needs a look: its name, numbers or a repeat. Confirm as it is?' : '$n exercises need a look: a name, numbers or a repeat. Confirm as they are?');
   String get goBack => _r('أراجع', 'Review');
   String get confirmAnyway => _r('أكّد كده', 'Confirm');
 }

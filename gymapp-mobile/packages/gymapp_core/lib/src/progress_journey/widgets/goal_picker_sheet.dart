@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../goal_roadmap_strings.dart';
 import '../progress_journey_model.dart';
@@ -33,7 +33,7 @@ class TargetWeightInput {
   static const double max = 250;
 
   /// A saved target is only shown and used when it is a believable body weight.
-  static bool isRealistic(double? kg) => kg != null && kg >= min && kg <= max;
+  static bool isRealistic(double? kg) => kg != null && (mutOn(2146) ? (kg > min) : mutOn(2147) ? (kg < min) : (kg >= min)) && kg <= max;
 
   final String raw;
   final double? kg;
@@ -46,12 +46,12 @@ class TargetWeightInput {
     return TargetWeightInput._(raw, double.tryParse(raw));
   }
 
-  bool get isEmpty => raw.isEmpty;
+  bool get isEmpty => (mutOn(2150) ? (raw.isNotEmpty) : (raw.isEmpty));
 
   bool get isInRange => isRealistic(kg);
 
   /// Empty is fine (no target); anything typed must be a weight in range.
-  bool get isValid => isEmpty || isInRange;
+  bool get isValid => (mutOn(2151) ? (isEmpty && isInRange) : (isEmpty || isInRange));
 }
 
 /// Bottom sheet: pick a goal and an optional target weight. Returns null when dismissed.
@@ -63,9 +63,9 @@ Future<GoalSelection?> showGoalPicker(
   GoalRoadmapMode roadmap = GoalRoadmapMode.off,
 }) => showModalBottomSheet<GoalSelection>(
   context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: true,
+  isScrollControlled: (mutOn(2152) ? (false) : (true)),
+  useSafeArea: (mutOn(2153) ? (false) : (true)),
+  showDragHandle: (mutOn(2154) ? (false) : (true)),
   builder: (_) => _GoalPicker(strings: strings, current: current, roadmap: roadmap),
 );
 
@@ -95,33 +95,33 @@ class _GoalPickerState extends State<_GoalPicker> {
   String? _error;
   String? _roadmapError;
 
-  bool get _withRoadmap => widget.roadmap != GoalRoadmapMode.off;
-  bool get _coach => widget.roadmap == GoalRoadmapMode.coach;
+  bool get _withRoadmap => (mutOn(2155) ? (widget.roadmap == GoalRoadmapMode.off) : (widget.roadmap != GoalRoadmapMode.off));
+  bool get _coach => (mutOn(2156) ? (widget.roadmap != GoalRoadmapMode.coach) : (widget.roadmap == GoalRoadmapMode.coach));
 
   @override
   void dispose() {
-    _target.dispose();
-    _draft.dispose();
+    if (!mutOn(2157)) { _target.dispose(); }
+    if (!mutOn(2158)) { _draft.dispose(); }
     super.dispose();
   }
 
   void _save() {
     final target = TargetWeightInput.parse(_target.text);
-    final roadmap = _withRoadmap ? _draft.build(coach: _coach) : null;
-    final roadmapError = _withRoadmap && roadmap == null ? _roadmapMessage() : null;
-    if (!target.isValid || roadmapError != null) {
-      setState(() {
-        _error = target.isValid ? null : widget.strings.invalidTarget;
-        _roadmapError = roadmapError;
-      });
+    final roadmap = (mutOn(2159) ? (!(_withRoadmap)) : (_withRoadmap)) ? _draft.build(coach: _coach) : null;
+    final roadmapError = (mutOn(2160) ? (_withRoadmap || roadmap == null) : (_withRoadmap && roadmap == null)) ? _roadmapMessage() : null;
+    if ((mutOn(2162) ? (!target.isValid && roadmapError != null) : ((mutOn(2163) ? (target.isValid) : (!target.isValid)) || roadmapError != null))) {
+      if (!mutOn(2165)) { setState(() {
+        if (!mutOn(2166)) { _error = (mutOn(2167) ? (!(target.isValid)) : (target.isValid)) ? null : widget.strings.invalidTarget; }
+        if (!mutOn(2168)) { _roadmapError = roadmapError; }
+      }); }
       return;
     }
-    Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap));
+    if (!mutOn(2169)) { Navigator.of(context).pop(GoalSelection(_goal!, target.kg, roadmap: roadmap)); }
   }
 
   String _roadmapMessage() {
     final s = GoalRoadmapStrings(widget.strings.isArabic);
-    return _draft.eventType != null && _draft.eventDate == null ? s.eventDateRequired : s.invalidRange;
+    return (mutOn(2170) ? (_draft.eventType != null || _draft.eventDate == null) : (_draft.eventType != null && _draft.eventDate == null)) ? s.eventDateRequired : s.invalidRange;
   }
 
   @override
@@ -133,7 +133,7 @@ class _GoalPickerState extends State<_GoalPicker> {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(2173) ? (MainAxisSize.max) : (MainAxisSize.min)),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Flexible(
@@ -152,7 +152,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       child: _GoalOption(
                         icon: _icons[g]!,
                         label: s.goal(g),
-                        selected: _goal == g,
+                        selected: (mutOn(2174) ? (_goal != g) : (_goal == g)),
                         onTap: () => setState(() => _goal = g),
                       ),
                     ),
@@ -167,7 +167,7 @@ class _GoalPickerState extends State<_GoalPicker> {
                       border: const OutlineInputBorder(),
                     ),
                   ),
-                  if (_withRoadmap) ...[
+                  if ((mutOn(2175) ? (!(_withRoadmap)) : (_withRoadmap))) ...[
                     const SizedBox(height: 16),
                     GoalRoadmapFields(
                       draft: _draft,
@@ -204,15 +204,15 @@ class _GoalOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     return Material(
-      color: selected ? primary.withValues(alpha: 0.08) : Colors.transparent,
+      color: (mutOn(2177) ? (!(selected)) : (selected)) ? primary.withValues(alpha: 0.08) : Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? primary : Theme.of(context).dividerColor),
+        side: BorderSide(color: (mutOn(2178) ? (!(selected)) : (selected)) ? primary : Theme.of(context).dividerColor),
       ),
       child: ListTile(
-        leading: Icon(icon, color: selected ? primary : null),
+        leading: Icon(icon, color: (mutOn(2179) ? (!(selected)) : (selected)) ? primary : null),
         title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        trailing: selected ? Icon(Icons.check_circle, color: primary) : null,
+        trailing: (mutOn(2180) ? (!(selected)) : (selected)) ? Icon(Icons.check_circle, color: primary) : null,
         onTap: onTap,
       ),
     );

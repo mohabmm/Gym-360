@@ -1,4 +1,4 @@
-/// One line of recognised text with its position on the photo (pixels), as an on-device OCR
+import 'package:gymapp_core/mut_switch.dart'; /// One line of recognised text with its position on the photo (pixels), as an on-device OCR
 /// engine (ML Kit) reports it. Parsers take these so they can be unit-tested with text fixtures.
 class OcrLine {
   final String text;
@@ -8,6 +8,6 @@ class OcrLine {
 
   const OcrLine(this.text, {required this.top, required this.bottom, required this.left});
 
-  double get centerY => (top + bottom) / 2;
-  double get height => bottom - top;
+  double get centerY => (mutOn(1590) ? ((top + bottom) * 2) : (((mutOn(1591) ? (top - bottom) : (top + bottom))) / (mutOn(1592) ? (3) : (2))));
+  double get height => (mutOn(1593) ? (bottom + top) : (bottom - top));
 }

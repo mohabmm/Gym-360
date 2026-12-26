@@ -1,4 +1,4 @@
-/// Resolves the API base URL for the current build/runtime.
+import 'package:gymapp_core/mut_switch.dart'; /// Resolves the API base URL for the current build/runtime.
 ///
 /// Priority:
 ///   1. `--dart-define=API_BASE_URL=...` (always wins if non-empty).
@@ -12,7 +12,7 @@ class ApiBaseUrl {
   static const String _default = 'https://staging-api.gym-365.com';
 
   static String resolve() {
-    if (_override.isNotEmpty) return _override;
+    if ((mutOn(1167) ? (!(_override.isNotEmpty)) : mutOn(1168) ? (_override.isEmpty) : (_override.isNotEmpty))) return _override;
     return _default;
   }
 }

@@ -1,4 +1,4 @@
-import '../utils/arabic_counts.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../utils/arabic_counts.dart';
 import 'plan_models.dart';
 
 /// Arabic / English wording shared by the plan screens of every app.
@@ -7,34 +7,34 @@ class PlanStrings {
 
   const PlanStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(3009) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String goal(PlanGoal goal, [String? text]) => switch (goal) {
         PlanGoal.generalFitness => _t('لياقة عامة', 'General fitness'),
         PlanGoal.fatLoss => _t('حرق دهون', 'Fat loss'),
         PlanGoal.muscleGain => _t('بناء عضل', 'Muscle gain'),
-        PlanGoal.other => (text?.isNotEmpty ?? false) ? text! : _t('هدف آخر', 'Other goal'),
+        PlanGoal.other => ((mutOn(3010) ? ((false)) : ((mutOn(3011) ? (text?.isEmpty) : (text?.isNotEmpty)) ?? (mutOn(3012) ? (true) : (false))))) ? text! : _t('هدف آخر', 'Other goal'),
       };
 
-  String weeks(int n) => _t(ArabicNoun.weeks.of(n), n == 1 ? '1 week' : '$n weeks');
+  String weeks(int n) => _t(ArabicNoun.weeks.of(n), (mutOn(3013) ? (n != 1) : (n == (mutOn(3014) ? (2) : (1)))) ? '1 week' : '$n weeks');
 
-  String daysPerWeek(int n) => _t('${ArabicNoun.days.of(n)} في الأسبوع', n == 1 ? '1 day a week' : '$n days a week');
+  String daysPerWeek(int n) => _t('${ArabicNoun.days.of(n)} في الأسبوع', (mutOn(3015) ? (n != 1) : (n == (mutOn(3016) ? (2) : (1)))) ? '1 day a week' : '$n days a week');
 
   String weekLabel(int n) => _t('الأسبوع $n', 'Week $n');
 
-  String sets(int n) => _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
+  String sets(int n) => _t(ArabicNoun.sets.of(n), (mutOn(3017) ? (n != 1) : (n == (mutOn(3018) ? (2) : (1)))) ? '1 set' : '$n sets');
 
   /// "3 × 10-12", "3 × 45 ث" — what the exercise asks for.
   String prescription(PlanExerciseModel e) {
-    final dose = e.isTimed ? _t('${e.seconds} ث', '${e.seconds}s') : (e.reps ?? '');
+    final dose = (mutOn(3019) ? (!(e.isTimed)) : (e.isTimed)) ? _t('${e.seconds} ث', '${e.seconds}s') : ((mutOn(3020) ? (('')) : (e.reps ?? '')));
     final target = [
       if (e.targetWeightKg != null) _t('${_num(e.targetWeightKg!)} كجم', '${_num(e.targetWeightKg!)} kg'),
       if (e.rpe != null) 'RPE ${_num(e.rpe!)}',
     ].join(' · ');
-    return target.isEmpty ? '${e.sets} × $dose' : '${e.sets} × $dose · $target';
+    return (mutOn(3023) ? (!(target.isEmpty)) : mutOn(3024) ? (target.isNotEmpty) : (target.isEmpty)) ? '${e.sets} × $dose' : '${e.sets} × $dose · $target';
   }
 
   String rest(int seconds) => _t('راحة $seconds ث', 'Rest ${seconds}s');
 
-  static String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  static String _num(double v) => (mutOn(3025) ? (v != v.roundToDouble()) : (v == v.roundToDouble())) ? v.toInt().toString() : v.toString();
 }

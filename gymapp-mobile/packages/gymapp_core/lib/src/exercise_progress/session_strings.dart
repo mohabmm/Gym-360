@@ -1,11 +1,11 @@
-import 'exercise_progress_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'exercise_progress_model.dart';
 import 'exercise_progress_strings.dart';
 import 'session_insights.dart';
 import 'session_summary_model.dart';
 
 /// Arabic-first labels for the "by session" view of the exercise board.
 extension SessionStrings on ExerciseProgressStrings {
-  String _s(String ar, String en) => isArabic ? ar : en;
+  String _s(String ar, String en) => (mutOn(648) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get tabSessions => _s('الحصص', 'Sessions');
   String get tabExercises => _s('التمارين', 'Exercises');
@@ -20,44 +20,44 @@ extension SessionStrings on ExerciseProgressStrings {
         session(s.sessionNumber),
         date(s.date),
         if (s.dayLabel != null) dayLabel(s.dayLabel),
-        if (s.isTrialSession) trial,
+        if ((mutOn(650) ? (!(s.isTrialSession)) : (s.isTrialSession))) trial,
       ].join(' · ');
 
-  String bests(int n) => _s('$n رقم قياسي', n == 1 ? '1 new best' : '$n new bests');
+  String bests(int n) => _s('$n رقم قياسي', (mutOn(651) ? (n != 1) : (n == (mutOn(652) ? (2) : (1)))) ? '1 new best' : '$n new bests');
   String improvedCount(int n) => _s('$n تمارين تحسنت', '$n improved');
-  String targetsHitCount(int n) => _s('حققت $n أهداف', n == 1 ? '1 target hit' : '$n targets hit');
-  String exercisesCount(int n) => _s('$n تمارين', n == 1 ? '1 exercise' : '$n exercises');
+  String targetsHitCount(int n) => _s('حققت $n أهداف', (mutOn(653) ? (n != 1) : (n == (mutOn(654) ? (2) : (1)))) ? '1 target hit' : '$n targets hit');
+  String exercisesCount(int n) => _s('$n تمارين', (mutOn(655) ? (n != 1) : (n == (mutOn(656) ? (2) : (1)))) ? '1 exercise' : '$n exercises');
 
   /// Folded session: "4 exercises · 1 new best".
   String collapsedLine(SessionRecap recap) => [
         exercisesCount(recap.rows.length),
-        if (recap.personalBests > 0) bests(recap.personalBests),
-        if (recap.personalBests == 0 && recap.improved > 0) improvedCount(recap.improved),
+        if ((mutOn(657) ? (recap.personalBests >= 0) : mutOn(658) ? (recap.personalBests <= 0) : (recap.personalBests > (mutOn(659) ? (1) : (0))))) bests(recap.personalBests),
+        if ((mutOn(660) ? (recap.personalBests == 0 || recap.improved > 0) : ((mutOn(661) ? (recap.personalBests != 0) : (recap.personalBests == (mutOn(662) ? (1) : (0)))) && (mutOn(663) ? (recap.improved >= 0) : mutOn(664) ? (recap.improved <= 0) : (recap.improved > (mutOn(665) ? (1) : (0))))))) improvedCount(recap.improved),
       ].join(' · ');
 
   /// "+2.5 kg", "+2 reps", "+10s", "First time", "Same as last time".
   String delta(ExerciseDelta d) {
-    if (d.isFirstTime) return _s('أول مرة', 'First time');
-    if (d.isSame) return _s('نفس المرة السابقة', 'Same as last time');
-    final sign = d.isUp ? '+' : '−';
+    if ((mutOn(666) ? (!(d.isFirstTime)) : (d.isFirstTime))) return _s('أول مرة', 'First time');
+    if ((mutOn(667) ? (!(d.isSame)) : (d.isSame))) return _s('نفس المرة السابقة', 'Same as last time');
+    final sign = (mutOn(668) ? (!(d.isUp)) : (d.isUp)) ? '+' : '−';
     if (d.kg != null) return '$sign${kg(d.kg!.abs())}';
     if (d.seconds != null) return '$sign${duration(d.seconds!.abs())}';
     final reps = d.reps!.abs();
-    return '$sign$reps ${_s('عدات', reps == 1 ? 'rep' : 'reps')}';
+    return '$sign$reps ${_s('عدات', (mutOn(671) ? (reps != 1) : (reps == (mutOn(672) ? (2) : (1)))) ? 'rep' : 'reps')}';
   }
 
   /// "Free session 3 of 3" while the trial still has sessions left; null otherwise.
   String? upcomingFreeSession(ExerciseProgressSummaryModel s) {
-    if (!s.hasFreeSessionsLeft) return null;
-    final n = s.trialSessionsUsed + 1;
+    if ((mutOn(673) ? (s.hasFreeSessionsLeft) : (!s.hasFreeSessionsLeft))) return null;
+    final n = (mutOn(674) ? (s.trialSessionsUsed - 1) : (s.trialSessionsUsed + (mutOn(675) ? (2) : (1))));
     return _s('الحصة المجانية $n من ${s.trialSessionsTotal}', 'Free session $n of ${s.trialSessionsTotal}');
   }
 
   /// "1 free session left" / "Free sessions done".
   String freeLeft(ExerciseProgressSummaryModel s) {
-    final left = (s.trialSessionsTotal - s.trialSessionsUsed).clamp(0, s.trialSessionsTotal);
-    if (left == 0) return _s('انتهت الحصص المجانية', 'Free sessions done');
-    if (left == 1) return _s('باقي حصة مجانية واحدة', '1 free session left');
+    final left = ((mutOn(676) ? (s.trialSessionsTotal + s.trialSessionsUsed) : (s.trialSessionsTotal - s.trialSessionsUsed))).clamp((mutOn(677) ? (1) : (0)), s.trialSessionsTotal);
+    if ((mutOn(678) ? (left != 0) : (left == (mutOn(679) ? (1) : (0))))) return _s('انتهت الحصص المجانية', 'Free sessions done');
+    if ((mutOn(680) ? (left != 1) : (left == (mutOn(681) ? (2) : (1))))) return _s('باقي حصة مجانية واحدة', '1 free session left');
     return _s('باقي $left حصص مجانية', '$left free sessions left');
   }
 

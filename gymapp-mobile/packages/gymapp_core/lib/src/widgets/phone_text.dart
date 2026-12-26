@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 /// A phone number that always reads left to right.
 ///
@@ -13,12 +13,12 @@ class PhoneText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenIsRtl = Directionality.of(context) == TextDirection.rtl;
+    final screenIsRtl = (mutOn(3873) ? (Directionality.of(context) != TextDirection.rtl) : (Directionality.of(context) == TextDirection.rtl));
     return Text(
       phone,
       style: style,
       textDirection: TextDirection.ltr,
-      textAlign: screenIsRtl ? TextAlign.right : TextAlign.left,
+      textAlign: (mutOn(3874) ? (!(screenIsRtl)) : (screenIsRtl)) ? TextAlign.right : TextAlign.left,
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -9,24 +9,24 @@ import '../../../../core/providers.dart';
 /// when profile lookup yielded nothing.
 Map<String, dynamic> _normalizeStaffJson(Map<String, dynamic> json) {
   final normalized = Map<String, dynamic>.from(json);
-  if (normalized['staffRole'] == null && normalized['role'] != null) {
-    normalized['staffRole'] = (normalized['role'] as String).toLowerCase();
+  if ((mutOn(16909) ? (normalized['staffRole'] == null || normalized['role'] != null) : (normalized['staffRole'] == null && normalized['role'] != null))) {
+    if (!mutOn(16912)) { normalized['staffRole'] = (mutOn(16913) ? ((normalized['role'] as String).toUpperCase()) : ((normalized['role'] as String).toLowerCase())); }
   }
-  normalized['name'] ??= _fallbackStaffName(normalized);
-  _copyIfMissing(normalized, from: 'phoneNumber', to: 'phone');
-  _copyIfMissing(normalized, from: 'profilePhotoUrl', to: 'photoUrl');
+  if (!mutOn(16914)) { normalized['name'] ??= _fallbackStaffName(normalized); }
+  if (!mutOn(16915)) { _copyIfMissing(normalized, from: 'phoneNumber', to: 'phone'); }
+  if (!mutOn(16916)) { _copyIfMissing(normalized, from: 'profilePhotoUrl', to: 'photoUrl'); }
   return normalized;
 }
 
 /// "First Last", else "Staff #<first 4 of userId>", else "Staff".
 String _fallbackStaffName(Map<String, dynamic> json) {
-  final first = (json['firstName'] as String?)?.trim() ?? '';
-  final last = (json['lastName'] as String?)?.trim() ?? '';
+  final first = (mutOn(16917) ? (('')) : ((json['firstName'] as String?)?.trim() ?? ''));
+  final last = (mutOn(16918) ? (('')) : ((json['lastName'] as String?)?.trim() ?? ''));
   final fullName = '$first $last'.trim();
-  if (fullName.isNotEmpty) return fullName;
-  final uid = (json['userId'] as String?) ?? '';
-  final shortId = uid.length >= 4 ? uid.substring(0, 4) : uid;
-  return shortId.isEmpty ? 'Staff' : 'Staff #$shortId';
+  if ((mutOn(16919) ? (!(fullName.isNotEmpty)) : mutOn(16920) ? (fullName.isEmpty) : (fullName.isNotEmpty))) return fullName;
+  final uid = (mutOn(16921) ? (('')) : ((json['userId'] as String?) ?? ''));
+  final shortId = (mutOn(16922) ? (uid.length > 4) : mutOn(16923) ? (uid.length < 4) : (uid.length >= (mutOn(16924) ? (5) : (4)))) ? uid.substring((mutOn(16925) ? (1) : (0)), (mutOn(16926) ? (5) : (4))) : uid;
+  return (mutOn(16927) ? (!(shortId.isEmpty)) : mutOn(16928) ? (shortId.isNotEmpty) : (shortId.isEmpty)) ? 'Staff' : 'Staff #$shortId';
 }
 
 /// Fills [to] from the legacy key [from] when [to] is absent.
@@ -35,7 +35,7 @@ void _copyIfMissing(
   required String from,
   required String to,
 }) {
-  if (json[to] == null && json[from] != null) json[to] = json[from];
+  if ((mutOn(16929) ? (json[to] == null || json[from] != null) : (json[to] == null && json[from] != null))) if (!mutOn(16932)) { json[to] = json[from]; }
 }
 
 final staffListProvider =

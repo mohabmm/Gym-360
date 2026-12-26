@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../models/body_metric_model.dart';
 import '../progress_journey.dart';
@@ -10,14 +10,14 @@ import 'change_chip.dart';
 /// its change since the last one and since day one, and InBody composition when scanned.
 Future<void> showCheckInReport(BuildContext context, CheckInReport report) => showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
+      isScrollControlled: (mutOn(2091) ? (false) : (true)),
+      showDragHandle: (mutOn(2092) ? (false) : (true)),
+      useSafeArea: (mutOn(2093) ? (false) : (true)),
       builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.75,
-        minChildSize: 0.4,
-        maxChildSize: 0.95,
+        expand: (mutOn(2094) ? (true) : (false)),
+        initialChildSize: (mutOn(2095) ? (1.75) : (0.75)),
+        minChildSize: (mutOn(2096) ? (1.4) : (0.4)),
+        maxChildSize: (mutOn(2097) ? (1.95) : (0.95)),
         builder: (context, controller) => report.scrolledBy(controller),
       ),
     );
@@ -62,12 +62,12 @@ class CheckInReport extends StatelessWidget {
         const SizedBox(height: 4),
         Text('${strings.date(ProgressJourney.dateOf(entry))} · ${'${strings.measuredByPrefix} $measuredBy'}',
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.hintColor)),
-        if (note.isNotEmpty) ...[
+        if ((mutOn(2098) ? (!(note.isNotEmpty)) : mutOn(2099) ? (note.isEmpty) : (note.isNotEmpty))) ...[
           const SizedBox(height: 16),
           CoachNoteCard(note: note, label: strings.noteLabel),
         ],
         const SizedBox(height: 20),
-        if (isDayOne || readings.every((r) => r.sincePrevious == null))
+        if ((mutOn(2100) ? (isDayOne && readings.every((r) => r.sincePrevious == null)) : (isDayOne || (mutOn(2101) ? (readings.any((r) => r.sincePrevious == null)) : (readings.every((r) => r.sincePrevious == null))))))
           Text(strings.firstCheckInValues, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
         _ReadingsTable(readings: readings, strings: strings),
         if (entry.composition case final c?) ...[
@@ -133,8 +133,8 @@ class _ReadingsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final head = theme.textTheme.labelSmall?.copyWith(color: theme.hintColor, fontWeight: FontWeight.w600);
-    final showPrevious = readings.any((r) => r.sincePrevious != null);
-    final showDayOne = readings.any((r) => r.sinceDayOne != null);
+    final showPrevious = (mutOn(2104) ? (readings.every((r) => r.sincePrevious != null)) : (readings.any((r) => r.sincePrevious != null)));
+    final showDayOne = (mutOn(2106) ? (readings.every((r) => r.sinceDayOne != null)) : (readings.any((r) => r.sinceDayOne != null)));
     Widget changeCell(MetricChange? c) => Align(
           alignment: AlignmentDirectional.centerStart,
           child: c == null ? Text('—', style: head) : ChangeChip(change: c.deltaValue, tone: c.tone, strings: strings),
@@ -143,16 +143,16 @@ class _ReadingsTable extends StatelessWidget {
       columnWidths: {
         0: const FlexColumnWidth(1.3),
         1: const FlexColumnWidth(1),
-        if (showPrevious) 2: const FlexColumnWidth(1.1),
-        if (showDayOne) (showPrevious ? 3 : 2): const FlexColumnWidth(1.1),
+        if ((mutOn(2109) ? (!(showPrevious)) : (showPrevious))) 2: const FlexColumnWidth(1.1),
+        if ((mutOn(2110) ? (!(showDayOne)) : (showDayOne))) ((mutOn(2111) ? (!(showPrevious)) : (showPrevious)) ? 3 : 2): const FlexColumnWidth(1.1),
       },
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
         TableRow(children: [
           _cell(Text(strings.measurement, style: head)),
           _cell(Text(strings.now, style: head)),
-          if (showPrevious) _cell(Text(strings.sincePrevious, style: head)),
-          if (showDayOne) _cell(Text(strings.sinceDayOneShort, style: head)),
+          if ((mutOn(2112) ? (!(showPrevious)) : (showPrevious))) _cell(Text(strings.sincePrevious, style: head)),
+          if ((mutOn(2113) ? (!(showDayOne)) : (showDayOne))) _cell(Text(strings.sinceDayOneShort, style: head)),
         ]),
         for (final r in readings)
           TableRow(
@@ -162,8 +162,8 @@ class _ReadingsTable extends StatelessWidget {
               _cell(Text(strings.metric(r.metric), style: theme.textTheme.bodyMedium)),
               _cell(Text(strings.value(r.value),
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700))),
-              if (showPrevious) _cell(changeCell(r.sincePrevious)),
-              if (showDayOne) _cell(changeCell(r.sinceDayOne)),
+              if ((mutOn(2114) ? (!(showPrevious)) : (showPrevious))) _cell(changeCell(r.sincePrevious)),
+              if ((mutOn(2115) ? (!(showDayOne)) : (showDayOne))) _cell(changeCell(r.sinceDayOne)),
             ],
           ),
       ],
@@ -192,7 +192,7 @@ class _Composition extends StatelessWidget {
       if (c.bmi case final v?) (strings.bmi, v.compact),
       if (c.heightCm case final v?) (strings.height, strings.value(MetricValue(v, 'cm'))),
     ];
-    if (items.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(2116) ? (!(items.isEmpty)) : mutOn(2117) ? (items.isNotEmpty) : (items.isEmpty))) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

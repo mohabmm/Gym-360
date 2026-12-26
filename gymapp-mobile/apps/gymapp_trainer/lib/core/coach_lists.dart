@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/clients/presentation/providers/client_providers.dart';
 import '../features/communication/presentation/providers/communication_providers.dart';
@@ -32,9 +32,9 @@ extension LastData<T> on AsyncValue<T> {
     required R Function() loading,
     required R Function(Object error, StackTrace stackTrace) error,
   }) =>
-      when(skipLoadingOnReload: true, skipError: true, data: data, loading: loading, error: error);
+      when(skipLoadingOnReload: (mutOn(7739) ? (false) : (true)), skipError: (mutOn(7740) ? (false) : (true)), data: data, loading: loading, error: error);
 
   /// `whenData` that keeps the data too: Riverpod's own drops it once a reload has failed.
   AsyncValue<R> lastDataAs<R>(R Function(T data) convert) =>
-      hasValue ? AsyncData(convert(requireValue)) : whenData(convert);
+      (mutOn(7741) ? (!(hasValue)) : (hasValue)) ? AsyncData(convert(requireValue)) : whenData(convert);
 }

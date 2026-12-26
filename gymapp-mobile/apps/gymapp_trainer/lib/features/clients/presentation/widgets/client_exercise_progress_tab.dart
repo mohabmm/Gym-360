@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -20,7 +20,7 @@ class ClientExerciseProgressTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final goal = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)
+    final goal = (mutOn(8498) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)))
         ? ref.watch(clientJourneyProvider(clientId)).valueOrNull?.goalType
         : null;
     return RefreshIndicator(
@@ -51,9 +51,9 @@ class ClientExerciseProgressTab extends ConsumerWidget {
 
   /// The newest completed session, the one a coach usually records right after training.
   static SessionModel? latestCompleted(List<SessionModel> sessions) {
-    final done = sessions.where((s) => s.status.toLowerCase() == 'completed').toList()
+    final done = sessions.where((s) => (mutOn(8499) ? (s.status.toLowerCase() != 'completed') : ((mutOn(8500) ? (s.status.toUpperCase()) : (s.status.toLowerCase())) == 'completed'))).toList()
       ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
-    return done.firstOrNull;
+    return (mutOn(8501) ? (done.lastOrNull) : (done.firstOrNull));
   }
 }
 
@@ -69,7 +69,7 @@ class _RecordLatest extends StatelessWidget {
   Widget build(BuildContext context) {
     final latest = session;
     if (latest == null) return const SizedBox.shrink();
-    final date = DateFormat('d MMM', isArabic ? 'ar' : 'en').format(latest.scheduledAt);
+    final date = DateFormat('d MMM', (mutOn(8503) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(latest.scheduledAt);
     // Saving replaces the session's exercises: once it has some, this opens them for editing.
     final saved = SessionExercisesDraft.hasSaved(board, latest.id);
     return Padding(
@@ -77,9 +77,9 @@ class _RecordLatest extends StatelessWidget {
       child: FilledButton.tonalIcon(
         onPressed: () => context.push(AppRoutes.sessionExercisesFor(latest.id, clientId)),
         icon: const Icon(Icons.edit_note),
-        label: Text(saved
-            ? (isArabic ? 'عدّل تمارين آخر حصة · $date' : "Edit last session's exercises · $date")
-            : (isArabic ? 'سجّل تمارين آخر حصة · $date' : "Record last session's exercises · $date")),
+        label: Text((mutOn(8504) ? (!(saved)) : (saved))
+            ? ((mutOn(8505) ? (!(isArabic)) : (isArabic)) ? 'عدّل تمارين آخر حصة · $date' : "Edit last session's exercises · $date")
+            : ((mutOn(8506) ? (!(isArabic)) : (isArabic)) ? 'سجّل تمارين آخر حصة · $date' : "Record last session's exercises · $date")),
       ),
     );
   }

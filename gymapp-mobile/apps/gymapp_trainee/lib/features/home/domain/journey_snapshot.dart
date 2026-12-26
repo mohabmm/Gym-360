@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// Where the member stands with their coach, for the home screen's journey card.
 enum JourneyStage {
@@ -22,21 +22,21 @@ class NextSessionMilestone {
 
   const NextSessionMilestone({required this.target, required this.done, this.previous = 0});
 
-  int get left => target - done;
+  int get left => (mutOn(4753) ? (target + done) : (target - done));
 
   /// 0–1 from the last milestone to the next.
   double get progress {
-    final span = target - previous;
-    if (span <= 0) return 1;
-    return ((done - previous) / span).clamp(0, 1).toDouble();
+    final span = (mutOn(4754) ? (target + previous) : (target - previous));
+    if ((mutOn(4755) ? (span < 0) : mutOn(4756) ? (span > 0) : (span <= (mutOn(4757) ? (1) : (0))))) return (mutOn(4758) ? (2) : (1));
+    return ((mutOn(4759) ? ((done - previous) * span) : (((mutOn(4760) ? (done + previous) : (done - previous))) / span))).clamp((mutOn(4761) ? (1) : (0)), (mutOn(4762) ? (2) : (1))).toDouble();
   }
 
   /// The first milestone above [sessions]; null once past the last step.
   static NextSessionMilestone? of(int sessions) {
-    var previous = 0;
+    var previous = (mutOn(4763) ? (1) : (0));
     for (final step in Milestone.sessionSteps) {
-      if (sessions < step) return NextSessionMilestone(target: step, done: sessions, previous: previous);
-      previous = step;
+      if ((mutOn(4764) ? (sessions <= step) : mutOn(4765) ? (sessions >= step) : (sessions < step))) return NextSessionMilestone(target: step, done: sessions, previous: previous);
+      if (!mutOn(4766)) { previous = step; }
     }
     return null;
   }
@@ -111,13 +111,13 @@ class JourneySnapshot {
     final numbers = BoardNumbers.of(board, now);
     final week = TrainingWeek.of(numbers.sessions, now, firstWeekday);
     return JourneySnapshot(
-      stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
+      stage: _stage(balance, hasHistory: (mutOn(4767) ? (numbers.sessions.isNotEmpty && packages.isNotEmpty) : ((mutOn(4768) ? (numbers.sessions.isEmpty) : (numbers.sessions.isNotEmpty)) || (mutOn(4769) ? (packages.isEmpty) : (packages.isNotEmpty))))),
       sessionsLeft: balance.left,
       sessionsTotal: balance.total,
       isTrial: balance.isTrial,
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
-      coachName: balance.coachName ?? _clean(fallbackCoachName),
+      coachName: (mutOn(4770) ? ((_clean(fallbackCoachName))) : (balance.coachName ?? _clean(fallbackCoachName))),
       totalSessions: numbers.sessions.length,
       tonnes: numbers.tonnes,
       streak: numbers.streak,
@@ -134,9 +134,9 @@ class JourneySnapshot {
   /// without their exercises. The board only holds the ones with exercises, so the count and the
   /// next milestone take the larger number: the one "My sessions" lists.
   JourneySnapshot countingAttended(int attended) {
-    if (attended <= totalSessions) return this;
+    if ((mutOn(4771) ? (attended < totalSessions) : mutOn(4772) ? (attended > totalSessions) : (attended <= totalSessions))) return this;
     return JourneySnapshot(
-      stage: stage == JourneyStage.fresh ? JourneyStage.finished : stage,
+      stage: (mutOn(4773) ? (stage != JourneyStage.fresh) : (stage == JourneyStage.fresh)) ? JourneyStage.finished : stage,
       sessionsLeft: sessionsLeft,
       sessionsTotal: sessionsTotal,
       isTrial: isTrial,
@@ -156,16 +156,16 @@ class JourneySnapshot {
   }
 
   static JourneyStage _stage(PackageBalance balance, {required bool hasHistory}) {
-    if (balance.hasRunning) return JourneyStage.active;
-    return hasHistory ? JourneyStage.finished : JourneyStage.fresh;
+    if ((mutOn(4774) ? (!(balance.hasRunning)) : (balance.hasRunning))) return JourneyStage.active;
+    return (mutOn(4775) ? (!(hasHistory)) : (hasHistory)) ? JourneyStage.finished : JourneyStage.fresh;
   }
 
   int get sessionsThisWeek => weekDays.where((d) => d).length;
 
   /// Share of the bought sessions still left (0–1), for the ring.
-  double get leftFraction => sessionsTotal <= 0 ? 0 : (sessionsLeft / sessionsTotal).clamp(0, 1).toDouble();
+  double get leftFraction => (mutOn(4776) ? (sessionsTotal < 0) : mutOn(4777) ? (sessionsTotal > 0) : (sessionsTotal <= (mutOn(4778) ? (1) : (0)))) ? (mutOn(4779) ? (1) : (0)) : ((mutOn(4780) ? (sessionsLeft * sessionsTotal) : (sessionsLeft / sessionsTotal))).clamp((mutOn(4781) ? (1) : (0)), (mutOn(4782) ? (2) : (1))).toDouble();
 
-  bool get hasHistory => totalSessions > 0;
+  bool get hasHistory => (mutOn(4783) ? (totalSessions >= 0) : mutOn(4784) ? (totalSessions <= 0) : (totalSessions > (mutOn(4785) ? (1) : (0))));
 
   /// The journey's sessions left and coach, as one reading for the wording.
   SessionsLeft get balance => SessionsLeft(left: sessionsLeft, total: sessionsTotal, coach: coachName);
@@ -185,7 +185,7 @@ class SessionsLeft {
       SessionsLeft(left: p.remainingSessions, total: p.totalSessions, coach: _clean(p.trainerName));
 }
 
-String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+String? _clean(String? s) => s == null || (mutOn(4788) ? (s.trim().isNotEmpty) : (s.trim().isEmpty)) ? null : s.trim();
 
 /// What the member's packages add up to: sessions left, whether it is time to renew, and with whom.
 class PackageBalance {
@@ -198,49 +198,49 @@ class PackageBalance {
       PackageBalance._(packages.where(isRunning).toList(), packages);
 
   /// Active with sessions still to use.
-  static bool isRunning(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
+  static bool isRunning(SessionPackageModel p) => (mutOn(4789) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(4790) ? (p.status.toLowerCase() != 'active') : ((mutOn(4791) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(4792) ? (p.remainingSessions >= 0) : mutOn(4793) ? (p.remainingSessions <= 0) : (p.remainingSessions > (mutOn(4794) ? (1) : (0))))));
 
-  bool get hasRunning => running.isNotEmpty;
-  int get left => running.fold(0, (sum, p) => sum + p.remainingSessions);
-  int get total => running.fold(0, (sum, p) => sum + p.totalSessions);
+  bool get hasRunning => (mutOn(4795) ? (running.isEmpty) : (running.isNotEmpty));
+  int get left => running.fold((mutOn(4796) ? (1) : (0)), (sum, p) => (mutOn(4797) ? (sum - p.remainingSessions) : (sum + p.remainingSessions)));
+  int get total => running.fold((mutOn(4798) ? (1) : (0)), (sum, p) => (mutOn(4799) ? (sum - p.totalSessions) : (sum + p.totalSessions)));
 
   /// Every running package is a free trial.
-  bool get isTrial => hasRunning && running.every((p) => p.isTrial);
+  bool get isTrial => (mutOn(4800) ? (hasRunning || running.every((p) => p.isTrial)) : (hasRunning && (mutOn(4801) ? (running.any((p) => p.isTrial)) : (running.every((p) => p.isTrial)))));
 
-  Iterable<SessionPackageModel> get _runningPaid => running.where((p) => !p.isTrial);
+  Iterable<SessionPackageModel> get _runningPaid => running.where((p) => (mutOn(4802) ? (p.isTrial) : (!p.isTrial)));
 
   /// Every running paid package is nearly used up (a trial is never "low": its own card offers).
-  bool get isLow => _runningPaid.isNotEmpty && _runningPaid.every((p) => p.isRunningLow);
+  bool get isLow => (mutOn(4803) ? (_runningPaid.isNotEmpty || _runningPaid.every((p) => p.isRunningLow)) : ((mutOn(4804) ? (_runningPaid.isEmpty) : (_runningPaid.isNotEmpty)) && (mutOn(4805) ? (_runningPaid.any((p) => p.isRunningLow)) : (_runningPaid.every((p) => p.isRunningLow)))));
 
   /// The package a renew request is tied to: the low running one, else the last finished paid
   /// one. With several, the most recent: the member renews with the coach they train with now.
   SessionPackageModel? get renewPackage {
-    if (isLow) return newestFirst(_runningPaid).first;
-    if (hasRunning) return null;
-    final paid = newestFirst(all.where((p) => !p.isTrial));
-    return paid.where((p) => !isRunning(p)).firstOrNull ?? paid.firstOrNull;
+    if ((mutOn(4806) ? (!(isLow)) : (isLow))) return (mutOn(4807) ? (newestFirst(_runningPaid).last) : (newestFirst(_runningPaid).first));
+    if ((mutOn(4808) ? (!(hasRunning)) : (hasRunning))) return null;
+    final paid = newestFirst(all.where((p) => (mutOn(4809) ? (p.isTrial) : (!p.isTrial))));
+    return (mutOn(4810) ? ((paid.firstOrNull)) : ((mutOn(4811) ? (paid.where((p) => !isRunning(p)).lastOrNull) : (paid.where((p) => (mutOn(4812) ? (isRunning(p)) : (!isRunning(p)))).firstOrNull)) ?? (mutOn(4813) ? (paid.lastOrNull) : (paid.firstOrNull))));
   }
 
   String? get renewPackageId => renewPackage?.id;
 
   /// The coach of the newest running package, else of the one to renew, else of the newest ever.
-  String? get coachName => _coach(running) ?? _clean(renewPackage?.trainerName) ?? _coach(all);
+  String? get coachName => (mutOn(4814) ? ((_coach(all))) : ((mutOn(4815) ? ((_clean(renewPackage?.trainerName))) : (_coach(running) ?? _clean(renewPackage?.trainerName))) ?? _coach(all)));
 
   static String? _coach(List<SessionPackageModel> packages) =>
-      newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+      (mutOn(4816) ? (newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().lastOrNull) : (newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull));
 
   /// Bought with money: not the free trial, and it has a price.
-  static bool isPaid(SessionPackageModel p) => !p.isTrial && (p.price > 0 || (p.totalPrice?.amount ?? 0) > 0);
+  static bool isPaid(SessionPackageModel p) => (mutOn(4817) ? (!p.isTrial || (p.price > 0 || (p.totalPrice?.amount ?? 0) > 0)) : ((mutOn(4818) ? (p.isTrial) : (!p.isTrial)) && ((mutOn(4819) ? (p.price > 0 && (p.totalPrice?.amount ?? 0) > 0) : ((mutOn(4820) ? (p.price >= 0) : mutOn(4821) ? (p.price <= 0) : (p.price > (mutOn(4822) ? (1) : (0)))) || (mutOn(4824) ? ((p.totalPrice?.amount ?? 0) <= 0) : mutOn(4823) ? ((p.totalPrice?.amount ?? 0) >= 0) : (((mutOn(4825) ? ((0)) : (p.totalPrice?.amount ?? (mutOn(4826) ? (1) : (0))))) > (mutOn(4827) ? (1) : (0)))))))));
 
   /// The trial stage is behind the member: they paid for a package at some point (running or
   /// long finished), or a package that is not a trial is active now.
-  bool get trialStageOver => all.any((p) => isPaid(p) || (!p.isTrial && p.status.toLowerCase() == 'active'));
+  bool get trialStageOver => (mutOn(4828) ? (all.every((p) => isPaid(p) || (!p.isTrial && p.status.toLowerCase() == 'active'))) : (all.any((p) => (mutOn(4829) ? (isPaid(p) && (!p.isTrial && p.status.toLowerCase() == 'active')) : (isPaid(p) || ((mutOn(4830) ? (!p.isTrial || p.status.toLowerCase() == 'active') : ((mutOn(4831) ? (p.isTrial) : (!p.isTrial)) && (mutOn(4832) ? (p.status.toLowerCase() != 'active') : ((mutOn(4833) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active'))))))))));
 
   /// The used-up free trial of a member who never went on to a package; null for everyone else.
   /// A member who bought a package and finished it renews: they are not at "trial ended" again.
   SessionPackageModel? get finishedTrial {
-    if (trialStageOver) return null;
-    return newestFirst(all.where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted')).firstOrNull;
+    if ((mutOn(4834) ? (!(trialStageOver)) : (trialStageOver))) return null;
+    return (mutOn(4835) ? (newestFirst(all.where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted')).lastOrNull) : (newestFirst(all.where((p) => (mutOn(4836) ? (p.isTrial || p.status.toLowerCase() == 'exhausted') : (p.isTrial && (mutOn(4837) ? (p.status.toLowerCase() != 'exhausted') : ((mutOn(4838) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'exhausted')))))).firstOrNull));
   }
 
   /// Most recently assigned first. The server lists finished packages oldest first; packages
@@ -249,13 +249,13 @@ class PackageBalance {
     final numbered = packages.indexed.toList()
       ..sort((a, b) {
         final byDate = _assigned(b.$2).compareTo(_assigned(a.$2));
-        return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+        return (mutOn(4839) ? (byDate == 0) : (byDate != (mutOn(4840) ? (1) : (0)))) ? byDate : a.$1.compareTo(b.$1);
       });
     return [for (final entry in numbered) entry.$2];
   }
 
   static DateTime _assigned(SessionPackageModel p) =>
-      p.assignedAt ?? p.createdAt ?? p.startDate ?? DateTime.fromMillisecondsSinceEpoch(0);
+      (mutOn(4841) ? ((DateTime.fromMillisecondsSinceEpoch(0))) : ((mutOn(4842) ? ((p.startDate)) : ((mutOn(4843) ? ((p.createdAt)) : (p.assignedAt ?? p.createdAt)) ?? p.startDate)) ?? DateTime.fromMillisecondsSinceEpoch((mutOn(4844) ? (1) : (0)))));
 }
 
 /// This week as seven days from the week's first day, with the days a session was logged.
@@ -268,7 +268,7 @@ class TrainingWeek {
 
   factory TrainingWeek.of(List<SessionSummaryModel> sessions, DateTime now, int firstWeekday) {
     final today = _day(now);
-    final todayIndex = (today.weekday - firstWeekday + 7) % 7;
+    final todayIndex = (mutOn(4845) ? ((today.weekday - firstWeekday + 7) * 7) : (((mutOn(4846) ? (today.weekday - firstWeekday - 7) : ((mutOn(4847) ? (today.weekday + firstWeekday) : (today.weekday - firstWeekday)) + (mutOn(4848) ? (8) : (7))))) % (mutOn(4849) ? (8) : (7))));
     final start = today.subtract(Duration(days: todayIndex));
     final offsets = sessions.map((s) => _day(s.date).difference(start).inDays).toSet();
     return TrainingWeek._(today, [for (var i = 0; i < 7; i++) offsets.contains(i)], todayIndex);
@@ -278,7 +278,7 @@ class TrainingWeek {
   int? daysSince(DateTime? date) {
     if (date == null) return null;
     final days = today.difference(_day(date)).inDays;
-    return days < 0 ? 0 : days;
+    return (mutOn(4851) ? (days <= 0) : mutOn(4852) ? (days >= 0) : (days < (mutOn(4853) ? (1) : (0)))) ? (mutOn(4854) ? (1) : (0)) : days;
   }
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -291,9 +291,9 @@ class BoardNumbers {
 
   const BoardNumbers.of(this.board, this.now);
 
-  List<SessionSummaryModel> get sessions => board?.sessions ?? const [];
+  List<SessionSummaryModel> get sessions => (mutOn(4855) ? ((const [])) : (board?.sessions ?? const []));
 
-  double get tonnes => board == null ? 0 : Milestone.totalsOf(board!).tonnes;
+  double get tonnes => board == null ? (mutOn(4857) ? (1) : (0)) : Milestone.totalsOf(board!).tonnes;
 
   WeeklyStreak get streak => board == null ? const WeeklyStreak() : WeeklyStreak.of(board!, now);
 
@@ -305,5 +305,5 @@ class BoardNumbers {
   }
 
   /// Null before the first session and past the last step.
-  NextSessionMilestone? get nextMilestone => sessions.isEmpty ? null : NextSessionMilestone.of(sessions.length);
+  NextSessionMilestone? get nextMilestone => (mutOn(4860) ? (!(sessions.isEmpty)) : mutOn(4861) ? (sessions.isNotEmpty) : (sessions.isEmpty)) ? null : NextSessionMilestone.of(sessions.length);
 }

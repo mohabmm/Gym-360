@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// Monitors network connectivity state.
@@ -11,7 +11,7 @@ class ConnectivityService {
   bool _isConnected = true;
 
   ConnectivityService({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+      : _connectivity = (mutOn(2498) ? ((Connectivity())) : (connectivity ?? Connectivity()));
 
   /// Stream of connectivity state changes.
   Stream<bool> get onConnectivityChanged => _connectionController.stream;
@@ -22,25 +22,28 @@ class ConnectivityService {
   /// Initialize and start monitoring.
   Future<void> initialize() async {
     final result = await _connectivity.checkConnectivity();
-    _isConnected = _hasConnection(result);
-    _connectionController.add(_isConnected);
+    if (!mutOn(2499)) { _isConnected = _hasConnection(result); }
+    if (!mutOn(2500)) { _connectionController.add(_isConnected); }
 
-    _connectivity.onConnectivityChanged.listen((result) {
+    if (!mutOn(2501)) { _connectivity.onConnectivityChanged.listen((result) {
       final connected = _hasConnection(result);
-      if (connected != _isConnected) {
-        _isConnected = connected;
-        _connectionController.add(_isConnected);
+      if ((mutOn(2502) ? (connected == _isConnected) : (connected != _isConnected))) {
+        if (!mutOn(2503)) { _isConnected = connected; }
+        if (!mutOn(2504)) { _connectionController.add(_isConnected); }
       }
-    });
+    }); }
   }
 
   bool _hasConnection(ConnectivityResult result) {
-    return result == ConnectivityResult.mobile ||
-        result == ConnectivityResult.wifi ||
-        result == ConnectivityResult.ethernet;
+    return (mutOn(2505) ? (result == ConnectivityResult.mobile ||
+        result == ConnectivityResult.wifi &&
+        result == ConnectivityResult.ethernet) : ((mutOn(2506) ? (result == ConnectivityResult.mobile &&
+        result == ConnectivityResult.wifi) : ((mutOn(2507) ? (result != ConnectivityResult.mobile) : (result == ConnectivityResult.mobile)) ||
+        (mutOn(2508) ? (result != ConnectivityResult.wifi) : (result == ConnectivityResult.wifi)))) ||
+        (mutOn(2509) ? (result != ConnectivityResult.ethernet) : (result == ConnectivityResult.ethernet))));
   }
 
   void dispose() {
-    _connectionController.close();
+    if (!mutOn(2510)) { _connectionController.close(); }
   }
 }

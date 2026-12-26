@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -12,13 +12,13 @@ class ClientNutritionViewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(9671) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final nutritionAsync = ref.watch(clientNutritionProvider(clientId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تغذية العميل' : 'Client Nutrition'),
+        title: Text((mutOn(9672) ? (!(isArabic)) : (isArabic)) ? 'تغذية العميل' : 'Client Nutrition'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async =>
@@ -43,7 +43,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isArabic ? 'سعرات اليوم' : "Today's Calories",
+                          (mutOn(9673) ? (!(isArabic)) : (isArabic)) ? 'سعرات اليوم' : "Today's Calories",
                           style: theme.textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
@@ -69,7 +69,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         LinearProgressIndicator(
-                          value: targetCalories > 0
+                          value: (mutOn(9674) ? (targetCalories >= 0) : mutOn(9675) ? (targetCalories <= 0) : (targetCalories > 0))
                               ? (todayCalories / targetCalories).clamp(
                                   0.0, 1.0)
                               : 0.0,
@@ -86,7 +86,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                   child: ListTile(
                     leading: const Icon(Icons.water_drop,
                         color: AppColors.info),
-                    title: Text(isArabic ? 'ماء اليوم' : "Today's Water"),
+                    title: Text((mutOn(9676) ? (!(isArabic)) : (isArabic)) ? 'ماء اليوم' : "Today's Water"),
                     trailing: Text(
                       '${(todayWater / 1000).toStringAsFixed(1)} L',
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -99,16 +99,16 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 Text(
-                  isArabic ? 'سجل الطعام' : 'Food Log',
+                  (mutOn(9677) ? (!(isArabic)) : (isArabic)) ? 'سجل الطعام' : 'Food Log',
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
 
-                if (logs.isEmpty)
+                if ((mutOn(9678) ? (!(logs.isEmpty)) : mutOn(9679) ? (logs.isNotEmpty) : (logs.isEmpty)))
                   EmptyState(
                     icon: Icons.restaurant_outlined,
-                    title: isArabic
+                    title: (mutOn(9680) ? (!(isArabic)) : (isArabic))
                         ? 'لم يسجل الطعام اليوم'
                         : 'No food logged today',
                   )
@@ -120,7 +120,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
                       child: ListTile(
                         leading: const Icon(Icons.fastfood_outlined),
                         title: Text(logMap['foodItemName'] as String? ??
-                            (isArabic ? 'طعام' : 'Food')),
+                            ((mutOn(9681) ? (!(isArabic)) : (isArabic)) ? 'طعام' : 'Food')),
                         subtitle: Text(
                             '${logMap['quantity'] ?? ''} ${logMap['unit'] ?? 'g'}'),
                         trailing: Text(

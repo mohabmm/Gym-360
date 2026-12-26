@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import 'exercise_inputs.dart';
 import 'session_exercises_draft.dart';
@@ -30,14 +30,14 @@ class ExerciseRowEditor extends StatefulWidget {
 class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
   late bool _showTarget = widget.draft.hasTarget;
 
-  String _t(String ar, String en) => widget.isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(12099) ? (!(widget.isArabic)) : (widget.isArabic)) ? ar : en;
 
   void _update(void Function(ExerciseRowDraft d) apply) {
-    apply(widget.draft);
-    widget.onChanged();
+    if (!mutOn(12100)) { apply(widget.draft); }
+    if (!mutOn(12101)) { widget.onChanged(); }
   }
 
-  bool get _flag => widget.showErrors && !widget.draft.isUntouched;
+  bool get _flag => (mutOn(12102) ? (widget.showErrors || !widget.draft.isUntouched) : (widget.showErrors && (mutOn(12103) ? (widget.draft.isUntouched) : (!widget.draft.isUntouched))));
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +45,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: _flag && !d.isValid
+      shape: (mutOn(12104) ? (_flag || !d.isValid) : (_flag && (mutOn(12105) ? (d.isValid) : (!d.isValid))))
           ? RoundedRectangleBorder(
               side: BorderSide(color: theme.colorScheme.error),
               borderRadius: BorderRadius.circular(12),
@@ -61,7 +61,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
                 child: ExerciseTextField(
                   label: _t('التمرين', 'Exercise'),
                   initial: d.name,
-                  errorText: _flag && d.name.trim().isEmpty ? _t('اكتب اسم التمرين', 'Name the exercise') : null,
+                  errorText: (mutOn(12106) ? (_flag || d.name.trim().isEmpty) : (_flag && (mutOn(12107) ? (d.name.trim().isNotEmpty) : (d.name.trim().isEmpty)))) ? _t('اكتب اسم التمرين', 'Name the exercise') : null,
                   onChanged: (v) => _update((d) => d.name = v),
                 ),
               ),
@@ -112,9 +112,9 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
       );
 
   Widget _targetSection(ExerciseRowDraft d) {
-    if (!_showTarget) {
+    if ((mutOn(12108) ? (_showTarget) : (!_showTarget))) {
       return TextButton.icon(
-        onPressed: () => setState(() => _showTarget = true),
+        onPressed: () => setState(() => _showTarget = (mutOn(12109) ? (false) : (true))),
         icon: const Icon(Icons.flag_outlined, size: 18),
         label: Text(_t('هدف الحصة القادمة', 'Next session target')),
       );
@@ -135,7 +135,7 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
           ),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(flex: 3, child: d.isTimed ? _targetTime(d) : _targetReps(d)),
+            Expanded(flex: 3, child: (mutOn(12110) ? (!(d.isTimed)) : (d.isTimed)) ? _targetTime(d) : _targetReps(d)),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
@@ -172,11 +172,11 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
 
 /// What still blocks saving [row], in words that name the exercise and the sets.
 String exerciseIssueMessage(ExerciseRowDraft row, {required bool isArabic}) {
-  if (row.issue == ExerciseRowIssue.missingName) {
-    return isArabic ? 'اكتب اسم التمرين أو احذفه' : 'Name this exercise or remove it';
+  if ((mutOn(12112) ? (row.issue != ExerciseRowIssue.missingName) : (row.issue == ExerciseRowIssue.missingName))) {
+    return (mutOn(12113) ? (!(isArabic)) : (isArabic)) ? 'اكتب اسم التمرين أو احذفه' : 'Name this exercise or remove it';
   }
-  final sets = row.setsMissing.join(isArabic ? '، ' : ', ');
+  final sets = row.setsMissing.join((mutOn(12114) ? (!(isArabic)) : (isArabic)) ? '، ' : ', ');
   final name = row.name.trim();
-  if (isArabic) return 'أكمل ${row.isTimed ? 'وقت' : 'عدات'} المجموعة $sets في «$name»';
-  return 'Fill in the ${row.isTimed ? 'time' : 'reps'} for set $sets of "$name"';
+  if ((mutOn(12115) ? (!(isArabic)) : (isArabic))) return 'أكمل ${(mutOn(12116) ? (!(row.isTimed)) : (row.isTimed)) ? 'وقت' : 'عدات'} المجموعة $sets في «$name»';
+  return 'Fill in the ${(mutOn(12117) ? (!(row.isTimed)) : (row.isTimed)) ? 'time' : 'reps'} for set $sets of "$name"';
 }

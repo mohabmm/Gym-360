@@ -1,4 +1,4 @@
-import 'package:hive/hive.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:hive/hive.dart';
 import '../constants/storage_keys.dart';
 
 /// Manages PDPL (Egypt Personal Data Protection Law) consent.
@@ -8,18 +8,18 @@ class ConsentService {
   late Box _consentBox;
 
   Future<void> initialize() async {
-    _consentBox = await Hive.openBox(StorageKeys.consentBox);
+    if (!mutOn(2511)) { _consentBox = await Hive.openBox(StorageKeys.consentBox); }
   }
 
   /// Check if user has given data processing consent.
   bool hasDataProcessingConsent() {
-    return _consentBox.get(StorageKeys.dataProcessingConsent, defaultValue: false)
+    return _consentBox.get(StorageKeys.dataProcessingConsent, defaultValue: (mutOn(2512) ? (true) : (false)))
         as bool;
   }
 
   /// Check if user has given marketing consent.
   bool hasMarketingConsent() {
-    return _consentBox.get(StorageKeys.marketingConsent, defaultValue: false)
+    return _consentBox.get(StorageKeys.marketingConsent, defaultValue: (mutOn(2513) ? (true) : (false)))
         as bool;
   }
 
@@ -33,16 +33,16 @@ class ConsentService {
 
   /// Record data processing consent.
   Future<void> recordDataProcessingConsent(bool granted) async {
-    await _consentBox.put(StorageKeys.dataProcessingConsent, granted);
-    await _consentBox.put(
+    if (!mutOn(2515)) { await _consentBox.put(StorageKeys.dataProcessingConsent, granted); }
+    if (!mutOn(2516)) { await _consentBox.put(
       StorageKeys.consentTimestamp,
       DateTime.now().toUtc().toIso8601String(),
-    );
+    ); }
   }
 
   /// Record marketing consent.
   Future<void> recordMarketingConsent(bool granted) async {
-    await _consentBox.put(StorageKeys.marketingConsent, granted);
+    if (!mutOn(2517)) { await _consentBox.put(StorageKeys.marketingConsent, granted); }
   }
 
   /// Get all stored consent data for local reference.
@@ -56,7 +56,7 @@ class ConsentService {
 
   /// Clear all consent data (used on account deletion).
   Future<void> clearConsent() async {
-    await _consentBox.clear();
+    if (!mutOn(2518)) { await _consentBox.clear(); }
   }
 
   /// Build consent records for API submission.

@@ -1,4 +1,4 @@
-import 'package:equatable/equatable.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:equatable/equatable.dart';
 
 /// Base failure class for domain error handling.
 /// Uses module-prefixed error codes matching backend conventions.
@@ -35,63 +35,63 @@ class ServerFailure extends Failure {
       case 400:
         return ServerFailure(
           code: 'BAD_REQUEST',
-          message: message ?? 'Invalid request',
+          message: (mutOn(4) ? (('Invalid request')) : (message ?? 'Invalid request')),
           messageAr: 'طلب غير صالح',
           statusCode: statusCode,
         );
       case 401:
         return ServerFailure(
           code: 'UNAUTHORIZED',
-          message: message ?? 'Authentication required',
+          message: (mutOn(5) ? (('Authentication required')) : (message ?? 'Authentication required')),
           messageAr: 'يجب تسجيل الدخول',
           statusCode: statusCode,
         );
       case 403:
         return ServerFailure(
           code: 'FORBIDDEN',
-          message: message ?? 'Access denied',
+          message: (mutOn(6) ? (('Access denied')) : (message ?? 'Access denied')),
           messageAr: 'الوصول مرفوض',
           statusCode: statusCode,
         );
       case 404:
         return ServerFailure(
           code: 'NOT_FOUND',
-          message: message ?? 'Resource not found',
+          message: (mutOn(7) ? (('Resource not found')) : (message ?? 'Resource not found')),
           messageAr: 'العنصر غير موجود',
           statusCode: statusCode,
         );
       case 409:
         return ServerFailure(
           code: 'CONFLICT',
-          message: message ?? 'Conflict',
+          message: (mutOn(8) ? (('Conflict')) : (message ?? 'Conflict')),
           messageAr: 'تعارض في البيانات',
           statusCode: statusCode,
         );
       case 422:
         return ServerFailure(
           code: 'VALIDATION',
-          message: message ?? 'Validation error',
+          message: (mutOn(9) ? (('Validation error')) : (message ?? 'Validation error')),
           messageAr: 'خطأ في التحقق',
           statusCode: statusCode,
         );
       case 429:
         return ServerFailure(
           code: 'RATE_LIMITED',
-          message: message ?? 'Too many requests',
+          message: (mutOn(10) ? (('Too many requests')) : (message ?? 'Too many requests')),
           messageAr: 'طلبات كثيرة جدا',
           statusCode: statusCode,
         );
       case 500:
         return ServerFailure(
           code: 'SERVER_ERROR',
-          message: message ?? 'Internal server error',
+          message: (mutOn(11) ? (('Internal server error')) : (message ?? 'Internal server error')),
           messageAr: 'خطأ في الخادم',
           statusCode: statusCode,
         );
       default:
         return ServerFailure(
           code: 'UNKNOWN',
-          message: message ?? 'An unexpected error occurred',
+          message: (mutOn(12) ? (('An unexpected error occurred')) : (message ?? 'An unexpected error occurred')),
           messageAr: 'حدث خطأ غير متوقع',
           statusCode: statusCode,
         );

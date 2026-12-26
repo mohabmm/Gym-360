@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -25,7 +25,7 @@ class HiveMilestoneMemory implements MilestoneMemory {
   MilestoneTotals? read() {
     final raw = _box.get(_key);
     if (raw is! Map) return null;
-    return (sessions: (raw['sessions'] as num?)?.toInt() ?? 0, tonnes: (raw['tonnes'] as num?)?.toDouble() ?? 0);
+    return (sessions: (mutOn(5843) ? ((0)) : ((raw['sessions'] as num?)?.toInt() ?? (mutOn(5844) ? (1) : (0)))), tonnes: (mutOn(5845) ? ((0)) : ((raw['tonnes'] as num?)?.toDouble() ?? (mutOn(5846) ? (1) : (0)))));
   }
 
   @override
@@ -43,8 +43,8 @@ final milestoneMemoryProvider = Provider<MilestoneMemory?>((ref) {
 Future<Milestone?> takeNewMilestone(MilestoneMemory memory, ExerciseProgressModel board) async {
   final MilestoneTotals now = Milestone.totalsOf(board);
   final seen = memory.read();
-  if (seen == now) return null;
-  await memory.write(now);
+  if ((mutOn(5848) ? (seen != now) : (seen == now))) return null;
+  if (!mutOn(5849)) { await memory.write(now); }
   if (seen == null) return null;
   return Milestone.crossed(
     sessionsBefore: seen.sessions,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -19,11 +19,11 @@ class SessionProgressScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(6114) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final strings = ExerciseProgressStrings(isArabic);
     final boardAsync = ref.watch(myExerciseProgressProvider);
     final board = boardAsync.valueOrNull;
-    final session = board?.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
+    final session = board?.sessions.where((s) => (mutOn(6116) ? (s.sessionId != sessionId) : (s.sessionId == sessionId))).firstOrNull;
     final feedbackSent = ref.watch(sessionDetailProvider(sessionId)).valueOrNull?.memberLog != null;
     return RtlScaffold(
       isArabic: isArabic,

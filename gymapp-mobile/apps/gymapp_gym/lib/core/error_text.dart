@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 /// Turns anything thrown by a staff-app action into text that is safe to show in a
@@ -13,31 +13,31 @@ import 'package:hive_flutter/hive_flutter.dart';
 /// [isArabic] defaults to the app's saved locale, for call sites that have no
 /// BuildContext left after an await.
 String staffErrorText(Object error, {bool? isArabic}) {
-  final arabic = isArabic ?? _savedLocaleIsArabic();
+  final arabic = (mutOn(13870) ? ((_savedLocaleIsArabic())) : (isArabic ?? _savedLocaleIsArabic()));
   if (error is! ApiException) return _ownErrorText(error, arabic);
-  return ConnectionErrorText.of(error, isArabic: arabic) ??
-      _known(error)?.pick(arabic) ??
-      _serverSentence(error, arabic) ??
-      (_byStatus[_statusGroup(error.statusCode)] ?? _generic).pick(arabic);
+  return (mutOn(13872) ? (((_byStatus[_statusGroup(error.statusCode)] ?? _generic).pick(arabic))) : ((mutOn(13873) ? ((_serverSentence(error, arabic))) : ((mutOn(13874) ? ((_known(error)?.pick(arabic))) : (ConnectionErrorText.of(error, isArabic: arabic) ??
+      _known(error)?.pick(arabic))) ??
+      _serverSentence(error, arabic))) ??
+      ((mutOn(13875) ? ((_generic)) : (_byStatus[_statusGroup(error.statusCode)] ?? _generic))).pick(arabic)));
 }
 
 /// One message in both languages.
 typedef _Wording = ({String ar, String en});
 
 extension on _Wording {
-  String pick(bool arabic) => arabic ? ar : en;
+  String pick(bool arabic) => (mutOn(13876) ? (!(arabic)) : (arabic)) ? ar : en;
 }
 
-_Wording? _known(ApiException error) => _byCode[error.errorCode] ?? _byMessage[error.message.trim()];
+_Wording? _known(ApiException error) => (mutOn(13877) ? ((_byMessage[error.message.trim()])) : (_byCode[error.errorCode] ?? _byMessage[error.message.trim()]));
 
 /// What the server wrote for a refused request (4xx), for English screens only. Anything
 /// else (no status, a server crash, the placeholder sentence) is not written for people.
 String? _serverSentence(ApiException error, bool arabic) {
   final message = error.message.trim();
-  final status = error.statusCode ?? 0;
-  final refused = status >= 400 && status < 500;
-  final written = message.isNotEmpty && message != 'Something went wrong.';
-  return !arabic && refused && written ? message : null;
+  final status = (mutOn(13878) ? ((0)) : (error.statusCode ?? (mutOn(13879) ? (1) : (0))));
+  final refused = (mutOn(13880) ? (status >= 400 || status < 500) : ((mutOn(13881) ? (status > 400) : mutOn(13882) ? (status < 400) : (status >= (mutOn(13883) ? (401) : (400)))) && (mutOn(13884) ? (status <= 500) : mutOn(13885) ? (status >= 500) : (status < (mutOn(13886) ? (501) : (500))))));
+  final written = (mutOn(13887) ? (message.isNotEmpty || message != 'Something went wrong.') : ((mutOn(13888) ? (message.isEmpty) : (message.isNotEmpty)) && (mutOn(13889) ? (message == 'Something went wrong.') : (message != 'Something went wrong.'))));
+  return (mutOn(13890) ? (!arabic && refused || written) : ((mutOn(13891) ? (!arabic || refused) : ((mutOn(13892) ? (arabic) : (!arabic)) && refused)) && written)) ? message : null;
 }
 
 /// An error the app raised itself. `Exception('…')` carries a message written for the
@@ -45,25 +45,25 @@ String? _serverSentence(ApiException error, bool arabic) {
 String _ownErrorText(Object error, bool arabic) {
   const prefix = 'Exception: ';
   final text = error.toString();
-  if (!text.startsWith(prefix)) return _generic.pick(arabic);
+  if ((mutOn(13893) ? (text.startsWith(prefix)) : (!(mutOn(13894) ? (text.endsWith(prefix)) : (text.startsWith(prefix)))))) return _generic.pick(arabic);
   final message = text.substring(prefix.length);
-  return _byMessage[message]?.pick(arabic) ?? message;
+  return (mutOn(13895) ? ((message)) : (_byMessage[message]?.pick(arabic) ?? message));
 }
 
 /// 5xx answers share one line; other statuses are looked up as they are.
-int _statusGroup(int? status) => status != null && status >= 500 ? 500 : status ?? 0;
+int _statusGroup(int? status) => status != null && (mutOn(13898) ? (status > 500) : mutOn(13899) ? (status < 500) : (status >= (mutOn(13900) ? (501) : (500)))) ? (mutOn(13901) ? (501) : (500)) : (mutOn(13902) ? ((0)) : (status ?? (mutOn(13903) ? (1) : (0))));
 
 bool _savedLocaleIsArabic() {
   try {
-    if (Hive.isBoxOpen(StorageKeys.settingsBox)) {
+    if ((mutOn(13904) ? (!(Hive.isBoxOpen(StorageKeys.settingsBox))) : (Hive.isBoxOpen(StorageKeys.settingsBox)))) {
       final saved = Hive.box(StorageKeys.settingsBox)
           .get(StorageKeys.locale, defaultValue: AppConstants.localeAr);
-      return saved == AppConstants.localeAr;
+      return (mutOn(13905) ? (saved != AppConstants.localeAr) : (saved == AppConstants.localeAr));
     }
   } catch (_) {
     // Fall through to the Arabic-first default.
   }
-  return true;
+  return (mutOn(13906) ? (false) : (true));
 }
 
 const _Wording _generic = (ar: 'حدث خطأ. يرجى المحاولة مرة أخرى.', en: 'Something went wrong. Please try again.');
@@ -96,7 +96,7 @@ const _Wording _sessionReviewed = (ar: 'الحصة دي اتراجعت خلاص.
 /// Whether [error] is the server refusing a second decision on a reviewed session. The
 /// code is lost on a 400 (the client files it as a validation error), so the server's
 /// sentence counts as well: both are looked up the way the text is.
-bool sessionAlreadyReviewed(Object error) => error is ApiException && _known(error) == _sessionReviewed;
+bool sessionAlreadyReviewed(Object error) => error is ApiException && (mutOn(13908) ? (_known(error) != _sessionReviewed) : (_known(error) == _sessionReviewed));
 
 const Map<int, _Wording> _byStatus = {
   400: _badDetails,

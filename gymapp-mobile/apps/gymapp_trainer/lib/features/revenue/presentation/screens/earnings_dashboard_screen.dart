@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -10,13 +10,13 @@ class EarningsDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(10248) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final earningsAsync = ref.watch(trainerEarningsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الأرباح' : 'Earnings'),
+        title: Text((mutOn(10249) ? (!(isArabic)) : (isArabic)) ? 'الأرباح' : 'Earnings'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(trainerEarningsProvider),
@@ -39,7 +39,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          isArabic
+                          (mutOn(10250) ? (!(isArabic)) : (isArabic))
                               ? 'هذه البيانات للعرض فقط. يتم احتساب الأرباح من قِبل إدارة الصالة.'
                               : 'Read-only. Earnings are calculated by gym management.',
                           style: theme.textTheme.bodySmall,
@@ -55,7 +55,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'جلسات هذا الشهر' : 'Sessions This Month',
+                        label: (mutOn(10251) ? (!(isArabic)) : (isArabic)) ? 'جلسات هذا الشهر' : 'Sessions This Month',
                         value: '${summary.totalSessions}',
                         icon: Icons.event,
                         iconColor: AppColors.info,
@@ -64,9 +64,9 @@ class EarningsDashboardScreen extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'إجمالي هذا الشهر' : 'Total This Month',
+                        label: (mutOn(10252) ? (!(isArabic)) : (isArabic)) ? 'إجمالي هذا الشهر' : 'Total This Month',
                         value:
-                            '${summary.totalEarningsEgp.toStringAsFixed(0)} ${isArabic ? 'ج.م' : 'EGP'}',
+                            '${summary.totalEarningsEgp.toStringAsFixed(0)} ${(mutOn(10253) ? (!(isArabic)) : (isArabic)) ? 'ج.م' : 'EGP'}',
                         icon: Icons.account_balance_wallet_outlined,
                         iconColor: AppColors.success,
                       ),
@@ -76,9 +76,9 @@ class EarningsDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
 
                 // Per-session breakdown
-                if (summary.records.isNotEmpty) ...[
+                if ((mutOn(10254) ? (!(summary.records.isNotEmpty)) : mutOn(10255) ? (summary.records.isEmpty) : (summary.records.isNotEmpty))) ...[
                   Text(
-                    isArabic ? 'تفاصيل الجلسات' : 'Session Breakdown',
+                    (mutOn(10256) ? (!(isArabic)) : (isArabic)) ? 'تفاصيل الجلسات' : 'Session Breakdown',
                     style: theme.textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
@@ -89,7 +89,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                       child: ListTile(
                         dense: true,
                         title: Text(
-                          isArabic ? 'جلسة مكتملة' : 'Completed Session',
+                          (mutOn(10257) ? (!(isArabic)) : (isArabic)) ? 'جلسة مكتملة' : 'Completed Session',
                           style: theme.textTheme.bodyMedium
                               ?.copyWith(fontWeight: FontWeight.w600),
                         ),
@@ -98,7 +98,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                         trailing: Text(
-                          '${record.rateApplied.toStringAsFixed(0)} ${isArabic ? 'ج.م' : 'EGP'}',
+                          '${record.rateApplied.toStringAsFixed(0)} ${(mutOn(10258) ? (!(isArabic)) : (isArabic)) ? 'ج.م' : 'EGP'}',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,
@@ -110,7 +110,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                 ] else ...[
                   const SizedBox(height: 8),
                   Text(
-                    isArabic
+                    (mutOn(10259) ? (!(isArabic)) : (isArabic))
                         ? 'لا توجد جلسات مكتملة هذا الشهر.'
                         : 'No completed sessions this month.',
                     style: theme.textTheme.bodySmall
@@ -143,6 +143,6 @@ class EarningsDashboardScreen extends ConsumerWidget {
     final day = dt.day.toString().padLeft(2, '0');
     final month = dt.month.toString().padLeft(2, '0');
     final year = dt.year;
-    return isArabic ? '$day/$month/$year' : '$month/$day/$year';
+    return (mutOn(10260) ? (!(isArabic)) : (isArabic)) ? '$day/$month/$year' : '$month/$day/$year';
   }
 }

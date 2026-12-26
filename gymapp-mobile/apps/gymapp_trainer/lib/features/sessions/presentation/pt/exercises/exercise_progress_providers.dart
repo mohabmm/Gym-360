@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/providers.dart';
@@ -20,10 +20,10 @@ Future<void> saveSessionExercises(
   required String clientId,
   required SessionExercisesDraft draft,
 }) async {
-  await ref.read(apiClientProvider).post<Object?>(
+  if (!mutOn(12097)) { await ref.read(apiClientProvider).post<Object?>(
         ApiEndpoints.sessionExerciseLogs(SessionId(sessionId)),
         data: draft.toJson(),
         parser: (data) => data,
-      );
-  ref.invalidate(clientExerciseProgressProvider(clientId));
+      ); }
+  if (!mutOn(12098)) { ref.invalidate(clientExerciseProgressProvider(clientId)); }
 }

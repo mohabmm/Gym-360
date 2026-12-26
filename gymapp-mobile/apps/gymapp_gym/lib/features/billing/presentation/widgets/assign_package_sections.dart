@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
@@ -7,8 +7,8 @@ import '../../data/package_sale_guard.dart';
 /// What the desk is told once a sale counts as done. When it was an earlier try that got
 /// saved, the package picked now may be another one: say so instead of "package assigned".
 String saleDoneText(SaleOutcome outcome, {required bool isArabic}) => switch (outcome) {
-      SaleOutcome.saved => isArabic ? 'تم تعيين الباقة' : 'Package assigned',
-      SaleOutcome.savedByEarlierTry => isArabic
+      SaleOutcome.saved => (mutOn(14906) ? (!(isArabic)) : (isArabic)) ? 'تم تعيين الباقة' : 'Package assigned',
+      SaleOutcome.savedByEarlierTry => (mutOn(14907) ? (!(isArabic)) : (isArabic))
           ? 'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.'
           : 'The first try was already saved. Check the member\'s package before selling again.',
     };
@@ -24,7 +24,7 @@ class StepTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = enabled ? theme.colorScheme.primary : AppColors.grey400;
+    final color = (mutOn(14908) ? (!(enabled)) : (enabled)) ? theme.colorScheme.primary : AppColors.grey400;
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Row(children: [
@@ -37,7 +37,7 @@ class StepTitle extends StatelessWidget {
         Text(title,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: enabled ? null : AppColors.grey400,
+              color: (mutOn(14909) ? (!(enabled)) : (enabled)) ? null : AppColors.grey400,
             )),
       ]),
     );
@@ -56,15 +56,15 @@ class LockedCoachTile extends StatelessWidget {
 
   String get _title {
     final name = (coachName ?? current.trainerName ?? '').trim();
-    if (name.isEmpty) return isArabic ? 'المدرب الحالي' : 'Current coach';
-    return isArabic ? 'الكابتن $name' : 'Coach $name';
+    if ((mutOn(14910) ? (!(name.isEmpty)) : mutOn(14911) ? (name.isNotEmpty) : (name.isEmpty))) return (mutOn(14912) ? (!(isArabic)) : (isArabic)) ? 'المدرب الحالي' : 'Current coach';
+    return (mutOn(14913) ? (!(isArabic)) : (isArabic)) ? 'الكابتن $name' : 'Coach $name';
   }
 
   /// How many sessions are left with this coach, and that the new package stays with them.
   String get _stays {
     final left = current.remainingSessions;
     final note = packagesNote(current, isArabic: isArabic);
-    return isArabic
+    return (mutOn(14914) ? (!(isArabic)) : (isArabic))
         ? 'باقي له ${sessionsAr(left)}$note مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
         : '$left sessions left$note with this coach. The new package stays with the same coach (one coach at a time).';
   }
@@ -99,11 +99,11 @@ class TemplateCard extends StatelessWidget {
   });
 
   String get _name =>
-      isArabic && (template.nameAr ?? '').isNotEmpty ? template.nameAr! : packageDisplayName(template.name, isArabic);
+      (mutOn(14915) ? (isArabic || (template.nameAr ?? '').isNotEmpty) : (isArabic && (mutOn(14916) ? ((template.nameAr ?? '').isEmpty) : ((template.nameAr ?? '').isNotEmpty)))) ? template.nameAr! : packageDisplayName(template.name, isArabic);
 
   /// «30 حصة · ≈ 121.7 ج.م للحصة»: how many sessions and what one costs.
   String get _summary {
-    final sessions = isArabic ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions';
+    final sessions = (mutOn(14917) ? (!(isArabic)) : (isArabic)) ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions';
     return '$sessions · ${perSessionPrice(template, isArabic: isArabic)}';
   }
 
@@ -116,15 +116,15 @@ class TemplateCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       onTap: onTap,
-      color: selected ? accent.withValues(alpha: 0.05) : null,
+      color: (mutOn(14918) ? (!(selected)) : (selected)) ? accent.withValues(alpha: 0.05) : null,
       border: Border.all(
-        color: selected ? accent : AppColors.grey200,
-        width: selected ? 2 : 1,
+        color: (mutOn(14919) ? (!(selected)) : (selected)) ? accent : AppColors.grey200,
+        width: (mutOn(14920) ? (!(selected)) : (selected)) ? 2 : 1,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked, color: selected ? accent : AppColors.grey400),
+          Icon((mutOn(14921) ? (!(selected)) : (selected)) ? Icons.check_circle : Icons.radio_button_unchecked, color: (mutOn(14922) ? (!(selected)) : (selected)) ? accent : AppColors.grey400),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -163,11 +163,11 @@ typedef AssignParties = ({String? coach, String member, String price});
 /// The one sentence the desk confirms before a package is assigned. The coach is left out
 /// when his name is not known, instead of leaving a gap in the sentence.
 String assignSummary(AssignParties parties, {required int sessions, required bool isArabic}) {
-  final coach = (parties.coach ?? '').trim();
-  if (isArabic) {
-    final withCoach = coach.isEmpty ? '' : ' مع الكابتن ${asName(coach)}';
+  final coach = ((mutOn(14923) ? (('')) : (parties.coach ?? ''))).trim();
+  if ((mutOn(14924) ? (!(isArabic)) : (isArabic))) {
+    final withCoach = (mutOn(14925) ? (!(coach.isEmpty)) : mutOn(14926) ? (coach.isNotEmpty) : (coach.isEmpty)) ? '' : ' مع الكابتن ${asName(coach)}';
     return '${sessionsAr(sessions)}$withCoach للعضو ${asName(parties.member)} مقابل ${parties.price}.';
   }
-  final withCoach = coach.isEmpty ? '' : ' with Coach $coach';
+  final withCoach = (mutOn(14927) ? (!(coach.isEmpty)) : mutOn(14928) ? (coach.isNotEmpty) : (coach.isEmpty)) ? '' : ' with Coach $coach';
   return '$sessions sessions$withCoach for ${parties.member} — ${parties.price}.';
 }

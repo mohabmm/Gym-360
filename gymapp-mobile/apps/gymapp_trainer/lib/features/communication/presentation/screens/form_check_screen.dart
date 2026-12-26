@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -8,12 +8,12 @@ class FormCheckScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(8704) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تصحيح الحركات' : 'Form Check'),
+        title: Text((mutOn(8705) ? (!(isArabic)) : (isArabic)) ? 'تصحيح الحركات' : 'Form Check'),
       ),
       body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
@@ -33,7 +33,7 @@ class FormCheckScreen extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isArabic
+                      (mutOn(8706) ? (!(isArabic)) : (isArabic))
                           ? 'يمكنك مراجعة فيديوهات العملاء لتصحيح حركاتهم'
                           : 'Review client videos to correct their form',
                       style: theme.textTheme.bodySmall,
@@ -46,10 +46,10 @@ class FormCheckScreen extends ConsumerWidget {
             Expanded(
               child: EmptyState(
                 icon: Icons.video_library_outlined,
-                title: isArabic
+                title: (mutOn(8707) ? (!(isArabic)) : (isArabic))
                     ? 'لا توجد فيديوهات معلقة'
                     : 'No pending form checks',
-                subtitle: isArabic
+                subtitle: (mutOn(8708) ? (!(isArabic)) : (isArabic))
                     ? 'سيظهر هنا فيديوهات العملاء التي تحتاج مراجعة'
                     : 'Client videos awaiting your review will appear here',
               ),

@@ -1,4 +1,4 @@
-import '../progress_journey/progress_journey_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../progress_journey/progress_journey_model.dart';
 import 'exercise_insights.dart';
 import 'exercise_progress_strings.dart';
 
@@ -7,7 +7,7 @@ import 'exercise_progress_strings.dart';
 class CoachBoardStrings extends ExerciseProgressStrings {
   const CoachBoardStrings(super.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(13) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   @override
   String goalFocus(ProgressGoalType? goal) => switch (goal) {
@@ -22,7 +22,7 @@ class CoachBoardStrings extends ExerciseProgressStrings {
 
   @override
   String headline(BoardInsight insight) {
-    if (insight.isBaseline) {
+    if ((mutOn(14) ? (!(insight.isBaseline)) : (insight.isBaseline))) {
       return _t('تم تسجيل نقطة البداية، والحصة القادمة تُظهر تقدم العميل',
           "The client's starting numbers are in, the next session shows their progress");
     }

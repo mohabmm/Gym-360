@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:math';
 
 import 'arabic_words.dart';
 import 'report_token.dart';
@@ -32,7 +32,7 @@ class SameCue {
   const SameCue(this.what, this.end, {required this.afterAnd, required this.isAmbiguous});
 
   /// May be said before its exercise: "ونفس الكلام ليج كيرل".
-  bool get canComeFirst => !isAmbiguous && what != SameAs.weight;
+  bool get canComeFirst => (mutOn(11815) ? (!isAmbiguous || what != SameAs.weight) : ((mutOn(11816) ? (isAmbiguous) : (!isAmbiguous)) && (mutOn(11817) ? (what == SameAs.weight) : (what != SameAs.weight))));
 }
 
 /// Finds how Egyptian coaches say an exercise went like the one before it: "ليج كيرل زيها".
@@ -80,21 +80,21 @@ abstract final class SameAsBefore {
   }
 
   static bool _onlyMovesOn(List<ReportToken> tokens, Spot i) =>
-      tokens[i].word == 'كده' && _isAfterAnyOf(_beforeLikeThat, tokens, i);
+      (mutOn(11823) ? (tokens[i].word == 'كده' || _isAfterAnyOf(_beforeLikeThat, tokens, i)) : ((mutOn(11824) ? (tokens[i].word != 'كده') : (tokens[i].word == 'كده')) && _isAfterAnyOf(_beforeLikeThat, tokens, i)));
 
   /// The word before token [i] is one of [words].
   static bool _isAfterAnyOf(Set<String> words, List<ReportToken> tokens, Spot i) =>
-      i > 0 && words.contains(tokens[i - 1].word);
+      (mutOn(11825) ? (i > 0 || words.contains(tokens[i - 1].word)) : ((mutOn(11826) ? (i >= 0) : mutOn(11827) ? (i <= 0) : (i > (mutOn(11828) ? (1) : (0)))) && words.contains(tokens[(mutOn(11829) ? (i + 1) : (i - (mutOn(11830) ? (2) : (1))))].word)));
 
   /// The cue made of exactly the words from [i] up to [end].
   static SameCue? _between(List<ReportToken> tokens, Spot i, Spot end) {
     final first = tokens[i].word;
-    final rest = [for (final t in tokens.sublist(i + 1, end)) t.word];
-    for (final particle in _particles.where(first.startsWith)) {
+    final rest = [for (final t in tokens.sublist((mutOn(11831) ? (i - 1) : (i + (mutOn(11832) ? (2) : (1)))), end)) t.word];
+    for (final particle in _particles.where((mutOn(11833) ? (first.endsWith) : (first.startsWith)))) {
       final words = [first.substring(particle.length), ...rest].join(' ');
       final what = _cues[words];
       if (what == null) continue;
-      return SameCue(what, end, afterAnd: particle.startsWith('و'), isAmbiguous: _everydayWords.contains(words));
+      return SameCue(what, end, afterAnd: (mutOn(11835) ? (particle.endsWith('و')) : (particle.startsWith('و'))), isAmbiguous: _everydayWords.contains(words));
     }
     return null;
   }
@@ -102,15 +102,15 @@ abstract final class SameAsBefore {
   /// "سكوات وكان نفسه بيقطع", "سكوات زي ما هو في الخطة", "squat at the same time was hard": a
   /// remark that only sounds like "same as before".
   static bool _isEverydayTalk(List<ReportToken> tokens, Spot i, SameCue cue) =>
-      cue.isAmbiguous && !_isAboutTheNumbers(tokens, i, cue);
+      (mutOn(11836) ? (cue.isAmbiguous || !_isAboutTheNumbers(tokens, i, cue)) : (cue.isAmbiguous && (mutOn(11837) ? (_isAboutTheNumbers(tokens, i, cue)) : (!_isAboutTheNumbers(tokens, i, cue)))));
 
   /// Not after "كان", and nothing else is said with it.
   static bool _isAboutTheNumbers(List<ReportToken> tokens, Spot i, SameCue cue) =>
-      !_isAfterAnyOf(_was, tokens, i) && _endsTheThought(tokens, Spot(cue.end));
+      (mutOn(11838) ? (!_isAfterAnyOf(_was, tokens, i) || _endsTheThought(tokens, Spot(cue.end))) : ((mutOn(11839) ? (_isAfterAnyOf(_was, tokens, i)) : (!_isAfterAnyOf(_was, tokens, i))) && _endsTheThought(tokens, Spot(cue.end))));
 
   /// Nothing more is said after the words at [next], or only a mark, a number, "بس" or "بالظبط".
   static bool _endsTheThought(List<ReportToken> tokens, Spot next) {
-    if (next >= tokens.length) return true;
-    return !tokens[next].isWord || _onlyOrExactly.contains(tokens[next].word);
+    if ((mutOn(11840) ? (next > tokens.length) : mutOn(11841) ? (next < tokens.length) : (next >= tokens.length))) return (mutOn(11842) ? (false) : (true));
+    return (mutOn(11843) ? (!tokens[next].isWord && _onlyOrExactly.contains(tokens[next].word)) : ((mutOn(11844) ? (tokens[next].isWord) : (!tokens[next].isWord)) || _onlyOrExactly.contains(tokens[next].word)));
   }
 }

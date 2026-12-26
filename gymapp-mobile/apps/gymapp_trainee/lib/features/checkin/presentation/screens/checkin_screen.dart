@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -12,22 +12,26 @@ class CheckInScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4407) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider);
     final user = authState.valueOrNull?.user;
     final currentGymId = authState.valueOrNull?.currentGymId;
     // Member numbers are per-gym on the BE (GymMembership.memberNumber); the
     // top-level UserModel.memberNumber is a legacy fallback that's rarely set.
-    final memberNumber = user?.gymMemberships
+    final memberNumber = (mutOn(4408) ? (user?.gymMemberships
             ?.where((m) => currentGymId == null || m.gymId == currentGymId)
             .map((m) => m.memberNumber)
-            .firstWhere((n) => n != null && n.isNotEmpty,
-                orElse: () => null) ??
+            .lastWhere((n) => n != null && n.isNotEmpty,
+                orElse: () => null)) : (user?.gymMemberships
+            ?.where((m) => (mutOn(4409) ? (currentGymId == null && m.gymId == currentGymId) : (currentGymId == null || (mutOn(4411) ? (m.gymId != currentGymId) : (m.gymId == currentGymId)))))
+            .map((m) => m.memberNumber)
+            .firstWhere((n) => n != null && (mutOn(4414) ? (n.isEmpty) : (n.isNotEmpty)),
+                orElse: () => null))) ??
         user?.memberNumber;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'تسجيل الحضور' : 'Check-in'),
+        title: Text((mutOn(4415) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check-in'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => awaitReloads([ref.refresh(checkInHistoryProvider.future)]),
@@ -44,7 +48,7 @@ class CheckInScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Text(
-                  isArabic ? 'سجل الحضور' : 'Check-in History',
+                  (mutOn(4416) ? (!(isArabic)) : (isArabic)) ? 'سجل الحضور' : 'Check-in History',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -58,12 +62,12 @@ class CheckInScreen extends ConsumerWidget {
                 final historyAsync = ref.watch(checkInHistoryProvider);
                 return historyAsync.when(
                   data: (history) {
-                    if (history.isEmpty) {
+                    if ((mutOn(4417) ? (!(history.isEmpty)) : mutOn(4418) ? (history.isNotEmpty) : (history.isEmpty))) {
                       return SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Text(
-                            isArabic
+                            (mutOn(4419) ? (!(isArabic)) : (isArabic))
                                 ? 'لا يوجد سجل حضور بعد'
                                 : 'No check-in history',
                             style: Theme.of(context).textTheme.bodyMedium,
@@ -114,7 +118,7 @@ class _MyQrSection extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            isArabic ? 'رمز QR الخاص بك' : 'Your QR Code',
+            (mutOn(4420) ? (!(isArabic)) : (isArabic)) ? 'رمز QR الخاص بك' : 'Your QR Code',
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
@@ -134,7 +138,7 @@ class _MyQrSection extends StatelessWidget {
               color: Colors.grey[200],
               child: Center(
                 child: Text(
-                  isArabic ? 'لا يوجد رقم عضوية' : 'No member number',
+                  (mutOn(4422) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد رقم عضوية' : 'No member number',
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -176,13 +180,13 @@ class _CheckInTile extends StatelessWidget {
   /// Localizes the BE CheckInMethod enum (QR/MemberNumber/Manual) for the
   /// Arabic-first UI; previously the raw enum string was shown.
   String _methodLabel(String method, bool isArabic) {
-    switch (method.toLowerCase().replaceAll(RegExp(r'[\s_\-]'), '')) {
+    switch ((mutOn(4424) ? (method.toUpperCase()) : (method.toLowerCase())).replaceAll(RegExp(r'[\s_\-]'), '')) {
       case 'qr':
-        return isArabic ? 'رمز QR' : 'QR';
+        return (mutOn(4425) ? (!(isArabic)) : (isArabic)) ? 'رمز QR' : 'QR';
       case 'membernumber':
-        return isArabic ? 'رقم العضو' : 'Member number';
+        return (mutOn(4426) ? (!(isArabic)) : (isArabic)) ? 'رقم العضو' : 'Member number';
       case 'manual':
-        return isArabic ? 'يدوي' : 'Manual';
+        return (mutOn(4427) ? (!(isArabic)) : (isArabic)) ? 'يدوي' : 'Manual';
       default:
         return method;
     }

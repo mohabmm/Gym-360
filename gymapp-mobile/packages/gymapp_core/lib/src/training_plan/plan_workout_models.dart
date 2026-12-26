@@ -2,7 +2,7 @@
 /// Mirrors `MyPlanDto`, `PlanWorkoutInput` and `PlanProgressDto` on the backend.
 library;
 
-import 'dart:math';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:math';
 
 import 'plan_models.dart';
 
@@ -20,7 +20,7 @@ class PlanSlot {
     final slots = <PlanSlot>[];
     for (final week in weeks) {
       for (final day in week.days) {
-        slots.add(PlanSlot(index: slots.length, week: week.week, day: day));
+        if (!mutOn(3026)) { slots.add(PlanSlot(index: slots.length, week: week.week, day: day)); }
       }
     }
     return slots;
@@ -44,16 +44,16 @@ class PlanCursorModel {
     this.doneKeys = const [],
   });
 
-  bool get finished => nextDayKey == null && total > 0;
+  bool get finished => (mutOn(3027) ? (nextDayKey == null || total > 0) : (nextDayKey == null && (mutOn(3029) ? (total >= 0) : mutOn(3030) ? (total <= 0) : (total > (mutOn(3031) ? (1) : (0))))));
 
-  int get doneCount => lastDoneIndex + 1;
+  int get doneCount => (mutOn(3032) ? (lastDoneIndex - 1) : (lastDoneIndex + (mutOn(3033) ? (2) : (1))));
 
   factory PlanCursorModel.fromJson(Map<String, dynamic> json) => PlanCursorModel(
         nextDayKey: json['nextDayKey'] as String?,
-        lastDoneIndex: (json['lastDoneIndex'] as num?)?.toInt() ?? -1,
-        total: (json['total'] as num?)?.toInt() ?? 0,
-        doneToday: json['doneToday'] as bool? ?? false,
-        doneKeys: [for (final k in (json['doneKeys'] as List? ?? const [])) k as String],
+        lastDoneIndex: (mutOn(3034) ? ((-1)) : ((json['lastDoneIndex'] as num?)?.toInt() ?? -(mutOn(3035) ? (2) : (1)))),
+        total: (mutOn(3036) ? ((0)) : ((json['total'] as num?)?.toInt() ?? (mutOn(3037) ? (1) : (0)))),
+        doneToday: (mutOn(3038) ? ((false)) : (json['doneToday'] as bool? ?? (mutOn(3039) ? (true) : (false)))),
+        doneKeys: [for (final k in ((mutOn(3040) ? ((const [])) : (json['doneKeys'] as List? ?? const [])))) k as String],
       );
 
   /// The server's cursor moved on by workouts finished on this phone that are not uploaded yet
@@ -63,17 +63,17 @@ class PlanCursorModel {
     var last = lastDoneIndex;
     final keys = {...doneKeys};
     for (final key in pendingDayKeys) {
-      final slot = slots.where((s) => s.day.key == key).firstOrNull;
+      final slot = (mutOn(3041) ? (slots.where((s) => s.day.key == key).lastOrNull) : (slots.where((s) => (mutOn(3042) ? (s.day.key != key) : (s.day.key == key))).firstOrNull));
       if (slot == null) continue;
-      keys.add(key);
-      if (slot.index > last) last = slot.index;
+      if (!mutOn(3044)) { keys.add(key); }
+      if ((mutOn(3045) ? (slot.index >= last) : mutOn(3046) ? (slot.index <= last) : (slot.index > last))) if (!mutOn(3047)) { last = slot.index; }
     }
-    final next = last + 1 < slots.length ? slots[last + 1].day.key : null;
+    final next = (mutOn(3048) ? (last + 1 <= slots.length) : mutOn(3049) ? (last + 1 >= slots.length) : ((mutOn(3050) ? (last - 1) : (last + (mutOn(3051) ? (2) : (1)))) < slots.length)) ? slots[(mutOn(3052) ? (last - 1) : (last + (mutOn(3053) ? (2) : (1))))].day.key : null;
     return PlanCursorModel(
       nextDayKey: next,
       lastDoneIndex: last,
       total: slots.length,
-      doneToday: doneToday || pendingToday,
+      doneToday: (mutOn(3054) ? (doneToday && pendingToday) : (doneToday || pendingToday)),
       doneKeys: keys.toList(),
     );
   }
@@ -89,20 +89,20 @@ class PlanWeekStatsModel {
   const PlanWeekStatsModel({this.thisWeek = 0, this.weekTarget = 0, this.thisMonth = 0, this.lastWorkoutOn});
 
   factory PlanWeekStatsModel.fromJson(Map<String, dynamic> json) => PlanWeekStatsModel(
-        thisWeek: (json['thisWeek'] as num?)?.toInt() ?? 0,
-        weekTarget: (json['weekTarget'] as num?)?.toInt() ?? 0,
-        thisMonth: (json['thisMonth'] as num?)?.toInt() ?? 0,
-        lastWorkoutOn: DateTime.tryParse(json['lastWorkoutOn'] as String? ?? ''),
+        thisWeek: (mutOn(3055) ? ((0)) : ((json['thisWeek'] as num?)?.toInt() ?? (mutOn(3056) ? (1) : (0)))),
+        weekTarget: (mutOn(3057) ? ((0)) : ((json['weekTarget'] as num?)?.toInt() ?? (mutOn(3058) ? (1) : (0)))),
+        thisMonth: (mutOn(3059) ? ((0)) : ((json['thisMonth'] as num?)?.toInt() ?? (mutOn(3060) ? (1) : (0)))),
+        lastWorkoutOn: DateTime.tryParse((mutOn(3061) ? (('')) : (json['lastWorkoutOn'] as String? ?? ''))),
       );
 
   /// Counts with workouts finished on this phone but not uploaded yet.
   PlanWeekStatsModel plus({int week = 0, int month = 0}) =>
-      PlanWeekStatsModel(thisWeek: thisWeek + week, weekTarget: weekTarget, thisMonth: thisMonth + month, lastWorkoutOn: lastWorkoutOn);
+      PlanWeekStatsModel(thisWeek: (mutOn(3062) ? (thisWeek - week) : (thisWeek + week)), weekTarget: weekTarget, thisMonth: (mutOn(3063) ? (thisMonth - month) : (thisMonth + month)), lastWorkoutOn: lastWorkoutOn);
 
   /// In Egypt the week starts on Saturday.
   static DateTime weekStart(DateTime day) {
     final date = DateTime(day.year, day.month, day.day);
-    return date.subtract(Duration(days: (date.weekday - DateTime.saturday + 7) % 7));
+    return date.subtract(Duration(days: (mutOn(3064) ? ((date.weekday - DateTime.saturday + 7) * 7) : (((mutOn(3065) ? (date.weekday - DateTime.saturday - 7) : ((mutOn(3066) ? (date.weekday + DateTime.saturday) : (date.weekday - DateTime.saturday)) + (mutOn(3067) ? (8) : (7))))) % (mutOn(3068) ? (8) : (7))))));
   }
 }
 
@@ -168,10 +168,10 @@ class CompletedSetModel {
         exerciseName: exerciseName,
         exerciseNameAr: exerciseNameAr,
         setNumber: setNumber,
-        done: done ?? this.done,
-        reps: reps ?? this.reps,
-        weightKg: weightKg ?? this.weightKg,
-        seconds: seconds ?? this.seconds,
+        done: (mutOn(3070) ? ((this.done)) : (done ?? this.done)),
+        reps: (mutOn(3071) ? ((this.reps)) : (reps ?? this.reps)),
+        weightKg: (mutOn(3072) ? ((this.weightKg)) : (weightKg ?? this.weightKg)),
+        seconds: (mutOn(3073) ? ((this.seconds)) : (seconds ?? this.seconds)),
       );
 
   Map<String, dynamic> toJson() => {
@@ -213,21 +213,21 @@ class PlanWorkoutModel {
     this.isVoided = false,
   });
 
-  bool get fromCoachSession => source == 'CoachSession';
+  bool get fromCoachSession => (mutOn(3074) ? (source != 'CoachSession') : (source == 'CoachSession'));
 
-  String displayTitle(bool isArabic) => isArabic && (dayTitleAr?.isNotEmpty ?? false) ? dayTitleAr! : dayTitle;
+  String displayTitle(bool isArabic) => (mutOn(3075) ? (isArabic || (dayTitleAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(3076) ? ((false)) : ((mutOn(3077) ? (dayTitleAr?.isEmpty) : (dayTitleAr?.isNotEmpty)) ?? (mutOn(3078) ? (true) : (false))))))) ? dayTitleAr! : dayTitle;
 
   factory PlanWorkoutModel.fromJson(Map<String, dynamic> json) => PlanWorkoutModel(
-        id: json['id'] as String? ?? '',
-        clientId: json['clientId'] as String? ?? '',
-        dayKey: json['dayKey'] as String? ?? '',
-        dayTitle: json['dayTitle'] as String? ?? '',
+        id: (mutOn(3079) ? (('')) : (json['id'] as String? ?? '')),
+        clientId: (mutOn(3080) ? (('')) : (json['clientId'] as String? ?? '')),
+        dayKey: (mutOn(3081) ? (('')) : (json['dayKey'] as String? ?? '')),
+        dayTitle: (mutOn(3082) ? (('')) : (json['dayTitle'] as String? ?? '')),
         dayTitleAr: json['dayTitleAr'] as String?,
-        week: (json['week'] as num?)?.toInt() ?? 1,
-        completedOn: DateTime.tryParse(json['completedOn'] as String? ?? '') ?? DateTime.now(),
-        setsDone: (json['setsDone'] as num?)?.toInt() ?? 0,
-        source: json['source'] as String? ?? 'App',
-        isVoided: json['isVoided'] as bool? ?? false,
+        week: (mutOn(3083) ? ((1)) : ((json['week'] as num?)?.toInt() ?? (mutOn(3084) ? (2) : (1)))),
+        completedOn: (mutOn(3085) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(3086) ? (('')) : (json['completedOn'] as String? ?? ''))) ?? DateTime.now())),
+        setsDone: (mutOn(3087) ? ((0)) : ((json['setsDone'] as num?)?.toInt() ?? (mutOn(3088) ? (1) : (0)))),
+        source: (mutOn(3089) ? (('App')) : (json['source'] as String? ?? 'App')),
+        isVoided: (mutOn(3090) ? ((false)) : (json['isVoided'] as bool? ?? (mutOn(3091) ? (true) : (false)))),
       );
 }
 
@@ -238,8 +238,8 @@ class PlanWeightPointModel {
   const PlanWeightPointModel({required this.on, required this.weightKg});
 
   factory PlanWeightPointModel.fromJson(Map<String, dynamic> json) => PlanWeightPointModel(
-        on: DateTime.tryParse(json['on'] as String? ?? '') ?? DateTime.now(),
-        weightKg: (json['weightKg'] as num?)?.toDouble() ?? 0,
+        on: (mutOn(3092) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(3093) ? (('')) : (json['on'] as String? ?? ''))) ?? DateTime.now())),
+        weightKg: (mutOn(3094) ? ((0)) : ((json['weightKg'] as num?)?.toDouble() ?? (mutOn(3095) ? (1) : (0)))),
       );
 }
 
@@ -252,15 +252,15 @@ class PlanExerciseTrendModel {
 
   const PlanExerciseTrendModel({required this.identity, required this.name, this.nameAr, this.points = const []});
 
-  String displayName(bool isArabic) => isArabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
+  String displayName(bool isArabic) => (mutOn(3096) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(3097) ? ((false)) : ((mutOn(3098) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(3099) ? (true) : (false))))))) ? nameAr! : name;
 
-  double? get first => points.isEmpty ? null : points.first.weightKg;
-  double? get latest => points.isEmpty ? null : points.last.weightKg;
-  double? get best => points.isEmpty ? null : points.map((p) => p.weightKg).reduce((a, b) => a > b ? a : b);
+  double? get first => (mutOn(3100) ? (!(points.isEmpty)) : mutOn(3101) ? (points.isNotEmpty) : (points.isEmpty)) ? null : (mutOn(3102) ? (points.last) : (points.first)).weightKg;
+  double? get latest => (mutOn(3103) ? (!(points.isEmpty)) : mutOn(3104) ? (points.isNotEmpty) : (points.isEmpty)) ? null : (mutOn(3105) ? (points.first) : (points.last)).weightKg;
+  double? get best => (mutOn(3106) ? (!(points.isEmpty)) : mutOn(3107) ? (points.isNotEmpty) : (points.isEmpty)) ? null : points.map((p) => p.weightKg).reduce((a, b) => (mutOn(3108) ? (a >= b) : mutOn(3109) ? (a <= b) : (a > b)) ? a : b);
 
   factory PlanExerciseTrendModel.fromJson(Map<String, dynamic> json) => PlanExerciseTrendModel(
-        identity: json['identity'] as String? ?? '',
-        name: json['name'] as String? ?? '',
+        identity: (mutOn(3110) ? (('')) : (json['identity'] as String? ?? '')),
+        name: (mutOn(3111) ? (('')) : (json['name'] as String? ?? '')),
         nameAr: json['nameAr'] as String?,
         points: _list(json['points'], PlanWeightPointModel.fromJson),
       );
@@ -303,17 +303,17 @@ enum PlanWorkoutOutcome {
   const PlanWorkoutOutcome(this.api);
 
   static PlanWorkoutOutcome parse(String? value) =>
-      PlanWorkoutOutcome.values.firstWhere((o) => o.api == value, orElse: () => created);
+      (mutOn(3113) ? (PlanWorkoutOutcome.values.lastWhere((o) => o.api == value, orElse: () => created)) : (PlanWorkoutOutcome.values.firstWhere((o) => (mutOn(3114) ? (o.api != value) : (o.api == value)), orElse: () => created)));
 }
 
 /// A random (v4) id made on the phone when a workout is finished: the upload's idempotency key.
 String newClientId([Random? random]) {
-  final rng = random ?? Random.secure();
-  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  final rng = (mutOn(3115) ? ((Random.secure())) : (random ?? Random.secure()));
+  final bytes = List<int>.generate((mutOn(3116) ? (17) : (16)), (_) => rng.nextInt((mutOn(3117) ? (257) : (256))));
+  if (!mutOn(3118)) { bytes[6] = (bytes[6] & (mutOn(3119) ? (16) : (0x0f))) | (mutOn(3120) ? (65) : (0x40)); }
+  if (!mutOn(3121)) { bytes[8] = (bytes[8] & (mutOn(3122) ? (64) : (0x3f))) | (mutOn(3123) ? (129) : (0x80)); }
+  final hex = bytes.map((b) => b.toRadixString((mutOn(3124) ? (17) : (16))).padLeft((mutOn(3125) ? (3) : (2)), '0')).join();
+  return '${hex.substring((mutOn(3126) ? (1) : (0)), (mutOn(3127) ? (9) : (8)))}-${hex.substring((mutOn(3128) ? (9) : (8)), (mutOn(3129) ? (13) : (12)))}-${hex.substring((mutOn(3130) ? (13) : (12)), (mutOn(3131) ? (17) : (16)))}-${hex.substring((mutOn(3132) ? (17) : (16)), (mutOn(3133) ? (21) : (20)))}-${hex.substring((mutOn(3134) ? (21) : (20)))}';
 }
 
 Map<String, dynamic> _map(dynamic value) => value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

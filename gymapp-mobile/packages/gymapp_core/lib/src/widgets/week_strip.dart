@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/surface_tones.dart';
@@ -39,10 +39,10 @@ class WeekStrip extends StatelessWidget {
     ]);
   }
 
-  bool _isToday(int day) => day == (now ?? DateTime.now()).weekday % 7;
+  bool _isToday(int day) => (mutOn(3933) ? (day != (now ?? DateTime.now()).weekday % 7) : (day == (now ?? DateTime.now()).weekday % 7));
 
   Widget _day(BuildContext context, int day, int date) {
-    final picked = day == selected;
+    final picked = (mutOn(3934) ? (day != selected) : (day == selected));
     final name = Theme.of(context).textTheme.bodySmall;
     return Semantics(
       button: true,
@@ -63,7 +63,7 @@ class WeekStrip extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 shortName(day),
-                style: picked ? name?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface) : name,
+                style: (mutOn(3935) ? (!(picked)) : (picked)) ? name?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface) : name,
               ),
             ),
           ]),
@@ -76,23 +76,23 @@ class WeekStrip extends StatelessWidget {
   Widget _circle(BuildContext context, int date, ({bool picked, bool today}) look) {
     final picked = look.picked;
     final dark = context.isDarkMode;
-    final fill = dark ? AppColors.white : AppColors.secondary;
-    final ring = look.today ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor;
+    final fill = (mutOn(3936) ? (!(dark)) : (dark)) ? AppColors.white : AppColors.secondary;
+    final ring = (mutOn(3937) ? (!(look.today)) : (look.today)) ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor;
     return Container(
       width: 36,
       height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: picked ? fill : Theme.of(context).cardColor,
-        border: Border.all(color: picked ? fill : ring, width: look.today ? 2 : 1),
+        color: (mutOn(3938) ? (!(picked)) : (picked)) ? fill : Theme.of(context).cardColor,
+        border: Border.all(color: (mutOn(3939) ? (!(picked)) : (picked)) ? fill : ring, width: (mutOn(3940) ? (!(look.today)) : (look.today)) ? 2 : 1),
       ),
       child: Text(
         '$date',
         textScaler: TextScaler.noScaling,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
-              color: picked ? (dark ? AppColors.secondary : AppColors.white) : null,
+              color: (mutOn(3941) ? (!(picked)) : (picked)) ? ((mutOn(3942) ? (!(dark)) : (dark)) ? AppColors.secondary : AppColors.white) : null,
             ),
       ),
     );
