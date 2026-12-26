@@ -26,6 +26,7 @@ class CoachBoardStrings extends ExerciseProgressStrings {
       return _t('تم تسجيل نقطة البداية، والحصة القادمة تُظهر تقدم العميل',
           "The client's starting numbers are in, the next session shows their progress");
     }
+    if (insight.improved == 0) return noGainYet;
     final n = insight.improved;
     final m = insight.comparable;
     return switch (insight.lead) {
@@ -35,6 +36,9 @@ class CoachBoardStrings extends ExerciseProgressStrings {
         _t('القوة القصوى للعميل زادت في $n من $m تمارين', "Your client's estimated max went up on $n of $m exercises"),
     };
   }
+
+  @override
+  String get noGainYet => _t('لا زيادة للعميل بعد، راجع أهداف الحصة القادمة', 'No gain for the client yet, review the next targets');
 
   @override
   String targetsHit(int n) => _t('تم تحقيق $n من أهداف المدرب', super.targetsHit(n));

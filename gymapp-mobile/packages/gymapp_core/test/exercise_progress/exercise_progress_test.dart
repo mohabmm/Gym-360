@@ -91,6 +91,13 @@ void main() {
       expect(en.headline(BoardInsight.of(board, ProgressGoalType.loseFat)), contains('more energy burned'));
     });
 
+    test('with no exercise up yet, nobody reads "0 of 5" or a promise of more burned', () {
+      const flat = BoardInsight(lead: ExerciseLead.volume, improved: 0, comparable: 5, personalBests: 0, targetsHit: 0);
+
+      expect(const ExerciseProgressStrings(true).headline(flat), 'لا زيادة بعد، والحصة القادمة فرصتك');
+      expect(const CoachBoardStrings(true).headline(flat), 'لا زيادة للعميل بعد، راجع أهداف الحصة القادمة');
+    });
+
     test('Arabic headline and English change line', () {
       final board = trialBoard();
 
