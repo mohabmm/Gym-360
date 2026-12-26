@@ -142,20 +142,32 @@ void main() {
     expect(find.text('Renew your package'), findsOneWidget);
     expect(find.textContaining('Trial complete'), findsNothing);
     expect(find.byKey(const Key('trial_summary')), findsNothing);
+    // The trial was with Coach Ahmed; the package they bought, and renew, is with Bassem.
+    expect(find.byKey(const Key('trial_coach_plan')), findsNothing);
+    expect(find.textContaining('Ahmed'), findsNothing);
+    expect(find.text('Continue with Coach Bassem · 12 sessions'), findsOneWidget);
     await tester.tap(find.byKey(const Key('trial_continue')));
     await tester.pumpAndSettle();
     expect(api.posted?['sourcePackageId'], 'paid');
   });
 
-  testWidgets('"Message coach first" opens the conversation with the coach, started from the member side', (tester) async {
-    final api = await _pump(tester, recap: _recap, flags: _withChat);
+  // After the trial that is the coach who sent the trial plan (c1). A renewing member used to be
+  // sent to that old trial coach too, instead of the coach of the package they bought (t1).
+  for (final (who, packages, coachId) in [
+    ('a member who just finished the trial', null, 'c1'),
+    ('a renewing member', [boughtPackage('paid', at: DateTime(2026, 9, 1))], 't1'),
+  ]) {
+    testWidgets('"Message coach first" opens $who\'s conversation with their coach, started from the member side',
+        (tester) async {
+      final api = await _pump(tester, recap: _recap, flags: _withChat, packages: packages);
 
-    await tester.tap(find.byKey(const Key('trial_message_coach')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('trial_message_coach')));
+      await tester.pumpAndSettle();
 
-    expect(api.conversation, {'gymId': 'g1', 'participant2': 'c1'});
-    expect(find.text('chat page'), findsOneWidget);
-  });
+      expect(api.conversation, {'gymId': 'g1', 'participant2': coachId});
+      expect(find.text('chat page'), findsOneWidget);
+    });
+  }
 
   testWidgets('where the gym has no chat there is no button to a dead screen: a line says who to ask', (tester) async {
     await _pump(tester, recap: _recap);

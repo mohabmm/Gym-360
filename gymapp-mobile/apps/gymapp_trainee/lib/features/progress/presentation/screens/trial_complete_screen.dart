@@ -28,16 +28,32 @@ final trialSourcePackageIdProvider = Provider<String?>((ref) {
   return all.where((p) => p.isTrial).firstOrNull?.id;
 });
 
+String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+
+/// The coach's trial plan while it still applies. A member who already bought a package is
+/// renewing: the trial, and the coach who gave it, are behind them (they may train with
+/// another coach now), so nothing here is taken from it.
+final trialRecapInPlayProvider = Provider<TrialRecapModel?>(
+    (ref) => ref.watch(trialStageOverProvider) ? null : ref.watch(myTrialRecapProvider).valueOrNull);
+
+/// What the newest package that names a coach says of them ([read] picks the id or the name).
+String? _fromNewestPackage(Ref ref, String? Function(SessionPackageModel package) read) {
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  return PackageBalance.newestFirst(all).map((p) => _clean(read(p))).whereType<String>().firstOrNull;
+}
+
 /// Who the member would write to: the coach who sent the trial plan, else the coach of their
 /// newest package, else the one the desk assigned. Null when no coach is known yet.
-final trialCoachIdProvider = Provider<String?>((ref) {
-  String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
-  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  final ofPackage = PackageBalance.newestFirst(all).map((p) => clean(p.trainerId)).whereType<String>().firstOrNull;
-  return clean(ref.watch(myTrialRecapProvider).valueOrNull?.trainerId) ??
-      ofPackage ??
-      clean(ref.watch(assignedCoachProvider).id);
-});
+final trialCoachIdProvider = Provider<String?>((ref) =>
+    _clean(ref.watch(trialRecapInPlayProvider)?.trainerId) ??
+    _fromNewestPackage(ref, (p) => p.trainerId) ??
+    _clean(ref.watch(assignedCoachProvider).id));
+
+/// The same coach by name, for the button and the lines that name them.
+final trialCoachNameProvider = Provider<String?>((ref) =>
+    _clean(ref.watch(trialRecapInPlayProvider)?.trainerName) ??
+    _fromNewestPackage(ref, (p) => p.trainerName) ??
+    ref.watch(myCoachNameProvider));
 
 String _t(BuildContext c, String ar, String en) => Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
 
@@ -56,8 +72,8 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final recap = ref.watch(myTrialRecapProvider).valueOrNull;
-    final coach = recap?.trainerName.trim().isNotEmpty == true ? recap!.trainerName : ref.watch(myCoachNameProvider);
+    final recap = ref.watch(trialRecapInPlayProvider);
+    final coach = ref.watch(trialCoachNameProvider);
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
     final templates = ref.watch(gymPackageTemplatesProvider);
     final source = ref.watch(trialSourcePackageIdProvider);
