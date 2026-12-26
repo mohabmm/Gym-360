@@ -79,4 +79,40 @@ public class RecordPaymentCommandValidatorTests
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.RecordedBy);
     }
+
+    private static RecordPaymentCommand SessionsWithACoach(int? sessions) =>
+        CreateValidCommand() with { Purpose = "SessionPackage", TrainerId = Guid.NewGuid(), SessionCount = sessions };
+
+    // The desk sells sessions in fours, up to 40, when it charges and assigns the coach in one step.
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(12, true)]
+    [InlineData(40, true)]
+    [InlineData(0, false)]
+    [InlineData(6, false)]
+    [InlineData(44, false)]
+    [InlineData(null, false)]
+    public void Charging_for_sessions_takes_multiples_of_four_up_to_forty(int? sessions, bool valid) =>
+        _validator.Validate(SessionsWithACoach(sessions)).IsValid.Should().Be(valid);
+
+    // "1" is the number behind "SessionPackage": it skipped these checks and took the money
+    // without giving the member any sessions.
+    [Theory]
+    [InlineData("SessionPackage")]
+    [InlineData("sessionpackage")]
+    [InlineData("1")]
+    public void Charging_for_sessions_needs_a_coach(string purpose)
+    {
+        var result = _validator.TestValidate(SessionsWithACoach(8) with { Purpose = purpose, TrainerId = null });
+
+        result.ShouldHaveValidationErrorFor(x => x.TrainerId);
+    }
+
+    [Fact]
+    public void Paying_for_an_existing_package_needs_neither_coach_nor_session_count()
+    {
+        var command = CreateValidCommand() with { Purpose = "SessionPackage", ReferenceId = Guid.NewGuid() };
+
+        _validator.Validate(command).IsValid.Should().BeTrue();
+    }
 }

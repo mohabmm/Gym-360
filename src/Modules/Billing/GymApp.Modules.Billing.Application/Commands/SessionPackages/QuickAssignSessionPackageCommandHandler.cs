@@ -180,7 +180,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (totalAmount <= 0m || string.IsNullOrWhiteSpace(request.PaymentMethod))
             return Result.Success();
 
-        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var method))
+        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var method) || !Enum.IsDefined(method))
             return Result.Failure(new Error("Billing.InvalidPaymentMethod", "Invalid payment method."));
 
         var receiptNumber = $"RCP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid().ToString()[..8].ToUpper()}";
