@@ -12,6 +12,17 @@ bool saleOutcomeUnknown(Object error) {
   return status == null || status == 408 || status >= 500;
 }
 
+/// How a sale that counts as done was saved.
+enum SaleOutcome {
+  /// This attempt was sent and saved.
+  saved,
+
+  /// Nothing was sent: an earlier attempt whose answer never came was saved after all.
+  /// The desk may have picked another package since, so the screen must not say that
+  /// the package on screen now was sold.
+  savedByEarlierTry,
+}
+
 /// Keeps one sale from being created twice for a member.
 ///
 /// A sale whose answer never arrived may still have been saved. Offering the same sale
@@ -27,12 +38,13 @@ class PackageSaleGuard {
   Set<String>? _beforeUnclearAttempt;
 
   /// Sends the sale with [send], unless an earlier attempt turns out to have been saved.
-  /// Returns once the member has the package; throws when it was not saved.
-  Future<void> sell(Future<void> Function() send) async {
+  /// Returns once the member has a package, saying which attempt saved it; throws when
+  /// nothing was saved.
+  Future<SaleOutcome> sell(Future<void> Function() send) async {
     final before = await _readPackageIds();
     final alreadySaved = _savedSince(_beforeUnclearAttempt, before);
     _forget();
-    if (alreadySaved) return;
+    if (alreadySaved) return SaleOutcome.savedByEarlierTry;
     try {
       await send();
     } catch (error) {
@@ -41,6 +53,7 @@ class PackageSaleGuard {
       if (!await _savedAfterAll(before)) rethrow;
       _forget();
     }
+    return SaleOutcome.saved;
   }
 
   void _forget() => _beforeUnclearAttempt = null;

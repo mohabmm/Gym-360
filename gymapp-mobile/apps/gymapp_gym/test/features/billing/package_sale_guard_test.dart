@@ -21,11 +21,14 @@ class _Desk {
     return {...onServer};
   });
 
+  /// Which attempt saved the last sale that counted as done.
+  SaleOutcome? outcome;
+
   /// One attempt: the server saves the sale when [saved], then [answer] comes back
   /// (null = a normal answer). Returns the error the desk sees, or null when the sale counts as done.
   Future<Object?> sell({bool saved = true, Object? answer}) async {
     try {
-      await guard.sell(() async {
+      outcome = await guard.sell(() async {
         sent++;
         if (saved) onServer.add('package-$sent');
         if (answer != null) throw answer;
@@ -58,6 +61,7 @@ void main() {
 
     expect(await desk.sell(answer: _timeout), isNull);
     expect(desk.sent, 1);
+    expect(desk.outcome, SaleOutcome.saved, reason: 'it is this try that was saved');
   });
 
   test('a sale that timed out and was not saved fails, and trying again sends it again', () async {
@@ -66,6 +70,7 @@ void main() {
     expect(await desk.sell(saved: false, answer: _timeout), _timeout);
     expect(await desk.sell(), isNull);
     expect(desk.sent, 2);
+    expect(desk.outcome, SaleOutcome.saved);
   });
 
   test('when the check after a timeout fails too, the next try checks before it sends anything', () async {
@@ -81,6 +86,8 @@ void main() {
     desk.offline = false;
     expect(await desk.sell(), isNull);
     expect(desk.sent, 1, reason: 'the first try was saved: nothing is sent a second time');
+    // The desk may have picked another package for this try: the screen must not say that one was sold.
+    expect(desk.outcome, SaleOutcome.savedByEarlierTry);
   });
 
   test('a refusal is shown as it is, without asking the server again', () async {
