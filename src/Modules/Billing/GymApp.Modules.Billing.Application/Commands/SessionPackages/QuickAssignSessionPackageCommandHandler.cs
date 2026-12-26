@@ -93,15 +93,15 @@ internal sealed class QuickAssignSessionPackageCommandHandler
 
     /// <summary>
     /// What makes two quick-assign sales to the same member with the same coach the same sale:
-    /// no template, the same number of sessions, the same trial flag and the same total price.
+    /// the same number of sessions, the same trial flag and the same total price.
     /// </summary>
-    private sealed record SaleTerms(Guid TemplateId, int SessionCount, bool IsTrial, decimal TotalPrice)
+    private sealed record SaleTerms(int SessionCount, bool IsTrial, decimal TotalPrice)
     {
         public static SaleTerms Of(QuickAssignSessionPackageCommand request) =>
-            new(Guid.Empty, request.SessionCount, request.IsTrial, request.TotalPrice ?? 0m);
+            new(request.SessionCount, request.IsTrial, request.TotalPrice ?? 0m);
 
         public static SaleTerms Of(SessionPackage package) =>
-            new(package.TemplateId, package.TotalSessions, package.IsTrial, package.TotalPrice.Amount);
+            new(package.TotalSessions, package.IsTrial, package.TotalPrice.Amount);
     }
 
     /// <summary>
@@ -116,7 +116,8 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         return RepeatedSale.FindAsync(
             _packageRepository,
             new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
-            sold => SaleTerms.Of(sold) == asked,
+            // A package sold from a template is another kind of sale, whatever its size and price.
+            sold => sold.TemplateId == Guid.Empty && SaleTerms.Of(sold) == asked,
             cancellationToken);
     }
 

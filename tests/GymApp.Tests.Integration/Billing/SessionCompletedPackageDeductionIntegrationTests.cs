@@ -90,35 +90,26 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
             sessionId => new SessionCompletedIntegrationEvent(sessionId, _trainerId, _memberId, _gymId),
             PackageUsageType.Completed);
 
-    [Fact]
-    public async Task SessionCompleted_DeliveredTwice_DeductsOnlyOnce()
+    // The second delivery takes nothing: not from the package that already counted the session,
+    // and not from the one the member bought after the first delivery used up their last session
+    // (the guard used to be per package).
+    [Theory]
+    [InlineData(10, false, 9)]
+    [InlineData(1, true, 10)]
+    public async Task SessionCompleted_DeliveredTwice_DeductsOnlyOnce(
+        int sessionsAtFirst, bool buysAnotherInBetween, int leftInTheRunningPackage)
     {
-        await SeedPackageAsync();
-        var evt = new SessionCompletedIntegrationEvent(Guid.NewGuid(), _trainerId, _memberId, _gymId);
-
-        await PublishAsync(evt);
-        await PublishAsync(evt);
-
-        var pkg = await LoadPackageAsync();
-        pkg.RemainingSessions.Should().Be(8 + 1);
-        pkg.UsageHistory.Should().HaveCount(1);
-    }
-
-    // The first delivery used up the member's last session; delivered again, the event must not
-    // take a session off the package the member bought next (the guard used to be per package).
-    [Fact]
-    public async Task SessionCompleted_DeliveredAgainAfterThePackageWasUsedUp_LeavesTheNextPackageAlone()
-    {
-        await SeedPackageAsync(sessions: 1);
+        await SeedPackageAsync(sessionsAtFirst);
         var evt = new SessionCompletedIntegrationEvent(Guid.NewGuid(), _trainerId, _memberId, _gymId);
         await PublishAsync(evt);
-        await SeedPackageAsync();
+        if (buysAnotherInBetween)
+            await SeedPackageAsync();
 
         await PublishAsync(evt);
 
-        var next = await LoadPackageAsync();
-        next.RemainingSessions.Should().Be(10);
-        next.UsageHistory.Should().BeEmpty();
+        var running = await LoadPackageAsync();
+        running.RemainingSessions.Should().Be(leftInTheRunningPackage);
+        running.UsageHistory.Should().HaveCount(running.TotalSessions - leftInTheRunningPackage);
     }
 
     [Fact]
