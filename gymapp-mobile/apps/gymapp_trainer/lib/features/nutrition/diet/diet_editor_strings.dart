@@ -88,3 +88,15 @@ class DietEditorStrings extends TrainerDietStrings {
         if (e.protein >= 1) '$protein ${grams(e.protein)}',
       ].join(' · ');
 }
+
+/// The copy that names a day of the week.
+class DietDayStrings {
+  final DietEditorStrings _s;
+  final String _day;
+
+  const DietDayStrings(this._s, this._day);
+
+  String get meals => _s.t('وجبات $_day', 'Meals on $_day');
+  String get edit => _s.t('عدّلها في $_day بس', 'Change on $_day only');
+  String get remove => _s.t('شيلها من $_day بس', 'Remove from $_day only');
+}

@@ -17,7 +17,10 @@ class ClientDietStrings extends DietEditorStrings {
   String get today => t('النهارده', 'Today');
 
   /// "1800 سعرة · بروتين 140 جم": the two numbers a coach looks at.
-  String planTarget(DietPlanModel p) => energy(p.dailyCalories.toDouble(), p.proteinGrams.toDouble());
+  String planTarget(DietPlanModel p) => [
+        if (p.dailyCalories > 0) kcal(p.dailyCalories),
+        if (p.proteinGrams > 0) '$protein ${grams(p.proteinGrams)}',
+      ].join(' · ');
 
   /// After the ticked meals' number: "من 21 وجبة".
   String ofMeals(DietWeek w) => t('من ${_meals.of(w.planned)}', 'of ${w.planned} meals');
