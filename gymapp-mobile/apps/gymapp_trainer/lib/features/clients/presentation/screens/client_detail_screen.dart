@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
@@ -168,7 +169,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: loadFailureText(e, isArabic: isArabic),
             onRetry: () =>
                 ref.invalidate(clientDetailProvider(widget.clientId)),
           ),

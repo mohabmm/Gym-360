@@ -12,6 +12,7 @@ import '../../../sessions/presentation/pt/trial_recap_widgets.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/coach_lists.dart';
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
@@ -152,7 +153,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                         ),
                       ),
                       error: (e, _) => AppErrorWidget(
-                        message: e.toString(),
+                        message: loadFailureText(e, isArabic: isArabic),
                         onRetry: () => ref.invalidate(trainerDashboardProvider),
                       ),
                     ),

@@ -4,14 +4,49 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/error_text.dart';
 import 'package:gymapp_trainer/features/auth/presentation/screens/register_screen.dart';
+import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
+import 'package:gymapp_trainer/features/clients/presentation/screens/client_detail_screen.dart';
+import 'package:gymapp_trainer/features/clients/presentation/screens/client_roster_screen.dart';
 import 'package:gymapp_trainer/features/plans/data/plan_access.dart';
 import 'package:gymapp_trainer/features/plans/presentation/plan_flow.dart';
 
 import '../phone/phone_harness.dart';
 
+const _crashed = ApiException(message: 'NullReferenceException at SessionsHandler', statusCode: 500);
+const _loadFailedAr = 'ماقدرناش نحمّل البيانات. جرّب تاني.';
+
+/// My clients and the client page gave `e.toString()` to the full-screen error, so a server
+/// crash put its own text ("NullReferenceException at …") in front of the coach.
+void _loadFailureTests() {
+  test('a page that cannot load says so in plain words, in both languages', () {
+    expect(loadFailureText(_crashed, isArabic: true), _loadFailedAr);
+    expect(loadFailureText(_crashed, isArabic: false), "Couldn't load this. Try again.");
+  });
+
+  final pages = <(String, Widget, Override)>[
+    ('My clients', const ClientRosterScreen(), clientRosterProvider.overrideWith((ref) async => throw _crashed)),
+    (
+      'the client page',
+      const ClientDetailScreen(clientId: 'c1'),
+      clientDetailProvider('c1').overrideWith((ref) async => throw _crashed),
+    ),
+  ];
+  for (final (name, page, failing) in pages) {
+    testWidgets('$name never shows the server crash text when it cannot load', (tester) async {
+      await pumpOnPhone(tester, page, overrides: [featureFlagServiceProvider.overrideWithValue(PtFlags()), failing]);
+
+      expect(find.text(_loadFailedAr), findsOneWidget);
+      expect(find.textContaining('NullReferenceException'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
 /// Failures used to reach the coach as `e.toString()` ("ApiException(500): ...") or as an
 /// English server line on an Arabic screen, and "Give a plan" did nothing at all when offline.
 void main() {
+  _loadFailureTests();
+
   const offline = ApiException(message: 'Failed host lookup: api.gym-365.com', errorCode: ConnectionErrorText.networkCode);
   const refusedEn = ApiException(message: 'The trainer is on leave that day.', statusCode: 400);
   const refusedAr = ApiException(message: 'المدرب في إجازة اليوم ده.', statusCode: 400);
