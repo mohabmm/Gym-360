@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class BookSessionScreen extends ConsumerStatefulWidget {
   const BookSessionScreen({super.key});
@@ -446,8 +447,7 @@ class _SlotChip extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     }
   }

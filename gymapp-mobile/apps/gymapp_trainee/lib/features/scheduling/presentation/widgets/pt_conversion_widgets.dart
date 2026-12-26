@@ -123,7 +123,7 @@ class _RecommendedChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
       child: Text(
-        isArabic ? 'الباقة المقترحة: $sessions حصة' : 'Recommended: $sessions sessions',
+        isArabic ? 'الباقة المقترحة: ${sessionsAr(sessions)}' : 'Recommended: ${sessions == 1 ? '1 session' : '$sessions sessions'}',
         style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
     );
@@ -471,11 +471,11 @@ class GymPackageOption extends StatelessWidget {
     final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
     final days = template.validityDays;
     final detail = [
-      isArabic ? '${template.sessionCount} حصة' : '${template.sessionCount} sessions',
+      isArabic ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions',
       isArabic
           ? '${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
           : '${NumberFormatter.formatCurrency(Egp(perSession))} / session',
-      if (days != null && days > 0) isArabic ? 'صالحة $days يوم' : 'valid $days days',
+      if (days != null && days > 0) isArabic ? 'صالحة ${ArabicNoun.days.of(days)}' : 'valid ${days == 1 ? '1 day' : '$days days'}',
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

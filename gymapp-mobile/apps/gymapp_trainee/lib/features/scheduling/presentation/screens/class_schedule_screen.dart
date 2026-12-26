@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/providers.dart';
 import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class ClassScheduleScreen extends StatelessWidget {
   const ClassScheduleScreen({super.key});
@@ -249,8 +250,7 @@ class _ClassTileState extends ConsumerState<_ClassTile> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/share_file.dart';
 import '../providers/settings_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -329,8 +330,7 @@ class SettingsScreen extends ConsumerWidget {
       await ref.read(authProvider.notifier).logout();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     }
   }
@@ -584,8 +584,7 @@ class _NotificationPreferencesSheetState
       await widget.onSave(next);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -762,8 +761,7 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _state[option.type] = !value);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _saving.remove(option.type));

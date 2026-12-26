@@ -9,6 +9,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../domain/meal_groups.dart';
 import '../providers/nutrition_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class NutritionLogScreen extends ConsumerWidget {
   const NutritionLogScreen({super.key});
@@ -221,8 +222,7 @@ class _FoodEntryTile extends StatelessWidget {
             ref.invalidate(foodLogProvider);
           } catch (e) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(e.toString())));
+              showFriendlyError(context, e);
             }
           }
         },
@@ -425,8 +425,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _isAdding = false);

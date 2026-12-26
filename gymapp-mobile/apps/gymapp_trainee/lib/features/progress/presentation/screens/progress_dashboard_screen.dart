@@ -308,7 +308,7 @@ class _StreakCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   Text(
-                    '$currentStreak ${isArabic ? 'أيام' : 'days'}',
+                    streakDays(currentStreak, isArabic: isArabic),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: Colors.orange,
@@ -325,7 +325,7 @@ class _StreakCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Text(
-                  '$longestStreak ${isArabic ? 'أيام' : 'days'}',
+                  streakDays(longestStreak, isArabic: isArabic),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -374,3 +374,7 @@ class _ActionCard extends StatelessWidget {
     );
   }
 }
+
+/// A streak length in words: "يومين", "5 أيام", "12 يوم" / "1 day", "5 days".
+String streakDays(int days, {required bool isArabic}) =>
+    isArabic ? ArabicNoun.days.of(days) : (days == 1 ? '1 day' : '$days days');

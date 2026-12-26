@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/gamification_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class RateTrainerScreen extends ConsumerStatefulWidget {
   final String sessionId;
@@ -147,8 +148,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

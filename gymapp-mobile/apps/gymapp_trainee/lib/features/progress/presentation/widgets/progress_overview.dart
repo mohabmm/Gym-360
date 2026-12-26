@@ -2,7 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../../scheduling/domain/session_glance.dart';
@@ -245,7 +245,8 @@ class _MilestonesPath extends StatelessWidget {
   }
 }
 
-/// Mon–Sun: days trained (logged sessions) and booked (upcoming).
+/// This week, day by day: trained (logged sessions) and booked (upcoming). The week starts
+/// where the member's calendar does (Saturday in Arabic, Monday in English), as on Home.
 class _ThisWeek extends ConsumerWidget {
   final ExerciseProgressModel board;
 
@@ -254,7 +255,9 @@ class _ThisWeek extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
+    final today = DateTime(now.year, now.month, now.day);
+    final firstWeekday = ExerciseProgressStrings(_ar(context)).firstWeekday;
+    final weekStart = today.subtract(Duration(days: (today.weekday - firstWeekday + 7) % 7));
     bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
     final upcoming = ref.watch(upcomingSessionsProvider).valueOrNull ?? const <SessionModel>[];
     final text = Theme.of(context).textTheme;
@@ -271,13 +274,14 @@ class _ThisWeek extends ConsumerWidget {
           Row(children: [
             for (var i = 0; i < 7; i++)
               Builder(builder: (context) {
-                final day = monday.add(Duration(days: i));
+                final day = weekStart.add(Duration(days: i));
                 final trained = board.sessions.any((s) => sameDay(s.date, day));
                 final booked = !trained &&
                     upcoming.any((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'));
                 return Expanded(
                   child: Column(children: [
-                    Text(_ar(context) ? daysAr[i] : daysEn[i],
+                    Text((_ar(context) ? daysAr : daysEn)[day.weekday - 1],
+                        key: Key('overview_week_day_$i'),
                         style: text.labelSmall?.copyWith(color: context.mutedText)),
                     const SizedBox(height: 4),
                     Container(
@@ -421,7 +425,10 @@ class _BodySinceDayOne extends ConsumerWidget {
                     color: (c.tone == ChangeTone.good ? AppColors.success : AppColors.grey500).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
+                  // A signed number reads left to right in Arabic too: "+2.5", never "2.5+".
                   child: Text('${c.delta > 0 ? '+' : '−'}${c.delta.abs().compact}',
+                      key: Key('overview_change_${c.metric.name}'),
+                      textDirection: TextDirection.ltr,
                       style: text.labelSmall?.copyWith(
                           color: c.tone == ChangeTone.good ? AppColors.success : AppColors.grey600,
                           fontWeight: FontWeight.w700)),

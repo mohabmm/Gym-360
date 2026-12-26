@@ -8,6 +8,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/router.dart';
 import '../../../communication/presentation/open_conversation.dart';
 import '../../../home/domain/journey_snapshot.dart';
+import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
@@ -229,7 +230,7 @@ class _TrialSummary extends StatelessWidget {
             style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
-          stat('${trial.length}', _t(context, 'حصص', 'sessions')),
+          stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), trial.length == 1 ? 'session' : 'sessions')),
           stat(kg > 0 ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
           stat('$records', _t(context, 'أرقام قياسية', 'records')),
         ]),
@@ -261,7 +262,7 @@ class _CoachPlan extends StatelessWidget {
         Text('“${recap.note}”', style: text.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
         const SizedBox(height: 8),
         Text(
-            _t(context, 'المقترح: ${recap.recommendedSessions} حصة',
+            _t(context, 'المقترح: ${sessionsAr(recap.recommendedSessions)}',
                 'Recommended: ${recap.recommendedSessions} sessions'),
             style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
       ]),

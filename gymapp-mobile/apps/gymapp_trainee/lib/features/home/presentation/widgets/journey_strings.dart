@@ -136,7 +136,11 @@ class JourneyStrings {
       recap.personalBests == 1 ? '1 new record' : '${recap.personalBests} new records');
 
   String improved(SessionRecap recap) => _t(
-      recap.improved == 1 ? 'تمرين اتحسن' : '${recap.improved} تمارين اتحسنت',
+      switch (recap.improved) {
+        1 => 'تمرين اتحسن',
+        2 => 'تمرينين اتحسنوا',
+        final n => '$n ${n <= 10 ? 'تمارين اتحسنت' : 'تمرين اتحسن'}',
+      },
       recap.improved == 1 ? '1 exercise improved' : '${recap.improved} improved');
 
   /// "أقوى جولة: 62.5 كجم × 10 · ضغط صدر"; null when nothing was weighted.

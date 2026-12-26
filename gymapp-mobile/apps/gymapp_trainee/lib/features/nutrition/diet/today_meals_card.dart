@@ -29,13 +29,15 @@ class _Strings extends DietStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
+  static const _meals = ArabicNoun(one: 'وجبة واحدة', two: 'وجبتين', few: 'وجبات', many: 'وجبة');
+
   String get title => _t('أكل النهارده', "Today's meals");
   String get ate => _t('أكلتها ✓', 'Ate it ✓');
   String get ateSwap => _t('أكلت البديل', 'Ate the swap');
   String get allDone => _t('برافو! يوم كامل على الخطة 💪', 'Well done! A full day on plan 💪');
   String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
   String progress(TodayMealsModel t) =>
-      _t('${t.doneCount} من ${t.meals.length} وجبات · ${t.eatenCalories} من ${t.targetCalories} سعرة',
+      _t('${t.doneCount} من ${_meals.of(t.meals.length)} · ${t.eatenCalories} من ${t.targetCalories} سعرة',
           '${t.doneCount} of ${t.meals.length} meals · ${t.eatenCalories} of ${t.targetCalories} kcal');
 }
 

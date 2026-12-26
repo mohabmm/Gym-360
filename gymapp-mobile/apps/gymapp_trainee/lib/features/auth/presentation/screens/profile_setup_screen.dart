@@ -7,6 +7,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/auth_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key});
@@ -56,9 +57,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        showFriendlyError(context, e);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
