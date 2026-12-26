@@ -131,6 +131,7 @@ public class TrialConversionHandlerTests
         result.Value.AlreadyPending.Should().BeFalse();
         saved!.MemberId.Should().Be(trial.MemberId);
         _events.Received(1).Enqueue(Arg.Is<PackageInterestCreatedIntegrationEvent>(e => e.InterestId == saved.Id && e.Source == "TrialFollowUp"));
+        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -326,7 +327,7 @@ public class TrialConversionHandlerTests
 
         var result = await MineHandler().Handle(new GetMyPackageInterestQuery(Gym, member), CancellationToken.None);
 
-        result.Value.Should().Be(MyPackageInterestDto.None);
+        result.Value.Should().Be(new MyPackageInterestDto(false, null, null, null));
     }
 
     [Fact]

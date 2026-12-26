@@ -65,5 +65,6 @@ public class DeployChangesCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Scope.Should().Be("plan");
+        result.Value.AffectedGyms.Should().Be(-1); // Resolved later
     }
 }

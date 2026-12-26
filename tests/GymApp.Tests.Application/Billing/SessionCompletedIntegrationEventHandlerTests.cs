@@ -4,6 +4,7 @@ using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Billing.IntegrationEvents;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Billing;
@@ -74,8 +75,46 @@ public class SessionCompletedIntegrationEventHandlerTests
         await CompleteAsync();
 
         package.RemainingSessions.Should().Be(3);
+        _packages.Received(1).Update(package);
         await CoachShouldBePaidAsync(1);
+        await _earnings.Received(1).AddAsync(
+            Arg.Is<TrainerEarningsRecord>(r => r.TrainerId == Coach && r.SessionId == SessionId && r.RateApplied == 150m),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reaching_three_sessions_left_sends_the_renewal_reminder()
+    {
+        var package = CurrentPackage(sessions: 4);
+
+        await CompleteAsync();
+
+        _events.Received(1).Enqueue(Arg.Is<SessionPackageMilestoneReachedIntegrationEvent>(e =>
+            e.PackageId == package.Id && e.MemberId == Member && e.TrainerId == Coach && e.Remaining == 3));
+    }
+
+    // The member had no package, so nothing marks the session as counted; the coach's pay does.
+    [Fact]
+    public async Task Without_a_package_the_coach_is_paid_once_even_when_it_is_delivered_again()
+    {
+        await CompleteAsync();
+        _earnings.ExistsForSessionAsync(Gym, Coach, SessionId, Arg.Any<CancellationToken>()).Returns(true);
+        await CompleteAsync();
+
+        await CoachShouldBePaidAsync(1);
+    }
+
+    [Fact]
+    public async Task A_coach_with_no_rate_set_earns_nothing_but_the_session_still_counts()
+    {
+        _earnings.GetTrainerRateAsync(Gym, Coach, Arg.Any<CancellationToken>()).Returns((decimal?)null);
+        var package = CurrentPackage(sessions: 8);
+
+        await CompleteAsync();
+
+        package.RemainingSessions.Should().Be(7);
+        await CoachShouldBePaidAsync(0);
     }
 
     [Fact]

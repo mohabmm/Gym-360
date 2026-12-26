@@ -83,7 +83,7 @@ public class GetSessionPackagesQueryHandlerTests
     public async Task Handle_GymWideWithStatus_FiltersByStatus()
     {
         _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>())
-            .Returns(new List<SessionPackage> { Package(), Package() });
+            .Returns(new List<SessionPackage> { Package(), Package(), Package().UsedUp() });
 
         var active = await _handler.Handle(
             new GetSessionPackagesQuery(_gymId, null, null, "active"), CancellationToken.None);
@@ -91,6 +91,6 @@ public class GetSessionPackagesQueryHandlerTests
             new GetSessionPackagesQuery(_gymId, null, null, "Exhausted"), CancellationToken.None);
 
         active.Value.Should().HaveCount(2);
-        exhausted.Value.Should().BeEmpty();
+        exhausted.Value.Should().ContainSingle().Which.RemainingSessions.Should().Be(0);
     }
 }

@@ -79,6 +79,7 @@ public class AssignSessionPackageCommandHandlerTests
         saved!.TrainerId.Should().Be(CoachId);
         saved.TotalSessions.Should().Be(12);
         saved.AssignedBy.Should().Be(staffId);
+        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

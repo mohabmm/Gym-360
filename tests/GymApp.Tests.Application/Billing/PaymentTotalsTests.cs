@@ -53,7 +53,7 @@ public class PaymentTotalsTests
     public async Task A_voided_payment_is_left_out_of_the_members_net_balance_once_not_twice()
     {
         _payments.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>())
-            .Returns(new[] { Paid(1000m), Paid(300m, voided: true) });
+            .Returns(new[] { Paid(600m), Paid(400m), Paid(200m, voided: true), Paid(100m, voided: true) });
         _packages.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(Array.Empty<SessionPackage>());
 
         var result = await new GetMemberBalanceQueryHandler(_payments, _packages)
@@ -62,6 +62,21 @@ public class PaymentTotalsTests
         result.Value.TotalPaid.Should().Be(1000m);
         result.Value.TotalVoided.Should().Be(300m);
         result.Value.NetBalance.Should().Be(1000m);
+    }
+
+    [Fact]
+    public async Task The_members_sessions_left_add_up_over_the_packages_still_running()
+    {
+        var firstMonth = PackageWith(Guid.NewGuid());
+        firstMonth.UseSession(Guid.NewGuid());
+        _payments.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(Array.Empty<Payment>());
+        _packages.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>())
+            .Returns(new[] { firstMonth, PackageWith(Guid.NewGuid()), PackageWith(Guid.NewGuid()).UsedUp() });
+
+        var result = await new GetMemberBalanceQueryHandler(_payments, _packages)
+            .Handle(new GetMemberBalanceQuery(Gym, Member), CancellationToken.None);
+
+        (result.Value.ActivePackageCount, result.Value.TotalRemainingSessions).Should().Be((2, 15));
     }
 
     // Revenue used to be grouped by the package a payment paid for, with the package id as "trainer".
@@ -77,6 +92,7 @@ public class PaymentTotalsTests
         _payments.GetByGymIdAsync(Gym, default, default, default, default, default).ReturnsForAnyArgs(new[]
         {
             Paid(1200m, first.Id), Paid(800m, second.Id), Paid(500m, others.Id), Paid(999m, second.Id, voided: true),
+            Paid(350m), Paid(450m, Guid.NewGuid()), // no package, or one we no longer have: nobody's sale
         });
         var month = new DateOnly(2026, 12, 1);
 

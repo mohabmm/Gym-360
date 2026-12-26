@@ -41,8 +41,10 @@ public sealed class SessionPackagePtTests
     public void Remaining_sessions_count_down_and_package_is_exhausted_at_zero()
     {
         var package = Package(4);
+        UseAndCollectMilestones(package, 1);
+        (package.RemainingSessions, package.UsedSessions).Should().Be((3, 1));
 
-        UseAndCollectMilestones(package, 4);
+        UseAndCollectMilestones(package, 3);
 
         package.RemainingSessions.Should().Be(0);
         package.UsedSessions.Should().Be(4);
@@ -134,13 +136,42 @@ public sealed class SessionPackagePtTests
     public void RestoreSession_is_idempotent_and_ignores_unknown_sessions()
     {
         var package = Package(4);
-        var sessionId = Guid.NewGuid();
-        package.UseSession(sessionId);
+        var disputed = Guid.NewGuid();
+        package.UseSession(disputed);
+        package.UseSession(Guid.NewGuid());
 
-        package.RestoreSession(sessionId);
-        package.RestoreSession(sessionId);
+        // The other session stays used, so a wrong extra restore would show as 4.
+        package.RestoreSession(disputed);
+        package.RestoreSession(disputed);
         package.RestoreSession(Guid.NewGuid());
 
+        package.RemainingSessions.Should().Be(3);
+        package.UsageHistory.Count(u => u.UsageType == PackageUsageType.Reversed).Should().Be(1);
+    }
+
+    // The desk may also give back a late cancel it charged by mistake.
+    [Fact]
+    public void RestoreSession_gives_back_a_late_cancel_too()
+    {
+        var package = Package(4);
+        var lateCancel = Guid.NewGuid();
+        package.RecordLateCancelUsage(lateCancel);
+
+        package.RestoreSession(lateCancel);
+
         package.RemainingSessions.Should().Be(4);
+    }
+
+    [Fact]
+    public void Running_low_is_announced_for_paid_packages_only()
+    {
+        var paid = Package(3);
+        var trial = Package(3, isTrial: true);
+
+        paid.UseSession(Guid.NewGuid());
+        trial.UseSession(Guid.NewGuid());
+
+        paid.GetDomainEvents().OfType<SessionPackageLowDomainEvent>().Should().ContainSingle();
+        trial.GetDomainEvents().OfType<SessionPackageLowDomainEvent>().Should().BeEmpty();
     }
 }
