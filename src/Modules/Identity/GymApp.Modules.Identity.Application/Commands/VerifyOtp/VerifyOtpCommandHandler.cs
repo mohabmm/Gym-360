@@ -29,6 +29,10 @@ internal sealed class VerifyOtpCommandHandler : ICommandHandler<VerifyOtpCommand
         if (user is null)
             return Result.Failure(UserErrors.NotFound(request.UserId));
 
+        // Verifying needs no sign-in, so a code must never undo a suspension.
+        if (user.Status == UserStatus.Suspended)
+            return Result.Failure(UserErrors.AccountSuspended);
+
         if (!Enum.TryParse<OtpPurpose>(request.Purpose, true, out var purpose))
             return Result.Failure(new Error("User.InvalidOtpPurpose", "The provided OTP purpose is not valid."));
 
