@@ -27,7 +27,10 @@ const _hidden = SessionPackageTemplateModel(
   isActive: false,
 );
 
-Future<TestApiClient> _pump(WidgetTester tester) async {
+Future<TestApiClient> _pump(
+  WidgetTester tester, {
+  List<SessionPackageTemplateModel> packages = const [_twelve, _hidden],
+}) async {
   final t = buildTestApiClient();
   t.adapter.onPut('${ApiEndpoints.packageTemplates}/tpl-12', respond: (_) => t.adapter.noContent());
   t.adapter.onPut('${ApiEndpoints.packageTemplates}/tpl-old', respond: (_) => t.adapter.noContent());
@@ -40,7 +43,7 @@ Future<TestApiClient> _pump(WidgetTester tester) async {
       apiClientProvider.overrideWithValue(t.apiClient),
       currentGymIdProvider.overrideWithValue('gym-1'),
       isFeatureEnabledProvider.overrideWith((ref, key) => false),
-      managedPackageTemplatesProvider.overrideWith((ref) async => [_twelve, _hidden]),
+      managedPackageTemplatesProvider.overrideWith((ref) async => packages),
     ],
     child: MaterialApp(
       locale: const Locale('en'),
@@ -118,7 +121,32 @@ void _formTests() {
     expect(body['gymId'], 'gym-1');
     expect(body['sessionCount'], 20);
     expect(body['pricePerSession'], 150);
+    expect(body.containsKey('clearValidity'), isFalse, reason: 'a new package has no validity to remove');
   });
+
+  /// A validity once set could not be taken off: an emptied field sent nothing, which the
+  /// server reads as "no change".
+  final validityEdits = <String, (String, Map<String, Object>)>{
+    'emptied: the save asks the server to remove the validity': ('', {'clearValidity': true}),
+    'changed: the save sends the new days and no removal': ('٦٠', {'validityDays': 60}),
+  };
+  for (final edit in validityEdits.entries) {
+    testWidgets('editing a package with a validity, ${edit.key}', (tester) async {
+      final (typed, sent) = edit.value;
+      final t = await _pump(tester, packages: [_twelve.copyWith(validityDays: 40)]);
+      await tester.tap(find.byKey(const Key('package_row_tpl-12')));
+      await tester.pumpAndSettle();
+      final validity = find.descendant(of: find.byKey(const Key('package_form_validity')), matching: find.byType(TextField));
+      expect(tester.widget<TextField>(validity).controller!.text, '40');
+
+      await tester.enterText(validity, typed);
+      await tester.tap(find.byKey(const Key('package_form_save')));
+      await tester.pumpAndSettle();
+
+      final body = t.requestWhere(method: 'PUT', path: '${ApiEndpoints.packageTemplates}/tpl-12').body as Map;
+      expect({for (final key in const ['validityDays', 'clearValidity']) if (body.containsKey(key)) key: body[key]}, sent);
+    });
+  }
 
   testWidgets('valid-for days is optional, sent when typed, and checked', (tester) async {
     final t = await _pump(tester);
