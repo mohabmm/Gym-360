@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 enum DietStart { ready, written }
 
@@ -11,7 +11,7 @@ Future<DietStart?> showDietStartSheet(BuildContext context) => showModalBottomSh
       useSafeArea: true,
       isScrollControlled: true,
       builder: (sheet) {
-        final s = TrainerDietStrings(Localizations.localeOf(sheet).languageCode == 'ar');
+        final s = DietEditorStrings(Localizations.localeOf(sheet).languageCode == 'ar');
         Widget choice(DietStart start, IconData icon, String title, String hint) => ListTile(
               key: Key('diet-start-${start.name}'),
               leading: Icon(icon),

@@ -48,36 +48,32 @@ internal sealed class MemberDietHandler
         return Result.Success<TodayMealsDto?>(ToToday(plan, today, log));
     }
 
-    public async Task<Result<TodayMealsDto>> Handle(CompleteTodayMealCommand request, CancellationToken cancellationToken)
-    {
-        var today = DietCalendar.Today();
-        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Meal, cancellationToken);
-        if (found.IsFailure)
-            return Result.Failure<TodayMealsDto>(found.Error);
-        var (plan, day) = found.Value;
-        var log = await LogFor(request, today, cancellationToken);
-        if (MealsDone.Match(log, day)[request.Meal.Index] is null)
+    public Task<Result<TodayMealsDto>> Handle(CompleteTodayMealCommand request, CancellationToken cancellationToken) =>
+        ChangeTickAsync(new GymClient(request.MemberId, request.GymId), request.Meal, (log, day) =>
         {
+            if (MealsDone.Match(log, day)[request.Meal.Index] is not null)
+                return false;
             var eaten = Eaten(day, request);
             log.AddMeal(eaten.MealType, eaten.FoodItems);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        return Result.Success(ToToday(plan, today, log));
-    }
+            return true;
+        }, cancellationToken);
 
-    public async Task<Result<TodayMealsDto>> Handle(UndoTodayMealCommand request, CancellationToken cancellationToken)
+    public Task<Result<TodayMealsDto>> Handle(UndoTodayMealCommand request, CancellationToken cancellationToken) =>
+        ChangeTickAsync(new GymClient(request.MemberId, request.GymId), request.Meal, (log, day) =>
+            MealsDone.Match(log, day)[request.Meal.Index] is { } entry && log.RemoveMeal(entry.Id).IsSuccess, cancellationToken);
+
+    /// <summary>Lets <paramref name="change"/> edit today's log for the meal; saved only when it says it did.</summary>
+    private async Task<Result<TodayMealsDto>> ChangeTickAsync(
+        GymClient member, TodayMealRef meal, Func<FoodLog, MealPlanDay, bool> change, CancellationToken cancellationToken)
     {
         var today = DietCalendar.Today();
-        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Meal, cancellationToken);
+        var found = await DayWithMealAsync(member, today, meal, cancellationToken);
         if (found.IsFailure)
             return Result.Failure<TodayMealsDto>(found.Error);
         var (plan, day) = found.Value;
-        var log = await _logs.GetByUserAndDateAsync(request.MemberId, request.GymId, today, cancellationToken);
-        if (MealsDone.Match(log, day)[request.Meal.Index] is { } entry)
-        {
-            log!.RemoveMeal(entry.Id);
+        var log = await LogFor(member, today, cancellationToken);
+        if (change(log, day))
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
         return Result.Success(ToToday(plan, today, log));
     }
 
@@ -140,12 +136,12 @@ internal sealed class MemberDietHandler
             : new DietDayAdherenceDto(date, MealsDone.CountDone(log, day), day.PlannedMeals.Count);
     }
 
-    private async Task<FoodLog> LogFor(CompleteTodayMealCommand request, DateOnly today, CancellationToken cancellationToken)
+    private async Task<FoodLog> LogFor(GymClient member, DateOnly today, CancellationToken cancellationToken)
     {
-        var log = await _logs.GetByUserAndDateAsync(request.MemberId, request.GymId, today, cancellationToken);
+        var log = await _logs.GetByUserAndDateAsync(member.ClientId, member.GymId, today, cancellationToken);
         if (log is not null)
             return log;
-        log = FoodLog.Create(request.MemberId, request.GymId, today);
+        log = FoodLog.Create(member.ClientId, member.GymId, today);
         await _logs.AddAsync(log, cancellationToken);
         return log;
     }

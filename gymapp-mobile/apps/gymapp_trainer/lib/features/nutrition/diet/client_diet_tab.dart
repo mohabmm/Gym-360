@@ -6,7 +6,7 @@ import 'diet_api.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
 import 'diet_load_failed.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// The client's diet on their page: their target, how many meals they ticked each of the
 /// last 7 days (to talk about at the next session), and giving or replacing the diet.
@@ -18,7 +18,7 @@ class ClientDietTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = TrainerDietStrings(isArabic);
+    final s = DietEditorStrings(isArabic);
     final diet = ref.watch(clientDietProvider(clientId));
     return RefreshIndicator(
       onRefresh: () => ref.refresh(clientDietProvider(clientId).future),
@@ -40,7 +40,7 @@ class ClientDietTab extends ConsumerWidget {
   }
 
   /// No plan: give one. With a plan: change it first, a new one in its place second.
-  List<Widget> _actions(BuildContext context, WidgetRef ref, TrainerDietStrings s, DietPlanModel? plan) {
+  List<Widget> _actions(BuildContext context, WidgetRef ref, DietEditorStrings s, DietPlanModel? plan) {
     void start() => startDietForClient(context, ref, clientId);
     if (plan == null) {
       return [
@@ -73,7 +73,7 @@ class ClientDietTab extends ConsumerWidget {
 /// The meals the client has, closed until the coach asks for them.
 class _PlanMeals extends StatelessWidget {
   final DietPlanModel plan;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _PlanMeals({required this.plan, required this.s});
 
@@ -104,7 +104,7 @@ class _PlanMeals extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _Empty({required this.s});
 
@@ -123,7 +123,7 @@ class _Empty extends StatelessWidget {
 
 class _Current extends StatelessWidget {
   final ClientDietModel diet;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _Current({required this.diet, required this.s});
 
@@ -154,7 +154,7 @@ class _Current extends StatelessWidget {
 /// Protein, carbs and fat; nothing when the plan has none.
 class _Macros extends StatelessWidget {
   final DietPlanModel plan;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _Macros({required this.plan, required this.s});
 
@@ -170,7 +170,7 @@ class _Macros extends StatelessWidget {
 
 class _WeekBars extends StatelessWidget {
   final List<DietDayAdherenceModel> days;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _WeekBars({required this.days, required this.s});
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// Asks before what the coach wrote is lost. True = leave.
-Future<bool> confirmDiscard(BuildContext context, TrainerDietStrings s) async =>
+Future<bool> confirmDiscard(BuildContext context, DietEditorStrings s) async =>
     await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
