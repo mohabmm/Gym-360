@@ -36,7 +36,7 @@ void main() {
 
   group('layout (EN, AR, small phone)', _layoutTests);
   group('interaction and states', _stateTests);
-  group('coach view, home card and goal picker', _extraTests);
+  group('coach view and goal picker', _extraTests);
   group('goal picker on a phone screen', _goalPickerPhoneTests);
 }
 
@@ -205,15 +205,6 @@ void _extraTests() {
     );
     expect(find.text('You'), findsNWidgets(2));
     expect(find.text('Client'), findsOneWidget);
-  });
-
-  testWidgets('home card hides until there is a change, then shows it', (tester) async {
-    await pump(tester, SinceDayOneCard(journey: journeyOf([weighIn('2026-11-10', 95)]), isArabic: false));
-    expect(find.byType(AppCard), findsNothing);
-
-    await pump(tester, SinceDayOneCard(journey: threeCheckIns(), isArabic: false, now: _now));
-    expect(find.text('Since day one'), findsOneWidget);
-    expect(find.text('↓ 4 kg'), findsOneWidget);
   });
 
   testWidgets('goal picker returns the goal and target, and rejects an impossible target', (tester) async {

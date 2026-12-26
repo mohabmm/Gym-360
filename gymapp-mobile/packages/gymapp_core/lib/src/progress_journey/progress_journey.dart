@@ -171,6 +171,13 @@ class ProgressJourney {
     return ((start - now) / distance).clamp(0.0, 1.0);
   }
 
+  /// Kilos still to go to the target weight; null without a target.
+  double? get kgToTarget {
+    final target = goal?.targetWeight;
+    final now = currentWeight;
+    return target == null || now == null ? null : (now - target).abs();
+  }
+
   /// The most recent weight (kg): the latest reading, or day one while it is the only one.
   double? get currentWeight => change(ProgressMetric.weight)?.latest ?? _startWeight;
 

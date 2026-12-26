@@ -172,6 +172,7 @@ export 'src/utils/telemetry_navigator_observer.dart';
 export 'src/widgets/app_button.dart';
 export 'src/widgets/app_text_field.dart';
 export 'src/widgets/app_card.dart';
+export 'src/widgets/icon_tile.dart';
 export 'src/widgets/loading_shimmer.dart';
 export 'src/widgets/error_widget.dart';
 export 'src/widgets/empty_state.dart';
