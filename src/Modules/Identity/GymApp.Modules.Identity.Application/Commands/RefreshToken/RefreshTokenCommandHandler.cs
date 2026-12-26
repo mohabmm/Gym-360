@@ -16,7 +16,7 @@ namespace GymApp.Modules.Identity.Application.Commands.RefreshToken;
 /// <summary>
 /// Rotates the refresh token and issues a new access token. An owner who selected a gym stays
 /// scoped to it (ownership is re-checked); everyone else is scoped from their active membership.
-/// A coach or member their gym has removed is refused, as at sign-in (<see cref="RemovedFromGymGate"/>).
+/// A coach their gym has removed is refused, as at sign-in (<see cref="RemovedCoachGate"/>).
 /// </summary>
 internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenCommand, TokenResponse>
 {
@@ -24,20 +24,20 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IGymRegistry _gymRegistry;
-    private readonly RemovedFromGymGate _removedFromGymGate;
+    private readonly RemovedCoachGate _removedCoachGate;
 
     public RefreshTokenCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
         IJwtTokenService jwtTokenService,
         IGymRegistry gymRegistry,
-        RemovedFromGymGate removedFromGymGate)
+        RemovedCoachGate removedCoachGate)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
         _gymRegistry = gymRegistry;
-        _removedFromGymGate = removedFromGymGate;
+        _removedCoachGate = removedCoachGate;
     }
 
     public async Task<Result<TokenResponse>> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
@@ -53,7 +53,7 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
         if (CheckUsable(user, existing) is { } error)
             return Result.Failure<TokenResponse>(error);
 
-        if (await _removedFromGymGate.CheckAsync(user, cancellationToken) is { } removed)
+        if (await _removedCoachGate.CheckAsync(user, cancellationToken) is { } removed)
             return Result.Failure<TokenResponse>(removed);
 
         // Rotate: revoke old, issue new pair.
