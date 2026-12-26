@@ -81,19 +81,23 @@ class ApiClient {
 
   Dio get dio => _dio;
 
+  /// The part of a response body handed to a parser: the `data` field of the
+  /// backend envelope when there is one, otherwise the body itself. A 204
+  /// No Content reply has an empty body (null or ""), and indexing that with
+  /// `['data']` threw, so a successful save surfaced as an error.
+  ///
+  /// `{"data": null}` is a real answer ("nothing yet", e.g. a member with no
+  /// plan) and reaches the parser as null. Falling back to the whole envelope
+  /// made the parser read the envelope as if it were the plan.
+  static dynamic _payload(dynamic body) =>
+      body is Map && body.containsKey('data') ? body['data'] : body;
+
   /// Unwraps any error thrown from a Dio call into an ApiException so
   /// callers never see raw DioException or Dart runtime errors.
   ///
   /// ErrorInterceptor rejects with DioException(error: ApiException(...)).
   /// Dio wraps any other throw inside the request pipeline the same way.
   /// This method collapses every shape back to a single ApiException.
-  /// The part of a response body handed to a parser: the `data` field of the
-  /// backend envelope when there is one, otherwise the body itself. A 204
-  /// No Content reply has an empty body (null or ""), and indexing that with
-  /// `['data']` threw, so a successful save surfaced as an error.
-  static dynamic _payload(dynamic body) =>
-      body is Map ? (body['data'] ?? body) : body;
-
   Never _throwAsApi(Object e, [StackTrace? stackTrace]) {
     if (e is ApiException) throw e;
 
