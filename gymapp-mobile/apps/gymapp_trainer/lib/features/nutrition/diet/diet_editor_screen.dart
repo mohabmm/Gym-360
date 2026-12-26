@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../core/number_inputs.dart';
+import '../../clients/presentation/providers/client_providers.dart';
 import 'diet_api.dart';
 import 'diet_choice_sheet.dart';
+import 'diet_day_hero.dart';
+import 'diet_details_sheet.dart';
 import 'diet_discard_dialog.dart';
 import 'diet_draft.dart';
 import 'diet_meal_card.dart';
@@ -24,12 +26,18 @@ class DietEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
-  /// The day shown when the days differ.
+  /// The day open on the week strip.
   int _day = DateTime.now().weekday % 7;
   bool _changed = false;
   bool _busy = false;
 
   DietDraft get _draft => widget.draft;
+
+  /// The client's first name, once their page has loaded it.
+  String? get _clientName {
+    final name = ref.watch(clientDetailProvider(widget.clientId)).valueOrNull?.user.firstName.trim();
+    return name == null || name.isEmpty ? null : name;
+  }
 
   DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
 
@@ -39,14 +47,25 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
       });
 
   /// The meal as the coach left it; null when they closed it.
-  Future<MealDraft?> _open(MealDraft meal, {int? onlyDay}) {
+  Future<MealDraft?> _open(MealDraft meal, {int? room, int? onlyDay}) {
     ScaffoldMessenger.of(context).clearSnackBars();
-    return showDietMealSheet(context, meal, onlyDay: onlyDay);
+    return showDietMealSheet(context, meal, room: room, onlyDay: onlyDay);
+  }
+
+  Future<void> _editDetails() async {
+    final details = await showDietDetailsSheet(context, _draft);
+    if (details == null || details == (name: _draft.name, target: _draft.targetCalories)) return;
+    _edit(() => _draft
+      ..name = details.name
+      ..targetCalories = details.target);
   }
 
   /// A new meal is for every day, or for the open day when the coach writes day by day.
   Future<void> _addMeal(String type) async {
-    final meal = await _open(MealDraft(type: type, days: _draft.isEveryDay ? null : {_day}));
+    final meal = await _open(
+      MealDraft(type: type, days: _draft.isEveryDay ? null : {_day}),
+      room: _draft.leftOn(_day),
+    );
     if (meal == null) return;
     _edit(() => _draft.add(meal));
     _openADayOf(meal);
@@ -64,20 +83,15 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   }
 
   Future<void> _editMeal(MealDraft meal) async {
-    final edited = await _open(meal);
+    final edited = await _open(meal, room: _draft.roomFor(meal, _day));
     if (edited == null) return;
     _edit(() => _draft.replace(meal, edited));
     _openADayOf(edited);
   }
 
-  Future<void> _editOneDay(MealDraft meal) async {
-    final day = await showDietDayChoice(context, _s, weekFromSaturday.where(meal.days.contains));
-    if (day != null && mounted) await _editOn(day, meal);
-  }
-
   /// Changes [meal] on [day] and leaves its other days as they are.
   Future<void> _editOn(int day, MealDraft meal) async {
-    final edited = await _open(meal.copy(onDays: {day}), onlyDay: day);
+    final edited = await _open(meal.copy(onDays: {day}), room: _draft.roomFor(meal, day), onlyDay: day);
     if (edited == null) return;
     _edit(() => _draft.replace(_draft.splitOff(meal, day), edited));
     _openADayOf(edited);
@@ -112,11 +126,15 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
       ),
     ));
 
+  /// A meal of several days can be changed or removed on the open day alone.
   List<(String, VoidCallback)> _actionsFor(MealDraft meal) {
     final s = _s;
-    if (meal.days.length == 1) return const [];
-    if (_draft.isEveryDay) return [(s.editOneDay, () => _editOneDay(meal)), (s.removeMeal, () => _remove(meal))];
-    return [(s.on(_day).remove, () => _removeOn(_day, meal)), (s.removeAllDays, () => _remove(meal))];
+    if (meal.days.length == 1) return [(s.removeMeal, () => _remove(meal))];
+    return [
+      (s.on(_day).edit, () => _editOn(_day, meal)),
+      (s.on(_day).remove, () => _removeOn(_day, meal)),
+      (s.removeAllDays, () => _remove(meal)),
+    ];
   }
 
   Future<void> _save() async {
@@ -152,6 +170,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final s = _s;
     // Loads the foods while the coach is still on this page, before the first meal is opened.
     ref.watch(dietFoodsProvider);
+    final client = _clientName;
     return PopScope(
       canPop: !_changed,
       onPopInvokedWithResult: (popped, _) {
@@ -159,125 +178,115 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
       },
       child: RtlScaffold(
         isArabic: s.isArabic,
-        appBar: AppBar(title: Text(_draft.isEdit ? s.editDiet : s.writeTitle)),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          children: [
-            _Header(draft: _draft, s: s, onEdit: _edit),
-            const SizedBox(height: 16),
-            ..._meals(context, s),
-          ],
-        ),
-        bottomNavigationBar: _saveBar(s),
+        appBar: _appBar(s, client),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: DietDayHero(draft: _draft, day: _day, s: s, onSetTarget: _editDetails),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                WeekStrip(
+                  selected: _day,
+                  onPick: (day) => setState(() => _day = day),
+                  shortName: s.weekdayShort,
+                  fullName: s.weekday,
+                ),
+                const SizedBox(height: 8),
+                ..._meals(context, s),
+              ],
+            ),
+          ),
+        ]),
+        bottomNavigationBar: _saveBar(s, client),
       ),
     );
   }
 
+  /// "خطة محمود" once the client is loaded, over the plan's name.
+  AppBar _appBar(DietEditorStrings s, String? client) => AppBar(
+        title: TwoLineTitle(client == null ? (_draft.isEdit ? s.editDiet : s.writeTitle) : s.planOf(client), _draft.name),
+        actions: [
+          IconButton(
+            key: const Key('diet-details'),
+            tooltip: s.planDetails,
+            onPressed: _editDetails,
+            icon: const Icon(Icons.edit_rounded, size: 22),
+          ),
+        ],
+      );
+
   List<Widget> _meals(BuildContext context, DietEditorStrings s) {
     final everyDay = _draft.isEveryDay;
-    final shown = _draft.mealsOn(_day);
-    final energy = s.energy(_draft.energyOn(_day));
+    final missing = _draft.missingOn(_day);
+    final places = _draft.placesOn(_day);
     return [
-      Text(everyDay ? s.everyDayMeals : s.on(_day).meals, style: Theme.of(context).textTheme.titleMedium),
-      if (energy.isNotEmpty) Text(energy, key: const Key('diet-day-energy')),
-      if (!everyDay) _DayChips(selected: _day, s: s, onPick: (d) => setState(() => _day = d)),
-      const SizedBox(height: 4),
-      if (shown.isEmpty)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(everyDay ? s.noMeals : s.noMealsThisDay)),
-      for (final meal in shown)
-        DietMealCard(
-          key: ObjectKey(meal),
-          meal: meal,
-          s: s,
-          showDays: !everyDay,
-          onEdit: () => _tapMeal(meal),
-          onRemove: () => _remove(meal),
-          actions: _actionsFor(meal),
-        ),
-      if (shown.length < DietDraft.maxMealsInDay)
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final type in mealTypes)
-            ActionChip(
-              key: Key('diet-add-$type'),
-              avatar: const Icon(Icons.add, size: 18),
-              label: Text(s.mealType(type)),
-              onPressed: () => _addMeal(type),
-            ),
-        ]),
+      Text(everyDay ? s.sameEveryDay : s.on(_day).meals, style: Theme.of(context).textTheme.bodySmall),
+      const SizedBox(height: 10),
+      if (places.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(s.noMealsThisDay)),
+      for (final (type, meal) in places)
+        meal == null
+            ? DietMissingMealCard(
+                type: type,
+                s: s,
+                isNext: type == missing.first,
+                left: missing.length == 1 ? _draft.leftOn(_day) : null,
+                onWrite: () => _addMeal(type),
+              )
+            : DietMealCard(
+                key: ObjectKey(meal),
+                meal: meal,
+                s: s,
+                showDays: !everyDay,
+                onEdit: () => _tapMeal(meal),
+                actions: _actionsFor(meal),
+              ),
+      if (_draft.mealsOn(_day).length < DietDraft.maxMealsInDay) _addButtons(context, s, missing),
     ];
   }
 
-  // As wide as the page above it on a tablet, not across the whole iPad.
-  Widget _saveBar(DietEditorStrings s) => TabletBar(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton(
-              key: const Key('diet-save'),
-              onPressed: _busy || (_draft.isEdit && !_changed) ? null : _save,
-              child: _busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_draft.isEdit ? s.saveEdit : s.send),
+  /// A snack, and any meal that has no place of its own above.
+  Widget _addButtons(BuildContext context, DietEditorStrings s, List<String> missing) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final type in mealTypes)
+          if (!missing.contains(type) && (type == 'snack' || !_draft.isFromScratch))
+            OutlinedButton.icon(
+              key: Key('diet-add-$type'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                foregroundColor: context.linkText,
+                side: BorderSide(color: Theme.of(context).dividerColor),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => _addMeal(type),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(s.mealType(type)),
             ),
+      ]);
+
+  /// Quiet while main meals are missing, so the coach finishes the day first; it can still be sent.
+  /// As wide as the page above it on a tablet, not across the whole iPad.
+  Widget _saveBar(DietEditorStrings s, String? client) {
+    final make = _draft.isWeekWritten ? FilledButton.new : FilledButton.tonal;
+    return TabletBar(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: make(
+            key: const Key('diet-save'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(50),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: _busy || (_draft.isEdit && !_changed) ? null : _save,
+            child: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(_draft.isEdit ? s.saveEdit : s.sendTo(client)),
           ),
         ),
-      );
-}
-
-class _Header extends StatelessWidget {
-  final DietDraft draft;
-  final DietEditorStrings s;
-  final void Function(VoidCallback change) onEdit;
-
-  const _Header({required this.draft, required this.s, required this.onEdit});
-
-  @override
-  Widget build(BuildContext context) {
-    final total = draft.targetCalories == null ? draft.mealsTarget : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextFormField(
-        key: const Key('diet-name'),
-        initialValue: draft.name,
-        maxLength: 200,
-        decoration: InputDecoration(labelText: s.planName, counterText: ''),
-        onChanged: (v) => onEdit(() => draft.name = v),
       ),
-      const SizedBox(height: 12),
-      TextFormField(
-        key: const Key('diet-target-field'),
-        initialValue: draft.targetCalories?.toString() ?? '',
-        keyboardType: TextInputType.number,
-        inputFormatters: const [NumberInputFormatter(digits: 4)],
-        decoration: InputDecoration(
-          labelText: s.targetField,
-          helperText: total == null ? null : s.targetFromMeals(total),
-          helperMaxLines: 2,
-        ),
-        autovalidateMode: AutovalidateMode.onUnfocus,
-        validator: (_) => draft.isTargetValid ? null : s.targetRange,
-        onChanged: (v) => onEdit(() => draft.targetCalories = parseWholeNumber(v)),
-      ),
-    ]);
+    );
   }
-}
-
-class _DayChips extends StatelessWidget {
-  final int selected;
-  final DietEditorStrings s;
-  final ValueChanged<int> onPick;
-
-  const _DayChips({required this.selected, required this.s, required this.onPick});
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final day in weekFromSaturday)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 6),
-              child: ChoiceChip(label: Text(s.weekday(day)), selected: day == selected, onSelected: (_) => onPick(day)),
-            ),
-        ]),
-      );
 }

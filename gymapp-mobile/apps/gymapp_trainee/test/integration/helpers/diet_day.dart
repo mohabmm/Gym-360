@@ -81,6 +81,25 @@ class DietDay {
         'meals': meals,
       };
 
+  static const _week = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+
+  /// The plan these meals come from: the same every day, or only on [onDays].
+  Map<String, dynamic> plan({List<String> onDays = _week, String id = 'diet-1'}) => {
+        'id': id,
+        'name': 'تخسيس بأكل مصري',
+        'description': 'Fat loss on Egyptian food',
+        'dailyCalorieTarget': target,
+        'macroTargets': {'proteinGrams': 140.0, 'carbsGrams': 180.0, 'fatGrams': 58.0},
+        'days': [
+          for (final day in onDays)
+            {
+              'dayOfWeek': day,
+              'plannedMeals': [for (final m in meals) m['meal']],
+              'alternatives': [for (final m in meals) m['alternative'] ?? (dietMeal('Snack', '', 0)..remove('foodItems'))],
+            },
+        ],
+      };
+
   List<String> get sent => [
         for (final r in api.adapter.recorded)
           if (r.method != 'GET') '${r.method} ${r.path}',

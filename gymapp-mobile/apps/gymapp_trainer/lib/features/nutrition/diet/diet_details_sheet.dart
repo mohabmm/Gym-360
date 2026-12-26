@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/number_inputs.dart';
+import 'diet_draft.dart';
+import 'diet_editor_strings.dart';
+
+/// The plan's name and its daily target.
+typedef DietDetails = ({String name, int? target});
+
+/// Changes the name and target of [draft]'s plan. Null when closed without "Done".
+Future<DietDetails?> showDietDetailsSheet(BuildContext context, DietDraft draft) => showModalBottomSheet<DietDetails>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => _DetailsSheet(draft: draft),
+    );
+
+class _DetailsSheet extends StatefulWidget {
+  final DietDraft draft;
+
+  const _DetailsSheet({required this.draft});
+
+  @override
+  State<_DetailsSheet> createState() => _DetailsSheetState();
+}
+
+class _DetailsSheetState extends State<_DetailsSheet> {
+  final _form = GlobalKey<FormState>();
+  late String _name = widget.draft.name;
+  late int? _target = widget.draft.targetCalories;
+
+  void _done() {
+    if (_form.currentState!.validate()) Navigator.pop(context, (name: _name.trim(), target: _target));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
+    return Directionality(
+      textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+          child: Form(
+            key: _form,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s.planDetails, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              _nameField(s),
+              const SizedBox(height: 12),
+              _targetField(s),
+              const SizedBox(height: 16),
+              FilledButton(key: const Key('diet-details-done'), onPressed: _done, child: Text(s.done)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _nameField(DietEditorStrings s) => TextFormField(
+        key: const Key('diet-name'),
+        initialValue: _name,
+        maxLength: 200,
+        decoration: InputDecoration(labelText: s.planName, counterText: ''),
+        validator: (v) => (v ?? '').trim().isEmpty ? s.nameNeeded : null,
+        onChanged: (v) => _name = v,
+      );
+
+  Widget _targetField(DietEditorStrings s) {
+    final own = widget.draft.mealsTarget;
+    return TextFormField(
+      key: const Key('diet-target-field'),
+      initialValue: _target?.toString() ?? '',
+      keyboardType: TextInputType.number,
+      inputFormatters: const [NumberInputFormatter(digits: 4)],
+      decoration: InputDecoration(
+        labelText: s.targetField,
+        helperText: own == null ? null : s.targetFromMeals(own),
+        helperMaxLines: 2,
+      ),
+      validator: (_) => DietDraft.takesTarget(_target) ? null : s.targetRange,
+      onChanged: (v) => _target = parseWholeNumber(v),
+    );
+  }
+}

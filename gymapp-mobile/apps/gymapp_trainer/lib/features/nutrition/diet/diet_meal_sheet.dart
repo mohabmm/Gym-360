@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_api.dart';
 import 'diet_discard_dialog.dart';
@@ -10,9 +11,11 @@ import 'diet_plate_editor.dart';
 import 'diet_editor_strings.dart';
 
 /// Writes or changes one meal: its foods, then what is optional (a swap, a note, the days),
-/// closed until the coach opens it. [onlyDay]: the change is for that day, so no days to pick.
+/// closed until the coach opens it. [room]: the calories the day has for this meal, when it has a
+/// target. [onlyDay]: the change is for that day, so no days to pick.
 /// Null when the coach closes it without "Done".
-Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int? onlyDay}) => showModalBottomSheet<MealDraft>(
+Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int? room, int? onlyDay}) =>
+    showModalBottomSheet<MealDraft>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -21,15 +24,16 @@ Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int?
       enableDrag: false,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: FractionallySizedBox(heightFactor: 0.95, child: _MealSheet(meal: meal.copy(), onlyDay: onlyDay)),
+        child: FractionallySizedBox(heightFactor: 0.95, child: _MealSheet(meal: meal.copy(), room: room, onlyDay: onlyDay)),
       ),
     );
 
 class _MealSheet extends ConsumerStatefulWidget {
   final MealDraft meal;
+  final int? room;
   final int? onlyDay;
 
-  const _MealSheet({required this.meal, required this.onlyDay});
+  const _MealSheet({required this.meal, required this.room, required this.onlyDay});
 
   @override
   ConsumerState<_MealSheet> createState() => _MealSheetState();
@@ -111,18 +115,6 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
-                Wrap(spacing: 8, children: [
-                  for (final type in mealTypes)
-                    ChoiceChip(
-                      label: Text(s.mealType(type)),
-                      selected: _meal.type == type,
-                      onSelected: (_) {
-                        _meal.type = type;
-                        _changed();
-                      },
-                    ),
-                ]),
-                const SizedBox(height: 8),
                 if (foods.hasError && !foods.isLoading)
                   DietLoadFailed(s: s, onRetry: () => ref.invalidate(dietFoodsProvider)),
                 _plateEditor(s, finder, _meal.plate, _search),
@@ -130,6 +122,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
                 _swapSection(s, finder),
                 _noteSection(s),
                 if (widget.onlyDay == null) _DaysSection(days: _meal.days, s: s, onChanged: _changed),
+                _typeSection(s),
               ],
             ),
           ),
@@ -139,6 +132,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               width: double.infinity,
               child: FilledButton(
                 key: const Key('diet-meal-done'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 onPressed: _hasFood && _meal.days.isNotEmpty ? () => _done(finder) : null,
                 child: Text(s.done),
               ),
@@ -154,15 +151,35 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text([s.mealType(_meal.type), if (widget.onlyDay != null) s.weekday(widget.onlyDay!)].join(' · '),
+              Text([s.title(_meal.type), if (widget.onlyDay != null) s.weekday(widget.onlyDay!)].join(' · '),
                   style: Theme.of(context).textTheme.titleLarge),
-              if (_meal.plate.calories > 0)
-                Text(s.energy(_meal.plate.energy), key: const Key('diet-meal-energy')),
+              _numbers(context, s),
             ]),
           ),
           IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.maybePop(context)),
         ]),
       );
+
+  /// What the meal adds up to, and what it leaves of the day's target.
+  Widget _numbers(BuildContext context, DietEditorStrings s) {
+    final text = Theme.of(context).textTheme.bodySmall;
+    final calories = _meal.plate.calories;
+    final left = widget.room == null ? null : widget.room! - calories.round();
+    return Wrap(spacing: 8, children: [
+      if (calories > 0)
+        Text(
+          s.energy(_meal.plate.energy),
+          key: const Key('diet-meal-energy'),
+          style: text?.copyWith(fontWeight: FontWeight.w700, color: context.goodText),
+        ),
+      if (left != null)
+        Text(
+          s.leftInDay(left),
+          key: const Key('diet-meal-left'),
+          style: left < 0 ? text?.copyWith(fontWeight: FontWeight.w700, color: context.linkText) : text,
+        ),
+    ]);
+  }
 
   Widget _plateEditor(DietEditorStrings s, DietFoodFinder finder, PlateDraft plate, TextEditingController search) => DietPlateEditor(
         plate: plate,
@@ -177,12 +194,14 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
 
   Widget _swapSection(DietEditorStrings s, DietFoodFinder finder) => _Optional(
         title: s.swapSection,
+        none: s.none,
         value: [for (final f in _swap.foods) f.displayName(s.isArabic)].join(' · '),
         child: _plateEditor(s, finder, _swap, _swapSearch),
       );
 
   Widget _noteSection(DietEditorStrings s) => _Optional(
         title: s.noteField,
+        none: s.none,
         value: _meal.note,
         child: TextFormField(
           key: const Key('diet-meal-note'),
@@ -197,24 +216,62 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           },
         ),
       );
+
+  Widget _typeSection(DietEditorStrings s) => _Optional(
+        title: s.typeSection,
+        none: s.none,
+        value: s.mealType(_meal.type),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final type in mealTypes)
+              ChoiceChip(
+                label: Text(s.mealType(type)),
+                selected: _meal.type == type,
+                onSelected: (_) {
+                  _meal.type = type;
+                  _changed();
+                },
+              ),
+          ]),
+        ),
+      );
 }
 
-/// A closed row with a down arrow, showing what it holds.
+/// A closed row with a down arrow, showing what it holds at its end.
 class _Optional extends StatelessWidget {
   final String title;
   final String value;
+
+  /// Said when [value] is empty.
+  final String none;
   final Widget child;
 
-  const _Optional({required this.title, required this.value, required this.child});
+  const _Optional({required this.title, required this.value, required this.none, required this.child});
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(bottom: 12),
         shape: const Border(),
+        collapsedShape: const Border(),
+        textColor: Theme.of(context).colorScheme.onSurface,
+        iconColor: context.mutedText,
+        collapsedIconColor: context.mutedText,
         maintainState: true,
-        title: Text(title),
-        subtitle: value.trim().isEmpty ? null : Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Row(children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value.trim().isEmpty ? none : value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ]),
         children: [child],
       );
 }
@@ -239,6 +296,7 @@ class _DaysSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Optional(
         title: s.daysSection,
+        none: s.none,
         value: s.days(days),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
