@@ -29,11 +29,11 @@ class GoalSelection {
 /// would accept, 30–250 kg. A typo like "2" (meant as "lose 2 kg") used to pass and then every
 /// goal number in the app came out wrong.
 class TargetWeightInput {
-  static const double min = 30;
-  static const double max = 250;
+  static const double min = BodyWeightRange.min;
+  static const double max = BodyWeightRange.max;
 
   /// A saved target is only shown and used when it is a believable body weight.
-  static bool isRealistic(double? kg) => kg != null && kg >= min && kg <= max;
+  static bool isRealistic(double? kg) => BodyWeightRange.holds(kg);
 
   final String raw;
   final double? kg;

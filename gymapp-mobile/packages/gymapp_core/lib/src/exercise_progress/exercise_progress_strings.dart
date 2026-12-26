@@ -61,6 +61,7 @@ class ExerciseProgressStrings {
     if (insight.isBaseline) {
       return _t('تم تسجيل نقطة البداية — الحصة القادمة تُظهر تقدمك', 'Your starting numbers are in — next session shows your progress');
     }
+    if (insight.improved == 0) return insight.hasWins ? firstWins : noGainYet;
     final n = insight.improved;
     final m = insight.comparable;
     return switch (insight.lead) {
@@ -69,6 +70,13 @@ class ExerciseProgressStrings {
       ExerciseLead.oneRepMax => _t('قوتك القصوى زادت في $n من $m تمارين', 'Your estimated max went up on $n of $m exercises'),
     };
   }
+
+  /// Nothing went up yet: said as it is, never "0 of 5" with a promise of more burned.
+  String get noGainYet =>
+      _t('أرقام تمارينك لم ترتفع بعد، والحصة القادمة فرصتك', 'Your lifts are not up yet, the next session is your chance');
+
+  /// A new best or a target met (more reps at the same weight, say) before the goal's number moved.
+  String get firstWins => _t('بدأت تحقق أرقامًا جديدة، استمر', 'You are starting to set new bests, keep going');
 
   String badges(BoardInsight insight) => [
         if (insight.personalBests > 0) _t('${insight.personalBests} أرقام قياسية', '${insight.personalBests} new bests'),

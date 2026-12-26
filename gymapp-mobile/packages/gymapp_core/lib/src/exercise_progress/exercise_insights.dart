@@ -95,6 +95,9 @@ class BoardInsight {
     );
   }
 
+  /// A new best or a coach target met.
+  bool get hasWins => personalBests > 0 || targetsHit > 0;
+
   /// Nothing to compare yet: every exercise was done once.
   bool get isBaseline => comparable == 0;
 }

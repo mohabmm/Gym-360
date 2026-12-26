@@ -192,7 +192,7 @@ class ProgressJourney {
 
   /// Share (0–1) of the way from the day-one weight to the target weight; null without a target.
   double? get targetProgress {
-    final target = goal?.targetWeight;
+    final target = goal?.realTarget;
     final start = _startWeight;
     if (target == null || start == null) return null;
     final distance = start - target;
@@ -206,7 +206,7 @@ class ProgressJourney {
     final share = targetProgress;
     if (share == null) return null;
     // A share means there is a target and a weight to measure it from.
-    final target = goal!.targetWeight!;
+    final target = goal!.realTarget!;
     final left = (currentWeight! - target).abs();
     return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue(left, MetricValue.kg));
   }
