@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/body_metric_model.dart';
 import '../../widgets/empty_state.dart';
 import '../progress_journey.dart';
+import '../coach_journey_strings.dart';
 import '../progress_journey_strings.dart';
 import 'check_in_timeline.dart';
 import 'day_one_comparison_card.dart';
@@ -83,7 +84,7 @@ class ProgressJourneyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = ProgressJourneyStrings(isArabic);
+    final s = viewer is CoachViewer ? CoachJourneyStrings(isArabic) : ProgressJourneyStrings(isArabic);
     if (journey.isEmpty) return _empty(s);
     final today = now ?? DateTime.now();
     const gap = SizedBox(height: 12);

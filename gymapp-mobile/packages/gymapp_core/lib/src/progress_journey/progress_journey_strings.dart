@@ -35,13 +35,13 @@ class ProgressJourneyStrings {
       _t('القياس القادم سيُظهر تقدمك', 'Your next check-in shows your progress');
   String get noChange => _t('بدون تغيير', 'No change');
   String get noteLabel => _t('ملاحظة المدرب', 'Coach note');
-  String get setGoal => _t('حدد الهدف', 'Set a goal');
+  String get setGoal => _t('حدد هدفك', 'Set a goal');
   String get editGoal => _t('تعديل الهدف', 'Edit goal');
   String get goalTitle => _t('الهدف', 'Goal');
   String get targetWeight => _t('الوزن المستهدف (كجم)', 'Target weight (kg)');
   String get targetOptional => _t('اختياري', 'Optional');
   String get save => _t('حفظ', 'Save');
-  String get invalidTarget => _t('اكتب الوزن اللي عايز توصله، من 30 لـ 250 كجم', 'Enter the weight you want to reach, 30 to 250 kg');
+  String get invalidTarget => _t('اكتب الوزن المستهدف، من 30 لـ 250 كجم', 'Enter the target weight, 30 to 250 kg');
   /// [progress] is 0–1 of the way from day one to [target].
   String towardTarget(double progress, MetricValue target) {
     final percent = (progress * 100).round();
@@ -87,7 +87,8 @@ class ProgressJourneyStrings {
   String get clientWins => _t('إنجازات العميل منذ اليوم الأول', "Client's wins since day one");
   String get clientCheckInDue => _t('موعد قياس العميل', 'Check-in due for this client');
   String get clientCheckInDueBody =>
-      _t('مر أسبوعان على آخر قياس — سجّله في الحصة القادمة.', '2 weeks since the last check-in — record it this session.');
+      _t('مر أسبوعان على آخر قياس. ذكّر العميل يسجّل قياسه من التطبيق.',
+          '2 weeks since the last check-in. Remind the client to log it in their app.');
 
   // ---- Latest check-in + full report ----
   String get latestCheckIn => _t('آخر قياس', 'Latest check-in');

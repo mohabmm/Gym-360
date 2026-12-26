@@ -2,7 +2,7 @@ import '../progress_journey/progress_journey_model.dart';
 import 'exercise_insights.dart';
 import 'exercise_progress_strings.dart';
 
-/// The goal story on top of the board, worded for the coach reading about a client
+/// The exercise board (goal story, next session, targets), worded for the coach reading about a client
 /// ("the client's goal", never "your goal").
 class CoachBoardStrings extends ExerciseProgressStrings {
   const CoachBoardStrings(super.isArabic);
@@ -37,5 +37,14 @@ class CoachBoardStrings extends ExerciseProgressStrings {
   }
 
   @override
-  String targetsHit(int n) => _t('حقق $n من الأهداف التي حددتها', '$n of your targets hit');
+  String targetsHit(int n) => _t('تم تحقيق $n من أهداف المدرب', super.targetsHit(n));
+
+  @override
+  String get targetHit => _t('حقق هدف المدرب', super.targetHit);
+
+  @override
+  String get nextSession => _t('الحصة القادمة للعميل', "Client's next session");
+
+  @override
+  String targetsSet(int n) => _t('أهداف الحصة القادمة: $n', 'Targets for the next session: $n');
 }

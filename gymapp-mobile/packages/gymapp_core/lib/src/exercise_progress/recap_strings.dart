@@ -5,7 +5,7 @@ import 'progress_stats.dart';
 extension RecapStrings on ExerciseProgressStrings {
   String _r(String ar, String en) => isArabic ? ar : en;
 
-  String get kgLifted => _r('كجم رفعتها في الحصة', 'kg lifted this session');
+  String get kgLifted => _r('كجم في الحصة', 'kg lifted this session');
   String get todayYouLifted => _r('رفعت النهارده', 'Today you lifted');
   String get whatYouDid => _r('عملت إيه', 'What you did');
   String get seeMyProgress => _r('شوف تقدمي', 'See my progress');
@@ -15,7 +15,7 @@ extension RecapStrings on ExerciseProgressStrings {
   String get trainedAtLabel => _r('اتمرنت في', 'Trained at');
   String withCoach(String coach) => _r('مع كابتن $coach', 'with Coach $coach');
   String personalTrainingAt(String gym) => _r('تدريب شخصي في $gym', 'Personal training at $gym');
-  String get vsLastSameDay => _r('عن آخر حصة مشابهة', 'vs your last similar session');
+  String get vsLastSameDay => _r('عن آخر حصة مشابهة', 'vs last similar session');
 
   /// "As heavy as 3 cars!" for one session; null under one car.
   String? sessionCars(double volume) {

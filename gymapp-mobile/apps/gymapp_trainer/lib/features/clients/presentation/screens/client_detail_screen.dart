@@ -410,7 +410,7 @@ class _ProgressTab extends ConsumerWidget {
                 if (!journey.isEmpty) ...[
                   NextCheckInCard(
                     journey: journey,
-                    strings: ProgressJourneyStrings(isArabic),
+                    strings: CoachJourneyStrings(isArabic),
                     now: DateTime.now(),
                     onLog: _record(context, journey),
                     forCoach: true,
@@ -418,7 +418,7 @@ class _ProgressTab extends ConsumerWidget {
                   const SizedBox(height: 12),
                   ProgressWinsCard(
                     journey: journey,
-                    strings: ProgressJourneyStrings(isArabic),
+                    strings: CoachJourneyStrings(isArabic),
                     now: DateTime.now(),
                     forCoach: true,
                   ),
@@ -447,7 +447,7 @@ class _ProgressTab extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final selection = await showGoalPicker(
       context,
-      strings: ProgressJourneyStrings(isArabic),
+      strings: CoachJourneyStrings(isArabic),
       current: journey.goal,
       roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
           ? GoalRoadmapMode.coach

@@ -13,7 +13,6 @@ extension SessionStrings on ExerciseProgressStrings {
   String get effort => _s('المجهود', 'Effort');
   String get sessionDetails => _s('تفاصيل الحصة', 'Session details');
   String get vsLastTime => _s('عن المرة السابقة', 'vs last time');
-  String get nextSession => _s('حصتك القادمة', 'Your next session');
   String get focus => _s('التركيز', 'Focus');
 
   /// "Session 5 · 18/11 · Push Day · Trial"
@@ -47,8 +46,6 @@ extension SessionStrings on ExerciseProgressStrings {
     return '$sign$reps ${_s('عدات', reps == 1 ? 'rep' : 'reps')}';
   }
 
-  String targetsSet(int n) => _s('حدد مدربك $n أهداف لك', n == 1 ? 'Your coach set 1 target for you' : 'Your coach set $n targets for you');
-
   /// "Free session 3 of 3" while the trial still has sessions left; null otherwise.
   String? upcomingFreeSession(ExerciseProgressSummaryModel s) {
     if (!s.hasFreeSessionsLeft) return null;
@@ -59,7 +56,7 @@ extension SessionStrings on ExerciseProgressStrings {
   /// "1 free session left" / "Free sessions done".
   String freeLeft(ExerciseProgressSummaryModel s) {
     final left = (s.trialSessionsTotal - s.trialSessionsUsed).clamp(0, s.trialSessionsTotal);
-    if (left == 0) return _s('انتهت حصصك المجانية', 'Free sessions done');
+    if (left == 0) return _s('انتهت الحصص المجانية', 'Free sessions done');
     if (left == 1) return _s('باقي حصة مجانية واحدة', '1 free session left');
     return _s('باقي $left حصص مجانية', '$left free sessions left');
   }

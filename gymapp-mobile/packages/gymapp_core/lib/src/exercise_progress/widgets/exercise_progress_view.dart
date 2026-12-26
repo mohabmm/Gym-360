@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../progress_journey/progress_journey_model.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/rtl_scaffold.dart';
+import '../coach_board_strings.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
-import '../coach_board_strings.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
@@ -83,6 +83,11 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
   DateTime get _now => widget.now ?? DateTime.now();
 
   /// The month of the latest session (so a quiet month never opens on zeros), else this month.
+  /// The coach reads about the client, the member about themselves.
+  ExerciseProgressStrings get _strings => widget.audience == ProgressAudience.coach
+      ? CoachBoardStrings(widget.isArabic)
+      : ExerciseProgressStrings(widget.isArabic);
+
   ProgressMonth get _latestMonth => ProgressMonth.of(widget.board.latestSession?.date ?? _now);
 
   ProgressMonth get _firstMonth => ProgressMonth.of(widget.board.sessions.firstOrNull?.date ?? _now);
@@ -95,7 +100,7 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = ExerciseProgressStrings(widget.isArabic);
+    final strings = _strings;
     final board = widget.board;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,11 +128,7 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
         onNext: ProgressMonth.of(_now).isAfter(_month) ? () => setState(() => _month = _month.next) : null,
       ),
       const SizedBox(height: 12),
-      BoardInsightCard(
-        board: board,
-        goal: widget.goal,
-        strings: widget.audience == ProgressAudience.coach ? CoachBoardStrings(widget.isArabic) : strings,
-      ),
+      BoardInsightCard(board: board, goal: widget.goal, strings: strings),
       const SizedBox(height: 12),
       ConsistencyHeatmap(heatmap: HeatmapMonth.of(board, _month, firstWeekday: strings.firstWeekday), strings: strings),
       if (records.isNotEmpty) ...[const SizedBox(height: 16), PersonalRecordWall(records: records, strings: strings)],
@@ -156,7 +157,7 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
     if (open != null) return open(sessionId);
     final session = widget.board.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
     if (session == null) return;
-    final strings = ExerciseProgressStrings(widget.isArabic);
+    final strings = _strings;
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => RtlScaffold(
         isArabic: widget.isArabic,

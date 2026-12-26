@@ -66,6 +66,7 @@ export 'src/progress_journey/progress_journey_model.dart';
 export 'src/progress_journey/progress_metric.dart';
 export 'src/progress_journey/progress_journey.dart';
 export 'src/progress_journey/progress_journey_strings.dart';
+export 'src/progress_journey/coach_journey_strings.dart';
 export 'src/widgets/media/auth_image.dart';
 export 'src/success_stories/success_story.dart';
 export 'src/success_stories/success_story_strings.dart';
