@@ -53,7 +53,8 @@ internal sealed class SendOtpCommandHandler : ICommandHandler<SendOtpCommand>
         await _otpCodeRepository.AddAsync(otpCode, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _otpSender.SendAsync(user.Email.Value, code, request.Purpose, cancellationToken);
+        await _otpSender.SendAsync(
+            new OtpMessage(user.Email.Value, code, purpose, OtpValidity), cancellationToken);
 
         return Result.Success();
     }

@@ -50,7 +50,9 @@ internal sealed class RegisterUserCommandHandler : ICommandHandler<RegisterUserC
         if (phoneResult.IsFailure)
             return Result.Failure<TokenResponse>(phoneResult.Error);
 
-        if (!Enum.TryParse<UserRole>(request.Role, true, out var role))
+        // Self-registration may only create member and coach accounts. The validator refuses
+        // anything else first; this check stays so the handler is safe by itself.
+        if (!SelfRegistrationRole.TryParse(request.Role, out var role))
             return Result.Failure<TokenResponse>(new Error("User.InvalidRole", "The provided role is not valid."));
 
         var passwordHash = _passwordHasher.Hash(request.Password);

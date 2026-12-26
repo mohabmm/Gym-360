@@ -84,6 +84,32 @@ public sealed class MemberSearchIntegrationTests : BaseIntegrationTest
             .Should().NotContain(userId, "a non-matching term excludes the user");
     }
 
+    // Reception types the full name, often without hamza / with ه for ة, and the phone the
+    // local way (010...). All of these must find the member (matched in memory after the
+    // projection, see MemberSearchTerm).
+    [Fact]
+    public async Task FilterProfileIds_FullNameArabicVariantsAndLocalPhone_FindTheMember()
+    {
+        var unique = Guid.NewGuid().ToString("N")[..8];
+        var phone = $"+20100{Random.Shared.Next(1000000, 9999999)}";
+        var userId = await RegisterUserAsync($"أحمد{unique}", "مصطفى", $"{unique}@arabic.test", phone);
+
+        var lookup = GetService<IUserProfileLookup>();
+        var candidates = new[] { userId };
+
+        (await lookup.FilterProfileIdsAsync(candidates, $"أحمد{unique} مصطفى", null))
+            .Should().Contain(userId, "first + last name typed together should match");
+
+        (await lookup.FilterProfileIdsAsync(candidates, $"احمد{unique} مصطفي", null))
+            .Should().Contain(userId, "أ/ا and ى/ي should compare equal");
+
+        (await lookup.FilterProfileIdsAsync(candidates, "0" + phone[3..], null))
+            .Should().Contain(userId, "the local 010... form should match the stored +20 number");
+
+        (await lookup.FilterProfileIdsAsync(candidates, $"احمد{unique} محمود", null))
+            .Should().NotContain(userId, "every word of the term has to match");
+    }
+
     [Fact]
     public async Task FilterProfileIds_StatusPredicate_TranslatesToSql()
     {

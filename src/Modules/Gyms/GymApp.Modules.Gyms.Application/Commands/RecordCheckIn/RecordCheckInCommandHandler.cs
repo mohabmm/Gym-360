@@ -41,7 +41,7 @@ internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckI
         if (!Enum.TryParse<CheckInMethod>(request.Method, ignoreCase: true, out var method))
             return Result.Failure<CheckInResultDto>(GymErrors.InvalidCheckIn);
 
-        var eligibleMember = await _eligibilityChecker.ResolveEligibleMemberAsync(request, cancellationToken);
+        var eligibleMember = await _eligibilityChecker.ResolveEligibleMemberAsync(gym, request, cancellationToken);
         if (eligibleMember.IsFailure)
             return Result.Failure<CheckInResultDto>(eligibleMember.Error);
 

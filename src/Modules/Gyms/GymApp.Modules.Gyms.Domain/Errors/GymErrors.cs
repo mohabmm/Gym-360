@@ -12,6 +12,10 @@ public static class GymErrors
     public static readonly Error NotPendingApproval = new("Gyms.NotPendingApproval", "The gym is not pending approval.");
     public static readonly Error MemberAlreadyAdded = new("Gyms.MemberAlreadyAdded", "The member is already added to this gym.");
     public static readonly Error MemberNotFound = new("Gyms.MemberNotFound", "The member was not found in this gym.");
+    // Editing a member's phone answers with the same codes as adding a member (the Identity
+    // module's User.* codes), so the apps handle both screens the same way: 400 and 409.
+    public static readonly Error MemberPhoneInvalid = new("User.InvalidPhoneNumber", "The provided phone number is not valid.");
+    public static readonly Error MemberPhoneTaken = new("User.Phone.AlreadyExists", "Another account already uses this phone number.");
     public static readonly Error TrainerAlreadyAdded = new("Gyms.TrainerAlreadyAdded", "The trainer is already added to this gym.");
     public static readonly Error TrainerNotFound = new("Gyms.TrainerNotFound", "The trainer was not found in this gym.");
     public static readonly Error ClassFull = new("Gyms.ClassFull", "The class is full and waitlist is not enabled.");
@@ -37,6 +41,9 @@ public static class GymErrors
     public static readonly Error MemberAlreadyFrozen = new("Gyms.MemberAlreadyFrozen", "The member's membership is already frozen.");
     public static readonly Error MemberNotFrozen = new("Gyms.MemberNotFrozen", "The member's membership is not frozen.");
     public static readonly Error MemberFrozen = new("Gyms.MemberFrozen", "The member's membership is frozen and cannot check in.");
+    public static readonly Error MemberNotOnRoster = new(
+        "Gyms.MemberNotOnRoster",
+        "This person is not a member of this gym any more. Add them again from Members to check them in.");
     public static readonly Error TrainerRequestNotFound = new("Gyms.TrainerRequestNotFound", "No trainer request was found for this trainer at this gym.");
     public static readonly Error TrainerAlreadyApproved = new("Gyms.TrainerAlreadyApproved", "The trainer has already been approved.");
     public static readonly Error TrainerAlreadyRejected = new("Gyms.TrainerAlreadyRejected", "The trainer request has already been rejected.");

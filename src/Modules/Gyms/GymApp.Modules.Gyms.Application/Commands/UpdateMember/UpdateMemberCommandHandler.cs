@@ -32,17 +32,31 @@ internal sealed class UpdateMemberCommandHandler : ICommandHandler<UpdateMemberC
         if (request.Section is not null)
             member.SetSection(request.Section);
 
-        // First and last name are either both parsed from Name or both null.
-        var (firstName, lastName) = SplitName(request.Name);
-        var profileChanges = new UserProfileChanges(firstName, lastName, request.Phone);
-        if (profileChanges.HasAny)
-        {
-            await _profileUpdater.UpdateAsync(request.MemberId, profileChanges, cancellationToken);
-        }
+        // A refused phone stops here, before anything is saved: the edit used to answer 200
+        // and silently keep the old number.
+        var profileError = await UpdateProfileAsync(request, cancellationToken);
+        if (profileError is not null)
+            return Result.Failure(profileError);
 
         _memberRepository.Update(member);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
+    }
+
+    private async Task<Error?> UpdateProfileAsync(UpdateMemberCommand request, CancellationToken cancellationToken)
+    {
+        // First and last name are either both parsed from Name or both null.
+        var (firstName, lastName) = SplitName(request.Name);
+        var profileChanges = new UserProfileChanges(firstName, lastName, request.Phone);
+        if (!profileChanges.HasAny)
+            return null;
+
+        return await _profileUpdater.UpdateAsync(request.MemberId, profileChanges, cancellationToken) switch
+        {
+            UserProfileUpdateOutcome.InvalidPhone => GymErrors.MemberPhoneInvalid,
+            UserProfileUpdateOutcome.PhoneTaken => GymErrors.MemberPhoneTaken,
+            _ => null
+        };
     }
 
     private static (string? FirstName, string? LastName) SplitName(string? name)

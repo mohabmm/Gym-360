@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Application.Commands.RecordCheckIn;
@@ -18,6 +19,7 @@ public class RecordCheckInCommandHandlerTests
     private readonly IGymMemberRepository _gymMemberRepository = Substitute.For<IGymMemberRepository>();
     private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
     private readonly IUserProfileLookup _userProfileLookup = Substitute.For<IUserProfileLookup>();
+    private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly RecordCheckInCommandHandler _sut;
 
     public RecordCheckInCommandHandlerTests()
@@ -26,10 +28,11 @@ public class RecordCheckInCommandHandlerTests
             .Returns((GymMember?)null);
         _userProfileLookup.GetProfileAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((UserProfileInfo?)null);
+        _clock.UtcNow.Returns(_ => DateTime.UtcNow);
         _sut = new RecordCheckInCommandHandler(
             _gymRepository,
             _checkInRepository,
-            new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository),
+            new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository, _clock),
             _userProfileLookup,
             _unitOfWork);
     }
@@ -53,8 +56,16 @@ public class RecordCheckInCommandHandlerTests
         return gym;
     }
 
-    private void GivenActiveGym(Guid gymId) =>
-        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(CreateActiveGym());
+    // The gym's roster holds exactly the given members: check-in is only for people on it.
+    private Gym GivenActiveGym(Guid gymId, params Guid[] memberIds)
+    {
+        var gym = CreateActiveGym();
+        foreach (var memberId in memberIds)
+            gym.AddMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+
+        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(gym);
+        return gym;
+    }
 
     private async Task AssertHandleFailsWith(RecordCheckInCommand command, GymApp.Common.Domain.Error expected)
     {
@@ -70,7 +81,7 @@ public class RecordCheckInCommandHandlerTests
         // Arrange
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, memberId);
         _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
             .Returns((CheckIn?)null);
 
@@ -118,7 +129,7 @@ public class RecordCheckInCommandHandlerTests
     {
         var gymId = Guid.NewGuid();
         var resolvedMemberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, resolvedMemberId);
         _memberDirectory.FindMemberIdByNumberAsync(gymId, "M-42", Arg.Any<CancellationToken>())
             .Returns(resolvedMemberId);
         _checkInRepository.GetLatestForMemberAsync(gymId, resolvedMemberId, Arg.Any<CancellationToken>())
@@ -154,7 +165,7 @@ public class RecordCheckInCommandHandlerTests
         // Arrange
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, memberId);
 
         var existingCheckIn = CheckIn.Create(gymId, memberId, CheckInMethod.QR);
         _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
@@ -164,5 +175,98 @@ public class RecordCheckInCommandHandlerTests
 
         // Act + Assert
         await AssertHandleFailsWith(command, GymErrors.DuplicateCheckIn);
+    }
+
+    // "Already checked in today" is the gym's (Cairo) day. Using the UTC date, a member in at
+    // 01:00 Cairo was let in a second time after 02:00, and one in at 23:30 was refused at 00:30.
+    public sealed record LocalDayCase(DateTime LastCheckInUtc, DateTime NowUtc, bool ExpectDuplicate);
+
+    public static TheoryData<LocalDayCase> LocalDayCases => new()
+    {
+        // Winter (UTC+2): 01:00 and 02:30 Cairo on the 15th are different UTC dates, same gym day.
+        new LocalDayCase(
+            new DateTime(2026, 1, 14, 23, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 15, 0, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: true),
+        // Winter: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th: same UTC date, new gym day.
+        new LocalDayCase(
+            new DateTime(2026, 1, 14, 21, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 14, 22, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: false),
+        // Summer (UTC+3): 00:30 and 03:30 Cairo on the 15th.
+        new LocalDayCase(
+            new DateTime(2026, 7, 14, 21, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 7, 15, 0, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: true),
+        // Summer: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th.
+        new LocalDayCase(
+            new DateTime(2026, 7, 14, 20, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 7, 14, 21, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: false),
+    };
+
+    [Theory]
+    [MemberData(nameof(LocalDayCases))]
+    public async Task Handle_DuplicateCheckIn_IsJudgedByTheGymsLocalDay(LocalDayCase c)
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        GivenActiveGym(gymId, memberId);
+
+        var existingCheckIn = CheckIn.Create(gymId, memberId, CheckInMethod.QR);
+        typeof(CheckIn).GetProperty(nameof(CheckIn.CheckedInAt))!.SetValue(existingCheckIn, c.LastCheckInUtc);
+        _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
+            .Returns(existingCheckIn);
+        _clock.UtcNow.Returns(c.NowUtc);
+
+        var result = await _sut.Handle(
+            new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(!c.ExpectDuplicate);
+        if (c.ExpectDuplicate)
+            result.Error.Code.Should().Be(GymErrors.DuplicateCheckIn.Code);
+    }
+
+    // A removed member keeps their member number (it comes back if they are added again), so
+    // before the fix the number, the QR code and the bare id all went on checking them in.
+    [Theory]
+    [InlineData(CheckInMethod.MemberNumber)]
+    [InlineData(CheckInMethod.QR)]
+    [InlineData(CheckInMethod.Manual)]
+    public async Task Handle_MemberRemovedFromGym_IsRefused(CheckInMethod method)
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var gym = GivenActiveGym(gymId, memberId);
+        gym.RemoveMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+        _memberDirectory.FindMemberIdByNumberAsync(gymId, "M-42", Arg.Any<CancellationToken>())
+            .Returns(memberId);
+
+        await AssertHandleFailsWith(CheckInBy(method, gymId, memberId), GymErrors.MemberNotOnRoster);
+        await _checkInRepository.DidNotReceive().AddAsync(Arg.Any<CheckIn>(), Arg.Any<CancellationToken>());
+    }
+
+    // The three ways the desk identifies someone: the typed member number, the scanned QR code
+    // (it carries the member number) and the bare member id.
+    private static RecordCheckInCommand CheckInBy(CheckInMethod method, Guid gymId, Guid memberId) => method switch
+    {
+        CheckInMethod.MemberNumber => new RecordCheckInCommand(gymId, "MemberNumber", null, "M-42", null, null),
+        CheckInMethod.QR => new RecordCheckInCommand(gymId, "QR", "M-42", null, null, null),
+        _ => new RecordCheckInCommand(gymId, "Manual", null, null, memberId, null),
+    };
+
+    [Fact]
+    public async Task Handle_MemberAddedBackAfterRemoval_ChecksInAgain()
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var gym = GivenActiveGym(gymId, memberId);
+        gym.RemoveMember(new MemberId(memberId));
+        gym.AddMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+
+        var result = await _sut.Handle(
+            new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
     }
 }

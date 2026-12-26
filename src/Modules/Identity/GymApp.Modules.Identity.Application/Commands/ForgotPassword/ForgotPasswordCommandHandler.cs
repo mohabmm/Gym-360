@@ -46,7 +46,8 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
         await _otpCodeRepository.AddAsync(otpCode, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _otpSender.SendAsync(user.Email.Value, code, "PasswordReset", cancellationToken);
+        await _otpSender.SendAsync(
+            new OtpMessage(user.Email.Value, code, OtpPurpose.PasswordReset, OtpValidity), cancellationToken);
 
         return Result.Success();
     }

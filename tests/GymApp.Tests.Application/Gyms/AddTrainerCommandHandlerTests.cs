@@ -142,4 +142,34 @@ public class AddTrainerCommandHandlerTests
         existing.Bio.Should().Be("new bio");
         existing.Specializations.Should().ContainSingle().Which.Should().Be("Powerlifting");
     }
+
+    // Removing a coach leaves their join request Rejected. Adding them back used to leave it
+    // Rejected (the refused Rejected -> Approved transition was silently ignored).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_ReAddingRemovedCoach_LeavesTheRequestApproved(bool withProfile)
+    {
+        var gymId = Guid.NewGuid();
+        var trainerId = Guid.NewGuid();
+        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(CreateActiveGym(gymId));
+
+        var existing = GymTrainerRequest.CreatePending(gymId, trainerId);
+        existing.Reject();
+        _trainerRequestRepository
+            .GetAsync(gymId, trainerId, Arg.Any<CancellationToken>())
+            .Returns(existing);
+
+        var command = withProfile
+            ? new AddTrainerCommand(gymId, trainerId, Bio: "Back again.")
+            : new AddTrainerCommand(gymId, trainerId);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        existing.Status.Should().Be(TrainerRequestStatus.Approved);
+        existing.Bio.Should().Be(withProfile ? "Back again." : null);
+        _trainerRequestRepository.Received(1).Update(existing);
+        await _trainerRequestRepository.DidNotReceive().AddAsync(Arg.Any<GymTrainerRequest>(), Arg.Any<CancellationToken>());
+    }
 }

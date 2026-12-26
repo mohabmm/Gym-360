@@ -1,0 +1,78 @@
+using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.Commands.UpdateMember;
+using GymApp.Modules.Gyms.Domain.Entities;
+using GymApp.Modules.Gyms.Domain.Repositories;
+using GymApp.Modules.Identity.Shared;
+
+namespace GymApp.Tests.Application.Gyms;
+
+/// <summary>
+/// Reception edits a member's name / phone / section. A phone the Identity module refuses used
+/// to be swallowed: the edit answered 200 and the old number stayed.
+/// </summary>
+public class UpdateMemberCommandHandlerTests
+{
+    private static readonly Guid GymId = Guid.NewGuid();
+    private static readonly Guid MemberId = Guid.NewGuid();
+
+    private readonly IGymMemberRepository _members = Substitute.For<IGymMemberRepository>();
+    private readonly IUserProfileUpdater _profileUpdater = Substitute.For<IUserProfileUpdater>();
+    private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
+    private readonly GymMember _member = GymMember.Create(GymId, MemberId, "M-001", "Mixed");
+    private readonly UpdateMemberCommandHandler _sut;
+
+    public UpdateMemberCommandHandlerTests()
+    {
+        _members.GetAsync(GymId, MemberId, Arg.Any<CancellationToken>()).Returns(_member);
+        _sut = new UpdateMemberCommandHandler(_members, _profileUpdater, _unitOfWork);
+    }
+
+    private void ProfileUpdateAnswers(UserProfileUpdateOutcome outcome) =>
+        _profileUpdater.UpdateAsync(MemberId, Arg.Any<UserProfileChanges>(), Arg.Any<CancellationToken>())
+            .Returns(outcome);
+
+    private Task<GymApp.Common.Domain.Result> Edit(string? name, string? phone, string? section = null) =>
+        _sut.Handle(new UpdateMemberCommand(GymId, MemberId, name, phone, section), CancellationToken.None);
+
+    [Theory]
+    [InlineData(UserProfileUpdateOutcome.InvalidPhone, "User.InvalidPhoneNumber")]
+    [InlineData(UserProfileUpdateOutcome.PhoneTaken, "User.Phone.AlreadyExists")]
+    public async Task Handle_PhoneRefused_FailsWithThatErrorAndSavesNothing(
+        UserProfileUpdateOutcome outcome, string expectedCode)
+    {
+        ProfileUpdateAnswers(outcome);
+
+        var result = await Edit("Ahmed Mohamed", "12", section: "Women");
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(expectedCode);
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_ValidEdit_PassesNameAndPhoneOnAndSavesTheSection()
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
+
+        var result = await Edit("Ahmed Mohamed Ali", "01001596189", section: "Women");
+
+        result.IsSuccess.Should().BeTrue();
+        _member.Section.Should().Be("Women");
+        await _profileUpdater.Received(1).UpdateAsync(
+            MemberId,
+            new UserProfileChanges("Ahmed", "Mohamed Ali", "01001596189"),
+            Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_SectionOnly_DoesNotTouchTheProfile()
+    {
+        var result = await Edit(name: null, phone: null, section: "Men");
+
+        result.IsSuccess.Should().BeTrue();
+        await _profileUpdater.DidNotReceive().UpdateAsync(
+            Arg.Any<Guid>(), Arg.Any<UserProfileChanges>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+}

@@ -16,8 +16,15 @@ internal sealed class UpdateAdminUserCommandHandler : ICommandHandler<UpdateAdmi
 
     public async Task<Result> Handle(UpdateAdminUserCommand request, CancellationToken cancellationToken)
     {
-        var ok = await _profileUpdater.UpdateAsync(
+        var outcome = await _profileUpdater.UpdateAsync(
             request.UserId, new UserProfileChanges(request.FirstName, request.LastName, request.Phone), cancellationToken);
-        return ok ? Result.Success() : Result.Failure(UserErrors.NotFound(request.UserId));
+
+        return outcome switch
+        {
+            UserProfileUpdateOutcome.Updated => Result.Success(),
+            UserProfileUpdateOutcome.InvalidPhone => Result.Failure(UserErrors.InvalidPhoneNumber),
+            UserProfileUpdateOutcome.PhoneTaken => Result.Failure(UserErrors.PhoneUsedByAnotherAccount),
+            _ => Result.Failure(UserErrors.NotFound(request.UserId))
+        };
     }
 }

@@ -10,8 +10,8 @@ internal static class MemberPhoneNormalizer
 {
     public static string Normalize(string raw)
     {
-        // Strip spaces, dashes, parentheses.
-        var digits = new string(raw.Trim().Where(c => char.IsDigit(c) || c == '+').ToArray());
+        // Strip spaces, dashes, parentheses; write every digit as 0-9.
+        var digits = new string(raw.Trim().Where(c => char.IsDigit(c) || c == '+').Select(ToWesternDigit).ToArray());
 
         // Already E.164.
         if (digits.StartsWith("+")) return digits;
@@ -35,6 +35,14 @@ internal static class MemberPhoneNormalizer
             ? PlaceholderFor(email)
             : Normalize(trimmed);
     }
+
+    /// <summary>
+    /// Arabic keyboards type «٠١٠٠١٥٩٦١٨٩» (Arabic-Indic digits) and Persian ones «۰۱۰…».
+    /// char.IsDigit lets them through, but the rules below and the stored E.164 form are
+    /// Western digits, so the number used to be refused as invalid.
+    /// </summary>
+    private static char ToWesternDigit(char c) =>
+        char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : c;
 
     private static string ToEgyptianOrGenericE164(string digits)
     {

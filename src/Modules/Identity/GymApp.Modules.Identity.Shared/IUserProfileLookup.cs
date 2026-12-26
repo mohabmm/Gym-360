@@ -29,8 +29,9 @@ public interface IUserProfileLookup
 
     /// <summary>
     /// Narrows <paramref name="candidateIds"/> to the ids whose Identity profile matches
-    /// a free-text <paramref name="search"/> (case-insensitive LIKE over first/last name,
-    /// email and phone) and/or a profile <paramref name="status"/> ("active" / "inactive").
+    /// a free-text <paramref name="search"/> (full name, each word of the term against the
+    /// first or last name, email, or phone digits; Arabic letter variants such as أ/ا, ة/ه
+    /// and ى/ي compare equal) and/or a profile <paramref name="status"/> ("active" / "inactive").
     /// Lets staff-facing rosters search/filter the WHOLE membership server-side instead of
     /// paging a capped client-side slice. Order is not guaranteed — the caller re-orders.
     /// "frozen" is a gym-directory concept and is filtered by the caller, not here;

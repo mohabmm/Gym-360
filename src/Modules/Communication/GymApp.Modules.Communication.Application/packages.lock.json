@@ -29,6 +29,9 @@
           "GymApp.Common.Domain": "[1.0.0, )"
         }
       },
+      "gymapp.modules.billing.shared": {
+        "type": "Project"
+      },
       "gymapp.modules.communication.domain": {
         "type": "Project",
         "dependencies": {

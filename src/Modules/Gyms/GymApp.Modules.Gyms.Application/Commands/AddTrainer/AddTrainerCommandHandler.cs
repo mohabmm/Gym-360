@@ -78,8 +78,9 @@ internal sealed class AddTrainerCommandHandler : ICommandHandler<AddTrainerComma
         if (wasApproved && !HasProfileUpdate(request))
             return;
 
-        if (!wasApproved)
-            existingRequest.Approve();
+        // Also covers a coach who was removed earlier: their old request is Rejected and
+        // must not stay that way once staff add them back.
+        existingRequest.ApproveDirectly();
         ApplyProfileUpdate(existingRequest, request);
         _trainerRequestRepository.Update(existingRequest);
     }

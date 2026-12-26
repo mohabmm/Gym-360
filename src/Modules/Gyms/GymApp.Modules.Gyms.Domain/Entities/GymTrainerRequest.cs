@@ -62,18 +62,31 @@ public sealed class GymTrainerRequest : Entity
             DecidedAt = DateTime.UtcNow
         };
 
+    /// <summary>
+    /// Approves a coach's own join request. A request the gym already rejected stays rejected:
+    /// only staff adding the coach themselves (<see cref="ApproveDirectly"/>) can bring them back.
+    /// </summary>
     public Result Approve()
     {
-        if (Status == TrainerRequestStatus.Approved)
-            return Result.Success();
-
         if (Status == TrainerRequestStatus.Rejected)
             return Result.Failure(GymErrors.TrainerAlreadyRejected);
+
+        ApproveDirectly();
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Staff added the coach to the gym themselves, so the request ends up approved whatever it
+    /// was before, including Rejected (which is also what removing a coach leaves behind).
+    /// </summary>
+    public void ApproveDirectly()
+    {
+        if (Status == TrainerRequestStatus.Approved)
+            return;
 
         Status = TrainerRequestStatus.Approved;
         DecidedAt = DateTime.UtcNow;
         RaiseDomainEvent(new TrainerApprovedDomainEvent(GymId, TrainerId));
-        return Result.Success();
     }
 
     public Result Reject()
