@@ -25,8 +25,8 @@ class PtDeskHome extends ConsumerWidget {
     final canAssign =
         auth?.hasPermission(StaffPermission.assignPackage) ?? false;
     final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? false;
-    final role = (auth?.staffRole ?? '').toLowerCase();
-    final isOwnerOrManager = role == 'owner' || role == 'manager';
+    // The owner's numbers: owner and manager, the same roles that may open the PT dashboard.
+    final isOwnerOrManager = auth?.hasPermission(StaffPermission.viewAnalytics) ?? false;
     final pagePad = context.responsivePagePadding;
 
     final trials = flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts)

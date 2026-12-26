@@ -195,21 +195,20 @@ class StaffPermissions {
     }
   }
 
-  /// Check if a role has a specific permission.
+  /// Check if a role has a specific permission. The role is read in one spelling
+  /// ([roleClaim]), so "Owner", "owner" and "GymOwner" are the same owner.
   static bool hasPermission(String role, StaffPermission permission) {
-    final permissions = _rolePermissions[role.toLowerCase()];
-    if (permissions == null) return false;
-    return permissions.contains(permission);
+    return permissionsForRole(role).contains(permission);
   }
 
   /// Get all permissions for a role.
   static Set<StaffPermission> permissionsForRole(String role) {
-    return _rolePermissions[role.toLowerCase()] ?? {};
+    return _rolePermissions[roleClaim(role)] ?? {};
   }
 
   /// Get the display name for a role in Arabic and English.
   static String roleDisplayName(String role, {bool isArabic = true}) {
-    switch (role.toLowerCase()) {
+    switch (roleClaim(role)) {
       case AppConstants.roleOwner:
         return isArabic ? 'مالك' : 'Owner';
       case AppConstants.roleManager:
