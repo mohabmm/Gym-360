@@ -119,7 +119,7 @@ class PlanApi {
           if (draft.limit.apiLength case final length?) 'length': length,
         },
         parser: _plan);
-    _refreshPlansOf(clientId);
+    _refreshPlansOf(plan.summary);
     return plan;
   }
 
@@ -127,15 +127,15 @@ class PlanApi {
   Future<TrainingPlanModel> update({required TrainingPlanSummaryModel plan, required PlanDraft draft}) async {
     final saved = await _api.put<TrainingPlanModel>(ApiEndpoints.trainingPlanById(plan.id),
         data: {'expectedVersion': plan.version, 'content': draft.toContentJson()}, parser: _plan);
-    _refreshPlansOf(plan.traineeId);
+    _refreshPlansOf(plan);
     return saved;
   }
 
-  /// A saved plan changes the client's plan tab, the plan days offered when a session is
+  /// A saved [plan] changes its client's plan tab, the plan days offered when a session is
   /// recorded, and Home's "no plan yet" and "went quiet" cards.
-  void _refreshPlansOf(String clientId) => _ref
-    ..invalidate(traineePlansProvider(clientId))
-    ..invalidate(sessionPlanDaysProvider(clientId))
+  void _refreshPlansOf(TrainingPlanSummaryModel plan) => _ref
+    ..invalidate(traineePlansProvider(plan.traineeId))
+    ..invalidate(sessionPlanDaysProvider(plan.traineeId))
     ..invalidate(coachPlanOverviewProvider);
 
   Future<PlanTemplateModel> saveTemplate({String? templateId, required PlanDraft draft, bool asGymTemplate = false}) async {
