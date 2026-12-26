@@ -50,6 +50,8 @@ class GymBrandingTheme {
       seedColor: primaryColor,
       brightness: brightness,
       primary: primaryColor,
+      // The seed gives dark words on the gym's colour in dark mode; every other button has white ones.
+      onPrimary: AppColors.white,
       secondary: secondaryColor,
       tertiary: AppColors.accentGold,
     );

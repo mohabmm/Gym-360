@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_draft.dart';
 import 'diet_editor_strings.dart';
@@ -11,9 +12,8 @@ class DietMealCard extends StatelessWidget {
   /// The plan's days differ, so the card says which days the meal is for.
   final bool showDays;
   final VoidCallback onEdit;
-  final VoidCallback onRemove;
 
-  /// In the ⋮ menu; with none the card has only a bin that removes the meal.
+  /// In the ⋮ menu.
   final List<(String text, VoidCallback act)> actions;
 
   const DietMealCard({
@@ -22,45 +22,114 @@ class DietMealCard extends StatelessWidget {
     required this.s,
     required this.showDays,
     required this.onEdit,
-    required this.onRemove,
     required this.actions,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     final calories = meal.plate.calories;
-    final swap = meal.swap;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text([s.mealType(meal.type), if (calories > 0) s.kcal(calories)].join(' · '),
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              _menu(),
-            ]),
-            Text([for (final f in meal.plate.foods) s.food(f)].join(' · ')),
-            if (swap != null)
-              Text('${s.alternative}: ${[for (final f in swap.foods) s.food(f)].join(' · ')}', style: theme.textTheme.bodySmall),
-            if (meal.note.trim().isNotEmpty) Text(meal.note.trim(), style: theme.textTheme.bodySmall),
-            if (showDays) Text(s.days(meal.days), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary)),
-          ]),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 2, 12),
+      onTap: onEdit,
+      child: Row(children: [
+        IconTile(mealIcon(meal.type), tone: IconTileTone.gold),
+        const SizedBox(width: 12),
+        Expanded(child: _words(context)),
+        if (calories > 0) ...[
+          const SizedBox(width: 8),
+          Semantics(
+            label: s.kcal(calories),
+            excludeSemantics: true,
+            child: Text('${calories.round()}', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ),
+        ],
+        PopupMenuButton<VoidCallback>(
+          tooltip: s.mealOptions(meal),
+          icon: Icon(Icons.more_vert_rounded, color: context.mutedText),
+          onSelected: (act) => act(),
+          itemBuilder: (_) => [for (final (text, act) in actions) PopupMenuItem(value: act, child: Text(text))],
         ),
-      ),
+      ]),
     );
   }
 
-  Widget _menu() => actions.isEmpty
-      ? IconButton(icon: const Icon(Icons.delete_outline), tooltip: s.removeMeal, onPressed: onRemove)
-      : PopupMenuButton<VoidCallback>(
-          onSelected: (act) => act(),
-          itemBuilder: (_) => [for (final (text, act) in actions) PopupMenuItem(value: act, child: Text(text))],
-        );
+  Widget _words(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final swap = meal.swap;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(s.mealType(meal.type), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      Text(_listed(meal.plate), style: text.bodySmall),
+      if (swap != null) Text('${s.alternative}: ${_listed(swap)}', style: text.bodySmall?.copyWith(color: context.mutedText)),
+      if (meal.note.trim().isNotEmpty) CoachMealNote(meal.note.trim()),
+      if (showDays) Text(s.days(meal.days), style: text.bodySmall?.copyWith(color: context.linkText)),
+    ]);
+  }
+
+  String _listed(PlateDraft plate) => [for (final f in plate.foods) s.food(f)].join(' · ');
+}
+
+/// The place of a main meal still to write. The next one is marked, with what the day has left for it.
+class DietMissingMealCard extends StatelessWidget {
+  final String type;
+  final DietEditorStrings s;
+  final bool isNext;
+
+  /// Said only when the whole of it is for this meal.
+  final int? left;
+  final VoidCallback onWrite;
+
+  const DietMissingMealCard({
+    super.key,
+    required this.type,
+    required this.s,
+    required this.isNext,
+    required this.left,
+    required this.onWrite,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+      border: isNext ? Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5) : null,
+      onTap: onWrite,
+      child: Row(children: [
+        IconTile(mealIcon(type), tone: IconTileTone.quiet),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.mealType(type), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(_hint, style: text.bodySmall),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        _button(),
+      ]),
+    );
+  }
+
+  String get _hint {
+    final room = left;
+    return room != null && room >= 1 ? s.leftForIt(room) : s.notWritten;
+  }
+
+  Widget _button() {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+    final make = isNext ? FilledButton.icon : FilledButton.tonalIcon;
+    return make(
+      key: Key('diet-add-$type'),
+      style: style,
+      onPressed: onWrite,
+      icon: const Icon(Icons.add_rounded, size: 18),
+      label: Text(s.write, semanticsLabel: s.writeMeal(type)),
+    );
+  }
 }

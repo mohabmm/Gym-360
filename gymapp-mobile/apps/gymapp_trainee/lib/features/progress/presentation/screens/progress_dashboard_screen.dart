@@ -84,49 +84,34 @@ class _BodyTab extends ConsumerWidget {
               showPhotos: showPhotos,
               isArabic: isArabic,
             ),
-          const _MotivationSection(),
+          const _ConversionSection(),
           const _JourneySection(),
           const SizedBox(height: 12),
           if (showInBody) ...[
             InBodyCard(isArabic: isArabic),
             const SizedBox(height: 12),
           ],
-          _QuickActions(showPhotos: showPhotos, isArabic: isArabic),
-          const SizedBox(height: 24),
+          if (showPhotos) _PhotosRow(isArabic: isArabic),
         ],
       ),
     );
   }
 }
 
-/// Wins since day one, the check-in rhythm and (while the trial ends) "continue with your coach".
-class _MotivationSection extends ConsumerWidget {
-  const _MotivationSection();
+/// "Continue with your coach" while the trial ends, beside the results the member already has.
+class _ConversionSection extends ConsumerWidget {
+  const _ConversionSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
-    if (journey == null || journey.isEmpty) return const SizedBox.shrink();
-    final strings = ProgressJourneyStrings(Localizations.localeOf(context).languageCode == 'ar');
-    final now = DateTime.now();
-    final cards = [
-      ProgressWinsCard(journey: journey, strings: strings, now: now),
-      NextCheckInCard(
-        journey: journey,
-        strings: strings,
-        now: now,
-        onLog: () => context.push(AppRoutes.logMeasurements),
-      ),
-      ProgressConversionCard(journey: journey, now: now),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final card in cards) Padding(padding: const EdgeInsets.only(bottom: 12), child: card)],
-    );
+    if (journey == null || journey.isEmpty || ref.watch(conversionTrialProvider) == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: ProgressConversionCard(journey: journey));
   }
 }
 
-/// Day one → now: hero, chart, comparison and check-ins (shared with the coach app).
+/// Day one → now: the way to the target, the chart, the rest of the body and the check-ins (shared
+/// with the coach app). Measurements are logged from the + on top, and from the card when they are due.
 class _JourneySection extends ConsumerWidget {
   const _JourneySection();
 
@@ -141,6 +126,7 @@ class _JourneySection extends ConsumerWidget {
             isArabic: isArabic,
             viewer: MemberViewer(coachId: coach.id, coachName: coach.name),
             onEditGoal: () => editMyGoal(context, ref, journey),
+            onRecordMeasurements: () => context.push(AppRoutes.logMeasurements),
           ),
           loading: () => const Column(children: [ShimmerCard(height: 160), ShimmerCard(height: 220)]),
           error: (_, __) => AppErrorWidget(
@@ -250,35 +236,24 @@ class _Counters extends StatelessWidget {
   }
 }
 
-class _QuickActions extends StatelessWidget {
-  final bool showPhotos;
+class _PhotosRow extends StatelessWidget {
   final bool isArabic;
 
-  const _QuickActions({required this.showPhotos, required this.isArabic});
+  const _PhotosRow({required this.isArabic});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _ActionCard(
-            icon: Icons.straighten,
-            label: isArabic ? 'سجّل قياساتك' : 'Log measurements',
-            onTap: () => context.push(AppRoutes.logMeasurements),
-          ),
-        ),
-        if (showPhotos) const SizedBox(width: 12),
-        if (showPhotos)
+  Widget build(BuildContext context) => AppCard(
+        onTap: () => context.push(AppRoutes.progressPhotos),
+        child: Row(children: [
+          const IconTile(Icons.photo_camera_rounded, tone: IconTileTone.quiet),
+          const SizedBox(width: 12),
           Expanded(
-            child: _ActionCard(
-              icon: Icons.photo_camera,
-              label: isArabic ? 'صور التقدم' : 'Progress Photos',
-              onTap: () => context.push(AppRoutes.progressPhotos),
-            ),
+            child: Text(isArabic ? 'صور التقدم' : 'Progress photos',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
-      ],
-    );
-  }
+          Icon(Icons.chevron_right, color: context.mutedText),
+        ]),
+      );
 }
 
 class _StreakCard extends StatelessWidget {
@@ -336,42 +311,6 @@ class _StreakCard extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _ActionCard(
-      {required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Icon(icon,
-                  size: 28, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-            ],
-          ),
         ),
       ),
     );

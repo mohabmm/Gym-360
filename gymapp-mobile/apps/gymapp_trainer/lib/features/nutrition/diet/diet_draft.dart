@@ -132,6 +132,10 @@ class DietDraft {
   final List<MealDraft> meals;
   final bool isEdit;
 
+  /// Written from an empty page, so the three main meals are waited for. A ready plan or the
+  /// client's own may leave one out on purpose (a Ramadan day has no lunch).
+  final bool isFromScratch;
+
   DietDraft._({
     required this.name,
     String? nameEn,
@@ -139,12 +143,13 @@ class DietDraft {
     DailyTargetModel? targetBefore,
     List<MealDraft>? meals,
     this.isEdit = false,
+    this.isFromScratch = false,
   })  : _nameEn = nameEn,
         _nameBefore = name,
         _targetBefore = targetBefore,
         meals = meals ?? [];
 
-  factory DietDraft.blank({required String name}) => DietDraft._(name: name);
+  factory DietDraft.blank({required String name}) => DietDraft._(name: name, isFromScratch: true);
 
   /// The plan the client follows now. A target that was only the meals' own total is left empty,
   /// so it keeps following the meals.
@@ -219,7 +224,51 @@ class DietDraft {
 
   DietEnergy energyOn(int day) => PlateDraft([for (final m in mealsOn(day)) ...m.plate.foods]).energy;
 
-  static const maxMealsInDay = 10;
+  /// Calories to the target on [day]: below zero when the meals pass it, null without a target.
+  /// From the total as it is shown, so the two numbers add up on the screen.
+  int? leftOn(int day) => targetCalories == null ? null : targetCalories! - energyOn(day).calories.round();
+
+  /// A food in the coach's own words has no calories, so what is left of its day is not known.
+  bool hasTypedOn(int day) => mealsOn(day).any((m) => m.plate.foods.any((f) => f.isTyped));
+
+  /// What [meal] can take on every one of [days], with their other meals as they are: the fullest day
+  /// decides. Null when that is not known.
+  int? roomFor(MealDraft meal, Set<int> days) {
+    if (targetCalories == null || days.isEmpty) return null;
+    var room = targetCalories!;
+    for (final day in days) {
+      final others = [for (final m in mealsOn(day)) if (!identical(m, meal)) ...m.plate.foods];
+      if (others.any((f) => f.isTyped)) return null;
+      final left = targetCalories! - PlateDraft(others).calories.round();
+      if (left < room) room = left;
+    }
+    return room;
+  }
+
+  static const _mainMeals = ['breakfast', 'lunch', 'dinner'];
+
+  /// The main meals still to write on [day].
+  List<String> missingOn(int day) {
+    if (!isFromScratch || isFullOn(day)) return const [];
+    final written = {for (final m in mealsOn(day)) m.type};
+    return [for (final type in _mainMeals) if (!written.contains(type)) type];
+  }
+
+  bool get isWeekWritten => weekFromSaturday.every((day) => missingOn(day).isEmpty);
+
+  /// The day in the order it is eaten: its meals, and a place (null) for each main one still to write.
+  List<(String type, MealDraft? meal)> placesOn(int day) {
+    final places = <(String, MealDraft?)>[for (final m in mealsOn(day)) (m.type, m)];
+    for (final type in missingOn(day)) {
+      final at = places.indexWhere((p) => _eatenOrder[p.$1]! > _eatenOrder[type]!);
+      places.insert(at < 0 ? places.length : at, (type, null));
+    }
+    return places;
+  }
+
+  static const _maxMealsInDay = 10;
+
+  bool isFullOn(int day) => mealsOn(day).length >= _maxMealsInDay;
 
   /// Before the first meal eaten later than it, so breakfast stays first and a second snack last of the snacks.
   void add(MealDraft meal) {
@@ -245,7 +294,10 @@ class DietDraft {
 
   static bool _inRange(int kcal) => kcal >= minCalories && kcal <= maxCalories;
 
-  bool get isTargetValid => targetCalories == null || _inRange(targetCalories!);
+  /// No target is fine: the meals' own total is used.
+  static bool takesTarget(int? kcal) => kcal == null || _inRange(kcal);
+
+  bool get isTargetValid => takesTarget(targetCalories);
 
   bool get isValid => name.trim().isNotEmpty && isTargetValid && meals.isNotEmpty && meals.every((m) => m.isValid);
 

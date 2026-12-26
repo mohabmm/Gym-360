@@ -22,6 +22,18 @@ Future<void> pump(WidgetTester tester, Widget child, {bool arabic = false, doubl
   await tester.pumpAndSettle();
 }
 
+/// Opens every check-in from the last line of the page.
+Future<void> openCheckIns(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('check-ins')));
+  await tester.pumpAndSettle();
+}
+
+/// Both arms, a little apart.
+ProgressJourney _arms() => journeyOf([
+      entry('2026-10-10', {ProgressMetric.leftArm: 34, ProgressMetric.rightArm: 34.5}),
+      entry('2026-11-10', {ProgressMetric.leftArm: 38, ProgressMetric.rightArm: 38.6}),
+    ]);
+
 ProgressJourney threeCheckIns({ProgressGoalType? goal = ProgressGoalType.loseFat}) => journeyOf([
       entry('2026-10-10', {ProgressMetric.weight: 95, ProgressMetric.waist: 104}),
       weighIn('2026-10-25', 93, self: true),
@@ -35,13 +47,15 @@ void main() {
   });
 
   group('layout (EN, AR, small phone)', _layoutTests);
+  group('chart', _chartTests);
+  group('target and next check-in', _targetTests);
   group('interaction and states', _stateTests);
   group('coach view and goal picker', _extraTests);
   group('goal picker on a phone screen', _goalPickerPhoneTests);
 }
 
 void _layoutTests() {
-  testWidgets('member: hero, chart, day 1 vs now and named coach check-ins', (tester) async {
+  testWidgets('member: the way to the target, chart, rest of the body and named coach check-ins', (tester) async {
     await pump(
       tester,
       ProgressJourneyView(
@@ -52,14 +66,17 @@ void _layoutTests() {
       ),
     );
 
-    expect(find.text('Since day one'), findsOneWidget);
-    expect(find.textContaining('34 days ago'), findsOneWidget);
-    expect(find.text('Lose fat'), findsOneWidget);
-    expect(find.text('↓ 4 kg'), findsWidgets);
-    expect(find.text('↓ 5 cm'), findsWidgets); // day 1 vs now + latest check-in
-    expect(find.text('Day 1 vs now'), findsOneWidget);
-    expect(find.textContaining('of the way to 85 kg'), findsOneWidget);
+    expect(find.text('Since day one · 34 days · Lose fat'), findsOneWidget);
+    expect(find.text('Down 4 kg'), findsOneWidget, reason: 'the weight is said once');
+    for (final point in ['95 kg', '91 kg', '85 kg']) {
+      expect(find.text(point), findsOneWidget);
+    }
+    expect(find.text('104 → 99 cm'), findsOneWidget);
+    expect(find.text('↓ 5 cm'), findsOneWidget);
     expect(find.byType(LineChart), findsOneWidget);
+    expect(find.text('Next check-in in 11 days'), findsOneWidget);
+
+    await openCheckIns(tester);
     expect(find.text('Coach Ahmed'), findsNWidgets(2));
     expect(find.text('You'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -72,9 +89,12 @@ void _layoutTests() {
       arabic: true,
     );
 
-    expect(find.text('منذ اليوم الأول'), findsOneWidget);
-    expect(find.text('خسارة الدهون'), findsOneWidget);
-    expect(find.text('اليوم الأول مقابل الآن'), findsOneWidget);
+    expect(find.text('من اليوم الأول · 34 يوم · خسارة الدهون'), findsOneWidget);
+    expect(find.text('نزلت 4 كجم'), findsOneWidget);
+    expect(find.text('104 ← 99 سم'), findsOneWidget);
+    final chart = tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots;
+    expect([for (final spot in chart) spot.y], [91, 93, 95], reason: 'the first day is on the right');
+    await openCheckIns(tester);
     expect(find.text('المدرب'), findsNWidgets(2));
     final dir = tester.widget<Directionality>(find.byType(Directionality).first);
     expect(dir.textDirection, TextDirection.rtl);
@@ -99,28 +119,105 @@ void _layoutTests() {
       width: 320,
     );
 
+    expect(tester.takeException(), isNull);
+    await openCheckIns(tester);
     expect(find.text('الكابتن عبد الرحمن'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }
 
-void _stateTests() {
-  testWidgets('switching the metric chip and range keeps the chart', (tester) async {
+void _chartTests() {
+  testWidgets('the chart follows the metric chip, and has no period filter for a few check-ins', (tester) async {
     await pump(
       tester,
       ProgressJourneyView(journey: threeCheckIns(), isArabic: false, viewer: const MemberViewer(), now: _now),
     );
+    expect(find.text('1M'), findsNothing);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Waist'));
     await tester.pumpAndSettle();
+    final waist = tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots;
+    expect([for (final spot in waist) spot.y], [104, 99]);
+  });
+
+  testWidgets('a long story can be narrowed to its last month', (tester) async {
+    final journey = journeyOf([for (var month = 1; month <= 11; month++) weighIn('2026-${'$month'.padLeft(2, '0')}-10', 100.0 - month)]);
+    await pump(tester, ProgressJourneyView(journey: journey, isArabic: false, viewer: const MemberViewer(), now: _now));
+    int points() => tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single.spots.length;
+    expect(points(), 11);
     await tester.tap(find.text('1M'));
     await tester.pumpAndSettle();
-
-    expect(find.byType(LineChart), findsOneWidget);
+    expect(points(), 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('single check-in shows the baseline message and no comparison table', (tester) async {
+  testWidgets('two arms: the lower line has its numbers under it, and a screen reader hears both', (tester) async {
+    await pump(tester, ProgressJourneyView(journey: _arms(), isArabic: false, viewer: const MemberViewer(), now: _now), width: 320);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Arms'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Left arm from 34 to 38 cm in 2 check-ins, Right arm from 34.5 to 38.6 cm in 2 check-ins'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+void _targetTests() {
+  testWidgets('two weeks after the last check-in it comes first, for the member and about the client', (tester) async {
+    var logged = 0;
+    Future<void> show(JourneyViewer viewer, {VoidCallback? onLog}) => pump(
+          tester,
+          ProgressJourneyView(
+            journey: threeCheckIns(),
+            isArabic: false,
+            viewer: viewer,
+            onRecordMeasurements: onLog,
+            now: DateTime(2026, 11, 24),
+          ),
+        );
+    await show(const MemberViewer(), onLog: () => logged++);
+    await tester.tap(find.widgetWithText(FilledButton, 'Log'));
+    expect(logged, 1);
+    expect(find.text('All check-ins'), findsOneWidget);
+
+    await show(const CoachViewer(coachId: 'coach-1'));
+    expect(find.text('Check-in due for this client'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing, reason: 'the member logs it');
+  });
+
+  testWidgets('at the target the page says so', (tester) async {
+    final journey = journeyOf([weighIn('2026-10-10', 95), weighIn('2026-11-10', 84)], goal: ProgressGoalType.loseFat, target: 85);
+    await pump(tester, ProgressJourneyView(journey: journey, isArabic: false, viewer: const MemberViewer(), now: _now));
+    expect(find.text('You reached your goal'), findsOneWidget);
+  });
+
+  testWidgets('a day one without weight still shows what it had', (tester) async {
+    final journey = journeyOf([entry('2026-11-01', {ProgressMetric.waist: 98}), weighIn('2026-11-10', 90, self: true)]);
+    await pump(tester, ProgressJourneyView(journey: journey, isArabic: false, viewer: const MemberViewer(), now: _now));
+    expect(tester.takeException(), isNull);
+    expect(find.text('98 cm'), findsOneWidget);
+  });
+
+  testWidgets('the coach reads about the client, whichever way the weight went', (tester) async {
+    Future<void> show(List<double> kilos, {double? target}) => pump(
+          tester,
+          ProgressJourneyView(
+            journey: journeyOf([weighIn('2026-10-10', kilos.first), weighIn('2026-11-10', kilos.last)],
+                goal: ProgressGoalType.loseFat, target: target),
+            isArabic: true,
+            viewer: const CoachViewer(coachId: 'coach-1'),
+            now: _now,
+          ),
+          arabic: true,
+        );
+    await show([90, 92]);
+    expect(find.text('وزنه زاد 2 كجم'), findsOneWidget);
+    await show([90, 84], target: 85);
+    expect(find.text('نزل 6 كجم'), findsOneWidget);
+    expect(find.text('وصل لهدفه'), findsOneWidget);
+  });
+}
+
+void _stateTests() {
+  testWidgets('single check-in shows the baseline message and nothing to compare', (tester) async {
     await pump(
       tester,
       ProgressJourneyView(
@@ -132,7 +229,9 @@ void _stateTests() {
     );
 
     expect(find.text('Your baseline is set'), findsOneWidget);
-    expect(find.text('Day 1 vs now'), findsNothing);
+    expect(find.text('95 kg'), findsOneWidget);
+    expect(find.byKey(const Key('body-changes')), findsNothing);
+    await openCheckIns(tester);
     expect(find.text('Day 1'), findsOneWidget, reason: 'timeline badge');
   });
 
@@ -203,6 +302,7 @@ void _extraTests() {
       tester,
       ProgressJourneyView(journey: threeCheckIns(), isArabic: false, viewer: const CoachViewer(coachId: 'coach-1'), now: _now),
     );
+    await openCheckIns(tester);
     expect(find.text('You'), findsNWidgets(2));
     expect(find.text('Client'), findsOneWidget);
   });

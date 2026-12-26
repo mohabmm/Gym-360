@@ -115,15 +115,12 @@ void main() {
 
 void _progressTabTests() {
   group('Progress tab', () {
-    testWidgets('celebrates wins since day one with milestones', (tester) async {
+    testWidgets('says the change once, and when the next check-in is', (tester) async {
       await _pump(tester, const ProgressDashboardScreen(),
           _Scenario([_weighIn(_daysAgo(30), 95), _weighIn(_daysAgo(3), 91)]));
 
-      expect(find.text('Your wins since day one'), findsOneWidget);
-      expect(find.text('↓ 4 kg'), findsWidgets);
-      expect(find.text('2 check-ins'), findsOneWidget);
-      expect(find.text('40% to target'), findsOneWidget);
-      expect(find.byKey(const ValueKey('check-in-countdown')), findsOneWidget);
+      expect(find.text('Down 4 kg'), findsOneWidget);
+      expect(find.byKey(const ValueKey('check-in-due')), findsNothing);
       expect(find.text('Next check-in in 11 days'), findsOneWidget);
     });
 
@@ -132,8 +129,8 @@ void _progressTabTests() {
           _Scenario([_weighIn(_daysAgo(40), 95), _weighIn(_daysAgo(15), 93)]));
 
       expect(find.byKey(const ValueKey('check-in-due')), findsOneWidget);
-      expect(find.text('Time for your check-in!'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Log now'), findsOneWidget);
+      expect(find.text('Time for your check-in'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Log'), findsOneWidget);
     });
 
     testWidgets('trial nearly over: results + "continue with coach" + sessions left', (tester) async {

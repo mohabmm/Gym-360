@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -40,7 +39,7 @@ class _Card extends ConsumerStatefulWidget {
   ConsumerState<_Card> createState() => _CardState();
 }
 
-class _CardState extends ConsumerState<_Card> {
+class _CardState extends ConsumerState<_Card> with TicksMeals {
   /// Up to this many meals the whole day fits in the card; with more, the eaten ones fold.
   static const _mealsShownWhole = 3;
 
@@ -48,83 +47,40 @@ class _CardState extends ConsumerState<_Card> {
   int? _opened;
   bool _showEaten = false;
 
-  /// What was tapped, from the tap until the day is loaded with it.
-  MealTap? _tapped;
-
-  /// The day on the phone when these meals were loaded.
-  DateTime _loadedOn = DateUtils.dateOnly(DateTime.now());
+  @override
+  TodayMealsModel get today => widget.today;
 
   @override
-  void didUpdateWidget(_Card old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.today, widget.today)) _loadedOn = DateUtils.dateOnly(DateTime.now());
-  }
+  TodayMealsStrings get tickStrings => widget.s;
 
-  TodayMealsModel get _today => widget.today;
+  /// It opens again, to log the right one of the two or to leave it for later.
+  @override
+  void onTakenBack(int index) => setState(() => _opened = index);
 
   TodayMealModel? get _open {
-    final picked = _today.meals.where((m) => m.index == _opened && !m.done).firstOrNull;
-    return picked ?? _today.next;
+    final picked = today.meals.where((m) => m.index == _opened && !m.done).firstOrNull;
+    return picked ?? today.next;
   }
 
-  List<TodayMealModel> get _eaten => [for (final m in _today.meals) if (m.done) m];
+  List<TodayMealModel> get _eaten => [for (final m in today.meals) if (m.done) m];
 
-  bool get _folds => _today.meals.length > _mealsShownWhole && _eaten.length > 1;
-
-  MealTicker get _ticker => MealTicker(
-        planId: _today.planId,
-        actions: ref.read(dietActionsProvider),
-        messenger: ScaffoldMessenger.of(context),
-        s: widget.s,
-        // The meal opens again, to log the right one of the two or to leave it for later.
-        onTakenBack: (index) => mounted ? setState(() => _opened = index) : null,
-      );
-
-  /// A card left open past midnight shows yesterday's meals: the tap loads today's instead.
-  bool _isNewDay() {
-    if (_loadedOn == DateUtils.dateOnly(DateTime.now())) return false;
-    ref.invalidate(todayMealsProvider);
-    return true;
-  }
-
-  Future<void> _ate(MealTap tap) async {
-    if (_isNewDay()) return;
-    setState(() => _tapped = tap);
-    final logged = await _ticker.ate(tap.index, alternative: tap.alternative);
-    if (logged) HapticFeedback.lightImpact();
-    if (mounted) await _todayLoaded();
-    if (mounted) setState(() => _tapped = null);
-  }
-
-  /// The meal keeps showing the wait until the day arrives with it, or the load fails.
-  Future<void> _todayLoaded() async {
-    try {
-      await ref.read(todayMealsProvider.future);
-    } on ApiException {
-      // The card keeps the day it had; the buttons work again.
-    }
-  }
-
-  void _takeBack(int index) {
-    if (!_isNewDay()) _ticker.undo(index);
-  }
+  bool get _folds => today.meals.length > _mealsShownWhole && _eaten.length > 1;
 
   @override
   Widget build(BuildContext context) {
-    // A reload nobody asked for (coming back to the app) keeps the buttons working.
-    final waiting = ref.watch(mealTickBusyProvider) || _tapped != null;
+    final waiting = watchTicks();
     return AppCard(
       key: const Key('today-meals-card'),
       child: Material(
         type: MaterialType.transparency,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _Header(today: _today, s: widget.s),
+          _Header(today: today, s: widget.s),
           const SizedBox(height: 14),
-          _DaySegments(done: _today.doneCount, meals: _today.meals.length),
+          _DaySegments(done: today.doneCount, meals: today.meals.length),
           const SizedBox(height: 6),
-          if (_folds) _EatenFold(text: widget.s.eatenCount(_today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
+          if (_folds) _EatenFold(text: widget.s.eatenCount(today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
           for (final meal in _shown()) _meal(meal, waiting: waiting),
-          if (_today.allDone) _FullDay(s: widget.s),
+          if (today.allDone) _FullDay(s: widget.s),
         ]),
       ),
     );
@@ -132,8 +88,8 @@ class _CardState extends ConsumerState<_Card> {
 
   /// In the day's order; folded, the eaten ones come first, under the line that opens them.
   List<TodayMealModel> _shown() {
-    if (!_folds) return _today.meals;
-    return [if (_showEaten) ..._eaten, for (final m in _today.meals) if (!m.done) m];
+    if (!_folds) return today.meals;
+    return [if (_showEaten) ..._eaten, for (final m in today.meals) if (!m.done) m];
   }
 
   Widget _meal(TodayMealModel meal, {required bool waiting}) {
@@ -142,11 +98,11 @@ class _CardState extends ConsumerState<_Card> {
         meal: meal,
         s: widget.s,
         waiting: waiting,
-        tapped: _tapped,
-        onAte: _ate,
+        tapped: tapped,
+        onAte: ate,
       );
     }
-    void tap() => meal.done ? _takeBack(meal.index) : setState(() => _opened = meal.index);
+    void tap() => meal.done ? takeBack(meal.index) : setState(() => _opened = meal.index);
     return MealLine(meal: meal, s: widget.s, onTap: waiting ? null : tap);
   }
 }

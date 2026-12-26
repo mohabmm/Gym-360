@@ -92,21 +92,4 @@ void main() {
     expect(find.text('زوّد شرب المياه'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets('coach wording: client wins and "check-in due for this client"', (tester) async {
-    final overdue = journeyOf([weighIn('2026-10-01', 95), weighIn('2026-10-20', 92)], goal: ProgressGoalType.loseFat);
-    const strings = ProgressJourneyStrings(false);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Column(children: [
-          NextCheckInCard(journey: overdue, strings: strings, now: _now, onLog: () {}, forCoach: true),
-          ProgressWinsCard(journey: overdue, strings: strings, now: _now, forCoach: true),
-        ]),
-      ),
-    ));
-
-    expect(find.text('Check-in due for this client'), findsOneWidget);
-    expect(find.text("Client's wins since day one"), findsOneWidget);
-    expect(find.text('Your wins since day one'), findsNothing);
-  });
 }

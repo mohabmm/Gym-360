@@ -6,7 +6,8 @@ import 'diet_draft.dart';
 import 'diet_foods.dart';
 import 'diet_editor_strings.dart';
 
-/// The foods of a meal or its swap: search or type one, then set its amount with − and + or by typing.
+/// The foods of a meal or its swap: search or type one on top, then set its amount below, with − and +
+/// or by typing.
 class DietPlateEditor extends StatelessWidget {
   static const _maxFoods = 20;
 
@@ -51,10 +52,27 @@ class DietPlateEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < plate.foods.length; i++)
+        if (plate.foods.length < _maxFoods) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: search,
+            maxLength: 200,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              labelText: s.foodSearch,
+              counterText: '',
+              errorText: askToPick ? s.pickOrAdd : null,
+            ),
+            onChanged: (_) => onSearch(),
+            onSubmitted: _submit,
+          ),
+          ..._choices(context),
+        ],
+        const SizedBox(height: 8),
+        for (final (i, food) in plate.foods.indexed)
           _FoodRow(
-            key: ValueKey('$i-${plate.foods[i].name}'),
-            food: plate.foods[i],
+            key: ValueKey('$i-${food.name}'),
+            food: food,
             finder: finder,
             s: s,
             onAmount: (amount) {
@@ -66,22 +84,6 @@ class DietPlateEditor extends StatelessWidget {
               onChanged();
             },
           ),
-        if (plate.foods.length < _maxFoods) ...[
-          const SizedBox(height: 8),
-          TextField(
-            controller: search,
-            maxLength: 200,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              labelText: s.foodSearch,
-              counterText: '',
-              errorText: askToPick ? s.pickOrAdd : null,
-            ),
-            onChanged: (_) => onSearch(),
-            onSubmitted: _submit,
-          ),
-          ..._choices(context),
-        ],
       ]);
 
   /// What to add: the matches while typing, the usual foods of this meal before that.
@@ -127,6 +129,7 @@ class DietPlateEditor extends StatelessWidget {
   }
 }
 
+/// One food on one line: its name, − amount +, and ✕. Two lines where the screen is small or the text large.
 class _FoodRow extends StatelessWidget {
   final DietFoodModel food;
   final DietFoodFinder finder;
@@ -145,32 +148,55 @@ class _FoodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).textTheme.bodySmall;
-    final down = finder.stepDown(food);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(food.displayName(s.isArabic), style: Theme.of(context).textTheme.titleSmall),
-            Text(food.isTyped ? s.typedHint : s.kcal(food.calories), style: muted),
+    final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 330;
+    final remove = IconButton(
+      icon: const Icon(Icons.close_rounded, size: 20),
+      color: context.mutedText,
+      tooltip: '${s.remove} ${food.displayName(s.isArabic)}',
+      onPressed: onRemove,
+    );
+    final amount = food.isTyped ? null : _amount(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: _name(context)),
+            if (amount != null && roomy) amount,
+            remove,
           ]),
-        ),
-        IconButton(icon: const Icon(Icons.close), tooltip: '${s.remove} ${food.displayName(s.isArabic)}', onPressed: onRemove),
-      ]),
-      if (!food.isTyped)
-        Row(children: [
-          IconButton.filledTonal(
-            icon: const Icon(Icons.remove),
-            tooltip: s.less,
-            onPressed: food.quantity > down ? () => onAmount(food.quantity - down) : null,
-          ),
-          SizedBox(width: 72, child: _AmountField(food: food, label: s.amountOf(food), onAmount: onAmount)),
-          IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: s.more, onPressed: () => onAmount(food.quantity + finder.stepUp(food))),
-          const SizedBox(width: 8),
-          Text(s.unitOf(food), style: muted),
+          if (amount != null && !roomy) amount,
         ]),
-      const Divider(height: 12),
-    ]);
+      ),
+    );
+  }
+
+  Widget _name(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(food.displayName(s.isArabic), style: Theme.of(context).textTheme.titleMedium),
+        Text(food.isTyped ? s.typedHint : s.kcal(food.calories), style: Theme.of(context).textTheme.bodySmall),
+      ]);
+
+  Widget _amount(BuildContext context) {
+    final down = finder.stepDown(food);
+    final unit = s.unitOf(food);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(12)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(
+          icon: const Icon(Icons.remove_rounded, size: 20),
+          tooltip: s.less,
+          onPressed: food.quantity > down ? () => onAmount(food.quantity - down) : null,
+        ),
+        _AmountField(food: food, label: s.amountOf(food), onAmount: onAmount),
+        if (unit.isNotEmpty) Text(unit, style: Theme.of(context).textTheme.bodySmall),
+        IconButton(
+          icon: const Icon(Icons.add_rounded, size: 20),
+          tooltip: s.more,
+          onPressed: () => onAmount(food.quantity + finder.stepUp(food)),
+        ),
+      ]),
+    );
   }
 }
 
@@ -209,21 +235,32 @@ class _AmountFieldState extends State<_AmountField> {
   @override
   Widget build(BuildContext context) => Semantics(
         label: widget.label,
-        child: TextField(
-          controller: _text,
-          textAlign: TextAlign.center,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: const [NumberInputFormatter(digits: 4, decimals: 2)],
-          decoration: const InputDecoration(isDense: true),
-          onChanged: (v) {
-            final amount = parseDecimalNumber(v);
-            if (amount != null && amount > 0) widget.onAmount(amount);
-          },
-          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-          onEditingComplete: () {
-            _text.text = _shown(widget.food.quantity);
-            FocusScope.of(context).unfocus();
-          },
+        child: SizedBox(
+          width: 20 + MediaQuery.textScalerOf(context).scale(24),
+          child: TextField(
+            controller: _text,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: const [NumberInputFormatter(digits: 4, decimals: 2)],
+            decoration: const InputDecoration(
+              isDense: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: UnderlineInputBorder(),
+              contentPadding: EdgeInsets.symmetric(vertical: 8),
+            ),
+            onChanged: (v) {
+              final amount = parseDecimalNumber(v);
+              if (amount != null && amount > 0) widget.onAmount(amount);
+            },
+            onTapOutside: (_) => FocusScope.of(context).unfocus(),
+            onEditingComplete: () {
+              _text.text = _shown(widget.food.quantity);
+              FocusScope.of(context).unfocus();
+            },
+          ),
         ),
       );
 }

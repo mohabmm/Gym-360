@@ -406,24 +406,6 @@ class _ProgressTab extends ConsumerWidget {
                       key: const ValueKey('member-logs-next'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 12),
                 ],
-                // Coach view of the rhythm and the client's wins: talking points for the session.
-                if (!journey.isEmpty) ...[
-                  NextCheckInCard(
-                    journey: journey,
-                    strings: CoachJourneyStrings(isArabic),
-                    now: DateTime.now(),
-                    onLog: _record(context, journey),
-                    forCoach: true,
-                  ),
-                  const SizedBox(height: 12),
-                  ProgressWinsCard(
-                    journey: journey,
-                    strings: CoachJourneyStrings(isArabic),
-                    now: DateTime.now(),
-                    forCoach: true,
-                  ),
-                  if (!journey.hasOnlyBaseline) const SizedBox(height: 12),
-                ],
                 ProgressJourneyView(
                   journey: journey,
                   isArabic: isArabic,

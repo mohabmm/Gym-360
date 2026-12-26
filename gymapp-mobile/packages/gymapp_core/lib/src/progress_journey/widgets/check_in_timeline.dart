@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../models/body_metric_model.dart';
-import '../../widgets/app_card.dart';
 import '../progress_journey.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
@@ -29,14 +28,11 @@ class CheckInTimeline extends StatelessWidget {
     final items = journey.timeline;
     if (items.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Column(
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(strings.checkIns, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
+            Text(strings.allCheckIns, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
             for (var i = 0; i < items.length; i++)
               _CheckInTile(
                 item: items[i],
@@ -54,9 +50,7 @@ class CheckInTimeline extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 

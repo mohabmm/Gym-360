@@ -63,7 +63,7 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  testWidgets('PT gym: progress tab shows day one vs now, with no streak/check-in/photo sections', (tester) async {
+  testWidgets('PT gym: progress tab shows the way since day one, with no streak/check-in/photo sections', (tester) async {
     await _pump(
       tester,
       ProgressJourneyModel(
@@ -73,13 +73,15 @@ void main() {
       ),
     );
 
-    expect(find.text('Since day one'), findsOneWidget);
-    expect(find.text('Lose fat'), findsOneWidget);
-    expect(find.text('Coach Ahmed'), findsNWidgets(2));
-    expect(find.text('Log measurements'), findsOneWidget);
+    expect(find.text('Down 4 kg'), findsOneWidget);
+    expect(find.textContaining('Lose fat'), findsOneWidget);
+    expect(find.byKey(const Key('journey-edit-goal')), findsOneWidget);
     expect(find.text('Current Streak'), findsNothing);
-    expect(find.text('Progress Photos'), findsNothing);
+    expect(find.text('Progress photos'), findsNothing);
     expect(find.text('Check-In Streak'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('check-ins')));
+    await tester.pumpAndSettle();
+    expect(find.text('Coach Ahmed'), findsNWidgets(2));
   });
 
   testWidgets('new member in Arabic sees the coach-measures-first empty state', (tester) async {

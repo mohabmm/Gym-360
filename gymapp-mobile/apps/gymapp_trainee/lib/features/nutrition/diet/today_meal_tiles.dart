@@ -4,7 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'today_meals_strings.dart';
 
 /// A meal as one line: a green tick to take back once eaten, or an empty circle that opens it.
-/// The circle does not log anything: only the button that says so does.
+/// On this card the circle does not log anything: only the button that says so does.
 class MealLine extends StatelessWidget {
   final TodayMealModel meal;
   final TodayMealsStrings s;

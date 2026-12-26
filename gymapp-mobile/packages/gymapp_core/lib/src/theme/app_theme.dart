@@ -55,7 +55,7 @@ class AppTheme {
       outlinedButtonTheme: _lightOutlinedButtonTheme(textTheme, primary),
       textButtonTheme: _lightTextButtonTheme(textTheme, primary),
       inputDecorationTheme: _lightInputDecorationTheme(textTheme, primary),
-      chipTheme: _lightChipTheme(textTheme, primary),
+      chipTheme: _chipTheme(textTheme, fill: AppColors.grey100, selected: primary.withValues(alpha: 0.12)),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
         foregroundColor: AppColors.white,
@@ -113,6 +113,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: _elevatedButtonTheme(textTheme, primary),
       inputDecorationTheme: _darkInputDecorationTheme(textTheme, primary),
+      chipTheme: _chipTheme(textTheme, fill: AppColors.white.withValues(alpha: 0.10), selected: primary.withValues(alpha: 0.45)),
       snackBarTheme: _snackBarTheme,
       dialogTheme: _dialogTheme,
       bottomSheetTheme: _bottomSheetTheme(AppColors.surfaceDark),
@@ -324,10 +325,10 @@ class AppTheme {
     );
   }
 
-  static ChipThemeData _lightChipTheme(TextTheme textTheme, Color primary) {
+  static ChipThemeData _chipTheme(TextTheme textTheme, {required Color fill, required Color selected}) {
     return ChipThemeData(
-      backgroundColor: AppColors.grey100,
-      selectedColor: primary.withOpacity(0.12),
+      backgroundColor: fill,
+      selectedColor: selected,
       side: BorderSide.none,
       labelStyle: textTheme.labelMedium!,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

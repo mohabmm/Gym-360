@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/navy_card.dart';
 import '../progress_journey.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
-import 'change_chip.dart';
 
-/// "Since day one": start date, days since, start → now weight, goal and target progress.
+/// The way since day one: what changed, then start, now and target with the road between them.
 class JourneyHeroCard extends StatelessWidget {
   final ProgressJourney journey;
   final ProgressJourneyStrings strings;
@@ -21,169 +21,153 @@ class JourneyHeroCard extends StatelessWidget {
     this.onEditGoal,
   });
 
+  /// The target is in kilos: a weight kept in pounds, or no weight at all, has no road.
+  WayToTarget? get _way {
+    final change = journey.headline;
+    final inKilos = change == null || change.unit == MetricValue.kg;
+    return inKilos ? journey.wayToTarget : null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final start = journey.startDate!;
-    return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.flag_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(strings.sinceDayOne,
-                      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                ),
-                _GoalChip(journey: journey, strings: strings, onTap: onEditGoal),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${strings.dayOneOn(start)} · ${strings.daysAgo(Duration(days: journey.daysSinceStart(now)))}',
-              style: theme.textTheme.bodySmall,
-            ),
-            if (journey.baselineIsSelfReported) ...[
-              const SizedBox(height: 4),
-              Text(strings.selfReportedBaseline,
-                  style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
-            ],
-            const SizedBox(height: 16),
-            _Headline(journey: journey, strings: strings),
-            if (journey.targetProgress case final progress?) ...[
-              const SizedBox(height: 16),
-              _TargetBar(progress: progress, target: journey.goal!.targetWeight!, strings: strings),
-            ],
-          ],
-        ),
-      ),
+    final way = _way;
+    return NavyCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ..._words(context),
+        if (way != null) ...[const SizedBox(height: 12), _Road(share: way.share)],
+        const SizedBox(height: 12),
+        _Points(journey: journey, way: way, strings: strings, onEditGoal: onEditGoal),
+      ]),
     );
+  }
+
+  List<Widget> _words(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final quiet = text.bodySmall?.copyWith(color: NavyCard.quiet);
+    final change = journey.headline;
+    final way = _way;
+    return [
+      Text(
+        [
+          strings.sinceDayOne(Duration(days: journey.daysSinceStart(now))),
+          if (journey.goalType != null) strings.goal(journey.goalType),
+        ].join(' · '),
+        style: quiet,
+      ),
+      Text(change == null ? strings.baselineSet : strings.changeHeadline(change),
+          style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.white)),
+      if (way?.isDone ?? false)
+        Text(strings.wayDone(way!), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: NavyCard.mint)),
+      if (change == null) Text(strings.baselineSetHint, style: quiet),
+      if (journey.baselineIsSelfReported) Text(strings.selfReportedBaseline, style: quiet),
+    ];
   }
 }
 
-/// Weight start → now with the change, or the "baseline set" message for a single check-in.
-class _Headline extends StatelessWidget {
-  final ProgressJourney journey;
-  final ProgressJourneyStrings strings;
+/// How much of the way is done, with a dot where the member stands.
+class _Road extends StatelessWidget {
+  final double share;
 
-  const _Headline({required this.journey, required this.strings});
+  const _Road({required this.share});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 16,
+        child: Stack(alignment: Alignment.center, children: [
+          NavyBar(share),
+          Align(
+            alignment: AlignmentDirectional(share * 2 - 1, 0),
+            child: Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.white,
+                border: Border.all(color: NavyCard.mint, width: 4),
+              ),
+            ),
+          ),
+        ]),
+      );
+}
+
+/// Start, now and the target; without one, the way to set it.
+class _Points extends StatelessWidget {
+  final ProgressJourney journey;
+  final WayToTarget? way;
+  final ProgressJourneyStrings strings;
+  final VoidCallback? onEditGoal;
+
+  const _Points({required this.journey, required this.way, required this.strings, required this.onEditGoal});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final headline = _headlineMetric();
-    if (headline == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(strings.baselineSet, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-          Text(strings.baselineSetHint, style: theme.textTheme.bodySmall),
-        ],
-      );
-    }
-    // Start → now shrinks on narrow screens (long Arabic units); the change chip keeps its size.
-    return Row(
-      children: [
+    final change = journey.headline;
+    final way = this.way;
+    final first = change?.firstValue ?? _firstReading();
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (first != null) Expanded(child: _point(context, strings.start, first)),
+      // Green only for a step towards the goal, as in the rest of the page.
+      if (change != null)
         Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _Value(label: strings.start, value: strings.value(headline.firstValue)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  child: Icon(Icons.arrow_forward, size: 18, color: theme.hintColor),
-                ),
-                _Value(label: strings.now, value: strings.value(headline.latestValue), emphasized: true),
-              ],
-            ),
-          ),
+          child: _point(context, strings.now, change.latestValue,
+              color: change.tone == ChangeTone.good ? NavyCard.mint : AppColors.white),
         ),
-        const SizedBox(width: 8),
-        ChangeChip(change: headline.deltaValue, tone: headline.tone, strings: strings, large: true),
-      ],
-    );
+      if (way != null || onEditGoal != null) Expanded(child: _goal(context, way)),
+    ]);
   }
 
-  /// Weight first, else the first metric that changed (e.g. only tape measurements taken).
-  MetricChange? _headlineMetric() {
-    for (final m in journey.trackedMetrics) {
-      if (journey.change(m) case final c?) return c;
+  /// Day one's own number while there is nothing to compare it with.
+  MetricValue? _firstReading() {
+    final start = journey.baseline!;
+    for (final metric in ProgressMetric.values) {
+      if (metric.valueOf(start) case final value?) return MetricValue(value, metric.unitFor(start));
     }
     return null;
   }
-}
 
-class _Value extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool emphasized;
-
-  const _Value({required this.label, required this.value, this.emphasized = false});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _point(BuildContext context, String label, MetricValue value, {Color color = AppColors.white}) {
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: text.bodySmall),
-        Text(value,
-            style: (emphasized ? text.headlineSmall : text.titleMedium)?.copyWith(fontWeight: FontWeight.w700)),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: text.bodySmall?.copyWith(color: NavyCard.quiet)),
+      _number(context, value, color),
+    ]);
   }
-}
 
-class _GoalChip extends StatelessWidget {
-  final ProgressJourney journey;
-  final ProgressJourneyStrings strings;
-  final VoidCallback? onTap;
-
-  const _GoalChip({required this.journey, required this.strings, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasGoal = journey.goalType != null;
-    if (!hasGoal && onTap == null) return const SizedBox.shrink();
-    return ActionChip(
-      avatar: Icon(hasGoal ? Icons.track_changes : Icons.add, size: 16),
-      label: Text(hasGoal ? strings.goal(journey.goalType) : strings.setGoal),
-      onPressed: onTap,
-      visualDensity: VisualDensity.compact,
-    );
-  }
-}
-
-class _TargetBar extends StatelessWidget {
-  final double progress;
-  final double target;
-  final ProgressJourneyStrings strings;
-
-  const _TargetBar({required this.progress, required this.target, required this.strings});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(value: progress, minHeight: 8),
+  /// Smaller where the screen is narrow or the text large, so three numbers never touch.
+  Widget _number(BuildContext context, MetricValue value, Color color) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(strings.value(value),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: color)),
         ),
-        const SizedBox(height: 6),
-        Text(
-          strings.towardTarget(progress, MetricValue(target, MetricValue.kg)),
-          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ],
+      );
+
+  Widget _goal(BuildContext context, WayToTarget? way) {
+    final text = Theme.of(context).textTheme;
+    final edit = onEditGoal;
+    final label = way == null ? (journey.goalType == null ? strings.setGoal : strings.editGoal) : strings.target;
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(child: Text(label, style: text.bodySmall?.copyWith(color: way == null ? AppColors.white : NavyCard.quiet))),
+        if (edit != null) ...[
+          const SizedBox(width: 4),
+          Icon(way == null ? Icons.flag_rounded : Icons.edit_rounded, size: 14, color: AppColors.white),
+        ],
+      ]),
+      if (way != null) _number(context, way.target, AppColors.white),
+    ]);
+    if (edit == null) return content;
+    return Semantics(
+      button: true,
+      hint: way == null ? null : strings.editGoal,
+      child: InkWell(
+        key: const Key('journey-edit-goal'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: edit,
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 44), child: content),
+      ),
     );
   }
 }

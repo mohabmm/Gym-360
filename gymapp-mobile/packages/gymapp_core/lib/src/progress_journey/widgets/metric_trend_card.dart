@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/surface_tones.dart';
 import '../../widgets/app_card.dart';
 import '../progress_journey.dart';
 import '../progress_journey_strings.dart';
@@ -18,7 +19,8 @@ enum TrendRange {
   final int? days;
 }
 
-/// Metric chips + period filter + line chart with a dashed day-one line.
+/// One chart for every metric: chips pick which, and the numbers stand on the points. The period
+/// filter shows once there are more check-ins than fit in one look.
 /// Coach-measured points are filled, self-logged points hollow.
 class MetricTrendCard extends StatefulWidget {
   final ProgressJourney journey;
@@ -51,48 +53,29 @@ class _MetricTrendCardState extends State<MetricTrendCard> {
     final group = groups.contains(_group) ? _group! : groups.first;
     final s = widget.strings;
     return AppCard(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Wraps the period selector under the title on narrow screens.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                Text(s.trend, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                _RangeSelector(range: _range, strings: s, onChanged: (r) => setState(() => _range = r)),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _GroupChips(groups: groups, selected: group, strings: s, onSelected: (g) => setState(() => _group = g)),
-            const SizedBox(height: 16),
-            _TrendChart(
-              lines: [for (final m in group.metrics) _TrendLine(m, _inRange(widget.journey.series(m)))],
-              baseline: _baselineFor(group),
-              strings: s,
-              selfLabel: widget.selfLabel,
-            ),
-          ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _GroupChips(groups: groups, selected: group, strings: s, onSelected: (g) => setState(() => _group = g)),
+        if (_hasLongStory) ...[
+          const SizedBox(height: 8),
+          _RangeSelector(range: _range, strings: s, onChanged: (r) => setState(() => _range = r)),
+        ],
+        const SizedBox(height: 12),
+        _TrendChart(
+          lines: [for (final m in group.metrics) _TrendLine(m, _inRange(widget.journey.series(m)))],
+          strings: s,
+          selfLabel: widget.selfLabel,
         ),
-      ),
+      ]),
     );
   }
+
+  bool get _hasLongStory => widget.journey.fromDayOne.length > _TrendChart.labelledPoints;
 
   List<MetricPoint> _inRange(List<MetricPoint> points) {
     final days = _range.days;
     if (days == null) return points;
     final from = widget.now.subtract(Duration(days: days));
     return points.where((p) => !p.date.isBefore(from)).toList();
-  }
-
-  double? _baselineFor(MetricGroup group) {
-    if (group.metrics.length != 1) return null;
-    final series = widget.journey.series(group.metrics.single);
-    return series.isEmpty ? null : series.first.value;
   }
 }
 
@@ -139,6 +122,7 @@ class _GroupChips extends StatelessWidget {
               child: ChoiceChip(
                 label: Text(strings.group(g)),
                 selected: g == selected,
+                showCheckmark: false,
                 onSelected: (_) => onSelected(g),
               ),
             ),
@@ -158,102 +142,138 @@ class _TrendLine {
 class _TrendChart extends StatelessWidget {
   static const _secondLineColor = AppColors.accentGold;
 
+  /// Up to this many points all have their number; with more, the first and the last.
+  static const labelledPoints = 5;
+
   final List<_TrendLine> lines;
-  final double? baseline;
   final ProgressJourneyStrings strings;
   final String selfLabel;
 
-  const _TrendChart({required this.lines, required this.baseline, required this.strings, required this.selfLabel});
+  const _TrendChart({required this.lines, required this.strings, required this.selfLabel});
 
   @override
   Widget build(BuildContext context) {
-    final drawn = lines.where((l) => l.points.isNotEmpty).toList();
+    // The chart draws from left to right; in Arabic the first day is on the right.
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final drawn = [
+      for (final l in lines)
+        if (l.points.isNotEmpty) isRtl ? _TrendLine(l.metric, l.points.reversed.toList()) : l,
+    ];
     if (drawn.isEmpty) {
       return SizedBox(height: 180, child: Center(child: Text(strings.baselineSetHint)));
     }
-    final primary = Theme.of(context).colorScheme.primary;
-    final origin = drawn.map((l) => l.points.first.date).reduce((a, b) => a.isBefore(b) ? a : b);
+    final line = context.goodText;
+    final axis = _TimeAxis(
+      origin: [for (final l in drawn) ...l.points.map((p) => p.date)].reduce((a, b) => a.isBefore(b) ? a : b),
+      isRtl: isRtl,
+    );
     final values = [for (final l in drawn) ...l.points.map((p) => p.value)];
     final pad = _padding(values);
     return Column(
       children: [
-        SizedBox(
-          height: 200,
-          child: LineChart(
-            LineChartData(
-              minY: values.reduce((a, b) => a < b ? a : b) - pad,
-              maxY: values.reduce((a, b) => a > b ? a : b) + pad,
-              lineBarsData: [
-                for (var i = 0; i < drawn.length; i++)
-                  _bar(drawn[i], origin, i == 0 ? primary : _secondLineColor),
-              ],
-              extraLinesData: ExtraLinesData(horizontalLines: [
-                if (baseline != null)
-                  HorizontalLine(y: baseline!, color: AppColors.grey400, strokeWidth: 1, dashArray: [6, 4]),
-              ]),
-              gridData: const FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              titlesData: _titles(context, origin),
-              lineTouchData: _touch(drawn, origin),
+        Semantics(
+          label: [
+            for (final l in lines)
+              if (l.points.isNotEmpty) strings.chartLabel(l.metric, l.points)
+          ].join(isRtl ? '، ' : ', '),
+          excludeSemantics: true,
+          child: SizedBox(
+            height: 170,
+            child: LineChart(
+              LineChartData(
+                minY: values.reduce((a, b) => a < b ? a : b) - pad,
+                // Room for the number on the highest point.
+                maxY: values.reduce((a, b) => a > b ? a : b) + pad * 1.6,
+                lineBarsData: [
+                  for (var i = 0; i < drawn.length; i++)
+                    _bar(context, drawn[i],
+                        (axis: axis, color: i == 0 ? line : _secondLineColor, isLower: _isLower(drawn, i))),
+                ],
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: _titles(context, axis),
+                lineTouchData: _touch(drawn),
+              ),
             ),
           ),
         ),
-        if (drawn.length > 1) _Legend(lines: drawn, colors: [primary, _secondLineColor], strings: strings),
+        if (drawn.length > 1) _Legend(lines: drawn, colors: [line, _secondLineColor], strings: strings),
       ],
     );
   }
 
   static double _padding(List<double> values) {
     final spread = values.reduce((a, b) => a > b ? a : b) - values.reduce((a, b) => a < b ? a : b);
-    return spread < 1 ? 1 : spread * 0.2;
+    return spread < 1 ? 1 : spread * 0.25;
   }
 
-  static double _x(DateTime date, DateTime origin) => date.difference(origin).inHours / 24;
+  /// Of two lines, the lower one has its numbers under it, so they do not print over each other.
+  static bool _isLower(List<_TrendLine> drawn, int i) =>
+      drawn.length > 1 && drawn[i].points.last.value < drawn[1 - i].points.last.value;
 
-  LineChartBarData _bar(_TrendLine line, DateTime origin, Color color) => LineChartBarData(
-        spots: [for (final p in line.points) FlSpot(_x(p.date, origin), p.value)],
-        isCurved: line.points.length > 2,
-        preventCurveOverShooting: true,
-        color: color,
-        barWidth: 2.5,
-        dotData: FlDotData(
-          getDotPainter: (spot, _, __, index) => FlDotCirclePainter(
+  /// The first and the last number lean into the card, the others stand over their dot.
+  static double _side(int i, int count) {
+    if (count == 1) return 0;
+    if (i == 0) return 1;
+    return i == count - 1 ? -1 : 0;
+  }
+
+  LineChartBarData _bar(BuildContext context, _TrendLine line, ({_TimeAxis axis, Color color, bool isLower}) look) {
+    final color = look.color;
+    final points = line.points;
+    bool isLabelled(int i) => points.length <= labelledPoints || i == 0 || i == points.length - 1;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
+    final number = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+    return LineChartBarData(
+      spots: [for (final p in points) FlSpot(look.axis.at(p.date), p.value)],
+      isCurved: points.length > 2,
+      preventCurveOverShooting: true,
+      color: color,
+      barWidth: 2.5,
+      dotData: FlDotData(
+        getDotPainter: (_, __, ___, i) => _NumberedDot(
+          FlDotCirclePainter(
             radius: 4,
-            color: line.points[index].coachMeasured ? color : Colors.white,
+            color: points[i].coachMeasured ? color : Theme.of(context).cardColor,
             strokeColor: color,
-            strokeWidth: 2,
+            strokeWidth: 2.5,
+          ),
+          _DotNumber(
+            isLabelled(i) ? points[i].value.compact : '',
+            style: number,
+            scaler: scaler,
+            place: Alignment(_side(i, points.length), look.isLower ? 1 : -1),
           ),
         ),
-        belowBarData: BarAreaData(show: lines.length == 1, color: color.withValues(alpha: 0.08)),
-      );
-
-  FlTitlesData _titles(BuildContext context, DateTime origin) {
-    final style = Theme.of(context).textTheme.labelSmall;
-    return FlTitlesData(
-      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      leftTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          reservedSize: 36,
-          getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
-              ? const SizedBox.shrink()
-              : Text(v.compact, style: style),
-        ),
       ),
+      belowBarData: BarAreaData(show: lines.length == 1, color: color.withValues(alpha: 0.10)),
+    );
+  }
+
+  /// The first and the last date; the numbers are on the points.
+  FlTitlesData _titles(BuildContext context, _TimeAxis axis) {
+    const none = AxisTitles(sideTitles: SideTitles(showTitles: false));
+    return FlTitlesData(
+      topTitles: none,
+      rightTitles: none,
+      leftTitles: none,
       bottomTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: 24,
+          reservedSize: 8 + MediaQuery.textScalerOf(context).scale(20),
           getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
-              ? Text(strings.shortDate(origin.add(Duration(hours: (v * 24).round()))), style: style)
+              ? SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
+                  child: Text(strings.shortDate(axis.dateAt(v)), style: Theme.of(context).textTheme.bodySmall),
+                )
               : const SizedBox.shrink(),
         ),
       ),
     );
   }
 
-  LineTouchData _touch(List<_TrendLine> drawn, DateTime origin) => LineTouchData(
+  LineTouchData _touch(List<_TrendLine> drawn) => LineTouchData(
         touchTooltipData: LineTouchTooltipData(
           tooltipBgColor: AppColors.grey900,
           fitInsideHorizontally: true,
@@ -272,6 +292,67 @@ class _TrendChart extends StatelessWidget {
       const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
     );
   }
+}
+
+/// Days since the first point, growing towards the end of a line of text: to the left in Arabic.
+class _TimeAxis {
+  final DateTime origin;
+  final bool isRtl;
+
+  const _TimeAxis({required this.origin, required this.isRtl});
+
+  int get _way => isRtl ? -1 : 1;
+
+  double at(DateTime date) => _way * date.difference(origin).inHours / 24;
+
+  DateTime dateAt(double x) => origin.add(Duration(hours: (_way * x * 24).round()));
+}
+
+/// The number of a point: where it stands from the dot, over (-1) or under (1) it, and to its
+/// left (-1), middle or right (1), so the first and the last stay inside the card.
+class _DotNumber {
+  final String text;
+  final TextStyle? style;
+  final TextScaler scaler;
+  final Alignment place;
+
+  const _DotNumber(this.text, {required this.style, required this.scaler, required this.place});
+
+  void paint(Canvas canvas, Offset dot) {
+    if (text.isEmpty) return;
+    final painter =
+        TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
+          ..layout();
+    final x = (place.x - 1) / 2 * painter.width - place.x * 6;
+    final y = place.y < 0 ? -painter.height - 8 : 8.0;
+    painter.paint(canvas, dot + Offset(x, y));
+  }
+}
+
+/// A point with its number beside it.
+class _NumberedDot extends FlDotPainter {
+  final FlDotPainter dot;
+  final _DotNumber number;
+
+  const _NumberedDot(this.dot, this.number);
+
+  @override
+  void draw(Canvas canvas, FlSpot spot, Offset offsetInCanvas) {
+    dot.draw(canvas, spot, offsetInCanvas);
+    number.paint(canvas, offsetInCanvas);
+  }
+
+  @override
+  Size getSize(FlSpot spot) => dot.getSize(spot);
+
+  @override
+  Color get mainColor => dot.mainColor;
+
+  @override
+  FlDotPainter lerp(FlDotPainter a, FlDotPainter b, double t) => b;
+
+  @override
+  List<Object?> get props => [dot, number.text, number.style, number.scaler, number.place];
 }
 
 class _Legend extends StatelessWidget {

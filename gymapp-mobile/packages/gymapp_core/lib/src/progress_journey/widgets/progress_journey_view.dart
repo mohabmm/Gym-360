@@ -5,10 +5,9 @@ import '../../widgets/empty_state.dart';
 import '../progress_journey.dart';
 import '../coach_journey_strings.dart';
 import '../progress_journey_strings.dart';
-import 'check_in_timeline.dart';
-import 'day_one_comparison_card.dart';
+import 'body_changes_card.dart';
+import 'check_ins_cards.dart';
 import 'journey_hero_card.dart';
-import 'latest_check_in_card.dart';
 import 'metric_trend_card.dart';
 
 /// Who is looking: the member at their own progress, or a coach at a client's.
@@ -61,14 +60,16 @@ class CoachViewer extends JourneyViewer {
       };
 }
 
-/// pt.progress_measurements: progress from day one — hero, latest check-in (with the full report),
-/// trend chart, day 1 vs now and every check-in (each opens its report).
+/// pt.progress_measurements: progress from day one. The way to the target, one chart, the rest of
+/// the body, and the check-ins (each opens its report). A due check-in comes first.
 /// Not scrollable itself; put it in a ListView / SliverToBoxAdapter.
 class ProgressJourneyView extends StatelessWidget {
   final ProgressJourney journey;
   final bool isArabic;
   final JourneyViewer viewer;
   final VoidCallback? onEditGoal;
+
+  /// Opens the measurements form; null when this viewer may not log now.
   final VoidCallback? onRecordMeasurements;
   final DateTime? now;
 
@@ -87,22 +88,18 @@ class ProgressJourneyView extends StatelessWidget {
     final s = viewer is CoachViewer ? CoachJourneyStrings(isArabic) : ProgressJourneyStrings(isArabic);
     if (journey.isEmpty) return _empty(s);
     final today = now ?? DateTime.now();
-    const gap = SizedBox(height: 12);
-    String who(BodyMetricEntryModel e) => viewer.measuredBy(e, s);
+    final others = journey.changes.skip(1).toList();
+    final cards = [
+      if (daysToNextCheckIn(journey, today)! <= 0) CheckInDueCard(strings: s, onLog: onRecordMeasurements),
+      JourneyHeroCard(journey: journey, strings: s, now: today, onEditGoal: onEditGoal),
+      if (!journey.hasOnlyBaseline) MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
+      if (others.isNotEmpty) BodyChangesCard(changes: others, strings: s),
+      CheckInsRow(journey: journey, strings: s, now: today, measuredByLabel: (e) => viewer.measuredBy(e, s)),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        JourneyHeroCard(journey: journey, strings: s, now: today, onEditGoal: onEditGoal),
-        gap,
-        LatestCheckInCard(journey: journey, strings: s, now: today, measuredByLabel: who),
-        gap,
-        MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
-        if (!journey.hasOnlyBaseline) ...[
-          gap,
-          DayOneComparisonCard(journey: journey, strings: s),
-        ],
-        gap,
-        CheckInTimeline(journey: journey, strings: s, measuredByLabel: who),
+        for (final (i, card) in cards.indexed) ...[if (i > 0) const SizedBox(height: 12), card],
       ],
     );
   }
