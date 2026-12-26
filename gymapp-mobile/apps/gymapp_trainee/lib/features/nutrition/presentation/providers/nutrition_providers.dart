@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -16,8 +18,21 @@ final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {
   );
 });
 
+/// The clock the "today" key reads; replaced in tests.
+final nutritionClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today's date. It moves on at midnight and is read again when the member comes back to the
+/// app: the food and water logs used to stay on the day the screen was first opened.
+final nutritionTodayProvider = Provider<DateTime>((ref) {
+  final now = ref.watch(nutritionClockProvider)();
+  final today = DateTime(now.year, now.month, now.day);
+  final atMidnight = Timer(DateTime(now.year, now.month, now.day + 1).difference(now), ref.invalidateSelf);
+  ref.onDispose(atMidnight.cancel);
+  return today;
+});
+
 final selectedNutritionDateProvider =
-    StateProvider<DateTime>((ref) => DateTime.now());
+    StateProvider<DateTime>((ref) => ref.watch(nutritionTodayProvider));
 
 final foodLogProvider = FutureProvider<FoodLogModel>((ref) async {
   final date = ref.watch(selectedNutritionDateProvider);

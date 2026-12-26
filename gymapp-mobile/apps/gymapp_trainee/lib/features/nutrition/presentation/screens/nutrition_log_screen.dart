@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../domain/meal_groups.dart';
 import '../providers/nutrition_providers.dart';
 
 class NutritionLogScreen extends ConsumerWidget {
@@ -33,9 +35,11 @@ class NutritionLogScreen extends ConsumerWidget {
         ],
       ),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(foodLogProvider),
+        onRefresh: () => awaitReloads([ref.refresh(foodLogProvider.future)]),
         child: foodLogAsync.when(
           data: (log) => CustomScrollView(
+            // Always pullable: a short day's log does not fill the screen.
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // Daily macros summary
               SliverToBoxAdapter(
@@ -77,43 +81,29 @@ class NutritionLogScreen extends ConsumerWidget {
 
   List<Widget> _buildMealGroups(BuildContext context, WidgetRef ref,
       FoodLogModel log, bool isArabic) {
-    final mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
-    return mealTypes.map((type) {
-      final entries =
-          log.entries.where((e) => e.mealType == type).toList();
-      if (entries.isEmpty) return const SliverToBoxAdapter(child: SizedBox.shrink());
-
-      return SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _mealTypeLabel(type, isArabic),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              ...entries.map((entry) => _FoodEntryTile(
-                  entry: entry, isArabic: isArabic, ref: ref)),
-              const Divider(height: 16),
-            ],
+    return [
+      for (final meal in entriesByMeal(log.entries).entries)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mealTypeLabel(meal.key, isArabic),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                ...meal.value.map((entry) => _FoodEntryTile(
+                    entry: entry, isArabic: isArabic, ref: ref)),
+                const Divider(height: 16),
+              ],
+            ),
           ),
         ),
-      );
-    }).toList();
-  }
-
-  String _mealTypeLabel(String type, bool isArabic) {
-    final labels = {
-      'breakfast': isArabic ? 'الإفطار' : 'Breakfast',
-      'lunch': isArabic ? 'الغداء' : 'Lunch',
-      'dinner': isArabic ? 'العشاء' : 'Dinner',
-      'snack': isArabic ? 'وجبة خفيفة' : 'Snack',
-    };
-    return labels[type] ?? type;
+    ];
   }
 
   void _showAddFoodSheet(
@@ -185,17 +175,24 @@ class _MacroItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700, color: color),
-        ),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
+    // A third of the row each, the label shrinking to fit: side by side at their natural
+    // size the three ran off a small phone with large text.
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700, color: color),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ],
+      ),
     );
   }
 }
