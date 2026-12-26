@@ -58,8 +58,8 @@ public sealed class IntegrationTestWebAppFactory
             // Override connection strings to point to Testcontainers
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Database"] = _dbContainer.GetConnectionString(),
-                ["ConnectionStrings:Redis"] = _redisContainer.GetConnectionString(),
+                ["ConnectionStrings:Database"] = MutSlot.Sql,
+                ["ConnectionStrings:Redis"] = MutSlot.Redis,
                 // Pin tenancy to Soft mode for integration tests.
                 ["Tenancy:Mode"] = "Soft",
                 // Existing suites exercise every module: gyms default to the all-on preset.
@@ -80,15 +80,13 @@ public sealed class IntegrationTestWebAppFactory
             // Replace Redis IConnectionMultiplexer (it's registered as singleton from the original connection string)
             services.RemoveAll<IConnectionMultiplexer>();
             services.AddSingleton<IConnectionMultiplexer>(_ =>
-                ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString()));
+                ConnectionMultiplexer.Connect(MutSlot.Redis));
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _dbContainer.StartAsync();
-        await _redisContainer.StartAsync();
-
+                
         // EnsureCreated for all DbContexts by resolving them from DI.
         // The WebApplicationFactory will have already built the service provider
         // with the overridden connection strings.
@@ -166,13 +164,27 @@ public sealed class IntegrationTestWebAppFactory
         var creator = dbContext.GetService<IRelationalDatabaseCreator>();
         if (!await creator.ExistsAsync())
             await creator.CreateAsync();
-        await creator.CreateTablesAsync();
+        try { await creator.CreateTablesAsync(); } catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2714) { }
     }
 
     public new async Task DisposeAsync()
     {
-        await _dbContainer.StopAsync();
-        await _redisContainer.StopAsync();
-        await base.DisposeAsync();
+                        await base.DisposeAsync();
+    }
+}
+
+internal static class MutSlot
+{
+    private static readonly System.IO.FileStream Lock = Take(out Slot);
+    private static readonly int Slot;
+    public static string Sql => $"Server=localhost,1433;Database=mut_int_{Slot};User Id=sa;Password=Test_P@ss2024!;TrustServerCertificate=True;MultipleActiveResultSets=true";
+    public static string Redis => $"localhost:6379,defaultDatabase={Slot + 0}";
+    private static System.IO.FileStream Take(out int slot)
+    {
+        for (var i = 0; ; i = (i + 1) % 7)
+        {
+            try { slot = i; return new System.IO.FileStream($"/tmp/mut_int_{i}", System.IO.FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None); }
+            catch (System.IO.IOException) { if (i == 6) System.Threading.Thread.Sleep(500); }
+        }
     }
 }

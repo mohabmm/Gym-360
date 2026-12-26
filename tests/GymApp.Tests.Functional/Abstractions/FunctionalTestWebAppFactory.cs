@@ -49,8 +49,8 @@ public sealed class FunctionalTestWebAppFactory
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Database"] = _dbContainer.GetConnectionString(),
-                ["ConnectionStrings:Redis"] = _redisContainer.GetConnectionString(),
+                ["ConnectionStrings:Database"] = MutSlot.Sql,
+                ["ConnectionStrings:Redis"] = MutSlot.Redis,
                 // Pin tenancy to Soft mode for functional tests — Hard mode
                 // requires the bootstrap migration + gyms_registry rows that
                 // these tests don't seed.
@@ -67,15 +67,13 @@ public sealed class FunctionalTestWebAppFactory
         {
             services.RemoveAll<IConnectionMultiplexer>();
             services.AddSingleton<IConnectionMultiplexer>(_ =>
-                ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString()));
+                ConnectionMultiplexer.Connect(MutSlot.Redis));
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _dbContainer.StartAsync();
-        await _redisContainer.StartAsync();
-
+                
         using var scope = Services.CreateScope();
 
         // Ensure databases exist for all publicly-accessible DbContext types
@@ -143,13 +141,27 @@ public sealed class FunctionalTestWebAppFactory
         var creator = dbContext.GetService<IRelationalDatabaseCreator>();
         if (!await creator.ExistsAsync())
             await creator.CreateAsync();
-        await creator.CreateTablesAsync();
+        try { await creator.CreateTablesAsync(); } catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2714) { }
     }
 
     public new async Task DisposeAsync()
     {
-        await _dbContainer.StopAsync();
-        await _redisContainer.StopAsync();
-        await base.DisposeAsync();
+                        await base.DisposeAsync();
+    }
+}
+
+internal static class MutSlot
+{
+    private static readonly System.IO.FileStream Lock = Take(out Slot);
+    private static readonly int Slot;
+    public static string Sql => $"Server=localhost,1433;Database=mut_fun_{Slot};User Id=sa;Password=Test_P@ss2024!;TrustServerCertificate=True;MultipleActiveResultSets=true";
+    public static string Redis => $"localhost:6379,defaultDatabase={Slot + 8}";
+    private static System.IO.FileStream Take(out int slot)
+    {
+        for (var i = 0; ; i = (i + 1) % 7)
+        {
+            try { slot = i; return new System.IO.FileStream($"/tmp/mut_fun_{i}", System.IO.FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None); }
+            catch (System.IO.IOException) { if (i == 6) System.Threading.Thread.Sleep(500); }
+        }
     }
 }

@@ -1,0 +1,26 @@
+# Scratch only: mutation testing of the server's unit tests.
+name: mut-unit
+on: {push: {branches: [scratch/mutation-server], paths: [".github/workflows/mut-unit.yml"]}}
+permissions: {contents: read}
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        mod: [Billing, Communication, Gamification, Gyms, Identity, Nutrition, Progress, Scheduling, Training, Common]
+        layer: [Domain, Application]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 8.0.x}
+      - run: |
+          rm global.json; dotnet tool install -g dotnet-stryker --version 4.14.2
+          T=$PWD/tests; A=$T/GymApp.Tests.Application/GymApp.Tests.Application.csproj; D=$T/GymApp.Tests.Domain/GymApp.Tests.Domain.csproj
+          cd $(dirname $(find src -name 'GymApp*${{matrix.mod}}.${{matrix.layer}}.csproj'))
+          if [ ${{matrix.layer}} = Domain ] || [ ${{matrix.mod}} = Common ]; then TP="-tp $A -tp $D"; else TP="-tp $A"; fi
+          dotnet stryker $TP -r json -O $GITHUB_WORKSPACE/out -c 4 | tail -15
+      - uses: actions/upload-artifact@v4
+        with: {name: "unit-${{matrix.mod}}-${{matrix.layer}}", path: out/reports/mutation-report.json}
