@@ -1,6 +1,8 @@
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Presentation;
 using GymApp.Common.Presentation.FeatureFlags;
+using GymApp.Modules.Scheduling.Application.Commands.RejectSessionDispute;
 using GymApp.Modules.Scheduling.Application.Commands.ReverseSession;
 using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Application.Queries.GetSessionsForReview;
@@ -9,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GymApp.Modules.Scheduling.Presentation.Endpoints;
 
-/// <summary>pt.dual_session_logging — desk reviews disputed sessions and reverses them.</summary>
+/// <summary>pt.dual_session_logging — desk reviews disputed sessions: reverses them, or closes the dispute when the session did happen.</summary>
 internal sealed class ReviewSessionsEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
@@ -33,24 +35,42 @@ internal sealed class ReviewSessionsEndpoint : IEndpoint
         .WithSummary("Sessions waiting for desk review (default: disputed by the trainee)")
         .Produces<ApiResponse<IReadOnlyList<SessionDto>>>(StatusCodes.Status200OK);
 
-        app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/reverse", async (
+        app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/reverse", (
             Guid sessionId,
             [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
             HttpContext httpContext,
             ISender sender) =>
-        {
-            var gymId = UserContext.TryGetGymId(httpContext);
-            if (gymId is null || gymId == Guid.Empty)
-                return ApiResults.Problem("GYM_CONTEXT_REQUIRED", "Select a gym first (/api/v1/identity/select-gym).", 400);
-
-            var result = await sender.Send(new ReverseSessionCommand(sessionId, gymId.Value));
-            return result.IsSuccess ? Results.NoContent() : ApiResults.Problem(result.Error);
-        })
+            DecideAsync(httpContext, sender, gymId => new ReverseSessionCommand(sessionId, gymId)))
         .RequireAuthorization("gym_staff")
         .RequireFeature(FeatureKeys.PtDualSessionLogging)
         .WithTags("Scheduling")
         .WithSummary("Reverse a disputed session (gives the package session back)")
         .Produces(StatusCodes.Status204NoContent)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest);
+
+        app.MapPost("api/v1/scheduling/sessions/{sessionId:guid}/dispute/reject", (
+            Guid sessionId,
+            [FromHeader(Name = "X-Gym-Id")] Guid? headerGymId,
+            HttpContext httpContext,
+            ISender sender) =>
+            DecideAsync(httpContext, sender, gymId => new RejectSessionDisputeCommand(sessionId, gymId)))
+        .RequireAuthorization("gym_staff")
+        .RequireFeature(FeatureKeys.PtDualSessionLogging)
+        .WithTags("Scheduling")
+        .WithSummary("Close a dispute: the session did happen")
+        .WithDescription("The desk checked a session the trainee disputed and it did happen. The session becomes confirmed, the package session stays deducted and the session leaves the review list. A session that is not disputed answers with the same error as reverse.")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest);
+    }
+
+    /// <summary>Runs the desk's decision on a disputed session in the gym the staff member selected.</summary>
+    private static async Task<IResult> DecideAsync(HttpContext httpContext, ISender sender, Func<Guid, ICommand> decision)
+    {
+        var gymId = UserContext.TryGetGymId(httpContext);
+        if (gymId is null || gymId == Guid.Empty)
+            return ApiResults.Problem("GYM_CONTEXT_REQUIRED", "Select a gym first (/api/v1/identity/select-gym).", 400);
+
+        var result = await sender.Send(decision(gymId.Value));
+        return result.IsSuccess ? Results.NoContent() : ApiResults.Problem(result.Error);
     }
 }

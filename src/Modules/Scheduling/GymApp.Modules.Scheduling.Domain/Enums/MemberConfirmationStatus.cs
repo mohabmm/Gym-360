@@ -9,6 +9,7 @@ public enum MemberConfirmationStatus
     /// <summary>Coach logged the session; waiting for the trainee to confirm.</summary>
     Pending = 1,
 
+    /// <summary>The trainee confirmed, or the desk checked a dispute and the session did happen.</summary>
     Confirmed = 2,
 
     /// <summary>Trainee said "not me"; the desk reviews it.</summary>

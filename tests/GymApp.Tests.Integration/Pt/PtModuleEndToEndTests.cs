@@ -126,6 +126,34 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         await EventuallyAsync(async () => await RemainingAsync(trainee) == 4, "the package session is restored");
     }
 
+    [Fact]
+    public async Task Desk_rejects_a_dispute_and_the_session_stays_counted_and_leaves_the_review_list()
+    {
+        await RegisterPtGymAsync();
+        var desk = CreateStaffClient(_deskId, _gymId);
+        var coach = CreateTrainerClient(_coachId, _gymId);
+        var trainee = CreateTraineeClient(_traineeId, _gymId);
+        foreach (var c in new[] { desk, coach, trainee })
+            c.DefaultRequestHeaders.Add("X-Gym-Id", _gymId.ToString());
+        var reject = (Guid id) => desk.PostAsync($"api/v1/scheduling/sessions/{id}/dispute/reject", null);
+
+        (await QuickAssignAsync(desk, sessions: 4, isTrial: false, price: 2000m)).EnsureSuccessStatusCode();
+        var sessionId = (await QuickLogAsync(coach)).GetProperty("sessionId").GetGuid();
+        await EventuallyAsync(async () => await RemainingAsync(trainee) == 3, "session is deducted");
+
+        (await reject(sessionId)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "the session is not disputed yet");
+        (await trainee.PostAsJsonAsync($"api/v1/scheduling/sessions/{sessionId}/member-dispute", new { reason = "Not me" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await coach.PostAsync($"api/v1/scheduling/sessions/{sessionId}/dispute/reject", null)).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden, "only the desk decides a dispute");
+
+        (await reject(sessionId)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var review = await DataAsync(desk, "api/v1/scheduling/sessions/review");
+        review.EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().NotContain(sessionId);
+        (await RemainingAsync(trainee)).Should().Be(3, "nothing is given back to the package");
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private async Task RegisterPtGymAsync() =>
