@@ -158,6 +158,21 @@ class ProgressJourney {
     );
   }
 
+  /// What to say first: the weight, or the first metric that was measured again.
+  MetricChange? get headline => changes.firstOrNull;
+
+  /// Every metric's change since day one, in display order.
+  List<MetricChange> get changes => [
+        for (final m in ProgressMetric.values)
+          if (change(m) case final c?) c,
+      ];
+
+  /// The changes that move towards the goal, biggest relative one first.
+  List<MetricChange> get wins {
+    double share(MetricChange c) => c.first == 0 ? 0 : (c.delta / c.first).abs();
+    return changes.where((c) => c.tone == ChangeTone.good).toList()..sort((a, b) => share(b).compareTo(share(a)));
+  }
+
   /// Every metric with at least one reading from day one on, in display order.
   List<ProgressMetric> get trackedMetrics =>
       ProgressMetric.values.where((m) => fromDayOne.any((e) => m.valueOf(e) != null)).toList();

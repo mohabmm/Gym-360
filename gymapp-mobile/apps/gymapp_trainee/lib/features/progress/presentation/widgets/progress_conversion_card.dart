@@ -34,7 +34,7 @@ class ProgressConversionCard extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final copy = _ConversionCopy(isArabic, ProgressJourneyStrings(isArabic));
     final coach = trial.trainerName ?? ref.watch(assignedCoachProvider).name;
-    final win = journeyWins(journey).firstOrNull;
+    final win = journey.wins.firstOrNull;
     final theme = Theme.of(context);
 
     return AppCard(

@@ -20,7 +20,7 @@ class SinceDayOneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final change = _headline();
+    final change = journey.headline;
     if (change == null) return const SizedBox.shrink();
     final s = ProgressJourneyStrings(isArabic);
     return AppCard(
@@ -35,13 +35,6 @@ class SinceDayOneCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  MetricChange? _headline() {
-    for (final m in ProgressMetric.values) {
-      if (journey.change(m) case final c?) return c;
-    }
-    return null;
   }
 }
 

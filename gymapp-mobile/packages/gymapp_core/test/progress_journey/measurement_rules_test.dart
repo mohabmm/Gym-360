@@ -92,18 +92,18 @@ void main() {
     });
   });
 
-  group('journeyWins', () {
+  group('wins', () {
     test('only goal-aligned changes, biggest relative first', () {
       final j = journeyOf([
         entry('2026-09-01', {ProgressMetric.weight: 100, ProgressMetric.waist: 100}),
         entry('2026-10-01', {ProgressMetric.weight: 98, ProgressMetric.waist: 90}),
       ], goal: ProgressGoalType.loseFat);
-      expect(journeyWins(j).map((c) => c.metric), [ProgressMetric.waist, ProgressMetric.weight]);
+      expect(j.wins.map((c) => c.metric), [ProgressMetric.waist, ProgressMetric.weight]);
     });
 
     test('changes away from the goal are not wins', () {
       final j = journeyOf([weighIn('2026-09-01', 90), weighIn('2026-10-01', 93)], goal: ProgressGoalType.loseFat);
-      expect(journeyWins(j), isEmpty);
+      expect(j.wins, isEmpty);
     });
   });
 }

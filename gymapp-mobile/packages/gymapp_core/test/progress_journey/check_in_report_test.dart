@@ -21,6 +21,14 @@ Future<void> _pump(WidgetTester tester, Widget child, {bool arabic = false, doub
   await tester.pumpAndSettle();
 }
 
+Future<void> _tap(WidgetTester tester, Finder what) async {
+  await tester.tap(what);
+  await tester.pumpAndSettle();
+}
+
+/// The line at the end of the page that opens every check-in.
+final _checkIns = find.byKey(const ValueKey('check-ins'));
+
 BodyMetricEntryModel _withNote(BodyMetricEntryModel e, String note) => e.copyWith(
       notes: note,
       composition: const BodyCompositionModel(skeletalMuscleMassKg: 34.2, skeletalMusclePercent: 37.6, bmi: 28.1),
@@ -38,13 +46,13 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  group('member: latest check-in and achievements', _latestTests);
+  group('member: latest check-in', _latestTests);
   group('full report', _reportTests);
   group('coach view', _coachTests);
 }
 
 void _latestTests() {
-  testWidgets('member sees the latest coach check-in up front with the note and wins', (tester) async {
+  testWidgets('member reads the coach note without opening anything', (tester) async {
     await _pump(
       tester,
       ProgressJourneyView(
@@ -55,17 +63,15 @@ void _latestTests() {
       ),
     );
 
-    expect(find.text('Latest check-in'), findsOneWidget);
-    expect(find.text('New'), findsOneWidget, reason: 'measured 2 days ago');
-    expect(find.text('2 measurements improved'), findsOneWidget);
-    expect(find.text('Great work — keep protein high and sleep 8h.'), findsWidgets);
+    expect(find.text('Last one 11 Nov · All check-ins'), findsOneWidget);
+    expect(find.text('Coach note: Great work — keep protein high and sleep 8h.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
 }
 
 void _reportTests() {
-  testWidgets('"View full report" opens every reading with since-last / since-day-1 and InBody', (tester) async {
+  testWidgets('a check-in opens every reading with since-last / since-day-1 and InBody', (tester) async {
     await _pump(
       tester,
       ProgressJourneyView(
@@ -76,8 +82,8 @@ void _reportTests() {
       ),
     );
 
-    await tester.tap(find.text('View full report'));
-    await tester.pumpAndSettle();
+    await _tap(tester, _checkIns);
+    await _tap(tester, find.text('11 Nov 2026'));
 
     expect(find.text('Check-in report'), findsOneWidget);
     expect(find.textContaining('Measured by Coach Ahmed'), findsOneWidget);
@@ -94,8 +100,8 @@ void _reportTests() {
       ProgressJourneyView(journey: _journey(), isArabic: false, viewer: const MemberViewer(), now: _now),
     );
 
-    await tester.tap(find.text('10 Oct 2026'));
-    await tester.pumpAndSettle();
+    await _tap(tester, _checkIns);
+    await _tap(tester, find.text('10 Oct 2026'));
 
     expect(find.text('Check-in report'), findsOneWidget);
     expect(find.text('Day one readings'), findsOneWidget);
@@ -118,13 +124,12 @@ void _coachTests() {
       width: 320,
     );
 
-    expect(find.text('آخر قياس'), findsOneWidget);
-    expect(find.textContaining('أنت ·'), findsOneWidget);
-    expect(find.text('جديد'), findsNothing, reason: '24 days ago');
+    expect(find.text('باقي الجسم'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('عرض التقرير كاملًا'));
-    await tester.pumpAndSettle();
+    await _tap(tester, _checkIns);
+    expect(find.text('أنت'), findsNWidgets(2));
+    await _tap(tester, find.text('20 أكتوبر 2026'));
     expect(find.text('تقرير القياس'), findsOneWidget);
     expect(find.textContaining('القياس بواسطة أنت'), findsOneWidget);
     expect(tester.takeException(), isNull);

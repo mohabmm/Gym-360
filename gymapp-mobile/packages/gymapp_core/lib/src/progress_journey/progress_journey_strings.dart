@@ -13,8 +13,6 @@ class ProgressJourneyStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
-  String get sinceDayOne => _t('منذ اليوم الأول', 'Since day one');
-  String dayOneOn(DateTime d) => _t('اليوم الأول · ${date(d)}', 'Day 1 · ${date(d)}');
   String daysAgo(Duration elapsed) => switch (elapsed.inDays) {
         0 => _t('اليوم', 'Today'),
         1 => _t('منذ يوم', '1 day ago'),
@@ -58,17 +56,23 @@ class ProgressJourneyStrings {
   String yourTarget(WayToTarget way) => _t('هدفك ${value(way.target)}', 'Your goal: ${value(way.target)}');
 
   String get start => _t('البداية', 'Start');
-  String get now => _t('الآن', 'Now');
-  String get change => _t('التغيير', 'Change');
+  String get now => _t('دلوقتي', 'Now');
+  String get target => _t('هدفك', 'Your goal');
+
+  /// "من اليوم الأول · 34 يوم".
+  String sinceDayOne(Duration elapsed) => elapsed.inDays < 2
+      ? startedAgo(elapsed)
+      : _t('من اليوم الأول · ${ArabicNoun.days.of(elapsed.inDays)}', 'Since day one · ${elapsed.inDays} days');
+  String get restOfBody => _t('باقي جسمك', 'The rest of your body');
+
+  /// "98 ← 95 سم", the arrow in reading direction.
+  String fromTo(MetricChange c) => _t('${c.first.compact} ← ${value(c.latestValue)}', '${c.first.compact} → ${value(c.latestValue)}');
   String get dayOne => _t('اليوم الأول', 'Day 1');
-  String get dayOneVsNow => _t('اليوم الأول مقابل الآن', 'Day 1 vs now');
-  String get trend => _t('التطور', 'Trend');
-  String get checkIns => _t('سجل القياسات', 'Check-ins');
   String get selfReportedBaseline =>
       _t('البداية من قياس سجّلته بنفسك', 'Starting point is self-reported');
-  String get baselineSet => _t('تم تسجيل نقطة البداية', 'Your baseline is set');
+  String get baselineSet => _t('بدايتك اتسجلت', 'Your baseline is set');
   String get baselineSetHint =>
-      _t('القياس القادم سيُظهر تقدمك', 'Your next check-in shows your progress');
+      _t('القياس الجاي هيوريك تقدمك', 'Your next check-in shows your progress');
   String get noChange => _t('بدون تغيير', 'No change');
   String get noteLabel => _t('ملاحظة المدرب', 'Coach note');
   String get setGoal => _t('حدد هدفك', 'Set a goal');
@@ -78,12 +82,6 @@ class ProgressJourneyStrings {
   String get targetOptional => _t('اختياري', 'Optional');
   String get save => _t('حفظ', 'Save');
   String get invalidTarget => _t('اكتب الوزن المستهدف، من 30 لـ 250 كجم', 'Enter the target weight, 30 to 250 kg');
-  /// [progress] is 0–1 of the way from day one to [target].
-  String towardTarget(double progress, MetricValue target) {
-    final percent = (progress * 100).round();
-    final to = value(target);
-    return _t('$percent٪ من الطريق إلى $to', '$percent% of the way to $to');
-  }
   String get coach => _t('المدرب', 'Coach');
   String coachNamed(String name) => _t('الكابتن $name', 'Coach $name');
   String get you => _t('أنت', 'You');
@@ -108,28 +106,18 @@ class ProgressJourneyStrings {
   String get coachFirstOnly => _t('المدرب بيسجل القياسات في أول حصة بس. القياسات الجاية بيسجلها العضو.',
       'Coaches record measurements at the first session only. The member logs the next ones.');
 
-  // Wins, milestones and check-in rhythm (member Progress tab).
-  String get yourWins => _t('إنجازاتك منذ اليوم الأول', 'Your wins since day one');
-  String get keepGoing => _t('استمر — النتائج تظهر مع الوقت', 'Keep going — results build over time');
-  String checkInCount(int n) => _t('$n قياسات', n == 1 ? '1 check-in' : '$n check-ins');
-  String daysOnJourney(int n) => _t('$n يوم في رحلتك', n == 1 ? '1 day in' : '$n days in');
-  String targetDone(double p) => _t('${(p * 100).round()}% من الهدف', '${(p * 100).round()}% to target');
-  String get checkInDue => _t('حان وقت القياس!', 'Time for your check-in!');
+  // The check-in rhythm.
+  String get checkInDue => _t('ميعاد قياسك جه', 'Time for your check-in');
   String get checkInDueBody =>
-      _t('القياس كل أسبوعين يوضح تقدمك الحقيقي.', 'Measuring every 2 weeks shows your real progress.');
-  String nextCheckInIn(int days) =>
-      _t('القياس القادم بعد $days يوم', days == 1 ? 'Next check-in tomorrow' : 'Next check-in in $days days');
-  String get logNow => _t('سجّل الآن', 'Log now');
-  String get clientWins => _t('إنجازات العميل منذ اليوم الأول', "Client's wins since day one");
-  String get clientCheckInDue => _t('موعد قياس العميل', 'Check-in due for this client');
-  String get clientCheckInDueBody =>
-      _t('مر أسبوعان على آخر قياس. ذكّر العميل يسجّل قياسه من التطبيق.',
-          '2 weeks since the last check-in. Remind the client to log it in their app.');
+      _t('قياس كل أسبوعين بيوريك تقدمك بجد', 'Measuring every 2 weeks shows your real progress');
+  String nextCheckInIn(int days) => days == 1
+      ? _t('القياس الجاي بكرة', 'Next check-in tomorrow')
+      : _t('القياس الجاي بعد ${ArabicNoun.days.of(days)}', 'Next check-in in $days days');
+  String lastCheckIn(DateTime d) => _t('آخر قياس ${shortDate(d)}', 'Last one ${shortDate(d)}');
+  String get allCheckIns => _t('كل القياسات', 'All check-ins');
+  String get logNow => _t('سجّل', 'Log');
 
-  // ---- Latest check-in + full report ----
-  String get latestCheckIn => _t('آخر قياس', 'Latest check-in');
-  String get newLabel => _t('جديد', 'New');
-  String get viewReport => _t('عرض التقرير كاملًا', 'View full report');
+  // The full report of a check-in.
   String get checkInReport => _t('تقرير القياس', 'Check-in report');
   String get sincePrevious => _t('منذ القياس السابق', 'Since last');
   String get sinceDayOneShort => _t('منذ اليوم الأول', 'Since day 1');
@@ -141,9 +129,6 @@ class ProgressJourneyStrings {
   String get bmi => _t('مؤشر كتلة الجسم', 'BMI');
   String get height => _t('الطول', 'Height');
   String get measuredByPrefix => _t('القياس بواسطة', 'Measured by');
-  String improvedCount(List<MetricChange> improved) => improved.length == 1
-      ? _t('قياس واحد تحسّن', '1 measurement improved')
-      : _t('${improved.length} قياسات تحسّنت', '${improved.length} measurements improved');
 
   String goal(ProgressGoalType? g) => switch (g) {
         ProgressGoalType.loseFat => _t('خسارة الدهون', 'Lose fat'),
