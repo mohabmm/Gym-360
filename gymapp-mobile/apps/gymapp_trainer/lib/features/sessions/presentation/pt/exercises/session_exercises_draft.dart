@@ -55,6 +55,8 @@ class SetDraft {
 }
 
 /// Where an exercise's name came from, so its Arabic name and library link are saved with it.
+/// A row filled from a plan or from history brings no library id: the history joins sessions by that
+/// id or else by name, so adding one now would split the exercise from its earlier sessions.
 class ExerciseNameSource {
   final String name;
   final String? nameAr;
@@ -116,6 +118,7 @@ class ExerciseRowDraft {
       name: exercise.name,
       measure: latest?.measure ?? ExerciseMeasure.reps,
       sets: latest == null ? null : _setsOf(latest),
+      source: ExerciseNameSource(exercise.name, nameAr: exercise.nameAr),
     );
     final target = exercise.nextTarget;
     if (target != null) row._applyTarget(target);
@@ -138,6 +141,7 @@ class ExerciseRowDraft {
             weight: exercise.targetWeightKg,
           ),
       ],
+      source: ExerciseNameSource(exercise.name, nameAr: exercise.nameAr),
     );
   }
 
@@ -177,6 +181,7 @@ class ExerciseRowDraft {
       targetReps: target?.reps?.trim() ?? '',
       targetWeight: target?.weight,
       targetSeconds: target?.seconds,
+      source: ExerciseNameSource(exercise.name, nameAr: exercise.nameAr),
     );
   }
 

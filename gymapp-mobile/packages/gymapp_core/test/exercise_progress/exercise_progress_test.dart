@@ -91,6 +91,20 @@ void main() {
       expect(en.headline(BoardInsight.of(board, ProgressGoalType.loseFat)), contains('more energy burned'));
     });
 
+    test('with no exercise up yet, nobody reads "0 of 5" or a promise of more burned', () {
+      const flat = BoardInsight(lead: ExerciseLead.volume, improved: 0, comparable: 5, personalBests: 0, targetsHit: 0);
+
+      expect(const ExerciseProgressStrings(true).headline(flat), 'أرقام تمارينك لم ترتفع بعد، والحصة القادمة فرصتك');
+      expect(const CoachBoardStrings(true).headline(flat), 'أرقام تمارين العميل لم ترتفع بعد، راجع أهداف الحصة القادمة');
+    });
+
+    test('a new best at the same weight is never called no gain', () {
+      const best = BoardInsight(lead: ExerciseLead.weight, comparable: 1, personalBests: 1);
+
+      expect(const ExerciseProgressStrings(true).headline(best), 'بدأت تحقق أرقامًا جديدة، استمر');
+      expect(const CoachBoardStrings(true).headline(best), 'العميل بدأ يحقق أرقامًا جديدة');
+    });
+
     test('Arabic headline and English change line', () {
       final board = trialBoard();
 
