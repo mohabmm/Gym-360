@@ -39,16 +39,29 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
     private static PackageTerms TermsAfter(UpdatePackageTemplateCommand request, SessionPackageTemplate template)
     {
         var sessionCount = request.SessionCount ?? template.SessionCount;
-        var (pricePerSession, totalPrice) = PackagePricing.From(
-            sessionCount,
-            request.PricePerSession ?? template.PricePerSession.Amount,
-            request.TotalPrice);
+        var (pricePerSession, totalPrice) = PriceAfter(request, template);
         return new PackageTerms(
             request.Name ?? template.Name,
             sessionCount,
             pricePerSession,
             totalPrice,
             ValidityAfter(request, template));
+    }
+
+    // The total the desk typed (2000 for 12) is not the rounded per-session price times 12 (2000.04),
+    // so an edit that changes neither size nor price, like hiding the package, must not work it out again.
+    private static (Money PricePerSession, Money TotalPrice) PriceAfter(
+        UpdatePackageTemplateCommand request, SessionPackageTemplate template)
+    {
+        var sessionCount = request.SessionCount ?? template.SessionCount;
+        var pricePerSession = request.PricePerSession ?? template.PricePerSession.Amount;
+        var isSamePrice = request.TotalPrice is null
+            && sessionCount == template.SessionCount
+            && pricePerSession == template.PricePerSession.Amount;
+
+        return isSamePrice
+            ? (template.PricePerSession, template.TotalPrice)
+            : PackagePricing.From(sessionCount, pricePerSession, request.TotalPrice);
     }
 
     // "Valid for N days" could be changed but never removed: an emptied field arrived as "left out".
