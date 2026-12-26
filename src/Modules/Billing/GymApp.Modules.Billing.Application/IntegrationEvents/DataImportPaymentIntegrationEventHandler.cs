@@ -40,10 +40,10 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             return;
         }
 
-        if (!Enum.TryParse<PaymentMethod>(n.PaymentMethod, ignoreCase: true, out var method))
+        if (!Enum.TryParse<PaymentMethod>(n.PaymentMethod, ignoreCase: true, out var method) || !Enum.IsDefined(method))
             method = PaymentMethod.Cash;
 
-        if (!Enum.TryParse<PaymentPurpose>(n.Purpose, ignoreCase: true, out var purpose))
+        if (!Enum.TryParse<PaymentPurpose>(n.Purpose, ignoreCase: true, out var purpose) || !Enum.IsDefined(purpose))
             purpose = PaymentPurpose.Membership;
 
         var amount = Money.Create(n.Amount, n.Currency);
@@ -56,7 +56,8 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             PaymentMethod = method,
             Purpose = purpose,
             ReceiptNumber = n.ReceiptNumber,
-            RecordedBy = memberId.Value
+            RecordedBy = memberId.Value,
+            PaidAt = n.PaidAt
         });
 
         await _paymentRepository.AddAsync(payment, ct);

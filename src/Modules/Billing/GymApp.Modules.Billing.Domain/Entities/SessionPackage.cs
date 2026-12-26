@@ -49,6 +49,7 @@ public sealed class SessionPackage : Entity
 
     public static SessionPackage Create(SessionPackageDetails details)
     {
+        var remaining = details.RemainingSessions ?? details.TotalSessions;
         return new SessionPackage
         {
             Id = Guid.NewGuid(),
@@ -58,10 +59,10 @@ public sealed class SessionPackage : Entity
             TemplateId = details.TemplateId,
             Name = details.Name,
             TotalSessions = details.TotalSessions,
-            RemainingSessions = details.TotalSessions,
+            RemainingSessions = remaining,
             PricePerSession = details.PricePerSession,
             TotalPrice = details.TotalPrice,
-            Status = PackageStatus.Active,
+            Status = remaining > 0 ? PackageStatus.Active : PackageStatus.Exhausted,
             ExpiresAt = details.ExpiresAt,
             AssignedBy = details.AssignedBy,
             CreatedAt = DateTime.UtcNow,

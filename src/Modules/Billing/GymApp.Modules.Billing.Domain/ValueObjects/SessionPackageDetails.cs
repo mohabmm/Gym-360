@@ -9,6 +9,10 @@ public sealed record SessionPackageDetails
     public required Guid TemplateId { get; init; }
     public required string Name { get; init; }
     public required int TotalSessions { get; init; }
+
+    /// <summary>Sessions still to use; null (a new sale) means all of them. Set by the import of old records.</summary>
+    public int? RemainingSessions { get; init; }
+
     public required Money PricePerSession { get; init; }
     public required Money TotalPrice { get; init; }
     public required Guid AssignedBy { get; init; }
