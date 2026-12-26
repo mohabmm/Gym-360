@@ -103,18 +103,39 @@ public class RegisterUserCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.Phone);
     }
 
-    [Fact]
-    public void Validate_EmptyRole_HasValidationError()
+    // The register endpoint is anonymous: only the member and coach roles may be chosen.
+    [Theory]
+    [InlineData("")]
+    [InlineData("PlatformAdmin")]
+    [InlineData("pLaTfOrMaDmIn")]
+    [InlineData("GymOwner")]
+    [InlineData("GymStaff")]
+    [InlineData("4")]
+    [InlineData("1")]
+    [InlineData("Member")]
+    public void Validate_RoleNotOpenToSelfRegistration_HasValidationError(string role)
     {
         // Arrange
         var command = new RegisterUserCommand(
-            "test@example.com", "Password123!", "John", "Doe", "+201234567890", "");
+            "test@example.com", "Password123!", "John", "Doe", "+201234567890", role);
 
         // Act
         var result = _validator.TestValidate(command);
 
         // Assert
         result.ShouldHaveValidationErrorFor(x => x.Role);
+    }
+
+    [Theory]
+    [InlineData("Trainee")]
+    [InlineData("Trainer")]
+    [InlineData("trainee")]
+    public void Validate_MemberOrCoachRole_PassesValidation(string role)
+    {
+        var command = new RegisterUserCommand(
+            "test@example.com", "Password123!", "John", "Doe", "+201234567890", role);
+
+        _validator.TestValidate(command).ShouldNotHaveValidationErrorFor(x => x.Role);
     }
 
     [Fact]

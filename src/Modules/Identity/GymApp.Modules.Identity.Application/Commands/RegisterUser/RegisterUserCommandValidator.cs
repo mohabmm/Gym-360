@@ -29,7 +29,10 @@ internal sealed class RegisterUserCommandValidator : AbstractValidator<RegisterU
             .Must(p => string.IsNullOrWhiteSpace(p) || p.Trim().Length >= 7)
             .WithMessage("Phone number is too short.");
 
+        // Only the member and coach apps self-register. Owner, staff and platform-admin
+        // accounts are created by an authorised user, so every other value is refused here.
         RuleFor(x => x.Role)
-            .NotEmpty().WithMessage("Role is required.");
+            .NotEmpty().WithMessage("Role is required.")
+            .Must(SelfRegistrationRole.IsAllowed).WithMessage(SelfRegistrationRole.NotAllowedMessage);
     }
 }

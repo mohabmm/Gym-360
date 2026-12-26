@@ -4,6 +4,7 @@ using GymApp.Modules.Identity.Application.Commands.RegisterUser;
 using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Application.DTOs;
 using GymApp.Modules.Identity.Domain.Entities;
+using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
 using GymApp.Modules.Identity.Domain.ValueObjects;
@@ -87,12 +88,23 @@ public class RegisterUserCommandHandlerTests
         result.Error.Code.Should().Be(UserErrors.InvalidEmail.Code);
     }
 
-    [Fact]
-    public async Task Handle_InvalidRole_ReturnsFailure()
+    // Anyone can call the register endpoint without signing in, so it must only ever create
+    // member and coach accounts. Before the fix "PlatformAdmin", "4" and "GymOwner" all worked.
+    [Theory]
+    [InlineData("InvalidRole")]
+    [InlineData("PlatformAdmin")]
+    [InlineData("platformadmin")]
+    [InlineData("GymOwner")]
+    [InlineData("GymStaff")]
+    [InlineData("4")]
+    [InlineData("3")]
+    [InlineData("0")]
+    [InlineData(" Trainer ")]
+    [InlineData("Trainee,PlatformAdmin")]
+    public async Task Handle_RoleNotOpenToSelfRegistration_IsRefusedAndNoUserIsCreated(string role)
     {
         // Arrange
-        var command = new RegisterUserCommand(
-            "test@example.com", "Password123!", "John", "Doe", "+201234567890", "InvalidRole");
+        var command = CreateValidCommand() with { Role = role };
         _userRepository.ExistsAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>())
             .Returns(false);
 
@@ -102,5 +114,28 @@ public class RegisterUserCommandHandlerTests
         // Assert
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("User.InvalidRole");
+        await _userRepository.DidNotReceive().AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("Trainee", UserRole.Trainee)]
+    [InlineData("Trainer", UserRole.Trainer)]
+    [InlineData("trainer", UserRole.Trainer)]
+    public async Task Handle_MemberOrCoachRole_CreatesAccountWithThatRole(string role, UserRole expected)
+    {
+        // Arrange
+        var command = CreateValidCommand() with { Role = role };
+        _userRepository.ExistsAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+        _passwordHasher.Hash(command.Password).Returns("hashed_password");
+
+        // Act
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await _userRepository.Received(1)
+            .AddAsync(Arg.Is<User>(u => u.Role == expected), Arg.Any<CancellationToken>());
     }
 }
