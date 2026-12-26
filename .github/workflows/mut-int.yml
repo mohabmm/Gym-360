@@ -1,0 +1,42 @@
+# Scratch only: mutation testing with the server's integration and API tests.
+name: mut-int
+on: {push: {branches: [scratch/mutation-server], paths: [".github/mut/int-matrix.json"]}}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{steps.p.outputs.m}}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "m=$(jq -c . .github/mut/int-matrix.json)" >> $GITHUB_OUTPUT
+  m:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        s: ${{fromJson(needs.plan.outputs.m)}}
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env: {ACCEPT_EULA: "Y", MSSQL_SA_PASSWORD: "Test_P@ss2024!", MSSQL_PID: Developer}
+        ports: ["1433:1433"]
+        options: --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test_P@ss2024!' -Q 'SELECT 1' -C || exit 1" --health-interval 10s --health-retries 12 --health-start-period 30s
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 8.0.x}
+      - run: |
+          echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json; dotnet tool install -g dotnet-stryker --version 4.14.2
+          cd ${{matrix.s.dir}}
+          timeout 340m dotnet stryker -f $GITHUB_WORKSPACE/.github/mut/${{matrix.s.name}}.json -O $GITHUB_WORKSPACE/out > log.txt 2>&1 || true
+          grep -vE '^\s*$' log.txt | tail -45; test -f $GITHUB_WORKSPACE/out/reports/mutation-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "int-${{matrix.s.name}}", path: out/reports/mutation-report.json}
