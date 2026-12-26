@@ -32,14 +32,18 @@ class DietDayHero extends StatelessWidget {
           const SizedBox(height: 8),
           NavyBar(energy.calories / draft.targetCalories!),
         ],
-        if (energy.protein >= 1) ...[
+        if (_notes(energy) case final notes when notes.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text('${s.protein} ${s.grams(energy.protein)}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NavyCard.quiet)),
+          Text(notes, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NavyCard.quiet)),
         ],
       ]),
     );
   }
+
+  String _notes(DietEnergy energy) => [
+        if (energy.protein >= 1) '${s.protein} ${s.grams(energy.protein)}',
+        if (draft.hasTypedOn(day)) s.typedNotCounted,
+      ].join(' · ');
 
   Widget _left(BuildContext context, int left) => Text(
         s.left(left),

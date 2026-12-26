@@ -1,4 +1,7 @@
+import '../utils/arabic_counts.dart';
+import 'progress_journey.dart';
 import 'progress_journey_strings.dart';
+import 'progress_metric.dart';
 
 /// The progress journey worded for the coach reading about a client: the lines that speak to
 /// the member as "you" in [ProgressJourneyStrings] speak about the client here.
@@ -6,6 +9,26 @@ class CoachJourneyStrings extends ProgressJourneyStrings {
   const CoachJourneyStrings(super.isArabic);
 
   String _t(String ar, String en) => isArabic ? ar : en;
+
+  @override
+  String changeHeadline(MetricChange c) {
+    final steady = c.delta.abs() < ProgressMetric.noChange;
+    if (c.metric != ProgressMetric.weight) return super.changeHeadline(c);
+    if (steady) return _t('وزنه ثابت', 'Weight is steady');
+    final amount = value(MetricValue(c.delta.abs(), c.unit));
+    final way = c.delta < 0 ? _t('نزل', 'Down') : _t('زاد', 'Up');
+    return c.tone == ChangeTone.good || !isArabic ? '$way $amount' : 'وزنه $way $amount';
+  }
+
+  @override
+  String startedAgo(Duration elapsed) => switch (elapsed.inDays) {
+        0 => _t('بدأ النهارده', 'Started today'),
+        1 => _t('بدأ امبارح', 'Started yesterday'),
+        final days => _t('بدأ من ${ArabicNoun.days.of(days)}', 'Started $days days ago'),
+      };
+
+  @override
+  String wayDone(WayToTarget way) => way.isDone ? _t('وصل لهدفه', 'Goal reached') : super.wayDone(way);
 
   @override
   String get selfReportedBaseline => _t('البداية من قياس سجّله العميل بنفسه', 'Starting point is self-reported');

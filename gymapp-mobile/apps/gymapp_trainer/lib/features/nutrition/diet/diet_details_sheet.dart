@@ -10,7 +10,9 @@ typedef DietDetails = ({String name, int? target});
 /// Changes the name and target of [draft]'s plan. Null when closed without "Done".
 Future<DietDetails?> showDietDetailsSheet(BuildContext context, DietDraft draft) => showModalBottomSheet<DietDetails>(
       context: context,
-      showDragHandle: true,
+      // A tap beside it or a drag must not lose what was typed.
+      isDismissible: false,
+      enableDrag: false,
       useSafeArea: true,
       isScrollControlled: true,
       builder: (_) => _DetailsSheet(draft: draft),
@@ -41,11 +43,14 @@ class _DetailsSheetState extends State<_DetailsSheet> {
       textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: SafeArea(
         child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
           child: Form(
             key: _form,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(s.planDetails, style: Theme.of(context).textTheme.titleLarge),
+              Row(children: [
+                Expanded(child: Text(s.planDetails, style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.pop(context)),
+              ]),
               const SizedBox(height: 16),
               _nameField(s),
               const SizedBox(height: 12),

@@ -44,8 +44,10 @@ class DietEditorStrings extends TrainerDietStrings {
       ? t('زيادة ${-kcal} عن هدف اليوم', "${-kcal} over the day's target")
       : t('فاضل $kcal لليوم', '$kcal left for the day');
   String leftForIt(int kcal) => t('فاضل له $kcal سعرة', '$kcal kcal left for it');
+  String get typedNotCounted => t('اللي كتبته بكلامك مش محسوب', 'What you typed is not counted');
   String get notWritten => t('لسه ماتكتبش', 'Not written yet');
   String get write => t('اكتبه', 'Write it');
+  String writeMeal(String type) => t('اكتب ${title(type)}', 'Write ${title(type)}');
   String get sameEveryDay => t('نفس الوجبات كل يوم', 'The same meals every day');
   String get noMealsThisDay => t('مفيش وجبات في اليوم ده', 'No meals on this day');
   String get removeMeal => t('شيل الوجبة', 'Remove the meal');
@@ -76,7 +78,7 @@ class DietEditorStrings extends TrainerDietStrings {
   String get noteField => t('ملاحظة', 'Note');
   String get noteHint => t('مثلاً: بعد التمرين بساعة', 'e.g. an hour after training');
   String get none => t('مفيش', 'None');
-  String get typeSection => t('الوجبة', 'Meal');
+  String get typeSection => t('نوع الوجبة', 'Meal type');
   String get daysSection => t('الأيام', 'Days');
   String get everyDay => t('كل يوم', 'Every day');
 

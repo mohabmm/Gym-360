@@ -24,6 +24,9 @@ class DietDay {
   /// The coach changed the plan: the server refuses the tap.
   bool planChanged = false;
 
+  /// The plan these meals are of.
+  String planId = 'diet-1';
+
   /// The server answers nothing: ticks, undos and loads fail.
   bool isDown = false;
 
@@ -74,7 +77,7 @@ class DietDay {
       });
 
   Map<String, dynamic> _json() => {
-        'planId': 'diet-1',
+        'planId': planId,
         'planName': 'تخسيس بأكل مصري',
         'targetCalories': target,
         'eatenCalories': _eatenCalories,

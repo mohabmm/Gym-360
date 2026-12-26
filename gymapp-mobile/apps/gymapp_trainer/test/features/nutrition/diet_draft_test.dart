@@ -141,8 +141,39 @@ void _finding() {
   });
 }
 
+void _counting() {
+  MealDraft meal(String type, double grams, {Set<int>? days}) =>
+      MealDraft(type: type, plate: PlateDraft([rice.portion.withQuantity(grams)]), days: days);
+
+  test('what a meal can take is what its fullest day has, with the meal itself not counted', () {
+    final lunch = meal('lunch', 100, days: {6, 0});
+    final draft = DietDraft.blank(name: 'خطة')
+      ..targetCalories = 1600
+      ..add(lunch)
+      ..add(meal('dinner', 1000, days: {0}));
+    expect(draft.roomFor(lunch, {6}), 1600);
+    expect(draft.roomFor(lunch, {6, 0}), 300, reason: 'Sunday has a dinner of 1300');
+    expect(draft.leftOn(0), 170);
+
+    draft.add(MealDraft(type: 'snack', plate: PlateDraft([const DietFoodModel.typed('كشري')]), days: {6}));
+    expect(draft.roomFor(lunch, {6, 0}), isNull, reason: 'the koshary has no calories to count');
+  });
+
+  test('a new plan waits for its main meals in the order they are eaten; a full day waits for none', () {
+    final draft = DietDraft.blank(name: 'خطة')..add(meal('lunch', 100));
+    expect([for (final (type, written) in draft.placesOn(3)) (type, written != null)],
+        [('breakfast', false), ('lunch', true), ('dinner', false)]);
+    for (var i = 0; i < 9; i++) {
+      draft.add(meal('snack', 10));
+    }
+    expect(draft.isFullOn(3), isTrue);
+    expect(draft.missingOn(3), isEmpty);
+  });
+}
+
 void main() {
   group('writing', _writing);
   group('changing', _changing);
+  group('counting', _counting);
   group('finding a food', _finding);
 }

@@ -107,7 +107,12 @@ class _Points extends StatelessWidget {
     final first = change?.firstValue ?? _firstReading();
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (first != null) Expanded(child: _point(context, strings.start, first)),
-      if (change != null) Expanded(child: _point(context, strings.now, change.latestValue, color: NavyCard.mint)),
+      // Green only for a step towards the goal, as in the rest of the page.
+      if (change != null)
+        Expanded(
+          child: _point(context, strings.now, change.latestValue,
+              color: change.tone == ChangeTone.good ? NavyCard.mint : AppColors.white),
+        ),
       if (way != null || onEditGoal != null) Expanded(child: _goal(context, way)),
     ]);
   }
@@ -115,17 +120,29 @@ class _Points extends StatelessWidget {
   /// Day one's own number while there is nothing to compare it with.
   MetricValue? _firstReading() {
     final start = journey.baseline!;
-    final metric = journey.trackedMetrics.firstOrNull;
-    return metric == null ? null : MetricValue(metric.valueOf(start)!, metric.unitFor(start));
+    for (final metric in ProgressMetric.values) {
+      if (metric.valueOf(start) case final value?) return MetricValue(value, metric.unitFor(start));
+    }
+    return null;
   }
 
   Widget _point(BuildContext context, String label, MetricValue value, {Color color = AppColors.white}) {
     final text = Theme.of(context).textTheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label, style: text.bodySmall?.copyWith(color: NavyCard.quiet)),
-      Text(strings.value(value), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: color)),
+      _number(context, value, color),
     ]);
   }
+
+  /// Smaller where the screen is narrow or the text large, so three numbers never touch.
+  Widget _number(BuildContext context, MetricValue value, Color color) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(strings.value(value),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: color)),
+        ),
+      );
 
   Widget _goal(BuildContext context, WayToTarget? way) {
     final text = Theme.of(context).textTheme;
@@ -139,13 +156,12 @@ class _Points extends StatelessWidget {
           Icon(way == null ? Icons.flag_rounded : Icons.edit_rounded, size: 14, color: AppColors.white),
         ],
       ]),
-      if (way != null)
-        Text(strings.value(way.target), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.white)),
+      if (way != null) _number(context, way.target, AppColors.white),
     ]);
     if (edit == null) return content;
     return Semantics(
       button: true,
-      hint: strings.editGoal,
+      hint: way == null ? null : strings.editGoal,
       child: InkWell(
         key: const Key('journey-edit-goal'),
         borderRadius: BorderRadius.circular(8),

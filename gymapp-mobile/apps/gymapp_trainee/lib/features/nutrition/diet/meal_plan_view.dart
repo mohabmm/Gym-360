@@ -21,25 +21,55 @@ class MealPlanView extends ConsumerStatefulWidget {
 }
 
 class _MealPlanViewState extends ConsumerState<MealPlanView> {
+  int _today = DateTime.now().weekday % 7;
   late int _day = _firstDay();
+
+  /// Pairs of plan and day that did not match and were loaded again once, so two answers that
+  /// never agree do not go round in circles.
+  final _reloaded = <(String, String)>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _checkToday();
+  }
+
+  @override
+  void didUpdateWidget(MealPlanView old) {
+    super.didUpdateWidget(old);
+    if (old.plan.id != widget.plan.id) _checkToday();
+  }
+
+  /// The home card may still hold today's meals from the plan before this one.
+  void _checkToday() {
+    if (_differs(ref.read(todayMealsProvider).valueOrNull)) Future.microtask(() => ref.invalidate(todayMealsProvider));
+  }
+
+  bool _differs(TodayMealsModel? today) =>
+      today != null && today.planId != widget.plan.id && _reloaded.add((today.planId, widget.plan.id));
 
   DietDayModel? _written(int day) => widget.plan.days.where((d) => d.weekdayIndex == day && d.meals.isNotEmpty).firstOrNull;
 
   /// Today, or the next day that has meals.
   int _firstDay() {
-    final today = DateTime.now().weekday % 7;
-    final ahead = [for (var i = 0; i < 7; i++) (today + i) % 7];
-    return ahead.firstWhere((day) => _written(day) != null, orElse: () => today);
+    final ahead = [for (var i = 0; i < 7; i++) (_today + i) % 7];
+    return ahead.firstWhere((day) => _written(day) != null, orElse: () => _today);
   }
 
-  /// The coach changed the plan while this page was open: today's meals say so first.
-  void _reloadChangedPlan(TodayMealsModel? today) {
-    if (today != null && today.planId != widget.plan.id) ref.invalidate(myDietPlanProvider);
+  /// Today's meals came again: the first to know that the coach changed the plan while this page was
+  /// open, or that a new day began.
+  void _onToday(TodayMealsModel? today) {
+    if (_differs(today)) ref.invalidate(myDietPlanProvider);
+    final now = DateTime.now().weekday % 7;
+    if (now == _today) return;
+    final wasOnToday = _day == _today;
+    _today = now;
+    if (wasOnToday) setState(() => _day = _firstDay());
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(todayMealsProvider, (_, today) => _reloadChangedPlan(today.valueOrNull));
+    ref.listen(todayMealsProvider, (_, today) => _onToday(today.valueOrNull));
     final s = widget.s;
     final plan = widget.plan;
     final day = _written(_day);

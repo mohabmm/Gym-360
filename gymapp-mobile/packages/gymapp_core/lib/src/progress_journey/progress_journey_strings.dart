@@ -63,6 +63,16 @@ class ProgressJourneyStrings {
   String sinceDayOne(Duration elapsed) => elapsed.inDays < 2
       ? startedAgo(elapsed)
       : _t('من اليوم الأول · ${ArabicNoun.days.of(elapsed.inDays)}', 'Since day one · ${elapsed.inDays} days');
+  /// The chart for a screen reader: "الوزن من 92 لـ 90 كجم في 3 قياسات".
+  String chartLabel(ProgressMetric m, List<MetricPoint> points) {
+    final to = value(MetricValue(points.last.value, m.unitFor(null)));
+    final from = points.first.value.compact;
+    return _t('${metric(m)} من $from لـ $to في ${_checkIns.of(points.length)}',
+        '${metric(m)} from $from to $to in ${points.length} check-ins');
+  }
+
+  static const _checkIns = ArabicNoun(one: 'قياس واحد', two: 'قياسين', few: 'قياسات', many: 'قياس');
+
   String get restOfBody => _t('باقي جسمك', 'The rest of your body');
 
   /// "98 ← 95 سم", the arrow in reading direction.

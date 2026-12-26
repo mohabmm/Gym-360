@@ -64,7 +64,7 @@ void _latestTests() {
     );
 
     expect(find.text('Last one 11 Nov · All check-ins'), findsOneWidget);
-    expect(find.text('Coach note: Great work — keep protein high and sleep 8h.'), findsOneWidget);
+    expect(find.text('Coach Ahmed: Great work — keep protein high and sleep 8h.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

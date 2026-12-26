@@ -28,25 +28,32 @@ class PlanMealCard extends StatelessWidget {
 
   const PlanMealCard({super.key, required this.meal, required this.swap, required this.s, this.tick});
 
+  bool get _ateSwap => swap != null && (tick?.meal.done ?? false) && tick!.meal.ateAlternative;
+
+  /// What was eaten comes first, as on the home card; the other one waits under the arrow.
+  DietMealModel get _plate => _ateSwap ? swap! : meal;
+
   @override
   Widget build(BuildContext context) {
     final note = meal.note?.trim() ?? '';
-    final swap = this.swap;
+    final other = _ateSwap ? meal : swap;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.fromLTRB(16, 14, 16, swap == null ? 14 : 2),
+      padding: EdgeInsets.fromLTRB(16, 14, 16, other == null ? 14 : 2),
       child: Material(
         type: MaterialType.transparency,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _heading(context),
           const SizedBox(height: 8),
-          for (final food in meal.foods) _FoodLine(food: food, s: s),
+          for (final food in _plate.foods) _FoodLine(food: food, s: s),
           if (note.isNotEmpty) CoachMealNote(s.coachNote(meal)),
-          if (swap != null) _Swap(swap: swap, s: s, tick: tick),
+          if (other != null) _Other(plate: other, title: _ateSwap ? s.mealTitle(other) : s.swapTitle(other), s: s, tick: tick),
         ]),
       ),
     );
   }
+
+  String get _under => [s.slot(meal), if (meal.calories > 0) s.kcal(meal.calories)].join(' · ');
 
   Widget _heading(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -56,8 +63,8 @@ class PlanMealCard extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(meal.plateName(s.isArabic), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          Text([s.slot(meal), if (meal.calories > 0) s.kcal(meal.calories)].join(' · '), style: text.bodySmall),
+          Text(_plate.plateName(s.isArabic), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(tick == null ? _under : s.under(tick.meal), style: text.bodySmall),
         ]),
       ),
       if (tick != null) _Tick(tick: tick, s: s),
@@ -112,15 +119,15 @@ class _FoodLine extends StatelessWidget {
   }
 }
 
-/// «البديل: كفتة ورز ⌄»: opens the swap's foods. Today it can be logged from here too.
-class _Swap extends StatelessWidget {
-  final DietMealModel swap;
+/// «البديل: كفتة ورز ⌄»: opens the swap's foods, to log it from here today. After the swap was eaten,
+/// the meal it took the place of.
+class _Other extends StatelessWidget {
+  final DietMealModel plate;
+  final String title;
   final MealPlanStrings s;
   final PlanMealTick? tick;
 
-  const _Swap({required this.swap, required this.s, required this.tick});
-
-  bool get _wasEaten => tick != null && tick!.meal.done && tick!.meal.ateAlternative;
+  const _Other({required this.plate, required this.title, required this.s, required this.tick});
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +135,6 @@ class _Swap extends StatelessWidget {
     final tick = this.tick;
     final onAte = tick?.onAte;
     return ExpansionTile(
-      initiallyExpanded: _wasEaten,
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(bottom: 10),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,10 +143,10 @@ class _Swap extends StatelessWidget {
       textColor: Theme.of(context).colorScheme.onSurface,
       iconColor: context.mutedText,
       collapsedIconColor: context.mutedText,
-      title: Text(s.swapTitle(swap), style: text.titleSmall),
-      subtitle: swap.calories > 0 ? Text(s.kcal(swap.calories), style: text.bodySmall) : null,
+      title: Text(title, style: text.titleSmall),
+      subtitle: plate.calories > 0 ? Text(s.kcal(plate.calories), style: text.bodySmall) : null,
       children: [
-        for (final food in swap.foods) _FoodLine(food: food, s: s),
+        for (final food in plate.foods) _FoodLine(food: food, s: s),
         if (tick != null && !tick.meal.done)
           TextButton.icon(
             key: Key('plan-meal-swap-${tick.meal.index}'),

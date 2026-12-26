@@ -98,7 +98,7 @@ class CheckInsRow extends StatelessWidget {
           ),
           Icon(Icons.chevron_right, color: context.mutedText),
         ]),
-        if (note.isNotEmpty) CoachMealNote('${strings.noteLabel}: $note'),
+        if (note.isNotEmpty) CoachMealNote('${measuredByLabel(last)}: $note'),
       ]),
     );
   }

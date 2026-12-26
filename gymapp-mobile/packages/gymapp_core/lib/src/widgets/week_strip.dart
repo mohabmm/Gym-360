@@ -39,13 +39,15 @@ class WeekStrip extends StatelessWidget {
     ]);
   }
 
+  bool _isToday(int day) => day == (now ?? DateTime.now()).weekday % 7;
+
   Widget _day(BuildContext context, int day, int date) {
     final picked = day == selected;
     final name = Theme.of(context).textTheme.bodySmall;
     return Semantics(
       button: true,
       selected: picked,
-      label: fullName(day),
+      label: '${fullName(day)} $date',
       excludeSemantics: true,
       onTap: () => onPick(day),
       child: InkWell(
@@ -55,7 +57,7 @@ class WeekStrip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(children: [
-            FittedBox(fit: BoxFit.scaleDown, child: _circle(context, date, picked: picked)),
+            FittedBox(fit: BoxFit.scaleDown, child: _circle(context, date, (picked: picked, today: _isToday(day)))),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -70,9 +72,12 @@ class WeekStrip extends StatelessWidget {
     );
   }
 
-  Widget _circle(BuildContext context, int date, {required bool picked}) {
+  /// Today keeps a ring in the gym's colour while another day is open.
+  Widget _circle(BuildContext context, int date, ({bool picked, bool today}) look) {
+    final picked = look.picked;
     final dark = context.isDarkMode;
     final fill = dark ? AppColors.white : AppColors.secondary;
+    final ring = look.today ? Theme.of(context).colorScheme.primary : Theme.of(context).dividerColor;
     return Container(
       width: 36,
       height: 36,
@@ -80,7 +85,7 @@ class WeekStrip extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: picked ? fill : Theme.of(context).cardColor,
-        border: Border.all(color: picked ? fill : Theme.of(context).dividerColor),
+        border: Border.all(color: picked ? fill : ring, width: look.today ? 2 : 1),
       ),
       child: Text(
         '$date',

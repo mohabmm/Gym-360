@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
 import '../../diet/diet_providers.dart';
 import '../../diet/meal_plan_strings.dart';
 import '../../diet/meal_plan_view.dart';
 
-/// The diet the coach gave: the daily target, then each day of the week (today first) with
+/// The diet the coach gave: the daily target, then the week, open on today, with
 /// every meal's foods and portions and its alternative. The diet notification opens here.
 class MealPlanScreen extends ConsumerWidget {
   const MealPlanScreen({super.key});
@@ -35,6 +36,7 @@ class MealPlanScreen extends ConsumerWidget {
           return ref.refresh(myDietPlanProvider.future);
         },
         child: plan.when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (plan) => plan == null || plan.days.isEmpty ? _noPlan(s) : MealPlanView(plan: plan, s: s),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(message: s.loadFailed, onRetry: () => ref.invalidate(myDietPlanProvider)),

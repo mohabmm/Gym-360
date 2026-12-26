@@ -22,6 +22,9 @@ class MealPlanStrings extends TodayMealsStrings {
   /// "البديل: كفتة ورز وسلطة": the label of the closed swap.
   String swapTitle(DietMealModel swap) => _t('البديل: ${swap.plateName(true)}', 'Swap: ${swap.plateName(false)}');
 
+  /// The same line once the swap was eaten in the meal's place.
+  String mealTitle(DietMealModel meal) => _t('الوجبة: ${meal.plateName(true)}', 'The meal: ${meal.plateName(false)}');
+
   String get ateTheSwap => _t('أكلت البديل', 'I ate the swap');
 
   /// What the circle beside a meal does.

@@ -10,11 +10,13 @@ import 'diet_load_failed.dart';
 import 'diet_plate_editor.dart';
 import 'diet_editor_strings.dart';
 
+typedef RoomForMeal = int? Function(Set<int> days);
+
 /// Writes or changes one meal: its foods, then what is optional (a swap, a note, the days),
-/// closed until the coach opens it. [room]: the calories the day has for this meal, when it has a
-/// target. [onlyDay]: the change is for that day, so no days to pick.
+/// closed until the coach opens it. [room]: the calories the chosen days have for this meal, null
+/// when that is not known. [onlyDay]: the change is for that day, so no days to pick.
 /// Null when the coach closes it without "Done".
-Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int? room, int? onlyDay}) =>
+Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {required RoomForMeal room, int? onlyDay}) =>
     showModalBottomSheet<MealDraft>(
       context: context,
       isScrollControlled: true,
@@ -30,7 +32,7 @@ Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int?
 
 class _MealSheet extends ConsumerStatefulWidget {
   final MealDraft meal;
-  final int? room;
+  final RoomForMeal room;
   final int? onlyDay;
 
   const _MealSheet({required this.meal, required this.room, required this.onlyDay});
@@ -151,8 +153,12 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text([s.title(_meal.type), if (widget.onlyDay != null) s.weekday(widget.onlyDay!)].join(' · '),
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                [s.title(_meal.type), if (_meal.days.isNotEmpty) s.days(_meal.days)].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               _numbers(context, s),
             ]),
           ),
@@ -164,7 +170,9 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   Widget _numbers(BuildContext context, DietEditorStrings s) {
     final text = Theme.of(context).textTheme.bodySmall;
     final calories = _meal.plate.calories;
-    final left = widget.room == null ? null : widget.room! - calories.round();
+    final room = widget.room(_meal.days);
+    // A typed food has no calories, so what it leaves is not known.
+    final left = room == null || _meal.plate.foods.any((f) => f.isTyped) ? null : room - calories.round();
     return Wrap(spacing: 8, children: [
       if (calories > 0)
         Text(

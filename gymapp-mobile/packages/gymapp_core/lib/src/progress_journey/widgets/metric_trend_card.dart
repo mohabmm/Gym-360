@@ -171,21 +171,29 @@ class _TrendChart extends StatelessWidget {
     final pad = _padding(values);
     return Column(
       children: [
-        SizedBox(
-          height: 170,
-          child: LineChart(
-            LineChartData(
-              minY: values.reduce((a, b) => a < b ? a : b) - pad,
-              // Room for the number on the highest point.
-              maxY: values.reduce((a, b) => a > b ? a : b) + pad * 1.6,
-              lineBarsData: [
-                for (var i = 0; i < drawn.length; i++)
-                  _bar(context, drawn[i], (axis: axis, color: i == 0 ? line : _secondLineColor)),
-              ],
-              gridData: const FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              titlesData: _titles(context, axis),
-              lineTouchData: _touch(drawn),
+        Semantics(
+          label: [
+            for (final l in lines)
+              if (l.points.isNotEmpty) strings.chartLabel(l.metric, l.points)
+          ].join(isRtl ? '، ' : ', '),
+          excludeSemantics: true,
+          child: SizedBox(
+            height: 170,
+            child: LineChart(
+              LineChartData(
+                minY: values.reduce((a, b) => a < b ? a : b) - pad,
+                // Room for the number on the highest point.
+                maxY: values.reduce((a, b) => a > b ? a : b) + pad * 1.6,
+                lineBarsData: [
+                  for (var i = 0; i < drawn.length; i++)
+                    _bar(context, drawn[i],
+                        (axis: axis, color: i == 0 ? line : _secondLineColor, isLower: _isLower(drawn, i))),
+                ],
+                gridData: const FlGridData(show: false),
+                borderData: FlBorderData(show: false),
+                titlesData: _titles(context, axis),
+                lineTouchData: _touch(drawn),
+              ),
             ),
           ),
         ),
@@ -199,10 +207,22 @@ class _TrendChart extends StatelessWidget {
     return spread < 1 ? 1 : spread * 0.25;
   }
 
-  LineChartBarData _bar(BuildContext context, _TrendLine line, ({_TimeAxis axis, Color color}) look) {
+  /// Of two lines, the lower one has its numbers under it, so they do not print over each other.
+  static bool _isLower(List<_TrendLine> drawn, int i) =>
+      drawn.length > 1 && drawn[i].points.last.value < drawn[1 - i].points.last.value;
+
+  /// The first and the last number lean into the card, the others stand over their dot.
+  static double _side(int i, int count) {
+    if (count == 1) return 0;
+    if (i == 0) return 1;
+    return i == count - 1 ? -1 : 0;
+  }
+
+  LineChartBarData _bar(BuildContext context, _TrendLine line, ({_TimeAxis axis, Color color, bool isLower}) look) {
     final color = look.color;
     final points = line.points;
     bool isLabelled(int i) => points.length <= labelledPoints || i == 0 || i == points.length - 1;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final number = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
     return LineChartBarData(
       spots: [for (final p in points) FlSpot(look.axis.at(p.date), p.value)],
@@ -218,8 +238,12 @@ class _TrendChart extends StatelessWidget {
             strokeColor: color,
             strokeWidth: 2.5,
           ),
-          number: isLabelled(i) ? points[i].value.compact : '',
-          style: number,
+          _DotNumber(
+            isLabelled(i) ? points[i].value.compact : '',
+            style: number,
+            scaler: scaler,
+            place: Alignment(_side(i, points.length), look.isLower ? 1 : -1),
+          ),
         ),
       ),
       belowBarData: BarAreaData(show: lines.length == 1, color: color.withValues(alpha: 0.10)),
@@ -236,7 +260,7 @@ class _TrendChart extends StatelessWidget {
       bottomTitles: AxisTitles(
         sideTitles: SideTitles(
           showTitles: true,
-          reservedSize: 28,
+          reservedSize: 8 + MediaQuery.textScalerOf(context).scale(20),
           getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
               ? SideTitleWidget(
                   axisSide: meta.axisSide,
@@ -284,20 +308,38 @@ class _TimeAxis {
   DateTime dateAt(double x) => origin.add(Duration(hours: (_way * x * 24).round()));
 }
 
-/// A point with its number above it.
+/// The number of a point: where it stands from the dot, over (-1) or under (1) it, and to its
+/// left (-1), middle or right (1), so the first and the last stay inside the card.
+class _DotNumber {
+  final String text;
+  final TextStyle? style;
+  final TextScaler scaler;
+  final Alignment place;
+
+  const _DotNumber(this.text, {required this.style, required this.scaler, required this.place});
+
+  void paint(Canvas canvas, Offset dot) {
+    if (text.isEmpty) return;
+    final painter =
+        TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
+          ..layout();
+    final x = (place.x - 1) / 2 * painter.width - place.x * 6;
+    final y = place.y < 0 ? -painter.height - 8 : 8.0;
+    painter.paint(canvas, dot + Offset(x, y));
+  }
+}
+
+/// A point with its number beside it.
 class _NumberedDot extends FlDotPainter {
   final FlDotPainter dot;
-  final String number;
-  final TextStyle? style;
+  final _DotNumber number;
 
-  const _NumberedDot(this.dot, {required this.number, required this.style});
+  const _NumberedDot(this.dot, this.number);
 
   @override
   void draw(Canvas canvas, FlSpot spot, Offset offsetInCanvas) {
     dot.draw(canvas, spot, offsetInCanvas);
-    if (number.isEmpty) return;
-    final text = TextPainter(text: TextSpan(text: number, style: style), textDirection: TextDirection.ltr)..layout();
-    text.paint(canvas, offsetInCanvas - Offset(text.width / 2, text.height + 8));
+    number.paint(canvas, offsetInCanvas);
   }
 
   @override
@@ -310,7 +352,7 @@ class _NumberedDot extends FlDotPainter {
   FlDotPainter lerp(FlDotPainter a, FlDotPainter b, double t) => b;
 
   @override
-  List<Object?> get props => [dot, number, style];
+  List<Object?> get props => [dot, number.text, number.style, number.scaler, number.place];
 }
 
 class _Legend extends StatelessWidget {

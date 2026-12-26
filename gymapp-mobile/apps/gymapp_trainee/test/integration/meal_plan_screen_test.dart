@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/nutrition/diet/diet_providers.dart';
 import 'package:gymapp_trainee/features/nutrition/presentation/screens/meal_plan_screen.dart';
 
 import 'helpers/diet_day.dart';
@@ -75,6 +76,8 @@ Future<void> _ticksFromThePlan(WidgetTester tester) async {
   await _tap(tester, find.text('البديل: كفتة ورز وسلطة'));
   await _tap(tester, find.byKey(const Key('plan-meal-swap-1')));
   expect(day.meals[1]['ateAlternative'], isTrue);
+  expect(find.text('بديل الغدا · 851 سعرة'), findsOneWidget, reason: 'the card shows what was eaten');
+  expect(find.text('الوجبة: فراخ ورز وسلطة'), findsOneWidget);
   expect(find.byKey(const Key('plan-meal-swap-1')), findsNothing);
   expect(day.sent, hasLength(3));
 }
@@ -96,6 +99,25 @@ Future<void> _reloadsAChangedPlan(WidgetTester tester) async {
   expect(loads, greaterThan(1));
 }
 
+Future<void> _reloadsAnOldToday(WidgetTester tester) async {
+  final day = DietDay.three();
+  final container = ProviderContainer(overrides: [apiClientProvider.overrideWithValue(day.api.apiClient)]);
+  addTearDown(container.dispose);
+  final home = container.listen(todayMealsProvider, (_, __) {});
+  await tester.pump(const Duration(milliseconds: 100));
+  expect(home.read().value?.planId, 'diet-1');
+  day.planId = 'diet-2';
+  day.api.adapter.onGet(ApiEndpoints.myMealPlan, respond: (_) => day.api.adapter.ok(day.plan(id: 'diet-2')));
+  tester.view.physicalSize = const Size(400, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MaterialApp(home: MealPlanScreen())));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
+  expect(_circle(0), findsOneWidget, reason: "home still had the last plan's meals");
+}
+
 Future<void> _opensOnADayWithMeals(WidgetTester tester) async {
   final day = _written();
   await _open(tester, day, plan: day.plan(onDays: [_days[_tomorrow]]));
@@ -111,6 +133,7 @@ void main() {
   testWidgets("today's meals are ticked, swapped and taken back from the plan", _ticksFromThePlan);
   testWidgets('another day of the week has nothing to tick', _ticksTodayOnly);
   testWidgets('a plan the coach changed is loaded again', _reloadsAChangedPlan);
+  testWidgets("today's meals from the last plan are loaded again", _reloadsAnOldToday);
   testWidgets('a plan without meals today opens on the next day that has some', _opensOnADayWithMeals);
   for (final (size, text) in const [(Size(320, 640), 1.3), (Size(360, 800), 1.6), (Size(800, 1200), 1.0)]) {
     testWidgets('fits ${size.width.toInt()} wide, text ×$text', (tester) async {

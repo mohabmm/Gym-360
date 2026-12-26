@@ -196,6 +196,48 @@ Future<void> _setsTarget(WidgetTester tester, String kcal) async {
   await _tap(tester, find.byKey(const Key('diet-details-done')));
 }
 
+Future<void> _asksOnceADayIsPicked(WidgetTester tester) async {
+  final t = _server(plan: planJson({for (final d in _week) d: [mealJson('Breakfast', 'فطار')]}));
+  await _openTab(tester, t);
+  await _tap(tester, find.byKey(const Key('client-diet-edit')));
+  await _tap(tester, find.text('فول مدمس 150 جم'));
+  expect(find.text('الفطار · كل يوم'), findsOneWidget, reason: 'nothing to ask before a day is picked');
+  await _tap(tester, find.byTooltip('اقفل'));
+
+  await _tap(tester, find.byKey(const Key('week-day-1')));
+  await _tap(tester, find.text('فول مدمس 150 جم'));
+  await _tap(tester, find.text('عدّلها في الاثنين بس'));
+  await tester.enterText(find.widgetWithText(TextField, '150'), '300');
+  await _tap(tester, find.byKey(const Key('diet-meal-done')));
+  await _tap(tester, find.byKey(const Key('diet-save')));
+  final body = _sent(t);
+  double amount(String day) => ((_mealsOf(body, day).single['foods'] as List).single as Map)['quantity'] as double;
+  expect([for (final d in _week) amount(d)], [150, 150, 300, 150, 150, 150, 150]);
+}
+
+Future<void> _doesNotCountTypedFood(WidgetTester tester) async {
+  await _startWriting(tester, _server());
+  await _tap(tester, find.byKey(const Key('diet-set-target')));
+  await _setsTarget(tester, '1800');
+  await _writes(tester, 'breakfast', 'عيش بلدي');
+  await _tap(tester, find.byKey(const Key('diet-add-lunch')));
+  await tester.enterText(find.widgetWithText(TextField, _search), 'طبق كشري');
+  await _tap(tester, find.byKey(const Key('diet-meal-done')));
+  expect(find.textContaining('اللي كتبته بكلامك مش محسوب'), findsOneWidget);
+  expect(find.textContaining('فاضل له'), findsNothing, reason: 'the koshary takes some of it');
+}
+
+Future<void> _keepsTypedDetails(WidgetTester tester) async {
+  await _startWriting(tester, _server());
+  await _tap(tester, find.byKey(const Key('diet-details')));
+  await tester.enterText(find.byKey(const Key('diet-name')), 'خطة الصيف');
+  await tester.tapAt(const Offset(200, 40));
+  await tester.pumpAndSettle();
+  await _setsTarget(tester, '1800');
+  expect(find.text('خطة الصيف'), findsOneWidget);
+  expect(find.text('فاضل 1800'), findsOneWidget);
+}
+
 Future<void> _countsDownToTheTarget(WidgetTester tester) async {
   final t = _server();
   await _startWriting(tester, t);
@@ -254,6 +296,9 @@ void main() {
   testWidgets('a typed word that fits several foods asks which one', _asksWhichFood);
   testWidgets('one day of an every-day meal is changed on its own', _changesOneOfEveryDay);
   testWidgets('the day counts down to the target while meals are written', _countsDownToTheTarget);
+  testWidgets('once a day is picked, an every-day meal asks: this day or all', _asksOnceADayIsPicked);
+  testWidgets('typed food is said not to be counted, and nothing is promised for the last meal', _doesNotCountTypedFood);
+  testWidgets('a tap beside the name and target keeps them', _keepsTypedDetails);
   testWidgets('a plan that leaves a meal out is not asked for it', _keepsTheReadyPlansShape);
   testWidgets('swap, note and days are optional and are sent when written', _addsSwapNoteAndDays);
   for (final phone in const [Phone(), Phone.android, Phone.iphone]) {

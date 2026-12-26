@@ -129,7 +129,7 @@ class DietMissingMealCard extends StatelessWidget {
       style: style,
       onPressed: onWrite,
       icon: const Icon(Icons.add_rounded, size: 18),
-      label: Text(s.write),
+      label: Text(s.write, semanticsLabel: s.writeMeal(type)),
     );
   }
 }

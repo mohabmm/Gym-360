@@ -16,6 +16,7 @@ BodyMetricEntryModel entry(String date, Map<ProgressMetric, double> values, {boo
         ? BodyMeasurementsModel(
             waist: v(ProgressMetric.waist),
             leftArm: v(ProgressMetric.leftArm),
+            rightArm: v(ProgressMetric.rightArm),
             measurementUnit: 'Cm',
           )
         : null,

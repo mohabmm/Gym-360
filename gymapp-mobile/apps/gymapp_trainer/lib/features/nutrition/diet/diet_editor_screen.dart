@@ -28,6 +28,9 @@ class DietEditorScreen extends ConsumerStatefulWidget {
 class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   /// The day open on the week strip.
   int _day = DateTime.now().weekday % 7;
+
+  /// The coach picked a day on the strip, so a change may be meant for it alone.
+  bool _pickedDay = false;
   bool _changed = false;
   bool _busy = false;
 
@@ -47,9 +50,14 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
       });
 
   /// The meal as the coach left it; null when they closed it.
-  Future<MealDraft?> _open(MealDraft meal, {int? room, int? onlyDay}) {
+  Future<MealDraft?> _open(MealDraft meal, {MealDraft? inPlaceOf, int? onlyDay}) {
     ScaffoldMessenger.of(context).clearSnackBars();
-    return showDietMealSheet(context, meal, room: room, onlyDay: onlyDay);
+    return showDietMealSheet(
+      context,
+      meal,
+      room: (days) => _draft.roomFor(inPlaceOf ?? meal, days),
+      onlyDay: onlyDay,
+    );
   }
 
   Future<void> _editDetails() async {
@@ -61,19 +69,20 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   }
 
   /// A new meal is for every day, or for the open day when the coach writes day by day.
+  Set<int> get _daysOfNewMeal => _draft.isEveryDay ? {...weekFromSaturday} : {_day};
+
   Future<void> _addMeal(String type) async {
-    final meal = await _open(
-      MealDraft(type: type, days: _draft.isEveryDay ? null : {_day}),
-      room: _draft.leftOn(_day),
-    );
+    final meal = await _open(MealDraft(type: type, days: _daysOfNewMeal));
     if (meal == null) return;
     _edit(() => _draft.add(meal));
     _openADayOf(meal);
   }
 
-  /// With one day open, a meal of several days is changed there only or on all of them: the coach says which.
+  /// With one day open, a meal of several days is changed there only or on all of them: the coach says
+  /// which. Before they pick a day, a plan that is the same every day is changed as a whole.
   Future<void> _tapMeal(MealDraft meal) async {
-    if (_draft.isEveryDay || meal.days.length == 1) return _editMeal(meal);
+    final isWhole = _draft.isEveryDay && !_pickedDay;
+    if (isWhole || meal.days.length == 1) return _editMeal(meal);
     final onlyHere = await showDietChoice<bool>(context, choices: [
       (true, _s.on(_day).edit),
       (false, _s.editAllDays(meal.days)),
@@ -83,7 +92,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   }
 
   Future<void> _editMeal(MealDraft meal) async {
-    final edited = await _open(meal, room: _draft.roomFor(meal, _day));
+    final edited = await _open(meal);
     if (edited == null) return;
     _edit(() => _draft.replace(meal, edited));
     _openADayOf(edited);
@@ -91,7 +100,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   /// Changes [meal] on [day] and leaves its other days as they are.
   Future<void> _editOn(int day, MealDraft meal) async {
-    final edited = await _open(meal.copy(onDays: {day}), room: _draft.roomFor(meal, day), onlyDay: day);
+    final edited = await _open(meal.copy(onDays: {day}), inPlaceOf: meal, onlyDay: day);
     if (edited == null) return;
     _edit(() => _draft.replace(_draft.splitOff(meal, day), edited));
     _openADayOf(edited);
@@ -190,7 +199,10 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
               children: [
                 WeekStrip(
                   selected: _day,
-                  onPick: (day) => setState(() => _day = day),
+                  onPick: (day) => setState(() {
+                    _day = day;
+                    _pickedDay = true;
+                  }),
                   shortName: s.weekdayShort,
                   fullName: s.weekday,
                 ),
@@ -232,7 +244,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
                 type: type,
                 s: s,
                 isNext: type == missing.first,
-                left: missing.length == 1 ? _draft.leftOn(_day) : null,
+                left: missing.length == 1 && !_draft.hasTypedOn(_day) ? _draft.leftOn(_day) : null,
                 onWrite: () => _addMeal(type),
               )
             : DietMealCard(
@@ -243,7 +255,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
                 onEdit: () => _tapMeal(meal),
                 actions: _actionsFor(meal),
               ),
-      if (_draft.mealsOn(_day).length < DietDraft.maxMealsInDay) _addButtons(context, s, missing),
+      if (!_daysOfNewMeal.any(_draft.isFullOn)) _addButtons(context, s, missing),
     ];
   }
 

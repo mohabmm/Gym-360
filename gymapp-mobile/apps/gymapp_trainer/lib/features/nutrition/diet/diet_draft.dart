@@ -228,17 +228,28 @@ class DietDraft {
   /// From the total as it is shown, so the two numbers add up on the screen.
   int? leftOn(int day) => targetCalories == null ? null : targetCalories! - energyOn(day).calories.round();
 
-  /// What [meal] can take on [day] with the day's other meals as they are.
-  int? roomFor(MealDraft meal, int day) {
-    final left = leftOn(day);
-    return left == null || !mealsOn(day).contains(meal) ? left : left + meal.plate.calories.round();
+  /// A food in the coach's own words has no calories, so what is left of its day is not known.
+  bool hasTypedOn(int day) => mealsOn(day).any((m) => m.plate.foods.any((f) => f.isTyped));
+
+  /// What [meal] can take on every one of [days], with their other meals as they are: the fullest day
+  /// decides. Null when that is not known.
+  int? roomFor(MealDraft meal, Set<int> days) {
+    if (targetCalories == null || days.isEmpty) return null;
+    var room = targetCalories!;
+    for (final day in days) {
+      final others = [for (final m in mealsOn(day)) if (!identical(m, meal)) ...m.plate.foods];
+      if (others.any((f) => f.isTyped)) return null;
+      final left = targetCalories! - PlateDraft(others).calories.round();
+      if (left < room) room = left;
+    }
+    return room;
   }
 
   static const _mainMeals = ['breakfast', 'lunch', 'dinner'];
 
   /// The main meals still to write on [day].
   List<String> missingOn(int day) {
-    if (!isFromScratch) return const [];
+    if (!isFromScratch || isFullOn(day)) return const [];
     final written = {for (final m in mealsOn(day)) m.type};
     return [for (final type in _mainMeals) if (!written.contains(type)) type];
   }
@@ -255,7 +266,9 @@ class DietDraft {
     return places;
   }
 
-  static const maxMealsInDay = 10;
+  static const _maxMealsInDay = 10;
+
+  bool isFullOn(int day) => mealsOn(day).length >= _maxMealsInDay;
 
   /// Before the first meal eaten later than it, so breakfast stays first and a second snack last of the snacks.
   void add(MealDraft meal) {
