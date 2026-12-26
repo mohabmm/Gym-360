@@ -1,0 +1,17 @@
+# Scratch only: copies a run's reports onto a scratch branch so they can be read with git.
+name: mut-collect
+on: {push: {branches: [scratch/mutation-server], paths: [".github/mut/collect-run"]}}
+permissions: {contents: write, actions: read}
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "run=$(cat .github/mut/collect-run)" >> $GITHUB_OUTPUT
+      - uses: actions/download-artifact@v4
+        with: {run-id: "${{steps.r.outputs.run}}", github-token: "${{github.token}}", path: res}
+      - run: |
+          cd res; find . -name '*.json' -exec gzip -9 {} +; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
+          git add -A; git commit -qm "Scratch: reports of run ${{steps.r.outputs.run}}"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/mut-results-${{steps.r.outputs.run}}
