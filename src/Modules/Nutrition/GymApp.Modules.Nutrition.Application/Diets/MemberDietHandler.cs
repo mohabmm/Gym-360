@@ -117,24 +117,30 @@ internal sealed class MemberDietHandler
         var logs = await _logs.GetByUserAsync(request.ClientId, request.Coach.GymId, new DateRange(from, today), cancellationToken);
         var versions = await _plans.GetForClientSinceAsync(client, DietCalendar.StartOf(from), cancellationToken);
         var week = Enumerable.Range(0, WeekDays).Select(i => from.AddDays(i)).Select(date =>
-            Adherence(date, date == today ? plan : PlanOn(versions, date), logs.FirstOrDefault(l => l.Date == date))).ToList();
+            Adherence(date, date == today ? new[] { plan } : PlansOn(versions, date), logs.FirstOrDefault(l => l.Date == date))).ToList();
         return Result.Success(new ClientDietDto(NutritionMapper.ToMealPlanDetailDto(plan), week));
     }
 
     /// <summary>
-    /// The plan the client had at the end of <paramref name="date"/>. A changed plan must not
-    /// rewrite the days before it, and days before the first plan had no meals to tick.
+    /// The plans the client had during <paramref name="date"/>: the one the day started with and the
+    /// ones given that day. A changed plan must not rewrite the days before it, and days before the
+    /// first plan had no meals to tick.
     /// </summary>
-    private static MealPlan? PlanOn(IReadOnlyList<MealPlan> versions, DateOnly date) =>
-        versions.LastOrDefault(p => DietCalendar.DateOf(p.CreatedAt) <= date);
-
-    private static DietDayAdherenceDto Adherence(DateOnly date, MealPlan? plan, FoodLog? log)
+    private static IEnumerable<MealPlan> PlansOn(IReadOnlyList<MealPlan> versions, DateOnly date)
     {
-        var day = plan is null ? null : DayOf(plan, date);
-        return day is null
-            ? new DietDayAdherenceDto(date, 0, 0)
-            : new DietDayAdherenceDto(date, MealsDone.CountDone(log, day), day.PlannedMeals.Count);
+        var before = versions.LastOrDefault(p => DietCalendar.DateOf(p.CreatedAt) < date);
+        var given = versions.Where(p => DietCalendar.DateOf(p.CreatedAt) == date);
+        return before is null ? given : given.Prepend(before);
     }
+
+    /// <summary>
+    /// The day against the plan it was followed by: of several in one day, the one with the most
+    /// meals ticked, so a plan changed in the evening does not wipe what was eaten before it.
+    /// </summary>
+    private static DietDayAdherenceDto Adherence(DateOnly date, IEnumerable<MealPlan> plans, FoodLog? log) =>
+        plans.Select(plan => DayOf(plan, date)).OfType<MealPlanDay>().Reverse()
+            .Select(day => new DietDayAdherenceDto(date, MealsDone.CountDone(log, day), day.PlannedMeals.Count))
+            .MaxBy(day => day.MealsDone) ?? new DietDayAdherenceDto(date, 0, 0);
 
     private async Task<FoodLog> LogFor(GymClient member, DateOnly today, CancellationToken cancellationToken)
     {

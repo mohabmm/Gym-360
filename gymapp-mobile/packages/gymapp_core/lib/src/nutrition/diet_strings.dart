@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'diet_models.dart';
 
 /// Arabic / English copy shared by the coach's diet flow and the member's diet screens.
@@ -42,7 +43,10 @@ class DietStrings {
         _ => '× ${_n(food.quantity)}',
       };
 
-  String _loaves(double n) => switch (n) { 1 => 'رغيف', 2 => 'رغيفين', _ => '${_n(n)} رغيف' };
+  static const _loaf = ArabicNoun(one: 'رغيف', two: 'رغيفين', few: 'أرغفة', many: 'رغيف');
+
+  /// Whole loaves follow the count ("3 أرغفة"); parts of one do not ("1½ رغيف").
+  String _loaves(double n) => n == n.truncate() ? _loaf.of(n.truncate()) : '${_n(n)} رغيف';
 
   String goal(DietGoal goal) => switch (goal) {
         DietGoal.fatLoss => _t('خسارة دهون', 'Fat loss'),

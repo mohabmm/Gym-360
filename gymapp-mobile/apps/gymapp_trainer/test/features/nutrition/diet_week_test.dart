@@ -32,11 +32,18 @@ void main() {
   });
 
   test('days before the plan are not held against the client', () {
-    final w = week([0, 0, 0, 0, 3, 2, 0], planned: [0, 0, 0, 0, 3, 3, 3]);
+    final w = week([0, 0, 0, 3, 3, 2, 0], planned: [0, 0, 0, 3, 3, 3, 3]);
 
-    expect((w.done, w.planned), (5, 6));
+    expect((w.done, w.planned), (8, 9));
     expect(w.markOf(w.days.first), DietDayMark.noPlan);
     expect(talk(w), 'اسأله عن الجمعة: علّم على وجبتين من 3');
+  });
+
+  test('nor is the day it was given: that may have been in the evening', () {
+    final w = week([0, 0, 0, 0, 0, 1, 0], planned: [0, 0, 0, 0, 0, 3, 3]);
+
+    expect(w.markOf(w.days[5]), DietDayMark.open);
+    expect(talk(w), startsWith('الخطة لسه في أول يوم'));
   });
 
   test('on the first day there is nothing to read yet', () {
@@ -46,12 +53,12 @@ void main() {
   });
 
   test('days in a row with nothing ticked ask about the plan, not about one day', () {
-    expect(talk(week([3, 3, 3, 3, 0, 0, 0])), startsWith('ماعلّمش على ولا وجبة من يومين'));
-    expect(talk(week([3, 3, 3, 3, 0, 0, 1])), 'اسأله عن الجمعة: ماعلّمش على ولا وجبة', reason: 'they are back today');
+    expect(talk(week([3, 3, 3, 3, 0, 0, 0])), startsWith('بقاله يومين ماعلّمش على ولا وجبة'));
+    expect(talk(week([3, 3, 3, 0, 0, 0, 1])), 'بقاله 3 أيام ماعلّمش، ورجع النهارده. اسأله إيه اللي وقّفه');
   });
 
   test('an empty answer from the server breaks nothing', () {
     const w = DietWeek([]);
-    expect((w.isEmpty, w.dayToAskAbout, w.silentDays), (true, null, 0));
+    expect((w.isEmpty, w.dayToAskAbout, w.silentDays, w.isBackToday), (true, null, 0, false));
   });
 }

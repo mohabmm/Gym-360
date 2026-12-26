@@ -11,9 +11,9 @@ class TrainerDietStrings extends DietStrings {
   String get dailyTarget => t('الهدف اليومي', 'Daily target');
 
   String get diet => t('التغذية', 'Diet');
-  String get giveDiet => t('اعطِ خطة أكل', 'Give a diet plan');
+  String get giveDiet => t('اديله خطة أكل', 'Give a diet plan');
   String get newDiet => t('خطة أكل جديدة بدلها', 'Replace with a new diet');
-  String get noDiet => t('لا توجد خطة أكل بعد', 'No diet plan yet');
+  String get noDiet => t('لسه مفيش خطة أكل', 'No diet plan yet');
   String get noDietHint => t('اختار نظام جاهز على قد سعراته، أو اكتب الوجبات بنفسك. أول ما تحفظ تظهر عنده في الرئيسية.',
       'Pick a ready diet sized for them, or write the meals yourself. It shows on their home as soon as you save.');
   String get calculator => t('حساب السعرات', 'Calorie calculator');

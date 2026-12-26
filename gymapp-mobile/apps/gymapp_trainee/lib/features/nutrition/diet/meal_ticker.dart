@@ -23,33 +23,36 @@ class MealTicker {
     required this.onTakenBack,
   });
 
-  /// Logs the meal, or its swap, and offers to take it back.
+  /// Logs the meal, or its swap, and offers to take it back. False when it is not logged.
   Future<bool> ate(int index, {bool alternative = false}) async {
-    final logged = await _run(() => actions.ate(planId, index, alternative: alternative));
-    if (!logged) return false;
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(
+    final logged = await _run(() => actions.ate(planId, index, alternative: alternative), failed: s.failed);
+    if (logged) {
+      _say(SnackBar(
         content: Text(s.ticked),
         // Gone after a few seconds: a late undo could take back another day's meal.
         persist: false,
         action: SnackBarAction(label: s.undo, onPressed: () => undo(index)),
       ));
-    return true;
+    }
+    return logged;
   }
 
   Future<void> undo(int index) async {
-    if (await _run(() => actions.undo(planId, index))) onTakenBack(index);
+    if (await _run(() => actions.undo(planId, index), failed: s.undoFailed)) onTakenBack(index);
   }
 
-  /// Whether [action] went through; the member is told when it did not.
-  Future<bool> _run(Future<void> Function() action) async {
+  /// Whether [action] went through; the member is told when the server said no.
+  Future<bool> _run(Future<bool> Function() action, {required String failed}) async {
     try {
-      await action();
-      return true;
+      return await action();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.statusCode == 409 ? s.planChanged : s.failed)));
+      _say(SnackBar(content: Text(e.statusCode == 409 ? s.planChanged : failed)));
       return false;
     }
   }
+
+  /// In place of what is said now: "logged" about breakfast must not hide that lunch failed.
+  void _say(SnackBar bar) => messenger
+    ..clearSnackBars()
+    ..showSnackBar(bar);
 }

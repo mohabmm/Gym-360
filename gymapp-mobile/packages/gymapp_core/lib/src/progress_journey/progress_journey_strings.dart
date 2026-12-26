@@ -44,7 +44,7 @@ class ProgressJourneyStrings {
 
   String startedAgo(Duration elapsed) => switch (elapsed.inDays) {
         0 => _t('بدأت النهارده', 'Started today'),
-        1 => _t('بدأت من ${ArabicNoun.days.of(1)}', 'Started 1 day ago'),
+        1 => _t('بدأت امبارح', 'Started yesterday'),
         final days => _t('بدأت من ${ArabicNoun.days.of(days)}', 'Started $days days ago'),
       };
 

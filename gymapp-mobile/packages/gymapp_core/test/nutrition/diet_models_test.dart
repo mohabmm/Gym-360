@@ -59,7 +59,7 @@ void main() {
 
   test('bread is counted in loaves in Arabic', () {
     String loaves(double n) => const DietStrings(true).amount(DietFoodModel(name: 'عيش بلدي (Baladi bread (loaf))', quantity: n, unit: 'pc'));
-    expect([for (final n in [0.75, 1.0, 1.5, 2.0]) loaves(n)], ['¾ رغيف', 'رغيف', '1½ رغيف', 'رغيفين']);
+    expect([for (final n in [0.75, 1.0, 1.5, 2.0, 3.0]) loaves(n)], ['¾ رغيف', 'رغيف', '1½ رغيف', 'رغيفين', '3 أرغفة']);
   });
 
   test('the next meal follows the last eaten one; a skipped one comes back at the end', () {

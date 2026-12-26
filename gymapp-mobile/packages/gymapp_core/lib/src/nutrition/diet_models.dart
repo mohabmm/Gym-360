@@ -473,6 +473,9 @@ class TodayMealModel {
 class TodayMealsModel {
   final String planId;
   final String planName;
+
+  /// The gym's day these meals belong to; null from a server that does not say.
+  final DateTime? date;
   final int targetCalories;
   final List<TodayMealModel> meals;
   final int eatenCalories;
@@ -481,6 +484,7 @@ class TodayMealsModel {
     required this.planId,
     required this.planName,
     required this.targetCalories,
+    this.date,
     this.meals = const [],
     this.eatenCalories = 0,
   });
@@ -509,6 +513,7 @@ class TodayMealsModel {
   factory TodayMealsModel.fromJson(Map<String, dynamic> json) => TodayMealsModel(
         planId: '${json['planId'] ?? ''}',
         planName: json['planName'] as String? ?? '',
+        date: DateTime.tryParse('${json['date']}'),
         targetCalories: _i(json['targetCalories']),
         meals: _list(json['meals'], TodayMealModel.fromJson),
         eatenCalories: _i(json['eatenCalories']),

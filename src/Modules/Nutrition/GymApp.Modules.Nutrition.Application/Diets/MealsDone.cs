@@ -37,17 +37,22 @@ internal static class MealsDone
 
     /// <summary>The entry that ticks the meal at <paramref name="index"/> is its alternative, not the meal itself.</summary>
     public static bool IsAlternative(MealEntry? entry, MealPlanDay day, int index) =>
-        entry is not null && !SameFoods(entry, day.PlannedMeals[index])
-        && AlternativeAt(day, index) is { } swap && SameFoods(entry, swap);
+        entry is not null && AlternativeAt(day, index) is { } swap && SameFoods(entry, swap);
 
     public static int CountDone(FoodLog? log, MealPlanDay day) => Match(log, day).Count(entry => entry is not null);
 
-    /// <summary>The swap for the meal at <paramref name="index"/>; a slot with no foods means "no swap".</summary>
+    /// <summary>
+    /// The swap for the meal at <paramref name="index"/>; a slot with no foods, or with the meal's
+    /// own foods, means "no swap".
+    /// </summary>
     public static PlannedMeal? AlternativeAt(MealPlanDay day, int index) =>
-        day.Alternatives.ElementAtOrDefault(index) is { FoodItems.Count: > 0 } alternative ? alternative : null;
+        day.Alternatives.ElementAtOrDefault(index) is { FoodItems.Count: > 0 } swap && !SameFoods(swap, day.PlannedMeals[index])
+            ? swap : null;
 
     private static bool SameFoods(MealEntry entry, PlannedMeal meal) =>
         entry.MealType == meal.MealType && Names(entry.FoodItems).SequenceEqual(Names(meal.FoodItems));
+
+    private static bool SameFoods(PlannedMeal one, PlannedMeal other) => Names(one.FoodItems).SequenceEqual(Names(other.FoodItems));
 
     /// <summary>More than half of the longer of the two lists is in both.</summary>
     private static bool MostlySameFoods(MealEntry entry, PlannedMeal meal)

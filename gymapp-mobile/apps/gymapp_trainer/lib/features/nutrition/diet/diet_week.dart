@@ -11,7 +11,7 @@ enum DietDayMark {
   /// Before the client's first plan.
   noPlan,
 
-  /// Today, while there are still meals to eat: nothing to judge yet.
+  /// Today while there are still meals to eat, or the day the plan was given: nothing to judge.
   open,
 }
 
@@ -25,7 +25,13 @@ class DietWeek {
   DietDayMark markOf(DietDayAdherenceModel day) {
     if (day.mealsPlanned == 0) return DietDayMark.noPlan;
     if (day.mealsDone >= day.mealsPlanned) return DietDayMark.full;
-    return isToday(day) ? DietDayMark.open : DietDayMark.short;
+    return isToday(day) || _isFirstOnPlan(day) ? DietDayMark.open : DietDayMark.short;
+  }
+
+  /// The plan may have been given that evening, after the meals.
+  bool _isFirstOnPlan(DietDayAdherenceModel day) {
+    final at = days.indexOf(day);
+    return at > 0 && days[at - 1].mealsPlanned == 0;
   }
 
   bool isToday(DietDayAdherenceModel day) => identical(day, days.lastOrNull);
@@ -54,9 +60,10 @@ class DietWeek {
 
   static double _share(DietDayAdherenceModel day) => day.mealsDone / day.mealsPlanned;
 
-  /// How many days in a row, up to yesterday, the client ticked nothing; 0 once they tick today.
-  int get silentDays {
-    final before = days.reversed.skip(1).takeWhile((d) => d.mealsPlanned > 0 && d.mealsDone == 0);
-    return days.isEmpty || days.last.mealsDone > 0 ? 0 : before.length;
-  }
+  /// How many days in a row, up to yesterday, the client ticked nothing.
+  int get silentDays =>
+      days.reversed.skip(1).takeWhile((d) => d.mealsDone == 0 && markOf(d) == DietDayMark.short).length;
+
+  /// They ticked a meal today.
+  bool get isBackToday => (days.lastOrNull?.mealsDone ?? 0) > 0;
 }

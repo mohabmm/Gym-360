@@ -104,6 +104,20 @@ void _nextMealTests() {
     expect(day.sent, isEmpty);
   });
 
+  testWidgets('a meal eaten out of turn stays open until it is logged, then the skipped one is next', (tester) async {
+    final day = DietDay.three();
+    await _pump(tester, day.api);
+    await _tap(tester, 'today-meal-open-2');
+
+    await tester.tap(find.byKey(const Key('today-meal-ate-2')));
+    await tester.pump();
+    expect(_next(2), findsOneWidget, reason: 'breakfast must not look like the one being logged');
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(_next(0), findsOneWidget);
+  });
+
   testWidgets('two quick taps log it once', (tester) async {
     final day = DietDay.three();
     await _pump(tester, day.api);
@@ -154,6 +168,25 @@ void _undoTests() {
     await _tap(tester, 'today-meal-undo-0');
     expect(day.sent, ['DELETE ${ApiEndpoints.myMealDone(0)}']);
     expect(_next(0), findsOneWidget);
+  });
+
+  testWidgets('no connection: what is said is what failed, and the buttons work again', (tester) async {
+    final day = DietDay.three();
+    await _pump(tester, day.api);
+    await _tap(tester, 'today-meal-ate-0');
+    expect(find.text('اتسجلت، بالهنا والشفا'), findsOneWidget);
+
+    day.isDown = true;
+    await _tap(tester, 'today-meal-ate-1');
+    expect(find.text('ماتسجلتش، جرّب تاني'), findsOneWidget);
+    expect(find.text('اتسجلت، بالهنا والشفا'), findsNothing, reason: 'that was breakfast, not lunch');
+
+    await _tap(tester, 'today-meal-undo-0');
+    expect(find.text('التراجع ماتمّش، جرّب تاني'), findsOneWidget);
+
+    day.isDown = false;
+    await _tap(tester, 'today-meal-ate-1');
+    expect(_next(2), findsOneWidget);
   });
 
   testWidgets('the snackbar goes away by itself: tomorrow it would take back another meal', (tester) async {

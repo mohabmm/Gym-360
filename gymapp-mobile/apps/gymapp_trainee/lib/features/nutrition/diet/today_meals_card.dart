@@ -24,7 +24,7 @@ class TodayMealsCard extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (today) => today == null || today.meals.isEmpty
               ? const SizedBox.shrink()
-              : _Card(key: ValueKey(today.planId), today: today, s: TodayMealsStrings(isArabic)),
+              : _Card(key: ValueKey((today.planId, today.date)), today: today, s: TodayMealsStrings(isArabic)),
           orElse: () => const SizedBox.shrink(),
         );
   }
@@ -48,6 +48,18 @@ class _CardState extends ConsumerState<_Card> {
   int? _opened;
   bool _showEaten = false;
 
+  /// What was tapped, from the tap until the day is loaded with it.
+  MealTap? _tapped;
+
+  /// The day on the phone when these meals were loaded.
+  DateTime _loadedOn = DateUtils.dateOnly(DateTime.now());
+
+  @override
+  void didUpdateWidget(_Card old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.today, widget.today)) _loadedOn = DateUtils.dateOnly(DateTime.now());
+  }
+
   TodayMealsModel get _today => widget.today;
 
   TodayMealModel? get _open {
@@ -68,16 +80,39 @@ class _CardState extends ConsumerState<_Card> {
         onTakenBack: (index) => mounted ? setState(() => _opened = index) : null,
       );
 
-  Future<void> _ate(int index, {bool alternative = false}) async {
-    final logged = await _ticker.ate(index, alternative: alternative);
-    if (!logged || !mounted) return;
-    HapticFeedback.lightImpact();
-    setState(() => _opened = null);
+  /// A card left open past midnight shows yesterday's meals: the tap loads today's instead.
+  bool _isNewDay() {
+    if (_loadedOn == DateUtils.dateOnly(DateTime.now())) return false;
+    ref.invalidate(todayMealsProvider);
+    return true;
+  }
+
+  Future<void> _ate(MealTap tap) async {
+    if (_isNewDay()) return;
+    setState(() => _tapped = tap);
+    final logged = await _ticker.ate(tap.index, alternative: tap.alternative);
+    if (logged) HapticFeedback.lightImpact();
+    if (mounted) await _todayLoaded();
+    if (mounted) setState(() => _tapped = null);
+  }
+
+  /// The meal keeps showing the wait until the day arrives with it, or the load fails.
+  Future<void> _todayLoaded() async {
+    try {
+      await ref.read(todayMealsProvider.future);
+    } on ApiException {
+      // The card keeps the day it had; the buttons work again.
+    }
+  }
+
+  void _takeBack(int index) {
+    if (!_isNewDay()) _ticker.undo(index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final waiting = ref.watch(mealTickBusyProvider) || ref.watch(todayMealsProvider).isLoading;
+    // A reload nobody asked for (coming back to the app) keeps the buttons working.
+    final waiting = ref.watch(mealTickBusyProvider) || _tapped != null;
     return AppCard(
       key: const Key('today-meals-card'),
       child: Material(
@@ -107,10 +142,11 @@ class _CardState extends ConsumerState<_Card> {
         meal: meal,
         s: widget.s,
         waiting: waiting,
-        onAte: ({bool alternative = false}) => _ate(meal.index, alternative: alternative),
+        tapped: _tapped,
+        onAte: _ate,
       );
     }
-    void tap() => meal.done ? _ticker.undo(meal.index) : setState(() => _opened = meal.index);
+    void tap() => meal.done ? _takeBack(meal.index) : setState(() => _opened = meal.index);
     return MealLine(meal: meal, s: widget.s, onTap: waiting ? null : tap);
   }
 }
@@ -124,12 +160,20 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const Key('today-meals-open-plan'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push(AppRoutes.mealPlan),
+        child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: _content(context)),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return InkWell(
-      key: const Key('today-meals-open-plan'),
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => context.push(AppRoutes.mealPlan),
-      child: Row(children: [
+    return Row(children: [
         const IconTile(Icons.restaurant_rounded),
         const SizedBox(width: 12),
         Expanded(
@@ -139,8 +183,7 @@ class _Header extends StatelessWidget {
           ]),
         ),
         Icon(Icons.chevron_right, color: context.mutedText),
-      ]),
-    );
+      ]);
   }
 }
 

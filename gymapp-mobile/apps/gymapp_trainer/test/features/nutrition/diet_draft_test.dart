@@ -57,6 +57,15 @@ void _writing() {
 }
 
 void _changing() {
+  test('a meal moved to another time of day is not called by its old name', () {
+    final draft = DietDraft.fromPlan(planWith({'saturday': [mealJson('Lunch', 'الغدا: فول وبيض')]}));
+    final meal = draft.meals.single;
+    expect(meal.title(true), 'الغدا: فول وبيض');
+
+    meal.type = 'dinner';
+    expect(meal.title(true), 'العشا: فول مدمس');
+  });
+
   test('the same meal on several days loads as one meal, a different one on its own days', () {
     final draft = DietDraft.fromPlan(planWith({
       'saturday': [mealJson('Breakfast', 'فطار')],

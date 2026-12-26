@@ -30,22 +30,24 @@ class DietActions {
 
   ApiClient get _api => _ref.read(apiClientProvider);
 
-  Future<void> ate(String planId, int index, {bool alternative = false}) => _send(() => _api.postVoid(
+  Future<bool> ate(String planId, int index, {bool alternative = false}) => _send(() => _api.postVoid(
         ApiEndpoints.myMealDone(index),
         data: {'alternative': alternative, 'planId': planId},
       ));
 
   /// Takes back a tick made by mistake, with what it logged.
-  Future<void> undo(String planId, int index) =>
+  Future<bool> undo(String planId, int index) =>
       _send(() => _api.delete(ApiEndpoints.myMealDone(index), queryParameters: {'planId': planId}));
 
-  /// Today is loaded again also after a failure: the plan may have changed or the tick arrived.
-  Future<void> _send(Future<void> Function() request) async {
+  /// False when another tick is still on its way, and nothing was sent. Today is loaded again also
+  /// after a failure: the plan may have changed or the tick arrived.
+  Future<bool> _send(Future<void> Function() request) async {
     final busy = _ref.read(mealTickBusyProvider.notifier);
-    if (busy.state) return;
+    if (busy.state) return false;
     busy.state = true;
     try {
       await request();
+      return true;
     } finally {
       _ref.invalidate(todayMealsProvider);
       busy.state = false;

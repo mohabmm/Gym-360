@@ -1,5 +1,6 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'diet_draft.dart';
 import 'diet_editor_strings.dart';
 import 'diet_week.dart';
 
@@ -22,6 +23,13 @@ class ClientDietStrings extends DietEditorStrings {
         if (p.proteinGrams > 0) '$protein ${grams(p.proteinGrams)}',
       ].join(' · ');
 
+  /// "الفطار · 420 سعرة · السبت، الأحد": a meal in the whole plan, under the word today's list uses.
+  String mealLine(MealDraft m, {required bool everyDay}) => [
+        slot(DietMealModel(mealType: m.type, name: m.title(true), description: m.title(false))),
+        if (m.plate.calories > 0) kcal(m.plate.calories),
+        if (!everyDay) days(m.days),
+      ].join(' · ');
+
   /// After the ticked meals' number: "من 21 وجبة".
   String ofMeals(DietWeek w) => t('من ${_meals.of(w.planned)}', 'of ${w.planned} meals');
 
@@ -39,8 +47,12 @@ class ClientDietStrings extends DietEditorStrings {
     return w.silentDays > 1 ? _askAboutPlan(w) : _askAbout(day);
   }
 
-  String _askAboutPlan(DietWeek w) => t('ماعلّمش على ولا وجبة من ${ArabicNoun.days.of(w.silentDays)}. اسأله الخطة مناسباه ولا لأ',
-      'No meal ticked for ${w.silentDays} days. Ask if the plan suits them');
+  String _askAboutPlan(DietWeek w) {
+    final silent = ArabicNoun.days.of(w.silentDays);
+    return w.isBackToday
+        ? t('بقاله $silent ماعلّمش، ورجع النهارده. اسأله إيه اللي وقّفه', 'Back today after ${w.silentDays} days with no meal ticked. Ask what stopped them')
+        : t('بقاله $silent ماعلّمش على ولا وجبة. اسأله الخطة مناسباه ولا لأ', 'No meal ticked for ${w.silentDays} days. Ask if the plan suits them');
+  }
 
   String _askAbout(DietDayAdherenceModel d) => d.mealsDone == 0
       ? t('اسأله عن ${_dayName(d)}: ماعلّمش على ولا وجبة', 'Ask about ${_dayName(d)}: no meal ticked')

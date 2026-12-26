@@ -163,17 +163,34 @@ public class WrittenDietTests
     {
         var old = Build(_client, "فول", givenDaysAgo: 3);
         var current = Build(_client, "بيض", givenDaysAgo: 0);
-        _plans.GetCurrentForClientAsync(new GymClient(_client, _coach.GymId), Arg.Any<CancellationToken>()).Returns(current);
-        _plans.GetForClientSinceAsync(new GymClient(_client, _coach.GymId), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns(new List<MealPlan> { old, current });
-        var yesterday = FoodLog.Create(_client, _coach.GymId, Today.AddDays(-1));
-        yesterday.AddMeal(MealType.Lunch, new[] { new FoodItem { Name = "فول", Quantity = 1 } });
-        _logs.GetByUserAsync(_client, _coach.GymId, Arg.Any<DateRange>(), Arg.Any<CancellationToken>()).Returns(new List<FoodLog> { yesterday });
+        WeekIs(new[] { old, current }, LogOf("فول", daysAgo: 1));
 
         var week = (await _member.Handle(new GetClientDietQuery(_coach, _client), default)).Value.LastWeek;
 
         week.Select(d => d.MealsPlanned).Should().Equal(0, 0, 0, 1, 1, 1, 1);
         week.Select(d => d.MealsDone).Should().Equal(0, 0, 0, 0, 0, 1, 0);
+    }
+
+    [Fact]
+    public async Task A_plan_changed_in_the_evening_keeps_what_was_ticked_that_day()
+    {
+        var morning = Build(_client, "فول", givenDaysAgo: 3);
+        var evening = Build(_client, "بيض", givenDaysAgo: 2);
+        WeekIs(new[] { morning, evening }, LogOf("فول", daysAgo: 2));
+
+        var week = (await _member.Handle(new GetClientDietQuery(_coach, _client), default)).Value.LastWeek;
+
+        week.Select(d => d.MealsDone).Should().Equal(0, 0, 0, 0, 1, 0, 0);
+        week.Select(d => d.MealsPlanned).Should().Equal(0, 0, 0, 1, 1, 1, 1);
+    }
+
+    [Fact]
+    public async Task A_swap_with_the_meals_own_foods_is_not_offered()
+    {
+        var same = Snack() with { Swap = new WrittenSwapInput("زبادي", null, new List<FoodItemDto> { Typed("زبادي") }) };
+        await GivenAsync(Diet(same));
+
+        (await TodayAsync()).Meals.Single().Alternative.Should().BeNull();
     }
 
     [Theory]
@@ -243,6 +260,22 @@ public class WrittenDietTests
     private void LogIsKept() =>
         _logs.When(l => l.AddAsync(Arg.Any<FoodLog>(), Arg.Any<CancellationToken>()))
             .Do(call => _logs.GetByUserAndDateAsync(_client, _coach.GymId, Today, Arg.Any<CancellationToken>()).Returns(call.Arg<FoodLog>()));
+
+    /// <summary>The client's plans, oldest first (the last one is current), and the only day they logged.</summary>
+    private void WeekIs(MealPlan[] plans, FoodLog log)
+    {
+        var client = new GymClient(_client, _coach.GymId);
+        _plans.GetCurrentForClientAsync(client, Arg.Any<CancellationToken>()).Returns(plans[^1]);
+        _plans.GetForClientSinceAsync(client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(plans.ToList());
+        _logs.GetByUserAsync(_client, _coach.GymId, Arg.Any<DateRange>(), Arg.Any<CancellationToken>()).Returns(new List<FoodLog> { log });
+    }
+
+    private FoodLog LogOf(string food, int daysAgo)
+    {
+        var log = FoodLog.Create(_client, _coach.GymId, Today.AddDays(-daysAgo));
+        log.AddMeal(MealType.Lunch, new[] { new FoodItem { Name = food, Quantity = 1 } });
+        return log;
+    }
 
     private async Task<TodayMealsDto> TodayAsync() => (await _member.Handle(new GetTodayMealsQuery(_client, _coach.GymId), default)).Value!;
 

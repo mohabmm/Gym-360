@@ -19,6 +19,7 @@ class TodayMealsStrings extends DietStrings {
   String get ticked => _t('اتسجلت، بالهنا والشفا', 'Logged. Enjoy!');
   String get planChanged => _t('الكابتن عدّل الخطة، راجع وجباتك وعلّم تاني', 'Your coach changed the plan. Check your meals and tick again.');
   String get failed => _t('ماتسجلتش، جرّب تاني', "Not logged. Try again.");
+  String get undoFailed => _t('التراجع ماتمّش، جرّب تاني', 'Not taken back. Try again.');
 
   /// Meals and calories, or meals only when the coach set no target.
   String progress(TodayMealsModel t) => [

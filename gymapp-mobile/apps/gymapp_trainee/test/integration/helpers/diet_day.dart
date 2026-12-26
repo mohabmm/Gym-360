@@ -24,21 +24,25 @@ class DietDay {
   /// The coach changed the plan: the server refuses the tap.
   bool planChanged = false;
 
+  /// The server answers nothing: ticks, undos and loads fail.
+  bool isDown = false;
+
   DietDay(List<(Map<String, dynamic>, Map<String, dynamic>?)> plates, {this.target = 1800, Set<int> eaten = const {}})
       : meals = [
           for (final (i, (meal, swap)) in plates.indexed)
             {'index': i, 'meal': meal, 'alternative': swap, 'done': eaten.contains(i), 'ateAlternative': false},
         ] {
-    api.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => api.adapter.ok(_json()));
+    api.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => isDown ? api.adapter.error(500) : api.adapter.ok(_json()));
     for (var i = 0; i < meals.length; i++) {
       api.adapter.onPost(ApiEndpoints.myMealDone(i), respond: (r) {
-        if (planChanged) return api.adapter.error(409);
+        if (planChanged || isDown) return api.adapter.error(isDown ? 500 : 409);
         meals[i]
           ..['done'] = true
           ..['ateAlternative'] = r.bodyAsMap?['alternative'];
         return api.adapter.ok(_json());
       });
       api.adapter.onDelete(ApiEndpoints.myMealDone(i), respond: (_) {
+        if (isDown) return api.adapter.error(500);
         meals[i]['done'] = false;
         return api.adapter.ok(_json());
       });

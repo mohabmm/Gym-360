@@ -70,6 +70,19 @@ public class ReadyDietCatalogTests
     }
 
     [Fact]
+    public void A_swap_is_never_a_meal_the_client_already_has_that_day()
+    {
+        static string Foods(DietMeal meal) => $"{meal.Type}: {string.Join('+', meal.Portions.Select(p => p.Food.NameAr).Order())}";
+
+        foreach (var diet in ReadyDietCatalog.All)
+        {
+            var swaps = diet.Alternatives.Select(Foods);
+            swaps.Intersect(diet.DayA.Select(Foods)).Should().BeEmpty(diet.Key);
+            swaps.Intersect(diet.DayB.Select(Foods)).Should().BeEmpty(diet.Key);
+        }
+    }
+
+    [Fact]
     public void Diets_for_the_goal_come_first()
     {
         ReadyDietCatalog.ForGoal(DietGoal.MuscleGain)[0].Key.Should().Be("muscle_gain_home");

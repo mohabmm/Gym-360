@@ -99,7 +99,7 @@ void main() {
   testWidgets('a client with no plan: one card with one button', (tester) async {
     await _pump(tester, {'plan': null, 'lastWeek': []});
 
-    expect(find.text('لا توجد خطة أكل بعد'), findsOneWidget);
+    expect(find.text('لسه مفيش خطة أكل'), findsOneWidget);
     expect(find.byKey(const Key('client-diet-give')), findsOneWidget);
     expect(find.byKey(const Key('client-diet-week')), findsNothing);
   });

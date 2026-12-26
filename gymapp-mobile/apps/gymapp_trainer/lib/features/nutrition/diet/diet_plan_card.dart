@@ -36,17 +36,16 @@ class DietPlanCard extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(plan.displayName(s.isArabic), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            plan.displayName(s.isArabic),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           if (target.isNotEmpty) Text(target, style: text.bodySmall),
         ]),
       ),
-      TextButton.icon(
-        key: const Key('client-diet-edit'),
-        style: TextButton.styleFrom(foregroundColor: context.linkText, padding: const EdgeInsets.symmetric(horizontal: 8)),
-        onPressed: onEdit,
-        icon: const Icon(Icons.edit_rounded, size: 18),
-        label: Text(s.edit),
-      ),
+      _edit(context),
       PopupMenuButton<VoidCallback>(
         key: const Key('client-diet-more'),
         icon: Icon(Icons.more_vert_rounded, color: context.mutedText),
@@ -54,6 +53,22 @@ class DietPlanCard extends StatelessWidget {
         itemBuilder: (_) => [PopupMenuItem(value: onReplace, child: Text(s.newDiet))],
       ),
     ]);
+  }
+
+  /// With its word; only the pencil where the screen is small or the text large, to leave the
+  /// plan's name room to be read.
+  Widget _edit(BuildContext context) {
+    const key = Key('client-diet-edit');
+    const icon = Icon(Icons.edit_rounded, size: 18);
+    final room = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1);
+    if (room < 340) return IconButton(key: key, tooltip: s.editDiet, color: context.linkText, onPressed: onEdit, icon: icon);
+    return TextButton.icon(
+      key: key,
+      style: TextButton.styleFrom(foregroundColor: context.linkText, padding: const EdgeInsets.symmetric(horizontal: 8)),
+      onPressed: onEdit,
+      icon: icon,
+      label: Text(s.edit),
+    );
   }
 }
 
@@ -131,11 +146,7 @@ class _WholePlan extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text([
-              s.mealType(meal.type),
-              if (meal.plate.calories > 0) s.kcal(meal.plate.calories),
-              if (!draft.isEveryDay) s.days(meal.days),
-            ].join(' · ')),
+            title: Text(s.mealLine(meal, everyDay: draft.isEveryDay)),
             subtitle: Text([for (final f in meal.plate.foods) s.food(f)].join(' · ')),
           ),
       ],

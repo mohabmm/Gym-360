@@ -21,7 +21,8 @@ class MealLine extends StatelessWidget {
     final line = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
-        _mark(),
+        // The whole line opens the meal: a screen reader stops on it once, not on the circle too.
+        ExcludeSemantics(excluding: !meal.done, child: _mark()),
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -35,7 +36,11 @@ class MealLine extends StatelessWidget {
       ]),
     );
     // An eaten meal is taken back from its tick only, so a stray tap on its name changes nothing.
-    return meal.done ? line : InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: line);
+    if (meal.done) return line;
+    return Semantics(
+      button: true,
+      child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: line),
+    );
   }
 
   Widget _mark() => IconButton(
@@ -66,16 +71,34 @@ class MealMark extends StatelessWidget {
       );
 }
 
+/// A tap on a meal's button: which meal, and whether it was the swap.
+class MealTap {
+  final int index;
+  final bool alternative;
+
+  const MealTap(this.index, {this.alternative = false});
+}
+
 /// The meal whose turn it is: what is on the plate with its amounts, and the button that logs it.
 class NextMealPanel extends StatelessWidget {
   final TodayMealModel meal;
   final TodayMealsStrings s;
 
-  /// A tick is on its way: the buttons wait.
+  /// A tick is on its way: the buttons wait, and the one that was tapped shows it.
   final bool waiting;
-  final void Function({bool alternative}) onAte;
+  final MealTap? tapped;
+  final void Function(MealTap tap) onAte;
 
-  const NextMealPanel({super.key, required this.meal, required this.s, required this.waiting, required this.onAte});
+  const NextMealPanel({
+    super.key,
+    required this.meal,
+    required this.s,
+    required this.waiting,
+    required this.onAte,
+    this.tapped,
+  });
+
+  bool _isSending({required bool alternative}) => tapped?.index == meal.index && tapped?.alternative == alternative;
 
   @override
   Widget build(BuildContext context) {
@@ -98,20 +121,29 @@ class NextMealPanel extends StatelessWidget {
         ),
         if (meal.meal.note?.trim().isNotEmpty ?? false) CoachMealNote(s.coachNote(meal.meal)),
         const SizedBox(height: 10),
-        _AteButton(key: Key('today-meal-ate-${meal.index}'), label: s.ate, waiting: waiting, onPressed: onAte),
-        if (swap != null)
-          TextButton(
-            key: Key('today-meal-swap-${meal.index}'),
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(44),
-              foregroundColor: context.linkText,
-            ),
-            onPressed: waiting ? null : () => onAte(alternative: true),
-            child: Text(s.ateSwap(swap), textAlign: TextAlign.center),
-          ),
+        _AteButton(
+          key: Key('today-meal-ate-${meal.index}'),
+          label: s.ate,
+          sending: _isSending(alternative: false),
+          onPressed: waiting ? null : () => onAte(MealTap(meal.index)),
+        ),
+        if (swap != null) _swapButton(context, swap),
       ]),
     );
   }
+
+  Widget _swapButton(BuildContext context, DietMealModel swap) => TextButton(
+        key: Key('today-meal-swap-${meal.index}'),
+        style: TextButton.styleFrom(
+          minimumSize: const Size.fromHeight(44),
+          foregroundColor: context.linkText,
+          disabledForegroundColor: context.linkText,
+        ),
+        onPressed: waiting ? null : () => onAte(MealTap(meal.index, alternative: true)),
+        child: _isSending(alternative: true)
+            ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.linkText))
+            : Text(s.ateSwap(swap), textAlign: TextAlign.center),
+      );
 
   Widget _heading(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -131,10 +163,10 @@ class NextMealPanel extends StatelessWidget {
 
 class _AteButton extends StatelessWidget {
   final String label;
-  final bool waiting;
-  final VoidCallback onPressed;
+  final bool sending;
+  final VoidCallback? onPressed;
 
-  const _AteButton({super.key, required this.label, required this.waiting, required this.onPressed});
+  const _AteButton({super.key, required this.label, required this.sending, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -150,10 +182,10 @@ class _AteButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
-      onPressed: waiting ? null : onPressed,
+      onPressed: onPressed,
       icon: SizedBox.square(
         dimension: 20,
-        child: waiting
+        child: sending
             ? const CircularProgressIndicator(strokeWidth: 2, color: AppColors.white)
             : const Icon(Icons.check_rounded, size: 20),
       ),
