@@ -24,10 +24,25 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
   final _debouncer = Debouncer(milliseconds: 400);
 
   @override
+  void initState() {
+    super.initState();
+    // The box starts from the search in force, so the box and the list always agree.
+    _searchController.text = ref.read(memberFilterProvider).search ?? '';
+  }
+
+  @override
   void dispose() {
+    _debouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
+
+  /// Applies the typed search once typing pauses. The filter is read at that moment, not
+  /// when typing began, so a status chip tapped in between is kept.
+  void _search(String value) => _debouncer.run(() {
+        final current = ref.read(memberFilterProvider.notifier);
+        current.state = current.state.copyWith(search: value, page: 1);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -59,12 +74,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                   ? 'بحث بالاسم أو الهاتف أو البريد'
                   : 'Search by name, phone, or email',
               prefixIcon: const Icon(Icons.search),
-              onChanged: (value) {
-                _debouncer.run(() {
-                  ref.read(memberFilterProvider.notifier).state =
-                      filter.copyWith(search: value, page: 1);
-                });
-              },
+              onChanged: _search,
             ),
           ),
 
