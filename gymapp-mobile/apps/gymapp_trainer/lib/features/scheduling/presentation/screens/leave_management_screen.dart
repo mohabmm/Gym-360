@@ -182,7 +182,7 @@ class _LeaveManagementScreenState
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: e.toString(),
+          message: loadFailureText(e, isArabic: isArabic),
           onRetry: () => ref.invalidate(_blockedDatesProvider),
         ),
       )),

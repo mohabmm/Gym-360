@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../providers/revenue_providers.dart';
 
 class EarningsDashboardScreen extends ConsumerWidget {
@@ -131,7 +132,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
             ],
           ),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: loadFailureText(e, isArabic: isArabic),
             onRetry: () => ref.invalidate(trainerEarningsProvider),
           ),
         ),

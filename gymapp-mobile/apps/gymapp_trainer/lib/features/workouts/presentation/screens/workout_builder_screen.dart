@@ -225,7 +225,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
-                  message: _hydrationError.toString(),
+                  message: loadFailureText(_hydrationError!, isArabic: isArabic),
                   onRetry: () {
                     setState(() {
                       _isHydrating = true;
@@ -643,7 +643,7 @@ class _ExercisePickerSheetState
               },
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
-              error: (e, _) => AppErrorWidget(message: e.toString()),
+              error: (e, _) => AppErrorWidget(message: loadFailureText(e, isArabic: widget.isArabic)),
             ),
           ),
         ],

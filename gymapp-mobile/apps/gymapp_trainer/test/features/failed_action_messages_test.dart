@@ -9,6 +9,7 @@ import 'package:gymapp_trainer/features/auth/presentation/screens/login_screen.d
 import 'package:gymapp_trainer/features/auth/presentation/screens/register_screen.dart';
 import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_notes_screen.dart';
+import 'package:gymapp_trainer/features/nutrition/diet/diet_builder_screen.dart';
 import 'package:gymapp_trainer/features/scheduling/presentation/providers/scheduling_providers.dart';
 import 'package:gymapp_trainer/features/scheduling/presentation/screens/booking_requests_screen.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/screens/live_session_screen.dart';
@@ -90,6 +91,14 @@ final _signedIn = <String, _Refused>{
     act: (tester) => tapAndSettle(tester, find.text('حفظ')),
     told: _failedAr,
   ),
+  "calculating a client's calories": (
+    page: const DietBuilderScreen(clientId: kClientId, prefill: DietPrefill(age: 28, weightKg: 72)),
+    act: (tester) async {
+      await tester.enterText(find.byKey(const Key('diet-height')), '165');
+      await tapAndSettle(tester, find.byKey(const Key('diet-calculate')));
+    },
+    told: _failedAr,
+  ),
   'asking for a copy of the data': (
     page: const SettingsScreen(),
     act: (tester) => tapAndSettle(tester, find.text('تنزيل بياناتي')),
@@ -148,22 +157,24 @@ void main() {
   _tellsInPlainArabic(_atTheDoor, _nobody);
   _tellsInPlainArabic(_signedIn, _coach);
 
-  // The other pages that had the same bug (leave, availability, workouts, programs, exercises, meal
-  // plans, onboarding) fail in the same few forms, so none of these may be written anywhere again.
+  // Every page that had the same bug failed in one of these few forms, so none of them may be
+  // written anywhere again.
   final rawForms = {
     'in a snack bar': RegExp(r'SnackBar\(\s*content:\s*Text\(\s*(e|error)(\.toString\(\)|\.message| is ApiException)'),
     'picked from the exception': RegExp(r'is ApiException\s*\?\s*\w+\.message\s*:\s*\w+\.toString\(\)'),
     'kept to be shown later': RegExp(r'(_errorMessage|_loadError|msg|detail)\s*=\s*(e|error)\.(toString\(\)|message)'),
+    'given to a page that could not load': RegExp(r'message:\s*(e|err|error|_\w*[eE]rror)!?\.(toString\(\)|message\b)'),
+    'returned or picked as the text to show': RegExp(r'(return|:)\s*(e|err|error)\.message\s*[;),]'),
   };
   final code = {
     for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
       if (file.path.endsWith('.dart')) file.path: file.readAsStringSync(),
   };
   for (final MapEntry(key: form, value: raw) in rawForms.entries) {
-    test('no page shows a failed action as the raw exception, $form', () {
+    test('no page shows a failure as the raw exception, $form', () {
       expect(code, isNotEmpty);
       expect([for (final page in code.entries) if (raw.hasMatch(page.value)) page.key], isEmpty,
-          reason: 'use failureOf(context, e) instead');
+          reason: 'use failureOf(context, e) or loadFailureText(e) instead');
     });
   }
 }
