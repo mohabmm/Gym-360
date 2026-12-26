@@ -7,10 +7,11 @@ import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2, Users } f
 import {
   useMembershipPlans, useSessionPackageTemplates, useActivePackages, usePayments,
   useCreatePayment, useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
-  useCreatePackageTemplate, useUpdatePackageTemplate, useAssignPackage,
+  useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
 import { apiErrorMessage } from '@/lib/api-error';
+import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
   id: string;
@@ -84,7 +85,6 @@ export default function BillingPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [assignForm, setAssignForm] = useState({ memberId: '', templateId: '' });
   const [paymentForm, setPaymentForm] = useState({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
 
   const { data: plans = [] } = useMembershipPlans();
@@ -98,27 +98,9 @@ export default function BillingPage() {
   const updatePlan = useUpdateMembershipPlan();
   const createTemplate = useCreatePackageTemplate();
   const updateTemplate = useUpdatePackageTemplate();
-  const assignPackage = useAssignPackage();
 
   function showApiError(err: unknown, fallback: string) {
     toast.error(apiErrorMessage(err, fallback));
-  }
-
-  function submitAssign() {
-    if (!assignForm.memberId || !assignForm.templateId) {
-      toast.error('Select a member and a template.');
-      return;
-    }
-    const member = members.find((m) => m.id === assignForm.memberId);
-    const template = templates.find((t) => t.id === assignForm.templateId);
-    assignPackage.mutate(assignForm, {
-      onSuccess: () => {
-        toast.success(`${template?.name} assigned to ${member?.name}.`);
-        setAssignForm({ memberId: '', templateId: '' });
-        setShowAssignModal(false);
-      },
-      onError: (err) => showApiError(err, 'Failed to assign package.'),
-    });
   }
 
   function submitPayment() {
@@ -561,35 +543,12 @@ export default function BillingPage() {
       </Modal>
 
       {/* Assign Package Modal */}
-      <Modal
+      <AssignPackageModal
         open={showAssignModal}
         onClose={() => setShowAssignModal(false)}
-        title="Assign Package to Member"
-        size="md"
-        footer={
-          <>
-            <button onClick={() => setShowAssignModal(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={submitAssign} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Assign</button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <label className="block">
-            <span className="text-sm font-medium">Member</span>
-            <select value={assignForm.memberId} onChange={(e) => setAssignForm({ ...assignForm, memberId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
-              <option value="">Select member...</option>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium">Template</span>
-            <select value={assignForm.templateId} onChange={(e) => setAssignForm({ ...assignForm, templateId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
-              <option value="">Select template...</option>
-              {templates.filter((t) => t.isActive).map((t) => <option key={t.id} value={t.id}>{t.name} — {formatCurrency(t.totalPrice)}</option>)}
-            </select>
-          </label>
-        </div>
-      </Modal>
+        members={members}
+        templates={templates}
+      />
 
       {/* Record Payment Modal */}
       <Modal

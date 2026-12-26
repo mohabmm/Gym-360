@@ -3,6 +3,7 @@ import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 import type { PaymentListItem } from '@gym360/ui';
 import { useGymMutation, postData, putData } from './query-helpers';
+import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 
 export interface MembershipPlan {
   id: string; name: string; description: string; durationDays: number;
@@ -173,17 +174,10 @@ export function useUpdatePackageTemplate() {
 }
 
 export function useAssignPackage() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: { memberId: string; templateId: string }) => {
-      const res = await apiClient.post('/billing/packages/assign', {
-        memberId: data.memberId,
-        templateId: data.templateId,
-      });
-      return res.data;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['active-packages'] }),
-  });
+  return useGymMutation(
+    (sale: PackageSale, { gymId }) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
+    () => ['active-packages'],
+  );
 }
 
 export interface MySubscription {
