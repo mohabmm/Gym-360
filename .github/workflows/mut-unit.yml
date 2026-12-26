@@ -17,10 +17,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: {dotnet-version: 8.0.x}
       - run: |
-          rm global.json; dotnet tool install -g dotnet-stryker --version 4.14.2
+          echo '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}' > global.json; dotnet --version; dotnet tool install -g dotnet-stryker --version 4.14.2
           T=$PWD/tests; A=$T/GymApp.Tests.Application/GymApp.Tests.Application.csproj; D=$T/GymApp.Tests.Domain/GymApp.Tests.Domain.csproj
           cd $(dirname $(find src -name 'GymApp*${{matrix.mod}}.${{matrix.layer}}.csproj'))
           if [ ${{matrix.layer}} = Domain ] || [ ${{matrix.mod}} = Common ]; then TP="-tp $A -tp $D"; else TP="-tp $A"; fi
-          dotnet stryker $TP -r json -O $GITHUB_WORKSPACE/out -c 4 | tail -15
+          dotnet stryker $TP -r json -O $GITHUB_WORKSPACE/out -c 4 > log.txt 2>&1 || true; tail -25 log.txt; test -f $GITHUB_WORKSPACE/out/reports/mutation-report.json
       - uses: actions/upload-artifact@v4
         with: {name: "unit-${{matrix.mod}}-${{matrix.layer}}", path: out/reports/mutation-report.json}
