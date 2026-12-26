@@ -8,7 +8,7 @@ export * from './hooks';
 export * from './types';
 
 // Lib
-export { cn, formatCurrency, formatNumber, formatDate, formatDateTime, formatTime, getInitials, truncate, getRelativeTime, DAY_NAMES, DAY_NAMES_AR } from './lib/utils';
+export { cn, formatCurrency, formatNumber, formatDate, formatDateTime, formatTime, toIsoDay, getInitials, truncate, getRelativeTime, DAY_NAMES, DAY_NAMES_AR } from './lib/utils';
 export {
   apiClient,
   configureApiClient,
@@ -22,6 +22,7 @@ export {
   isFeatureGatedError,
   isGymSuspendedError,
 } from './lib/api-client';
+export { toCsv, downloadCsv } from './lib/csv';
 export * from './lib/api-endpoints';
 export * from './lib/feature-flags';
 export {

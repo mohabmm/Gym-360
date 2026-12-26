@@ -64,6 +64,12 @@ export function formatDateTime(dateStr: IsoDateString, locale: LocaleTag = 'en-E
   return parseDate(dateStr)?.toLocaleString(locale, DATE_TIME_OPTIONS) ?? EMPTY_DATE;
 }
 
+/** `YYYY-MM-DD` of the day on the user's own clock. `toISOString()` gives the UTC day: yesterday, in Egypt after midnight. */
+export function toIsoDay(date: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
 export function formatTime(timeStr: string): string {
   const [hours, minutes] = timeStr.split(':');
   const h = parseInt(hours ?? '0', 10);
