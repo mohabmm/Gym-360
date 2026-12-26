@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -148,7 +149,10 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                 }
 
                 return RefreshIndicator(
-                  onRefresh: () => ref.refresh(membersProvider.future),
+                  onRefresh: () {
+                    refreshAfterPackageChange(ref);
+                    return ref.read(membersProvider.future);
+                  },
                   child: ListView.builder(
                     // Room under the last row so the add button never covers it.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),

@@ -14,6 +14,7 @@ import '../widgets/current_coach.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
 import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 
 class MemberDetailScreen extends ConsumerWidget {
   final String memberId;
@@ -70,8 +71,7 @@ class MemberDetailScreen extends ConsumerWidget {
               ? m.gymMemberships!.first
               : null;
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(memberDetailProvider(memberId)),
+            onRefresh: () async => refreshAfterPackageChange(ref, memberId),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -281,9 +281,7 @@ class MemberDetailScreen extends ConsumerWidget {
   Future<void> _showAssignTrainerDialog(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     if (await showAssignTrainerDialog(context, ref, memberId: memberId)) {
-      ref.invalidate(memberDetailProvider(memberId));
-      ref.invalidate(memberCurrentCoachProvider(memberId));
-      ref.invalidate(membersProvider);
+      refreshAfterPackageChange(ref, memberId);
     }
   }
 
@@ -334,8 +332,7 @@ class MemberDetailScreen extends ConsumerWidget {
             : ApiEndpoints.gymMemberUnfreeze(GymId(gymId), MemberId(memberId)),
         parser: (_) {},
       );
-      ref.invalidate(memberDetailProvider(memberId));
-      ref.invalidate(membersProvider);
+      refreshAfterPackageChange(ref, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(freeze
@@ -381,7 +378,7 @@ class MemberDetailScreen extends ConsumerWidget {
       final gymId = ref.read(currentGymIdProvider);
       await apiClient
           .delete(ApiEndpoints.gymMemberById(GymId(gymId), MemberId(memberId)));
-      ref.invalidate(membersProvider);
+      refreshAfterPackageChange(ref, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(isArabic ? 'تم حذف العضو' : 'Member removed'),

@@ -6,6 +6,7 @@ import '../../../../core/providers.dart';
 import '../providers/members_provider.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/router.dart';
 
 class EditMemberScreen extends ConsumerStatefulWidget {
@@ -66,8 +67,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
         parser: (_) {},
       );
       if (mounted) {
-        ref.invalidate(memberDetailProvider(widget.memberId));
-        ref.invalidate(membersProvider);
+        refreshAfterPackageChange(ref, widget.memberId);
         closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId));
       }
     } catch (e) {

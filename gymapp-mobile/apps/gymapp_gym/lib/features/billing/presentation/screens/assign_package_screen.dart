@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
@@ -111,7 +112,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
             },
             parser: (_) {},
           );
-      ref.invalidate(memberCurrentCoachProvider(_member!.id));
+      refreshAfterPackageChange(ref, _member!.id);
       messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
       if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -43,12 +44,7 @@ class PtDeskHome extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(notConvertedTrialsProvider);
-          ref.invalidate(pendingInterestsProvider);
-          ref.invalidate(disputedSessionsProvider);
-          ref.invalidate(ptDashboardProvider(30));
-        },
+        onRefresh: () async => refreshAfterPackageChange(ref),
         child: ListView(
           padding: EdgeInsets.all(pagePad),
           children: [

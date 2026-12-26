@@ -9,6 +9,7 @@ import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
 import '../package_numbers.dart';
 import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/router.dart';
 
 /// The payment amount: required and above zero. Arabic-Indic digits and thousands separators
@@ -92,6 +93,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       );
       if (mounted) {
         ref.invalidate(paymentsProvider);
+        refreshAfterPackageChange(ref, member.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

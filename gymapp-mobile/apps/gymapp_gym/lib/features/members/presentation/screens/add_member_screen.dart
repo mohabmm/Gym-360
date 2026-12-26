@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/permissions.dart';
@@ -11,7 +12,6 @@ import '../../../../core/router.dart';
 import '../../../../core/staff_created_account.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
-import '../providers/members_provider.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/member_added_dialog.dart';
 
@@ -141,7 +141,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   /// copy or send on WhatsApp.
   Future<void> _assignCoach(_AddedMember member) async {
     final memberId = member.id;
-    ref.invalidate(membersProvider);
+    refreshAfterPackageChange(ref, memberId);
     try {
       await submitQuickAssign(ref, memberId: memberId, draft: _assignment);
       if (!mounted) return;

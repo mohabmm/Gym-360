@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/providers.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
@@ -45,7 +46,7 @@ class SessionReviewScreen extends ConsumerWidget {
         await ref
             .read(apiClientProvider)
             .postVoid(ApiEndpoints.sessionReverse(s.id));
-        ref.invalidate(disputedSessionsProvider);
+        refreshAfterPackageChange(ref, s.memberId);
         messenger.showSnackBar(SnackBar(
             content: Text(
                 isArabic ? 'تمت إعادة الحصة للباقة' : 'Session given back')));
