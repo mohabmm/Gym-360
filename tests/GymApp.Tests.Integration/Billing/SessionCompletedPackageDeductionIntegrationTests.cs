@@ -29,7 +29,7 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
     private readonly Guid _trainerId = Guid.NewGuid();
     private readonly Guid _memberId = Guid.NewGuid();
 
-    private async Task<Guid> SeedPackageAsync()
+    private async Task<Guid> SeedPackageAsync(int sessions = 10)
     {
         using var scope = Factory.Services.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<ISessionPackageRepository>();
@@ -40,10 +40,10 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
             TrainerId = _trainerId,
             MemberId = _memberId,
             TemplateId = Guid.NewGuid(),
-            Name = "10 Sessions",
-            TotalSessions = 10,
+            Name = $"{sessions} Sessions",
+            TotalSessions = sessions,
             PricePerSession = Money.Create(500m),
-            TotalPrice = Money.Create(5000m),
+            TotalPrice = Money.Create(500m * sessions),
             AssignedBy = Guid.NewGuid(),
             ExpiresAt = DateTime.UtcNow.AddMonths(3)
         });
@@ -102,6 +102,23 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
         var pkg = await LoadPackageAsync();
         pkg.RemainingSessions.Should().Be(8 + 1);
         pkg.UsageHistory.Should().HaveCount(1);
+    }
+
+    // The first delivery used up the member's last session; delivered again, the event must not
+    // take a session off the package the member bought next (the guard used to be per package).
+    [Fact]
+    public async Task SessionCompleted_DeliveredAgainAfterThePackageWasUsedUp_LeavesTheNextPackageAlone()
+    {
+        await SeedPackageAsync(sessions: 1);
+        var evt = new SessionCompletedIntegrationEvent(Guid.NewGuid(), _trainerId, _memberId, _gymId);
+        await PublishAsync(evt);
+        await SeedPackageAsync();
+
+        await PublishAsync(evt);
+
+        var next = await LoadPackageAsync();
+        next.RemainingSessions.Should().Be(10);
+        next.UsageHistory.Should().BeEmpty();
     }
 
     [Fact]

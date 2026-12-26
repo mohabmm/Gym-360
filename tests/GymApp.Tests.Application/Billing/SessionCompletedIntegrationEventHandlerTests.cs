@@ -1,0 +1,105 @@
+using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.IntegrationEvents;
+using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.IntegrationEvents;
+
+namespace GymApp.Tests.Application.Billing;
+
+/// <summary>
+/// A completed session takes one session off the member's package and pays the coach, once. The
+/// "completed" event can be delivered again; the per-package guard let a re-run deduct from the
+/// member's next package once the first was used up, and pay the coach again after a reversal.
+/// </summary>
+public class SessionCompletedIntegrationEventHandlerTests
+{
+    private static readonly Guid Gym = Guid.NewGuid();
+    private static readonly Guid Coach = Guid.NewGuid();
+    private static readonly Guid Member = Guid.NewGuid();
+    private static readonly Guid SessionId = Guid.NewGuid();
+
+    private readonly ISessionPackageRepository _packages = Substitute.For<ISessionPackageRepository>();
+    private readonly ITrainerEarningsRepository _earnings = Substitute.For<ITrainerEarningsRepository>();
+    private readonly IBillingUnitOfWork _unitOfWork = Substitute.For<IBillingUnitOfWork>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
+
+    public SessionCompletedIntegrationEventHandlerTests() =>
+        _earnings.GetTrainerRateAsync(Gym, Coach, Arg.Any<CancellationToken>()).Returns(150m);
+
+    private Task CompleteAsync() =>
+        new SessionCompletedIntegrationEventHandler(_packages, _earnings, _unitOfWork, _events)
+            .Handle(new SessionCompletedIntegrationEvent(SessionId, Coach, Member, Gym), CancellationToken.None);
+
+    private static SessionPackage Package(int sessions) =>
+        SessionPackage.Create(new SessionPackageDetails
+        {
+            GymId = Gym,
+            TrainerId = Coach,
+            MemberId = Member,
+            TemplateId = Guid.Empty,
+            Name = $"Custom: {sessions} sessions",
+            TotalSessions = sessions,
+            PricePerSession = Money.Create(500m),
+            TotalPrice = Money.Create(500m * sessions),
+            AssignedBy = Guid.NewGuid(),
+        });
+
+    /// <summary>The package the member's next session comes off.</summary>
+    private SessionPackage CurrentPackage(int sessions)
+    {
+        var package = Package(sessions);
+        _packages.GetActiveByMemberAndTrainerAsync(new PackageParticipants(Gym, Member, Coach), Arg.Any<CancellationToken>())
+            .Returns(package);
+        return package;
+    }
+
+    /// <summary>The first delivery was counted against <paramref name="package"/>.</summary>
+    private void AlreadyCountedBy(SessionPackage package)
+    {
+        package.UseSession(SessionId);
+        _packages.FindByUsageSessionAsync(new PackageSessionRef(Gym, SessionId), Arg.Any<CancellationToken>())
+            .Returns(package);
+    }
+
+    private async Task CoachShouldBePaidAsync(int times) =>
+        await _earnings.ReceivedWithAnyArgs(times).AddAsync(default!, default);
+
+    [Fact]
+    public async Task The_first_delivery_takes_one_session_off_the_package_and_pays_the_coach()
+    {
+        var package = CurrentPackage(sessions: 4);
+
+        await CompleteAsync();
+
+        package.RemainingSessions.Should().Be(3);
+        await CoachShouldBePaidAsync(1);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Delivered_again_after_the_first_package_was_used_up_it_does_not_touch_the_next_package()
+    {
+        AlreadyCountedBy(Package(sessions: 1));
+        var next = CurrentPackage(sessions: 8);
+
+        await CompleteAsync();
+
+        next.RemainingSessions.Should().Be(8);
+        await CoachShouldBePaidAsync(0);
+    }
+
+    [Fact]
+    public async Task Delivered_again_after_the_desk_reversed_the_session_it_neither_deducts_nor_pays_again()
+    {
+        var package = CurrentPackage(sessions: 4);
+        AlreadyCountedBy(package);
+        package.RestoreSession(SessionId);
+
+        await CompleteAsync();
+
+        package.RemainingSessions.Should().Be(4);
+        await CoachShouldBePaidAsync(0);
+    }
+}
