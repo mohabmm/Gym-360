@@ -86,16 +86,9 @@ class AuthInterceptor extends Interceptor {
 
     // A storage error must not swallow the request: without handler.next the
     // request never starts and the screen keeps loading. Send it without the
-    // token instead, so a 401 leads back to the login screen.
-    String? token;
-    try {
-      token = await _storage.getAccessToken();
-    } catch (_) {
-      token = null;
-    }
-    if (token != null && token.isNotEmpty) {
-      options.headers['Authorization'] = 'Bearer $token';
-    }
+    // token instead, and let it fail the normal way.
+    final token = await _storedAccessToken();
+    if (token != null) options.headers['Authorization'] = 'Bearer $token';
 
     return handler.next(options);
   }
@@ -135,9 +128,16 @@ class AuthInterceptor extends Interceptor {
   }
 
   Future<String?> _storedAccessToken() async {
+    final token = await _readOrNull(_storage.getAccessToken);
+    return token == null || token.isEmpty ? null : token;
+  }
+
+  /// A stored value, or null when the store cannot be read (e.g. a keychain entry that no
+  /// longer decrypts). A read that throws would otherwise stop the interceptor half-way and
+  /// leave the request waiting for ever.
+  static Future<String?> _readOrNull(Future<String?> Function() read) async {
     try {
-      final token = await _storage.getAccessToken();
-      return token == null || token.isEmpty ? null : token;
+      return await read();
     } catch (_) {
       return null;
     }
@@ -146,13 +146,30 @@ class AuthInterceptor extends Interceptor {
   /// Runs once for all the requests waiting on it, so the user is signed out once too.
   Future<_Renewal> _renewSession(DioException asker) async {
     final renewal = await _refreshTokens();
-    if (renewal is _SessionOver) {
-      final opts = asker.requestOptions;
-      lastSessionEnd = '${opts.method} ${opts.path} ${asker.response?.statusCode} · ${renewal.why}';
-      await _storage.clearTokens();
-      await _onAuthInvalidated?.call();
+    if (renewal is _SessionOver && await _carriedStoredToken(asker.requestOptions)) {
+      await _endSession(asker, renewal);
     }
     return renewal;
+  }
+
+  /// Whether [opts] was sent with the access token that is still the stored one. A request
+  /// sent without a token, or with the token of a session that has ended since, says nothing
+  /// about the login stored now: its 401 can come back just as a new login saves its tokens,
+  /// and must neither wipe them nor sign that person out.
+  Future<bool> _carriedStoredToken(RequestOptions opts) async {
+    final stored = await _storedAccessToken();
+    return stored != null && opts.headers['Authorization'] == 'Bearer $stored';
+  }
+
+  Future<void> _endSession(DioException asker, _SessionOver over) async {
+    final opts = asker.requestOptions;
+    lastSessionEnd = '${opts.method} ${opts.path} ${asker.response?.statusCode} · ${over.why}';
+    try {
+      await _storage.clearTokens();
+    } catch (_) {
+      // The store cannot be written either; the app still has to hear that the session ended.
+    }
+    await _onAuthInvalidated?.call();
   }
 
   /// Retries the original request once with the new token. If the retry fails, the caller sees
@@ -196,7 +213,7 @@ class AuthInterceptor extends Interceptor {
 
   /// Exchanges the stored refresh token for a new pair.
   Future<_Renewal> _refreshTokens() async {
-    final refreshToken = await _storage.getRefreshToken();
+    final refreshToken = await _readOrNull(_storage.getRefreshToken);
     if (refreshToken == null || refreshToken.isEmpty) return const _SessionOver('no refresh token saved');
 
     try {
