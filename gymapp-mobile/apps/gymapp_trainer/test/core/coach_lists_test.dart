@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/coach_lists.dart';
 import 'package:gymapp_trainer/core/providers.dart';
+import 'package:gymapp_trainer/core/router.dart';
+import 'package:gymapp_trainer/core/shell_screen.dart';
 import 'package:gymapp_trainer/core/widgets/refresh_on_resume.dart';
 import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_roster_screen.dart';
@@ -15,12 +18,113 @@ import 'package:gymapp_trainer/features/plans/data/plan_api.dart';
 import 'package:gymapp_trainer/features/plans/data/plan_draft.dart';
 import 'package:gymapp_trainer/features/revenue/presentation/providers/revenue_providers.dart';
 import 'package:gymapp_trainer/features/scheduling/presentation/providers/scheduling_providers.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/pt/pt_coach_widgets.dart';
 
+import '../integration/helpers/signed_in_coach.dart';
 import '../integration/helpers/test_api_client.dart';
+import '../phone/phone_harness.dart';
+
+const _offline = ApiException(message: 'Failed host lookup: api.gym-365.com', errorCode: ConnectionErrorText.networkCode);
+const _mona = ClientSummary(
+  user: UserModel(id: kClientId, email: 'm@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'),
+);
+const _monaPackage =
+    SessionPackageModel(id: 'pkg-1', memberId: kClientId, memberName: 'Mona Ali', totalSessions: 10, remainingSessions: 4);
+
+/// The coach's lists as the server gives them, until the phone loses its signal.
+class _Server {
+  bool offline = false;
+  int packageLoads = 0;
+
+  Future<T> _answer<T>(T value) async => offline ? throw _offline : value;
+
+  List<Override> get lists => [
+        clientRosterProvider.overrideWith((ref) => _answer(const [_mona])),
+        allClientPackagesProvider.overrideWith((ref) {
+          packageLoads++;
+          return _answer(const [_monaPackage]);
+        }),
+        trainerDashboardProvider.overrideWith((ref) => _answer(const TrainerDashboardData())),
+        coachPlanOverviewProvider.overrideWith((ref) => _answer(const CoachPlanOverview())),
+        upcomingSessionsProvider.overrideWith((ref) => _answer(const <SessionModel>[])),
+        unreadNotificationCountProvider.overrideWith((ref) => _answer(0)),
+      ];
+}
+
+/// Pumps [page] as the Clients tab of the real shell, for a signed-in coach of a PT gym.
+Future<void> _pumpInShell(WidgetTester tester, _Server server, Widget page) async {
+  final overrides = [...server.lists, featureFlagServiceProvider.overrideWithValue(PtFlags())];
+  final container = (await tester.runAsync(() => signedInCoach(buildTestApiClient(), overrides: overrides)))!;
+  addTearDown(container.dispose);
+  final router = GoRouter(initialLocation: AppRoutes.clients, routes: [
+    ShellRoute(
+      builder: (_, __, child) => ShellScreen(child: child),
+      routes: [GoRoute(path: AppRoutes.clients, builder: (_, __) => page)],
+    ),
+  ]);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// Coming back to the app with a bad signal used to replace good lists with an error: the reload
+/// failed and the page showed the failure although the last data was still there. And only Home
+/// reloaded on resume, not the other tabs.
+void _badSignalTests() {
+  final pages = <(String, Widget)>[
+    ('My clients', const ClientRosterScreen()),
+    ("Home's client list", const Scaffold(body: PtClientsPanel())),
+  ];
+  for (final (name, page) in pages) {
+    testWidgets('coming back to the app with no signal keeps $name on screen', (tester) async {
+      final server = _Server();
+      await _pumpInShell(tester, server, page);
+      expect(find.text('Mona Ali'), findsOneWidget);
+
+      server.offline = true;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(server.packageLoads, 2, reason: 'the shell reloads the lists on whichever tab is open');
+      expect(find.text('Mona Ali'), findsOneWidget);
+      expect(find.byType(AppErrorWidget), findsNothing);
+    });
+  }
+
+  testWidgets('pulling down with no signal keeps the list and says the reload failed', (tester) async {
+    final server = _Server();
+    await _pumpInShell(tester, server, const ClientRosterScreen());
+
+    server.offline = true;
+    await tester.fling(find.text('Mona Ali'), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mona Ali'), findsOneWidget);
+    expect(find.text(ConnectionErrorText.offline(isArabic: false)), findsOneWidget);
+    expect(find.byType(AppErrorWidget), findsNothing);
+  });
+
+  testWidgets('a first load that fails still shows the error with a retry', (tester) async {
+    final server = _Server()..offline = true;
+    await _pumpInShell(tester, server, const ClientRosterScreen());
+
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+}
 
 /// Home and "My clients" kept old numbers after the coach did something: each action reloaded
 /// only some of what those screens read, and nothing reloaded when the app came back.
 void main() {
+  _badSignalTests();
+
   late Map<String, int> loads;
   setUp(() => loads = {});
 

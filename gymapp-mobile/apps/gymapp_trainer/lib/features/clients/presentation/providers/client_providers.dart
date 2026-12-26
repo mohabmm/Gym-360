@@ -74,14 +74,11 @@ class ClientNote {
 /// Used by Home/Schedule session cards to label sessions with the actual
 /// client name instead of a generic "Client" placeholder.
 final clientNameByIdProvider = Provider.autoDispose<Map<String, String>>((ref) {
-  final rosterAsync = ref.watch(clientRosterProvider);
-  return rosterAsync.maybeWhen(
-    data: (clients) => {
-      for (final c in clients)
-        c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
-    },
-    orElse: () => const <String, String>{},
-  );
+  // The last names stay while the roster reloads, and when a reload fails.
+  final clients = ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[];
+  return {
+    for (final c in clients) c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
+  };
 });
 
 /// Roster of clients booked against the signed-in trainer.

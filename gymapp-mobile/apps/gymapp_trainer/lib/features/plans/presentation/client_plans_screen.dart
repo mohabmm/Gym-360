@@ -4,17 +4,15 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/coach_lists.dart';
 import '../../clients/presentation/providers/client_providers.dart';
 import '../data/coach_overview.dart';
 import 'client_plans_strings.dart';
 import 'plan_flow.dart';
 
 /// Clients by id from the coach's roster (name and phone for WhatsApp).
-final _rosterByIdProvider = Provider.autoDispose<Map<String, UserModel>>((ref) =>
-    ref.watch(clientRosterProvider).maybeWhen(
-          data: (clients) => {for (final c in clients) c.user.id: c.user},
-          orElse: () => const {},
-        ));
+final _rosterByIdProvider = Provider.autoDispose<Map<String, UserModel>>(
+    (ref) => {for (final c in ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]) c.user.id: c.user});
 
 /// pt.training_plan, part D: every client's plan at a glance — "needs a nudge" first (no workout
 /// for the gym's inactive days), each with a push reminder and a WhatsApp message.
@@ -27,7 +25,7 @@ class ClientPlansScreen extends ConsumerWidget {
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.clientPlans)),
-      body: ref.watch(coachPlanOverviewProvider).when(
+      body: ref.watch(coachPlanOverviewProvider).whenLastData(
             data: (overview) => RefreshIndicator(
               onRefresh: () => ref.refresh(coachPlanOverviewProvider.future),
               child: _OverviewList(overview: overview, s: s),

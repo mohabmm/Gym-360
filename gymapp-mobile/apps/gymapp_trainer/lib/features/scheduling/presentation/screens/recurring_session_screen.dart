@@ -47,7 +47,7 @@ class _RecurringSessionScreenState
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
-          clientsAsync.when(
+          clientsAsync.whenLastData(
             data: (clients) => DropdownButtonFormField<String>(
               value: _selectedClientId,
               hint: Text(isArabic ? 'اختر عميلا' : 'Select a client'),

@@ -25,7 +25,7 @@ bool _isArabic(BuildContext context) => Localizations.localeOf(context).language
 
 /// The coach's active client packages (trial and paid), most sessions left first.
 final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
-  return ref.watch(allClientPackagesProvider).whenData((packages) => packages
+  return ref.watch(allClientPackagesProvider).lastDataAs((packages) => packages
       .where((p) => p.status.toLowerCase() == 'active')
       .toList()
     ..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions)));
@@ -33,7 +33,7 @@ final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<Sessio
 
 /// The coach's clients with an active package, one entry per client (see [oneEntryPerClient]).
 final activeClientsProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
-  return ref.watch(activeClientPackagesProvider).whenData(oneEntryPerClient);
+  return ref.watch(activeClientPackagesProvider).lastDataAs(oneEntryPerClient);
 });
 
 /// Route of the coach's "record measurements" screen for a client.
@@ -183,7 +183,7 @@ class PtClientsPanel extends ConsumerWidget {
     final packagesAsync = ref.watch(activeClientsProvider);
     final names = ref.watch(clientNameByIdProvider);
 
-    return packagesAsync.when(
+    return packagesAsync.whenLastData(
       data: (packages) {
         if (packages.isEmpty) {
           return EmptyState(
