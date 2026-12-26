@@ -75,4 +75,28 @@ public class UpdateMemberCommandHandlerTests
             Arg.Any<Guid>(), Arg.Any<UserProfileChanges>(), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_OneWordName_ClearsTheLastName()
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.Updated);
+
+        await Edit(" Ahmed ", phone: null);
+
+        await _profileUpdater.Received(1).UpdateAsync(
+            MemberId, new UserProfileChanges("Ahmed", "", null), Arg.Any<CancellationToken>());
+        _members.Received(1).Update(_member);
+    }
+
+    // The account behind the roster row is gone: the edit answered "saved" and nothing changed.
+    [Fact]
+    public async Task Handle_MemberWithoutAnAccount_IsNotReportedAsSaved()
+    {
+        ProfileUpdateAnswers(UserProfileUpdateOutcome.UserNotFound);
+
+        var result = await Edit("Ahmed Mohamed", phone: null);
+
+        result.IsFailure.Should().BeTrue();
+        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
 }
