@@ -44,10 +44,11 @@ class _Harness {
   final TestApiClient api = buildTestApiClient();
   bool online = true;
 
-  _Harness() {
+  /// [answer] is what the server sends for the plan; by default a plan.
+  _Harness({dynamic Function(MockHttpAdapter adapter)? answer}) {
     api.adapter.onGet(ApiEndpoints.myPlan, respond: (_) {
       if (!online) throw const SocketException('offline');
-      return api.adapter.ok(myPlanJson());
+      return answer?.call(api.adapter) ?? api.adapter.ok(myPlanJson());
     });
   }
 
@@ -143,6 +144,25 @@ void main() {
     expect(find.text('Your coach logs the session with you. This is so you know what is coming.'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
   });
+
+  // The server answers `data: null` for a member without a plan. The shared client hands that
+  // over as the whole envelope today and as null once it is fixed: both are "no plan yet".
+  for (final (shape, answer) in <(String, dynamic Function(MockHttpAdapter))>[
+    ('data: null in the envelope', (a) => a.ok(null)),
+    ('an empty answer', (a) => a.okRaw(null)),
+  ]) {
+    testWidgets('a member with no plan ($shape) sees "no plan yet", not a load error', (tester) async {
+      final h = _Harness(answer: answer);
+      await h.pump(tester);
+      expect(find.byKey(const Key('plan-today-card')), findsNothing);
+
+      GoRouter.of(tester.element(find.byType(PlanTodayCard))).push(PlanRoutes.plan);
+      await h.settle(tester);
+
+      expect(find.text('مدربك لسه ما بعتلكش خطة'), findsOneWidget);
+      expect(find.text('مش قادرين نجيب خطتك دلوقتي'), findsNothing);
+    });
+  }
 
   testWidgets('every exercise shows its demo; tapping opens the big loop with the coach notes', (tester) async {
     final h = _Harness();
