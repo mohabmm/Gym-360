@@ -73,4 +73,13 @@ public interface ISessionRepository
         SessionStatus status,
         GymDateRange range,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The trainer's completed sessions the desk reversed after a dispute. Their status stays
+    /// Completed, but they did not happen, so completed counts leave them out.
+    /// </summary>
+    Task<int> GetReversedCountAsync(
+        Guid trainerId,
+        GymDateRange range,
+        CancellationToken cancellationToken = default);
 }

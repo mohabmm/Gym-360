@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -121,9 +125,16 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         var review = await DataAsync(desk, "api/v1/scheduling/sessions/review");
         review.EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().Contain(sessionId);
 
+        // The gym pays the coach per session, and the session counts as completed until it is reversed.
+        await SeedEarningsAsync(sessionId);
+        (await EarnedSessionsAsync(desk)).Should().Be(1);
+        (await CompletedCountAsync(coach)).Should().Be(1);
+
         (await desk.PostAsync($"api/v1/scheduling/sessions/{sessionId}/reverse", null)).StatusCode
             .Should().Be(HttpStatusCode.NoContent);
         await EventuallyAsync(async () => await RemainingAsync(trainee) == 4, "the package session is restored");
+        await EventuallyAsync(async () => await EarnedSessionsAsync(desk) == 0, "the coach is not paid for a reversed session");
+        (await CompletedCountAsync(coach)).Should().Be(0, "a reversed session is not a completed one");
     }
 
     [Fact]
@@ -155,6 +166,29 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private async Task SeedEarningsAsync(Guid sessionId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ITrainerEarningsRepository>().AddAsync(
+            TrainerEarningsRecord.Create(new TrainerEarningsDetails
+            {
+                GymId = _gymId,
+                TrainerId = _coachId,
+                SessionId = sessionId,
+                MemberId = _traineeId,
+                RateApplied = 150m,
+            }));
+        await scope.ServiceProvider.GetRequiredService<IBillingUnitOfWork>().SaveChangesAsync();
+    }
+
+    private async Task<int> EarnedSessionsAsync(HttpClient desk) =>
+        (await DataAsync(desk, $"api/v1/billing/trainers/{_coachId}/earnings?gymId={_gymId}"))
+            .GetProperty("totalSessions").GetInt32();
+
+    private async Task<int> CompletedCountAsync(HttpClient coach) =>
+        (await DataAsync(coach, $"api/v1/scheduling/sessions/stats?trainerId={_coachId}&gymId={_gymId}"))
+            .GetProperty("completedCount").GetInt32();
 
     private async Task RegisterPtGymAsync() =>
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);

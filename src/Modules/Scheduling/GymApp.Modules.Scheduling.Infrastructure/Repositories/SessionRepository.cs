@@ -160,6 +160,20 @@ internal sealed class SessionRepository : ISessionRepository
             .CountAsync(s => s.TrainerId == trainerId && s.Status == status, cancellationToken);
     }
 
+    public async Task<int> GetReversedCountAsync(
+        Guid trainerId,
+        GymDateRange range,
+        CancellationToken cancellationToken = default)
+    {
+        return await SessionsIn(range)
+            .AsNoTracking()
+            .CountAsync(
+                s => s.TrainerId == trainerId
+                    && s.Status == SessionStatus.Completed
+                    && s.MemberConfirmation == MemberConfirmationStatus.Reversed,
+                cancellationToken);
+    }
+
     private IQueryable<Session> SessionsIn(GymDateRange range) =>
         _dbContext.Sessions
             .Where(s => s.GymId == range.GymId)
