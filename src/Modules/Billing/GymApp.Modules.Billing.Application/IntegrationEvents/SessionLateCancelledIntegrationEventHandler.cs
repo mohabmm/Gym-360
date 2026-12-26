@@ -27,6 +27,9 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
 
     public async Task Handle(SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
     {
+        if (await IsAlreadyCountedAsync(notification, cancellationToken))
+            return;
+
         var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
             new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
             cancellationToken);
@@ -42,4 +45,13 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
         PackageMilestonePublisher.Enqueue(_integrationEvents, package);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// The event can be delivered again. A package only guards the sessions it counted itself, so
+    /// once that package was used up a repeat took a session off the member's next package.
+    /// </summary>
+    private async Task<bool> IsAlreadyCountedAsync(
+        SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken) =>
+        await _packageRepository.FindByUsageSessionAsync(
+            new PackageSessionRef(notification.GymId, notification.SessionId), cancellationToken) is not null;
 }
