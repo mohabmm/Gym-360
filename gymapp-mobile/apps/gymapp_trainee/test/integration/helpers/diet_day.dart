@@ -3,13 +3,13 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'test_api_client.dart';
 
 /// A meal as the server sends it, with one food in grams and a loaf.
-Map<String, dynamic> dietMeal(String type, String name, double kcal, {String? note, String food = 'فول مدمس (Ful medames)'}) => {
+Map<String, dynamic> dietMeal(String type, String name, double kcal, {String? note}) => {
       'mealType': type,
       'name': name,
       'description': 'EN $name',
       'note': note,
       'foodItems': [
-        {'name': food, 'quantity': 150.0, 'unit': 'g', 'calories': kcal},
+        {'name': 'فول مدمس (Ful medames)', 'quantity': 150.0, 'unit': 'g', 'calories': kcal},
         {'name': 'عيش بلدي (Baladi bread (loaf))', 'quantity': 0.5, 'unit': 'pc', 'calories': 105.0},
       ],
       'totalCalories': kcal,
