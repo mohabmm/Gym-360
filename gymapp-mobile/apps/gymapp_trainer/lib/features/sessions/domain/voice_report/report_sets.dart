@@ -60,7 +60,9 @@ class ReportedSets {
   /// the previous ones.
   int? get _onlyReps => sets.length == 1 && _isOnlyReps(sets.single) ? sets.single.reps : null;
 
-  static bool _isOnlyReps(ReportedSet s) => s.reps != null && s.weight == null && s.seconds == null;
+  static bool _isOnlyReps(ReportedSet s) => s.reps != null && !_saysLoadOrTime(s);
+
+  static bool _saysLoadOrTime(ReportedSet s) => s.weight != null || s.seconds != null;
 
   /// Reps or time said for this exercise itself: these are never replaced.
   bool get _saysWhatWasDone => sets.any((s) => s.reps != null || s.seconds != null);

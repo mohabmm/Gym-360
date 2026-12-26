@@ -191,13 +191,19 @@ class _ClauseReader {
   /// The last name has had no numbers of its own since it was said; a weight can always be added.
   /// Across a comma only the clear words reach back: "سكوات، نفسه قطع" is about his breath.
   bool _lastNameCanTake(SameCue cue) {
-    if (_phrases.isEmpty || (cue.isAmbiguous && _markSinceName)) return false;
+    if (_phrases.isEmpty || _isAcrossMark(cue)) return false;
     return cue.what == SameAs.weight || _gaps.last.isEmpty;
   }
 
+  bool _isAcrossMark(SameCue cue) => cue.isAmbiguous && _markSinceName;
+
   /// "… 3 في 10. نفس الكلام ليج كيرل": the words open the part about the next exercise.
-  bool _startsNewPart(Spot i, SameCue cue) =>
-      _phrases.isNotEmpty && cue.canComeFirst && (cue.afterAnd || _isAfterBreak(i));
+  bool _startsNewPart(Spot i, SameCue cue) => _mayOpenPart(cue) && _isAtPartStart(i, cue);
+
+  /// There is an exercise before it to be like, and the words can stand before their own name.
+  bool _mayOpenPart(SameCue cue) => _phrases.isNotEmpty && cue.canComeFirst;
+
+  bool _isAtPartStart(Spot i, SameCue cue) => cue.afterAnd || _isAfterBreak(i);
 
   bool _isAfterBreak(Spot i) => i == 0 || _endsPart(_tokens[i - 1]);
 

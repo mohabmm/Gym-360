@@ -73,23 +73,28 @@ abstract final class SameAsBefore {
   static SameCue? read(List<ReportToken> tokens, Spot i) {
     if (!tokens[i].isWord || _onlyMovesOn(tokens, i)) return null;
     for (var n = min(_longest, tokens.length - i); n >= 1; n--) {
-      final cue = _ofLength(tokens, i, n);
+      final cue = _between(tokens, i, i + n);
       if (cue != null) return _isEverydayTalk(tokens, i, cue) ? null : cue;
     }
     return null;
   }
 
   static bool _onlyMovesOn(List<ReportToken> tokens, Spot i) =>
-      i > 0 && tokens[i].word == 'كده' && _beforeLikeThat.contains(tokens[i - 1].word);
+      tokens[i].word == 'كده' && _isAfterAnyOf(_beforeLikeThat, tokens, i);
 
-  static SameCue? _ofLength(List<ReportToken> tokens, Spot i, int n) {
+  /// The word before token [i] is one of [words].
+  static bool _isAfterAnyOf(Set<String> words, List<ReportToken> tokens, Spot i) =>
+      i > 0 && words.contains(tokens[i - 1].word);
+
+  /// The cue made of exactly the words from [i] up to [end].
+  static SameCue? _between(List<ReportToken> tokens, Spot i, Spot end) {
     final first = tokens[i].word;
-    final rest = [for (final t in tokens.sublist(i + 1, i + n)) t.word];
+    final rest = [for (final t in tokens.sublist(i + 1, end)) t.word];
     for (final particle in _particles.where(first.startsWith)) {
       final words = [first.substring(particle.length), ...rest].join(' ');
       final what = _cues[words];
       if (what == null) continue;
-      return SameCue(what, i + n, afterAnd: particle.startsWith('و'), isAmbiguous: _everydayWords.contains(words));
+      return SameCue(what, end, afterAnd: particle.startsWith('و'), isAmbiguous: _everydayWords.contains(words));
     }
     return null;
   }
@@ -97,9 +102,11 @@ abstract final class SameAsBefore {
   /// "سكوات وكان نفسه بيقطع", "سكوات زي ما هو في الخطة", "squat at the same time was hard": a
   /// remark that only sounds like "same as before".
   static bool _isEverydayTalk(List<ReportToken> tokens, Spot i, SameCue cue) =>
-      cue.isAmbiguous && (_isAfterWas(tokens, i) || !_endsTheThought(tokens, Spot(cue.end)));
+      cue.isAmbiguous && !_isAboutTheNumbers(tokens, i, cue);
 
-  static bool _isAfterWas(List<ReportToken> tokens, Spot i) => i > 0 && _was.contains(tokens[i - 1].word);
+  /// Not after "كان", and nothing else is said with it.
+  static bool _isAboutTheNumbers(List<ReportToken> tokens, Spot i, SameCue cue) =>
+      !_isAfterAnyOf(_was, tokens, i) && _endsTheThought(tokens, Spot(cue.end));
 
   /// Nothing more is said after the words at [next], or only a mark, a number, "بس" or "بالظبط".
   static bool _endsTheThought(List<ReportToken> tokens, Spot next) {
