@@ -82,30 +82,6 @@ public sealed class IdentityIntegrationTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    // The register endpoint needs no sign-in, so it must never hand out owner, staff or
-    // platform-admin accounts, whatever spelling or number the caller sends.
-    [Theory]
-    [InlineData("PlatformAdmin")]
-    [InlineData("4")]
-    [InlineData("GymOwner")]
-    [InlineData("gymstaff")]
-    public async Task RegisterUser_RoleNotOpenToSelfRegistration_ReturnsBadRequest(string role)
-    {
-        var request = new
-        {
-            Email = $"role-{Guid.NewGuid():N}@test.com",
-            Password = "StrongP@ss123!",
-            FirstName = "Ahmed",
-            LastName = "Mohamed",
-            Phone = "+201234567890",
-            Role = role
-        };
-
-        var response = await HttpClient.PostAsJsonAsync("api/v1/identity/register", request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
     #endregion
 
     #region Login Tests

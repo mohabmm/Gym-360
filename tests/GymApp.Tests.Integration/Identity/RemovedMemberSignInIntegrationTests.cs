@@ -85,6 +85,9 @@ public sealed class RemovedMemberSignInIntegrationTests : BaseIntegrationTest
 
     private async Task AddBackToRosterAsync(Guid gymId, Guid memberId)
     {
+        // The removal went through the API in its own scope; drop this scope's stale copy of
+        // the gym (it still lists the member) so the roster is read as it is stored now.
+        GymsDb.ChangeTracker.Clear();
         var gym = await GymsDb.Gyms.FirstAsync(g => g.Id == gymId);
         gym.AddMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
         await GymsDb.SaveChangesAsync();
