@@ -26,13 +26,23 @@ class DietStrings {
   /// "فول مدمس 150 جم", or the coach's own words when they typed the line.
   String food(DietFoodModel f) => f.isTyped ? f.name : '${f.displayName(isArabic)} ${amount(f)}';
 
-  /// "150 جم", "250 مل", "× ½" (pieces: eggs, loaves, fruit); nothing for a typed line.
+  /// "فطار", or the plan's own word for the meal when it has another one ("السحور", "بعد التراويح").
+  String slot(DietMealModel m) {
+    final type = mealType(m.mealType);
+    final named = m.slotName(isArabic);
+    return named.isEmpty || named == 'ال$type' ? type : named;
+  }
+
+  /// "150 جم", "250 مل", "½ رغيف", "× 2" (other pieces: eggs, fruit); nothing for a typed line.
   String amount(DietFoodModel food) => switch (food.unit) {
         '' => '',
         'g' => _t('${_n(food.quantity)} جم', '${_n(food.quantity)} g'),
         'ml' => _t('${_n(food.quantity)} مل', '${_n(food.quantity)} ml'),
+        _ when isArabic && food.name.contains('(loaf)') => _loaves(food.quantity),
         _ => '× ${_n(food.quantity)}',
       };
+
+  String _loaves(double n) => switch (n) { 1 => 'رغيف', 2 => 'رغيفين', _ => '${_n(n)} رغيف' };
 
   String goal(DietGoal goal) => switch (goal) {
         DietGoal.fatLoss => _t('خسارة دهون', 'Fat loss'),

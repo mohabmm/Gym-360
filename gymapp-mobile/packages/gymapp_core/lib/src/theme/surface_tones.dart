@@ -24,6 +24,9 @@ extension SurfaceTones on BuildContext {
   /// The empty part of a progress bar that has to be seen on a card.
   Color get barTrack => isDarkMode ? Colors.white.withValues(alpha: 0.14) : AppColors.grey200;
 
+  /// A text button on a card: the gym's colour, or white where that would be too dark to read.
+  Color get linkText => isDarkMode ? AppColors.textPrimaryDark : Theme.of(this).colorScheme.primary;
+
   /// Green words and icons: progress, a finished day.
   Color get goodText => isDarkMode ? const Color(0xFF6EE7A8) : const Color(0xFF166534);
 }

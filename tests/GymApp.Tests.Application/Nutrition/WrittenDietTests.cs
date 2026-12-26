@@ -135,6 +135,20 @@ public class WrittenDietTests
     }
 
     [Fact]
+    public async Task Today_says_which_was_eaten_the_meal_or_its_swap()
+    {
+        var withSwap = Snack() with { Swap = new WrittenSwapInput("موز", null, new List<FoodItemDto> { Typed("موز") }) };
+        await GivenAsync(Diet(withSwap, Lunch(Rice(195)) with { Swap = withSwap.Swap }));
+        LogIsKept();
+        (await TodayAsync()).Meals.Should().OnlyContain(m => !m.AteAlternative, "nothing is eaten yet");
+
+        await TickAsync(0, alternative: true);
+        await TickAsync(1);
+
+        (await TodayAsync()).Meals.Select(m => (m.Done, m.AteAlternative)).Should().Equal((true, true), (true, false));
+    }
+
+    [Fact]
     public async Task A_meal_that_is_also_the_swap_of_another_ticks_itself()
     {
         var first = Snack() with { Foods = new List<FoodItemDto> { Typed("موز") }, Swap = new WrittenSwapInput("بلح", null, new List<FoodItemDto> { Typed("بلح") }) };
@@ -232,8 +246,8 @@ public class WrittenDietTests
 
     private async Task<TodayMealsDto> TodayAsync() => (await _member.Handle(new GetTodayMealsQuery(_client, _coach.GymId), default)).Value!;
 
-    private async Task<TodayMealsDto> TickAsync(int index) =>
-        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(index), Alternative: false), default)).Value;
+    private async Task<TodayMealsDto> TickAsync(int index, bool alternative = false) =>
+        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(index), alternative), default)).Value;
 
     private MealPlan Build(Guid client, string food, int givenDaysAgo)
     {

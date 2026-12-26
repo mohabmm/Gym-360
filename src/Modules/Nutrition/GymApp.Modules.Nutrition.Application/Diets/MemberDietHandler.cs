@@ -167,7 +167,8 @@ internal sealed class MemberDietHandler
         {
             var alternative = MealsDone.AlternativeAt(day, i);
             return new TodayMealDto(i, NutritionMapper.ToPlannedMealDto(meal),
-                alternative is null ? null : NutritionMapper.ToPlannedMealDto(alternative), done[i] is not null);
+                alternative is null ? null : NutritionMapper.ToPlannedMealDto(alternative),
+                done[i] is not null, MealsDone.IsAlternative(done[i], day, i));
         }).ToList();
     }
 }

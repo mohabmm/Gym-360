@@ -1,0 +1,84 @@
+import 'package:gymapp_core/gymapp_core.dart';
+
+import 'test_api_client.dart';
+
+/// A meal as the server sends it, with one food in grams and a loaf.
+Map<String, dynamic> dietMeal(String type, String name, double kcal, {String? note, String food = 'فول مدمس (Ful medames)'}) => {
+      'mealType': type,
+      'name': name,
+      'description': 'EN $name',
+      'note': note,
+      'foodItems': [
+        {'name': food, 'quantity': 150.0, 'unit': 'g', 'calories': kcal},
+        {'name': 'عيش بلدي (Baladi bread (loaf))', 'quantity': 0.5, 'unit': 'pc', 'calories': 105.0},
+      ],
+      'totalCalories': kcal,
+    };
+
+/// The member's day on a server that keeps the ticks: what is posted is what the next load shows.
+class DietDay {
+  final List<Map<String, dynamic>> meals;
+  final double target;
+  final TestApiClient api = buildTestApiClient();
+
+  /// The coach changed the plan: the server refuses the tap.
+  bool planChanged = false;
+
+  DietDay(List<(Map<String, dynamic>, Map<String, dynamic>?)> plates, {this.target = 1800, Set<int> eaten = const {}})
+      : meals = [
+          for (final (i, (meal, swap)) in plates.indexed)
+            {'index': i, 'meal': meal, 'alternative': swap, 'done': eaten.contains(i), 'ateAlternative': false},
+        ] {
+    api.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => api.adapter.ok(_json()));
+    for (var i = 0; i < meals.length; i++) {
+      api.adapter.onPost(ApiEndpoints.myMealDone(i), respond: (r) {
+        if (planChanged) return api.adapter.error(409);
+        meals[i]
+          ..['done'] = true
+          ..['ateAlternative'] = r.bodyAsMap?['alternative'];
+        return api.adapter.ok(_json());
+      });
+      api.adapter.onDelete(ApiEndpoints.myMealDone(i), respond: (_) {
+        meals[i]['done'] = false;
+        return api.adapter.ok(_json());
+      });
+    }
+  }
+
+  /// Breakfast, lunch with a swap and a note, dinner.
+  factory DietDay.three({double target = 1800, Set<int> eaten = const {}}) => DietDay([
+        (dietMeal('Breakfast', 'الفطار: فول وبيض', 520), null),
+        (
+          dietMeal('Lunch', 'الغدا: فراخ ورز وسلطة', 850, note: 'ابدأ بالسلطة قبل الرز'),
+          dietMeal('Lunch', 'بديل الغدا: كفتة ورز وسلطة', 851),
+        ),
+        (dietMeal('Dinner', 'العشا: بيض وعيش وسلطة', 430), null),
+      ], target: target, eaten: eaten);
+
+  /// A ready diet's day: five meals.
+  factory DietDay.five({Set<int> eaten = const {}}) => DietDay([
+        (dietMeal('Breakfast', 'الفطار: فول وبيض', 420), null),
+        (dietMeal('Snack', 'سناك: زبادي وبرتقال', 230), null),
+        (dietMeal('Lunch', 'الغدا: فراخ ورز وسلطة', 650), null),
+        (dietMeal('Snack', 'سناك: لوز', 115), null),
+        (dietMeal('Dinner', 'العشا: جبنة قريش وخيار', 320), null),
+      ], eaten: eaten);
+
+  double get _eatenCalories => meals.where((m) => m['done'] == true).fold(0, (sum, m) {
+        final plate = (m['ateAlternative'] == true ? m['alternative'] : m['meal']) as Map;
+        return sum + (plate['totalCalories'] as double);
+      });
+
+  Map<String, dynamic> _json() => {
+        'planId': 'diet-1',
+        'planName': 'تخسيس بأكل مصري',
+        'targetCalories': target,
+        'eatenCalories': _eatenCalories,
+        'meals': meals,
+      };
+
+  List<String> get sent => [
+        for (final r in api.adapter.recorded)
+          if (r.method != 'GET') '${r.method} ${r.path}',
+      ];
+}

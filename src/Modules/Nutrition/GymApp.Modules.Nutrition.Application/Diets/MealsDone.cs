@@ -35,6 +35,11 @@ internal static class MealsDone
         }
     }
 
+    /// <summary>The entry that ticks the meal at <paramref name="index"/> is its alternative, not the meal itself.</summary>
+    public static bool IsAlternative(MealEntry? entry, MealPlanDay day, int index) =>
+        entry is not null && !SameFoods(entry, day.PlannedMeals[index])
+        && AlternativeAt(day, index) is { } swap && SameFoods(entry, swap);
+
     public static int CountDone(FoodLog? log, MealPlanDay day) => Match(log, day).Count(entry => entry is not null);
 
     /// <summary>The swap for the meal at <paramref name="index"/>; a slot with no foods means "no swap".</summary>

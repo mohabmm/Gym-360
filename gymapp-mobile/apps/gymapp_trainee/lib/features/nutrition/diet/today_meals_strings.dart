@@ -1,0 +1,45 @@
+import 'package:gymapp_core/gymapp_core.dart';
+
+/// Arabic / English copy of the home card «أكل النهارده».
+class TodayMealsStrings extends DietStrings {
+  const TodayMealsStrings(super.isArabic);
+
+  String _t(String ar, String en) => isArabic ? ar : en;
+
+  static const _meals = ArabicNoun(one: 'وجبة واحدة', two: 'وجبتين', few: 'وجبات', many: 'وجبة');
+
+  String get title => _t('أكل النهارده', "Today's meals");
+  String get didYouEat => _t('أكلت دي؟', 'Had this one?');
+  String get ate => _t('أكلتها', 'I ate it');
+  String ateSwap(DietMealModel swap) => _t('أكلت البديل: ${swap.plateName(true)}', 'I ate the swap: ${swap.plateName(false)}');
+  String coachNote(String note) => _t('الكابتن: $note', 'Coach: $note');
+  String get allDone => _t('برافو! يوم كامل على الخطة', 'Well done! A full day on plan');
+  String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
+  String get undo => _t('تراجع', 'Undo');
+  String get ticked => _t('اتسجلت، بالهنا والشفا', 'Logged. Enjoy!');
+  String get planChanged => _t('الكابتن عدّل الخطة، راجع وجباتك وعلّم تاني', 'Your coach changed the plan. Check your meals and tick again.');
+  String get failed => _t('ماتسجلتش، جرّب تاني', "Not logged. Try again.");
+
+  /// Meals and calories, or meals only when the coach set no target.
+  String progress(TodayMealsModel t) => [
+        _t('${t.doneCount} من ${_meals.of(t.meals.length)}', '${t.doneCount} of ${t.meals.length} meals'),
+        if (t.hasTarget) _t('${t.eatenCalories} من ${t.targetCalories} سعرة', '${t.eatenCalories} of ${t.targetCalories} kcal'),
+      ].join(' · ');
+
+  /// "فطار · 520 سعرة", or "بديل الغدا · 851 سعرة" once the swap was eaten.
+  String under(TodayMealModel meal) {
+    final plate = meal.plate;
+    final swapped = !identical(plate, meal.meal);
+    final named = plate.slotName(isArabic);
+    return [
+      if (!swapped) slot(plate) else named.isEmpty ? alternative : named,
+      if (plate.calories > 0) kcal(plate.calories),
+    ].join(' · ');
+  }
+
+  /// "أكلت 3 وجبات": the line finished meals fold into when the day has many.
+  String eatenCount(int n) => _t('أكلت ${_meals.of(n)}', n == 1 ? '1 meal eaten' : '$n meals eaten');
+
+  String takeBack(String meal) => _t('$meal، اتاكلت. تراجع', '$meal, eaten. Undo');
+  String open(String meal) => _t('افتح $meal', 'Open $meal');
+}

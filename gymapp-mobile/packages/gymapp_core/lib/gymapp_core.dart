@@ -90,6 +90,7 @@ export 'src/training_plan/plan_models.dart';
 export 'src/training_plan/exercise_media.dart';
 export 'src/nutrition/diet_models.dart';
 export 'src/nutrition/diet_strings.dart';
+export 'src/nutrition/meal_widgets.dart';
 export 'src/training_plan/plan_strings.dart';
 export 'src/training_plan/challenge_models.dart';
 export 'src/training_plan/plan_workout_models.dart';

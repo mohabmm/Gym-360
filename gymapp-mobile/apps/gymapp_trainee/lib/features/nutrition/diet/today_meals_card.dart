@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/last_data.dart';
 import '../../../core/router.dart';
 import 'diet_providers.dart';
-import '../../../core/last_data.dart';
+import 'meal_ticker.dart';
+import 'today_meal_tiles.dart';
+import 'today_meals_strings.dart';
 
-/// Home card «أكل النهارده»: today's meals of the coach's diet with a one-tap tick, so the
-/// member opens the app every day; the coach sees the ticks before the next session.
+/// Home card «أكل النهارده»: the meal whose turn it is, open with its amounts and one button that
+/// logs it, and the rest of the day as lines. The coach sees the ticks before the next session.
 /// Renders nothing until the coach gives a diet.
 class TodayMealsCard extends ConsumerWidget {
   const TodayMealsCard({super.key});
@@ -20,164 +24,209 @@ class TodayMealsCard extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (today) => today == null || today.meals.isEmpty
               ? const SizedBox.shrink()
-              : _Card(today: today, s: _Strings(isArabic)),
+              : _Card(key: ValueKey(today.planId), today: today, s: TodayMealsStrings(isArabic)),
           orElse: () => const SizedBox.shrink(),
         );
   }
 }
 
-class _Strings extends DietStrings {
-  const _Strings(super.isArabic);
-
-  String _t(String ar, String en) => isArabic ? ar : en;
-
-  static const _meals = ArabicNoun(one: 'وجبة واحدة', two: 'وجبتين', few: 'وجبات', many: 'وجبة');
-
-  String get title => _t('أكل النهارده', "Today's meals");
-  String get ate => _t('أكلتها ✓', 'Ate it ✓');
-  String get ateSwap => _t('أكلت البديل', 'Ate the swap');
-  String get allDone => _t('برافو! يوم كامل على الخطة 💪', 'Well done! A full day on plan 💪');
-  String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
-  String get undo => _t('تراجع', 'Undo');
-  String get ticked => _t('اتسجلت، بالهنا والشفا', 'Logged. Enjoy!');
-  String get planChanged => _t('الكابتن عدّل الخطة، راجع وجباتك وعلّم تاني', 'Your coach changed the plan. Check your meals and tick again.');
-  String get failed => _t('ماتسجلتش، جرّب تاني', "Not logged. Try again.");
-
-  /// Meals and calories, or meals only when the coach set no target.
-  String progress(TodayMealsModel t) => [
-        _t('${t.doneCount} من ${_meals.of(t.meals.length)}', '${t.doneCount} of ${t.meals.length} meals'),
-        if (t.hasTarget) _t('${t.eatenCalories} من ${t.targetCalories} سعرة', '${t.eatenCalories} of ${t.targetCalories} kcal'),
-      ].join(' · ');
-}
-
-class _Card extends ConsumerWidget {
+class _Card extends ConsumerStatefulWidget {
   final TodayMealsModel today;
-  final _Strings s;
+  final TodayMealsStrings s;
 
-  const _Card({required this.today, required this.s});
+  const _Card({super.key, required this.today, required this.s});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+  ConsumerState<_Card> createState() => _CardState();
+}
+
+class _CardState extends ConsumerState<_Card> {
+  /// Up to this many meals the whole day fits in the card; with more, the eaten ones fold.
+  static const _mealsShownWhole = 3;
+
+  /// The meal the member opened out of its turn, or just took back.
+  int? _opened;
+  bool _showEaten = false;
+
+  TodayMealsModel get _today => widget.today;
+
+  TodayMealModel? get _open {
+    final picked = _today.meals.where((m) => m.index == _opened && !m.done).firstOrNull;
+    return picked ?? _today.next;
+  }
+
+  List<TodayMealModel> get _eaten => [for (final m in _today.meals) if (m.done) m];
+
+  bool get _folds => _today.meals.length > _mealsShownWhole && _eaten.length > 1;
+
+  MealTicker get _ticker => MealTicker(
+        planId: _today.planId,
+        actions: ref.read(dietActionsProvider),
+        messenger: ScaffoldMessenger.of(context),
+        s: widget.s,
+        // The meal opens again, to log the right one of the two or to leave it for later.
+        onTakenBack: (index) => mounted ? setState(() => _opened = index) : null,
+      );
+
+  Future<void> _ate(int index, {bool alternative = false}) async {
+    final logged = await _ticker.ate(index, alternative: alternative);
+    if (!logged || !mounted) return;
+    HapticFeedback.lightImpact();
+    setState(() => _opened = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final waiting = ref.watch(mealTickBusyProvider) || ref.watch(todayMealsProvider).isLoading;
     return AppCard(
       key: const Key('today-meals-card'),
-      onTap: () => context.push(AppRoutes.mealPlan),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.restaurant_rounded, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              Text(today.planName, style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ]),
-          ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _Header(today: _today, s: widget.s),
+          const SizedBox(height: 14),
+          _DaySegments(done: _today.doneCount, meals: _today.meals.length),
+          const SizedBox(height: 6),
+          if (_folds) _EatenFold(count: _eaten.length, s: widget.s, isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
+          for (final meal in _shown()) _meal(meal, waiting: waiting),
+          if (_today.allDone) _FullDay(s: widget.s),
         ]),
-        const SizedBox(height: 10),
-        LinearProgressIndicator(
-          value: today.progress,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+
+  /// In the day's order; folded, the eaten ones come first, under the line that opens them.
+  List<TodayMealModel> _shown() {
+    if (!_folds) return _today.meals;
+    return [if (_showEaten) ..._eaten, for (final m in _today.meals) if (!m.done) m];
+  }
+
+  Widget _meal(TodayMealModel meal, {required bool waiting}) {
+    if (identical(meal, _open)) {
+      return NextMealPanel(
+        meal: meal,
+        s: widget.s,
+        waiting: waiting,
+        onAte: ({bool alternative = false}) => _ate(meal.index, alternative: alternative),
+      );
+    }
+    void tap() => meal.done ? _ticker.undo(meal.index) : setState(() => _opened = meal.index);
+    return MealLine(meal: meal, s: widget.s, onTap: waiting ? null : tap);
+  }
+}
+
+/// Opens the whole plan.
+class _Header extends StatelessWidget {
+  final TodayMealsModel today;
+  final TodayMealsStrings s;
+
+  const _Header({required this.today, required this.s});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return InkWell(
+      key: const Key('today-meals-open-plan'),
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => context.push(AppRoutes.mealPlan),
+      child: Row(children: [
+        const IconTile(Icons.restaurant_rounded),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(s.progress(today), style: text.bodySmall),
+          ]),
         ),
-        const SizedBox(height: 6),
-        Text(today.allDone ? s.allDone : s.progress(today), style: theme.textTheme.bodySmall),
-        const SizedBox(height: 4),
-        for (final meal in today.meals) _MealRow(planId: today.planId, meal: meal, s: s),
-        const SizedBox(height: 6),
-        Text(s.coachFollows, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Icon(Icons.chevron_right, color: context.mutedText),
       ]),
     );
   }
 }
 
-class _MealRow extends ConsumerWidget {
-  final String planId;
-  final TodayMealModel meal;
-  final _Strings s;
+/// The day in as many parts as it has meals; the eaten ones are green.
+class _DaySegments extends StatelessWidget {
+  final int done;
+  final int meals;
 
-  const _MealRow({required this.planId, required this.meal, required this.s});
-
-  Future<void> _ate(BuildContext context, WidgetRef ref, {bool alternative = false}) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final actions = ref.read(dietActionsProvider);
-    final logged = await _run(messenger, () => actions.ate(planId, meal.index, alternative: alternative));
-    if (!logged) return;
-    messenger
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(
-        content: Text(s.ticked),
-        // Gone after a few seconds: a late undo could take back another day's meal.
-        persist: false,
-        action: SnackBarAction(label: s.undo, onPressed: () => _undo(messenger, actions)),
-      ));
-  }
-
-  /// Works from the snackbar too, when this row is no longer on screen.
-  Future<void> _undo(ScaffoldMessengerState messenger, DietActions actions) =>
-      _run(messenger, () => actions.undo(planId, meal.index));
-
-  /// Whether [action] went through; the member is told when it did not.
-  Future<bool> _run(ScaffoldMessengerState messenger, Future<void> Function() action) async {
-    try {
-      await action();
-      return true;
-    } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.statusCode == 409 ? s.planChanged : s.failed)));
-      return false;
-    }
-  }
+  const _DaySegments({required this.done, required this.meals});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final m = meal.meal;
-    final note = m.note?.trim() ?? '';
-    final waiting = ref.watch(mealTickBusyProvider) || ref.watch(todayMealsProvider).isLoading;
-    return ListTile(
-      key: Key('today-meal-${meal.index}'),
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      leading: _mark(context, ref, enabled: !waiting),
-      title: Text(m.displayName(s.isArabic), maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text([s.mealType(m.mealType), if (m.calories > 0) s.kcal(m.calories), if (note.isNotEmpty) note].join(' · ')),
-      trailing: meal.done ? null : _tick(context, ref, enabled: !waiting),
-    );
-  }
+  Widget build(BuildContext context) => Row(children: [
+        for (var i = 0; i < meals; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              height: 8,
+              decoration: BoxDecoration(
+                color: i < done ? AppColors.success : context.barTrack,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ]);
+}
 
-  /// The tick itself; on an eaten meal it can be tapped to take it back.
-  Widget _mark(BuildContext context, WidgetRef ref, {required bool enabled}) {
-    if (!meal.done) return Icon(Icons.radio_button_unchecked, color: Theme.of(context).colorScheme.outline);
-    return IconButton(
-      key: Key('today-meal-undo-${meal.index}'),
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 24, minHeight: 40),
-      tooltip: s.undo,
-      icon: Icon(Icons.check_circle, color: Colors.green.shade600),
-      onPressed: enabled ? () => _undo(ScaffoldMessenger.of(context), ref.read(dietActionsProvider)) : null,
-    );
-  }
+/// "أكلت 3 وجبات ⌄": the finished part of a long day in one line.
+class _EatenFold extends StatelessWidget {
+  final int count;
+  final TodayMealsStrings s;
+  final bool isOpen;
+  final VoidCallback onTap;
 
-  /// One tap logs the meal; with a swap the member first says which of the two they ate.
-  Widget _tick(BuildContext context, WidgetRef ref, {required bool enabled}) {
-    final swap = meal.alternative;
-    final key = Key('today-meal-ate-${meal.index}');
-    if (swap == null) {
-      return IconButton(
-        key: key,
-        tooltip: s.ate,
-        icon: const Icon(Icons.check),
-        onPressed: enabled ? () => _ate(context, ref) : null,
+  const _EatenFold({required this.count, required this.s, required this.isOpen, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        expanded: isOpen,
+        child: InkWell(
+          key: const Key('today-meals-eaten'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              const SizedBox(width: 8),
+              const MealMark(done: true),
+              const SizedBox(width: 12),
+              Expanded(child: Text(s.eatenCount(count), style: Theme.of(context).textTheme.titleMedium)),
+              Icon(isOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
+              const SizedBox(width: 8),
+            ]),
+          ),
+        ),
       );
-    }
-    return PopupMenuButton<bool>(
-      key: key,
-      enabled: enabled,
-      tooltip: s.ate,
-      icon: const Icon(Icons.check),
-      onSelected: (alternative) => _ate(context, ref, alternative: alternative),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: false, child: Text(s.ate)),
-        PopupMenuItem(value: true, child: Text('${s.ateSwap}: ${swap.displayName(s.isArabic)}')),
-      ],
+}
+
+class _FullDay extends StatelessWidget {
+  final TodayMealsStrings s;
+
+  const _FullDay({required this.s});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      key: const Key('today-meals-full-day'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: context.isDarkMode ? 0.22 : 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(children: [
+        Icon(Icons.verified_rounded, size: 28, color: context.goodText),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.allDone, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text(s.coachFollows, style: text.bodySmall),
+          ]),
+        ),
+      ]),
     );
   }
 }
