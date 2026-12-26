@@ -12,6 +12,8 @@ List<dynamic> _unwrapItems(dynamic data) {
   return const [];
 }
 
+typedef _SessionsPage = ({List<SessionModel> sessions, int totalPages});
+
 class SchedulingRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -36,14 +38,33 @@ class SchedulingRemoteDataSource {
     );
   }
 
-  /// BE GET /scheduling/sessions requires gymId. Paginated.
+  /// A long history never comes in one page, and the server sends the oldest first.
+  static const _maxPages = 10;
+
+  /// BE GET /scheduling/sessions requires gymId. Paginated, oldest first: every page from
+  /// [SessionListQuery.page] on is read, and the sessions are handed back newest first. Reading
+  /// only the first page showed the oldest sessions and cut off the ones still to confirm.
   Future<List<SessionModel>> getAllSessions(SessionListQuery query) async {
-    return _apiClient.get<List<SessionModel>>(
+    final sessions = <SessionModel>[];
+    for (var page = query.page; page < query.page + _maxPages; page++) {
+      final answer = await _sessionsPage(query.onPage(page));
+      sessions.addAll(answer.sessions);
+      if (page >= answer.totalPages) break;
+    }
+    return sessions..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+  }
+
+  Future<_SessionsPage> _sessionsPage(SessionListQuery query) {
+    return _apiClient.get<_SessionsPage>(
       ApiEndpoints.sessions,
       queryParameters: query.toQueryParameters(),
-      parser: (data) => _unwrapItems(data)
-          .map<SessionModel>((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
+      parser: (data) => (
+        sessions: _unwrapItems(data)
+            .map<SessionModel>((e) => SessionModel.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        // A bare list (older servers) is the whole answer.
+        totalPages: data is Map && data['totalPages'] is int ? data['totalPages'] as int : 1,
+      ),
     );
   }
 

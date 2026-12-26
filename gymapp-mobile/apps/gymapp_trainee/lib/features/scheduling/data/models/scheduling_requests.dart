@@ -2,26 +2,62 @@
 String _isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// Filters for `GET /scheduling/sessions` (paginated).
+/// Filters for `GET /scheduling/sessions` (paginated). Without [from] / [to] the server only
+/// looks one month back and one month ahead.
 class SessionListQuery {
   const SessionListQuery({
     required this.gymId,
     this.memberId,
     this.status,
+    this.from,
+    this.to,
     this.page = 1,
     this.pageSize = 20,
   });
 
+  /// The largest page the server gives.
+  static const maxPageSize = 100;
+
+  /// Everything "My sessions" shows for a member: from six months back (so the sessions of an
+  /// older package are there) to two months ahead, in the largest pages the server gives.
+  factory SessionListQuery.memberHistory({
+    required String gymId,
+    required String memberId,
+    required DateTime today,
+  }) =>
+      SessionListQuery(
+        gymId: gymId,
+        memberId: memberId,
+        from: DateTime(today.year, today.month - 6, today.day),
+        to: DateTime(today.year, today.month + 2, today.day),
+        pageSize: maxPageSize,
+      );
+
   final String gymId;
   final String? memberId;
   final String? status;
+  final DateTime? from;
+  final DateTime? to;
   final int page;
   final int pageSize;
+
+  /// The same filters, for another page.
+  SessionListQuery onPage(int page) => SessionListQuery(
+        gymId: gymId,
+        memberId: memberId,
+        status: status,
+        from: from,
+        to: to,
+        page: page,
+        pageSize: pageSize,
+      );
 
   Map<String, dynamic> toQueryParameters() => {
         'gymId': gymId,
         if (memberId != null) 'memberId': memberId,
         if (status != null) 'status': status,
+        if (from != null) 'from': _isoDate(from!),
+        if (to != null) 'to': _isoDate(to!),
         'page': page,
         'pageSize': pageSize,
       };
