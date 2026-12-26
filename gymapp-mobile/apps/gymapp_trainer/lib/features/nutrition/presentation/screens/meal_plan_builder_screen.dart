@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/nutrition_providers.dart';
 
@@ -69,7 +70,7 @@ class _MealPlanBuilderScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
       }
       return false;
     } finally {

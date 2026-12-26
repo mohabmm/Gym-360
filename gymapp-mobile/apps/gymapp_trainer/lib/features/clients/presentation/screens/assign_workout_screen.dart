@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../workouts/presentation/providers/workout_providers.dart';
 
@@ -53,7 +54,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
       }
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -74,7 +75,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
       body: TabletBody(child: workoutsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
-          child: Text(e is ApiException ? e.message : e.toString()),
+          child: Text(failureOf(context, e)),
         ),
         data: (workouts) {
           if (workouts.isEmpty) {

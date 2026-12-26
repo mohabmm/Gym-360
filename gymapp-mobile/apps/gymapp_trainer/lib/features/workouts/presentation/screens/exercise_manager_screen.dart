@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/workout_providers.dart';
 
@@ -369,7 +370,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
       if (e is FeatureGatedException) {
         reason = _featureUnavailableMessage(isArabic);
       } else {
-        final detail = e is ApiException ? e.message : e.toString();
+        final detail = failureOf(context, e);
         reason = isArabic ? 'فشل الحفظ: $detail' : 'Failed to save: $detail';
       }
       setState(() {

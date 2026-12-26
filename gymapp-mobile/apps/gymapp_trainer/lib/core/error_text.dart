@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 final _arabicLetters = RegExp('[\u0600-\u06FF]');
@@ -18,3 +19,12 @@ String? _serverSentence(Object error, bool isArabic) {
   if (status < 400 || status >= 500 || message.isEmpty) return null;
   return _arabicLetters.hasMatch(message) == isArabic ? message : null;
 }
+
+/// [failureText] in the language of [context]. Without [ar] / [en] it falls back to a general
+/// "something went wrong", for places with no better sentence of their own.
+String failureOf(BuildContext context, Object error, {String? ar, String? en}) => failureText(
+      error,
+      isArabic: Localizations.localeOf(context).languageCode == 'ar',
+      ar: ar ?? 'حصلت مشكلة. جرّب تاني.',
+      en: en ?? 'Something went wrong. Try again.',
+    );
