@@ -66,7 +66,7 @@ void main() {
     expect(find.text('18 من 21 وجبة', findRichText: true), findsOneWidget);
     expect(find.text('اسأله عن الخميس: علّم على وجبة واحدة من 3'), findsOneWidget);
     expect((find.text('2/3').evaluate().length, find.text('1/3').evaluate().length), (1, 1));
-    for (final day in const ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'النهارده']) {
+    for (final day in const ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'النهارده']) {
       expect(find.text(day), findsOneWidget, reason: 'each mark names its own day');
     }
   });

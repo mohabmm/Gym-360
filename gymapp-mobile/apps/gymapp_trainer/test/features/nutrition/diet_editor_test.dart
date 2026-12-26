@@ -206,7 +206,7 @@ Future<void> _asksOnceADayIsPicked(WidgetTester tester) async {
 
   await _tap(tester, find.byKey(const Key('week-day-1')));
   await _tap(tester, find.text('فول مدمس 150 جم'));
-  await _tap(tester, find.text('عدّلها في الاثنين بس'));
+  await _tap(tester, find.text('عدّلها في الاتنين بس'));
   await tester.enterText(find.widgetWithText(TextField, '150'), '300');
   await _tap(tester, find.byKey(const Key('diet-meal-done')));
   await _tap(tester, find.byKey(const Key('diet-save')));
