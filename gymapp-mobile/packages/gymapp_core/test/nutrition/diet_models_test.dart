@@ -68,4 +68,13 @@ void main() {
     expect(DietSex.fromGender('male'), DietSex.male);
     expect(DietGoal.fromProgressGoal(ProgressGoalType.buildMuscle), DietGoal.muscleGain);
   });
+
+  test('short day names are seven different labels, in both languages', () {
+    for (final arabic in [true, false]) {
+      final s = DietStrings(arabic);
+      final labels = [for (var i = 0; i < 7; i++) s.weekdayShort(i)];
+      expect(labels.toSet(), hasLength(7), reason: '$labels');
+      expect(labels.first, arabic ? 'أحد' : 'Sun', reason: '0 is Sunday');
+    }
+  });
 }

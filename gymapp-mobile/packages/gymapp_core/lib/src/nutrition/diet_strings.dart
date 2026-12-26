@@ -49,6 +49,12 @@ class DietStrings {
       ? const ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][index.clamp(0, 6)]
       : const ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][index.clamp(0, 6)];
 
+  /// The day under a narrow bar. Every full Arabic name starts with "ال", so cutting it makes
+  /// all seven days read the same.
+  String weekdayShort(int index) => isArabic
+      ? const ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'][index.clamp(0, 6)]
+      : weekday(index).substring(0, 3);
+
   static String _n(double v) {
     const fractions = {'0.25': '¼', '0.50': '½', '0.75': '¾'};
     final whole = v.truncate();

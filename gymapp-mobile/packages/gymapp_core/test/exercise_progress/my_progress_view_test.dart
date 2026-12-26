@@ -116,6 +116,28 @@ void _audienceAndTabTests() {
 
     expect(find.text('Your client lifted 3 cars worth this month'), findsOneWidget);
     expect(find.text("Legs is falling behind — add it to your client's next session."), findsOneWidget);
+    expect(find.text("Client's goal: build muscle, we follow the working weight"), findsOneWidget);
+  });
+
+  testWidgets('the goal story in Arabic says whose goal it is: yours to the member, the client\'s to the coach', (tester) async {
+    await pump(tester, _view(arabic: true));
+    expect(find.text('هدفك بناء العضلات: نتابع وزن التمرين'), findsOneWidget);
+
+    await pump(tester, _view(arabic: true, audience: ProgressAudience.coach));
+    expect(find.text('هدف العميل بناء العضلات: نتابع وزن التمرين'), findsOneWidget);
+    expect(find.textContaining('هدفك'), findsNothing);
+  });
+
+  test('every coach line of the goal story speaks about the client', () {
+    const coach = CoachBoardStrings(true);
+    final lines = [
+      for (final goal in [...ProgressGoalType.values, null]) coach.goalFocus(goal),
+      for (final goal in ProgressGoalType.values) coach.headline(BoardInsight.of(trialBoard(), goal)),
+      coach.targetsHit(3),
+    ];
+    for (final line in lines) {
+      expect(line, isNot(matches(RegExp('هدفك|قوتك|تقدمك|أصبحت'))));
+    }
   });
 
   testWidgets('switching to exercises shows the per-exercise board', (tester) async {

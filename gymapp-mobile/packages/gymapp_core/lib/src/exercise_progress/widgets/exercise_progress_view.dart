@@ -5,6 +5,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/rtl_scaffold.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
+import '../coach_board_strings.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
 import '../progress_strings.dart';
@@ -122,7 +123,11 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
         onNext: ProgressMonth.of(_now).isAfter(_month) ? () => setState(() => _month = _month.next) : null,
       ),
       const SizedBox(height: 12),
-      BoardInsightCard(board: board, goal: widget.goal, strings: strings),
+      BoardInsightCard(
+        board: board,
+        goal: widget.goal,
+        strings: widget.audience == ProgressAudience.coach ? CoachBoardStrings(widget.isArabic) : strings,
+      ),
       const SizedBox(height: 12),
       ConsistencyHeatmap(heatmap: HeatmapMonth.of(board, _month, firstWeekday: strings.firstWeekday), strings: strings),
       if (records.isNotEmpty) ...[const SizedBox(height: 16), PersonalRecordWall(records: records, strings: strings)],

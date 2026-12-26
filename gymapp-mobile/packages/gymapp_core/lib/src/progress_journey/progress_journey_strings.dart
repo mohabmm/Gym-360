@@ -35,7 +35,7 @@ class ProgressJourneyStrings {
       _t('القياس القادم سيُظهر تقدمك', 'Your next check-in shows your progress');
   String get noChange => _t('بدون تغيير', 'No change');
   String get noteLabel => _t('ملاحظة المدرب', 'Coach note');
-  String get setGoal => _t('حدد هدفك', 'Set a goal');
+  String get setGoal => _t('حدد الهدف', 'Set a goal');
   String get editGoal => _t('تعديل الهدف', 'Edit goal');
   String get goalTitle => _t('الهدف', 'Goal');
   String get targetWeight => _t('الوزن المستهدف (كجم)', 'Target weight (kg)');

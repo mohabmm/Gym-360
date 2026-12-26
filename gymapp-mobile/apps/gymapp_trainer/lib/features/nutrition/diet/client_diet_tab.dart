@@ -112,7 +112,7 @@ class _WeekBars extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(s.weekday(d.date.weekday % 7).substring(0, s.isArabic ? 2 : 3), style: Theme.of(context).textTheme.labelSmall),
+              Text(s.weekdayShort(d.date.weekday % 7), style: Theme.of(context).textTheme.labelSmall),
             ]),
           ),
       ]);

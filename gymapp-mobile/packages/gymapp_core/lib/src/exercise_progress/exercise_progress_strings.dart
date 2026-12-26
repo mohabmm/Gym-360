@@ -69,8 +69,10 @@ class ExerciseProgressStrings {
 
   String badges(BoardInsight insight) => [
         if (insight.personalBests > 0) _t('${insight.personalBests} أرقام قياسية', '${insight.personalBests} new bests'),
-        if (insight.targetsHit > 0) _t('حققت ${insight.targetsHit} أهداف للمدرب', '${insight.targetsHit} coach targets hit'),
+        if (insight.targetsHit > 0) targetsHit(insight.targetsHit),
       ].join(' · ');
+
+  String targetsHit(int n) => _t('حققت $n أهداف للمدرب', '$n coach targets hit');
 
   String leadName(ExerciseLead lead) => switch (lead) {
         ExerciseLead.weight => _t('الوزن', 'Weight'),

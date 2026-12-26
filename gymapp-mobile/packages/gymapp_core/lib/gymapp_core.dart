@@ -97,6 +97,7 @@ export 'src/exercise_progress/session_insights.dart';
 export 'src/exercise_progress/exercise_days.dart';
 export 'src/exercise_progress/exercise_insights.dart';
 export 'src/exercise_progress/exercise_progress_strings.dart';
+export 'src/exercise_progress/coach_board_strings.dart';
 export 'src/exercise_progress/session_strings.dart';
 export 'src/exercise_progress/recap_strings.dart';
 export 'src/exercise_progress/widgets/exercise_progress_view.dart';
