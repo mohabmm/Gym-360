@@ -9,6 +9,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/feature_flags.dart';
+import 'core/member_data.dart';
 import 'core/providers.dart';
 import 'core/push_tap_navigator.dart';
 import 'core/router.dart';
@@ -168,6 +169,8 @@ class GymAppTrainee extends ConsumerWidget {
     ref.watch(pushTapNavigatorProvider);
     // The finished free trial opens "Trial complete" once.
     ref.watch(trialCompleteAutoOpenProvider);
+    // Coming back to the app (or a push arriving) reloads what the coach may have logged.
+    ref.watch(refreshOnReturnProvider);
 
     final isArabic = locale.languageCode == 'ar';
     final brandingTheme = branding.when(
