@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../data/package_sale_guard.dart';
+
+/// What the desk is told once a sale counts as done. When it was an earlier try that got
+/// saved, the package picked now may be another one: say so instead of "package assigned".
+String saleDoneText(SaleOutcome outcome, {required bool isArabic}) => switch (outcome) {
+      SaleOutcome.saved => isArabic ? 'تم تعيين الباقة' : 'Package assigned',
+      SaleOutcome.savedByEarlierTry => isArabic
+          ? 'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.'
+          : 'The first try was already saved. Check the member\'s package before selling again.',
+    };
 
 /// "1  Member" — numbered step title; greyed out until the previous step is done.
 class StepTitle extends StatelessWidget {

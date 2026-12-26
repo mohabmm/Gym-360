@@ -104,38 +104,49 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
+    // The screen's own ref throws once the screen is gone; the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     final ar = _ar;
     final memberId = _member!.id;
     final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref, memberId));
+    final send = _saleRequest(memberId);
     setState(() => _loading = true);
     try {
-      await guard.sell(() => _sendSale(memberId));
-      messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
+      final outcome = await guard.sell(send);
+      messenger.showSnackBar(SnackBar(content: Text(saleDoneText(outcome, isArabic: ar))));
       if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: ar))));
     } finally {
       // Also after a failure: if the sale was saved after all, the coach step shows it.
-      refreshAfterPackageChange(ref, memberId);
+      refreshDeskNumbers(container, memberId);
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  /// The backend records the signed-in staff member as "assigned by".
-  Future<void> _sendSale(String memberId) => ref.read(apiClientProvider).post<void>(
-        ApiEndpoints.assignPackage,
-        data: {
-          'gymId': ref.read(currentGymIdProvider),
-          'memberId': memberId,
-          'trainerId': _trainerId,
-          'templateId': _templateId,
-        },
-        parser: (_) {},
-      );
+  /// The sale as the desk picked it, read from the screen now: it is sent after an await,
+  /// when the screen may be gone. The backend records the signed-in staff member as
+  /// "assigned by".
+  Future<void> Function() _saleRequest(String memberId) {
+    final api = ref.read(apiClientProvider);
+    final sale = {
+      'gymId': ref.read(currentGymIdProvider),
+      'memberId': memberId,
+      'trainerId': _trainerId,
+      'templateId': _templateId,
+    };
+    return () => api.post<void>(ApiEndpoints.assignPackage, data: sale, parser: (_) {});
+  }
 
+  /// Member, coach and package are all picked.
+  bool get _allPicked => ![_member, _trainerId, _templateId].contains(null);
+
+  /// Back stays shut while a sale is on its way: leaving then hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
-    final canSubmit = _member != null && _trainerId != null && _templateId != null && !_loading;
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _screen());
+
+  Widget _screen() {
+    final canSubmit = _allPicked && !_loading;
     return Scaffold(
       appBar: AppBar(title: Text(_ar ? 'تعيين باقة' : 'Assign package')),
       body: TabletBody(child: ListView(

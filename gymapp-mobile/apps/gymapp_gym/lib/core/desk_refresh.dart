@@ -14,18 +14,26 @@ import '../features/pt/presentation/providers/pt_providers.dart';
 /// Each screen used to refresh only the list it happened to know about, so the home
 /// screen and the members list kept the old numbers after a sale. With [memberId] only
 /// that member's profile is reloaded; without it (pull to refresh) every open profile is.
-void refreshAfterPackageChange(WidgetRef ref, [String? memberId]) {
-  [
-    ptDashboardProvider,
-    dashboardProvider,
-    activePackagesProvider,
-    notConvertedTrialsProvider,
-    pendingInterestsProvider,
-    disputedSessionsProvider,
-    membersProvider,
-    ..._memberProviders(memberId),
-  ].forEach(ref.invalidate);
-}
+void refreshAfterPackageChange(WidgetRef ref, [String? memberId]) =>
+    _deskNumbers(memberId).forEach(ref.invalidate);
+
+/// The same reload for work that may end after its screen is gone (Back pressed while a
+/// sale or a review is on its way). A screen's `ref` throws once the screen is disposed,
+/// which left the old numbers on the home screen; the container lives as long as the app.
+/// Take it with `ProviderScope.containerOf(context, listen: false)` before the await.
+void refreshDeskNumbers(ProviderContainer container, [String? memberId]) =>
+    _deskNumbers(memberId).forEach(container.invalidate);
+
+List<ProviderOrFamily> _deskNumbers(String? memberId) => [
+      ptDashboardProvider,
+      dashboardProvider,
+      activePackagesProvider,
+      notConvertedTrialsProvider,
+      pendingInterestsProvider,
+      disputedSessionsProvider,
+      membersProvider,
+      ..._memberProviders(memberId),
+    ];
 
 List<ProviderOrFamily> _memberProviders(String? memberId) => memberId == null
     ? [memberPackagesProvider, memberCurrentCoachProvider, memberDetailProvider]
