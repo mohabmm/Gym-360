@@ -13,12 +13,27 @@ String failureText(Object error, {required bool isArabic, required String ar, re
 
 /// The reason the server gave for refusing a request (4xx), when written in the app's language.
 String? _serverSentence(Object error, bool isArabic) {
-  if (error is! ApiException) return null;
-  final status = error.statusCode ?? 0;
+  if (error is! ApiException || !_wasRefused(error)) return null;
   final message = error.message.trim();
-  if (status < 400 || status >= 500 || message.isEmpty) return null;
-  return _arabicLetters.hasMatch(message) == isArabic ? message : null;
+  return _isWrittenIn(message, arabic: isArabic) ? message : null;
 }
+
+/// The server understood the request and said no (4xx); a crash (5xx) has nothing to tell the coach.
+bool _wasRefused(ApiException error) {
+  final status = error.statusCode ?? 0;
+  return status >= 400 && status < 500;
+}
+
+bool _isWrittenIn(String message, {required bool arabic}) =>
+    message.isNotEmpty && _arabicLetters.hasMatch(message) == arabic;
+
+/// [failureText] for a page or a list that could not be loaded.
+String loadFailureText(Object error, {required bool isArabic}) => failureText(
+      error,
+      isArabic: isArabic,
+      ar: 'ماقدرناش نحمّل البيانات. جرّب تاني.',
+      en: "Couldn't load this. Try again.",
+    );
 
 /// [failureText] in the language of [context]. Without [ar] / [en] it falls back to a general
 /// "something went wrong", for places with no better sentence of their own.
