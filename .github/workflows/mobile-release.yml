@@ -18,6 +18,11 @@
 # contains (`staff`, `trainee`, `trainer`). A name with none of them builds
 # all three.
 #
+# Add `ios` or `android` to the name to build one side only, for example to send
+# the iPhone apps again after GitHub had no free Mac for them:
+#      git push origin origin/develop:refs/heads/mobile-release-ios
+#      git push origin origin/develop:refs/heads/mobile-release-ios-trainer-staff
+#
 # Only someone who can push to this repo can push a tag or a branch here, so
 # fork PRs can never start this workflow or reach its secrets.
 #
@@ -79,6 +84,7 @@ jobs:
   android:
     name: Android ${{ matrix.app.name }} → Play Internal testing
     needs: plan
+    if: ${{ !contains(github.ref_name, '-ios') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -181,6 +187,7 @@ jobs:
   ios:
     name: iOS ${{ matrix.app.name }} → TestFlight
     needs: plan
+    if: ${{ !contains(github.ref_name, '-android') }}
     # App Store Connect only accepts builds made with Xcode 26 (iOS 26 SDK) or later.
     runs-on: macos-26
     timeout-minutes: 60
