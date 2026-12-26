@@ -41,6 +41,9 @@ public static class GymErrors
     public static readonly Error MemberAlreadyFrozen = new("Gyms.MemberAlreadyFrozen", "The member's membership is already frozen.");
     public static readonly Error MemberNotFrozen = new("Gyms.MemberNotFrozen", "The member's membership is not frozen.");
     public static readonly Error MemberFrozen = new("Gyms.MemberFrozen", "The member's membership is frozen and cannot check in.");
+    public static readonly Error MemberNotOnRoster = new(
+        "Gyms.MemberNotOnRoster",
+        "This person is not a member of this gym any more. Add them again from Members to check them in.");
     public static readonly Error TrainerRequestNotFound = new("Gyms.TrainerRequestNotFound", "No trainer request was found for this trainer at this gym.");
     public static readonly Error TrainerAlreadyApproved = new("Gyms.TrainerAlreadyApproved", "The trainer has already been approved.");
     public static readonly Error TrainerAlreadyRejected = new("Gyms.TrainerAlreadyRejected", "The trainer request has already been rejected.");

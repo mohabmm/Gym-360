@@ -53,8 +53,16 @@ public class RecordCheckInCommandHandlerTests
         return gym;
     }
 
-    private void GivenActiveGym(Guid gymId) =>
-        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(CreateActiveGym());
+    // The gym's roster holds exactly the given members: check-in is only for people on it.
+    private Gym GivenActiveGym(Guid gymId, params Guid[] memberIds)
+    {
+        var gym = CreateActiveGym();
+        foreach (var memberId in memberIds)
+            gym.AddMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+
+        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(gym);
+        return gym;
+    }
 
     private async Task AssertHandleFailsWith(RecordCheckInCommand command, GymApp.Common.Domain.Error expected)
     {
@@ -70,7 +78,7 @@ public class RecordCheckInCommandHandlerTests
         // Arrange
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, memberId);
         _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
             .Returns((CheckIn?)null);
 
@@ -118,7 +126,7 @@ public class RecordCheckInCommandHandlerTests
     {
         var gymId = Guid.NewGuid();
         var resolvedMemberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, resolvedMemberId);
         _memberDirectory.FindMemberIdByNumberAsync(gymId, "M-42", Arg.Any<CancellationToken>())
             .Returns(resolvedMemberId);
         _checkInRepository.GetLatestForMemberAsync(gymId, resolvedMemberId, Arg.Any<CancellationToken>())
@@ -154,7 +162,7 @@ public class RecordCheckInCommandHandlerTests
         // Arrange
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
-        GivenActiveGym(gymId);
+        GivenActiveGym(gymId, memberId);
 
         var existingCheckIn = CheckIn.Create(gymId, memberId, CheckInMethod.QR);
         _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
@@ -164,5 +172,43 @@ public class RecordCheckInCommandHandlerTests
 
         // Act + Assert
         await AssertHandleFailsWith(command, GymErrors.DuplicateCheckIn);
+    }
+
+    // A removed member keeps their member number (it comes back if they are added again), so
+    // before the fix the number, the QR code and the bare id all went on checking them in.
+    [Theory]
+    [InlineData("MemberNumber", null, "M-42", false)]
+    [InlineData("QR", "M-42", null, false)]
+    [InlineData("Manual", null, null, true)]
+    public async Task Handle_MemberRemovedFromGym_IsRefused(
+        string method, string? qrToken, string? memberNumber, bool byMemberId)
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var gym = GivenActiveGym(gymId, memberId);
+        gym.RemoveMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+        _memberDirectory.FindMemberIdByNumberAsync(gymId, "M-42", Arg.Any<CancellationToken>())
+            .Returns(memberId);
+
+        var command = new RecordCheckInCommand(
+            gymId, method, qrToken, memberNumber, byMemberId ? memberId : null, null);
+
+        await AssertHandleFailsWith(command, GymErrors.MemberNotOnRoster);
+        await _checkInRepository.DidNotReceive().AddAsync(Arg.Any<CheckIn>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_MemberAddedBackAfterRemoval_ChecksInAgain()
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var gym = GivenActiveGym(gymId, memberId);
+        gym.RemoveMember(new MemberId(memberId));
+        gym.AddMember(new MemberId(memberId)).IsSuccess.Should().BeTrue();
+
+        var result = await _sut.Handle(
+            new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
     }
 }
