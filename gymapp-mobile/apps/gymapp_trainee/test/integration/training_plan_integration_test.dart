@@ -12,6 +12,7 @@ import 'package:gymapp_trainee/features/plan/presentation/my_plan_screen.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_day_screen.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_today_card.dart';
+import 'package:gymapp_trainee/features/plan/presentation/trainee_plan_strings.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../features/plan/plan_fixtures.dart';
@@ -111,6 +112,23 @@ void main() {
     expect(find.byKey(const Key('plan-start-workout')), findsNothing);
     expect(h.uploads, isEmpty);
   });
+
+  // «تمرين» is an exercise on this card ("6 exercises"), so progress is counted in sessions; and a
+  // finished plan has no next session to announce above "you finished the whole plan".
+  for (final (locale, title, done) in const [
+    ('ar', 'خطتك مع الكابتن', 'خلّصت 4 من 4 حصص'),
+    ('en', 'Your plan with your coach', '4 of 4 sessions done'),
+  ]) {
+    testWidgets('a finished plan ($locale) is titled as the plan and counts sessions done', (tester) async {
+      final h = _Harness(answer: (a) => a.ok(myPlanJson(nextDayKey: null, lastDoneIndex: 3)));
+      await h.pump(tester, locale: locale);
+
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(const TraineePlanStrings(true).nextWithCoach), findsNothing);
+      expect(find.text(const TraineePlanStrings(false).nextWithCoach), findsNothing);
+      expect(find.text(done), findsOneWidget);
+    });
+  }
 
   testWidgets('Exercise details opens the day read-only: what to do, nothing to tick or save', (tester) async {
     final h = _Harness();

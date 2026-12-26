@@ -66,14 +66,21 @@ class _Harness {
 }
 
 void main() {
-  testWidgets('Arabic card shows 8 / 12, what is left and the reward', (tester) async {
-    await _Harness(_challenge()).pump(tester);
+  // The challenge counts sessions with the coach. It used to say «تمرين» / "workouts", which next
+  // to the plan's "6 exercises" read as exercises the member still had to do alone.
+  for (final (locale, texts) in const [
+    ('ar', ['تحدي الشهر الأول', '8 / 12 حصة', 'فاضل 4 حصص · باقي 9 أيام']),
+    ('en', ['First-month challenge', '8 / 12 sessions', '4 sessions to go · 9 days left']),
+  ]) {
+    testWidgets('the $locale card shows 8 / 12 sessions, what is left and the reward', (tester) async {
+      await _Harness(_challenge()).pump(tester, locale: locale);
 
-    expect(find.text('تحدي الشهر الأول'), findsOneWidget);
-    expect(find.text('8 / 12 تمرين'), findsOneWidget);
-    expect(find.text('فاضل 4 تمارين · باقي 9 أيام'), findsOneWidget);
-    expect(find.textContaining('جلسة متابعة مع المدرب'), findsOneWidget);
-  });
+      for (final text in texts) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.textContaining(locale == 'ar' ? 'جلسة متابعة مع المدرب' : 'A follow-up session with your coach'), findsOneWidget);
+    });
+  }
 
   testWidgets('offline it shows the last copy from the phone', (tester) async {
     final h = _Harness(_challenge(count: 5));
@@ -81,7 +88,7 @@ void main() {
     h.respond = () => const SocketException('offline');
     await h.pump(tester);
 
-    expect(find.text('5 / 12 تمرين'), findsOneWidget);
+    expect(find.text('5 / 12 حصة'), findsOneWidget);
   });
 
   testWidgets('won: congratulations and how to claim, until the desk hands it over', (tester) async {
