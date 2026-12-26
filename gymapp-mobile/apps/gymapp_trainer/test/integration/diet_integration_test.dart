@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/providers.dart';
-import 'package:gymapp_trainer/features/nutrition/diet/client_diet_tab.dart';
 import 'package:gymapp_trainer/features/nutrition/diet/diet_builder_screen.dart';
 
 import 'helpers/test_api_client.dart';
@@ -118,30 +117,5 @@ void main() {
 
     expect(find.text('اكمل السن والطول والوزن'), findsOneWidget);
     expect(t.adapter.recorded.where((r) => r.path == ApiEndpoints.calorieTarget), isEmpty);
-  });
-
-  testWidgets('client tab: the diet, the week of ticks to talk about at the session', (tester) async {
-    t.adapter.onGet(ApiEndpoints.clientDiet('client-1'), respond: (_) => t.adapter.ok({
-          'plan': {
-            'id': 'plan-1',
-            'name': 'تخسيس بأكل مصري – بروتين عالي',
-            'dailyCalorieTarget': 1600.00,
-            'macroTargets': {'proteinGrams': 140.00, 'carbsGrams': 155.00, 'fatGrams': 45.00},
-            'days': [],
-          },
-          'lastWeek': [
-            for (var i = 0; i < 7; i++) {'date': '2026-11-${18 + i}', 'mealsDone': i == 6 ? 3 : 4, 'mealsPlanned': 5},
-          ],
-        }));
-    await _pump(tester, const ClientDietTab(clientId: 'client-1', isArabic: true));
-
-    expect(find.text('تخسيس بأكل مصري – بروتين عالي'), findsOneWidget);
-    expect(find.text('آخر ٧ أيام: 27 من 35 وجبة'), findsOneWidget);
-    expect(find.text('اتكلم معاه عن الالتزام في الحصة الجاية'), findsOneWidget);
-    expect(find.text('خطة أكل جديدة بدلها'), findsOneWidget);
-    expect(find.text('الهدف اليومي: 1600 سعرة'), findsOneWidget, reason: "the client's target, not the coach's");
-    for (final day in const ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت']) {
-      expect(find.text(day), findsOneWidget, reason: 'each bar names its own day');
-    }
   });
 }

@@ -11,9 +11,9 @@ class TrainerDietStrings extends DietStrings {
   String get dailyTarget => t('الهدف اليومي', 'Daily target');
 
   String get diet => t('التغذية', 'Diet');
-  String get giveDiet => t('اعطِ خطة أكل', 'Give a diet plan');
+  String get giveDiet => t('اديله خطة أكل', 'Give a diet plan');
   String get newDiet => t('خطة أكل جديدة بدلها', 'Replace with a new diet');
-  String get noDiet => t('لا توجد خطة أكل بعد', 'No diet plan yet');
+  String get noDiet => t('لسه مفيش خطة أكل', 'No diet plan yet');
   String get noDietHint => t('اختار نظام جاهز على قد سعراته، أو اكتب الوجبات بنفسك. أول ما تحفظ تظهر عنده في الرئيسية.',
       'Pick a ready diet sized for them, or write the meals yourself. It shows on their home as soon as you save.');
   String get calculator => t('حساب السعرات', 'Calorie calculator');
@@ -37,9 +37,6 @@ class TrainerDietStrings extends DietStrings {
   String get loadFailed => t('تعذّر التحميل', "Couldn't load");
   String get retry => t('جرّب تاني', 'Try again');
   String get notYourClient => t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
-  String lastWeek(ClientDietModel d) => t('آخر ٧ أيام: ${d.mealsDone} من ${d.mealsPlanned} وجبة',
-      'Last 7 days: ${d.mealsDone} of ${d.mealsPlanned} meals');
-  String get talkAtSession => t('اتكلم معاه عن الالتزام في الحصة الجاية', 'Talk about it at the next session');
   String get onboardingTitle => t('كمّل أونبوردينج العميل', "Complete the client's onboarding");
   String get onboardingBody => t('خطة التمرين اتبعتت. تحب تديله خطة أكل على قد احتياجه دلوقتي؟',
       'The training plan is sent. Give a diet sized for them now?');

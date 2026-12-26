@@ -46,6 +46,39 @@ void main() {
     expect(const DietStrings(true).amount(DietFoodModel.fromJson({'name': 'x', 'quantity': 0.25, 'unit': 'pc'})), '× ¼');
   });
 
+  test('a meal is named by its plate, with the plan\'s own word for the time of day', () {
+    DietMealModel meal(String type, String name) => DietMealModel(mealType: type, name: name);
+    const s = DietStrings(true);
+    final iftar = meal('lunch', 'الفطار: بلح وشوربة عدس');
+    final typed = meal('dinner', 'عشا خفيف');
+
+    expect((iftar.plateName(true), s.slot(iftar)), ('بلح وشوربة عدس', 'الفطار'), reason: 'Ramadan: not "غدا"');
+    expect((s.slot(meal('breakfast', 'الفطار: فول وبيض')), s.slot(meal('snack', 'سناك: لوز'))), ('فطار', 'سناك'));
+    expect((typed.plateName(true), s.slot(typed)), ('عشا خفيف', 'عشا'));
+  });
+
+  test('bread is counted in loaves in Arabic', () {
+    String loaves(double n) => const DietStrings(true).amount(DietFoodModel(name: 'عيش بلدي (Baladi bread (loaf))', quantity: n, unit: 'pc'));
+    expect([for (final n in [0.75, 1.0, 1.5, 2.0, 3.0]) loaves(n)], ['¾ رغيف', 'رغيف', '1½ رغيف', 'رغيفين', '3 أرغفة']);
+  });
+
+  test('the next meal follows the last eaten one; a skipped one comes back at the end', () {
+    int? next(List<bool> done) => TodayMealsModel(planId: 'p', planName: '', targetCalories: 0, meals: [
+          for (final (i, d) in done.indexed) TodayMealModel(index: i, meal: DietMealModel(mealType: 'snack', name: '$i'), done: d),
+        ]).next?.index;
+
+    expect(next([false, false, false]), 0);
+    expect(next([false, true, false]), 2, reason: 'breakfast was skipped, dinner is next');
+    expect(next([false, true, true]), 0);
+    expect(next([true, true, true]), isNull);
+  });
+
+  test('today shows the swap when it is what was eaten', () {
+    final eaten = TodayMealModel.fromJson({'index': 0, 'meal': _meal('Lunch', 'فراخ', 850), 'alternative': _meal('Lunch', 'كفتة', 851), 'done': true, 'ateAlternative': true});
+    final before = TodayMealModel.fromJson({'index': 0, 'meal': _meal('Lunch', 'فراخ', 850), 'done': true});
+    expect((eaten.plate.name, before.plate.name), ('كفتة', 'فراخ'), reason: 'an older server does not say which');
+  });
+
   test('a food in another amount scales; a line in the coach\'s words has no amount or calories', () {
     final ful = DietFoodModel.fromJson({'name': 'فول مدمس (Ful medames)', 'quantity': 150, 'unit': 'g', 'calories': 141, 'protein': 9});
     expect(ful.withQuantity(300).toJson(), containsPair('calories', 282.0));

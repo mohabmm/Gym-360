@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../utils/arabic_counts.dart';
 import 'progress_journey.dart';
 import 'progress_journey_model.dart';
 import 'progress_metric.dart';
@@ -21,6 +22,41 @@ class ProgressJourneyStrings {
         final days when days <= 10 => _t('منذ $days أيام', '$days days ago'),
         final days => _t('منذ $days يومًا', '$days days ago'),
       };
+
+  // Home card: the change since day one, in words the member would use.
+
+  /// "نزلت 2 كجم", or plain words with no praise when the weight went the other way ("وزنك زاد 1 كجم").
+  String changeHeadline(MetricChange c) {
+    final amount = value(MetricValue(c.delta.abs(), c.unit));
+    final down = c.delta < 0;
+    if (c.metric != ProgressMetric.weight) return '${metric(c.metric)} ${delta(c.deltaValue)}';
+    if (c.delta.abs() < ProgressMetric.noChange) return _t('وزنك ثابت', 'Your weight is steady');
+    if (c.tone == ChangeTone.good) return down ? _t('نزلت $amount', 'Down $amount') : _t('زدت $amount', 'Up $amount');
+    return down ? _t('وزنك نزل $amount', 'Your weight went down $amount') : _t('وزنك زاد $amount', 'Your weight went up $amount');
+  }
+
+  /// "من 92 لـ 90 كجم · بدأت من 34 يوم".
+  String fromToSince(MetricChange c, Duration elapsed) {
+    final to = value(c.latestValue);
+    final steady = c.delta.abs() < ProgressMetric.noChange;
+    return [steady ? to : _t('من ${c.first.compact} لـ $to', 'From ${c.first.compact} to $to'), startedAgo(elapsed)].join(' · ');
+  }
+
+  String startedAgo(Duration elapsed) => switch (elapsed.inDays) {
+        0 => _t('بدأت النهارده', 'Started today'),
+        1 => _t('بدأت امبارح', 'Started yesterday'),
+        final days => _t('بدأت من ${ArabicNoun.days.of(days)}', 'Started $days days ago'),
+      };
+
+  /// How far along the way the member is; before the first step, what is left of it.
+  String wayDone(WayToTarget way) {
+    if (way.isDone) return _t('وصلت لهدفك', 'You reached your goal');
+    if (way.percent == 0) return _t('فاضل ${value(way.left)}', '${value(way.left)} to go');
+    return _t('قطعت ${way.percent}٪ من الطريق', '${way.percent}% of the way');
+  }
+
+  String yourTarget(WayToTarget way) => _t('هدفك ${value(way.target)}', 'Your goal: ${value(way.target)}');
+
   String get start => _t('البداية', 'Start');
   String get now => _t('الآن', 'Now');
   String get change => _t('التغيير', 'Change');

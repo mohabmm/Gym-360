@@ -87,9 +87,6 @@ class DietEditorStrings extends TrainerDietStrings {
         if (e.calories > 0) kcal(e.calories),
         if (e.protein >= 1) '$protein ${grams(e.protein)}',
       ].join(' · ');
-
-  // The client's tab.
-  String get planMeals => t('وجبات الخطة', 'The plan\'s meals');
 }
 
 /// The copy that names a day of the week.

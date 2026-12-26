@@ -320,6 +320,18 @@ class DietMealModel {
 
   String displayName(bool isArabic) => !isArabic && (description?.isNotEmpty ?? false) ? description! : name;
 
+  /// What is on the plate, without the word before it: "الفطار: فول وبيض" → "فول وبيض".
+  String plateName(bool isArabic) => _named(isArabic).$2;
+
+  /// The word before it ("الفطار", "السحور", "بديل الغدا"); empty when the name has none.
+  String slotName(bool isArabic) => _named(isArabic).$1;
+
+  (String, String) _named(bool isArabic) {
+    final full = displayName(isArabic).trim();
+    final colon = full.indexOf(': ');
+    return colon <= 0 ? ('', full) : (full.substring(0, colon), full.substring(colon + 2).trim());
+  }
+
   List<Object?> toContent() => [mealType, name, note, for (final f in foods) f.toJson()];
 
   factory DietMealModel.fromJson(Map<String, dynamic> json) => DietMealModel(
@@ -434,13 +446,26 @@ class TodayMealModel {
   final DietMealModel? alternative;
   final bool done;
 
-  const TodayMealModel({required this.index, required this.meal, this.alternative, this.done = false});
+  /// The member ate the alternative instead of the meal.
+  final bool ateAlternative;
+
+  const TodayMealModel({
+    required this.index,
+    required this.meal,
+    this.alternative,
+    this.done = false,
+    this.ateAlternative = false,
+  });
+
+  /// What was eaten, or what is planned while nothing is.
+  DietMealModel get plate => done && ateAlternative ? alternative ?? meal : meal;
 
   factory TodayMealModel.fromJson(Map<String, dynamic> json) => TodayMealModel(
         index: _i(json['index']),
         meal: DietMealModel.fromJson(_map(json['meal'])),
         alternative: json['alternative'] == null ? null : DietMealModel.fromJson(_map(json['alternative'])),
         done: json['done'] as bool? ?? false,
+        ateAlternative: json['ateAlternative'] as bool? ?? false,
       );
 }
 
@@ -448,6 +473,9 @@ class TodayMealModel {
 class TodayMealsModel {
   final String planId;
   final String planName;
+
+  /// The gym's day these meals belong to; null from a server that does not say.
+  final DateTime? date;
   final int targetCalories;
   final List<TodayMealModel> meals;
   final int eatenCalories;
@@ -456,6 +484,7 @@ class TodayMealsModel {
     required this.planId,
     required this.planName,
     required this.targetCalories,
+    this.date,
     this.meals = const [],
     this.eatenCalories = 0,
   });
@@ -474,9 +503,17 @@ class TodayMealsModel {
 
   bool get allDone => meals.isNotEmpty && doneCount == meals.length;
 
+  /// The meal whose turn it is: the first one not eaten after the last eaten one, so a skipped
+  /// breakfast does not hold up lunch; at the end of the day, the first one that was skipped.
+  TodayMealModel? get next {
+    final last = meals.lastIndexWhere((m) => m.done);
+    return meals.skip(last + 1).firstOrNull ?? meals.where((m) => !m.done).firstOrNull;
+  }
+
   factory TodayMealsModel.fromJson(Map<String, dynamic> json) => TodayMealsModel(
         planId: '${json['planId'] ?? ''}',
         planName: json['planName'] as String? ?? '',
+        date: DateTime.tryParse('${json['date']}'),
         targetCalories: _i(json['targetCalories']),
         meals: _list(json['meals'], TodayMealModel.fromJson),
         eatenCalories: _i(json['eatenCalories']),

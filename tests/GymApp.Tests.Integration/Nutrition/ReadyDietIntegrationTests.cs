@@ -78,6 +78,7 @@ public sealed class ReadyDietIntegrationTests : DietIntegrationTest
         var ticked = await PostDataAsync(trainee, $"{Today}/2/done", new { alternative = true });
 
         ticked.GetProperty("meals")[2].GetProperty("done").GetBoolean().Should().BeTrue();
+        ticked.GetProperty("meals")[2].GetProperty("ateAlternative").GetBoolean().Should().BeTrue("the card shows what was eaten");
         ticked.GetProperty("eatenCalories").GetDecimal()
             .Should().Be(ticked.GetProperty("meals")[2].GetProperty("alternative").GetProperty("totalCalories").GetDecimal());
     }

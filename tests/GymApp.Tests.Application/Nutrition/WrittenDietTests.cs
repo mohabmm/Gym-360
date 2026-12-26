@@ -135,6 +135,20 @@ public class WrittenDietTests
     }
 
     [Fact]
+    public async Task Today_says_which_was_eaten_the_meal_or_its_swap()
+    {
+        var withSwap = Snack() with { Swap = new WrittenSwapInput("موز", null, new List<FoodItemDto> { Typed("موز") }) };
+        await GivenAsync(Diet(withSwap, Lunch(Rice(195)) with { Swap = withSwap.Swap }));
+        LogIsKept();
+        (await TodayAsync()).Meals.Should().OnlyContain(m => !m.AteAlternative, "nothing is eaten yet");
+
+        await TickAsync(0, alternative: true);
+        await TickAsync(1);
+
+        (await TodayAsync()).Meals.Select(m => (m.Done, m.AteAlternative)).Should().Equal((true, true), (true, false));
+    }
+
+    [Fact]
     public async Task A_meal_that_is_also_the_swap_of_another_ticks_itself()
     {
         var first = Snack() with { Foods = new List<FoodItemDto> { Typed("موز") }, Swap = new WrittenSwapInput("بلح", null, new List<FoodItemDto> { Typed("بلح") }) };
@@ -147,19 +161,36 @@ public class WrittenDietTests
     [Fact]
     public async Task Days_before_the_first_plan_ask_for_nothing_and_a_new_plan_keeps_the_ticks_of_the_old_one()
     {
-        var old = Build(_client, "فول", givenDaysAgo: 3);
-        var current = Build(_client, "بيض", givenDaysAgo: 0);
-        _plans.GetCurrentForClientAsync(new GymClient(_client, _coach.GymId), Arg.Any<CancellationToken>()).Returns(current);
-        _plans.GetForClientSinceAsync(new GymClient(_client, _coach.GymId), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns(new List<MealPlan> { old, current });
-        var yesterday = FoodLog.Create(_client, _coach.GymId, Today.AddDays(-1));
-        yesterday.AddMeal(MealType.Lunch, new[] { new FoodItem { Name = "فول", Quantity = 1 } });
-        _logs.GetByUserAsync(_client, _coach.GymId, Arg.Any<DateRange>(), Arg.Any<CancellationToken>()).Returns(new List<FoodLog> { yesterday });
+        var old = Build(new Food("فول", DaysAgo: 3));
+        var current = Build(new Food("بيض", DaysAgo: 0));
+        WeekIs(new[] { old, current }, LogOf(new Food("فول", DaysAgo: 1)));
 
         var week = (await _member.Handle(new GetClientDietQuery(_coach, _client), default)).Value.LastWeek;
 
         week.Select(d => d.MealsPlanned).Should().Equal(0, 0, 0, 1, 1, 1, 1);
         week.Select(d => d.MealsDone).Should().Equal(0, 0, 0, 0, 0, 1, 0);
+    }
+
+    [Fact]
+    public async Task A_plan_changed_in_the_evening_keeps_what_was_ticked_that_day()
+    {
+        var morning = Build(new Food("فول", DaysAgo: 3));
+        var evening = Build(new Food("بيض", DaysAgo: 2));
+        WeekIs(new[] { morning, evening }, LogOf(new Food("فول", DaysAgo: 2)));
+
+        var week = (await _member.Handle(new GetClientDietQuery(_coach, _client), default)).Value.LastWeek;
+
+        week.Select(d => d.MealsDone).Should().Equal(0, 0, 0, 0, 1, 0, 0);
+        week.Select(d => d.MealsPlanned).Should().Equal(0, 0, 0, 1, 1, 1, 1);
+    }
+
+    [Fact]
+    public async Task A_swap_with_the_meals_own_foods_is_not_offered()
+    {
+        var same = Snack() with { Swap = new WrittenSwapInput("زبادي", null, new List<FoodItemDto> { Typed("زبادي") }) };
+        await GivenAsync(Diet(same));
+
+        (await TodayAsync()).Meals.Single().Alternative.Should().BeNull();
     }
 
     [Theory]
@@ -230,22 +261,41 @@ public class WrittenDietTests
         _logs.When(l => l.AddAsync(Arg.Any<FoodLog>(), Arg.Any<CancellationToken>()))
             .Do(call => _logs.GetByUserAndDateAsync(_client, _coach.GymId, Today, Arg.Any<CancellationToken>()).Returns(call.Arg<FoodLog>()));
 
+    /// <summary>The client's plans, oldest first (the last one is current), and the only day they logged.</summary>
+    private void WeekIs(MealPlan[] plans, FoodLog log)
+    {
+        var client = new GymClient(_client, _coach.GymId);
+        _plans.GetCurrentForClientAsync(client, Arg.Any<CancellationToken>()).Returns(plans[^1]);
+        _plans.GetForClientSinceAsync(client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(plans.ToList());
+        _logs.GetByUserAsync(_client, _coach.GymId, Arg.Any<DateRange>(), Arg.Any<CancellationToken>()).Returns(new List<FoodLog> { log });
+    }
+
+    /// <summary>A food planned, or eaten, some days ago.</summary>
+    private sealed record Food(string Name, int DaysAgo);
+
+    private FoodLog LogOf(Food eaten)
+    {
+        var log = FoodLog.Create(_client, _coach.GymId, Today.AddDays(-eaten.DaysAgo));
+        log.AddMeal(MealType.Lunch, new[] { new FoodItem { Name = eaten.Name, Quantity = 1 } });
+        return log;
+    }
+
     private async Task<TodayMealsDto> TodayAsync() => (await _member.Handle(new GetTodayMealsQuery(_client, _coach.GymId), default)).Value!;
 
-    private async Task<TodayMealsDto> TickAsync(int index) =>
-        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(index), Alternative: false), default)).Value;
+    private async Task<TodayMealsDto> TickAsync(int index, bool alternative = false) =>
+        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(index), alternative), default)).Value;
 
-    private MealPlan Build(Guid client, string food, int givenDaysAgo)
+    private MealPlan Build(Food given)
     {
         var plan = MealPlan.Create(_coach.TrainerId, _coach.GymId,
-            new MealPlanDetails { Name = food, DailyCalorieTarget = 0, MacroTargets = new MacroTargets(0, 0, 0) }, isTemplate: false);
+            new MealPlanDetails { Name = given.Name, DailyCalorieTarget = 0, MacroTargets = new MacroTargets(0, 0, 0) }, isTemplate: false);
         foreach (var day in Enum.GetValues<DayOfWeek>())
             plan.AddDay(MealPlanDay.Create(plan.Id, day, new[]
             {
-                new PlannedMeal { MealType = MealType.Lunch, Name = food, FoodItems = new[] { new FoodItem { Name = food, Quantity = 1 } } }
+                new PlannedMeal { MealType = MealType.Lunch, Name = given.Name, FoodItems = new[] { new FoodItem { Name = given.Name, Quantity = 1 } } }
             }));
-        plan.AssignToClient(client);
-        typeof(MealPlan).GetProperty(nameof(MealPlan.CreatedAt))!.SetValue(plan, DateTime.UtcNow.AddDays(-givenDaysAgo));
+        plan.AssignToClient(_client);
+        typeof(MealPlan).GetProperty(nameof(MealPlan.CreatedAt))!.SetValue(plan, DateTime.UtcNow.AddDays(-given.DaysAgo));
         return plan;
     }
 }

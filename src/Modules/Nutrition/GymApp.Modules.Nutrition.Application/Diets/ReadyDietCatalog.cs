@@ -44,7 +44,7 @@ internal static class ReadyDietCatalog
             Breakfast(new("بديل الفطار: قريش وعيش", "Swap: cottage cheese & bread"), Cottage.Of(150), Bread.Of(0.5m), Salad.Of(100)),
             Snack(new("بديل السناك: موزة", "Swap: banana"), Banana.Of(1)),
             Lunch(new("بديل الغدا: كفتة ورز", "Swap: kofta & rice"), Kofta.Of(150), Rice.Of(120), Salad.Of(200)),
-            Snack(new("بديل السناك: زبادي", "Swap: yogurt"), Yogurt.Of(170)),
+            Snack(new("بديل السناك: قريش وخيار", "Swap: cottage cheese & cucumber"), Cottage.Of(100), Cucumber.Of(100)),
             Dinner(new("بديل العشا: ٣ بيضات وسلطة", "Swap: 3 eggs & salad"), Egg.Of(3), Salad.Of(150)),
         });
 

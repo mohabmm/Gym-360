@@ -16,8 +16,8 @@ typedef DietEnergy = ({double calories, double protein});
 /// A list of foods with the name they are shown under: a meal, or the swap for one.
 class PlateDraft {
   /// The ready diet's own name, kept while its foods are the same; null = named from the foods.
-  final String? _name;
-  final String? _nameEn;
+  String? _name;
+  String? _nameEn;
   final String _namedFor;
   final List<DietFoodModel> foods;
 
@@ -40,6 +40,9 @@ class PlateDraft {
         foods = [...p.foods];
 
   PlateDraft copy() => PlateDraft._copy(this);
+
+  /// From now on it is named from its foods: "الغدا: ..." is no name for a dinner.
+  void forgetName() => _name = _nameEn = null;
 
   double get calories => foods.fold(0, (sum, f) => sum + f.calories);
 
@@ -66,15 +69,25 @@ class PlateDraft {
 
 /// One meal while the coach writes it, and the days it is eaten on.
 class MealDraft {
-  String type;
+  String _type;
   PlateDraft plate;
   PlateDraft? swap;
   String note;
   final Set<int> days;
 
-  MealDraft({required this.type, PlateDraft? plate, this.swap, this.note = '', Set<int>? days})
-      : plate = plate ?? PlateDraft(),
+  MealDraft({required String type, PlateDraft? plate, this.swap, this.note = '', Set<int>? days})
+      : _type = type,
+        plate = plate ?? PlateDraft(),
         days = days ?? {...weekFromSaturday};
+
+  String get type => _type;
+
+  set type(String type) {
+    if (type == _type) return;
+    _type = type;
+    plate.forgetName();
+    swap?.forgetName();
+  }
 
   /// The same meal to change on its own, for the same days or for [onDays].
   MealDraft copy({Set<int>? onDays}) =>

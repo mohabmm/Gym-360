@@ -30,8 +30,11 @@ public sealed record DietDayAdherenceDto(DateOnly Date, int MealsDone, int Meals
 /// <summary>The member's current diet for their coach, and how the last 7 days went.</summary>
 public sealed record ClientDietDto(MealPlanDetailDto? Plan, List<DietDayAdherenceDto> LastWeek);
 
-/// <summary>One meal of today's plan; <paramref name="Done"/> once the member ticked it.</summary>
-public sealed record TodayMealDto(int Index, PlannedMealDto Meal, PlannedMealDto? Alternative, bool Done);
+/// <summary>
+/// One meal of today's plan; <paramref name="Done"/> once the member ticked it, and
+/// <paramref name="AteAlternative"/> when what they ate was its alternative.
+/// </summary>
+public sealed record TodayMealDto(int Index, PlannedMealDto Meal, PlannedMealDto? Alternative, bool Done, bool AteAlternative = false);
 
 /// <summary>The member's home card: today's meals against the day's target.</summary>
 public sealed record TodayMealsDto(
