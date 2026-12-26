@@ -38,9 +38,15 @@ class _Strings extends DietStrings {
   String get ateSwap => _t('أكلت البديل', 'Ate the swap');
   String get allDone => _t('برافو! يوم كامل على الخطة 💪', 'Well done! A full day on plan 💪');
   String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
-  String progress(TodayMealsModel t) =>
-      _t('${t.doneCount} من ${_meals.of(t.meals.length)} · ${t.eatenCalories} من ${t.targetCalories} سعرة',
-          '${t.doneCount} of ${t.meals.length} meals · ${t.eatenCalories} of ${t.targetCalories} kcal');
+  String get undo => _t('تراجع', 'Undo');
+  String get ticked => _t('اتسجلت، بالهنا والشفا', 'Logged. Enjoy!');
+  String get failed => _t('ماتسجلتش، جرّب تاني', "Not logged. Try again.");
+
+  /// Meals and calories, or meals only when the coach set no target.
+  String progress(TodayMealsModel t) => [
+        _t('${t.doneCount} من ${_meals.of(t.meals.length)}', '${t.doneCount} of ${t.meals.length} meals'),
+        if (t.hasTarget) _t('${t.eatenCalories} من ${t.targetCalories} سعرة', '${t.eatenCalories} of ${t.targetCalories} kcal'),
+      ].join(' · ');
 }
 
 class _Card extends ConsumerWidget {
@@ -52,7 +58,6 @@ class _Card extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final target = today.targetCalories == 0 ? 1 : today.targetCalories;
     return AppCard(
       key: const Key('today-meals-card'),
       onTap: () => context.push(AppRoutes.mealPlan),
@@ -69,7 +74,7 @@ class _Card extends ConsumerWidget {
         ]),
         const SizedBox(height: 10),
         LinearProgressIndicator(
-          value: (today.eatenCalories / target).clamp(0, 1).toDouble(),
+          value: today.progress,
           minHeight: 6,
           borderRadius: BorderRadius.circular(3),
         ),
@@ -90,39 +95,79 @@ class _MealRow extends ConsumerWidget {
 
   const _MealRow({required this.meal, required this.s});
 
-  Future<void> _ate(BuildContext context, WidgetRef ref, {bool alternative = false}) async {
+  Future<void> _ate(BuildContext context, WidgetRef ref, {bool alternative = false}) => _run(context, () async {
+        final actions = ref.read(dietActionsProvider);
+        final messenger = ScaffoldMessenger.of(context);
+        await actions.ate(meal.index, alternative: alternative);
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(
+            content: Text(s.ticked),
+            action: SnackBarAction(label: s.undo, onPressed: () => _undo(messenger, actions)),
+          ));
+      });
+
+  /// Works from the snackbar too, when this row is no longer on screen.
+  Future<void> _undo(ScaffoldMessengerState messenger, DietActions actions) async {
     try {
-      await ref.read(dietActionsProvider).ate(meal.index, alternative: alternative);
-    } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      await actions.undo(meal.index);
+    } on ApiException {
+      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
+    }
+  }
+
+  Future<void> _run(BuildContext context, Future<void> Function() action) async {
+    try {
+      await action();
+    } on ApiException {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.failed)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final m = meal.meal;
+    final note = m.note?.trim() ?? '';
     return ListTile(
       key: Key('today-meal-${meal.index}'),
       contentPadding: EdgeInsets.zero,
       dense: true,
-      leading: Icon(meal.done ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: meal.done ? Colors.green.shade600 : theme.colorScheme.outline),
-      title: Text(m.displayName(s.isArabic), maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${s.mealType(m.mealType)} · ${s.kcal(m.calories)}'),
-      trailing: meal.done
-          ? null
-          : PopupMenuButton<bool>(
-              key: Key('today-meal-ate-${meal.index}'),
-              tooltip: s.ate,
-              icon: const Icon(Icons.check),
-              onSelected: (alternative) => _ate(context, ref, alternative: alternative),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: false, child: Text(s.ate)),
-                if (meal.alternative != null)
-                  PopupMenuItem(value: true, child: Text('${s.ateSwap}: ${meal.alternative!.displayName(s.isArabic)}')),
-              ],
-            ),
+      leading: _mark(context, ref),
+      title: Text(m.displayName(s.isArabic), maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text([s.mealType(m.mealType), if (m.calories > 0) s.kcal(m.calories), if (note.isNotEmpty) note].join(' · ')),
+      trailing: meal.done ? null : _tick(context, ref),
+    );
+  }
+
+  /// The tick itself; on an eaten meal it can be tapped to take it back.
+  Widget _mark(BuildContext context, WidgetRef ref) {
+    if (!meal.done) return Icon(Icons.radio_button_unchecked, color: Theme.of(context).colorScheme.outline);
+    return IconButton(
+      key: Key('today-meal-undo-${meal.index}'),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 24, minHeight: 40),
+      tooltip: s.undo,
+      icon: Icon(Icons.check_circle, color: Colors.green.shade600),
+      onPressed: () => _undo(ScaffoldMessenger.of(context), ref.read(dietActionsProvider)),
+    );
+  }
+
+  /// One tap logs the meal; with a swap the member first says which of the two they ate.
+  Widget _tick(BuildContext context, WidgetRef ref) {
+    final swap = meal.alternative;
+    final key = Key('today-meal-ate-${meal.index}');
+    if (swap == null) {
+      return IconButton(key: key, tooltip: s.ate, icon: const Icon(Icons.check), onPressed: () => _ate(context, ref));
+    }
+    return PopupMenuButton<bool>(
+      key: key,
+      tooltip: s.ate,
+      icon: const Icon(Icons.check),
+      onSelected: (alternative) => _ate(context, ref, alternative: alternative),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: false, child: Text(s.ate)),
+        PopupMenuItem(value: true, child: Text('${s.ateSwap}: ${swap.displayName(s.isArabic)}')),
+      ],
     );
   }
 }

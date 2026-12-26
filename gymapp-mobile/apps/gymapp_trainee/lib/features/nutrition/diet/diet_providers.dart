@@ -32,6 +32,12 @@ class DietActions {
     _ref.invalidate(todayMealsProvider);
     return today;
   }
+
+  /// Takes back a tick made by mistake, with what it logged.
+  Future<void> undo(int index) async {
+    await _ref.read(apiClientProvider).delete(ApiEndpoints.myMealDone(index));
+    _ref.invalidate(todayMealsProvider);
+  }
 }
 
 final dietActionsProvider = Provider<DietActions>(DietActions.new);

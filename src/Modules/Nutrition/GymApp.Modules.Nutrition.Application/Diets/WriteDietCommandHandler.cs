@@ -90,5 +90,6 @@ internal sealed class WriteDietCommandHandler
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private static DietFoodDto ToDto(DietFood f) => new(
-        f.NameAr, f.NameEn, f.Serving.Unit, f.Serving.Per, f.Serving.Step, f.Macros.Calories, f.Macros.Protein, f.Macros.Carbs, f.Macros.Fat);
+        f.NameAr, f.NameEn, f.Serving.Unit, f.Serving.Per, f.Serving.Step, f.Usual,
+        f.Macros.Calories, f.Macros.Protein, f.Macros.Carbs, f.Macros.Fat);
 }

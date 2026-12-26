@@ -6,9 +6,11 @@ namespace GymApp.Modules.Nutrition.Application.Diets;
 /// <summary>
 /// A food the coach can pick while writing a plan: its macros for <paramref name="Per"/> units and
 /// the <paramref name="Step"/> its amount moves by (a quarter loaf, a whole egg, 10 g).
+/// <paramref name="Usual"/> is the amount it is added with.
 /// </summary>
 public sealed record DietFoodDto(
-    string NameAr, string NameEn, string Unit, decimal Per, decimal Step, decimal Calories, decimal Protein, decimal Carbs, decimal Fat);
+    string NameAr, string NameEn, string Unit, decimal Per, decimal Step, decimal Usual,
+    decimal Calories, decimal Protein, decimal Carbs, decimal Fat);
 
 /// <summary>What the client can eat instead of the meal.</summary>
 public sealed record WrittenSwapInput(string Name, string? NameEn, List<FoodItemDto> Foods);

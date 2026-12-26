@@ -14,8 +14,8 @@ class TrainerDietStrings extends DietStrings {
   String get giveDiet => _t('اعطِ خطة أكل', 'Give a diet plan');
   String get newDiet => _t('خطة أكل جديدة بدلها', 'Replace with a new diet');
   String get noDiet => _t('لا توجد خطة أكل بعد', 'No diet plan yet');
-  String get noDietHint => _t('احسب سعراته واختار نظام أكل مصري جاهز على قد احتياجه – بيكمّل خطة التمرين.',
-      'Calculate their calories and pick a ready Egyptian diet sized for them – it completes the training plan.');
+  String get noDietHint => _t('اختار نظام جاهز على قد سعراته، أو اكتب الوجبات بنفسك. أول ما تحفظ تظهر عنده في الرئيسية.',
+      'Pick a ready diet sized for them, or write the meals yourself. It shows on their home as soon as you save.');
   String get calculator => _t('حساب السعرات', 'Calorie calculator');
   String get sexLabel => _t('النوع', 'Sex');
   String get ageLabel => _t('السن', 'Age');
@@ -34,6 +34,8 @@ class TrainerDietStrings extends DietStrings {
   String give(int kcal) => _t('اعطِ الخطة · $kcal سعرة', 'Give plan · $kcal kcal');
   String get given => _t('تم إعطاء خطة الأكل ✅ وصل إشعار للعميل', 'Diet given ✅ the client is notified');
   String get failed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
+  String get loadFailed => _t('تعذّر التحميل', "Couldn't load");
+  String get retry => _t('جرّب تاني', 'Try again');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
   String lastWeek(ClientDietModel d) => _t('آخر ٧ أيام: ${d.mealsDone} من ${d.mealsPlanned} وجبة',
       'Last 7 days: ${d.mealsDone} of ${d.mealsPlanned} meals');
@@ -43,4 +45,67 @@ class TrainerDietStrings extends DietStrings {
       'The training plan is sent. Give a diet sized for them now?');
   String get later => _t('بعدين', 'Later');
   String get dietGoalAny => _t('لأي هدف', 'Any goal');
+
+  // Ready or written.
+  String get startTitle => _t('هتبدأ منين؟', 'Where do you start?');
+  String get startReady => _t('نظام جاهز على قد سعراته', 'A ready diet sized for them');
+  String get startReadyHint => _t('بنحسب سعراته وبتختار نظام أكل مصري، وتقدر تعدّل فيه', 'We work out their calories, you pick a diet and can change it');
+  String get startWritten => _t('أكتبها بنفسي', 'Write it myself');
+  String get startWrittenHint => _t('وجبة وجبة، من القايمة أو بكلامك', 'Meal by meal, from the list or in your words');
+  String get editFirst => _t('عدّل الوجبات الأول', 'Change the meals first');
+  String get editDiet => _t('عدّل الخطة', 'Edit the plan');
+
+  // The editor.
+  String get writeTitle => _t('اكتب خطة الأكل', 'Write the diet');
+  String get newPlanName => _t('خطة أكل مخصوصة', 'Personal diet plan');
+  String get planName => _t('اسم الخطة', 'Plan name');
+  String get targetField => _t('هدف السعرات في اليوم (اختياري)', 'Daily calories target (optional)');
+  String targetFromMeals(int kcal) => _t('لو سبتها فاضية هنحط مجموع الوجبات: $kcal', "Left empty, we use the meals' total: $kcal");
+  String get targetRange => _t('من 1000 لـ 5000 سعرة', '1000 to 5000 kcal');
+  String get everyDayMeals => _t('وجبات كل يوم', 'Meals, every day');
+  String mealsOn(int day) => _t('وجبات ${weekday(day)}', 'Meals on ${weekday(day)}');
+  String get noMeals => _t('ابدأ بأول وجبة', 'Start with the first meal');
+  String get noMealsThisDay => _t('مفيش وجبات في اليوم ده', 'No meals on this day');
+  String get removeMeal => _t('شيل الوجبة', 'Remove the meal');
+  String editOn(int day) => _t('عدّلها في ${weekday(day)} بس', 'Change on ${weekday(day)} only');
+  String removeOn(int day) => _t('شيلها من ${weekday(day)} بس', 'Remove from ${weekday(day)} only');
+  String get removeAllDays => _t('شيلها من كل أيامها', 'Remove from all its days');
+  String get mealRemoved => _t('الوجبة اتشالت', 'Meal removed');
+  String get undo => _t('تراجع', 'Undo');
+  String get send => _t('ابعت الخطة للعميل', 'Send the plan to the client');
+  String get saveEdit => _t('احفظ التعديل', 'Save the changes');
+  String get sent => _t('الخطة وصلت للعميل ✅', 'The client has the plan ✅');
+  String get edited => _t('التعديل وصل للعميل ✅', 'The client has the changes ✅');
+  String get incomplete => _t('اكتب اسم الخطة ووجبة واحدة على الأقل', 'Give the plan a name and at least one meal');
+  String get discardTitle => _t('تخرج من غير حفظ؟', 'Leave without saving?');
+  String get discardBody => _t('اللي كتبته في الخطة هيضيع.', 'What you wrote will be lost.');
+  String get discard => _t('اخرج', 'Leave');
+  String get keepWriting => _t('كمّل كتابة', 'Keep writing');
+
+  // One meal.
+  String get close => _t('اقفل', 'Close');
+  String get foodSearch => _t('دوّر على أكلة أو اكتبها بكلامك', 'Find a food or type it in your words');
+  String addTyped(String text) => _t('ضيف «$text» زي ما هي', 'Add "$text" as typed');
+  String get typedHint => _t('من غير سعرات', 'No calories');
+  String get swapSection => _t('بديل للوجبة (اختياري)', 'Swap for the meal (optional)');
+  String get noteField => _t('ملاحظة (اختياري)', 'Note (optional)');
+  String get noteHint => _t('مثلاً: بعد التمرين بساعة', 'e.g. an hour after training');
+  String get daysSection => _t('الأيام', 'Days');
+  String get everyDay => _t('كل يوم', 'Every day');
+  String days(Set<int> days) => days.length == 7
+      ? everyDay
+      : [for (final d in const [6, 0, 1, 2, 3, 4, 5]) if (days.contains(d)) weekday(d)].join(_t('، ', ', '));
+  String get done => _t('تمام', 'Done');
+  String get less => _t('أقل', 'Less');
+  String get more => _t('أكتر', 'More');
+  String get remove => _t('شيل', 'Remove');
+  String amountOf(DietFoodModel f) => _t('كمية ${f.displayName(isArabic)}', 'Amount of ${f.displayName(isArabic)}');
+  String unit(String unit) => switch (unit) {
+        'g' => _t('جم', 'g'),
+        'ml' => _t('مل', 'ml'),
+        _ => _t('عدد', 'pcs'),
+      };
+
+  // The client's tab.
+  String get planMeals => _t('وجبات الخطة', 'The plan\'s meals');
 }

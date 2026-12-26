@@ -27,7 +27,7 @@ const List<MoreDestination> _features = [
   MoreDestination(Icons.card_membership, ('باقاتي', 'My packages'), AppRoutes.membership, FeatureFlagKeys.ptPackages),
   MoreDestination(Icons.fitness_center, ('تمريني', 'My training'), AppRoutes.exerciseProgress, FeatureFlagKeys.ptExerciseProgress),
   MoreDestination(Icons.qr_code, ('تسجيل الحضور', 'Check-in'), AppRoutes.checkin, FeatureFlagKeys.gymAttendance),
-  MoreDestination(Icons.restaurant_outlined, ('التغذية', 'Nutrition'), AppRoutes.nutrition, FeatureFlagKeys.nutrition),
+  MoreDestination(Icons.restaurant_outlined, ('خطة الأكل', 'Diet plan'), AppRoutes.mealPlan, FeatureFlagKeys.nutrition),
   MoreDestination(Icons.chat_outlined, ('المحادثة', 'Chat'), AppRoutes.chat, FeatureFlagKeys.communicationChat),
   MoreDestination(Icons.campaign_outlined, ('الإعلانات', 'Announcements'), AppRoutes.announcements, FeatureFlagKeys.communicationAnnouncements),
   MoreDestination(Icons.leaderboard_outlined, ('المتصدرين', 'Leaderboard'), AppRoutes.leaderboard, FeatureFlagKeys.gamificationMemberLeaderboard),

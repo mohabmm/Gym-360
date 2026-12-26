@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
+import 'diet_draft.dart';
 
 Map<String, dynamic> _json(dynamic data) => Map<String, dynamic>.from(data as Map);
 
@@ -24,6 +25,14 @@ final readyDietPreviewProvider =
       );
 });
 
+/// The foods to pick from while writing a plan.
+final dietFoodsProvider = FutureProvider.autoDispose<List<DietFoodOption>>((ref) async {
+  return ref.watch(apiClientProvider).get<List<DietFoodOption>>(
+        ApiEndpoints.dietFoods,
+        parser: (data) => [for (final item in data as List) DietFoodOption.fromJson(_json(item))],
+      );
+});
+
 /// The client's current diet and their last 7 days.
 final clientDietProvider = FutureProvider.autoDispose.family<ClientDietModel, String>((ref, clientId) async {
   return ref.watch(apiClientProvider).get<ClientDietModel>(
@@ -32,7 +41,7 @@ final clientDietProvider = FutureProvider.autoDispose.family<ClientDietModel, St
       );
 });
 
-/// The calculator and giving a diet.
+/// The calculator, giving a ready diet and saving one the coach wrote.
 class DietApi {
   final Ref _ref;
 
@@ -50,6 +59,12 @@ class DietApi {
           ApiEndpoints.clientDiet(clientId),
           data: {'dietKey': dietKey, 'target': target.toTargetJson()},
         );
+    _ref.invalidate(clientDietProvider(clientId));
+  }
+
+  /// Saves the plan the coach wrote or changed as [clientId]'s; the member sees it and is notified.
+  Future<void> write({required String clientId, required DietDraft draft}) async {
+    await _ref.read(apiClientProvider).putVoid(ApiEndpoints.clientDiet(clientId), data: draft.toJson());
     _ref.invalidate(clientDietProvider(clientId));
   }
 }

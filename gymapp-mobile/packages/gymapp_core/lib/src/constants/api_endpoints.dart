@@ -274,6 +274,7 @@ class ApiEndpoints {
   static const String calorieTarget = '$basePrefix/nutrition/calorie-target';
   static const String readyDiets = '$basePrefix/nutrition/ready-diets';
   static String readyDietByKey(String key) => '$basePrefix/nutrition/ready-diets/${Uri.encodeComponent(key)}';
+  static const String dietFoods = '$basePrefix/nutrition/diet-foods';
   static String clientDiet(String clientId) => '$basePrefix/nutrition/clients/$clientId/diet';
   static const String myMealsToday = '$basePrefix/nutrition/me/meal-plan/today';
   static String myMealDone(int index) => '$basePrefix/nutrition/me/meal-plan/today/$index/done';
