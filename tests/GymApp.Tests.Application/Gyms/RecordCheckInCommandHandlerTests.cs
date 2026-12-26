@@ -1,4 +1,3 @@
-using System.Globalization;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
@@ -180,47 +179,61 @@ public class RecordCheckInCommandHandlerTests
 
     // "Already checked in today" is the gym's (Cairo) day. Using the UTC date, a member in at
     // 01:00 Cairo was let in a second time after 02:00, and one in at 23:30 was refused at 00:30.
+    public sealed record LocalDayCase(DateTime LastCheckInUtc, DateTime NowUtc, bool ExpectDuplicate);
+
+    public static TheoryData<LocalDayCase> LocalDayCases => new()
+    {
+        // Winter (UTC+2): 01:00 and 02:30 Cairo on the 15th are different UTC dates, same gym day.
+        new LocalDayCase(
+            new DateTime(2026, 1, 14, 23, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 15, 0, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: true),
+        // Winter: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th: same UTC date, new gym day.
+        new LocalDayCase(
+            new DateTime(2026, 1, 14, 21, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 14, 22, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: false),
+        // Summer (UTC+3): 00:30 and 03:30 Cairo on the 15th.
+        new LocalDayCase(
+            new DateTime(2026, 7, 14, 21, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 7, 15, 0, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: true),
+        // Summer: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th.
+        new LocalDayCase(
+            new DateTime(2026, 7, 14, 20, 30, 0, DateTimeKind.Utc),
+            new DateTime(2026, 7, 14, 21, 30, 0, DateTimeKind.Utc),
+            ExpectDuplicate: false),
+    };
+
     [Theory]
-    // Winter (UTC+2): 01:00 and 02:30 Cairo on the 15th are different UTC dates, same gym day.
-    [InlineData("2026-01-14T23:00:00Z", "2026-01-15T00:30:00Z", true)]
-    // Winter: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th: same UTC date, new gym day.
-    [InlineData("2026-01-14T21:30:00Z", "2026-01-14T22:30:00Z", false)]
-    // Summer (UTC+3): 00:30 and 03:30 Cairo on the 15th.
-    [InlineData("2026-07-14T21:30:00Z", "2026-07-15T00:30:00Z", true)]
-    // Summer: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th.
-    [InlineData("2026-07-14T20:30:00Z", "2026-07-14T21:30:00Z", false)]
-    public async Task Handle_DuplicateCheckIn_IsJudgedByTheGymsLocalDay(
-        string lastCheckInUtc, string nowUtc, bool expectDuplicate)
+    [MemberData(nameof(LocalDayCases))]
+    public async Task Handle_DuplicateCheckIn_IsJudgedByTheGymsLocalDay(LocalDayCase c)
     {
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
         GivenActiveGym(gymId, memberId);
 
         var existingCheckIn = CheckIn.Create(gymId, memberId, CheckInMethod.QR);
-        typeof(CheckIn).GetProperty(nameof(CheckIn.CheckedInAt))!.SetValue(existingCheckIn, Utc(lastCheckInUtc));
+        typeof(CheckIn).GetProperty(nameof(CheckIn.CheckedInAt))!.SetValue(existingCheckIn, c.LastCheckInUtc);
         _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
             .Returns(existingCheckIn);
-        _clock.UtcNow.Returns(Utc(nowUtc));
+        _clock.UtcNow.Returns(c.NowUtc);
 
         var result = await _sut.Handle(
             new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), CancellationToken.None);
 
-        result.IsSuccess.Should().Be(!expectDuplicate);
-        if (expectDuplicate)
+        result.IsSuccess.Should().Be(!c.ExpectDuplicate);
+        if (c.ExpectDuplicate)
             result.Error.Code.Should().Be(GymErrors.DuplicateCheckIn.Code);
     }
-
-    private static DateTime Utc(string instant) => DateTime.Parse(
-        instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
     // A removed member keeps their member number (it comes back if they are added again), so
     // before the fix the number, the QR code and the bare id all went on checking them in.
     [Theory]
-    [InlineData("MemberNumber", null, "M-42", false)]
-    [InlineData("QR", "M-42", null, false)]
-    [InlineData("Manual", null, null, true)]
-    public async Task Handle_MemberRemovedFromGym_IsRefused(
-        string method, string? qrToken, string? memberNumber, bool byMemberId)
+    [InlineData(CheckInMethod.MemberNumber)]
+    [InlineData(CheckInMethod.QR)]
+    [InlineData(CheckInMethod.Manual)]
+    public async Task Handle_MemberRemovedFromGym_IsRefused(CheckInMethod method)
     {
         var gymId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
@@ -229,12 +242,18 @@ public class RecordCheckInCommandHandlerTests
         _memberDirectory.FindMemberIdByNumberAsync(gymId, "M-42", Arg.Any<CancellationToken>())
             .Returns(memberId);
 
-        var command = new RecordCheckInCommand(
-            gymId, method, qrToken, memberNumber, byMemberId ? memberId : null, null);
-
-        await AssertHandleFailsWith(command, GymErrors.MemberNotOnRoster);
+        await AssertHandleFailsWith(CheckInBy(method, gymId, memberId), GymErrors.MemberNotOnRoster);
         await _checkInRepository.DidNotReceive().AddAsync(Arg.Any<CheckIn>(), Arg.Any<CancellationToken>());
     }
+
+    // The three ways the desk identifies someone: the typed member number, the scanned QR code
+    // (it carries the member number) and the bare member id.
+    private static RecordCheckInCommand CheckInBy(CheckInMethod method, Guid gymId, Guid memberId) => method switch
+    {
+        CheckInMethod.MemberNumber => new RecordCheckInCommand(gymId, "MemberNumber", null, "M-42", null, null),
+        CheckInMethod.QR => new RecordCheckInCommand(gymId, "QR", "M-42", null, null, null),
+        _ => new RecordCheckInCommand(gymId, "Manual", null, null, memberId, null),
+    };
 
     [Fact]
     public async Task Handle_MemberAddedBackAfterRemoval_ChecksInAgain()
