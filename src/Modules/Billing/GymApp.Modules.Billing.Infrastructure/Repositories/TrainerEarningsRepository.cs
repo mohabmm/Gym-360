@@ -1,5 +1,6 @@
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using GymApp.Modules.Billing.Infrastructure.Persistence.ReadModels;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,15 @@ internal sealed class TrainerEarningsRepository : ITrainerEarningsRepository
         return await _dbContext.TrainerEarningsRecords
             .AsNoTracking()
             .AnyAsync(r => r.GymId == gymId && r.TrainerId == trainerId && r.SessionId == sessionId, cancellationToken);
+    }
+
+    public async Task RemoveForSessionAsync(PackageSessionRef session, CancellationToken cancellationToken = default)
+    {
+        var records = await _dbContext.TrainerEarningsRecords
+            .Where(r => r.GymId == session.GymId && r.SessionId == session.SessionId)
+            .ToListAsync(cancellationToken);
+
+        _dbContext.TrainerEarningsRecords.RemoveRange(records);
     }
 
     public async Task<decimal?> GetTrainerRateAsync(Guid gymId, Guid trainerId, CancellationToken cancellationToken = default)

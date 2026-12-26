@@ -188,13 +188,13 @@ public sealed class FirstMonthChallengeIntegrationTests : BaseIntegrationTest
 
     /// <summary>
     /// The coach records a PT session on this plan day (a member never logs a plan day alone).
-    /// Each one gets its own earlier quarter-hour today, since recording the same slot again is
-    /// the same session.
+    /// Each one gets its own earlier half-hour today: recording the same slot again is the same
+    /// session, and so is a start within a quarter hour of one recorded moments ago (a retry).
     /// </summary>
     private async Task CoachLogsAsync(HttpClient coach, Guid planId, string dayKey)
     {
         var local = TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Africa/Cairo")
-            .AddMinutes(-15 * ++_sessionsLogged);
+            .AddMinutes(-30 * ++_sessionsLogged);
         var response = await coach.PostAsJsonAsync("api/v1/scheduling/sessions/quick-log", new
         {
             memberId = _traineeId,

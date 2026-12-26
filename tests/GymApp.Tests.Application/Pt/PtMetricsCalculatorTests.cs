@@ -209,4 +209,28 @@ public class PtMetricsCalculatorTests
 
         PtMetricsCalculator.NotConverted(packages, From.AddDays(5)).Should().ContainSingle();
     }
+
+    // The desk gives "Free: 2 sessions" after a trial: nothing was bought, so the trial is not
+    // converted and the trainee stays on the "finished trial, did not buy" list.
+    [Fact]
+    public void Free_sessions_after_a_trial_do_not_convert_it()
+    {
+        var member = Guid.NewGuid();
+        var gift = Paid(member, CoachA, From.AddDays(3)) with { Kind = PtPackageKind.Free };
+        var packages = new[] { Trial(member, CoachA, From, From.AddDays(2)), gift };
+
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+            .TrialsConverted.Should().Be(0);
+        PtMetricsCalculator.NotConverted(packages, From.AddDays(5)).Should().ContainSingle(t => t.MemberId == member);
+    }
+
+    [Fact]
+    public void A_package_imported_after_the_trial_still_converts_it()
+    {
+        var member = Guid.NewGuid();
+        var imported = Paid(member, CoachA, From.AddDays(3)) with { Kind = PtPackageKind.Imported };
+        var packages = new[] { Trial(member, CoachA, From, From.AddDays(2)), imported };
+
+        PtMetricsCalculator.NotConverted(packages, From.AddDays(5)).Should().BeEmpty();
+    }
 }

@@ -39,6 +39,10 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtPackages, cancellationToken))
             return Result.Failure<Guid>(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtPackages));
 
+        var alreadySold = await FindRepeatedSaleAsync(request, cancellationToken);
+        if (alreadySold is not null)
+            return Result.Success(alreadySold.Id);
+
         if (await HasOtherCoachAsync(request, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
 
@@ -85,17 +89,19 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
     }
 
     /// <summary>
-    /// One coach at a time: while the member has sessions left, a new package must be with the
-    /// same coach (a renewal). A package with a different coach waits until those sessions are used.
+    /// The package this very sale already created minutes ago (the desk repeating it after a
+    /// timeout): the same member, coach and template, see <see cref="RepeatedSale"/>.
     /// </summary>
-    private async Task<bool> HasOtherCoachAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken)
-    {
-        if (!await _packageRepository.HasActivePackageAsync(
-                new PackageOwner(request.GymId, request.MemberId), DateTime.UtcNow, cancellationToken))
-            return false;
+    private Task<SessionPackage?> FindRepeatedSaleAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        RepeatedSale.FindAsync(
+            _packageRepository,
+            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+            sold => sold.TemplateId == request.TemplateId,
+            cancellationToken);
 
-        var withSameCoach = await _packageRepository.GetActiveByMemberAndTrainerAsync(
-            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId), cancellationToken);
-        return withSameCoach is null;
-    }
+    private Task<bool> HasOtherCoachAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        OneCoachAtATime.HasOtherCoachAsync(
+            _packageRepository,
+            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+            cancellationToken);
 }

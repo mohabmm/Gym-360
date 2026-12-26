@@ -87,6 +87,20 @@ internal sealed class SessionPackageRepository : ISessionPackageRepository
                 && sp.Status == PackageStatus.Active && sp.RemainingSessions > 0
                 && (sp.ExpiresAt == null || sp.ExpiresAt > nowUtc), cancellationToken);
 
+    public async Task<IReadOnlyList<SessionPackage>> GetSoldSinceAsync(
+        PackageParticipants participants,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var (gymId, memberId, trainerId) = participants;
+        return await _dbContext.SessionPackages
+            .AsNoTracking()
+            .Where(sp => sp.GymId == gymId && sp.MemberId == memberId)
+            .Where(sp => sp.TrainerId == trainerId && sp.CreatedAt >= sinceUtc)
+            .OrderByDescending(sp => sp.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<SessionPackage?> FindByUsageSessionAsync(PackageSessionRef session, CancellationToken cancellationToken = default) =>
         _dbContext.SessionPackages
             .Include(sp => sp.UsageHistory)

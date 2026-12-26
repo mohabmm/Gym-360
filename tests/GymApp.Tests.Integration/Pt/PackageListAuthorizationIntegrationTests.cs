@@ -69,6 +69,20 @@ public sealed class PackageListAuthorizationIntegrationTests : BaseIntegrationTe
     }
 
     [Fact]
+    public async Task A_trainer_does_not_see_a_members_packages_with_another_coach()
+    {
+        var desk = WithGymHeader(CreateStaffClient(gymId: _gymId));
+        await AssignAsync(desk, _otherCoachId, _otherTraineeId);
+        var coach = WithGymHeader(CreateTrainerClient(_coachId, _gymId));
+
+        var data = await PtTestGym.DataAsync(coach, $"api/v1/billing/packages?memberId={_otherTraineeId}");
+
+        data.EnumerateArray().Should().BeEmpty("the member's only package is with another coach");
+        (await PtTestGym.DataAsync(desk, $"api/v1/billing/packages?memberId={_otherTraineeId}"))
+            .EnumerateArray().Should().ContainSingle("the desk still sees it");
+    }
+
+    [Fact]
     public async Task A_trainee_is_forbidden()
     {
         var response = await ListAsync(WithGymHeader(CreateTraineeClient(_traineeId, _gymId)));

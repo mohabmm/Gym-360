@@ -29,7 +29,7 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
     private readonly Guid _trainerId = Guid.NewGuid();
     private readonly Guid _memberId = Guid.NewGuid();
 
-    private async Task<Guid> SeedPackageAsync()
+    private async Task<Guid> SeedPackageAsync(int sessions = 10)
     {
         using var scope = Factory.Services.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<ISessionPackageRepository>();
@@ -40,10 +40,10 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
             TrainerId = _trainerId,
             MemberId = _memberId,
             TemplateId = Guid.NewGuid(),
-            Name = "10 Sessions",
-            TotalSessions = 10,
+            Name = $"{sessions} Sessions",
+            TotalSessions = sessions,
             PricePerSession = Money.Create(500m),
-            TotalPrice = Money.Create(5000m),
+            TotalPrice = Money.Create(500m * sessions),
             AssignedBy = Guid.NewGuid(),
             ExpiresAt = DateTime.UtcNow.AddMonths(3)
         });
@@ -90,18 +90,26 @@ public sealed class SessionCompletedPackageDeductionIntegrationTests : BaseInteg
             sessionId => new SessionCompletedIntegrationEvent(sessionId, _trainerId, _memberId, _gymId),
             PackageUsageType.Completed);
 
-    [Fact]
-    public async Task SessionCompleted_DeliveredTwice_DeductsOnlyOnce()
+    // The second delivery takes nothing: not from the package that already counted the session,
+    // and not from the one the member bought after the first delivery used up their last session
+    // (the guard used to be per package).
+    [Theory]
+    [InlineData(10, false, 9)]
+    [InlineData(1, true, 10)]
+    public async Task SessionCompleted_DeliveredTwice_DeductsOnlyOnce(
+        int sessionsAtFirst, bool buysAnotherInBetween, int leftInTheRunningPackage)
     {
-        await SeedPackageAsync();
+        await SeedPackageAsync(sessionsAtFirst);
         var evt = new SessionCompletedIntegrationEvent(Guid.NewGuid(), _trainerId, _memberId, _gymId);
+        await PublishAsync(evt);
+        if (buysAnotherInBetween)
+            await SeedPackageAsync();
 
         await PublishAsync(evt);
-        await PublishAsync(evt);
 
-        var pkg = await LoadPackageAsync();
-        pkg.RemainingSessions.Should().Be(8 + 1);
-        pkg.UsageHistory.Should().HaveCount(1);
+        var running = await LoadPackageAsync();
+        running.RemainingSessions.Should().Be(leftInTheRunningPackage);
+        running.UsageHistory.Should().HaveCount(running.TotalSessions - leftInTheRunningPackage);
     }
 
     [Fact]

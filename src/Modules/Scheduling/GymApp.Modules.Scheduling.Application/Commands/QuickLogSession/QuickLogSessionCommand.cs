@@ -23,7 +23,7 @@ public sealed record QuickLogSessionCommand(
 public sealed record QuickLogPlanDay(Guid PlanId, string DayKey);
 
 /// <param name="RemainingSessions">Sessions left with this coach after this one is counted.</param>
-/// <param name="AlreadyLogged">True when this session was already recorded (same slot, or a double tap): nothing new was logged.</param>
+/// <param name="AlreadyLogged">True when this session was already recorded (same slot, a double tap, or a retry for the same day moments after the first was saved): nothing new was logged.</param>
 /// <param name="Date">Gym-local day of the recorded session.</param>
 /// <param name="StartTime">Gym-local start time of the recorded session.</param>
 public sealed record QuickLogSessionResult(

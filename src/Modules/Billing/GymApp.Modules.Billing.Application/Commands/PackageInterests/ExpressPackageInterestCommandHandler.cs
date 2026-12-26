@@ -3,6 +3,7 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Errors;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -117,13 +118,13 @@ internal sealed class ExpressPackageInterestCommandHandler
     }
 }
 
-/// <summary>When each of a member's paid packages was created: a lead before one of these is converted.</summary>
+/// <summary>When each package the member bought was created (free sessions from the desk are not a purchase): a lead before one of these is converted.</summary>
 internal static class PaidPackageDates
 {
     public static async Task<IReadOnlyList<DateTime>> ForMemberAsync(
         ISessionPackageRepository packages, PackageOwner owner, CancellationToken cancellationToken)
     {
         var all = await packages.GetByMemberAsync(owner.GymId, owner.MemberId, cancellationToken);
-        return all.Where(p => !p.IsTrial).Select(p => p.CreatedAt).ToList();
+        return PackagePurchase.PurchaseDates(all);
     }
 }

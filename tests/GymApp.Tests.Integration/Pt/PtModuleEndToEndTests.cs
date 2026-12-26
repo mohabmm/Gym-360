@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
@@ -43,8 +47,8 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         (await QuickAssignAsync(desk, sessions: 2, isTrial: true)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await QuickAssignAsync(desk, sessions: 1, isTrial: true)).StatusCode
             .Should().Be(HttpStatusCode.Conflict, "one trial per trainee");
-        (await QuickAssignAsync(desk, sessions: 8, isTrial: false, price: 4000m)).StatusCode
-            .Should().Be(HttpStatusCode.Conflict, "one coach at a time: the trial still has sessions left");
+        (await QuickAssignToAsync(desk, Guid.NewGuid(), new QuickSale(8, IsTrial: false, 4000m))).StatusCode
+            .Should().Be(HttpStatusCode.Conflict, "one coach at a time: the trial with another coach still has sessions left");
 
         // 2. Coach logs session 1 with one tap, and records measurements from session 1.
         var first = await QuickLogAsync(coach);
@@ -121,28 +125,100 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         var review = await DataAsync(desk, "api/v1/scheduling/sessions/review");
         review.EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().Contain(sessionId);
 
+        // The gym pays the coach per session, and the session counts as completed until it is reversed.
+        await SeedEarningsAsync(sessionId);
+        (await IsPaidForAsync(sessionId)).Should().BeTrue();
+        (await CompletedCountAsync(coach)).Should().Be(1);
+
         (await desk.PostAsync($"api/v1/scheduling/sessions/{sessionId}/reverse", null)).StatusCode
             .Should().Be(HttpStatusCode.NoContent);
         await EventuallyAsync(async () => await RemainingAsync(trainee) == 4, "the package session is restored");
+        await EventuallyAsync(async () => !await IsPaidForAsync(sessionId), "the coach is not paid for a reversed session");
+        (await CompletedCountAsync(coach)).Should().Be(0, "a reversed session is not a completed one");
+
+        // Logging again right after the reversal is a new session, never the reversed one "already logged".
+        (await QuickLogAsync(coach)).GetProperty("sessionId").GetGuid().Should().NotBe(sessionId);
+        await EventuallyAsync(async () => await RemainingAsync(trainee) == 3, "the new session is deducted");
+    }
+
+    [Fact]
+    public async Task Desk_rejects_a_dispute_and_the_session_stays_counted_and_leaves_the_review_list()
+    {
+        await RegisterPtGymAsync();
+        var desk = CreateStaffClient(_deskId, _gymId);
+        var coach = CreateTrainerClient(_coachId, _gymId);
+        var trainee = CreateTraineeClient(_traineeId, _gymId);
+        foreach (var c in new[] { desk, coach, trainee })
+            c.DefaultRequestHeaders.Add("X-Gym-Id", _gymId.ToString());
+        var reject = (Guid id) => desk.PostAsync($"api/v1/scheduling/sessions/{id}/dispute/reject", null);
+
+        (await QuickAssignAsync(desk, sessions: 4, isTrial: false, price: 2000m)).EnsureSuccessStatusCode();
+        var sessionId = (await QuickLogAsync(coach)).GetProperty("sessionId").GetGuid();
+        await EventuallyAsync(async () => await RemainingAsync(trainee) == 3, "session is deducted");
+
+        (await reject(sessionId)).StatusCode.Should().Be(HttpStatusCode.BadRequest, "the session is not disputed yet");
+        (await trainee.PostAsJsonAsync($"api/v1/scheduling/sessions/{sessionId}/member-dispute", new { reason = "Not me" }))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await coach.PostAsync($"api/v1/scheduling/sessions/{sessionId}/dispute/reject", null)).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden, "only the desk decides a dispute");
+
+        (await reject(sessionId)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var review = await DataAsync(desk, "api/v1/scheduling/sessions/review");
+        review.EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).Should().NotContain(sessionId);
+        (await RemainingAsync(trainee)).Should().Be(3, "nothing is given back to the package");
     }
 
     // ------------------------------------------------------------------ helpers
+
+    private async Task SeedEarningsAsync(Guid sessionId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ITrainerEarningsRepository>().AddAsync(
+            TrainerEarningsRecord.Create(new TrainerEarningsDetails
+            {
+                GymId = _gymId,
+                TrainerId = _coachId,
+                SessionId = sessionId,
+                MemberId = _traineeId,
+                RateApplied = 150m,
+            }));
+        await scope.ServiceProvider.GetRequiredService<IBillingUnitOfWork>().SaveChangesAsync();
+    }
+
+    // Read from the store, not the earnings page: that page belongs to the finance feature,
+    // which a personal-training gym does not have switched on.
+    private async Task<bool> IsPaidForAsync(Guid sessionId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ITrainerEarningsRepository>()
+            .ExistsForSessionAsync(_gymId, _coachId, sessionId);
+    }
+
+    private async Task<int> CompletedCountAsync(HttpClient coach) =>
+        (await DataAsync(coach, $"api/v1/scheduling/sessions/stats?trainerId={_coachId}&gymId={_gymId}"))
+            .GetProperty("completedCount").GetInt32();
 
     private async Task RegisterPtGymAsync() =>
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
 
     private Task<HttpResponseMessage> QuickAssignAsync(HttpClient desk, int sessions, bool isTrial, decimal? price = null) =>
+        QuickAssignToAsync(desk, _coachId, new QuickSale(sessions, isTrial, price));
+
+    private sealed record QuickSale(int Sessions, bool IsTrial, decimal? Price = null);
+
+    private Task<HttpResponseMessage> QuickAssignToAsync(HttpClient desk, Guid coachId, QuickSale sale) =>
         desk.PostAsJsonAsync("api/v1/billing/packages/quick-assign", new
         {
             gymId = _gymId,
-            trainerId = _coachId,
+            trainerId = coachId,
             memberId = _traineeId,
-            sessionCount = sessions,
+            sessionCount = sale.Sessions,
             assignedBy = _deskId,
-            totalPrice = price,
-            paymentMethod = price is > 0 ? "Cash" : null,
+            totalPrice = sale.Price,
+            paymentMethod = sale.Price is > 0 ? "Cash" : null,
             expiresAt = DateTime.UtcNow.AddDays(-1), // ignored while pt.auto_expiry is off
-            isTrial,
+            isTrial = sale.IsTrial,
         });
 
     private async Task<JsonElement> QuickLogAsync(HttpClient coach)

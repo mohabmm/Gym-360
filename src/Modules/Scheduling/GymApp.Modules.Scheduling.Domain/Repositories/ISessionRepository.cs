@@ -20,6 +20,11 @@ public interface ISessionRepository
         GymDateRange range,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Every session of the gym in the range (the staff list with no trainer or member filter).</summary>
+    Task<IReadOnlyList<Session>> GetByGymAsync(
+        GymDateRange range,
+        CancellationToken cancellationToken = default);
+
     /// <summary>pt.exercise_progress: the member's completed sessions in a gym that have exercise logs, oldest first, read-only.</summary>
     Task<IReadOnlyList<Session>> GetCompletedWithExerciseLogsByMemberAsync(
         MemberInGym member,
@@ -49,7 +54,7 @@ public interface ISessionRepository
         SessionSchedule schedule,
         CancellationToken cancellationToken = default);
 
-    /// <summary>A quick-logged session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
+    /// <summary>The latest quick-logged, not reversed session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
     Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,
         Guid memberId,
@@ -71,6 +76,15 @@ public interface ISessionRepository
     Task<int> GetCountByStatusAsync(
         Guid trainerId,
         SessionStatus status,
+        GymDateRange range,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The trainer's completed sessions the desk reversed after a dispute. Their status stays
+    /// Completed, but they did not happen, so completed counts leave them out.
+    /// </summary>
+    Task<int> GetReversedCountAsync(
+        Guid trainerId,
         GymDateRange range,
         CancellationToken cancellationToken = default);
 }

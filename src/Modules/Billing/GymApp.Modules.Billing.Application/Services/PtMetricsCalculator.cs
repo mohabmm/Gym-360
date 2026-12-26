@@ -49,7 +49,8 @@ public sealed record PtNotConvertedTrial(
 /// <list type="bullet">
 /// <item><b>Trial finished</b>: a trial package whose last free session was used (ExhaustedAt).</item>
 /// <item><b>Converted</b>: the trainee bought a paid package with any coach after the trial
-/// started and no later than <see cref="ConversionWindow"/> after it finished. Credited to the trial coach.</item>
+/// started and no later than <see cref="ConversionWindow"/> after it finished. Credited to the trial coach.
+/// Free sessions the desk gave away (price 0) are not a purchase and convert nothing.</item>
 /// <item><b>Packages sold</b>: packages the trainee paid for, created in the period, credited to the
 /// coach the package is under. Free trials, free sessions the desk gave away (price 0) and packages
 /// imported from the gym's old records are not sales. Coaches come back best seller first.</item>
@@ -141,7 +142,7 @@ public static class PtMetricsCalculator
     }
 
     /// <summary>The trainee paid for it, in the app or before the import.</summary>
-    private static bool IsBought(PtPackageFact package) => !package.IsTrial && package.Kind != PtPackageKind.Free;
+    private static bool IsBought(PtPackageFact package) => PackagePurchase.IsPurchase(package);
 
     /// <summary>A sale the app saw happen: paid for, and not carried over by an import.</summary>
     private static bool IsSale(PtPackageFact package) => !package.IsTrial && package.Kind == PtPackageKind.Sold;
@@ -150,7 +151,7 @@ public static class PtMetricsCalculator
         boughtByMember[package.MemberId].Any(p => p.PackageId != package.PackageId && p.CreatedAtUtc < package.CreatedAtUtc);
 
     private static Dictionary<Guid, List<PtPackageFact>> PaidPackagesByMember(IEnumerable<PtPackageFact> packages) =>
-        packages.Where(p => !p.IsTrial)
+        packages.Where(IsBought)
             .GroupBy(p => p.MemberId)
             .ToDictionary(g => g.Key, g => g.ToList());
 

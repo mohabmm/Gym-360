@@ -1,12 +1,13 @@
 using FluentAssertions;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
+using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Events;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Tests.Domain.Scheduling;
 
-/// <summary>pt.dual_session_logging: coach one-tap log, trainee confirm / dispute, desk reverse.</summary>
+/// <summary>pt.dual_session_logging: coach one-tap log, trainee confirm / dispute, desk reverse or reject the dispute.</summary>
 public sealed class SessionDualLoggingTests
 {
     private static readonly Guid MemberId = Guid.NewGuid();
@@ -69,6 +70,32 @@ public sealed class SessionDualLoggingTests
         var session = QuickLogged();
 
         session.ReverseDisputed().IsFailure.Should().BeTrue();
+    }
+
+    // The desk checked and the session did happen: before, a dispute could only be reversed,
+    // so such a session stayed on the review list for good.
+    [Fact]
+    public void Desk_rejects_a_dispute_and_the_session_counts_as_confirmed()
+    {
+        var session = QuickLogged();
+        session.DisputeByMember(new MemberResponse(MemberId, DateTime.UtcNow, "I was not there"));
+        session.ClearDomainEvents();
+
+        session.RejectDispute().IsSuccess.Should().BeTrue();
+
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Confirmed);
+        session.Status.Should().Be(SessionStatus.Completed);
+        session.GetDomainEvents().Should().BeEmpty("nothing is given back to the package");
+        session.ReverseDisputed().Error.Should().Be(SchedulingErrors.SessionNotDisputed);
+    }
+
+    [Fact]
+    public void Only_a_disputed_session_can_have_its_dispute_rejected()
+    {
+        var session = QuickLogged();
+
+        session.RejectDispute().Error.Should().Be(SchedulingErrors.SessionNotDisputed);
+        session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Pending);
     }
 
     [Fact]

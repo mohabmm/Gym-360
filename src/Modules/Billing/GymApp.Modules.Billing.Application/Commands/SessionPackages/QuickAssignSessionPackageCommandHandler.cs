@@ -42,12 +42,18 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (gate.IsFailure)
             return Result.Failure<Guid>(gate.Error);
 
-        // One coach at a time: a member whose current package still has sessions left
-        // cannot be given another coach until those sessions are used (or expire).
-        if (await _packageRepository.HasActivePackageAsync(
-                new PackageOwner(request.GymId, request.MemberId), DateTime.UtcNow, cancellationToken))
-            return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
+        var alreadySold = await FindRepeatedSaleAsync(request, cancellationToken);
+        if (alreadySold is not null)
+            return Result.Success(alreadySold.Id);
 
+        var allowed = await CheckMemberCanTakeItAsync(request, cancellationToken);
+        return allowed.IsFailure
+            ? Result.Failure<Guid>(allowed.Error)
+            : await SellAsync(request, cancellationToken);
+    }
+
+    private async Task<Result<Guid>> SellAsync(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
         // While pt.auto_expiry is off (default) packages never expire, so none gets an expiry date.
         var expiresAt = await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtAutoExpiry, cancellationToken)
             ? request.ExpiresAt
@@ -83,6 +89,67 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(package.Id);
+    }
+
+    /// <summary>
+    /// What makes two quick-assign sales to the same member with the same coach the same sale:
+    /// the same number of sessions, the same trial flag and the same total price.
+    /// </summary>
+    private sealed record SaleTerms(int SessionCount, bool IsTrial, decimal TotalPrice)
+    {
+        public static SaleTerms Of(QuickAssignSessionPackageCommand request) =>
+            new(request.SessionCount, request.IsTrial, request.TotalPrice ?? 0m);
+
+        public static SaleTerms Of(SessionPackage package) =>
+            new(package.TotalSessions, package.IsTrial, package.TotalPrice.Amount);
+    }
+
+    /// <summary>
+    /// The package this very sale already created minutes ago (the desk repeating it after a
+    /// timeout), see <see cref="RepeatedSale"/>. Looked up before the member rules, so a repeated
+    /// trial is answered with the trial already saved instead of "trial already used".
+    /// </summary>
+    private Task<SessionPackage?> FindRepeatedSaleAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
+        var asked = SaleTerms.Of(request);
+        return RepeatedSale.FindAsync(
+            _packageRepository,
+            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+            // A package sold from a template is another kind of sale, whatever its size and price.
+            sold => sold.TemplateId == Guid.Empty && SaleTerms.Of(sold) == asked,
+            cancellationToken);
+    }
+
+    /// <summary>One free trial per member, and one coach at a time.</summary>
+    private async Task<Result> CheckMemberCanTakeItAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
+        if (await HasUsedTrialAsync(request, cancellationToken))
+            return Result.Failure(BillingErrors.TrialAlreadyUsed);
+
+        return await IsBlockedByCurrentPackageAsync(request, cancellationToken)
+            ? Result.Failure(BillingErrors.CoachAlreadyAssigned)
+            : Result.Success();
+    }
+
+    private async Task<bool> HasUsedTrialAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        request.IsTrial
+        && await _packageRepository.HasTrialAsync(new PackageOwner(request.GymId, request.MemberId), cancellationToken);
+
+    /// <summary>
+    /// One coach at a time: a member whose current package still has sessions left can renew with
+    /// the same coach, but cannot be given another coach until those sessions are used (or expire).
+    /// A free trial is for a member with no sessions left at all, so any current package blocks it.
+    /// </summary>
+    private Task<bool> IsBlockedByCurrentPackageAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
+        var asked = new PackageParticipants(request.GymId, request.MemberId, request.TrainerId);
+        return request.IsTrial
+            ? OneCoachAtATime.HasSessionsLeftAsync(_packageRepository, asked, cancellationToken)
+            : OneCoachAtATime.HasOtherCoachAsync(_packageRepository, asked, cancellationToken);
     }
 
     // Free desk-assigned sessions are labelled as such so staff and the coach can tell them apart.
@@ -137,14 +204,13 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtPackages, cancellationToken))
             return Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtPackages));
 
-        if (!request.IsTrial)
-            return Result.Success();
-
-        if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtTrialSessions, cancellationToken))
-            return Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtTrialSessions));
-
-        return await _packageRepository.HasTrialAsync(new PackageOwner(request.GymId, request.MemberId), cancellationToken)
-            ? Result.Failure(BillingErrors.TrialAlreadyUsed)
+        return await IsTrialSwitchedOffAsync(request, cancellationToken)
+            ? Result.Failure(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtTrialSessions))
             : Result.Success();
     }
+
+    private async Task<bool> IsTrialSwitchedOffAsync(
+        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        request.IsTrial
+        && !await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtTrialSessions, cancellationToken);
 }

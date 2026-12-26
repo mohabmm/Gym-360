@@ -47,12 +47,28 @@ public sealed class StaffAssignPackageIntegrationTests : BaseIntegrationTest
     public async Task Renewal_with_the_same_coach_works_while_sessions_are_left()
     {
         var (desk, gymId, templateId) = await ArrangeAsync();
+        var biggerTemplateId = await AddTemplateAsync(gymId, sessions: 24);
 
         (await AssignAsync(desk, gymId, templateId, _coachId)).StatusCode.Should().Be(HttpStatusCode.Created);
-        var renewal = await AssignAsync(desk, gymId, templateId, _coachId);
+        var renewal = await AssignAsync(desk, gymId, biggerTemplateId, _coachId);
 
         renewal.StatusCode.Should().Be(HttpStatusCode.Created, await renewal.Content.ReadAsStringAsync());
         (await MemberPackagesAsync(desk, gymId)).Should().HaveCount(2);
+    }
+
+    // The sale was saved but the phone timed out, so reception sends the very same sale again:
+    // it is answered with the package already saved, never a second package.
+    [Fact]
+    public async Task The_same_sale_sent_again_right_away_answers_with_the_package_already_saved()
+    {
+        var (desk, gymId, templateId) = await ArrangeAsync();
+
+        var first = await AssignAsync(desk, gymId, templateId, _coachId);
+        var repeat = await AssignAsync(desk, gymId, templateId, _coachId);
+
+        repeat.StatusCode.Should().Be(HttpStatusCode.Created, await repeat.Content.ReadAsStringAsync());
+        (await CreatedIdAsync(repeat)).Should().Be(await CreatedIdAsync(first));
+        (await MemberPackagesAsync(desk, gymId)).Should().ContainSingle();
     }
 
     [Fact]
@@ -74,21 +90,27 @@ public sealed class StaffAssignPackageIntegrationTests : BaseIntegrationTest
         var desk = CreateStaffClient(_deskId, gymId);
         desk.DefaultRequestHeaders.Add("X-Gym-Id", gymId.ToString());
 
-        // Pricing a package is owner/manager work; the desk only assigns it.
+        return (desk, gymId, await AddTemplateAsync(gymId, sessions: 12));
+    }
+
+    // Pricing a package is owner/manager work; the desk only assigns it.
+    private async Task<Guid> AddTemplateAsync(Guid gymId, int sessions)
+    {
         var owner = CreateGymOwnerClient(gymId: gymId);
         owner.DefaultRequestHeaders.Add("X-Gym-Id", gymId.ToString());
         var created = await owner.PostAsJsonAsync(TemplatesUrl, new
         {
             gymId,
-            name = "12 sessions",
-            sessionCount = 12,
+            name = $"{sessions} sessions",
+            sessionCount = sessions,
             pricePerSession = 150m,
         });
-        var body = await created.Content.ReadAsStringAsync();
-        created.StatusCode.Should().Be(HttpStatusCode.Created, body);
-        var templateId = JsonDocument.Parse(body).RootElement.GetProperty("data").GetGuid();
-        return (desk, gymId, templateId);
+        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        return await CreatedIdAsync(created);
     }
+
+    private static async Task<Guid> CreatedIdAsync(HttpResponseMessage created) =>
+        JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetGuid();
 
     private Task<HttpResponseMessage> AssignAsync(HttpClient desk, Guid gymId, Guid templateId, Guid trainerId) =>
         desk.PostAsJsonAsync(AssignUrl, new { gymId, trainerId, memberId = _traineeId, templateId });

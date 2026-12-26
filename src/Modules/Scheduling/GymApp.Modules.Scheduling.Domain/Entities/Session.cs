@@ -134,6 +134,19 @@ public sealed class Session : Entity
         return Result.Success();
     }
 
+    /// <summary>
+    /// Desk checked a dispute and the session did happen: it counts as confirmed and leaves the
+    /// review list. The package session stays deducted, so nothing is raised for billing.
+    /// </summary>
+    public Result RejectDispute()
+    {
+        if (MemberConfirmation != MemberConfirmationStatus.Disputed)
+            return Result.Failure(SchedulingErrors.SessionNotDisputed);
+
+        MemberConfirmation = MemberConfirmationStatus.Confirmed;
+        return Result.Success();
+    }
+
     private Result EnsureAwaitingMember(Guid memberId)
     {
         if (memberId != MemberId)

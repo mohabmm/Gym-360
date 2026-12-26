@@ -27,8 +27,7 @@ internal sealed class GetSessionStatsQueryHandler
         var to = request.To ?? today;
         var range = new GymDateRange(request.GymId, from, to);
 
-        var completedCount = await _sessionRepository.GetCountByStatusAsync(
-            request.TrainerId, SessionStatus.Completed, range, cancellationToken);
+        var completedCount = await CompletedCountAsync(request.TrainerId, range, cancellationToken);
 
         var cancelledByTrainer = await _sessionRepository.GetCountByStatusAsync(
             request.TrainerId, SessionStatus.CancelledByTrainer, range, cancellationToken);
@@ -54,5 +53,17 @@ internal sealed class GetSessionStatsQueryHandler
             noShowCount,
             totalScheduled,
             completionRate));
+    }
+
+    /// <summary>
+    /// A session the desk reversed after a dispute keeps the Completed status but did not happen:
+    /// it used to stay in the completed count (and so in the total and the completion rate).
+    /// </summary>
+    private async Task<int> CompletedCountAsync(Guid trainerId, GymDateRange range, CancellationToken cancellationToken)
+    {
+        var completed = await _sessionRepository.GetCountByStatusAsync(
+            trainerId, SessionStatus.Completed, range, cancellationToken);
+        var reversed = await _sessionRepository.GetReversedCountAsync(trainerId, range, cancellationToken);
+        return Math.Max(0, completed - reversed);
     }
 }

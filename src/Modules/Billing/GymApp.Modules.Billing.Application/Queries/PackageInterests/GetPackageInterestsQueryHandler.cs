@@ -2,6 +2,7 @@ using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.Commands.PackageInterests;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -61,7 +62,7 @@ internal sealed class GetPackageInterestsQueryHandler
     {
         var packages = await _packages.GetByGymAsync(gymId, cancellationToken);
         return packages
-            .Where(p => !p.IsTrial)
+            .Where(PackagePurchase.IsPurchase)
             .GroupBy(p => p.MemberId)
             .ToDictionary(g => g.Key, g => g.Select(p => p.CreatedAt).ToList());
     }

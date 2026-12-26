@@ -125,6 +125,10 @@ public sealed class PackageTemplateManagementIntegrationTests : BaseIntegrationT
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await owner.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { validityDays = 731 }))
             .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Emptying the field in the app sends clearValidity: the limit is removed.
+        (await owner.PutAsJsonAsync($"{TemplatesUrl}/{id}", new { clearValidity = true })).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await FindAsync(owner, gymId, id)).GetProperty("validityDays").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact]

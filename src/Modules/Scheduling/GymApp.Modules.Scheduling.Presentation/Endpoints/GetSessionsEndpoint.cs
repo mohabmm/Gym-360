@@ -51,7 +51,7 @@ internal sealed class GetSessionsEndpoint : IEndpoint
         })
         .WithTags("Scheduling")
         .WithSummary("Get sessions list")
-        .WithDescription("Returns a paginated list of sessions for a gym, filterable by trainer, member, date range, and status. A coach gets their own sessions, or (memberId alone) the sessions of one of their own clients; 403 for another coach's member.")
+        .WithDescription("Returns a paginated list of sessions for a gym, filterable by trainer, member, date range, and status. Gym staff filter freely. A coach gets their own sessions, or (memberId alone) the sessions of one of their own clients; 403 for another coach's member. A member always gets only their own sessions.")
         .Produces<ApiResponse<PagedResponse<SessionDto>>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status403Forbidden)
@@ -59,24 +59,26 @@ internal sealed class GetSessionsEndpoint : IEndpoint
     }
 
     /// <summary>
-    /// A coach lists their own sessions, or the sessions of one of their own clients; the filters
-    /// they asked for are narrowed to that (403 for another coach's member). Every other caller
-    /// keeps the filters as asked.
+    /// Gym staff and platform admins keep the filters as asked. A coach lists their own sessions,
+    /// or the sessions of one of their own clients (403 for another coach's member). Everyone
+    /// else is a member and only ever gets their own sessions, whatever ids they asked for.
     /// </summary>
     private static async Task<Result<SessionListScope>> ScopeForCallerAsync(
         HttpContext httpContext, Guid gymId, SessionListScope asked)
     {
-        if (!IsCoachOnly(httpContext))
+        if (SessionAccess.IsStaffOrAdmin(httpContext.User))
             return Result.Success(asked);
 
-        if (!UserContext.TryGetUserId(httpContext, out var coachId))
+        if (!UserContext.TryGetUserId(httpContext, out var callerId))
             return Result.Failure<SessionListScope>(SchedulingErrors.MemberNotYourClient);
 
+        if (!IsCoach(httpContext))
+            return Result.Success(SessionListScope.OwnSessionsOfMember(callerId));
+
         var sender = httpContext.RequestServices.GetRequiredService<ISender>();
-        return await sender.Send(new GetCoachSessionScopeQuery(coachId, gymId, asked), httpContext.RequestAborted);
+        return await sender.Send(new GetCoachSessionScopeQuery(callerId, gymId, asked), httpContext.RequestAborted);
     }
 
-    private static bool IsCoachOnly(HttpContext httpContext) =>
-        string.Equals(UserContext.GetRole(httpContext), "trainer", StringComparison.OrdinalIgnoreCase)
-        && !SessionAccess.IsStaffOrAdmin(httpContext.User);
+    private static bool IsCoach(HttpContext httpContext) =>
+        string.Equals(UserContext.GetRole(httpContext), "trainer", StringComparison.OrdinalIgnoreCase);
 }

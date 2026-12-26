@@ -31,46 +31,76 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
 
     public async Task Handle(SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
     {
-        // Existing logic: deduct session from active package
+        if (await IsAlreadySettledAsync(notification, cancellationToken))
+            return;
+
+        await DeductFromPackageAsync(notification, cancellationToken);
+        await RecordEarningsAsync(notification, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// At-least-once delivery may run "completed" again for a session a package already counted.
+    /// SessionPackage.UseSession only guards the package it is called on, so a re-run after that
+    /// package was used up took a session off the member's next package, and a re-run after the
+    /// desk reversed the session paid the coach again (the reversal removes the earnings, so the
+    /// earnings check below no longer sees them). Any usage row for the session, the reversal's
+    /// own row included, means this event was settled before: nothing is deducted or paid again.
+    /// </summary>
+    private async Task<bool> IsAlreadySettledAsync(
+        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
+    {
+        var countedBy = await _packageRepository.FindByUsageSessionAsync(
+            new PackageSessionRef(notification.GymId, notification.SessionId), cancellationToken);
+        return countedBy is not null;
+    }
+
+    private async Task DeductFromPackageAsync(
+        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
+    {
         var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
             new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
             cancellationToken);
 
-        if (package is not null && package.Status == PackageStatus.Active)
-        {
-            package.UseSession(notification.SessionId);
-            _packageRepository.Update(package);
-            PackageMilestonePublisher.Enqueue(_integrationEvents, package);
-        }
+        if (package is not { Status: PackageStatus.Active })
+            return;
 
-        // New logic: record trainer earnings at configured rate
+        package.UseSession(notification.SessionId);
+        _packageRepository.Update(package);
+        PackageMilestonePublisher.Enqueue(_integrationEvents, package);
+    }
+
+    /// <summary>
+    /// Pays the coach the configured per-session rate, once: a re-run for a session no package
+    /// counted (the member had none) must not pay twice either.
+    /// </summary>
+    private async Task RecordEarningsAsync(
+        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
+    {
         var rate = await _earningsRepository.GetTrainerRateAsync(
             notification.GymId,
             notification.TrainerId,
             cancellationToken);
+        if (rate is null || await IsAlreadyPaidAsync(notification, cancellationToken))
+            return;
 
-        // Idempotency: at-least-once delivery may re-run this; never pay a trainer twice for the
-        // same session. (The package deduction above is guarded inside SessionPackage.UseSession.)
-        var alreadyRecorded = await _earningsRepository.ExistsForSessionAsync(
+        var earningsRecord = TrainerEarningsRecord.Create(new TrainerEarningsDetails
+        {
+            GymId = notification.GymId,
+            TrainerId = notification.TrainerId,
+            SessionId = notification.SessionId,
+            MemberId = notification.MemberId,
+            RateApplied = rate.Value
+        });
+
+        await _earningsRepository.AddAsync(earningsRecord, cancellationToken);
+    }
+
+    private Task<bool> IsAlreadyPaidAsync(
+        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken) =>
+        _earningsRepository.ExistsForSessionAsync(
             notification.GymId,
             notification.TrainerId,
             notification.SessionId,
             cancellationToken);
-
-        if (rate.HasValue && !alreadyRecorded)
-        {
-            var earningsRecord = TrainerEarningsRecord.Create(new TrainerEarningsDetails
-            {
-                GymId = notification.GymId,
-                TrainerId = notification.TrainerId,
-                SessionId = notification.SessionId,
-                MemberId = notification.MemberId,
-                RateApplied = rate.Value
-            });
-
-            await _earningsRepository.AddAsync(earningsRecord, cancellationToken);
-        }
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-    }
 }

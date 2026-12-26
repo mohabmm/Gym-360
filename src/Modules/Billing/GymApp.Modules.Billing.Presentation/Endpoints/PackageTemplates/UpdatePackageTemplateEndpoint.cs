@@ -15,7 +15,8 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
         decimal? PricePerSession,
         bool? IsActive,
         int? ValidityDays,
-        decimal? TotalPrice = null);
+        decimal? TotalPrice = null,
+        bool ClearValidity = false);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -30,7 +31,10 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
                 return GymContext.Required();
 
             var command = new UpdatePackageTemplateCommand(
-                id, gymId.Value, request.Name, request.SessionCount, request.PricePerSession, request.IsActive, request.ValidityDays, request.TotalPrice);
+                id, gymId.Value, request.Name, request.SessionCount, request.PricePerSession, request.IsActive, request.ValidityDays, request.TotalPrice)
+            {
+                ClearValidity = request.ClearValidity,
+            };
             var result = await sender.Send(command);
             return result.IsSuccess
                 ? Results.Ok(new ApiResponse<object>(null))
@@ -38,6 +42,7 @@ internal sealed class UpdatePackageTemplateEndpoint : IEndpoint
         })
         .RequireAuthorization("gym_staff")
         .WithSummary("Update a session package template")
+        .WithDescription("Fields left out keep their current value. clearValidity: true removes the 'valid for N days' limit (leaving validityDays out keeps it).")
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(200)
         .Produces<ApiResponse<object>>(400)
