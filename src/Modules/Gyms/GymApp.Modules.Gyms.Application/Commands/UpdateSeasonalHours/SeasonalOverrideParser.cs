@@ -45,7 +45,7 @@ internal static class SeasonalOverrideParser
 
     private static Result<DaySchedule> ParseDaySchedule(DayScheduleDto ds)
     {
-        if (!Enum.TryParse<DayOfWeek>(ds.DayOfWeek, ignoreCase: true, out var day))
+        if (!Enum.TryParse<DayOfWeek>(ds.DayOfWeek, ignoreCase: true, out var day) || !Enum.IsDefined(day))
             return Result.Failure<DaySchedule>(new Error("Gyms.InvalidDayOfWeek", $"Invalid day: {ds.DayOfWeek}"));
         if (!TimeOnly.TryParse(ds.OpenTime, out var open))
             return Result.Failure<DaySchedule>(new Error("Gyms.InvalidTime", $"Invalid open: {ds.OpenTime}"));

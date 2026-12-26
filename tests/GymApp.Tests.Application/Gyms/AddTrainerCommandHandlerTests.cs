@@ -2,6 +2,7 @@ using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Application.Commands.AddTrainer;
 using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.Repositories;
@@ -92,6 +93,24 @@ public class AddTrainerCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         captured!.Bio.Should().BeNull();
         captured.Specializations.Should().BeEmpty();
+        // Saved, and announced so the coach's account is linked to the gym and they can sign in to it.
+        _integrationEvents.Received(1).Enqueue(new TrainerAddedToGymIntegrationEvent(gymId, trainerId));
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_SpecializationsOnly_ReachAnAlreadyApprovedCoach()
+    {
+        var gymId = Guid.NewGuid();
+        _gymRepository.GetByIdAsync(gymId, Arg.Any<CancellationToken>()).Returns(CreateActiveGym(gymId));
+        var approved = GymTrainerRequest.CreateApproved(gymId, Guid.NewGuid());
+        _trainerRequestRepository.GetAsync(gymId, approved.TrainerId, Arg.Any<CancellationToken>()).Returns(approved);
+
+        await _sut.Handle(
+            new AddTrainerCommand(gymId, approved.TrainerId, Specializations: new[] { "Boxing" }), CancellationToken.None);
+
+        approved.Specializations.Should().Equal("Boxing");
+        _trainerRequestRepository.Received(1).Update(approved);
     }
 
     [Fact]

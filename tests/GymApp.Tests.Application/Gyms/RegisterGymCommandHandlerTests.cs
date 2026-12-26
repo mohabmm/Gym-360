@@ -3,6 +3,8 @@ using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Application.Commands.RegisterGym;
 using GymApp.Modules.Gyms.Application.DTOs;
+using GymApp.Modules.Gyms.IntegrationEvents;
+using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Common.Application.Messaging;
@@ -51,5 +53,20 @@ public class RegisterGymCommandHandlerTests
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _provisioner.DidNotReceive().ProvisionAsync(
             Arg.Any<GymProvisioningRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true, GymStatus.Active)]
+    [InlineData(false, GymStatus.PendingApproval)]
+    public async Task A_gym_opens_at_once_only_when_it_is_approved_on_registration(bool autoApprove, GymStatus status)
+    {
+        Gym? gym = null;
+        await _gymRepository.AddAsync(Arg.Do<Gym>(g => gym = g), Arg.Any<CancellationToken>());
+        var command = CreateValidCommand() with { AutoApprove = autoApprove };
+
+        await _sut.Handle(command, CancellationToken.None);
+
+        (gym!.Status, gym.OwnerId, gym.Name).Should().Be((status, command.OwnerId, "Test Gym"));
+        _integrationEvents.Received(autoApprove ? 1 : 0).Enqueue(new GymApprovedIntegrationEvent(gym.Id, command.OwnerId));
     }
 }

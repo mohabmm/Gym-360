@@ -1,5 +1,7 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Commands.ApproveGym;
+using GymApp.Modules.Gyms.IntegrationEvents;
+using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
@@ -53,7 +55,10 @@ public class ApproveGymCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
+        gym.Status.Should().Be(GymStatus.Active);
         _gymRepository.Received(1).Update(gym);
+        // This is what puts the gym on a plan and lets the owner in.
+        _integrationEvents.Received(1).Enqueue(new GymApprovedIntegrationEvent(gym.Id, gym.OwnerId));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

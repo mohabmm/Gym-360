@@ -1,0 +1,231 @@
+using GymApp.Common.Application.Messaging;
+using GymApp.Common.Domain;
+using GymApp.Modules.Billing.Shared;
+using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.Commands.AddMember;
+using GymApp.Modules.Gyms.Application.Commands.AddStaff;
+using GymApp.Modules.Gyms.Application.Commands.AddTrainer;
+using GymApp.Modules.Gyms.Application.Commands.ApproveTrainer;
+using GymApp.Modules.Gyms.Application.Commands.FreezeMember;
+using GymApp.Modules.Gyms.Application.Commands.RejectTrainer;
+using GymApp.Modules.Gyms.Application.Commands.RemoveMember;
+using GymApp.Modules.Gyms.Application.Commands.SetTrainerRate;
+using GymApp.Modules.Gyms.Application.Commands.UnfreezeMember;
+using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.Application.Services;
+using GymApp.Modules.Gyms.Domain.Entities;
+using GymApp.Modules.Gyms.Domain.Enums;
+using GymApp.Modules.Gyms.Domain.Repositories;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
+using GymApp.Modules.Gyms.IntegrationEvents;
+
+namespace GymApp.Tests.Application.Gyms;
+
+/// <summary>
+/// Who is in the gym: members, coaches and staff are added up to the number the gym's plan pays
+/// for, frozen, removed, and coaches are given their rate per session.
+/// </summary>
+public class GymRosterCommandTests
+{
+    private readonly IGymRepository _gyms = Substitute.For<IGymRepository>();
+    private readonly IGymMemberRepository _members = Substitute.For<IGymMemberRepository>();
+    private readonly IGymTrainerRequestRepository _requests = Substitute.For<IGymTrainerRequestRepository>();
+    private readonly IStaffRoleRepository _staff = Substitute.For<IStaffRoleRepository>();
+    private readonly ITrainerRateRepository _rates = Substitute.For<ITrainerRateRepository>();
+    private readonly IGymPlanService _plan = Substitute.For<IGymPlanService>();
+    private readonly IGymQueryService _counts = Substitute.For<IGymQueryService>();
+    private readonly IGymMemberDirectory _directory = Substitute.For<IGymMemberDirectory>();
+    private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
+    private readonly Gym _gym;
+    private readonly Guid _person = Guid.NewGuid();
+
+    public GymRosterCommandTests() => _gym = _gyms.HasOpenGym();
+
+    private Task ShouldBeSavedAsync(int times = 1) =>
+        _unitOfWork.Received(times).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+    private void PlanAllows(int people, int alreadyThere)
+    {
+        _plan.GetMemberLimitAsync(default, default).ReturnsForAnyArgs(people);
+        _plan.GetTrainerLimitAsync(default, default).ReturnsForAnyArgs(people);
+        _plan.GetStaffLimitAsync(default, default).ReturnsForAnyArgs(people);
+        _counts.GetMemberCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
+        _counts.GetTrainerCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
+        _counts.GetStaffCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
+    }
+
+    private Task<Result> AddStaffAsync(string role) =>
+        new AddStaffCommandHandler(_gyms, _staff, new GymSeatLimitChecker(_plan, _counts), _unitOfWork, _events)
+            .Handle(new AddStaffCommand(_gym.Id, _person, role), CancellationToken.None);
+
+    private Task<Result> AddAsync(string kind)
+    {
+        var seats = new GymSeatLimitChecker(_plan, _counts);
+        return kind switch
+        {
+            "member" => new AddMemberCommandHandler(_gyms, seats, _directory, _unitOfWork, _events)
+                .Handle(new AddMemberCommand(_gym.Id, _person, "Mixed", null), CancellationToken.None),
+            "coach" => new AddTrainerCommandHandler(_gyms, seats, _requests, _unitOfWork, _events)
+                .Handle(new AddTrainerCommand(_gym.Id, _person), CancellationToken.None),
+            _ => AddStaffAsync("Receptionist"),
+        };
+    }
+
+    // The plan pays for a number of people. The last paid place can be filled, the next is
+    // refused, and a plan with no limit (0) never refuses.
+    [Theory]
+    [InlineData("member", 100, 99, true)]
+    [InlineData("member", 100, 100, false)]
+    [InlineData("member", 0, 5000, true)]
+    [InlineData("coach", 10, 9, true)]
+    [InlineData("coach", 10, 10, false)]
+    [InlineData("coach", 0, 70, true)]
+    [InlineData("staff", 3, 2, true)]
+    [InlineData("staff", 3, 3, false)]
+    [InlineData("staff", 0, 40, true)]
+    public async Task Someone_is_added_only_while_the_plan_has_a_place(string kind, int allowed, int alreadyThere, bool added)
+    {
+        PlanAllows(allowed, alreadyThere);
+
+        var result = await AddAsync(kind);
+
+        result.IsSuccess.Should().Be(added);
+        await ShouldBeSavedAsync(added ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task A_new_member_is_told_to_the_account_side_with_their_member_number()
+    {
+        _directory.RegisterAsync(new GymMemberRegistration(_gym.Id, _person, null, "Mixed"), Arg.Any<CancellationToken>()).Returns("100245");
+
+        await AddAsync("member");
+
+        _gym.MemberIds.Should().Contain(new MemberId(_person));
+        _events.Received(1).Enqueue(new MemberAddedToGymIntegrationEvent(_gym.Id, _person, "Mixed", "100245"));
+    }
+
+    // "99" is no job: it used to be saved as a role nobody has.
+    [Theory]
+    [InlineData("receptionist", "ok")]
+    [InlineData("Janitor", "Gyms.InvalidRole")]
+    [InlineData("99", "Gyms.InvalidRole")]
+    public async Task Staff_get_a_role_the_gym_knows(string role, string outcome)
+    {
+        (await AddStaffAsync(role)).Outcome().Should().Be(outcome);
+
+        await _staff.Received(outcome == "ok" ? 1 : 0)
+            .AddAsync(Arg.Is<StaffRole>(r => r.UserId == _person && r.Role == StaffRoleType.Receptionist), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Someone_who_already_works_here_is_not_added_twice()
+    {
+        _staff.GetByUserAndGymAsync(_person, _gym.Id, Arg.Any<CancellationToken>())
+            .Returns(StaffRole.Create(_gym.Id, _person, StaffRoleType.Manager));
+
+        (await AddStaffAsync("Receptionist")).Outcome().Should().Be("Gyms.StaffAlreadyExists");
+    }
+
+    [Fact]
+    public async Task Freezing_and_unfreezing_a_member_is_saved_and_not_done_twice()
+    {
+        var member = GymMember.Create(_gym.Id, _person, "M-1", null);
+        _members.GetAsync(_gym.Id, _person, Arg.Any<CancellationToken>()).Returns(member);
+        Task<Result> Freeze() => new FreezeMemberCommandHandler(_members, _unitOfWork).Handle(new(_gym.Id, _person), default);
+        Task<Result> Unfreeze() => new UnfreezeMemberCommandHandler(_members, _unitOfWork).Handle(new(_gym.Id, _person), default);
+
+        (await Freeze()).IsSuccess.Should().BeTrue();
+        (member.IsFrozen, member.FrozenAt.HasValue).Should().Be((true, true));
+        (await Freeze()).IsFailure.Should().BeTrue();
+        (await Unfreeze()).IsSuccess.Should().BeTrue();
+        (member.IsFrozen, member.FrozenAt.HasValue).Should().Be((false, false));
+
+        await ShouldBeSavedAsync(times: 2);
+    }
+
+    [Fact]
+    public async Task Removing_a_member_takes_them_off_the_roster()
+    {
+        _gym.AddMember(new MemberId(_person));
+
+        var result = await new RemoveMemberCommandHandler(_gyms, _unitOfWork).Handle(new(_gym.Id, _person), default);
+
+        result.IsSuccess.Should().BeTrue();
+        _gym.MemberIds.Should().BeEmpty();
+        await ShouldBeSavedAsync();
+    }
+
+    private GymTrainerRequest JoinRequest()
+    {
+        var request = GymTrainerRequest.CreatePending(_gym.Id, _person);
+        _requests.GetAsync(_gym.Id, _person, Arg.Any<CancellationToken>()).Returns(request);
+        return request;
+    }
+
+    private Task<Result> ApproveAsync() =>
+        new ApproveTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
+
+    private Task<Result> RejectAsync() =>
+        new RejectTrainerCommandHandler(_gyms, _requests, _unitOfWork).Handle(new(_gym.Id, _person), default);
+
+    [Fact]
+    public async Task Approving_a_coach_puts_them_on_the_roster_and_removing_them_takes_them_off()
+    {
+        var request = JoinRequest();
+
+        (await ApproveAsync()).IsSuccess.Should().BeTrue();
+        (request.Status, _gym.TrainerIds.Count).Should().Be((TrainerRequestStatus.Approved, 1));
+
+        (await RejectAsync()).IsSuccess.Should().BeTrue();
+        (request.Status, _gym.TrainerIds.Count).Should().Be((TrainerRequestStatus.Rejected, 0));
+        await ShouldBeSavedAsync(times: 2);
+    }
+
+    // A coach the gym removed cannot be slipped back in from an old "approve" button.
+    [Fact]
+    public async Task A_removed_coach_is_not_approved_again()
+    {
+        JoinRequest().Reject();
+
+        (await ApproveAsync()).Outcome().Should().Be("Gyms.TrainerAlreadyRejected");
+
+        _gym.TrainerIds.Should().BeEmpty();
+        await ShouldBeSavedAsync(times: 0);
+    }
+
+    // A coach added before join requests existed has none; removing them must still stick.
+    [Fact]
+    public async Task Removing_a_coach_with_no_join_request_records_that_they_were_removed()
+    {
+        _gym.AddTrainer(new TrainerId(_person));
+
+        await RejectAsync();
+
+        _gym.TrainerIds.Should().BeEmpty();
+        await _requests.Received(1).AddAsync(
+            Arg.Is<GymTrainerRequest>(r => r.TrainerId == _person && r.Status == TrainerRequestStatus.Rejected),
+            Arg.Any<CancellationToken>());
+    }
+
+    private Task SetRateAsync(decimal rate) =>
+        new SetTrainerRateCommandHandler(_gyms, _rates, _unitOfWork)
+            .Handle(new SetTrainerRateCommand(_gym.Id, _person, rate, Guid.NewGuid()), CancellationToken.None);
+
+    [Fact]
+    public async Task A_coachs_rate_is_saved_the_first_time_and_replaced_after_that()
+    {
+        TrainerRate? saved = null;
+        await _rates.AddAsync(Arg.Do<TrainerRate>(r => saved = r), Arg.Any<CancellationToken>());
+
+        await SetRateAsync(150m);
+        (saved!.TrainerId, saved.RatePerSession).Should().Be((_person, 150m));
+
+        _rates.GetByTrainerAsync(_gym.Id, _person, Arg.Any<CancellationToken>()).Returns(saved);
+        await SetRateAsync(180m);
+
+        saved.RatePerSession.Should().Be(180m);
+        await _rates.ReceivedWithAnyArgs(1).AddAsync(default!, default);
+        await ShouldBeSavedAsync(times: 2);
+    }
+}
