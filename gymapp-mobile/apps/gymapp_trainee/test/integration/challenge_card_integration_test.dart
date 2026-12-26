@@ -71,7 +71,7 @@ void main() {
 
     expect(find.text('تحدي الشهر الأول'), findsOneWidget);
     expect(find.text('8 / 12 تمرين'), findsOneWidget);
-    expect(find.text('فاضل 4 تمارين · 9 يوم باقيين'), findsOneWidget);
+    expect(find.text('فاضل 4 تمارين · باقي 9 أيام'), findsOneWidget);
     expect(find.textContaining('جلسة متابعة مع المدرب'), findsOneWidget);
   });
 
