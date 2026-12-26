@@ -1,3 +1,4 @@
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
@@ -123,8 +124,12 @@ internal sealed class UserProfileLookup : IUserProfileLookup
             })
             .ToListAsync(cancellationToken);
 
+        // The matching rules (full name, each word, Arabic letter variants, phone digits) live
+        // in MemberSearchTerm. The caller pages the returned ids, so paging stays correct.
+        var searchTerm = MemberSearchTerm.Parse(term);
+
         return rows
-            .Where(r => AnyContains(term, r.FirstName, r.LastName, r.Email, r.Phone))
+            .Where(r => searchTerm.Matches(new MemberSearchFields(r.FirstName, r.LastName, r.Email, r.Phone)))
             .Select(r => r.Id)
             .ToList();
     }
@@ -140,7 +145,4 @@ internal sealed class UserProfileLookup : IUserProfileLookup
             "inactive" => query.Where(u => u.Status != UserStatus.Active && u.Status != UserStatus.Deleted),
             _ => query
         };
-
-    private static bool AnyContains(string term, params string?[] fields) =>
-        fields.Any(field => field?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false);
 }
