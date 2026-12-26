@@ -32,6 +32,10 @@ public sealed class ProgressGoalTests
         result.Value.TargetWeight.Should().BeNull();
     }
 
+    [Fact]
+    public void The_highest_target_the_form_allows_is_accepted() =>
+        ProgressGoal.Create(Member, Gym, new ProgressGoalChoice(ProgressGoalType.BuildMuscle, 500m, Coach)).IsSuccess.Should().BeTrue();
+
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
