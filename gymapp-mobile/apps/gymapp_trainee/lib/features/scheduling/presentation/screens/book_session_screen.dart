@@ -432,11 +432,7 @@ class _SlotChip extends ConsumerWidget {
         sessionType: result.sessionType,
         focus: result.notes,
       ));
-      ref.invalidate(weeklyAvailabilityProvider((
-        trainerId: trainerId,
-        gymId: gymId,
-        weekStart: weekStart,
-      )));
+      _reloadWeek(ref);
       ref.invalidate(upcomingSessionsListProvider);
       ref.invalidate(mySessionsAllProvider);
       if (context.mounted) {
@@ -446,12 +442,15 @@ class _SlotChip extends ConsumerWidget {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic))));
-      }
+      if (!context.mounted) return;
+      // The time may have just been taken: load the week again so it stops showing as free.
+      _reloadWeek(ref);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic))));
     }
   }
+
+  void _reloadWeek(WidgetRef ref) =>
+      ref.invalidate(weeklyAvailabilityProvider((trainerId: trainerId, gymId: gymId, weekStart: weekStart)));
 }
 
 /// What a failed booking says. A time someone else took a moment ago (the server answers 409)
