@@ -97,6 +97,6 @@ internal sealed class SendTrialFollowUpsCommandHandler : ICommandHandler<SendTri
     private async Task<bool> HasPaidPackageSinceAsync(PackageOwner owner, DateTime sinceUtc, CancellationToken cancellationToken)
     {
         var packages = await _packages.GetByMemberAsync(owner.GymId, owner.MemberId, cancellationToken);
-        return packages.Any(p => !p.IsTrial && p.CreatedAt >= sinceUtc);
+        return packages.Any(p => PackagePurchase.IsPurchase(p) && p.CreatedAt >= sinceUtc);
     }
 }

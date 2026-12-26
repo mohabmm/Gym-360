@@ -78,6 +78,6 @@ internal sealed class GetPtDashboardQueryHandler : IQueryHandler<GetPtDashboardQ
 
         var interests = await _interests.GetByGymAsync(gymId, cancellationToken);
         return interests.Count(i => i.IsPendingGiven(
-            packages.Where(p => !p.IsTrial && p.MemberId == i.MemberId).Select(p => p.CreatedAt)));
+            PackagePurchase.PurchaseDates(packages.Where(p => p.MemberId == i.MemberId))));
     }
 }

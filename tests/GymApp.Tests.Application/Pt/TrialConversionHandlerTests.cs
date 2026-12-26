@@ -41,6 +41,12 @@ public class TrialConversionHandlerTests
     }
 
     private static SessionPackage Package(int sessions, bool isTrial, Guid? member = null) =>
+        Package(sessions, isTrial ? 0m : 100m, isTrial, member);
+
+    /// <summary>"Free: N sessions" from the desk: not a trial, price 0.</summary>
+    private static SessionPackage FreeSessions(int sessions, Guid member) => Package(sessions, 0m, isTrial: false, member);
+
+    private static SessionPackage Package(int sessions, decimal pricePerSession, bool isTrial, Guid? member) =>
         SessionPackage.Create(new SessionPackageDetails
         {
             GymId = Gym,
@@ -49,8 +55,8 @@ public class TrialConversionHandlerTests
             TemplateId = Guid.Empty,
             Name = "P",
             TotalSessions = sessions,
-            PricePerSession = Money.Create(isTrial ? 0m : 100m, "EGP"),
-            TotalPrice = Money.Create(isTrial ? 0m : sessions * 100m, "EGP"),
+            PricePerSession = Money.Create(pricePerSession, "EGP"),
+            TotalPrice = Money.Create(sessions * pricePerSession, "EGP"),
             AssignedBy = Guid.NewGuid(),
             IsTrial = isTrial,
         });
@@ -271,6 +277,27 @@ public class TrialConversionHandlerTests
         pending.Value.Should().ContainSingle(r => r.Id == waiting.Id);
     }
 
+    [Fact]
+    public async Task Free_sessions_from_the_desk_do_not_convert_a_lead()
+    {
+        var member = Guid.NewGuid();
+        var lead = PackageInterest.ForPackage(Package(2, isTrial: true, member), Now.AddDays(-5));
+        var gift = FreeSessions(2, member);
+        _interests.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { lead });
+        _interests.GetByMemberAsync(Arg.Any<PackageOwner>(), Arg.Any<CancellationToken>()).Returns(new[] { lead });
+        _packages.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { gift });
+        _packages.GetByMemberAsync(Gym, member, Arg.Any<CancellationToken>()).Returns(new[] { gift });
+        var profiles = Substitute.For<IUserProfileLookup>();
+        profiles.GetProfilesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserProfileInfo>());
+        var deskList = new GetPackageInterestsQueryHandler(_interests, _packages, profiles, _flags);
+
+        var desk = await deskList.Handle(new GetPackageInterestsQuery(Gym, PackageInterestStates.All), CancellationToken.None);
+        var mine = await MineHandler().Handle(new GetMyPackageInterestQuery(Gym, member), CancellationToken.None);
+
+        desk.Value.Should().ContainSingle().Which.State.Should().Be(PackageInterestStates.Pending);
+        mine.Value.Pending.Should().BeTrue("the trainee's request is still waiting for the desk");
+    }
+
     private GetMyPackageInterestQueryHandler MineHandler() => new(_interests, _packages, _flags);
 
     [Fact]
@@ -366,6 +393,20 @@ public class TrialConversionHandlerTests
 
         result.Value.Should().Be(0);
         _events.DidNotReceiveWithAnyArgs().Enqueue(default!);
+    }
+
+    [Fact]
+    public async Task Free_sessions_from_the_desk_do_not_stop_the_reminders()
+    {
+        var trial = FinishedTrial();
+        _clock.UtcNow.Returns(trial.ExhaustedAt!.Value.AddDays(4));
+        _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { trial });
+        _packages.GetByMemberAsync(Gym, trial.MemberId, Arg.Any<CancellationToken>())
+            .Returns(new[] { FreeSessions(2, trial.MemberId) });
+
+        var result = await FollowUpHandler().Handle(new SendTrialFollowUpsCommand(), CancellationToken.None);
+
+        result.Value.Should().Be(1);
     }
 
     [Fact]
