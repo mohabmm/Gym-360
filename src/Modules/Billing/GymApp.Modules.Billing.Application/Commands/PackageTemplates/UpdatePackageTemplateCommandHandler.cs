@@ -48,8 +48,12 @@ internal sealed class UpdatePackageTemplateCommandHandler : ICommandHandler<Upda
             sessionCount,
             pricePerSession,
             totalPrice,
-            request.ValidityDays ?? template.ValidityDays);
+            ValidityAfter(request, template));
     }
+
+    // "Valid for N days" could be changed but never removed: an emptied field arrived as "left out".
+    private static int? ValidityAfter(UpdatePackageTemplateCommand request, SessionPackageTemplate template) =>
+        request.ClearValidity ? null : request.ValidityDays ?? template.ValidityDays;
 
     private static void SetShown(SessionPackageTemplate template, bool? isActive)
     {
