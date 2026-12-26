@@ -16,6 +16,7 @@ import 'package:gymapp_trainee/features/scheduling/presentation/providers/schedu
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import 'exercise_progress_fixtures.dart';
+import 'phone/session_fixtures.dart';
 
 class _PtFlags implements FeatureFlagService {
   @override
@@ -34,19 +35,6 @@ class _PtFlags implements FeatureFlagService {
 
 ProgressJourney _journeyWithGoal(ProgressGoalType goal, List<BodyMetricEntryModel> weighIns) => ProgressJourney.from(
       ProgressJourneyModel(userId: 'm1', entries: weighIns, goal: ProgressGoalModel(goal: goal)),
-    );
-
-/// A weigh-in the coach took on [date].
-BodyMetricEntryModel _weighIn(String date, double kg) => BodyMetricEntryModel(
-      id: date,
-      userId: 'm1',
-      gymId: 'g1',
-      date: date,
-      weight: kg,
-      weightUnit: 'Kg',
-      source: 'TrainerMeasured',
-      loggedBy: 'c1',
-      createdAt: DateTime.parse(date),
     );
 
 /// What the member has: their goal, app language, and a used-up trial (if any).
@@ -258,12 +246,28 @@ void _overviewTests() {
     });
   }
 
+  testWidgets("today's session is ticked under today's name in the Arabic week, which starts on Saturday", (tester) async {
+    final today = DateTime.now();
+    final json = trialBoardJson();
+    (json['sessions'] as List).last['date'] = today.toIso8601String().substring(0, 10);
+    await _pump(tester, ExerciseProgressModel.fromJson(json),
+        setup: const _Setup(
+          member: (goal: ProgressGoalType.buildMuscle, locale: 'ar', finishedTrial: null),
+          home: ProgressDashboardScreen(),
+        ));
+
+    final name = find.byKey(Key('overview_week_day_${(today.weekday - DateTime.saturday + 7) % 7}'));
+    expect(tester.widget<Text>(name).data, ArabicDays.short[today.weekday % 7]);
+    final day = find.ancestor(of: name, matching: find.byType(Column)).first;
+    expect(find.descendant(of: day, matching: find.byIcon(Icons.check)), findsOneWidget);
+  });
+
   testWidgets('a body change keeps its sign in front of the number on an Arabic screen', (tester) async {
     await _pump(tester, trialBoard(),
         setup: _Setup(
           member: (goal: ProgressGoalType.loseFat, locale: 'ar', finishedTrial: null),
           home: const ProgressDashboardScreen(),
-          weighIns: [_weighIn('2026-11-01', 90), _weighIn('2026-11-20', 88)],
+          weighIns: [weighIn('2026-11-01', 90), weighIn('2026-11-20', 88)],
         ));
 
     final change = tester.widget<Text>(find.byKey(const Key('overview_change_weight')));
