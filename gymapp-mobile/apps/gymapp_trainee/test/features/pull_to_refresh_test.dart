@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/checkin/presentation/providers/checkin_providers.dart';
+import 'package:gymapp_trainee/features/checkin/presentation/screens/checkin_screen.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
+import 'package:gymapp_trainee/features/membership/presentation/screens/membership_screen.dart';
+import 'package:gymapp_trainee/features/nutrition/presentation/providers/nutrition_providers.dart';
+import 'package:gymapp_trainee/features/nutrition/presentation/screens/nutrition_log_screen.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
+
+import '../phone/phone_harness.dart';
+
+/// A screen with pull-to-refresh and the request that pull must send again.
+class _Pullable {
+  final String name;
+  final Widget screen;
+
+  /// Overrides the screen's main request so every call adds one to the counter.
+  final Override Function(void Function() called) counted;
+  final List<Override> others;
+
+  const _Pullable(this.name, this.screen, this.counted, [this.others = const []]);
+}
+
+final _screens = [
+  _Pullable(
+    'My packages',
+    const MembershipScreen(),
+    (called) => allPackagesProvider.overrideWith((ref) async {
+      called();
+      return const <SessionPackageModel>[];
+    }),
+    [
+      activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
+      myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
+    ],
+  ),
+  _Pullable(
+    'Check-in',
+    const CheckInScreen(),
+    (called) => checkInHistoryProvider.overrideWith((ref) async {
+      called();
+      return const <CheckInModel>[];
+    }),
+  ),
+  _Pullable(
+    'Nutrition log',
+    const NutritionLogScreen(),
+    (called) => foodLogProvider.overrideWith((ref) async {
+      called();
+      return FoodLogModel(id: 'log', userId: 'm1', date: DateTime(2026, 12, 26), entries: const []);
+    }),
+  ),
+];
+
+void main() {
+  // These screens hold little, so their lists did not scroll and the pull never started; and
+  // the spinner used to close before anything was asked again.
+  for (final pullable in _screens) {
+    testWidgets('pulling down on ${pullable.name} asks the server again, even when the list is short', (tester) async {
+      var calls = 0;
+      await PhoneScene(pullable.screen, overrides: [
+        authProvider.overrideWith(SignedInMember.new),
+        pullable.counted(() => calls++),
+        ...pullable.others,
+      ]).show(tester, Phone.iphone);
+      expect(calls, 1);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+      await tester.pumpAndSettle();
+
+      expect(calls, 2);
+    });
+  }
+}

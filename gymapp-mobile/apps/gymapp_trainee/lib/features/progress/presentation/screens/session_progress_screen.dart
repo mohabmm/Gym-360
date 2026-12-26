@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../widgets/member_session_recap.dart';
@@ -39,8 +40,20 @@ class SessionProgressScreen extends ConsumerWidget {
       ),
       body: boardAsync.when(
         data: (board) {
+          // Opened from a push while the board is being reloaded: wait for it instead of
+          // saying the session is not there.
+          if (session == null && boardAsync.isLoading) return const Center(child: CircularProgressIndicator());
           if (session == null) {
-            return EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody);
+            return RefreshIndicator(
+              onRefresh: () => awaitReloads([ref.refresh(myExerciseProgressProvider.future)]),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  const SizedBox(height: 64),
+                  EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody),
+                ],
+              ),
+            );
           }
           return ListView(
             padding: const EdgeInsets.all(16),

@@ -164,6 +164,21 @@ void main() {
     });
   }
 
+  testWidgets('pulling down on "no plan yet" asks again and shows the plan the coach just sent', (tester) async {
+    var sent = false;
+    final h = _Harness(answer: (a) => sent ? a.ok(myPlanJson()) : a.ok(null));
+    await h.pump(tester);
+    GoRouter.of(tester.element(find.byType(PlanTodayCard))).push(PlanRoutes.plan);
+    await h.settle(tester);
+
+    sent = true;
+    await tester.drag(find.byKey(const Key('plan-empty')), const Offset(0, 400));
+    await h.settle(tester);
+
+    expect(find.text('مدربك لسه ما بعتلكش خطة'), findsNothing);
+    expect(find.byKey(const Key('plan-day-w1a')), findsOneWidget);
+  });
+
   testWidgets('every exercise shows its demo; tapping opens the big loop with the coach notes', (tester) async {
     final h = _Harness();
     await h.pump(tester);
