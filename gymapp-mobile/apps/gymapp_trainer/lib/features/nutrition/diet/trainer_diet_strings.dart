@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'diet_draft.dart';
+
 /// Arabic / English copy for the coach's diet screens.
 class TrainerDietStrings extends DietStrings {
   const TrainerDietStrings(super.isArabic);
@@ -92,9 +94,19 @@ class TrainerDietStrings extends DietStrings {
   String get noteHint => _t('مثلاً: بعد التمرين بساعة', 'e.g. an hour after training');
   String get daysSection => _t('الأيام', 'Days');
   String get everyDay => _t('كل يوم', 'Every day');
-  String days(Set<int> days) => days.length == 7
-      ? everyDay
-      : [for (final d in const [6, 0, 1, 2, 3, 4, 5]) if (days.contains(d)) weekday(d)].join(_t('، ', ', '));
+
+  /// "كل يوم", "كل يوم ما عدا الجمعة", or the days by name.
+  String days(Set<int> days) {
+    String names(bool Function(int day) wanted) =>
+        [for (final d in weekFromSaturday) if (wanted(d)) weekday(d)].join(_t('، ', ', '));
+    final off = names((d) => !days.contains(d));
+    return switch (days.length) {
+      7 => everyDay,
+      6 => _t('كل يوم ما عدا $off', 'Every day except $off'),
+      _ => names(days.contains),
+    };
+  }
+
   String get done => _t('تمام', 'Done');
   String get less => _t('أقل', 'Less');
   String get more => _t('أكتر', 'More');

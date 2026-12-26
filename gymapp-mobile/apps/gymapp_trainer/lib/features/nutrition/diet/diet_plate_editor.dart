@@ -129,12 +129,15 @@ class _FoodRow extends StatelessWidget {
     final muted = Theme.of(context).textTheme.bodySmall;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text(food.displayName(s.isArabic), style: Theme.of(context).textTheme.titleSmall)),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(food.displayName(s.isArabic), style: Theme.of(context).textTheme.titleSmall),
+            Text(food.isTyped ? s.typedHint : s.kcal(food.calories), style: muted),
+          ]),
+        ),
         IconButton(icon: const Icon(Icons.close), tooltip: '${s.remove} ${food.displayName(s.isArabic)}', onPressed: onRemove),
       ]),
-      if (food.isTyped)
-        Text(s.typedHint, style: muted)
-      else
+      if (!food.isTyped)
         Row(children: [
           IconButton.filledTonal(
             icon: const Icon(Icons.remove),
@@ -145,8 +148,6 @@ class _FoodRow extends StatelessWidget {
           IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: s.more, onPressed: () => onAmount(food.quantity + step)),
           const SizedBox(width: 8),
           Text(s.unit(food.unit), style: muted),
-          const Spacer(),
-          Text(s.kcal(food.calories), style: muted),
         ]),
       const Divider(height: 12),
     ]);

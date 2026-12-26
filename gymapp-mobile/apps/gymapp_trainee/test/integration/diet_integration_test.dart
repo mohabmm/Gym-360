@@ -51,11 +51,47 @@ Map<String, dynamic> _plan() => {
       ],
     };
 
+/// A lunch in the coach's own words: no unit, no calories.
+Map<String, dynamic> _written() => {
+      'mealType': 'Lunch',
+      'name': 'الغدا: طبق كشري صغير',
+      'note': 'بعد التمرين بساعة',
+      'foodItems': [
+        {'name': 'طبق كشري صغير', 'quantity': 1, 'unit': '', 'calories': 0},
+      ],
+      'totalCalories': 0,
+    };
+
+Map<String, dynamic> _writtenToday() => {
+      'planId': 'diet-2',
+      'planName': 'خطة أكل مخصوصة',
+      'date': '2026-12-26',
+      'targetCalories': 0,
+      'eatenCalories': 0,
+      'meals': [
+        {'index': 0, 'meal': _written(), 'alternative': null, 'done': false},
+      ],
+    };
+
+Map<String, dynamic> _writtenPlan() => {
+      'id': 'diet-2',
+      'name': 'خطة أكل مخصوصة',
+      'dailyCalorieTarget': 0,
+      'macroTargets': {'proteinGrams': 0, 'carbsGrams': 0, 'fatGrams': 0},
+      'days': [
+        {'dayOfWeek': 'saturday', 'plannedMeals': [_written()], 'alternatives': []},
+      ],
+    };
+
 /// Pumps [child] as the home route; a card is placed in a scrolling page, a screen as it is.
-Future<TestApiClient> _pump(WidgetTester tester, Widget child, {String locale = 'ar', bool isScreen = false}) async {
+Future<TestApiClient> _pump(WidgetTester tester, Widget child,
+    {String locale = 'ar', bool isScreen = false, Map<String, dynamic>? today, Map<String, dynamic>? plan}) async {
   final t = buildTestApiClient();
-  t.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => t.adapter.ok(_today()));
-  t.adapter.onGet(ApiEndpoints.myMealPlan, respond: (_) => t.adapter.ok(_plan()));
+  t.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => t.adapter.ok(today ?? _today()));
+  t.adapter.onGet(ApiEndpoints.myMealPlan, respond: (_) => t.adapter.ok(plan ?? _plan()));
+  t.adapter.onPost(ApiEndpoints.myMealDone(1), respond: (_) => t.adapter.ok(_today()));
+  t.adapter.onDelete(ApiEndpoints.myMealDone(1), respond: (_) => t.adapter.ok(_today()));
+  t.adapter.onDelete(ApiEndpoints.myMealDone(0), respond: (_) => t.adapter.ok(_today()));
   t.adapter.onPost(ApiEndpoints.myMealDone(0), respond: (_) => t.adapter.ok(_today(firstDone: true)));
   tester.view.physicalSize = const Size(1200, 2600);
   tester.view.devicePixelRatio = 1;
@@ -106,6 +142,41 @@ void main() {
     expect(t.adapter.recorded.lastWhere((r) => r.method == 'POST').bodyAsMap, {'alternative': true});
   });
 
+  testWidgets('a meal with no swap is ticked in one tap, and the tick can be taken back', (tester) async {
+    final t = await _pump(tester, const TodayMealsCard());
+
+    await tester.tap(find.byKey(const Key('today-meal-ate-1')));
+    await tester.pumpAndSettle();
+    expect(t.adapter.recorded.lastWhere((r) => r.method == 'POST').path, ApiEndpoints.myMealDone(1));
+
+    await tester.tap(find.text('تراجع'));
+    await tester.pumpAndSettle();
+    expect(t.adapter.recorded.lastWhere((r) => r.method == 'DELETE').path, ApiEndpoints.myMealDone(1));
+  });
+
+  testWidgets('an eaten meal can be unticked later from its check mark', (tester) async {
+    final t = await _pump(tester, const TodayMealsCard(), today: _today(firstDone: true));
+
+    await tester.tap(find.byKey(const Key('today-meal-undo-0')));
+    await tester.pumpAndSettle();
+
+    expect(t.adapter.recorded.lastWhere((r) => r.method == 'DELETE').path, ApiEndpoints.myMealDone(0));
+  });
+
+  testWidgets('a plan written without calories shows meals only, with the note and the coach\'s words', (tester) async {
+    await _pump(tester, const TodayMealsCard(), today: _writtenToday());
+
+    expect(find.text('0 من وجبة واحدة'), findsOneWidget);
+    expect(find.text('غدا · بعد التمرين بساعة'), findsOneWidget);
+    expect(find.textContaining('سعرة'), findsNothing);
+
+    await _pump(tester, const MealPlanScreen(), isScreen: true, plan: _writtenPlan());
+    expect(find.text('طبق كشري صغير'), findsOneWidget);
+    expect(find.text('بعد التمرين بساعة'), findsOneWidget);
+    expect(find.text('السبت'), findsOneWidget, reason: 'the days differ, so the member picks one');
+    expect(find.textContaining('سعرة'), findsNothing);
+  });
+
   testWidgets('no diet yet: the card is not shown', (tester) async {
     final t = buildTestApiClient();
     t.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => t.adapter.ok(null));
@@ -118,12 +189,12 @@ void main() {
     expect(find.byKey(const Key('today-meals-card')), findsNothing);
   });
 
-  testWidgets('diet screen: target, macros, a day per chip, foods with portions and the swap', (tester) async {
+  testWidgets('diet screen: target, macros, foods with portions and the swap', (tester) async {
     await _pump(tester, const MealPlanScreen(), locale: 'en', isScreen: true);
 
     expect(find.text('Daily target: 1850 kcal'), findsOneWidget);
     expect(find.text('Protein 150 g'), findsOneWidget);
-    expect(find.text('Saturday'), findsOneWidget);
+    expect(find.text('Every day'), findsOneWidget, reason: 'the same meals all week: no day to pick');
     expect(find.text('EN الفطار: فول وبيض'), findsOneWidget);
     expect(find.text('Ful medames'), findsWidgets);
     expect(find.text('150 g'), findsWidgets);

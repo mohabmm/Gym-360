@@ -112,7 +112,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 4),
         child: Row(children: [
           Expanded(child: Text(s.mealType(_meal.type), style: Theme.of(context).textTheme.titleLarge)),
-          Text(s.kcal(_meal.plate.calories), key: const Key('diet-meal-kcal')),
+          if (_meal.plate.calories > 0) Text(s.kcal(_meal.plate.calories), key: const Key('diet-meal-kcal')),
           IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.pop(context)),
         ]),
       );

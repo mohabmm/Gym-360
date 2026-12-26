@@ -1,9 +1,9 @@
-import 'dart:convert';
-
 /// Ready Egyptian diets: the coach's calculator and picker, the member's plan and today's meals.
 /// Mirrors `DailyTargetDto`, `ReadyDietSummaryDto`, `MealPlanDetailDto`, `TodayMealsDto` and
 /// `ClientDietDto` on the backend (Nutrition module).
 library;
+
+import 'dart:convert';
 
 import '../progress_journey/progress_journey_model.dart';
 

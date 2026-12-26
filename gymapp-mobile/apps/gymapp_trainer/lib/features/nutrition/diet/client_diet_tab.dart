@@ -182,11 +182,15 @@ class _WeekBars extends StatelessWidget {
               SizedBox(
                 height: 48,
                 width: 14,
-                child: RotatedBox(
-                  quarterTurns: 3,
-                  child: LinearProgressIndicator(
-                    value: d.mealsPlanned == 0 ? 0 : d.mealsDone / d.mealsPlanned,
-                    borderRadius: BorderRadius.circular(4),
+                // Left to right before the turn, so the bar grows from the bottom in Arabic too.
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: RotatedBox(
+                    quarterTurns: 3,
+                    child: LinearProgressIndicator(
+                      value: d.mealsPlanned == 0 ? 0 : d.mealsDone / d.mealsPlanned,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
               ),

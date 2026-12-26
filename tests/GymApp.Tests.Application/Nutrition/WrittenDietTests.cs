@@ -113,8 +113,8 @@ public class WrittenDietTests
     {
         var old = Build(_client, "فول", givenDaysAgo: 3);
         var current = Build(_client, "بيض", givenDaysAgo: 0);
-        _plans.GetCurrentForClientAsync(_client, _coach.GymId, Arg.Any<CancellationToken>()).Returns(current);
-        _plans.GetForClientSinceAsync(_client, _coach.GymId, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+        _plans.GetCurrentForClientAsync(new GymClient(_client, _coach.GymId), Arg.Any<CancellationToken>()).Returns(current);
+        _plans.GetForClientSinceAsync(new GymClient(_client, _coach.GymId), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new List<MealPlan> { old, current });
         var yesterday = FoodLog.Create(_client, _coach.GymId, Today.AddDays(-1));
         yesterday.AddMeal(MealType.Lunch, new[] { new FoodItem { Name = "فول", Quantity = 1 } });
@@ -185,7 +185,7 @@ public class WrittenDietTests
         MealPlan? saved = null;
         await _plans.AddAsync(Arg.Do<MealPlan>(p => saved = p), Arg.Any<CancellationToken>());
         (await WriteAsync(diet)).IsSuccess.Should().BeTrue();
-        _plans.GetCurrentForClientAsync(_client, _coach.GymId, Arg.Any<CancellationToken>()).Returns(saved);
+        _plans.GetCurrentForClientAsync(new GymClient(_client, _coach.GymId), Arg.Any<CancellationToken>()).Returns(saved);
         return saved!;
     }
 
