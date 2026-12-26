@@ -10,6 +10,8 @@ import '../providers/scheduling_providers.dart';
 import '../widgets/pt_session_widgets.dart';
 import '../widgets/pt_conversion_widgets.dart';
 import '../widgets/session_history_card.dart';
+import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 
 /// What the session cards read besides the sessions themselves: the coach's exercise board
 /// (one request for the whole list, shared with home) and the packages, for the coach's name.
@@ -36,12 +38,12 @@ class PtSessionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'حصصي' : 'My sessions')),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(mySessionsAllProvider);
+        onRefresh: () {
           ref.invalidate(activePackagesProvider);
           ref.invalidate(allPackagesProvider);
           ref.invalidate(myPackageInterestProvider);
           ref.invalidate(myExerciseProgressProvider);
+          return reloadOrSay(context, [ref.refresh(mySessionsAllProvider.future)]);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -51,6 +53,7 @@ class PtSessionsScreen extends ConsumerWidget {
             const ConfirmSessionsCard(),
             const SizedBox(height: 12),
             ...sessionsAsync.when(
+              skipError: ref.watch(keepLastDataProvider),
               data: (sessions) => [_History(sessions: sessions)],
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [

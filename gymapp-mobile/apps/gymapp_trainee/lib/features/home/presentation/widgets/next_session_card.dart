@@ -7,6 +7,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
 import '../providers/home_providers.dart';
+import '../../../../core/last_data.dart';
 
 class NextSessionCard extends ConsumerWidget {
   const NextSessionCard({super.key});
@@ -18,6 +19,9 @@ class NextSessionCard extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return sessionsAsync.when(
+      skipError: ref.watch(keepLastDataProvider),
+      // This list follows the Schedule tab's, so its reload counts as a new load: keep the card.
+      skipLoadingOnReload: ref.watch(keepLastDataProvider),
       data: (sessions) {
         if (sessions.isEmpty) return const SizedBox.shrink();
 

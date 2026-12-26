@@ -30,7 +30,7 @@ class MembershipScreen extends ConsumerWidget {
             : (isArabic ? 'باقاتي' : 'My packages')),
       ),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () => awaitReloads([
+        onRefresh: () => reloadOrSay(context, [
           ref.refresh(activePackagesProvider.future),
           ref.refresh(allPackagesProvider.future),
           ref.refresh(myPackageInterestProvider.future),

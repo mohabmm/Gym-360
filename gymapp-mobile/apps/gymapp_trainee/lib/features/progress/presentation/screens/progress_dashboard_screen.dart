@@ -10,6 +10,7 @@ import '../widgets/progress_conversion_card.dart';
 import '../widgets/progress_overview.dart';
 import '../widgets/progress_pilot_cards.dart';
 import 'exercise_progress_screen.dart';
+import '../../../../core/last_data.dart';
 
 /// The Progress tab. With pt.exercise_progress on it has three tabs — Overview (proof first,
 /// pitch last), Strength (the coach's numbers, as "My training") and Body (measurements since
@@ -134,6 +135,7 @@ class _JourneySection extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final coach = ref.watch(assignedCoachProvider);
     return ref.watch(progressJourneyProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (journey) => ProgressJourneyView(
             journey: journey,
             isArabic: isArabic,
@@ -168,6 +170,7 @@ class _ExtrasSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(progressDashboardDetailProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (dashboard) => _extras(
             dashboard,
             hideZeros: ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptStrengthWins),

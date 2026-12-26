@@ -10,6 +10,8 @@ import '../providers/exercise_progress_providers.dart';
 import '../providers/milestone_memory.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/my_progress_widgets.dart';
+import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 
 /// pt.exercise_progress: "My training" — what the coach recorded, as the month's story (sessions,
 /// kilos, streak, records, consistency, muscle balance) then session by session or exercise by
@@ -56,8 +58,9 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
         : null;
 
     final body = RefreshIndicator(
-        onRefresh: () => ref.refresh(myExerciseProgressProvider.future),
+        onRefresh: () => reloadOrSay(context, [ref.refresh(myExerciseProgressProvider.future)]),
         child: ref.watch(myExerciseProgressProvider).when(
+              skipError: ref.watch(keepLastDataProvider),
               data: (board) => ListView(
                 padding: const EdgeInsets.all(16),
                 children: [

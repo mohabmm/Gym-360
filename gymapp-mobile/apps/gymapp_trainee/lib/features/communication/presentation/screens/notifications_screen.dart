@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../providers/communication_providers.dart';
+import '../../../../core/last_data.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
 /// member's notifications (Ar/En), shows read state, lets them mark one or all
@@ -49,6 +50,7 @@ class NotificationsScreen extends ConsumerWidget {
           ref.invalidate(unreadNotificationCountProvider);
         },
         child: notificationsAsync.when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (notifications) {
             if (notifications.isEmpty) {
               return EmptyState(

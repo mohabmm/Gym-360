@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../data/my_plan_view.dart';
 import '../data/plan_providers.dart';
 import 'trainee_plan_strings.dart';
+import '../../../core/last_data.dart';
 
 /// One day of the coach's plan, read-only: each exercise with its sets, reps, rest and the
 /// coach's notes, so the trainee knows what today's session holds. The coach logs the session;
@@ -19,6 +20,7 @@ class PlanDayScreen extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final s = TraineePlanStrings(isArabic);
     return ref.watch(myPlanProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (view) {
             final slot = view?.slotFor(dayKey);
             if (view == null || slot == null) {

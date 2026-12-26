@@ -12,6 +12,7 @@ import '../providers/exercise_progress_providers.dart';
 import '../providers/progress_providers.dart';
 import 'overview_totals.dart';
 import 'progress_pilot_cards.dart';
+import '../../../../core/last_data.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
@@ -37,6 +38,7 @@ class ProgressOverview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(myExerciseProgressProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
             message: "Couldn't load your progress",

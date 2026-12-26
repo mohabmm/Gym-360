@@ -7,6 +7,7 @@ import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../widgets/member_session_recap.dart';
 import '../widgets/session_share_card.dart';
+import '../../../../core/last_data.dart';
 
 /// One logged session in full (pt.exercise_progress): read from the board already loaded for
 /// "My training", so opening it costs no extra board request. Proof first (kilos, record, coach),
@@ -39,6 +40,7 @@ class SessionProgressScreen extends ConsumerWidget {
         ],
       ),
       body: boardAsync.when(
+        skipError: ref.watch(keepLastDataProvider),
         data: (board) {
           // Opened from a push while the board is being reloaded: wait for it instead of
           // saying the session is not there.

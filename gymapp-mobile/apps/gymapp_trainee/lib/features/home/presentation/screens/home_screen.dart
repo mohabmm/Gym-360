@@ -24,6 +24,7 @@ import '../../../scheduling/presentation/widgets/pt_session_widgets.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
 import '../../../progress/presentation/providers/progress_providers.dart';
+import '../../../../core/last_data.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -314,6 +315,7 @@ class _StreakStat extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final label = isArabic ? 'السلسلة' : 'Streak';
     return ref.watch(progressDashboardProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (progress) => StatCard.gradient(
             label: label,
             value: '${progress.currentWorkoutStreak}',
@@ -344,6 +346,7 @@ class _SinceDayOneSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ref.watch(progressJourneyProvider).maybeWhen(
+          skipError: ref.watch(keepLastDataProvider),
           data: (journey) => SinceDayOneCard(
             journey: journey,
             isArabic: isArabic,
@@ -362,6 +365,7 @@ class _WaterStat extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final label = isArabic ? 'الماء' : 'Water';
     return ref.watch(todaysWaterProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (water) => StatCard(
             label: label,
             value: '${(water.totalMl / 1000).toStringAsFixed(1)}L',

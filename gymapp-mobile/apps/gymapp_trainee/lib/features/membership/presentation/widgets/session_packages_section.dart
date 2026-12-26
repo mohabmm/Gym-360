@@ -7,6 +7,7 @@ import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
+import '../../../../core/last_data.dart';
 
 /// "My packages": the running packages with what is left, then, when none is running, the renew
 /// step instead of a dead end, and the finished packages as history.
@@ -18,6 +19,7 @@ class SessionPackagesSection extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final packagesAsync = ref.watch(allPackagesProvider);
     return packagesAsync.when(
+      skipError: ref.watch(keepLastDataProvider),
       data: (all) {
         final running = all.where(PackageBalance.isRunning).toList();
         // Newest first: the server lists finished packages oldest first, and "renew" must name

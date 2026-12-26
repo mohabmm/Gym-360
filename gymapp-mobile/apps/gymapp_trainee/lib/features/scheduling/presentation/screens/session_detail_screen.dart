@@ -13,6 +13,7 @@ import '../../../progress/presentation/widgets/member_voice_note_section.dart';
 import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
+import '../../../../core/last_data.dart';
 
 class SessionDetailScreen extends ConsumerWidget {
   final String sessionId;
@@ -28,6 +29,7 @@ class SessionDetailScreen extends ConsumerWidget {
         title: Text(isArabic ? 'تفاصيل الحصة' : 'Session details'),
       ),
       body: TabletBody(child: asyncSession.when(
+        skipError: ref.watch(keepLastDataProvider),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: ConnectionErrorText.of(e, isArabic: false) ?? "Couldn't load this session",
@@ -54,6 +56,7 @@ class _RecapOrDetail extends ConsumerWidget {
     final recapOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
     if (!recapOn || session.status.toLowerCase() != 'completed') return detail;
     return ref.watch(myExerciseProgressProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => detail,
           data: (board) {

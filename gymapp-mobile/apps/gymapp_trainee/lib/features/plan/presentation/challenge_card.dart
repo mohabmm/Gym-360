@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../data/challenge_providers.dart';
 import 'trainee_plan_strings.dart';
+import '../../../core/last_data.dart';
 
 /// mem.first_month_challenge home card: "8 / 12", days left and the reward; then "you won"
 /// until the desk hands the reward over. Nothing when the challenge is off, over or not started.
@@ -14,6 +15,7 @@ class ChallengeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = TraineePlanStrings(Localizations.localeOf(context).languageCode == 'ar');
     return ref.watch(myChallengeProvider).maybeWhen(
+          skipError: ref.watch(keepLastDataProvider),
           data: (c) => c != null && c.isWorthShowing ? _Card(challenge: c, s: s) : const SizedBox.shrink(),
           orElse: () => const SizedBox.shrink(),
         );

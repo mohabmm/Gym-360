@@ -18,6 +18,7 @@ import '../features/scheduling/presentation/providers/scheduling_providers.dart'
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../features/settings/presentation/providers/settings_providers.dart';
 import '../features/workouts/presentation/providers/workouts_providers.dart';
+import 'last_data.dart';
 import 'providers.dart';
 
 /// What the coach or the desk can change while the member is away from the app: sessions, the
@@ -110,7 +111,12 @@ final refreshOnReturnProvider = Provider<void>((ref) {
 /// Drops the previous member's data when the signed-in member changes (sign-out, the server
 /// ending the session, or another member signing in). Kept alive by the app shell.
 final memberDataResetProvider = Provider<void>((ref) {
+  final membersSeen = <String>{};
   ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
+    // Invalidating makes a provider load again but it still remembers the last value, so from
+    // the second member on a failed reload must show its error, not what was there before.
+    membersSeen.addAll([previous, next].whereType<String>());
+    if (membersSeen.length > 1) ref.read(keepLastDataProvider.notifier).state = false;
     if (previous == null || previous == next) return;
     memberScopedProviders.forEach(ref.container.invalidate);
   });

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/last_data.dart';
 import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
@@ -95,6 +96,23 @@ void main() {
       await container.read(myExerciseProgressProvider.future);
 
       expect(loads, 2);
+    });
+  }
+
+  // A provider remembers its last value through a reload, so a failed one may only keep showing
+  // it while everything in memory was loaded for the member who is signed in now.
+  for (final (who, next, kept) in const [('the same member', 'member-a', true), ('another member', 'member-b', false)]) {
+    test('after signing out, $who signing in ${kept ? 'still keeps' : 'no longer keeps'} the last data on a failed reload', () async {
+      final container = ProviderContainer(overrides: [authProvider.overrideWith(_Auth.new)]);
+      addTearDown(container.dispose);
+      container.listen(memberDataResetProvider, (_, __) {});
+      await container.read(authProvider.future);
+      final auth = container.read(authProvider.notifier) as _Auth;
+
+      auth.become(null);
+      auth.become(next);
+
+      expect(container.read(keepLastDataProvider), kept);
     });
   }
 }

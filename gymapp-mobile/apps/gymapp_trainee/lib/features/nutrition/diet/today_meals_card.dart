@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/router.dart';
 import 'diet_providers.dart';
+import '../../../core/last_data.dart';
 
 /// Home card «أكل النهارده»: today's meals of the coach's diet with a one-tap tick, so the
 /// member opens the app every day; the coach sees the ticks before the next session.
@@ -16,6 +17,7 @@ class TodayMealsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ref.watch(todayMealsProvider).maybeWhen(
+          skipError: ref.watch(keepLastDataProvider),
           data: (today) => today == null || today.meals.isEmpty
               ? const SizedBox.shrink()
               : _Card(today: today, s: _Strings(isArabic)),
