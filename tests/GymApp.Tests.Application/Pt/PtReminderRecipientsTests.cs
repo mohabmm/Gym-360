@@ -4,6 +4,8 @@ using GymApp.Modules.Communication.Application.Abstractions;
 using GymApp.Modules.Communication.Application.Contracts;
 using GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 using GymApp.Modules.Communication.Application.Notifications;
+using GymApp.Modules.Communication.Domain.Entities;
+using GymApp.Modules.Communication.Domain.Enums;
 using GymApp.Modules.Communication.Domain.Repositories;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Shared;
@@ -22,6 +24,9 @@ public class PtReminderRecipientsTests
 
     private readonly IFeatureFlagService _flags = Substitute.For<IFeatureFlagService>();
     private readonly IPushNotificationService _push = Substitute.For<IPushNotificationService>();
+    private readonly INotificationRepository _inbox = Substitute.For<INotificationRepository>();
+    private readonly INotificationPreferenceRepository _preferences = Substitute.For<INotificationPreferenceRepository>();
+    private readonly ICommunicationUnitOfWork _unitOfWork = Substitute.For<ICommunicationUnitOfWork>();
     private readonly SessionPackageMilestoneReachedIntegrationEventHandler _sut;
 
     public PtReminderRecipientsTests()
@@ -33,11 +38,11 @@ public class PtReminderRecipientsTests
         users.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
 
         var notifier = new PtNotifier(
-            Substitute.For<INotificationRepository>(),
-            Substitute.For<INotificationPreferenceRepository>(),
+            _inbox,
+            _preferences,
             new PtPushSender(_push, NullLogger<PtPushSender>.Instance),
             users,
-            Substitute.For<ICommunicationUnitOfWork>());
+            _unitOfWork);
 
         _sut = new SessionPackageMilestoneReachedIntegrationEventHandler(_flags, desk, notifier);
     }
@@ -51,6 +56,71 @@ public class PtReminderRecipientsTests
         await _push.SendAsync(Arg.Do<Guid>(id => pushed.Add(id)), Arg.Any<PushContent>(), Arg.Any<CancellationToken>());
         await _sut.Handle(e, CancellationToken.None);
         return pushed;
+    }
+
+    /// <summary>What each person finds in the app's notification list, saved.</summary>
+    private async Task<Dictionary<Guid, string>> TitlesInTheInboxAsync(SessionPackageMilestoneReachedIntegrationEvent e)
+    {
+        var titles = new Dictionary<Guid, string>();
+        await _inbox.AddAsync(Arg.Do<Notification>(n => titles.Add(n.UserId, n.Title)), Arg.Any<CancellationToken>());
+        await _sut.Handle(e, CancellationToken.None);
+        await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
+        return titles;
+    }
+
+    private void MemberSwitched(bool push, bool inApp)
+    {
+        var preference = NotificationPreference.Create(Member, Gym);
+        preference.SetPreference(NotificationType.PackageLow, push, inApp);
+        _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
+    }
+
+    // The push can be missed, so everyone told also finds it in the app, worded for them.
+    [Theory]
+    [InlineData(Milestones.RenewalThreeLeft, 3, "تبقت 3 حصص")]
+    [InlineData(Milestones.RenewalOneLeft, 1, "تبقت حصة واحدة")]
+    public async Task The_renewal_reminder_is_kept_in_the_app_and_says_how_many_are_left(string milestone, int left, string title)
+    {
+        var titles = await TitlesInTheInboxAsync(Event(milestone, left));
+
+        (titles[Member], titles[Coach]).Should().Be((title, "تذكير بالتجديد"));
+    }
+
+    // Before the last free session it is time to offer a package; after it, the offer is late.
+    [Theory]
+    [InlineData(Milestones.TrialLastSession, 1, "آخر حصة تجريبية")]
+    [InlineData(Milestones.TrialFinished, 0, "انتهت الحصص التجريبية")]
+    public async Task The_desk_and_coach_are_told_which_moment_of_the_trial_it_is(string milestone, int left, string title)
+    {
+        var titles = await TitlesInTheInboxAsync(Event(milestone, left, trial: true));
+
+        (titles[Desk], titles[Coach]).Should().Be((title, title));
+    }
+
+    [Theory]
+    [InlineData(false, true, false, true)]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, true, true, true)]
+    public async Task A_member_who_switched_the_reminder_off_is_left_alone(bool push, bool inApp, bool pushed, bool kept)
+    {
+        MemberSwitched(push, inApp);
+
+        var pushedTo = await PushedToAsync(Event(Milestones.RenewalThreeLeft, 3));
+
+        pushedTo.Contains(Member).Should().Be(pushed);
+        await _inbox.Received(kept ? 1 : 0).AddAsync(Arg.Is<Notification>(n => n.UserId == Member), Arg.Any<CancellationToken>());
+        pushedTo.Should().Contain(Coach, "the coach's own switch is still on");
+    }
+
+    // One phone that cannot be reached must not keep the rest from hearing.
+    [Fact]
+    public async Task A_push_that_fails_for_the_member_still_reaches_the_coach()
+    {
+        _push.SendAsync(Member, Arg.Any<PushContent>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new Exception("no device")));
+
+        await _sut.Handle(Event(Milestones.RenewalThreeLeft, 3), CancellationToken.None);
+
+        await _push.Received(1).SendAsync(Coach, Arg.Any<PushContent>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

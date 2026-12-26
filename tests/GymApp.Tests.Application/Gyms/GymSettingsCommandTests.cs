@@ -126,6 +126,7 @@ public class GymSettingsCommandTests
     [Fact]
     public async Task A_season_that_ends_before_it_starts_or_has_no_real_dates_or_days_is_refused()
     {
+        SeasonalOverrideParser.Parse(Ramadan(from: "2027-03-20", to: "2027-03-20")).IsSuccess.Should().BeTrue("Eid: one day is a season");
         (await SetSeasonAsync(Ramadan(from: "2027-03-09", to: "2027-02-08"))).Outcome().Should().Be("Gyms.InvalidDateRange");
         (await SetSeasonAsync(Ramadan(from: "soon"))).Outcome().Should().Be("Gyms.InvalidDate");
         (await SetSeasonAsync(Ramadan(to: "later"))).Outcome().Should().Be("Gyms.InvalidDate");
@@ -156,6 +157,7 @@ public class GymSettingsCommandTests
         (await SetAsync("2222", "1111")).Should().Be("ok");
         (await ClearAsync("2222")).Should().Be("ok");
         _gym.KioskPinHash.Should().BeNull();
+        await ShouldBeSavedAsync(times: 3);
     }
 
     private Announcement Posted(bool published)
@@ -243,6 +245,19 @@ public class GymSettingsCommandTests
         (await EditAsync(post, NoChange with { GymId = Guid.NewGuid(), Title = "Hacked" })).Outcome().Should().Be("Gyms.AnnouncementNotFound");
 
         post.Title.Should().Be("Pool closed");
+    }
+
+    [Fact]
+    public async Task Moving_the_gym_changes_its_address_phone_and_facilities_and_keeps_its_name()
+    {
+        await new UpdateGymCommandHandler(_gyms, _unitOfWork).Handle(
+            new UpdateGymCommand(
+                _gym.Id, null, "Sheikh Zayed", new AddressDto("Main St", "Giza", "Giza", "Egypt", "12588"),
+                new ContactInfoDto("zayed@example.com", "+201001596189"), new List<string> { "Pool" }),
+            CancellationToken.None);
+
+        (_gym.Name, _gym.Description, _gym.Address.City, _gym.ContactInfo.Phone).Should().Be(("First Gym", "Sheikh Zayed", "Giza", "+201001596189"));
+        _gym.Amenities.Should().Equal("Pool");
     }
 
     [Fact]

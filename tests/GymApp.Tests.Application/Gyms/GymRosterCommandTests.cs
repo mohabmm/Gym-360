@@ -114,6 +114,8 @@ public class GymRosterCommandTests
     {
         (await AddStaffAsync(role)).Outcome().Should().Be(outcome);
 
+        _events.Received(outcome == "ok" ? 1 : 0)
+            .Enqueue(new StaffAddedToGymIntegrationEvent(_gym.Id, _person, "Receptionist"));
         await _staff.Received(outcome == "ok" ? 1 : 0)
             .AddAsync(Arg.Is<StaffRole>(r => r.UserId == _person && r.Role == StaffRoleType.Receptionist), Arg.Any<CancellationToken>());
     }
@@ -180,6 +182,19 @@ public class GymRosterCommandTests
         (await RejectAsync()).IsSuccess.Should().BeTrue();
         (request.Status, _gym.TrainerIds.Count).Should().Be((TrainerRequestStatus.Rejected, 0));
         await ShouldBeSavedAsync(times: 2);
+    }
+
+    // The coach typed the gym's code, so they are on the roster before anyone presses approve.
+    [Fact]
+    public async Task Approving_a_coach_who_is_already_on_the_roster_works_and_does_not_double_them()
+    {
+        _gym.AddTrainer(new TrainerId(_person));
+
+        (await ApproveAsync()).IsSuccess.Should().BeTrue();
+
+        _gym.TrainerIds.Should().ContainSingle();
+        await _requests.Received(1).AddAsync(
+            Arg.Is<GymTrainerRequest>(r => r.TrainerId == _person && r.Status == TrainerRequestStatus.Approved), Arg.Any<CancellationToken>());
     }
 
     // A coach the gym removed cannot be slipped back in from an old "approve" button.
