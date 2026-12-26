@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/features/billing/presentation/providers/billing_provider.dart';
 import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_list_screen.dart';
+import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.dart';
 
 import '../../helpers/desk_fixtures.dart';
 import '../../helpers/phone.dart';
@@ -30,6 +31,21 @@ void main() {
     expect(find.text('باقي 3 حصص'), findsOneWidget);
     expect(find.byKey(const ValueKey('member-sessions-left-member-long')), findsOneWidget);
     expect(find.byKey(const ValueKey('member-sessions-left-member-short')), findsNothing);
+  });
+
+  testWidgets('an early renewal shows the same sessions left in the list and on the profile card', (tester) async {
+    final twoRunning = [runningPackage(total: 12, left: 1), runningPackage(id: 'pkg-2', total: 12, left: 12)];
+
+    await _pumpList(tester, twoRunning);
+    expect(find.text('باقي 13 حصة'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpOnPhone(
+      tester,
+      Scaffold(body: CurrentCoachCard(package: currentCoachPackage(twoRunning)!, isArabic: true)),
+      phone: const PhoneSetup(size: androidPhone, textScale: 1),
+    );
+    expect(find.text('باقي 13 حصة من 24'), findsOneWidget);
   });
 
   testWidgets('the list still shows when the packages could not be loaded', (tester) async {

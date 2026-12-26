@@ -5,29 +5,59 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/providers.dart';
 
-/// The member's package that still has sessions left (and has not expired), or null.
-/// While one exists the desk cannot assign another coach — the backend enforces the same.
-SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {DateTime? now}) {
-  final at = now ?? DateTime.now();
-  for (final p in packages) {
-    final active = p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
-    final expired = p.expiresAt != null && !p.expiresAt!.isAfter(at);
-    if (active && !expired) return p;
-  }
-  return null;
+/// Whether [p] is still running at [at]: active, sessions left and not expired.
+bool isRunningPackage(SessionPackageModel p, DateTime at) {
+  final active = p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
+  final expired = p.expiresAt != null && !p.expiresAt!.isAfter(at);
+  return active && !expired;
 }
 
-/// The member's current coach package (null when they have none).
-final memberCurrentCoachProvider =
-    FutureProvider.autoDispose.family<SessionPackageModel?, String>((ref, memberId) async {
-  final packages = await ref.watch(apiClientProvider).get<List<SessionPackageModel>>(
+/// The member's running package (sessions left, not expired), or null. While one exists the
+/// desk cannot assign another coach — the backend enforces the same.
+///
+/// A member who renews early has two running packages with the same coach. They come back
+/// as one: the first one, with the sessions left, used and bought of all of them added up,
+/// so the profile, the members list and the assign screen all show the same number.
+SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  final running = packages.where((p) => isRunningPackage(p, at)).toList();
+  if (running.isEmpty) return null;
+  int sum(int Function(SessionPackageModel) of) => running.fold(0, (total, p) => total + of(p));
+  return running.first.copyWith(
+    remainingSessions: sum((p) => p.remainingSessions),
+    totalSessions: sum((p) => p.totalSessions),
+    usedSessions: sum((p) => p.usedSessions),
+  );
+}
+
+/// Every member's running package (see [currentCoachPackage]), keyed by member id.
+Map<String, SessionPackageModel> runningPackageByMember(List<SessionPackageModel> packages, {DateTime? now}) {
+  final byMember = <String, List<SessionPackageModel>>{};
+  for (final p in packages.where((p) => p.memberId.isNotEmpty)) {
+    byMember.putIfAbsent(p.memberId, () => []).add(p);
+  }
+  return {
+    for (final entry in byMember.entries)
+      if (currentCoachPackage(entry.value, now: now) case final running?) entry.key: running,
+  };
+}
+
+/// The member's active packages as the server lists them, one row per package.
+final memberPackagesProvider =
+    FutureProvider.autoDispose.family<List<SessionPackageModel>, String>((ref, memberId) {
+  return ref.watch(apiClientProvider).get<List<SessionPackageModel>>(
         ApiEndpoints.sessionPackages,
         queryParameters: {'memberId': memberId, 'status': 'Active'},
         parser: (data) => (data as List)
             .map((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
             .toList(),
       );
-  return currentCoachPackage(packages);
+});
+
+/// The member's current coach package (null when they have none).
+final memberCurrentCoachProvider =
+    FutureProvider.autoDispose.family<SessionPackageModel?, String>((ref, memberId) async {
+  return currentCoachPackage(await ref.watch(memberPackagesProvider(memberId).future));
 });
 
 /// Shown on the member profile in place of "Assign Trainer" while the member has a coach.

@@ -7,9 +7,9 @@ import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.d
 void main() {
   final now = DateTime(2026, 11, 14, 12);
 
-  SessionPackageModel pkg({String status = 'Active', int left = 4, DateTime? expiresAt}) =>
+  SessionPackageModel pkg({String id = 'p1', String status = 'Active', int left = 4, DateTime? expiresAt}) =>
       SessionPackageModel.fromJson({
-        'id': 'p1',
+        'id': id,
         'trainerId': 'coach-1',
         'trainerName': 'Omar Coach',
         'memberId': 'm1',
@@ -31,6 +31,24 @@ void main() {
     expect(currentCoachPackage([pkg(left: 0)], now: now), isNull);
     expect(currentCoachPackage([pkg(status: 'Exhausted')], now: now), isNull);
     expect(currentCoachPackage([pkg(expiresAt: now.subtract(const Duration(days: 1)))], now: now), isNull);
+  });
+
+  test('an early renewal counts the sessions of both running packages, in whatever order they come', () {
+    final almostDone = pkg(id: 'old', left: 1);
+    final renewal = pkg(id: 'new', left: 8);
+    final usedUp = pkg(id: 'gone', left: 0);
+
+    for (final packages in [
+      [almostDone, renewal, usedUp],
+      [usedUp, renewal, almostDone],
+    ]) {
+      final current = currentCoachPackage(packages, now: now)!;
+
+      expect(current.remainingSessions, 9);
+      expect(current.totalSessions, 16);
+      expect(current.trainerId, 'coach-1');
+      expect(runningPackageByMember(packages, now: now)['m1']?.remainingSessions, 9);
+    }
   });
 
   test('a package that expires later still counts', () {

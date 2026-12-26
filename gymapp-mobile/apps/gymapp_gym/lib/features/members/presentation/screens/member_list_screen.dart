@@ -9,6 +9,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../billing/presentation/providers/billing_provider.dart';
 import '../providers/members_provider.dart';
+import '../widgets/current_coach.dart';
 
 class MemberListScreen extends ConsumerStatefulWidget {
   const MemberListScreen({super.key});
@@ -293,12 +294,6 @@ final runningPackagesProvider = Provider.autoDispose<Map<String, SessionPackageM
   if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))) return const {};
   return runningPackageByMember(ref.watch(activePackagesProvider).valueOrNull ?? const []);
 });
-
-/// Each member's running package (sessions still left), keyed by member id.
-Map<String, SessionPackageModel> runningPackageByMember(List<SessionPackageModel> packages) => {
-      for (final p in packages)
-        if (p.memberId.isNotEmpty && p.remainingSessions > 0) p.memberId: p,
-    };
 
 /// The member's status as the desk reads it, with its color.
 (String, Color) memberStatusLabel(String? status, {required bool isArabic}) => switch ((status ?? AppConstants.memberActive).toLowerCase()) {
