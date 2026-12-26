@@ -65,6 +65,7 @@ public class NoticesReachTheRightPeopleTests
 
         ToldInOrder.Should().BeEquivalentTo(new[] { Desk, Coach });
         _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Type == NotificationType.SessionDisputed);
+        _received.Should().OnlyContain(n => n.Data["type"] == "session_disputed", "the tap opens the review list");
     }
 
     [Fact]
@@ -126,6 +127,7 @@ public class NoticesReachTheRightPeopleTests
         {
             (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
         });
+        _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -149,6 +151,14 @@ public class NoticesReachTheRightPeopleTests
         await _push.ReceivedWithAnyArgs(pushed).SendAsync(default, default!, default);
         _received.Count(n => n.IsPushSent).Should().Be(pushed);
         await _unitOfWork.Received(kept).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Someone_who_never_opened_the_settings_gets_the_push()
+    {
+        await CreateAsync();
+
+        await _push.Received(1).SendAsync(Member, Arg.Any<PushContent>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
