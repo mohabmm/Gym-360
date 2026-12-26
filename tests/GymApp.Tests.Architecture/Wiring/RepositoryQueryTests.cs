@@ -94,7 +94,7 @@ public class RepositoryQueryTests : BaseTest
         starts.Should().HaveCount(3);
         // 01:00 is the first minute of the one day a year summer time starts.
         starts.Should().OnlyContain(start => start.TimeOfDay == TimeSpan.Zero || Cairo.IsInvalidTime(start.Date));
-        starts[1].DayOfWeek.Should().Be(DayOfWeek.Sunday);
+        starts[1].DayOfWeek.Should().Be(DayOfWeek.Saturday);
         starts[2].Day.Should().Be(1);
     }
 
