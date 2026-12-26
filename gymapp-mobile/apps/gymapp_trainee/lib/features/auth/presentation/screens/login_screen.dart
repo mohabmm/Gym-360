@@ -148,7 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: theme.textTheme.bodyLarge?.copyWith(color: context.mutedText),
                     ),
                     SizedBox(height: sessionEnded ? 20 : 36),
-                    if (sessionEnded) _LoginNotice.signedOut(isArabic),
+                    if (sessionEnded) _LoginNotice.signedOut(_signedOutLine(isArabic)),
 
                     // Email: always left to right, also on an Arabic screen.
                     AppTextField(
@@ -265,6 +265,10 @@ class _LogoTile extends StatelessWidget {
 }
 
 /// Why the sign-in failed, on a soft red panel so it is seen without shouting.
+/// The same line the coach app shows when the server ends the session.
+String _signedOutLine(bool isArabic) =>
+    isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
+
 /// A line in a soft box on the login form: why the sign-in failed (red), or why the member is
 /// back on this screen without having signed out (the gym's colour).
 class _LoginNotice extends StatelessWidget {
@@ -275,10 +279,8 @@ class _LoginNotice extends StatelessWidget {
       : isError = true,
         super(key: const Key('login_error'));
 
-  /// The same line the coach app shows when the server ends the session.
-  _LoginNotice.signedOut(bool isArabic)
-      : message = isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.',
-        isError = false,
+  const _LoginNotice.signedOut(this.message)
+      : isError = false,
         super(key: const Key('signed_out_notice'));
 
   @override
