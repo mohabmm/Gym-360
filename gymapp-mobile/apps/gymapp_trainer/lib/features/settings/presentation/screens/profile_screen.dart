@@ -119,27 +119,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           // Avatar
+          // No camera badge: the photo cannot be changed from the app yet, and a badge that
+          // does nothing when tapped reads as a broken button.
           Center(
-            child: Stack(
-              children: [
-                AvatarWidget(
-                  imageUrl: user?.photoUrl,
-                  name: user != null
-                      ? '${user.firstName} ${user.lastName}'
-                      : '',
-                  size: 80,
-                ),
-                PositionedDirectional(
-                  end: 0,
-                  bottom: 0,
-                  child: CircleAvatar(
-                    radius: 14,
-                    backgroundColor: theme.colorScheme.primary,
-                    child: const Icon(Icons.camera_alt,
-                        size: 14, color: Colors.white),
-                  ),
-                ),
-              ],
+            child: AvatarWidget(
+              imageUrl: user?.photoUrl,
+              name: user != null ? '${user.firstName} ${user.lastName}' : '',
+              size: 80,
             ),
           ),
           const SizedBox(height: 24),

@@ -4,6 +4,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../core/providers.dart';
+import '../../data/notification_prefs.dart';
+import '../widgets/notification_switch.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -11,7 +13,6 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
     final themeMode = ref.watch(themeModeProvider);
 
     return Scaffold(
@@ -103,8 +104,7 @@ class SettingsScreen extends ConsumerWidget {
                     subtitle: isArabic
                         ? 'تلقي إشعارات الحجوزات الجديدة'
                         : 'Get notified about new bookings',
-                    trailing:
-                        const _NotificationToggle(prefKey: 'notif_bookings'),
+                    trailing: const NotificationSwitch(kind: CoachNotification.bookings),
                   ),
                 if (ref.watch(isFeatureEnabledProvider(
                     FeatureFlagKeys.communicationChat)))
@@ -115,8 +115,7 @@ class SettingsScreen extends ConsumerWidget {
                     subtitle: isArabic
                         ? 'تلقي إشعارات الرسائل الجديدة'
                         : 'Get notified about new messages',
-                    trailing:
-                        const _NotificationToggle(prefKey: 'notif_messages'),
+                    trailing: const NotificationSwitch(kind: CoachNotification.messages),
                   ),
               ],
             ),
@@ -334,36 +333,6 @@ class _SettingsSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _NotificationToggle extends StatefulWidget {
-  final String prefKey;
-  const _NotificationToggle({required this.prefKey});
-
-  @override
-  State<_NotificationToggle> createState() => _NotificationToggleState();
-}
-
-class _NotificationToggleState extends State<_NotificationToggle> {
-  late bool _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = Hive.box(StorageKeys.settingsBox)
-        .get(widget.prefKey, defaultValue: true) as bool;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Switch(
-      value: _value,
-      onChanged: (v) {
-        setState(() => _value = v);
-        Hive.box(StorageKeys.settingsBox).put(widget.prefKey, v);
-      },
     );
   }
 }
