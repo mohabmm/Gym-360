@@ -87,10 +87,11 @@ void main() {
   });
 
   testWidgets('the login screen says the coach was signed out', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [authProvider.overrideWith((ref) => _SignedOutByServer(ref))],
-      child: const MaterialApp(home: LoginScreen()),
-    ));
+    await tester.runAsync(() async {
+      await signIn(container);
+      await serverEndsTheSession(container);
+    });
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MaterialApp(home: LoginScreen())));
     await tester.pump();
 
     expect(find.text('You were signed out. Please sign in again.'), findsOneWidget);
@@ -128,12 +129,6 @@ void main() {
 
 TelemetryService _noTelemetry(FakeSecureStorage storage) =>
     TelemetryService(appName: 'test', baseUrl: 'https://telemetry.invalid', storage: storage, enabled: false);
-
-class _SignedOutByServer extends AuthNotifier {
-  _SignedOutByServer(super.ref) {
-    state = const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true);
-  }
-}
 
 class _CountingFlags implements FeatureFlagService {
   int refreshes = 0;
