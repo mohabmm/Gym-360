@@ -113,7 +113,7 @@ class _ExerciseTile extends StatelessWidget {
 
   String _details() {
     final parts = <String>[
-      isArabic ? '${exercise.sets} مجموعات' : '${exercise.sets} sets',
+      isArabic ? ArabicNoun.sets.of(exercise.sets) : (exercise.sets == 1 ? '1 set' : '${exercise.sets} sets'),
       if (exercise.reps?.isNotEmpty ?? false) isArabic ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
       if (exercise.durationSeconds != null)
         isArabic ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',

@@ -6,7 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/workouts/presentation/providers/workouts_providers.dart';
 import 'package:gymapp_trainee/features/workouts/presentation/screens/workout_preview_screen.dart';
 
-const _workout = WorkoutModel(
+final _workout = WorkoutModel(
   id: 'w1',
   name: 'Push day',
   nameAr: 'يوم دفع',
@@ -26,6 +26,13 @@ const _workout = WorkoutModel(
       reps: '10',
       weight: 60,
     ),
+    for (final (index, sets) in [(1, 1), (2, 2), (3, 12)])
+      WorkoutExerciseModel(
+        exerciseId: 'e$sets',
+        exercise: ExerciseModel(id: 'e$sets', name: 'Plank $sets', equipment: 'None', category: 'Core', scope: 'Global'),
+        orderIndex: index,
+        sets: sets,
+      ),
   ],
 );
 
@@ -50,7 +57,10 @@ void main() {
 
     expect(find.text('يوم دفع'), findsOneWidget);
     expect(find.text('بنش بريس'), findsOneWidget);
-    expect(find.textContaining('3 مجموعات'), findsOneWidget);
+    // Every count in its own Arabic form: it used to be «مجموعات» for all of them.
+    for (final sets in ['3 مجموعات', 'مجموعة واحدة', 'مجموعتين', '12 مجموعة']) {
+      expect(find.textContaining(sets), findsOneWidget, reason: sets);
+    }
     expect(find.textContaining('60 كجم'), findsOneWidget);
     expect(find.text('ابدأ'), findsNothing);
     expect(find.textContaining('سجل'), findsNothing);
@@ -63,5 +73,7 @@ void main() {
     expect(find.text('Push day'), findsOneWidget);
     expect(find.text('You do this workout with your coach, who logs it.'), findsOneWidget);
     expect(find.text('Start'), findsNothing);
+    expect(find.textContaining('1 set'), findsOneWidget);
+    expect(find.textContaining('1 sets'), findsNothing);
   });
 }

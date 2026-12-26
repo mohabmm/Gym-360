@@ -63,6 +63,7 @@ Future<_Api> _pump(
   List<SessionPackageTemplateModel>? templates,
   List<SessionPackageModel>? packages,
   FeatureFlags? flags,
+  String locale = 'en',
 }) async {
   final api = _Api();
   tester.view.physicalSize = const Size(1080, 5000);
@@ -88,7 +89,7 @@ Future<_Api> _pump(
         GoRoute(path: '/', builder: (_, __) => const TrialCompleteScreen()),
         GoRoute(path: AppRoutes.chat, builder: (_, __) => const Scaffold(body: Text('chat page'))),
       ]),
-      locale: const Locale('en'),
+      locale: Locale(locale),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
     ),
@@ -113,6 +114,17 @@ void main() {
     expect(find.text("Keep everything you've built"), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  // The trial had one personal best: it read «1 أرقام قياسية» / "1 records".
+  for (final (locale, label) in const [('ar', 'رقم قياسي'), ('en', 'record')]) {
+    testWidgets('one record in the trial summary is counted in the singular ($locale)', (tester) async {
+      await _pump(tester, recap: _recap, locale: locale);
+
+      final summary = find.byKey(const Key('trial_summary'));
+      expect(find.descendant(of: summary, matching: find.text('1')), findsOneWidget);
+      expect(find.descendant(of: summary, matching: find.text(label)), findsOneWidget);
+    });
+  }
 
   testWidgets('continue sends the trial package and the picked template', (tester) async {
     final api = await _pump(tester, recap: _recap);

@@ -248,7 +248,7 @@ class _TrialSummary extends StatelessWidget {
         Row(children: [
           stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), trial.length == 1 ? 'session' : 'sessions')),
           stat(kg > 0 ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
-          stat('$records', _t(context, 'أرقام قياسية', 'records')),
+          stat('$records', _t(context, ArabicCount.records.noun(records), records == 1 ? 'record' : 'records')),
         ]),
       ]),
     );
