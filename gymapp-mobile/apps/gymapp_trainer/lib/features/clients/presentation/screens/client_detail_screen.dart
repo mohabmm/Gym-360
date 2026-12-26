@@ -229,7 +229,7 @@ class _OverviewTab extends StatelessWidget {
           _ClientHeaderCard(user: data.user, isArabic: isArabic),
           const SizedBox(height: 16),
           if (data.activePackage case final package?) ...[
-            _ActivePackageCard(package: package, isArabic: isArabic),
+            _ActivePackageCard(package: package, count: data.runningPackages, isArabic: isArabic),
             const SizedBox(height: 16),
           ],
           if (data.user.goals case final goals? when goals.isNotEmpty) ...[
@@ -303,9 +303,25 @@ class _ClientHeaderCard extends StatelessWidget {
 /// The package the client trains on now: its name, sessions left with a bar, and a "low" tag.
 class _ActivePackageCard extends StatelessWidget {
   final SessionPackageModel package;
+
+  /// How many running packages [package] adds up; their sessions are shown together.
+  final int count;
   final bool isArabic;
 
-  const _ActivePackageCard({required this.package, required this.isArabic});
+  const _ActivePackageCard({required this.package, required this.count, required this.isArabic});
+
+  static const _packages = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
+
+  String get _label {
+    if (count > 1) return isArabic ? 'الباقات الحالية' : 'Active packages';
+    return isArabic ? 'الباقة الحالية' : 'Active package';
+  }
+
+  /// BE SessionPackageDto carries the label as `name`; `packageName` only exists on older payloads.
+  String get _name {
+    if (count > 1) return isArabic ? _packages.of(count) : '$count packages';
+    return packageDisplayName(package.packageName ?? package.name, isArabic);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -316,18 +332,12 @@ class _ActivePackageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(isArabic ? 'الباقة الحالية' : 'Active package',
-              style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey500)),
+          Text(_label, style: theme.textTheme.labelMedium?.copyWith(color: AppColors.grey500)),
           const SizedBox(height: 4),
           Row(
             children: [
               Expanded(
-                child: Text(
-                  // BE SessionPackageDto carries the label as `name`; `packageName` only exists
-                  // on older payloads.
-                  packageDisplayName(package.packageName ?? package.name, isArabic),
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
+                child: Text(_name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               ),
               if (package.isRunningLow)
                 Container(
