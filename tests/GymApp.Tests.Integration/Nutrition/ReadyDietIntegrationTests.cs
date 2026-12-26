@@ -11,7 +11,7 @@ namespace GymApp.Tests.Integration.Nutrition;
 /// <summary>
 /// Ready diets as part of onboarding: the coach calculates a new member's calories, gives a
 /// ready Egyptian diet scaled to them, the member is notified and ticks today's meals (once),
-/// and the coach sees the week. Only the member's coach can give it; the nutrition flag closes it.
+/// and the coach sees the week. The coach can also write a diet meal by meal and change it. Only the member's coach can give it; the nutrition flag closes it.
 /// </summary>
 public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
 {
@@ -92,6 +92,47 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Coach_writes_a_diet_and_changes_it_and_the_member_sees_each_right_away()
+    {
+        var (coach, trainee) = await StartAsync();
+        var foods = (await PtTestGym.DataAsync(coach, $"{Nutrition}/diet-foods")).EnumerateArray().ToList();
+        foods.Should().Contain(f => f.GetProperty("nameAr").GetString() == "عيش بلدي" && f.GetProperty("step").GetDecimal() == 0.25m);
+
+        await PutDataAsync(coach, $"{Nutrition}/clients/{_traineeId}/diet", Written("رز مطبوخ (Cooked rice)", isEdit: false));
+
+        var today = await PtTestGym.DataAsync(trainee, Today);
+        today.GetProperty("planName").GetString().Should().Be("خطة أكل كابتن");
+        var meal = today.GetProperty("meals")[1].GetProperty("meal");
+        meal.GetProperty("note").GetString().Should().Be("بعد التمرين بساعة");
+        meal.GetProperty("totalCalories").GetDecimal().Should().Be(195);
+        today.GetProperty("meals")[0].GetProperty("alternative").ValueKind.Should().Be(JsonValueKind.Null);
+        today.GetProperty("meals")[1].GetProperty("alternative").GetProperty("name").GetString().Should().Be("مكرونة");
+        await PostDataAsync(trainee, $"{Today}/0/done", new { alternative = false });
+
+        await PutDataAsync(coach, $"{Nutrition}/clients/{_traineeId}/diet", Written("مكرونة مسلوقة (Boiled pasta)", isEdit: true));
+
+        var changed = await PtTestGym.DataAsync(trainee, Today);
+        changed.GetProperty("meals")[1].GetProperty("meal").GetProperty("foodItems")[0].GetProperty("name").GetString().Should().StartWith("مكرونة");
+        changed.GetProperty("meals")[0].GetProperty("done").GetBoolean().Should().BeTrue("breakfast did not change, so its tick stays");
+        var week = (await PtTestGym.DataAsync(coach, $"{Nutrition}/clients/{_traineeId}/diet")).GetProperty("lastWeek").EnumerateArray().ToList();
+        week.Sum(d => d.GetProperty("mealsPlanned").GetInt32()).Should().Be(2, "days before the first plan ask for nothing");
+        await EventuallyAsync(async () => await CountNotificationsAsync(trainee, "meal_plan_assigned") == 2, "the member hears about the plan and the change");
+    }
+
+    [Fact]
+    public async Task A_tick_by_mistake_is_taken_back()
+    {
+        var (coach, trainee) = await StartAsync();
+        await GiveAsync(coach);
+        await PostDataAsync(trainee, $"{Today}/1/done", new { alternative = false });
+
+        var undone = await DataOfAsync(await trainee.DeleteAsync($"{Today}/1/done"), "undo");
+
+        undone.GetProperty("meals")[1].GetProperty("done").GetBoolean().Should().BeFalse();
+        (await PtTestGym.DataAsync(trainee, Today)).GetProperty("eatenCalories").GetDecimal().Should().Be(0);
+    }
+
+    [Fact]
     public async Task Only_the_members_coach_can_give_or_see_their_diet()
     {
         var (_, trainee) = await StartAsync();
@@ -99,6 +140,7 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
 
         var give = await stranger.PostAsJsonAsync($"{Nutrition}/clients/{_traineeId}/diet", GiveBody());
         give.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await stranger.PutAsJsonAsync($"{Nutrition}/clients/{_traineeId}/diet", Written("رز", isEdit: false))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await stranger.GetAsync($"{Nutrition}/clients/{_traineeId}/diet")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await trainee.PostAsJsonAsync($"{Nutrition}/clients/{_traineeId}/diet", GiveBody())).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await PtTestGym.DataAsync(trainee, Today)).ValueKind.Should().Be(JsonValueKind.Null, "no diet yet");
@@ -115,6 +157,8 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
         (await tooYoung.Content.ReadAsStringAsync()).Should().Contain("Nutrition.Diet.InvalidBody");
         (await coach.GetAsync($"{Nutrition}/ready-diets/nope?calories=2000")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await coach.GetAsync($"{Nutrition}/ready-diets/ramadan?calories=300")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await coach.PutAsJsonAsync($"{Nutrition}/clients/{_traineeId}/diet", new { name = "فاضية", days = Array.Empty<object>() }))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -123,7 +167,7 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
         var (coach, trainee) = await StartAsync();
         await SetFlagAsync(FeatureKeys.Nutrition, enabled: false);
 
-        foreach (var url in new[] { $"{Nutrition}/ready-diets", $"{Nutrition}/clients/{_traineeId}/diet" })
+        foreach (var url in new[] { $"{Nutrition}/ready-diets", $"{Nutrition}/diet-foods", $"{Nutrition}/clients/{_traineeId}/diet" })
             (await coach.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.Forbidden, url);
         (await trainee.GetAsync(Today)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -135,6 +179,22 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
         dietKey = "balanced_egyptian",
         target = new { calories = 2000, proteinGrams = 120, carbsGrams = 240, fatGrams = 55 },
     };
+
+    /// <summary>The same two meals every day: a typed breakfast, and a lunch of <paramref name="food"/> with a swap and a note.</summary>
+    private static object Written(string food, bool isEdit)
+    {
+        object Food(string name, decimal kcal) => new { name, quantity = 1, unit = kcal > 0 ? "g" : "", calories = kcal, protein = 0, carbs = 0, fat = 0 };
+        var meals = new object[]
+        {
+            new { mealType = "breakfast", name = "الفطار: فول بالليمون", foods = new[] { Food("طبق فول بالليمون", 0) } },
+            new
+            {
+                mealType = "lunch", name = "الغدا", note = "بعد التمرين بساعة", foods = new[] { Food(food, 195) },
+                swap = new { name = "مكرونة", foods = new[] { Food("مكرونة", 200) } },
+            },
+        };
+        return new { name = "خطة أكل كابتن", isEdit, days = Enum.GetNames<DayOfWeek>().Select(d => new { dayOfWeek = char.ToLowerInvariant(d[0]) + d[1..], meals }) };
+    }
 
     private async Task GiveAsync(HttpClient coach) => await PostDataAsync(coach, $"{Nutrition}/clients/{_traineeId}/diet", GiveBody());
 
@@ -159,7 +219,14 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
 
     private static async Task<JsonElement> PostDataAsync(HttpClient client, string url, object body)
     {
-        var response = await client.PostAsJsonAsync(url, body);
+        return await DataOfAsync(await client.PostAsJsonAsync(url, body), url);
+    }
+
+    private static async Task<JsonElement> PutDataAsync(HttpClient client, string url, object body) =>
+        await DataOfAsync(await client.PutAsJsonAsync(url, body), url);
+
+    private static async Task<JsonElement> DataOfAsync(HttpResponseMessage response, string url)
+    {
         var text = await response.Content.ReadAsStringAsync();
         response.StatusCode.Should().Be(HttpStatusCode.OK, $"{url} → {text}");
         return JsonDocument.Parse(text).RootElement.GetProperty("data").Clone();
@@ -173,11 +240,13 @@ public sealed class ReadyDietIntegrationTests : BaseIntegrationTest
             .IsSuccess.Should().BeTrue();
     }
 
-    private static async Task<bool> HasNotificationAsync(HttpClient client, string type)
+    private static async Task<bool> HasNotificationAsync(HttpClient client, string type) => await CountNotificationsAsync(client, type) > 0;
+
+    private static async Task<int> CountNotificationsAsync(HttpClient client, string type)
     {
         var data = await PtTestGym.DataAsync(client, "api/v1/communication/notifications?page=1&pageSize=100");
         var items = data.ValueKind == JsonValueKind.Array ? data : data.GetProperty("items");
-        return items.EnumerateArray().Any(n =>
+        return items.EnumerateArray().Count(n =>
             n.GetProperty("data").TryGetProperty("type", out var t) && t.GetString() == type);
     }
 

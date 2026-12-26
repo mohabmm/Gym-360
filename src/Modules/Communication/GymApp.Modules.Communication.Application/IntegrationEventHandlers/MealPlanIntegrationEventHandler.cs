@@ -6,7 +6,7 @@ using MediatR;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
-/// <summary>Tells the member their coach gave them a diet plan; the tap opens it.</summary>
+/// <summary>Tells the member their coach gave them a diet plan or changed it; the tap opens it.</summary>
 internal sealed class MealPlanIntegrationEventHandler : INotificationHandler<MealPlanAssignedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
@@ -31,7 +31,7 @@ internal sealed class MealPlanIntegrationEventHandler : INotificationHandler<Mea
             ["mealPlanId"] = e.MealPlanId.ToString()
         };
         await _notifier.SendAsync(
-            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.MealPlan, MealPlanTexts.Assigned(coachName, e.PlanName, e.DailyCalories), data),
+            new PtNotification(e.GymId, new[] { e.MemberId }, NotificationType.MealPlan, MealPlanTexts.For(coachName, e), data),
             cancellationToken);
     }
 }

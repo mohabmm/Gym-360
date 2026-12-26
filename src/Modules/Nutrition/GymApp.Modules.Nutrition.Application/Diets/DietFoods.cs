@@ -71,4 +71,45 @@ internal static class DietFoods
     public static readonly DietFood PeanutButter = Grams("زبدة فول سوداني", "Peanut butter", M(594, 22, 22, 50));
     public static readonly DietFood Almonds = Grams("لوز", "Almonds", M(577, 20, 20, 50));
     public static readonly DietFood Honey = Grams("عسل نحل", "Honey", M(304, 0.3m, 81, 0));
+
+    // ---- Not in the ready diets: what coaches also write in a plan ----
+    private static readonly DietFood[] More =
+    {
+        Pieces("بيض أومليت", "Omelette egg", 1, M(100, 6.5m, 0.6m, 7.8m)),
+        Pieces("بياض بيض", "Egg white", 1, M(17, 3.6m, 0.2m, 0.1m)),
+        Pieces("توست أسمر", "Brown toast (slice)", 1, M(75, 3.5m, 13, 1)),
+        Grams("صدور فراخ مشوية", "Grilled chicken breast", M(165, 31, 0, 3.6m)),
+        Grams("لحمة حمرا مشوية", "Grilled beef", M(217, 26, 0, 12)),
+        Grams("ديك رومي مدخن", "Smoked turkey", M(104, 17, 4, 2)),
+        Grams("جمبري مشوي", "Grilled shrimp", M(99, 21, 0, 1)),
+        Grams("سلمون مشوي", "Grilled salmon", M(206, 22, 0, 12)),
+        Grams("شاورما فراخ", "Chicken shawarma", M(210, 14, 15, 11)),
+        Grams("رز بني مطبوخ", "Cooked brown rice", M(123, 2.7m, 25.6m, 1)),
+        Grams("برغل مطبوخ", "Cooked bulgur", M(83, 3.1m, 18.6m, 0.2m)),
+        Grams("خضار سوتيه", "Sauteed vegetables", M(65, 2.5m, 8, 2.5m)),
+        Grams("بامية", "Okra stew", M(60, 2, 7.5m, 2.5m)),
+        Grams("فاصوليا بيضا", "White bean stew", M(110, 6.5m, 17, 2)),
+        Grams("طماطم", "Tomato", M(18, 0.9m, 3.9m, 0.2m)),
+        Grams("زبادي عادي", "Plain yogurt", M(61, 3.5m, 4.7m, 3.3m)),
+        Millilitres("لبن خالي الدسم", "Skimmed milk", M(35, 3.4m, 5, 0.1m)),
+        Pieces("تفاح", "Apple", 1, M(95, 0.5m, 25, 0.3m)),
+        Pieces("جوافة", "Guava", 1, M(68, 2.6m, 14, 1)),
+        Grams("بطيخ", "Watermelon", M(30, 0.6m, 7.5m, 0.2m)),
+        Grams("مانجو", "Mango", M(60, 0.8m, 15, 0.4m)),
+        Grams("فراولة", "Strawberries", M(32, 0.7m, 7.7m, 0.3m)),
+        Grams("عين جمل", "Walnuts", M(654, 15, 14, 65)),
+        Pieces("معلقة زيت زيتون", "Olive oil (tablespoon)", 0.5m, M(119, 0, 0, 13.5m)),
+        Pieces("معلقة طحينة", "Tahini (tablespoon)", 0.5m, M(89, 2.6m, 3.2m, 8)),
+        Pieces("سكوب واي بروتين", "Whey protein (scoop)", 0.5m, M(120, 24, 3, 1.5m)),
+    };
+
+    /// <summary>Every food a coach can pick from while writing a plan, by Arabic name.</summary>
+    public static readonly IReadOnlyList<DietFood> All = new[]
+        {
+            Ful, Egg, Bread, Chicken, Rice, Pasta, Potato, SweetPotato, Salad, Cucumber, Yogurt, Cottage, WhiteCheese, Tuna, Fish,
+            Kofta, Liver, Molokhia, Lentils, Milk, Oats, Hummus, Koshari, Taameya, Banana, Orange, Dates, PeanutButter, Almonds, Honey,
+        }
+        .Concat(More)
+        .OrderBy(f => f.NameAr, StringComparer.Ordinal)
+        .ToList();
 }

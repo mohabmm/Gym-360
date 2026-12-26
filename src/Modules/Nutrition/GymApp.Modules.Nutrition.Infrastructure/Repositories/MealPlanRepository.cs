@@ -34,6 +34,34 @@ internal sealed class MealPlanRepository : IMealPlanRepository
         CancellationToken cancellationToken = default) =>
         ListRecentlyUpdatedAsync(m => m.ClientId == clientId && m.GymId == gymId, cancellationToken);
 
+    public Task<MealPlan?> GetCurrentForClientAsync(
+        Guid clientId,
+        Guid gymId,
+        CancellationToken cancellationToken = default) =>
+        PlansOf(clientId, gymId)
+            .OrderByDescending(m => m.UpdatedAt)
+            .ThenByDescending(m => m.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<List<MealPlan>> GetForClientSinceAsync(
+        Guid clientId,
+        Guid gymId,
+        DateTime fromUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var inEffect = await PlansOf(clientId, gymId)
+            .Where(m => m.CreatedAt < fromUtc)
+            .MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+        var start = inEffect ?? fromUtc;
+        return await PlansOf(clientId, gymId)
+            .Where(m => m.CreatedAt >= start)
+            .OrderBy(m => m.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<MealPlan> PlansOf(Guid clientId, Guid gymId) =>
+        ReadOnlyPlansWithDays().Where(m => m.ClientId == clientId && m.GymId == gymId && !m.IsTemplate);
+
     public Task<List<MealPlan>> GetTemplatesAsync(
         Guid gymId,
         CancellationToken cancellationToken = default) =>
