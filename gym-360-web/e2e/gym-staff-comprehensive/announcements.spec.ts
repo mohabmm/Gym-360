@@ -47,7 +47,7 @@ async function publishCallsApi({ page }: PageFixtures) {
 
 async function editOpensPrefilled({ page }: PageFixtures) {
   const editBtn = page.locator('button[aria-label="Edit"]').first();
-  if (!(await isShown(editBtn, 5000))) return;
+  test.skip(!(await isShown(editBtn, 5000)), 'Not on the page: nothing was checked');
   await editBtn.click();
   await page.waitForTimeout(300);
   const val = await page.locator('input').first().inputValue();
@@ -57,7 +57,7 @@ async function editOpensPrefilled({ page }: PageFixtures) {
 
 async function deleteUsesConfirmModal({ page }: PageFixtures) {
   const deleteBtn = page.locator('button[aria-label="Delete"]').first();
-  if (!(await isShown(deleteBtn, 5000))) return;
+  test.skip(!(await isShown(deleteBtn, 5000)), 'Not on the page: nothing was checked');
   const nativeConfirm = watchDialog(page);
   await deleteBtn.click();
   await page.waitForTimeout(400);

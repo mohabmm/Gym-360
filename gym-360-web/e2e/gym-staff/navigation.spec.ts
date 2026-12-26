@@ -50,7 +50,7 @@ async function gymSwitcherSwitches({ page }: PageFixtures) {
   await openDashboard({ page });
   // GymSwitcher button/dropdown
   const gymSwitcher = page.locator('text=First Gym').first();
-  if (!(await gymSwitcher.isVisible())) return;
+  test.skip(!(await gymSwitcher.isVisible()), 'Not on the page: nothing was checked');
   await gymSwitcher.click();
   await page.waitForTimeout(500);
   // Should show gym options
@@ -63,7 +63,7 @@ async function gymSwitcherSwitches({ page }: PageFixtures) {
 async function signOutRedirects({ page }: PageFixtures) {
   await openDashboard({ page });
   const signOutBtn = page.locator('button:has-text("Sign Out")').or(page.locator('button:has-text("Logout")').or(page.locator('[aria-label*="sign out"]')));
-  if (!(await isShown(signOutBtn.first(), 5000))) return;
+  test.skip(!(await isShown(signOutBtn.first(), 5000)), 'Not on the page: nothing was checked');
   await signOutBtn.first().click();
   await expect(page).toHaveURL(/\/login/, { timeout: 10000 });
 }

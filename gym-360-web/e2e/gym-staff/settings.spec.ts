@@ -12,7 +12,7 @@ async function pageLoads({ page }: PageFixtures) {
 
 async function gymNamePrefilled({ page }: PageFixtures) {
   const gymNameInput = page.locator('input').first();
-  if (!(await gymNameInput.isVisible())) return;
+  test.skip(!(await gymNameInput.isVisible()), 'Not on the page: nothing was checked');
   const val = await gymNameInput.inputValue();
   expect(val.length).toBeGreaterThan(0);
   // Should contain gym name
@@ -31,7 +31,7 @@ async function notificationTogglesVisible({ page }: PageFixtures) {
 
 async function saveDoesNotCrash({ page }: PageFixtures) {
   const saveBtn = page.locator('button:has-text("Save Changes")');
-  if (!(await saveBtn.isVisible())) return;
+  test.skip(!(await saveBtn.isVisible()), 'Not on the page: nothing was checked');
   await saveBtn.click();
   await page.waitForTimeout(2000);
   // Should show toast or remain on settings page

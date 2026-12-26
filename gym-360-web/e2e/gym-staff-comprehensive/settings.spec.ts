@@ -36,7 +36,7 @@ async function saveCallsApi({ page }: PageFixtures) {
   const apiCall = watchRequest(page, (req) => isMutation(req, ['PUT', 'PATCH'], '/gyms/'));
 
   const saveBtn = page.locator('button:has-text("Save Changes")').first();
-  if (!(await saveBtn.isVisible())) return;
+  test.skip(!(await saveBtn.isVisible()), 'Not on the page: nothing was checked');
   await saveBtn.click();
   await page.waitForTimeout(1500);
   if (!apiCall.seen) {

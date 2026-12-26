@@ -25,7 +25,7 @@ async function cardsShowRoles({ page }: PageFixtures) {
 
 async function addStaffOpens({ page }: PageFixtures) {
   const addBtn = addStaffButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await expect(page.locator('input').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -33,7 +33,7 @@ async function addStaffOpens({ page }: PageFixtures) {
 
 async function submitEmptyStaffForm(page: Page) {
   const addStaffSubmit = page.locator('button:has-text("Add Staff Member")').or(page.locator('button:has-text("Add")').last());
-  if (!(await addStaffSubmit.isVisible())) return;
+  test.skip(!(await addStaffSubmit.isVisible()), 'Not on the page: nothing was checked');
   // Will FAIL confirming bug
   await expectClickWithoutDialog(page, {
     target: addStaffSubmit,
@@ -46,7 +46,7 @@ async function submitEmptyStaffForm(page: Page) {
 // BUG DETECTION: Add Staff validation uses alert()
 async function emptySubmitUsesNoAlert({ page }: PageFixtures) {
   const addBtn = addStaffButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await page.waitForTimeout(400);
   await submitEmptyStaffForm(page);
