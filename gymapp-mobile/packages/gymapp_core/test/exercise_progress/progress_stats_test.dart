@@ -97,7 +97,8 @@ void main() {
     // Three letters cut from each day («إثن», «خمي») stood over the circles.
     test('the day names over the circles are whole words, from the first day of the week', () {
       expect(const ExerciseProgressStrings(true).weekdayHeaders(), ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة']);
-      expect(const ExerciseProgressStrings(false).weekdayHeaders(), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+      expect(const ExerciseProgressStrings(false).weekdayHeaders(), ['S', 'S', 'M', 'T', 'W', 'T', 'F'],
+          reason: 'a gym week in Egypt starts on Saturday, whatever the language');
     });
 
     test('levels scale with the day\'s volume against the month\'s heaviest', () {

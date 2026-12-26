@@ -177,7 +177,7 @@ class HeatmapDay {
   const HeatmapDay({this.date, this.level = 0});
 }
 
-/// The month as a 7-column grid starting on [firstWeekday] (Saturday in Egypt, Monday in English).
+/// The month as a 7-column grid starting on [firstWeekday] (Saturday in Egypt, in both languages).
 class HeatmapMonth {
   final List<HeatmapDay> days;
 
