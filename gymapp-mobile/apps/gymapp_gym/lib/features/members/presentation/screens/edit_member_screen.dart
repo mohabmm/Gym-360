@@ -47,6 +47,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _loading = true);
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -66,8 +67,9 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
         },
         parser: (_) {},
       );
+      // Also when the screen was closed before the answer: the member did change.
+      refreshDeskNumbers(container, widget.memberId);
       if (mounted) {
-        refreshAfterPackageChange(ref, widget.memberId);
         closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId));
       }
     } catch (e) {

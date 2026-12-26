@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../billing/data/package_sale_guard.dart';
+import '../../../billing/presentation/widgets/assign_package_sections.dart' show saleDoneText;
 import '../../../billing/presentation/package_numbers.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 
@@ -242,15 +243,19 @@ Future<bool> showAssignTrainerDialog(
     allowTrial: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions),
     guard: guard ?? memberSaleGuard(ref, memberId),
   );
-  // The dialog answers with whether the package was a free trial; null when cancelled.
-  final assignedTrial = await showDialog<bool>(context: context, builder: (_) => dialog);
-  if (assignedTrial == null) return false;
-  messenger.showSnackBar(SnackBar(
-    content: Text(assignedTrial
-        ? (isArabic ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned')
-        : (isArabic ? 'تم التعيين' : 'Trainer assigned')),
-  ));
+  // The dialog answers with what to tell the desk; null when cancelled.
+  final done = await showDialog<String>(context: context, builder: (_) => dialog);
+  if (done == null) return false;
+  messenger.showSnackBar(SnackBar(content: Text(done)));
   return true;
+}
+
+/// What the desk is told after the dialog. When it was an earlier try that got saved, the
+/// sessions picked now were not sold: say so instead of "assigned".
+String _assignedText(SaleOutcome outcome, {required bool isTrial, required bool isArabic}) {
+  if (outcome == SaleOutcome.savedByEarlierTry) return saleDoneText(outcome, isArabic: isArabic);
+  if (isTrial) return isArabic ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned';
+  return isArabic ? 'تم التعيين' : 'Trainer assigned';
 }
 
 /// Shown when the gym has no approved coach to assign.
@@ -294,8 +299,8 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
       _error = null;
     });
     try {
-      await widget.guard.sell(() => submitQuickAssign(ref, memberId: widget.memberId, draft: _draft));
-      if (mounted) Navigator.of(context).pop(_draft.isTrial);
+      final outcome = await widget.guard.sell(() => submitQuickAssign(ref, memberId: widget.memberId, draft: _draft));
+      if (mounted) Navigator.of(context).pop(_assignedText(outcome, isTrial: _draft.isTrial, isArabic: isArabic));
     } catch (e) {
       if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
     } finally {

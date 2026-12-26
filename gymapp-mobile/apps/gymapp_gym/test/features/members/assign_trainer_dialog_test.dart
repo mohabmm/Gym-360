@@ -19,8 +19,9 @@ const _hasCoach = ApiException(
 
 /// A server that keeps the sale waiting until the test lets it answer.
 class _SlowServer implements ApiClient {
-  final answer = Completer<void>();
+  var answer = Completer<void>();
   int salesSent = 0;
+  List<Map<String, dynamic>> packages = const [];
 
   @override
   Future<T> post<T>(
@@ -35,7 +36,7 @@ class _SlowServer implements ApiClient {
     return parser(null);
   }
 
-  /// The member's packages: none before the sale.
+  /// The member's packages: none until the test says a sale was saved.
   @override
   Future<T> get<T>(
     String path, {
@@ -43,7 +44,7 @@ class _SlowServer implements ApiClient {
     required T Function(dynamic data) parser,
     dynamic cancelToken,
   }) async =>
-      parser(const <dynamic>[]);
+      parser(packages);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -131,5 +132,22 @@ void main() {
     expect(find.byKey(const ValueKey('assign-error')), findsOneWidget);
     expect(find.text('Assign Trainer'), findsOneWidget);
     expect(tester.widget<TextButton>(find.byKey(const ValueKey('assign-confirm'))).onPressed, isNotNull);
+  });
+
+  testWidgets('a second try with other sessions says the first try was saved, not "assigned"', (tester) async {
+    final server = await _openFillAndAssign(tester);
+    server.answer.completeError(const ApiException(message: 'timeout'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('assign-confirm')), findsOneWidget, reason: 'nothing saved as far as known');
+
+    // The first sale lands late; the desk changes the count and tries again.
+    server.packages = const [{'id': 'p-1'}];
+    await tester.enterText(find.byKey(const ValueKey('assign-sessions')), '12');
+    await _tapAssign(tester);
+    await tester.pumpAndSettle();
+
+    expect(server.salesSent, 1);
+    expect(find.textContaining('The first try was already saved'), findsOneWidget);
+    expect(find.text('Trainer assigned'), findsNothing);
   });
 }

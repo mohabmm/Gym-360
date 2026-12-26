@@ -280,10 +280,11 @@ class MemberDetailScreen extends ConsumerWidget {
 
   Future<void> _showAssignTrainerDialog(
       BuildContext context, WidgetRef ref, bool isArabic) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     await showAssignTrainerDialog(context, ref, memberId: memberId);
     // Also when the dialog was closed after a failure: a sale that was saved after all
     // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
-    refreshAfterPackageChange(ref, memberId);
+    refreshDeskNumbers(container, memberId);
   }
 
   Future<void> _showFreezeDialog(
@@ -321,9 +322,11 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    // The profile may be closed before the answer; its ref throws then, the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
@@ -333,7 +336,7 @@ class MemberDetailScreen extends ConsumerWidget {
             : ApiEndpoints.gymMemberUnfreeze(GymId(gymId), MemberId(memberId)),
         parser: (_) {},
       );
-      refreshAfterPackageChange(ref, memberId);
+      refreshDeskNumbers(container, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(freeze
@@ -371,15 +374,17 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    // The profile may be closed before the answer; its ref throws then, the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
       await apiClient
           .delete(ApiEndpoints.gymMemberById(GymId(gymId), MemberId(memberId)));
-      refreshAfterPackageChange(ref, memberId);
+      refreshDeskNumbers(container, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(isArabic ? 'تم حذف العضو' : 'Member removed'),

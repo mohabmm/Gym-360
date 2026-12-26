@@ -73,6 +73,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       ));
       return;
     }
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _loading = true);
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -91,9 +92,10 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         },
         parser: (_) {},
       );
+      // Also when the screen was closed before the answer: the payment was recorded.
+      container.invalidate(paymentsProvider);
+      refreshDeskNumbers(container, member.id);
       if (mounted) {
-        ref.invalidate(paymentsProvider);
-        refreshAfterPackageChange(ref, member.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
