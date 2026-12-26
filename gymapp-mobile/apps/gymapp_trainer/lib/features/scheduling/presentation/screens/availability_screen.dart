@@ -472,7 +472,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
     final endTime = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: startTime.hour + 1, minute: 0),
+      initialTime: AvailabilityParser.suggestedEnd(startTime),
       helpText: isArabic ? 'وقت النهاية' : 'End time',
     );
     if (endTime == null) return;
@@ -519,6 +519,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final hasAnySlot = _slots.values.any((l) => l.isNotEmpty);
     if (!hasAnySlot) {

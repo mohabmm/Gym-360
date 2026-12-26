@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/coach_lists.dart';
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 
@@ -167,39 +169,52 @@ class _RecurringSessionScreenState
   }
 
   Future<void> _save() async {
-    if (_selectedClientId == null) return;
+    final clientId = _selectedClientId;
+    // A second tap before the button is redrawn as busy must not book the sessions twice.
+    if (_isSaving || clientId == null) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSaving = true);
     try {
-      final authState = ref.read(authProvider);
-      final trainerId = authState.user?.id;
-      final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
-      }
-
-      final apiClient = ref.read(apiClientProvider);
-      await apiClient.postVoid(
-        ApiEndpoints.recurringSessions,
-        data: {
-          'gymId': gymId,
-          'trainerId': trainerId,
-          'memberId': _selectedClientId,
-          'dayOfWeek': _selectedDayOfWeek,
-          'time':
-              '${_selectedTime.hour.toString().padLeft(2, '0')}:${_selectedTime.minute.toString().padLeft(2, '0')}:00',
-          'durationMinutes': _durationMinutes,
-          'sessionType': 'PersonalTraining',
-          'weeksAhead': _recurrenceCount,
-        },
-      );
+      await _book(clientId);
+      // The new sessions show on the schedule, on Home and on the client's page at once.
+      refreshCoachLists(ref.invalidate);
+      ref.invalidate(clientDetailProvider(clientId));
+      messenger.showSnackBar(SnackBar(content: Text(_bookedText(isArabic))));
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      messenger.showSnackBar(SnackBar(
+        content: Text(failureText(e,
+            isArabic: isArabic, ar: 'ما قدرناش نحجز الحصص. جرّب تاني.', en: 'Could not book the sessions. Try again.')),
+      ));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  String _bookedText(bool isArabic) => isArabic
+      ? 'تم حجز ${sessionsAr(_recurrenceCount)}'
+      : 'Booked $_recurrenceCount ${_recurrenceCount == 1 ? 'session' : 'sessions'}';
+
+  Future<void> _book(String clientId) {
+    final trainerId = ref.read(authProvider).user?.id;
+    final gymId = ref.read(activeGymIdProvider);
+    if (trainerId == null || gymId == null) {
+      throw StateError('No authenticated trainer or active gym');
+    }
+    String two(int n) => n.toString().padLeft(2, '0');
+    return ref.read(apiClientProvider).postVoid(
+      ApiEndpoints.recurringSessions,
+      data: {
+        'gymId': gymId,
+        'trainerId': trainerId,
+        'memberId': clientId,
+        'dayOfWeek': _selectedDayOfWeek,
+        'time': '${two(_selectedTime.hour)}:${two(_selectedTime.minute)}:00',
+        'durationMinutes': _durationMinutes,
+        'sessionType': 'PersonalTraining',
+        'weeksAhead': _recurrenceCount,
+      },
+    );
   }
 }
