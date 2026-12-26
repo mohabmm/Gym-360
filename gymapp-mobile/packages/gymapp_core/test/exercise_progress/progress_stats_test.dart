@@ -73,6 +73,12 @@ void main() {
       expect(streak.best, 3);
     });
 
+    test('a Saturday and the Monday nine days later are two gym weeks in a row', () {
+      final board = _bench([('2026-12-12', 50), ('2026-12-21', 50)]);
+
+      expect(WeeklyStreak.of(board, DateTime(2026, 12, 22)).current, 2);
+    });
+
     test('best keeps the longest run even after a gap', () {
       final board = _bench([('2026-10-05', 50), ('2026-10-12', 50), ('2026-10-19', 50), ('2026-11-09', 50)]);
       final streak = WeeklyStreak.of(board, DateTime(2026, 11, 10));

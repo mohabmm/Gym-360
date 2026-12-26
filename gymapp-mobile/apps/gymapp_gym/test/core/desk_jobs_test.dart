@@ -278,7 +278,7 @@ void _leavingWhileAMemberIsAdded() {
 
     expect(tester.takeException(), isNull);
     expect(_sales(desk), hasLength(1));
-    expect(find.text('Mona Ali was added, but without a coach or sessions. Open their page and assign a coach.'), findsOneWidget);
+    expect(find.text('Mona Ali was added, but the coach and sessions may not be saved. Check their page first, then add what is missing.'), findsOneWidget);
     expect(desk.homeReads.last, 2, reason: 'the member was added');
   });
 
@@ -286,7 +286,7 @@ void _leavingWhileAMemberIsAdded() {
     expect(memberAddedText('منى علي', withSessions: true, isArabic: true), 'تمت إضافة منى علي مع المدرب والحصص');
     expect(
       memberAddedText('منى علي', withSessions: false, isArabic: true),
-      'تمت إضافة منى علي، لكن من غير مدرب ولا حصص. افتح صفحة العضو وعيّن مدرب.',
+      'تمت إضافة منى علي، لكن المدرب والحصص ممكن ما اتسجلوش. بص على صفحة العضو الأول، وضيف اللي ناقص.',
     );
   });
 

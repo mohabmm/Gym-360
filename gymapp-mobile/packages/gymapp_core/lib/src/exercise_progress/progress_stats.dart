@@ -157,10 +157,10 @@ class WeeklyStreak {
     return WeeklyStreak(current: current, best: best);
   }
 
-  /// Monday of the week (UTC date, so daylight saving never shifts it).
+  /// Saturday, the first day of the gym's week (UTC date, so daylight saving never shifts it).
   static DateTime _weekStart(DateTime d) {
     final day = DateTime.utc(d.year, d.month, d.day);
-    return day.subtract(Duration(days: day.weekday - DateTime.monday));
+    return day.subtract(Duration(days: (day.weekday - DateTime.saturday + 7) % 7));
   }
 
   static int _weeksBetween(DateTime a, DateTime b) => b.difference(a).inDays ~/ 7;

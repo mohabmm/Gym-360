@@ -12,8 +12,8 @@ String memberAddedText(String name, {required bool withSessions, required bool i
     return isArabic ? 'تمت إضافة $name مع المدرب والحصص' : '$name was added with their coach and sessions';
   }
   return isArabic
-      ? 'تمت إضافة $name، لكن من غير مدرب ولا حصص. افتح صفحة العضو وعيّن مدرب.'
-      : '$name was added, but without a coach or sessions. Open their page and assign a coach.';
+      ? 'تمت إضافة $name، لكن المدرب والحصص ممكن ما اتسجلوش. بص على صفحة العضو الأول، وضيف اللي ناقص.'
+      : '$name was added, but the coach and sessions may not be saved. Check their page first, then add what is missing.';
 }
 
 /// What the desk hands a member right after adding them: who they are and how they sign in.

@@ -10,6 +10,24 @@ import 'package:gymapp_trainer/features/scheduling/presentation/screens/recurrin
 import '../../integration/helpers/signed_in_coach.dart';
 import '../../integration/helpers/test_api_client.dart';
 
+const _mona = ClientSummary(
+    user: UserModel(id: kClientId, email: 'mona@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'));
+
+/// A page with a button that opens the weekly booking screen, as the schedule does.
+Widget _scheduleBehindBooking(String locale) => MaterialApp(
+      locale: Locale(locale),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecurringSessionScreen())),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
 /// Booking weekly sessions: two quick taps booked them twice, and the schedule and Home kept
 /// the old list until they were pulled down.
 void main() {
@@ -18,9 +36,6 @@ void main() {
   var scheduleLoads = 0;
   var clientPageLoads = 0;
 
-  const mona = ClientSummary(
-      user: UserModel(id: kClientId, email: 'mona@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'));
-
   Future<void> openWithClientPicked(WidgetTester tester, {String locale = 'en', bool bookingFails = false}) async {
     t = buildTestApiClient();
     t.adapter.onPost(ApiEndpoints.recurringSessions, 
@@ -28,14 +43,14 @@ void main() {
     scheduleLoads = 0;
     clientPageLoads = 0;
     container = (await tester.runAsync(() => signedInCoach(t, overrides: [
-          clientRosterProvider.overrideWith((ref) async => const [mona]),
+          clientRosterProvider.overrideWith((ref) async => const [_mona]),
           upcomingSessionsProvider.overrideWith((ref) async {
             scheduleLoads++;
             return const <SessionModel>[];
           }),
           clientDetailProvider(kClientId).overrideWith((ref) async {
             clientPageLoads++;
-            return ClientDetailData(user: mona.user);
+            return ClientDetailData(user: _mona.user);
           }),
         ])))!;
     addTearDown(container.dispose);
@@ -45,19 +60,7 @@ void main() {
       ..listen(clientDetailProvider(kClientId), (_, __) {});
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecurringSessionScreen())),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
+      child: _scheduleBehindBooking(locale),
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
