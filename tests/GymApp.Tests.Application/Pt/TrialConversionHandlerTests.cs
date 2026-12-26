@@ -7,6 +7,7 @@ using GymApp.Modules.Billing.Application.Commands.PackageInterests;
 using GymApp.Modules.Billing.Application.Commands.TrialFollowUps;
 using GymApp.Modules.Billing.Application.Commands.TrialRecaps;
 using GymApp.Modules.Billing.Application.Queries.PackageInterests;
+using GymApp.Modules.Billing.Application.Queries.PtReports;
 using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Errors;
@@ -298,6 +299,25 @@ public class TrialConversionHandlerTests
 
         desk.Value.Should().ContainSingle().Which.State.Should().Be(PackageInterestStates.Pending);
         mine.Value.Pending.Should().BeTrue("the trainee's request is still waiting for the desk");
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(100, 0)]
+    public async Task Owner_dashboard_counts_a_lead_as_pending_until_the_trainee_really_buys(int pricePerSession, int pendingLeads)
+    {
+        var trial = Package(2, isTrial: true);
+        var given = Package(2, isTrial: false, trial.MemberId, Money.Create(pricePerSession, "EGP"));
+        _interests.GetByGymAsync(Gym, Arg.Any<CancellationToken>())
+            .Returns(new[] { PackageInterest.ForPackage(trial, Now.AddDays(-5)) });
+        _packages.GetByGymWithUsageAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { trial, given });
+        var names = Substitute.For<IUserDisplayLookup>();
+        names.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
+
+        var result = await new GetPtDashboardQueryHandler(_packages, _interests, names, _flags, _clock)
+            .Handle(new GetPtDashboardQuery(Gym, Now.AddDays(-30), Now), CancellationToken.None);
+
+        result.Value.Totals.PendingInterests.Should().Be(pendingLeads);
     }
 
     private GetMyPackageInterestQueryHandler MineHandler() => new(_interests, _packages, _flags);
