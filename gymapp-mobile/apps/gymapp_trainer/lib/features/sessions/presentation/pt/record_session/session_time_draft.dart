@@ -74,12 +74,14 @@ class SessionTimeDraft {
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
+  String get _date => '${_day.year.toString().padLeft(4, '0')}-${_two(_day.month)}-${_two(_day.day)}';
+  String get _startTime => '${_two(_start.hour)}:${_two(_start.minute)}:00';
+
+  /// The day and start time: what the server goes by to tell a retry from another session.
+  String get slot => '$_date $_startTime';
+
   /// `date`, `startTime` and `durationMinutes` for `POST scheduling/sessions/quick-log` (gym-local).
-  Map<String, dynamic> toPayload() => {
-        'date': '${_day.year.toString().padLeft(4, '0')}-${_two(_day.month)}-${_two(_day.day)}',
-        'startTime': '${_two(_start.hour)}:${_two(_start.minute)}:00',
-        'durationMinutes': _minutes,
-      };
+  Map<String, dynamic> toPayload() => {'date': _date, 'startTime': _startTime, 'durationMinutes': _minutes};
 }
 
 /// The server's answer to a recorded session.
@@ -89,7 +91,28 @@ class RecordedSession {
   final bool alreadyLogged;
   final DateTime? startAt;
 
-  const RecordedSession({required this.sessionId, required this.remaining, required this.alreadyLogged, this.startAt});
+  /// The server said "already logged" to a retry of a try whose answer never arrived: that first
+  /// try saved the session, so for the coach it was recorded now, once.
+  final bool savedByEarlierTry;
+
+  const RecordedSession({
+    required this.sessionId,
+    required this.remaining,
+    required this.alreadyLogged,
+    this.startAt,
+    this.savedByEarlierTry = false,
+  });
+
+  /// This answer as the coach should read it when it comes to a retry after a try with no answer.
+  RecordedSession afterUnansweredTry() => !alreadyLogged
+      ? this
+      : RecordedSession(
+          sessionId: sessionId,
+          remaining: remaining,
+          alreadyLogged: false,
+          startAt: startAt,
+          savedByEarlierTry: true,
+        );
 
   factory RecordedSession.fromJson(Map<String, dynamic> json) {
     final date = DateTime.tryParse(json['date']?.toString() ?? '');

@@ -19,6 +19,7 @@ import 'record_session/record_session_strings.dart';
 import 'record_session/recorded_balances.dart';
 import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
+import 'record_session/unanswered_sessions.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -74,7 +75,10 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
   Future<void> _open() async {
     final strings = RecordSessionStrings(_isArabic(context));
     final router = GoRouter.of(context);
-    final draft = SessionTimeDraft(ref.read(clockProvider)());
+    // Coming back after a try with no answer (timeout): the same day and start time as that try,
+    // so the server knows the session if it did save it.
+    final unanswered = ref.read(unansweredSessionsProvider.notifier);
+    final draft = unanswered.draftFor(widget.memberId, ref.read(clockProvider)());
     final name = _clientName;
     // Read everything now: the sheet can outlive this button (the list behind it reloads, e.g.
     // after a token refresh), and `ref` of an unmounted widget throws "No ProviderScope found".
@@ -97,7 +101,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         draft: draft,
         onSubmit: (payload) {
           planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?;
-          return _send(api, memberId, payload);
+          return unanswered.send(memberId, draft, () => _send(api, memberId, payload));
         },
         planDays: planDays,
       ),

@@ -72,6 +72,8 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   }
 
   Future<void> _submit() async {
+    // A second tap can land before the button turns grey: one request per tap round.
+    if (_saving) return;
     final navigator = Navigator.of(context);
     setState(() => _saving = true);
     try {
@@ -96,7 +98,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
     if (code.contains('QuickLog.NotStarted')) return _s.issue(SessionTimeIssue.notStarted);
     if (code.contains('NoSessionsRemaining')) return _s.noSessionsLeft;
     if (code.contains('ClientNotAssignedToTrainer')) return _s.notYourClient;
-    return _s.saveFailed;
+    return ConnectionErrorText.of(e, isArabic: _s.isArabic) ?? _s.saveFailed;
   }
 
   @override

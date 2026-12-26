@@ -30,6 +30,14 @@ class SessionRecordedSheet extends StatelessWidget {
     required this.next,
   });
 
+  /// What happened to the client's sessions. After a retry the count is left out: the server may
+  /// not have taken the session off the package yet.
+  String get _body {
+    if (result.alreadyLogged) return strings.alreadyBody;
+    final sessions = result.savedByEarlierTry ? strings.savedOnce : strings.left(result.remaining);
+    return '$sessions · ${strings.willConfirm(clientName)}';
+  }
+
   void _go(BuildContext context, VoidCallback action) {
     Navigator.of(context).pop();
     action();
@@ -56,7 +64,7 @@ class SessionRecordedSheet extends StatelessWidget {
                 Text(strings.recordedAt(context, at, draft), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 4),
               Text(
-                result.alreadyLogged ? strings.alreadyBody : '${strings.left(result.remaining)} · ${strings.willConfirm(clientName)}',
+                _body,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
