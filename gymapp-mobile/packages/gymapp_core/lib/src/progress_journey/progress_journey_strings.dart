@@ -36,27 +36,26 @@ class ProgressJourneyStrings {
   }
 
   /// "من 92 لـ 90 كجم · بدأت من 34 يوم".
-  String fromToSince(MetricChange c, int days) {
+  String fromToSince(MetricChange c, Duration elapsed) {
     final to = value(c.latestValue);
     final steady = c.delta.abs() < ProgressMetric.noChange;
-    return [steady ? to : _t('من ${c.first.compact} لـ $to', 'From ${c.first.compact} to $to'), startedAgo(days)].join(' · ');
+    return [steady ? to : _t('من ${c.first.compact} لـ $to', 'From ${c.first.compact} to $to'), startedAgo(elapsed)].join(' · ');
   }
 
-  String startedAgo(int days) => days == 0
-      ? _t('بدأت النهارده', 'Started today')
-      : _t('بدأت من ${ArabicNoun.days.of(days)}', days == 1 ? 'Started 1 day ago' : 'Started $days days ago');
+  String startedAgo(Duration elapsed) => switch (elapsed.inDays) {
+        0 => _t('بدأت النهارده', 'Started today'),
+        1 => _t('بدأت من ${ArabicNoun.days.of(1)}', 'Started 1 day ago'),
+        final days => _t('بدأت من ${ArabicNoun.days.of(days)}', 'Started $days days ago'),
+      };
 
   /// How far along the way the member is; before the first step, what is left of it.
-  String wayDone(double progress, double kgLeft) {
-    if (progress >= 1) return _t('وصلت لهدفك', 'You reached your goal');
-    final percent = (progress * 100).floor();
-    if (percent == 0) return _t('فاضل ${_kg(kgLeft)}', '${_kg(kgLeft)} to go');
-    return _t('قطعت $percent٪ من الطريق', '$percent% of the way');
+  String wayDone(WayToTarget way) {
+    if (way.isDone) return _t('وصلت لهدفك', 'You reached your goal');
+    if (way.percent == 0) return _t('فاضل ${value(way.left)}', '${value(way.left)} to go');
+    return _t('قطعت ${way.percent}٪ من الطريق', '${way.percent}% of the way');
   }
 
-  String yourTarget(double kg) => _t('هدفك ${_kg(kg)}', 'Your goal: ${_kg(kg)}');
-
-  String _kg(double kg) => value(MetricValue(kg, MetricValue.kg));
+  String yourTarget(WayToTarget way) => _t('هدفك ${value(way.target)}', 'Your goal: ${value(way.target)}');
 
   String get start => _t('البداية', 'Start');
   String get now => _t('الآن', 'Now');

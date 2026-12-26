@@ -10,13 +10,23 @@ final _now = DateTime(2026, 11, 13);
 ProgressJourney _weights(double from, double to, {ProgressGoalType? goal = ProgressGoalType.loseFat, double? target}) =>
     journeyOf([weighIn('2026-10-10', from), weighIn('2026-11-10', to)], goal: goal, target: target);
 
-Future<void> _pump(WidgetTester tester, ProgressJourney journey, {bool arabic = true, double width = 390, double textScale = 1}) async {
-  tester.view.physicalSize = Size(width, 700);
+/// A small phone with large text, or an ordinary one.
+enum _Screen {
+  phone(390, 1),
+  smallLargeText(320, 1.6);
+
+  final double width;
+  final double textScale;
+  const _Screen(this.width, this.textScale);
+}
+
+Future<void> _pump(WidgetTester tester, ProgressJourney journey, {bool arabic = true, _Screen on = _Screen.phone}) async {
+  tester.view.physicalSize = Size(on.width, 700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     home: MediaQuery(
-      data: MediaQueryData(size: Size(width, 700), textScaler: TextScaler.linear(textScale)),
+      data: MediaQueryData(size: Size(on.width, 700), textScaler: TextScaler.linear(on.textScale)),
       child: Directionality(
         textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(body: SinceDayOneCard(journey: journey, isArabic: arabic, now: _now)),
@@ -96,7 +106,7 @@ void main() {
   });
 
   testWidgets('fits a small phone with large text', (tester) async {
-    await _pump(tester, _weights(102.5, 98.4, target: 86.5), width: 320, textScale: 1.6);
+    await _pump(tester, _weights(102.5, 98.4, target: 86.5), on: _Screen.smallLargeText);
     expect(tester.takeException(), isNull);
   });
 }

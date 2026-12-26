@@ -29,8 +29,9 @@ class SinceDayOneCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(change: change, days: journey.daysSinceStart(now ?? DateTime.now()), s: s),
-          if (change.metric == ProgressMetric.weight && change.unit == MetricValue.kg) _Way(journey: journey, s: s),
+          _Header(change: change, elapsed: Duration(days: journey.daysSinceStart(now ?? DateTime.now())), s: s),
+          // The target is in kilos: a weight kept in pounds, or no weight at all, has no bar.
+          if (journey.wayToTarget case final way? when change.unit == MetricValue.kg) _Way(way: way, s: s),
         ],
       ),
     );
@@ -46,10 +47,10 @@ class SinceDayOneCard extends StatelessWidget {
 
 class _Header extends StatelessWidget {
   final MetricChange change;
-  final int days;
+  final Duration elapsed;
   final ProgressJourneyStrings s;
 
-  const _Header({required this.change, required this.days, required this.s});
+  const _Header({required this.change, required this.elapsed, required this.s});
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +62,7 @@ class _Header extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.changeHeadline(change), style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          Text(s.fromToSince(change, days), style: text.bodySmall),
+          Text(s.fromToSince(change, elapsed), style: text.bodySmall),
         ]),
       ),
       Icon(Icons.chevron_right, color: context.mutedText),
@@ -76,22 +77,19 @@ class _Header extends StatelessWidget {
 
 /// The way from the day-one weight to the target; nothing when the member has no target.
 class _Way extends StatelessWidget {
-  final ProgressJourney journey;
+  final WayToTarget way;
   final ProgressJourneyStrings s;
 
-  const _Way({required this.journey, required this.s});
+  const _Way({required this.way, required this.s});
 
   @override
   Widget build(BuildContext context) {
-    final progress = journey.targetProgress;
-    final target = journey.goal?.targetWeight;
-    if (progress == null || target == null) return const SizedBox.shrink();
     final small = Theme.of(context).textTheme.bodySmall;
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         LinearProgressIndicator(
-          value: progress,
+          value: way.share,
           minHeight: 8,
           borderRadius: BorderRadius.circular(8),
           color: AppColors.success,
@@ -99,8 +97,8 @@ class _Way extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-          Text(s.wayDone(progress, journey.kgToTarget ?? 0), style: small),
-          Text(s.yourTarget(target), style: small),
+          Text(s.wayDone(way), style: small),
+          Text(s.yourTarget(way), style: small),
         ]),
       ]),
     );
