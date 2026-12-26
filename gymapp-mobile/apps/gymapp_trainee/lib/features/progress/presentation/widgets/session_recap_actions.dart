@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
-import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import 'my_progress_widgets.dart';
 
 bool _ar(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
@@ -132,8 +132,8 @@ class TrialProgressStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final paid = summary.hasPaidPackage ||
-        (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]).any((p) => !p.isTrial);
+    // A package ever bought counts, running or finished: that member renews, the trial is behind them.
+    final paid = summary.hasPaidPackage || ref.watch(trialStageOverProvider);
     final canBook = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.schedulingBooking);
     if (paid || summary.trialSessionsTotal <= 0) {
       return Column(

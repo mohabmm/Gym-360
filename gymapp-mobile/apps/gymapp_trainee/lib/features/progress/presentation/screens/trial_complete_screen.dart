@@ -6,18 +6,22 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
 
-/// The package the member's "I'm interested" is raised from: the finished trial, else the trial
-/// the coach's plan is about, else any trial package.
+/// The package the member's "I'm interested" is raised from: the finished trial, else (for a
+/// member who already bought one) the package they renew, else the trial the coach's plan is
+/// about, else any trial package.
 final trialSourcePackageIdProvider = Provider<String?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished.id;
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final renew = ref.watch(trialStageOverProvider) ? PackageBalance.of(all).renewPackageId : null;
+  if (renew != null) return renew;
   final recap = ref.watch(myTrialRecapProvider).valueOrNull;
   if (recap != null) return recap.packageId;
-  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return all.where((p) => p.isTrial).firstOrNull?.id;
 });
 
@@ -45,14 +49,21 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
     final source = ref.watch(trialSourcePackageIdProvider);
     final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
+    // A member who already bought a package is renewing: nothing here says "trial" to them.
+    final renewing = ref.watch(trialStageOverProvider);
 
     return RtlScaffold(
       isArabic: isArabic,
-      appBar: AppBar(title: Text(_t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'))),
+      appBar: AppBar(
+        title: Text(
+          renewing ? _t(context, 'جدّد باقتك', 'Renew your package') : _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'),
+          key: const Key('trial_complete_title'),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (board != null) _TrialSummary(board: board),
+          if (board != null && !renewing) _TrialSummary(board: board),
           if (recap != null) ...[
             const SizedBox(height: 12),
             _CoachPlan(recap: recap, coach: coach),

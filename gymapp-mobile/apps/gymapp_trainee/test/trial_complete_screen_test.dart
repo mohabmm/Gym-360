@@ -10,6 +10,7 @@ import 'package:gymapp_trainee/features/progress/presentation/screens/trial_comp
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import 'exercise_progress_fixtures.dart';
+import 'features/home/journey_fixtures.dart';
 
 class _Flags implements FeatureFlagService {
   @override
@@ -55,7 +56,13 @@ final _recap = TrialRecapModel(
   trialFinished: true,
 );
 
-Future<_Api> _pump(WidgetTester tester, {TrialRecapModel? recap, List<SessionPackageTemplateModel>? templates}) async {
+/// [packages] is the member's real package history; without it the member has just finished a trial.
+Future<_Api> _pump(
+  WidgetTester tester, {
+  TrialRecapModel? recap,
+  List<SessionPackageTemplateModel>? templates,
+  List<SessionPackageModel>? packages,
+}) async {
   final api = _Api();
   tester.view.physicalSize = const Size(1080, 5000);
   tester.view.devicePixelRatio = 2.5;
@@ -69,9 +76,10 @@ Future<_Api> _pump(WidgetTester tester, {TrialRecapModel? recap, List<SessionPac
       myExerciseProgressProvider.overrideWith((ref) async => trialBoard()),
       gymPackageTemplatesProvider.overrideWith((ref) async =>
           templates ?? [_t('t8', 8, 1600), _t('t12', 12, 2160), _t('t4', 4, 1000, active: false), _t('t20', 20, 3200)]),
-      finishedTrialProvider.overrideWithValue(const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted')),
+      if (packages == null)
+        finishedTrialProvider.overrideWithValue(const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted')),
       activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
-      allPackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
+      allPackagesProvider.overrideWith((ref) async => packages ?? const <SessionPackageModel>[]),
     ],
     child: const MaterialApp(
       locale: Locale('en'),
@@ -117,6 +125,21 @@ void main() {
     await tester.tap(find.text('Continue with Coach Ahmed · 20 sessions'));
     await tester.pumpAndSettle();
     expect(api.posted?['templateId'], 't20');
+  });
+
+  testWidgets('a member who already bought a package renews here: no trial wording, and the request is on that package',
+      (tester) async {
+    final api = await _pump(tester, recap: _recap, packages: [
+      boughtPackage('paid', at: DateTime(2026, 9, 1)),
+      const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted'),
+    ]);
+
+    expect(find.text('Renew your package'), findsOneWidget);
+    expect(find.textContaining('Trial complete'), findsNothing);
+    expect(find.byKey(const Key('trial_summary')), findsNothing);
+    await tester.tap(find.byKey(const Key('trial_continue')));
+    await tester.pumpAndSettle();
+    expect(api.posted?['sourcePackageId'], 'paid');
   });
 
   testWidgets('no packages set up: the desk will explain, no button', (tester) async {

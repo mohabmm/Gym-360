@@ -14,9 +14,48 @@ JourneySnapshot _journey(List<SessionPackageModel> packages, {ExerciseProgressMo
 void main() {
   group('stage', _stageTests);
   group('renewing', _renewTests);
+  group('past the trial', _pastTrialTests);
   group('numbers from the board', _boardTests);
   group('this week', _weekTests);
   group('next milestone', _milestoneTests);
+}
+
+void _pastTrialTests() {
+  final bought = {
+    'priced in price': finishedPackage.copyWith(price: 1800),
+    'priced in totalPrice': finishedPackage.copyWith(totalPrice: const MoneyModel(amount: 1800)),
+    'running, not a trial': runningPackage,
+  };
+  for (final MapEntry(key: how, value: package) in bought.entries) {
+    test('a trial followed by a package ($how) is past the trial, also once that package is used up', () {
+      final balance = PackageBalance.of([finishedTrial, package]);
+
+      expect(balance.trialStageOver, isTrue);
+      expect(balance.finishedTrial, isNull);
+    });
+  }
+
+  test('a member who only ever had the free trial is at "trial ended"', () {
+    final balance = PackageBalance.of([finishedTrial]);
+
+    expect(balance.trialStageOver, isFalse);
+    expect(balance.finishedTrial?.id, 'trial');
+  });
+
+  test('a used-up package that cost nothing does not end the trial stage', () {
+    expect(PackageBalance.of([finishedTrial, finishedPackage]).finishedTrial?.id, 'trial');
+  });
+
+  test('renew names the most recent package and its coach, though the server lists the oldest first', () {
+    final j = _journey([
+      boughtPackage('spring', coach: 'Omar', at: DateTime(2026, 3, 1)),
+      boughtPackage('autumn', coach: 'Bassem', at: DateTime(2026, 9, 1)),
+      finishedTrial.copyWith(trainerName: 'Hany', assignedAt: DateTime(2026, 1, 5)),
+    ]);
+
+    expect(j.renewPackageId, 'autumn');
+    expect(j.coachName, 'Bassem');
+  });
 }
 
 void _stageTests() {

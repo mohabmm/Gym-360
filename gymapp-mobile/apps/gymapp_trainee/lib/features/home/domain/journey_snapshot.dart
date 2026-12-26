@@ -212,18 +212,50 @@ class PackageBalance {
   /// Every running paid package is nearly used up (a trial is never "low": its own card offers).
   bool get isLow => _runningPaid.isNotEmpty && _runningPaid.every((p) => p.isRunningLow);
 
-  /// The package a renew request is tied to: the low running one, else the last finished paid one.
-  String? get renewPackageId {
-    if (isLow) return _runningPaid.first.id;
+  /// The package a renew request is tied to: the low running one, else the last finished paid
+  /// one. With several, the most recent: the member renews with the coach they train with now.
+  SessionPackageModel? get renewPackage {
+    if (isLow) return newestFirst(_runningPaid).first;
     if (hasRunning) return null;
-    final paid = all.where((p) => !p.isTrial);
-    return (paid.where((p) => !isRunning(p)).firstOrNull ?? paid.firstOrNull)?.id;
+    final paid = newestFirst(all.where((p) => !p.isTrial));
+    return paid.where((p) => !isRunning(p)).firstOrNull ?? paid.firstOrNull;
   }
 
-  String? get coachName => _coach(running) ?? _coach(all);
+  String? get renewPackageId => renewPackage?.id;
+
+  /// The coach of the newest running package, else of the one to renew, else of the newest ever.
+  String? get coachName => _coach(running) ?? _clean(renewPackage?.trainerName) ?? _coach(all);
 
   static String? _coach(List<SessionPackageModel> packages) =>
-      packages.map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+      newestFirst(packages).map((p) => _clean(p.trainerName)).whereType<String>().firstOrNull;
+
+  /// Bought with money: not the free trial, and it has a price.
+  static bool isPaid(SessionPackageModel p) => !p.isTrial && (p.price > 0 || (p.totalPrice?.amount ?? 0) > 0);
+
+  /// The trial stage is behind the member: they paid for a package at some point (running or
+  /// long finished), or a package that is not a trial is active now.
+  bool get trialStageOver => all.any((p) => isPaid(p) || (!p.isTrial && p.status.toLowerCase() == 'active'));
+
+  /// The used-up free trial of a member who never went on to a package; null for everyone else.
+  /// A member who bought a package and finished it renews: they are not at "trial ended" again.
+  SessionPackageModel? get finishedTrial {
+    if (trialStageOver) return null;
+    return newestFirst(all.where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted')).firstOrNull;
+  }
+
+  /// Most recently assigned first. The server lists finished packages oldest first; packages
+  /// without a date keep the order they came in, after the dated ones.
+  static List<SessionPackageModel> newestFirst(Iterable<SessionPackageModel> packages) {
+    final numbered = packages.indexed.toList()
+      ..sort((a, b) {
+        final byDate = _assigned(b.$2).compareTo(_assigned(a.$2));
+        return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+      });
+    return [for (final entry in numbered) entry.$2];
+  }
+
+  static DateTime _assigned(SessionPackageModel p) =>
+      p.assignedAt ?? p.createdAt ?? p.startDate ?? DateTime.fromMillisecondsSinceEpoch(0);
 }
 
 /// This week as seven days from the week's first day, with the days a session was logged.

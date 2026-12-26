@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
@@ -25,12 +26,18 @@ final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
   }
 });
 
-/// The trainee's finished trial while they have no paid package yet; null otherwise.
+/// The trainee's finished trial while they never had a paid package; null otherwise (a member
+/// who bought a package and finished it gets the renewal wording, not "trial ended").
 final finishedTrialProvider = Provider<SessionPackageModel?>((ref) {
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  final hasPaid = all.any((p) => !p.isTrial && p.status.toLowerCase() == 'active');
-  if (hasPaid) return null;
-  return all.where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted').firstOrNull;
+  return PackageBalance.of(all).finishedTrial;
+});
+
+/// True once the member is past the trial: a paid package ever, or one running now.
+final trialStageOverProvider = Provider<bool>((ref) {
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  return PackageBalance.of([...active, ...all]).trialStageOver;
 });
 
 /// After the trial: the coach's plan (pt.trial_recap) or, without one, a "keep training" card.
@@ -43,10 +50,8 @@ class TrialConversionCard extends ConsumerWidget {
     final flags = ref.watch(featureFlagsProvider);
     final finished = ref.watch(finishedTrialProvider);
     final recap = flags.isEnabled(FeatureFlagKeys.ptTrialRecap) ? ref.watch(myTrialRecapProvider).valueOrNull : null;
-    final hasPaid =
-        (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]).any((p) => !p.isTrial);
 
-    if (recap != null && !hasPaid) return TrialPlanCard(recap: recap);
+    if (recap != null && !ref.watch(trialStageOverProvider)) return TrialPlanCard(recap: recap);
     if (finished != null) return _KeepTrainingCard(trial: finished);
     return const SizedBox.shrink();
   }

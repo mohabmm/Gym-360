@@ -20,7 +20,9 @@ class SessionPackagesSection extends ConsumerWidget {
     return packagesAsync.when(
       data: (all) {
         final running = all.where(PackageBalance.isRunning).toList();
-        final past = all.where((p) => !PackageBalance.isRunning(p)).toList();
+        // Newest first: the server lists finished packages oldest first, and "renew" must name
+        // the coach and package the member had last.
+        final past = PackageBalance.newestFirst(all.where((p) => !PackageBalance.isRunning(p)));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
