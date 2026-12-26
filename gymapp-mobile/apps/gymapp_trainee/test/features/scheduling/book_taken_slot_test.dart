@@ -14,14 +14,15 @@ import '../home/journey_fixtures.dart';
 
 const _taken = ApiException(message: 'Session already booked', statusCode: 409, errorCode: 'Scheduling.SessionAlreadyBooked');
 
-/// The coach's week with 10:00 free today, on a server where someone else books it first.
+/// The coach's week with 10:00 free tomorrow, on a server where someone else books it first.
+/// Tomorrow, not today: the screen rightly hides today's 10:00 once that hour has passed.
 class _Desk extends Fake implements SchedulingRepository {
   int weekLoads = 0;
 
   @override
   Future<WeeklyAvailabilityModel> getWeeklyAvailability(WeeklyAvailabilityQuery query) async {
     weekLoads++;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final tomorrow = DateUtils.addDaysToDate(DateUtils.dateOnly(DateTime.now()), 1);
     const free = WeekSlotModel(startTime: '10:00:00', endTime: '11:00:00', status: WeekSlotStatus.available);
     return WeeklyAvailabilityModel(
       trainerId: query.trainerId,
@@ -30,7 +31,7 @@ class _Desk extends Fake implements SchedulingRepository {
       endDate: query.endDate,
       sessionDurationMinutes: 60,
       bufferMinutes: 0,
-      days: [DayAvailabilityModel(date: today, dayOfWeek: 'Today', isOffDay: false, isBlocked: false, slots: const [free])],
+      days: [DayAvailabilityModel(date: tomorrow, dayOfWeek: 'Tomorrow', isOffDay: false, isBlocked: false, slots: const [free])],
     );
   }
 
