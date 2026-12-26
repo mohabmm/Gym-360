@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'diet_draft.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// One written meal: tap to change it; [actions] are the other things to do with it.
 class DietMealCard extends StatelessWidget {
   final MealDraft meal;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   /// The plan's days differ, so the card says which days the meal is for.
   final bool showDays;

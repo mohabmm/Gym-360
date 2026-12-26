@@ -4,7 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../core/number_inputs.dart';
 import 'diet_draft.dart';
 import 'diet_foods.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// The foods of a meal or its swap: search or type one, then set its amount with − and + or by typing.
 class DietPlateEditor extends StatelessWidget {
@@ -16,7 +16,7 @@ class DietPlateEditor extends StatelessWidget {
 
   /// Owned by the sheet, which also takes a line still typed here when the coach taps "Done".
   final TextEditingController search;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final VoidCallback onChanged;
 
   /// The text changed, not the plate.
@@ -130,7 +130,7 @@ class DietPlateEditor extends StatelessWidget {
 class _FoodRow extends StatelessWidget {
   final DietFoodModel food;
   final DietFoodFinder finder;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final ValueChanged<double> onAmount;
   final VoidCallback onRemove;
 
@@ -167,7 +167,7 @@ class _FoodRow extends StatelessWidget {
           SizedBox(width: 72, child: _AmountField(food: food, label: s.amountOf(food), onAmount: onAmount)),
           IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: s.more, onPressed: () => onAmount(food.quantity + finder.stepUp(food))),
           const SizedBox(width: 8),
-          Text(s.unit(food.unit), style: muted),
+          Text(s.unitOf(food), style: muted),
         ]),
       const Divider(height: 12),
     ]);

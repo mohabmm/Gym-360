@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'client_diet_strings.dart';
 import 'diet_week.dart';
-import 'trainer_diet_strings.dart';
 
 /// «آخر 7 أيام»: how many meals the client ticked, each day's mark, and one sentence that opens
 /// the talk at the next session.
 class DietWeekCard extends StatelessWidget {
   final DietWeek week;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
 
   const DietWeekCard({super.key, required this.week, required this.s});
 
@@ -34,7 +34,7 @@ class DietWeekCard extends StatelessWidget {
 /// "18 من 21 وجبة", the first number large.
 class _Total extends StatelessWidget {
   final DietWeek week;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
 
   const _Total({required this.week, required this.s});
 
@@ -54,7 +54,7 @@ class _Total extends StatelessWidget {
 class _Day extends StatelessWidget {
   final DietDayAdherenceModel day;
   final DietWeek week;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
 
   const _Day({required this.day, required this.week, required this.s});
 

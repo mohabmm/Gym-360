@@ -10,6 +10,9 @@ const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
 
 const _eatenOrder = {'breakfast': 0, 'lunch': 1, 'snack': 2, 'dinner': 3};
 
+/// The two numbers a coach looks at in a meal or a day.
+typedef DietEnergy = ({double calories, double protein});
+
 /// A list of foods with the name they are shown under: a meal, or the swap for one.
 class PlateDraft {
   /// The ready diet's own name, kept while its foods are the same; null = named from the foods.
@@ -40,16 +43,17 @@ class PlateDraft {
 
   double get calories => foods.fold(0, (sum, f) => sum + f.calories);
 
-  double get protein => foods.fold(0, (sum, f) => sum + f.protein);
+  DietEnergy get energy => (calories: calories, protein: foods.fold(0, (sum, f) => sum + f.protein));
 
   /// The amounts count too: a meal called "٤ بيضات" must not keep its name with two.
   static String _listed(List<DietFoodModel> foods) => [for (final f in foods) '${f.name}|${f.quantity}'].join('\n');
 
-  bool get _sameFoods => _name != null && _namedFor == _listed(foods);
+  bool get _sameFoods => _namedFor == _listed(foods);
 
   /// "الغدا: فراخ مشوية ورز مطبوخ وسلطة خضرا" — a name that says what is on the plate.
   String nameIn({required bool isArabic, required String title}) {
-    if (_sameFoods && (isArabic || (_nameEn?.isNotEmpty ?? false))) return isArabic ? _name! : _nameEn!;
+    final own = _sameFoods ? (isArabic ? _name : _nameEn) ?? '' : '';
+    if (own.isNotEmpty) return own;
     final names = [for (final f in foods.take(3)) f.displayName(isArabic).trim()];
     final more = foods.length - names.length;
     final listed = isArabic ? names.join(' و') : names.join(', ');
@@ -200,9 +204,7 @@ class DietDraft {
     return alone;
   }
 
-  double caloriesOn(int day) => mealsOn(day).fold(0, (sum, m) => sum + m.plate.calories);
-
-  double proteinOn(int day) => mealsOn(day).fold(0, (sum, m) => sum + m.plate.protein);
+  DietEnergy energyOn(int day) => PlateDraft([for (final m in mealsOn(day)) ...m.plate.foods]).energy;
 
   static const maxMealsInDay = 10;
 

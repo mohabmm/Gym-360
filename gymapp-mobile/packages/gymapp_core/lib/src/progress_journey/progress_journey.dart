@@ -189,10 +189,11 @@ class ProgressJourney {
   /// The same way in kilos, to say it in words; null without a target.
   WayToTarget? get wayToTarget {
     final share = targetProgress;
-    final target = goal?.targetWeight;
-    final now = currentWeight;
-    if (share == null || target == null || now == null) return null;
-    return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue((now - target).abs(), MetricValue.kg));
+    if (share == null) return null;
+    // A share means there is a target and a weight to measure it from.
+    final target = goal!.targetWeight!;
+    final left = (currentWeight! - target).abs();
+    return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue(left, MetricValue.kg));
   }
 
   /// The most recent weight (kg): the latest reading, or day one while it is the only one.

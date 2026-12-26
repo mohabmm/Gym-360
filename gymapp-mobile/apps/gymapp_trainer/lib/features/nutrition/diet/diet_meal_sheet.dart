@@ -7,7 +7,7 @@ import 'diet_draft.dart';
 import 'diet_foods.dart';
 import 'diet_load_failed.dart';
 import 'diet_plate_editor.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// Writes or changes one meal: its foods, then what is optional (a swap, a note, the days),
 /// closed until the coach opens it. [onlyDay]: the change is for that day, so no days to pick.
@@ -85,7 +85,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     return true;
   }
 
-  Future<void> _askToClose(TrainerDietStrings s) async {
+  Future<void> _askToClose(DietEditorStrings s) async {
     final navigator = Navigator.of(context);
     if (await confirmDiscard(context, s) && mounted) navigator.pop();
   }
@@ -93,7 +93,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final s = TrainerDietStrings(isArabic);
+    final s = DietEditorStrings(isArabic);
     final foods = ref.watch(dietFoodsProvider);
     final finder = DietFoodFinder(foods.valueOrNull ?? const []);
     return PopScope(
@@ -149,7 +149,7 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
     );
   }
 
-  Widget _header(BuildContext context, TrainerDietStrings s) => Padding(
+  Widget _header(BuildContext context, DietEditorStrings s) => Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 4),
         child: Row(children: [
           Expanded(
@@ -157,14 +157,14 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
               Text([s.mealType(_meal.type), if (widget.onlyDay != null) s.weekday(widget.onlyDay!)].join(' · '),
                   style: Theme.of(context).textTheme.titleLarge),
               if (_meal.plate.calories > 0)
-                Text(s.energy(_meal.plate.calories, _meal.plate.protein), key: const Key('diet-meal-energy')),
+                Text(s.energy(_meal.plate.energy), key: const Key('diet-meal-energy')),
             ]),
           ),
           IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.maybePop(context)),
         ]),
       );
 
-  Widget _plateEditor(TrainerDietStrings s, DietFoodFinder finder, PlateDraft plate, TextEditingController search) => DietPlateEditor(
+  Widget _plateEditor(DietEditorStrings s, DietFoodFinder finder, PlateDraft plate, TextEditingController search) => DietPlateEditor(
         plate: plate,
         mealType: _meal.type,
         finder: finder,
@@ -175,13 +175,13 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
         askToPick: _unclear == search,
       );
 
-  Widget _swapSection(TrainerDietStrings s, DietFoodFinder finder) => _Optional(
+  Widget _swapSection(DietEditorStrings s, DietFoodFinder finder) => _Optional(
         title: s.swapSection,
         value: [for (final f in _swap.foods) f.displayName(s.isArabic)].join(' · '),
         child: _plateEditor(s, finder, _swap, _swapSearch),
       );
 
-  Widget _noteSection(TrainerDietStrings s) => _Optional(
+  Widget _noteSection(DietEditorStrings s) => _Optional(
         title: s.noteField,
         value: _meal.note,
         child: TextFormField(
@@ -221,7 +221,7 @@ class _Optional extends StatelessWidget {
 
 class _DaysSection extends StatelessWidget {
   final Set<int> days;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final VoidCallback onChanged;
 
   const _DaysSection({required this.days, required this.s, required this.onChanged});

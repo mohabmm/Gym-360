@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/features/nutrition/diet/client_diet_strings.dart';
 import 'package:gymapp_trainer/features/nutrition/diet/diet_week.dart';
-import 'package:gymapp_trainer/features/nutrition/diet/trainer_diet_strings.dart';
 
 /// A week that ends on Saturday 26 December: [done] meals of [planned] each day.
 DietWeek week(List<int> done, {List<int> planned = const [3, 3, 3, 3, 3, 3, 3]}) => DietWeek([
@@ -9,7 +9,7 @@ DietWeek week(List<int> done, {List<int> planned = const [3, 3, 3, 3, 3, 3, 3]})
         DietDayAdherenceModel(date: DateTime(2026, 12, 20 + i), mealsDone: n, mealsPlanned: planned[i]),
     ]);
 
-String talk(DietWeek w) => const TrainerDietStrings(true).weekTalk(w);
+String talk(DietWeek w) => const ClientDietStrings(true).weekTalk(w);
 
 void main() {
   test('the day with the fewest meals is the one to ask about', () {

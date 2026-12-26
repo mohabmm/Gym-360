@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// "Couldn't load · Try again" in the place of what did not load.
 class DietLoadFailed extends StatelessWidget {
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final VoidCallback onRetry;
 
   const DietLoadFailed({super.key, required this.s, required this.onRetry});

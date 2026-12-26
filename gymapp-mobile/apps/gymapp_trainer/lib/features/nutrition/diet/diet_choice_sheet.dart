@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// A short list to pick one of, from the bottom of the screen. Null when closed without a pick.
 Future<T?> showDietChoice<T>(BuildContext context, {String? title, required List<(T, String)> choices}) => showModalBottomSheet<T>(
@@ -27,5 +27,5 @@ Future<T?> showDietChoice<T>(BuildContext context, {String? title, required List
     );
 
 /// The one day of [days] to change a meal on.
-Future<int?> showDietDayChoice(BuildContext context, TrainerDietStrings s, Iterable<int> days) =>
+Future<int?> showDietDayChoice(BuildContext context, DietEditorStrings s, Iterable<int> days) =>
     showDietChoice(context, title: s.whichDay, choices: [for (final d in days) (d, s.weekday(d))]);

@@ -7,14 +7,14 @@ import 'diet_builder_screen.dart';
 import 'diet_draft.dart';
 import 'diet_editor_screen.dart';
 import 'diet_start_sheet.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// Gives [clientId] a diet: a ready one from the builder or one the coach writes. True when given.
 Future<bool> startDietForClient(BuildContext context, WidgetRef ref, String clientId) async {
   final start = await showDietStartSheet(context);
   if (start == null || !context.mounted) return false;
   if (start == DietStart.ready) return _openBuilder(context, ref, clientId);
-  final s = TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
   return openDietEditor(context, clientId, DietDraft.blank(name: s.newPlanName));
 }
 
@@ -39,7 +39,7 @@ Future<bool> _openBuilder(BuildContext context, WidgetRef ref, String clientId) 
 /// Onboarding: right after a training plan is given, offer the diet too (nutrition on only).
 Future<void> offerDietAfterPlan(BuildContext context, WidgetRef ref, String clientId) async {
   if (!ref.read(isFeatureEnabledProvider(FeatureFlagKeys.nutrition))) return;
-  final s = TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
   final go = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(

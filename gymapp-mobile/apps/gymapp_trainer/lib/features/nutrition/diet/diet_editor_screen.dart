@@ -9,7 +9,7 @@ import 'diet_discard_dialog.dart';
 import 'diet_draft.dart';
 import 'diet_meal_card.dart';
 import 'diet_meal_sheet.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// The coach writes a client's diet meal by meal, or changes the one they follow. Saving sends it
 /// to the client's app.
@@ -31,7 +31,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   DietDraft get _draft => widget.draft;
 
-  TrainerDietStrings get _s => TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   void _edit(VoidCallback change) => setState(() {
         change();
@@ -56,7 +56,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   Future<void> _tapMeal(MealDraft meal) async {
     if (_draft.isEveryDay || meal.days.length == 1) return _editMeal(meal);
     final onlyHere = await showDietChoice<bool>(context, choices: [
-      (true, _s.editOn(_day)),
+      (true, _s.on(_day).edit),
       (false, _s.editAllDays(meal.days)),
     ]);
     if (onlyHere == null || !mounted) return;
@@ -116,7 +116,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final s = _s;
     if (meal.days.length == 1) return const [];
     if (_draft.isEveryDay) return [(s.editOneDay, () => _editOneDay(meal)), (s.removeMeal, () => _remove(meal))];
-    return [(s.removeOn(_day), () => _removeOn(_day, meal)), (s.removeAllDays, () => _remove(meal))];
+    return [(s.on(_day).remove, () => _removeOn(_day, meal)), (s.removeAllDays, () => _remove(meal))];
   }
 
   Future<void> _save() async {
@@ -174,12 +174,12 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     );
   }
 
-  List<Widget> _meals(BuildContext context, TrainerDietStrings s) {
+  List<Widget> _meals(BuildContext context, DietEditorStrings s) {
     final everyDay = _draft.isEveryDay;
     final shown = _draft.mealsOn(_day);
-    final energy = s.energy(_draft.caloriesOn(_day), _draft.proteinOn(_day));
+    final energy = s.energy(_draft.energyOn(_day));
     return [
-      Text(everyDay ? s.everyDayMeals : s.mealsOn(_day), style: Theme.of(context).textTheme.titleMedium),
+      Text(everyDay ? s.everyDayMeals : s.on(_day).meals, style: Theme.of(context).textTheme.titleMedium),
       if (energy.isNotEmpty) Text(energy, key: const Key('diet-day-energy')),
       if (!everyDay) _DayChips(selected: _day, s: s, onPick: (d) => setState(() => _day = d)),
       const SizedBox(height: 4),
@@ -209,7 +209,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   }
 
   // As wide as the page above it on a tablet, not across the whole iPad.
-  Widget _saveBar(TrainerDietStrings s) => TabletBar(
+  Widget _saveBar(DietEditorStrings s) => TabletBar(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -227,14 +227,14 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
 class _Header extends StatelessWidget {
   final DietDraft draft;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final void Function(VoidCallback change) onEdit;
 
   const _Header({required this.draft, required this.s, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
-    final total = draft.targetCalories == null ? draft.mealsTarget?.calories : null;
+    final total = draft.targetCalories == null ? draft.mealsTarget : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextFormField(
         key: const Key('diet-name'),
@@ -264,7 +264,7 @@ class _Header extends StatelessWidget {
 
 class _DayChips extends StatelessWidget {
   final int selected;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final ValueChanged<int> onPick;
 
   const _DayChips({required this.selected, required this.s, required this.onPick});

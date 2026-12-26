@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'client_diet_strings.dart';
 import 'diet_draft.dart';
-import 'trainer_diet_strings.dart';
 
 /// The plan the client follows: its target, today's meals open, and the whole plan one tap away.
 class DietPlanCard extends StatelessWidget {
   final DietPlanModel plan;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
   final VoidCallback onEdit;
 
   /// Gives another plan in its place.
@@ -84,7 +84,7 @@ class _Fold extends StatelessWidget {
 /// "غدا · فراخ ورز وسلطة · 850", one line a meal.
 class _TodayMeals extends StatelessWidget {
   final DietPlanModel plan;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
 
   const _TodayMeals({required this.plan, required this.s});
 
@@ -116,7 +116,7 @@ class _TodayMeals extends StatelessWidget {
 /// Every meal with its days, foods and amounts, closed until the coach asks for it.
 class _WholePlan extends StatelessWidget {
   final DietDraft draft;
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
 
   const _WholePlan({required this.draft, required this.s});
 

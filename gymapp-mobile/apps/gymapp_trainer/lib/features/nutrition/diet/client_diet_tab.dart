@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'client_diet_strings.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
@@ -9,7 +10,6 @@ import 'diet_load_failed.dart';
 import 'diet_plan_card.dart';
 import 'diet_week.dart';
 import 'diet_week_card.dart';
-import 'trainer_diet_strings.dart';
 
 /// The client's diet on their page: how their last 7 days went and what to ask about at the next
 /// session, then the plan they follow, to change or replace.
@@ -21,7 +21,7 @@ class ClientDietTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = TrainerDietStrings(isArabic);
+    final s = ClientDietStrings(isArabic);
     final diet = ref.watch(clientDietProvider(clientId));
     return RefreshIndicator(
       onRefresh: () => ref.refresh(clientDietProvider(clientId).future),
@@ -38,7 +38,7 @@ class ClientDietTab extends ConsumerWidget {
     );
   }
 
-  List<Widget> _content(BuildContext context, WidgetRef ref, ClientDietModel diet, TrainerDietStrings s) {
+  List<Widget> _content(BuildContext context, WidgetRef ref, ClientDietModel diet, ClientDietStrings s) {
     void give() => startDietForClient(context, ref, clientId);
     final plan = diet.plan;
     if (plan == null) return [_NoDiet(s: s, onGive: give)];
@@ -58,7 +58,7 @@ class ClientDietTab extends ConsumerWidget {
 }
 
 class _NoDiet extends StatelessWidget {
-  final TrainerDietStrings s;
+  final ClientDietStrings s;
   final VoidCallback onGive;
 
   const _NoDiet({required this.s, required this.onGive});

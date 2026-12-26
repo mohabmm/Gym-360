@@ -7,7 +7,7 @@ import 'diet_api.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
 import 'diet_load_failed.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_editor_strings.dart';
 
 /// What the app already knows about the client (profile and last measurement).
 class DietPrefill {
@@ -42,7 +42,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   String? _dietKey;
   bool _busy = false;
 
-  TrainerDietStrings get _s => TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   @override
   void dispose() {
@@ -185,7 +185,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
 }
 
 class _BodyForm extends StatelessWidget {
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final DietSex sex;
   final DietActivity activity;
   final DietGoal goal;
@@ -254,7 +254,7 @@ class _BodyForm extends StatelessWidget {
 
 class _TargetCard extends StatelessWidget {
   final DailyTargetModel target;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _TargetCard({required this.target, required this.s});
 
@@ -279,7 +279,7 @@ class _TargetCard extends StatelessWidget {
 class _DietPicker extends ConsumerWidget {
   final DietGoal goal;
   final String? selected;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final ValueChanged<String> onPick;
 
   const _DietPicker({required this.goal, required this.selected, required this.s, required this.onPick});
@@ -311,7 +311,7 @@ class _DietPicker extends ConsumerWidget {
 class _DayPreview extends ConsumerWidget {
   final String dietKey;
   final int calories;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _DayPreview({required this.dietKey, required this.calories, required this.s});
 
