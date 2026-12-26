@@ -38,6 +38,9 @@ class ReportToken {
 
   bool get isWord => kind == TokenKind.word;
   bool get isNumber => kind == TokenKind.number;
+
+  /// A comma or a full stop.
+  bool get isMark => kind == TokenKind.comma || kind == TokenKind.stop;
 }
 
 /// Cuts a report into tokens and joins numbers said in several words ("خمسة وعشرين" → 25).

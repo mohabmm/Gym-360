@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'same_as_before.dart';
 import 'set_load.dart';
 
 /// One set as the report says it; null where the report doesn't say.
@@ -30,19 +33,42 @@ class ReportedSets {
   bool get isTooLong => sets.any((s) => (s.seconds ?? 0) > maxSeconds);
 
   /// These sets for an exercise the coach said went like the one before it ("ليج كيرل زيها"):
-  /// what was not said comes from [previous]. Reps or time said for it win, and then nothing is
-  /// taken. With [weightOnly] ("نفس الوزن") only the weight is taken.
-  ReportedSets sameAs(ReportedSets previous, {required bool weightOnly}) {
-    final saysWhatWasDone = sets.any((s) => s.reps != null || s.seconds != null);
-    final source = weightOnly ? previous._weights : previous.sets;
-    if (source.isEmpty || (saysWhatWasDone && !weightOnly)) return this;
-    final keepsOwnCount = weightOnly || sets.length > 1;
-    final count = keepsOwnCount ? (sets.isEmpty ? 1 : sets.length) : source.length;
-    return ReportedSets(
-      [for (var i = 0; i < count; i++) _filled(_at(sets, i), _at(source, i)!)],
-      needsCheck: saysWhatWasDone ? needsCheck : keepsOwnCount || previous.needsCheck,
-    );
+  /// what was not said comes from [previous], as far as [what] reaches. Whatever is copied is
+  /// marked for the coach to check, since it was never said for this exercise.
+  ReportedSets sameAs(ReportedSets previous, SameAs what) {
+    final source = previous._saidSame(what);
+    if (source.isEmpty) return this;
+    return what == SameAs.weight ? _filledFrom(source, count: max(sets.length, 1)) : _likeSets(source);
   }
+
+  /// The part of these sets that [what] speaks of; empty when there is nothing of it to take.
+  List<ReportedSet> _saidSame(SameAs what) => switch (what) {
+        SameAs.everything => sets,
+        SameAs.count => [for (final s in sets) ReportedSet(reps: s.reps, seconds: s.seconds)],
+        SameAs.weight => _weights,
+      };
+
+  /// "زيها" or "نفس العدات": the sets of [source], except what the coach said for this exercise.
+  ReportedSets _likeSets(List<ReportedSet> source) {
+    final reps = _onlyReps;
+    if (reps != null) return _checked([for (final s in source) ReportedSet(reps: reps, weight: s.weight)]);
+    if (_saysWhatWasDone) return this;
+    return _filledFrom(source, count: sets.length > 1 ? sets.length : source.length);
+  }
+
+  /// "زيها بس 15 عدة": one count of reps and nothing else, so the sets and the weight are still
+  /// the previous ones.
+  int? get _onlyReps => sets.length == 1 && _isOnlyReps(sets.single) ? sets.single.reps : null;
+
+  static bool _isOnlyReps(ReportedSet s) => s.reps != null && s.weight == null && s.seconds == null;
+
+  /// Reps or time said for this exercise itself: these are never replaced.
+  bool get _saysWhatWasDone => sets.any((s) => s.reps != null || s.seconds != null);
+
+  ReportedSets _filledFrom(List<ReportedSet> source, {required int count}) =>
+      _checked([for (var i = 0; i < count; i++) _filled(_at(sets, i), _at(source, i)!)]);
+
+  static ReportedSets _checked(List<ReportedSet> sets) => ReportedSets(sets, needsCheck: true);
 
   /// The weight of each set alone; empty when no weight was said.
   List<ReportedSet> get _weights =>
