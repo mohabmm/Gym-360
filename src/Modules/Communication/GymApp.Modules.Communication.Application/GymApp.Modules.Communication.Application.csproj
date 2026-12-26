@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\Scheduling\GymApp.Modules.Scheduling.IntegrationEvents\GymApp.Modules.Scheduling.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Progress\GymApp.Modules.Progress.IntegrationEvents\GymApp.Modules.Progress.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Billing\GymApp.Modules.Billing.IntegrationEvents\GymApp.Modules.Billing.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\Billing\GymApp.Modules.Billing.Shared\GymApp.Modules.Billing.Shared.csproj" />
     <ProjectReference Include="..\..\Gamification\GymApp.Modules.Gamification.IntegrationEvents\GymApp.Modules.Gamification.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Gyms\GymApp.Modules.Gyms.IntegrationEvents\GymApp.Modules.Gyms.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\Gyms\GymApp.Modules.Gyms.Shared\GymApp.Modules.Gyms.Shared.csproj" />

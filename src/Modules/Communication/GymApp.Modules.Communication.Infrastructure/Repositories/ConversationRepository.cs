@@ -22,6 +22,18 @@ internal sealed class ConversationRepository : IConversationRepository
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>?> GetParticipantIdsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        // Selects the one column (a JSON list behind a value converter), not the message history.
+        var rows = await _dbContext.Conversations
+            .AsNoTracking()
+            .Where(c => c.Id == id)
+            .Select(c => new { c.ParticipantIds })
+            .ToListAsync(cancellationToken);
+
+        return rows.Count == 0 ? null : rows[0].ParticipantIds.ToList();
+    }
+
     public async Task<Conversation?> GetByParticipantsAsync(
         Guid gymId,
         Guid participant1,

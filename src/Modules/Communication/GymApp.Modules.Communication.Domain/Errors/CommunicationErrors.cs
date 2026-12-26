@@ -16,6 +16,9 @@ public static class CommunicationErrors
     public static readonly Error NotParticipant =
         new("Communication.NotParticipant", "User is not a participant in this conversation.");
 
+    public static readonly Error NoBroadcastRecipients =
+        new("Communication.NoBroadcastRecipients", "None of the recipients are your clients, so nothing was sent.");
+
     public static readonly Error MessageTooLong =
         new("Communication.MessageTooLong", "Message content exceeds the maximum allowed length of 4000 characters.");
 
