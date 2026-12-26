@@ -112,7 +112,7 @@ class _Server {
     myPlanProvider.overrideWith((ref) => _answer(MyPlanView.build(myPlan()))),
     myChallengeProvider.overrideWith((ref) => _answer(_challenge)),
     todayMealsProvider.overrideWith((ref) => _answer(_meals)),
-    upcomingSessionsListProvider.overrideWith((ref) => _answer([loggedSession('next', DateTime.now())])),
+    upcomingSessionsListProvider.overrideWith((ref) => _answer([bookedSession('next', DateTime(2030, 1, 5, 18))])),
     upcomingSessionsProvider.overrideWith((ref) => ref.watch(upcomingSessionsListProvider.future)),
     progressDashboardProvider.overrideWith((ref) => _answer(const ProgressDashboardModel(currentWorkoutStreak: 77))),
     progressJourneyProvider.overrideWith((ref) => _answer(ProgressJourney.from(_weighIns))),
@@ -292,7 +292,7 @@ void _nextSessionTests() {
   // This card follows the Schedule tab's list, so each reload blinked it to a grey skeleton.
   testWidgets('the next session on home stays on screen while its list is loaded again', (tester) async {
     final slow = Completer<List<SessionModel>>();
-    final lists = [Future.value([loggedSession('next', DateTime.now())]), slow.future];
+    final lists = [Future.value([bookedSession('next', DateTime(2030, 1, 5, 18))]), slow.future];
     var loads = 0;
     await PhoneScene(_onHome(const NextSessionCard()), overrides: [
       authProvider.overrideWith(SignedInMember.new),

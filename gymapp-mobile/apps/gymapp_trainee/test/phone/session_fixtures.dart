@@ -16,6 +16,9 @@ SessionModel loggedSession(String id, DateTime at, {String confirmation = 'Confi
       memberConfirmation: confirmation,
     );
 
+/// A session the coach booked and has not given yet.
+SessionModel bookedSession(String id, DateTime at) => loggedSession(id, at).copyWith(status: 'Confirmed');
+
 /// Five sessions: three with recorded exercises (on the board), one without, one waiting for the
 /// member's confirmation with a long focus note.
 List<SessionModel> fiveLoggedSessions() => [

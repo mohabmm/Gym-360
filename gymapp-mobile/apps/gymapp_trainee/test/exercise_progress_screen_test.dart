@@ -236,7 +236,7 @@ void _recapTests() {
 }
 
 void _overviewTests() {
-  for (final (locale, firstDay) in [('ar', 'سبت'), ('en', 'M')]) {
+  for (final (locale, firstDay) in [('ar', 'سبت'), ('en', 'S')]) {
     testWidgets('the week on the Overview starts where Home starts it: "$firstDay" first in $locale', (tester) async {
       const member = (goal: ProgressGoalType.buildMuscle, finishedTrial: null);
       await _pump(tester, trialBoard(),
