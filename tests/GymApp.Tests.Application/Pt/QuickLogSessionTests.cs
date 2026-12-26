@@ -47,6 +47,19 @@ public class QuickLogSessionTests
         result.Value.AlreadyLogged.Should().BeFalse();
         await _sessions.Received(1).AddAsync(Arg.Is<Session>(s => s.IsQuickLog), Arg.Any<CancellationToken>());
         _events.Received(1).Enqueue(Arg.Is<SessionCompletedIntegrationEvent>(e => e.MemberId == Client && e.TrainerId == Coach));
+        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData("  Knee felt fine ", "Knee felt fine")]
+    [InlineData("   ", null)]
+    public async Task The_coachs_note_is_kept_without_stray_spaces(string typed, string? kept)
+    {
+        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+
+        await _sut.Handle(_command with { Notes = typed }, CancellationToken.None);
+
+        await _sessions.Received(1).AddAsync(Arg.Is<Session>(s => s.Focus == kept), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -61,7 +74,9 @@ public class QuickLogSessionTests
 
         result.Value.SessionId.Should().Be(existing.Id);
         result.Value.AlreadyLogged.Should().BeTrue();
+        result.Value.RemainingSessions.Should().Be(4, "the balance the first tap left, not one less");
         await _sessions.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     // The coach app always sends a start time. The first request was saved at 18:00 but the phone
@@ -74,7 +89,7 @@ public class QuickLogSessionTests
     [InlineData(0, "17:44", false)]
     [InlineData(0, "10:00", false)]
     [InlineData(-1, "17:45", false)]
-    public async Task Logged_again_moments_later_it_is_the_same_session_only_on_the_same_day_within_a_quarter_hour(
+    public async Task Logged_again_moments_later_it_is_the_same_session_only_when_it_starts_within_a_quarter_hour(
         int dayOffset, string start, bool alreadyLogged)
     {
         var today = new DateOnly(2026, 11, 12);
@@ -89,6 +104,25 @@ public class QuickLogSessionTests
         result.Value.AlreadyLogged.Should().Be(alreadyLogged);
         (result.Value.SessionId == existing.Id).Should().Be(alreadyLogged);
         await _sessions.ReceivedWithAnyArgs(alreadyLogged ? 0 : 1).AddAsync(default!, default);
+    }
+
+    // The night's last session: saved as Thursday 23:45, the phone timed out, and the retry a minute
+    // later carries Friday 00:00. It is the same session; it used to take a second one off the package.
+    [Fact]
+    public async Task A_retry_that_crosses_midnight_is_still_the_same_session()
+    {
+        _clock.UtcNow.Returns(new DateTime(2026, 11, 12, 22, 1, 0, DateTimeKind.Utc));
+        var existing = Session.LogCompleted(
+            new SessionParticipants(Gym, Coach, Client), new SessionSchedule(new DateOnly(2026, 11, 12), new TimeOnly(23, 45), 60), null);
+        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
+
+        var result = await _sut.Handle(
+            _command with { Date = new DateOnly(2026, 11, 13), StartTime = new TimeOnly(0, 0) }, CancellationToken.None);
+
+        result.Value.SessionId.Should().Be(existing.Id);
+        result.Value.AlreadyLogged.Should().BeTrue();
+        await _sessions.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     [Fact]
@@ -120,6 +154,24 @@ public class QuickLogSessionTests
         var result = await _sut.Handle(_command, CancellationToken.None);
 
         result.Error.Should().Be(SchedulingErrors.NoSessionsRemaining);
+    }
+
+    [Fact]
+    public void The_request_must_say_which_gym_coach_and_client_and_keep_notes_short()
+    {
+        var validator = new QuickLogSessionCommandValidator();
+        var day = new QuickLogPlanDay(Guid.NewGuid(), "day-1");
+
+        string[] Broken(QuickLogSessionCommand c) => validator.Validate(c).Errors.Select(e => e.PropertyName).Distinct().ToArray();
+
+        Broken(_command with { Notes = new string('x', 500), PlanDay = day }).Should().BeEmpty();
+        Broken(_command with { GymId = Guid.Empty }).Should().Equal("GymId");
+        Broken(_command with { TrainerId = Guid.Empty }).Should().Equal("TrainerId");
+        Broken(_command with { MemberId = Guid.Empty }).Should().Equal("MemberId");
+        Broken(_command with { Notes = new string('x', 501) }).Should().Equal("Notes");
+        Broken(_command with { PlanDay = day with { PlanId = Guid.Empty } }).Should().Equal("PlanDay.PlanId");
+        Broken(_command with { PlanDay = day with { DayKey = "" } }).Should().Equal("PlanDay.DayKey");
+        Broken(_command with { PlanDay = day with { DayKey = new string('x', 51) } }).Should().Equal("PlanDay.DayKey");
     }
 
     [Fact]

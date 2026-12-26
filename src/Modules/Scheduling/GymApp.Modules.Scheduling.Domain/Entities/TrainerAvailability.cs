@@ -101,10 +101,13 @@ public sealed class TrainerAvailability : Entity
 
     public bool HasAvailableSlot(DayOfWeek dayOfWeek, TimeOnly time)
     {
+        // TimeSpan, not TimeOnly: TimeOnly.AddMinutes wraps past midnight, so 23:30 + 1 hour read as
+        // 00:30 and "fitted" before 23:59.
+        var end = time.ToTimeSpan() + TimeSpan.FromMinutes(SessionDurationMinutes);
         return _weeklySlots.Any(s =>
             s.IsActive &&
             s.DayOfWeek == dayOfWeek &&
             s.StartTime <= time &&
-            s.EndTime >= time.AddMinutes(SessionDurationMinutes));
+            s.EndTime.ToTimeSpan() >= end);
     }
 }
