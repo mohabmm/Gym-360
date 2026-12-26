@@ -13,6 +13,7 @@ import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../members/presentation/widgets/current_coach.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
+import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../../data/package_sale_guard.dart';
 import '../providers/billing_provider.dart';
 import '../widgets/assign_package_sections.dart';
@@ -185,20 +186,58 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       return LockedCoachTile(current: coach, coachName: _trainerName(coach.trainerId), isArabic: _ar);
     }
     return ref.watch(trainersProvider).when(
-          data: (trainers) => DropdownButtonFormField<String>(
-            key: const ValueKey('trainer-dropdown'),
-            initialValue: _pickedTrainerId,
-            // A long coach name shortens inside the field instead of spilling out of it.
-            isExpanded: true,
-            hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
-            items: [
-              for (final t in assignableTrainers(trainers)) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}', overflow: TextOverflow.ellipsis)),
-            ],
-            onChanged: (v) => setState(() => _pickedTrainerId = v),
-          ),
+          data: (trainers) {
+            final coaches = assignableTrainers(trainers);
+            return coaches.isEmpty ? _noCoaches() : _coachDropdown(coaches);
+          },
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => StepHint(_ar ? 'تعذر تحميل المدربين' : "Couldn't load coaches"),
         );
+  }
+
+  Widget _coachDropdown(List<UserModel> coaches) => DropdownButtonFormField<String>(
+        key: const ValueKey('trainer-dropdown'),
+        // Never hand the dropdown a value missing from its items (Flutter asserts).
+        initialValue: coaches.any((t) => t.id == _pickedTrainerId) ? _pickedTrainerId : null,
+        // A long coach name shortens inside the field instead of spilling out of it.
+        isExpanded: true,
+        hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
+        items: [
+          for (final t in coaches) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}', overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => setState(() => _pickedTrainerId = v),
+      );
+
+  /// No coach to give the package to. An empty list of choices used to be all the desk saw:
+  /// say why, and let staff who may add a coach do it right here.
+  Widget _noCoaches() {
+    final role = ref.watch(staffRoleProvider) ?? '';
+    if (!StaffPermissions.hasPermission(role, StaffPermission.addTrainer)) {
+      return StepHint(_ar
+          ? 'مفيش مدربين في الجيم لسه. اطلب من المدير أو المالك يضيف مدرب.'
+          : 'No coaches yet. Ask a manager or the owner to add one.');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StepHint(noCoachesText(_ar)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('add-coach'),
+          icon: const Icon(Icons.person_add),
+          label: Text(_ar ? 'إضافة مدرب' : 'Add coach'),
+          onPressed: _addCoach,
+        ),
+      ],
+    );
+  }
+
+  /// Opens Add Trainer; a coach created there is loaded and picked for this sale.
+  Future<void> _addCoach() async {
+    final trainerId = await pushAddTrainer(context);
+    if (trainerId == null || !mounted) return;
+    ref.invalidate(trainersProvider);
+    setState(() => _pickedTrainerId = trainerId);
   }
 
   Widget _templatesStep() => ref.watch(packageTemplatesProvider).when(

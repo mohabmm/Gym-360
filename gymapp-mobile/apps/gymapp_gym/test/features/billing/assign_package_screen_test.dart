@@ -44,14 +44,21 @@ class _Desk {
   /// The server saves the sale but its answer never reaches the desk (a gateway timeout).
   final bool answerLost;
 
+  /// The gym has no coach yet.
+  final bool noCoaches;
+
   const _Desk({
     this.currentCoach,
     this.fromMemberProfile,
     this.templates = const [_template],
     this.role = AppConstants.roleManager,
     this.answerLost = false,
+    this.noCoaches = false,
   });
 }
+
+/// The gym's coaches as the server lists them now; a coach added at the desk joins the list.
+final _coachesOnServer = <UserModel>[];
 
 /// A fake server that accepts a package sale, and a tall screen so nothing needs scrolling.
 TestApiClient _serverAndScreen(WidgetTester tester, _Desk desk) {
@@ -82,7 +89,7 @@ List<Override> _overrides(TestApiClient t, _Desk desk) => [
       memberSearchProvider.overrideWith((ref, q) async => q.contains('mon') || q.contains('12') ? [_mona] : []),
       memberDetailProvider.overrideWith((ref, id) async => _mona),
       memberCurrentCoachProvider.overrideWith((ref, id) async => desk.currentCoach),
-      trainersProvider.overrideWith((ref) async => [_omar]),
+      trainersProvider.overrideWith((ref) async => desk.noCoaches ? [..._coachesOnServer] : [_omar]),
       packageTemplatesProvider.overrideWith((ref) async => desk.templates),
       staffRoleProvider.overrideWithValue(desk.role),
     ];
@@ -97,6 +104,19 @@ Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
       GoRoute(
         path: RoutePaths.assignPackage,
         builder: (_, __) => AssignPackageScreen(initialMemberId: desk.fromMemberProfile),
+      ),
+      // Stands in for the Add Trainer form: saving there creates the coach and returns his id.
+      GoRoute(
+        path: RoutePaths.addTrainer,
+        builder: (context, __) => Scaffold(
+          body: TextButton(
+            onPressed: () {
+              _coachesOnServer.add(_omar);
+              context.pop(_omar.id);
+            },
+            child: const Text('save the new coach'),
+          ),
+        ),
       ),
     ],
   );
@@ -153,9 +173,40 @@ bool _canAssign(WidgetTester tester) {
 }
 
 void main() {
+  setUp(_coachesOnServer.clear);
   _findingTheMember();
   _coachAndPackage();
   _renewalWithTheSameCoach();
+  _gymWithNoCoaches();
+}
+
+/// The coach step was an empty list of choices with no word of why: a dead end at the desk.
+void _gymWithNoCoaches() {
+  const noCoaches = _Desk(fromMemberProfile: 'member-1', noCoaches: true, role: AppConstants.roleReceptionist);
+
+  testWidgets('no coaches: the desk is told why, adds a coach from here and he is picked for the sale', (tester) async {
+    await _pumpByAddress(tester, noCoaches);
+
+    expect(find.text('No approved coaches yet. Add a coach first.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('trainer-dropdown')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('add-coach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('save the new coach'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Omar Coach'), findsOneWidget, reason: 'the new coach is already picked');
+    await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+    await tester.pumpAndSettle();
+    expect(_canAssign(tester), isTrue);
+  });
+
+  testWidgets('no coaches, and a role that may not add one: told who can, with no button', (tester) async {
+    await _pumpByAddress(tester, const _Desk(fromMemberProfile: 'member-1', noCoaches: true, role: ''));
+
+    expect(find.text('No coaches yet. Ask a manager or the owner to add one.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-coach')), findsNothing);
+  });
 }
 
 /// A member who still has sessions keeps his coach; the server's "current package" often
