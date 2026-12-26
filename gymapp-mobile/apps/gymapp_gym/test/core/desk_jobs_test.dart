@@ -9,12 +9,14 @@ import 'package:gymapp_gym/features/classes/presentation/screens/create_class_sc
 import 'package:gymapp_gym/features/members/presentation/screens/add_member_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/edit_member_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_detail_screen.dart';
+import 'package:gymapp_gym/features/members/presentation/widgets/member_added_dialog.dart';
 import 'package:gymapp_gym/features/staff/presentation/screens/add_staff_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/add_trainer_screen.dart';
 
 import '../helpers/desk_fixtures.dart';
 import '../helpers/desk_jobs.dart';
 import '../helpers/held_answers.dart';
+import '../integration/helpers/test_api_client.dart';
 
 final _coachName = '${longCoach.firstName} ${longCoach.lastName}';
 final _memberPage = '/members/${longMember.id}';
@@ -194,4 +196,116 @@ void main() {
       });
     }
   });
+
+  _leavingWhileAMemberIsAdded();
+}
+
+/// The coach and sessions the server was asked to sell to a new member.
+List<Map<String, dynamic>> _sales(JobDesk desk) => [
+      for (final sent in desk.server.adapter.recorded)
+        if (sent.path == ApiEndpoints.quickAssignPackage) sent.bodyAsMap!,
+    ];
+
+/// Add Member sent, the answers to [method] requests held, and the page closed another way
+/// than Back (the browser's own back button, a tapped notification).
+Future<HeldAnswers> _closeWhileAdding(WidgetTester tester, JobDesk desk, {String method = 'POST'}) async {
+  final held = holdAnswers(desk.server, method: method);
+  await desk.openFromHome(_newMember);
+  await _sendNewMember(tester);
+  desk.router.go(RoutePaths.dashboard);
+  await settle(tester);
+  expect(find.byType(AddMemberScreen), findsNothing);
+  return held;
+}
+
+/// Leaving used to create the member and stop there: the coach and sessions picked on the
+/// form were never sold, and no message said so.
+void _leavingWhileAMemberIsAdded() {
+  testWidgets('Back does nothing while a member is being added, and the login details still show', (tester) async {
+    final desk = JobDesk(tester);
+    final held = holdAnswers(desk.server);
+    await desk.openFromHome(_newMember);
+    await _sendNewMember(tester);
+
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.byType(AddMemberScreen), findsOneWidget);
+
+    held.release();
+    await settle(tester);
+    expect(_sales(desk), hasLength(1));
+    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+  });
+
+  // Closed while the member is saved (POST), or between that and the sale (GET: their packages are read).
+  for (final method in ['POST', 'GET']) {
+    testWidgets('page closed while adding a member (at the $method): the picked sessions are sold once, and said', (tester) async {
+      final desk = JobDesk(tester);
+      final held = await _closeWhileAdding(tester, desk, method: method);
+
+      held.release();
+      await settle(tester);
+
+      expect(tester.takeException(), isNull);
+      final sale = _sales(desk).single;
+      expect((sale['memberId'], sale['trainerId'], sale['sessionCount']), ('new-user', longCoach.id, 8));
+      expect(desk.homeReads.last, 2, reason: 'the home number is read again after the member and the sale');
+      expect(find.text('Mona Ali was added with their coach and sessions'), findsOneWidget);
+    });
+  }
+
+  testWidgets('page closed, and the server did not link the member to the gym: linked, then sold', (tester) async {
+    final desk = JobDesk(tester);
+    final adapter = desk.server.adapter;
+    adapter.onPost(ApiEndpoints.identityStaffCreateUser, respond: (_) => adapter.created({'userId': 'new-user'}));
+    adapter.onPost(ApiEndpoints.gymMembers(kGym), respond: (_) => adapter.noContent());
+    final held = await _closeWhileAdding(tester, desk);
+
+    held.release();
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(_sales(desk), hasLength(1));
+  });
+
+  testWidgets('page closed, then the sale is refused: the desk is told the member has no sessions yet', (tester) async {
+    final desk = JobDesk(tester);
+    desk.server.adapter.onPost(ApiEndpoints.quickAssignPackage, respond: (_) => desk.server.adapter.error(409));
+    final held = await _closeWhileAdding(tester, desk);
+
+    held.release();
+    await settle(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(_sales(desk), hasLength(1));
+    expect(find.text('Mona Ali was added, but without a coach or sessions. Open their page and assign a coach.'), findsOneWidget);
+    expect(desk.homeReads.last, 2, reason: 'the member was added');
+  });
+
+  test('the same two lines in Arabic', () {
+    expect(memberAddedText('منى علي', withSessions: true, isArabic: true), 'تمت إضافة منى علي مع المدرب والحصص');
+    expect(
+      memberAddedText('منى علي', withSessions: false, isArabic: true),
+      'تمت إضافة منى علي، لكن من غير مدرب ولا حصص. افتح صفحة العضو وعيّن مدرب.',
+    );
+  });
+
+  final refusals = {
+    'the server failed': (500, 'ERROR'),
+    'the phone has an account already': (409, 'User.Phone.AlreadyExists'),
+  };
+  for (final MapEntry(key: why, value: (status, code)) in refusals.entries) {
+    testWidgets('page closed, then the member is refused ($why): nothing is sold and the desk is told', (tester) async {
+      final desk = JobDesk(tester);
+      final adapter = desk.server.adapter;
+      adapter.onPost(ApiEndpoints.identityStaffCreateUser, respond: (_) => adapter.error(status, code: code));
+      final held = await _closeWhileAdding(tester, desk);
+
+      held.release();
+      await settle(tester);
+
+      expect(_sales(desk), isEmpty);
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
+  }
 }
