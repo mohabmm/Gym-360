@@ -18,25 +18,7 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
 
     public async Task<Result<List<SessionPackageDto>>> Handle(GetSessionPackagesQuery request, CancellationToken cancellationToken)
     {
-        IReadOnlyList<SessionPackage> packages;
-
-        if (request.MemberId.HasValue)
-        {
-            packages = await _packageRepository.GetByMemberAsync(
-                request.GymId, request.MemberId.Value, cancellationToken);
-        }
-        else if (request.TrainerId.HasValue)
-        {
-            packages = await _packageRepository.GetByTrainerAsync(
-                request.GymId, request.TrainerId.Value, cancellationToken);
-        }
-        else
-        {
-            // No member/trainer filter: the staff "Active Packages" view lists
-            // every package in the gym.
-            packages = await _packageRepository.GetByGymAsync(
-                request.GymId, cancellationToken);
-        }
+        var packages = await LoadAsync(request, cancellationToken);
 
         var filteredPackages = packages.AsEnumerable();
 
@@ -49,6 +31,30 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
 
         return Result.Success(dtos);
     }
+
+    private async Task<IReadOnlyList<SessionPackage>> LoadAsync(
+        GetSessionPackagesQuery request, CancellationToken cancellationToken)
+    {
+        if (request.MemberId is { } memberId)
+        {
+            var ofMember = await _packageRepository.GetByMemberAsync(request.GymId, memberId, cancellationToken);
+            return WithTrainer(ofMember, request.TrainerId);
+        }
+
+        if (request.TrainerId is { } trainerId)
+            return await _packageRepository.GetByTrainerAsync(request.GymId, trainerId, cancellationToken);
+
+        // No member/trainer filter: the staff "Active Packages" view lists every package in the gym.
+        return await _packageRepository.GetByGymAsync(request.GymId, cancellationToken);
+    }
+
+    /// <summary>
+    /// The trainer filter still applies to a member's packages. It used to be dropped once a
+    /// member was given, so a coach (whose trainer filter is forced to themself) could read a
+    /// member's packages with other coaches.
+    /// </summary>
+    private static IReadOnlyList<SessionPackage> WithTrainer(IReadOnlyList<SessionPackage> packages, Guid? trainerId) =>
+        trainerId is null ? packages : packages.Where(p => p.TrainerId == trainerId).ToList();
 
     private static SessionPackageDto MapToDto(SessionPackage p) => new(
         p.Id,

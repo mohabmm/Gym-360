@@ -66,6 +66,22 @@ public class GetSessionPackagesQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WithMemberAndTrainer_ReturnsOnlyThatMembersPackagesWithThatTrainer()
+    {
+        // A coach's trainer filter is forced to themself: a member's packages with other coaches stay hidden.
+        var memberId = Guid.NewGuid();
+        var coachId = Guid.NewGuid();
+        _packageRepository.GetByMemberAsync(_gymId, memberId, Arg.Any<CancellationToken>())
+            .Returns(new List<SessionPackage> { Package(coachId, memberId), Package(memberId: memberId) });
+
+        var result = await _handler.Handle(
+            new GetSessionPackagesQuery(_gymId, TrainerId: coachId, MemberId: memberId, Status: null),
+            CancellationToken.None);
+
+        result.Value.Should().ContainSingle().Which.TrainerId.Should().Be(coachId);
+    }
+
+    [Fact]
     public async Task Handle_WithTrainer_QueriesThatTrainerOnly()
     {
         var trainerId = Guid.NewGuid();
