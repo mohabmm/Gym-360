@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/router.dart';
 import '../providers/checkin_provider.dart';
@@ -12,8 +13,15 @@ class CheckInLogScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final logs = ref.watch(checkInLogProvider);
+    final day = ref.watch(checkInLogDayProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
+
+    // The day is read again with the list, so the two always agree (also after midnight).
+    Future<void> reload() {
+      ref.invalidate(checkInLogDayProvider);
+      return ref.refresh(checkInLogProvider.future);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -33,19 +41,26 @@ class CheckInLogScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: logs.when(
         data: (items) {
+          final dayLine = _DayLine(day: day, isArabic: isArabic);
           if (items.isEmpty) {
-            return EmptyState(
-              icon: Icons.login_outlined,
-              title: isArabic ? 'لا يوجد حضور اليوم' : 'No check-ins today',
-            );
+            return Column(children: [
+              dayLine,
+              Expanded(
+                child: EmptyState(
+                  icon: Icons.login_outlined,
+                  title: isArabic ? 'لا يوجد حضور اليوم' : 'No check-ins today',
+                ),
+              ),
+            ]);
           }
           return RefreshIndicator(
-            onRefresh: () => ref.refresh(checkInLogProvider.future),
+            onRefresh: reload,
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
+              itemCount: items.length + 1,
+              itemBuilder: (context, row) {
+                if (row == 0) return dayLine;
+                final item = items[row - 1];
                 return AppCard(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
@@ -106,9 +121,33 @@ class CheckInLogScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic ? 'خطأ في تحميل السجل' : 'Error loading log',
-          onRetry: () => ref.invalidate(checkInLogProvider),
+          onRetry: reload,
         ),
       )),
+    );
+  }
+}
+
+/// Names the day the list is for («حضور اليوم · السبت 26 ديسمبر»): the rows show only a time.
+class _DayLine extends StatelessWidget {
+  final DateTime day;
+  final bool isArabic;
+
+  const _DayLine({required this.day, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final date = DateFormat('EEEE d MMMM', isArabic ? 'ar' : 'en').format(day);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 8),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          isArabic ? 'حضور اليوم · $date' : "Today's check-ins · $date",
+          key: const ValueKey('check-in-log-day'),
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 }
