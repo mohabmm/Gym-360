@@ -29,6 +29,34 @@ class ReportedSets {
   /// Longer than the app can keep as one exercise (20 minutes of treadmill).
   bool get isTooLong => sets.any((s) => (s.seconds ?? 0) > maxSeconds);
 
+  /// These sets for an exercise the coach said went like the one before it ("ليج كيرل زيها"):
+  /// what was not said comes from [previous]. Reps or time said for it win, and then nothing is
+  /// taken. With [weightOnly] ("نفس الوزن") only the weight is taken.
+  ReportedSets sameAs(ReportedSets previous, {required bool weightOnly}) {
+    final saysWhatWasDone = sets.any((s) => s.reps != null || s.seconds != null);
+    final source = weightOnly ? previous._weights : previous.sets;
+    if (source.isEmpty || (saysWhatWasDone && !weightOnly)) return this;
+    final keepsOwnCount = weightOnly || sets.length > 1;
+    final count = keepsOwnCount ? (sets.isEmpty ? 1 : sets.length) : source.length;
+    return ReportedSets(
+      [for (var i = 0; i < count; i++) _filled(_at(sets, i), _at(source, i)!)],
+      needsCheck: saysWhatWasDone ? needsCheck : keepsOwnCount || previous.needsCheck,
+    );
+  }
+
+  /// The weight of each set alone; empty when no weight was said.
+  List<ReportedSet> get _weights =>
+      sets.any((s) => s.weight != null) ? [for (final s in sets) ReportedSet(weight: s.weight)] : const [];
+
+  /// The set at [i], or the last one when there are fewer.
+  static ReportedSet? _at(List<ReportedSet> sets, int i) => sets.isEmpty ? null : sets[i < sets.length ? i : sets.length - 1];
+
+  static ReportedSet _filled(ReportedSet? own, ReportedSet from) => ReportedSet(
+        reps: own?.reps ?? from.reps,
+        weight: own?.weight ?? from.weight,
+        seconds: own?.seconds ?? from.seconds,
+      );
+
   factory ReportedSets.from(List<SetLoad> loads) {
     final groups = _joined(loads);
     final sets = [for (final g in groups) ..._expand(g)];

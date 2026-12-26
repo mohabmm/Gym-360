@@ -170,6 +170,63 @@ void main() {
     });
   });
 
+  group('an exercise said to be like the one before it takes its numbers', () {
+    const before = 'ليج اكستنشن 3 في 12 على 40 كيلو';
+    const extension = 'Leg Extension Machine: 12@40 12@40 12@40';
+
+    for (final same in const [
+      'زيها', 'زيه', 'زيهم', 'زي اللي قبله', 'زي اللي قبلها', 'زي ما هو', 'نفس الأرقام', 'نفس الارقام', 'نفس الكلام', //
+      'نفس العدات', 'نفس المجموعات', 'نفس الحاجة', 'نفس الحاجه', 'نفس النظام', 'نفسه', 'نفسها', 'برضه كده', 'برضو كده', //
+      'كده برضه', 'هو هو', 'سيم', 'same', 'وزيها',
+    ]) {
+      _expectRead('$before، ليج كيرل $same', [extension, 'Lying Leg Curl Machine: 12@40 12@40 12@40']);
+    }
+
+    _expectRead('$before، ليج كيرل، زيها، سكوات 4 في 8',
+        [extension, 'Lying Leg Curl Machine: 12@40 12@40 12@40', 'Barbell Back Squat: 8 8 8 8']);
+    _expectRead('$before. ونفس الكلام ليج كيرل، سكوات 4 في 8',
+        [extension, 'Lying Leg Curl Machine: 12@40 12@40 12@40', 'Barbell Back Squat: 8 8 8 8']);
+    _expectRead('$before، ليج كيرل زيها، سكوات نفسه',
+        [extension, 'Lying Leg Curl Machine: 12@40 12@40 12@40', 'Barbell Back Squat: 12@40 12@40 12@40']);
+    _expectRead('$before، سكوات وليج بريس زيهم',
+        [extension, 'Barbell Back Squat: 12@40 12@40 12@40', 'Leg Press: 12@40 12@40 12@40']);
+    _expectRead('$before، ليج كيرل زيها بس 30 كيلو', [extension, 'Lying Leg Curl Machine: 12@30 12@30 12@30']);
+    _expectRead('بلانك 3 مجموعات 30 ثانية، سايد بلانك زيها', ['Plank: 30s 30s 30s', 'Side Plank: 30s 30s 30s']);
+    _expectRead('bench press 3x10 60kg, squat same',
+        ['Barbell Bench Press: 10@60 10@60 10@60', 'Barbell Back Squat: 10@60 10@60 10@60']);
+
+    group('"نفس الوزن" takes the weight only', () {
+      _expectRead('$before، ليج كيرل 4 في 10 نفس الوزن', [extension, 'Lying Leg Curl Machine: 10@40 10@40 10@40 10@40']);
+      _expectRead('$before، ليج كيرل بنفس الوزن 4 في 10', [extension, 'Lying Leg Curl Machine: 10@40 10@40 10@40 10@40']);
+    });
+
+    group('numbers said for the exercise itself are never replaced', () {
+      _expectRead('$before، ليج كيرل 4 في 10 زيها', [extension, 'Lying Leg Curl Machine: 10 10 10 10']);
+      _expectRead('بنش بريس 3 في 10 بستين كيلو، بوش اب 3 في 15، وبعد كده برضه ليج كيرل 3 في 10',
+          ['Barbell Bench Press: 10@60 10@60 10@60', 'Push-Ups: 15 15 15', 'Lying Leg Curl Machine: 10 10 10']);
+    });
+
+    group('with nothing to take from, the exercise stays without numbers', () {
+      _expectRead('ليج كيرل زيها', ['Lying Leg Curl Machine: ']);
+      _expectRead('$before، وبعد كده برضه ليج كيرل', [extension, 'Lying Leg Curl Machine: ']);
+    });
+
+    for (final lastSession in const ['زي المرة اللي فاتت', 'نفس الوزن بتاع المرة اللي فاتت']) {
+      test('"$lastSession" is about the last session, not the exercise before', () {
+        final read = _read('$before، ليج كيرل $lastSession');
+        expect(read.exercises.map(_line), [extension, 'Lying Leg Curl Machine: ']);
+        expect(read.leftOut.map((l) => (l.text, l.reason)), [('المرة اللي فاتت', LeftOutReason.notDone)]);
+      });
+    }
+
+    test('the coach sees the words the numbers came from, and a remark is not turned into an exercise', () {
+      expect(_read('$before، ليج كيرل زيها').exercises.last.heard, 'ليج كيرل زيها');
+      final remark = _read('$before، الأداء كان زي ما هو');
+      expect(remark.exercises.map(_line), [extension]);
+      expect(remark.leftOut.map((l) => l.text), ['الأداء كان زي ما هو']);
+    });
+  });
+
   group('what is not an exercise done today stays visible and is never turned into one', () {
     void expectLeftOut(String text, String part, LeftOutReason reason) => test(text, () {
           final match = _read(text).leftOut.where((l) => l.text.contains(part));
@@ -224,7 +281,7 @@ void main() {
     const words = [
       'بنش', 'بريس', 'سكوات', '3', '10', 'في', '60', 'كيلو', '،', '.', 'و', 'ب', 'مجموعات', 'عدة', 'دقيقة', 'ونص', //
       'المرة', 'الجاية', 'آخر', 'مجموعة', '-', 'x', '999999', '0', '2.5', 'راحة', 'كل', 'رجل', 'وعشرين', 'مع', 'معملناش', //
-      'كلهم', 'وسكوات', 'تمرين', 'الباقي',
+      'كلهم', 'وسكوات', 'تمرين', 'الباقي', 'زيها', 'نفس', 'الوزن', 'برضه', 'كده', 'ونفس', 'الكلام',
     ];
     final random = Random(7);
     for (var i = 0; i < 3000; i++) {
