@@ -4,6 +4,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
+import 'diet_choice_sheet.dart';
+import 'diet_discard_dialog.dart';
 import 'diet_draft.dart';
 import 'diet_meal_card.dart';
 import 'diet_meal_sheet.dart';
@@ -36,29 +38,48 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
         _changed = true;
       });
 
+  /// The meal as the coach left it; null when they closed it.
+  Future<MealDraft?> _open(MealDraft meal, {int? onlyDay}) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    return showDietMealSheet(context, meal, onlyDay: onlyDay);
+  }
+
   /// A new meal is for every day, or for the open day when the coach writes day by day.
   Future<void> _addMeal(String type) async {
-    final meal = await showDietMealSheet(context, MealDraft(type: type, days: _draft.isEveryDay ? null : {_day}));
+    final meal = await _open(MealDraft(type: type, days: _draft.isEveryDay ? null : {_day}));
     if (meal == null) return;
     _edit(() => _draft.add(meal));
     _openADayOf(meal);
   }
 
+  /// With one day open, a meal of several days is changed there only or on all of them: the coach says which.
+  Future<void> _tapMeal(MealDraft meal) async {
+    if (_draft.isEveryDay || meal.days.length == 1) return _editMeal(meal);
+    final onlyHere = await showDietChoice<bool>(context, choices: [
+      (true, _s.editOn(_day)),
+      (false, _s.editAllDays(meal.days)),
+    ]);
+    if (onlyHere == null || !mounted) return;
+    await (onlyHere ? _editOn(_day, meal) : _editMeal(meal));
+  }
+
   Future<void> _editMeal(MealDraft meal) async {
-    final edited = await showDietMealSheet(context, meal);
+    final edited = await _open(meal);
     if (edited == null) return;
     _edit(() => _draft.replace(meal, edited));
     _openADayOf(edited);
   }
 
-  /// Changes [meal] on the open day and leaves its other days as they are.
-  Future<void> _editToday(MealDraft meal) async {
-    final alone = meal.copy()
-      ..days.clear()
-      ..days.add(_day);
-    final edited = await showDietMealSheet(context, alone);
+  Future<void> _editOneDay(MealDraft meal) async {
+    final day = await showDietDayChoice(context, _s, weekFromSaturday.where(meal.days.contains));
+    if (day != null && mounted) await _editOn(day, meal);
+  }
+
+  /// Changes [meal] on [day] and leaves its other days as they are.
+  Future<void> _editOn(int day, MealDraft meal) async {
+    final edited = await _open(meal.copy(onDays: {day}), onlyDay: day);
     if (edited == null) return;
-    _edit(() => _draft.replace(_draft.splitOff(meal, _day), edited));
+    _edit(() => _draft.replace(_draft.splitOff(meal, day), edited));
     _openADayOf(edited);
   }
 
@@ -66,26 +87,36 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     if (!meal.days.contains(_day)) setState(() => _day = weekFromSaturday.firstWhere(meal.days.contains));
   }
 
-  void _remove(MealDraft meal, {bool onlyThisDay = false}) {
-    final before = [for (final m in _draft.meals) (m, {...m.days})];
-    _edit(() => onlyThisDay ? meal.days.remove(_day) : _draft.meals.remove(meal));
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(
-        content: Text(_s.mealRemoved),
-        action: SnackBarAction(label: _s.undo, onPressed: () => _restore(before)),
-      ));
+  void _remove(MealDraft meal) {
+    final at = _draft.meals.indexOf(meal);
+    _edit(() => _draft.meals.removeAt(at));
+    _offerUndo(() => _draft.meals.insert(at.clamp(0, _draft.meals.length), meal));
   }
 
-  void _restore(List<(MealDraft, Set<int>)> before) {
-    if (!mounted) return;
-    setState(() {
-      _draft.meals.clear();
-      for (final (meal, days) in before) {
-        meal.days.addAll(days);
-        _draft.meals.add(meal);
-      }
-    });
+  void _removeOn(int day, MealDraft meal) {
+    _edit(() => meal.days.remove(day));
+    _offerUndo(() => meal.days.add(day));
+  }
+
+  /// Puts back only what was removed, and only for a few seconds: what was written since stays.
+  void _offerUndo(VoidCallback putBack) => ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(
+      content: Text(_s.mealRemoved),
+      persist: false,
+      action: SnackBarAction(
+        label: _s.undo,
+        onPressed: () {
+          if (mounted) setState(putBack);
+        },
+      ),
+    ));
+
+  List<(String, VoidCallback)> _actionsFor(MealDraft meal) {
+    final s = _s;
+    if (meal.days.length == 1) return const [];
+    if (_draft.isEveryDay) return [(s.editOneDay, () => _editOneDay(meal)), (s.removeMeal, () => _remove(meal))];
+    return [(s.removeOn(_day), () => _removeOn(_day, meal)), (s.removeAllDays, () => _remove(meal))];
   }
 
   Future<void> _save() async {
@@ -110,20 +141,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     ..showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _askToLeave() async {
-    final s = _s;
     final navigator = Navigator.of(context);
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(s.discardTitle),
-        content: Text(s.discardBody),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(s.discard)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.keepWriting)),
-        ],
-      ),
-    );
-    if (leave != true || !mounted) return;
+    if (!await confirmDiscard(context, _s) || !mounted) return;
     setState(() => _changed = false);
     navigator.pop(false);
   }
@@ -131,6 +150,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
+    // Loads the foods while the coach is still on this page, before the first meal is opened.
+    ref.watch(dietFoodsProvider);
     return PopScope(
       canPop: !_changed,
       onPopInvokedWithResult: (popped, _) {
@@ -156,12 +177,10 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   List<Widget> _meals(BuildContext context, TrainerDietStrings s) {
     final everyDay = _draft.isEveryDay;
     final shown = _draft.mealsOn(_day);
-    final calories = _draft.caloriesOn(_day);
+    final energy = s.energy(_draft.caloriesOn(_day), _draft.proteinOn(_day));
     return [
-      Row(children: [
-        Expanded(child: Text(everyDay ? s.everyDayMeals : s.mealsOn(_day), style: Theme.of(context).textTheme.titleMedium)),
-        if (calories > 0) Text(s.kcal(calories), key: const Key('diet-day-kcal')),
-      ]),
+      Text(everyDay ? s.everyDayMeals : s.mealsOn(_day), style: Theme.of(context).textTheme.titleMedium),
+      if (energy.isNotEmpty) Text(energy, key: const Key('diet-day-energy')),
       if (!everyDay) _DayChips(selected: _day, s: s, onPick: (d) => setState(() => _day = d)),
       const SizedBox(height: 4),
       if (shown.isEmpty)
@@ -171,11 +190,10 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
           key: ObjectKey(meal),
           meal: meal,
           s: s,
-          day: everyDay ? null : _day,
-          onEdit: () => _editMeal(meal),
-          onEditDay: () => _editToday(meal),
+          showDays: !everyDay,
+          onEdit: () => _tapMeal(meal),
           onRemove: () => _remove(meal),
-          onRemoveDay: () => _remove(meal, onlyThisDay: true),
+          actions: _actionsFor(meal),
         ),
       if (shown.length < DietDraft.maxMealsInDay)
         Wrap(spacing: 8, runSpacing: 4, children: [
@@ -216,7 +234,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = draft.targetCalories == null ? draft.mealsTotal : null;
+    final total = draft.targetCalories == null ? draft.mealsTarget?.calories : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       TextFormField(
         key: const Key('diet-name'),

@@ -51,12 +51,12 @@ internal sealed class MemberDietHandler
     public async Task<Result<TodayMealsDto>> Handle(CompleteTodayMealCommand request, CancellationToken cancellationToken)
     {
         var today = DietCalendar.Today();
-        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Index, cancellationToken);
+        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Meal, cancellationToken);
         if (found.IsFailure)
             return Result.Failure<TodayMealsDto>(found.Error);
         var (plan, day) = found.Value;
         var log = await LogFor(request, today, cancellationToken);
-        if (MealsDone.Match(log, day)[request.Index] is null)
+        if (MealsDone.Match(log, day)[request.Meal.Index] is null)
         {
             var eaten = Eaten(day, request);
             log.AddMeal(eaten.MealType, eaten.FoodItems);
@@ -68,12 +68,12 @@ internal sealed class MemberDietHandler
     public async Task<Result<TodayMealsDto>> Handle(UndoTodayMealCommand request, CancellationToken cancellationToken)
     {
         var today = DietCalendar.Today();
-        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Index, cancellationToken);
+        var found = await DayWithMealAsync(new GymClient(request.MemberId, request.GymId), today, request.Meal, cancellationToken);
         if (found.IsFailure)
             return Result.Failure<TodayMealsDto>(found.Error);
         var (plan, day) = found.Value;
         var log = await _logs.GetByUserAndDateAsync(request.MemberId, request.GymId, today, cancellationToken);
-        if (MealsDone.Match(log, day)[request.Index] is { } entry)
+        if (MealsDone.Match(log, day)[request.Meal.Index] is { } entry)
         {
             log!.RemoveMeal(entry.Id);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -81,9 +81,9 @@ internal sealed class MemberDietHandler
         return Result.Success(ToToday(plan, today, log));
     }
 
-    /// <summary>The member's plan and its day on <paramref name="date"/>, when that day has a meal at <paramref name="index"/>.</summary>
+    /// <summary>The member's plan and its day on <paramref name="date"/>, when that day has <paramref name="meal"/>.</summary>
     private async Task<Result<(MealPlan Plan, MealPlanDay Day)>> DayWithMealAsync(
-        GymClient member, DateOnly date, int index, CancellationToken cancellationToken)
+        GymClient member, DateOnly date, TodayMealRef meal, CancellationToken cancellationToken)
     {
         var enabled = await _access.EnsureTrackingAsync(member.GymId, cancellationToken);
         if (enabled.IsFailure)
@@ -91,8 +91,10 @@ internal sealed class MemberDietHandler
         var plan = await _plans.GetCurrentForClientAsync(member, cancellationToken);
         if (plan is null)
             return Result.Failure<(MealPlan, MealPlanDay)>(DietErrors.NoPlan);
+        if (meal.PlanId is { } seen && seen != plan.Id)
+            return Result.Failure<(MealPlan, MealPlanDay)>(DietErrors.PlanChanged);
         var day = DayOf(plan, date);
-        return day is not null && index >= 0 && index < day.PlannedMeals.Count
+        return day is not null && meal.Index >= 0 && meal.Index < day.PlannedMeals.Count
             ? Result.Success((plan, day))
             : Result.Failure<(MealPlan, MealPlanDay)>(DietErrors.MealNotFound);
     }
@@ -100,8 +102,8 @@ internal sealed class MemberDietHandler
     /// <summary>What the member ate: the alternative when they said so and there is one.</summary>
     private static PlannedMeal Eaten(MealPlanDay day, CompleteTodayMealCommand request)
     {
-        var meal = day.PlannedMeals[request.Index];
-        return request.Alternative ? MealsDone.AlternativeAt(day, request.Index) ?? meal : meal;
+        var meal = day.PlannedMeals[request.Meal.Index];
+        return request.Alternative ? MealsDone.AlternativeAt(day, request.Meal.Index) ?? meal : meal;
     }
 
     public async Task<Result<ClientDietDto>> Handle(GetClientDietQuery request, CancellationToken cancellationToken)
@@ -155,7 +157,7 @@ internal sealed class MemberDietHandler
         var day = DayOf(plan, today);
         return new TodayMealsDto(plan.Id, plan.Name, today, plan.DailyCalorieTarget,
             NutritionMapper.ToMacroTargetsDto(plan.MacroTargets), day is null ? new List<TodayMealDto>() : MealsOf(day, log),
-            log?.DailyTotals.TotalCalories ?? 0);
+            log?.Meals.Sum(m => m.TotalCalories) ?? 0);
     }
 
     private static List<TodayMealDto> MealsOf(MealPlanDay day, FoodLog? log)

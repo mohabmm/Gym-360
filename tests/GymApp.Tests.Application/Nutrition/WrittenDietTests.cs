@@ -102,10 +102,46 @@ public class WrittenDietTests
         LogIsKept();
         (await TickAsync(0)).EatenCalories.Should().Be(195);
 
-        var undone = (await _member.Handle(new UndoTodayMealCommand(_client, _coach.GymId, 0), default)).Value;
+        var undone = (await _member.Handle(new UndoTodayMealCommand(_client, _coach.GymId, new TodayMealRef(0)), default)).Value;
 
         undone.Meals.Single().Done.Should().BeFalse();
         undone.EatenCalories.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task A_tap_on_a_plan_the_coach_changed_meanwhile_logs_nothing()
+    {
+        await GivenAsync(Diet(Lunch(Rice(195))));
+
+        var stale = new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(0, Guid.NewGuid()), Alternative: false);
+        var result = await _member.Handle(stale, default);
+
+        result.Error.Code.Should().Be("Nutrition.Diet.Conflict");
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_meal_already_eaten_stays_ticked_when_the_coach_takes_a_food_out_of_it()
+    {
+        await GivenAsync(Diet(Lunch(Rice(195), Typed("سلطة"), Typed("خيار"))));
+        LogIsKept();
+        await TickAsync(0);
+
+        await GivenAsync(Diet(Lunch(Rice(195), Typed("سلطة"))));
+        (await TodayAsync()).Meals.Single().Done.Should().BeTrue();
+
+        await GivenAsync(Diet(Lunch(Typed("مكرونة"), Typed("سلطة"))));
+        (await TodayAsync()).Meals.Single().Done.Should().BeFalse("it is another meal now");
+    }
+
+    [Fact]
+    public async Task A_meal_that_is_also_the_swap_of_another_ticks_itself()
+    {
+        var first = Snack() with { Foods = new List<FoodItemDto> { Typed("موز") }, Swap = new WrittenSwapInput("بلح", null, new List<FoodItemDto> { Typed("بلح") }) };
+        await GivenAsync(Diet(first, Snack() with { Foods = new List<FoodItemDto> { Typed("بلح") } }));
+        LogIsKept();
+
+        (await TickAsync(1)).Meals.Select(m => m.Done).Should().Equal(false, true);
     }
 
     [Fact]
@@ -197,7 +233,7 @@ public class WrittenDietTests
     private async Task<TodayMealsDto> TodayAsync() => (await _member.Handle(new GetTodayMealsQuery(_client, _coach.GymId), default)).Value!;
 
     private async Task<TodayMealsDto> TickAsync(int index) =>
-        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, index, Alternative: false), default)).Value;
+        (await _member.Handle(new CompleteTodayMealCommand(_client, _coach.GymId, new TodayMealRef(index), Alternative: false), default)).Value;
 
     private MealPlan Build(Guid client, string food, int givenDaysAgo)
     {

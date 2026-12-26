@@ -11,6 +11,7 @@ import '../../phone/phone_harness.dart';
 import 'diet_fixtures.dart';
 
 const _tall = Phone(size: Size(390, 1600), textScale: 1);
+const _search = 'دوّر على أكلة أو اكتبها بكلامك';
 const _week = ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
 
 /// The client's server: no plan, or [plan], and it takes a written one.
@@ -56,8 +57,8 @@ Future<void> _writesAMeal(WidgetTester tester) async {
   await _tap(tester, find.widgetWithText(ActionChip, 'رز مطبوخ'));
   await _tap(tester, find.byTooltip('أكتر'));
   expect(find.widgetWithText(TextField, '200'), findsOneWidget, reason: '150 and a serving more');
-  expect(tester.widget<Text>(find.byKey(const Key('diet-meal-kcal'))).data, '260 سعرة');
-  await tester.enterText(find.widgetWithText(TextField, 'دوّر على أكلة أو اكتبها بكلامك'), 'سلطة بلدي كبيرة');
+  expect(tester.widget<Text>(find.byKey(const Key('diet-meal-energy'))).data, '260 سعرة · بروتين 5 جم');
+  await tester.enterText(find.widgetWithText(TextField, _search), 'سلطة بلدي كبيرة');
   await _tap(tester, find.byKey(const Key('diet-meal-done')));
   expect(find.text('رز مطبوخ 200 جم · سلطة بلدي كبيرة'), findsOneWidget, reason: 'the line still typed is part of the meal');
 
@@ -82,8 +83,9 @@ Future<void> _changesOneDay(WidgetTester tester) async {
   expect(tester.widget<FilledButton>(find.byKey(const Key('diet-save'))).onPressed, isNull, reason: 'nothing changed yet');
 
   await _tap(tester, find.widgetWithText(ChoiceChip, 'السبت'));
-  await _tap(tester, find.byType(PopupMenuButton<VoidCallback>));
+  await _tap(tester, find.text('فول مدمس 150 جم'));
   await _tap(tester, find.text('عدّلها في السبت بس'));
+  expect(find.text('الأيام'), findsNothing, reason: 'the change is for that day');
   await tester.enterText(find.widgetWithText(TextField, '150'), '٣٠٠');
   await _tap(tester, find.byKey(const Key('diet-meal-done')));
   await _tap(tester, find.byKey(const Key('diet-save')));
@@ -100,15 +102,63 @@ Future<void> _asksBeforeLosing(WidgetTester tester) async {
   await _tap(tester, find.widgetWithText(ActionChip, 'عيش بلدي'));
   await _tap(tester, find.byKey(const Key('diet-meal-done')));
 
-  await _tap(tester, find.byTooltip('شيل الوجبة'));
+  await _tap(tester, find.byType(PopupMenuButton<VoidCallback>));
+  await _tap(tester, find.text('شيل الوجبة'));
   await _tap(tester, find.text('تراجع'));
   expect(find.text('عيش بلدي × 1'), findsOneWidget, reason: 'a removed meal can be brought back');
+  await _tap(tester, find.byType(PopupMenuButton<VoidCallback>));
+  await _tap(tester, find.text('شيل الوجبة'));
+  await tester.pump(const Duration(seconds: 6));
+  await tester.pumpAndSettle();
+  expect(find.text('تراجع'), findsNothing, reason: 'a late undo would lose newer work');
 
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
   expect(find.text('تخرج من غير حفظ؟'), findsOneWidget);
   await _tap(tester, find.text('كمّل كتابة'));
   expect(find.byType(DietEditorScreen), findsOneWidget);
+}
+
+Future<void> _keepsAnOpenMeal(WidgetTester tester) async {
+  await _startWriting(tester, _server());
+  await _tap(tester, find.byKey(const Key('diet-add-lunch')));
+  await _tap(tester, find.widgetWithText(ActionChip, 'رز مطبوخ'));
+  for (final leave in [() => tester.binding.handlePopRoute(), () => tester.tap(find.byTooltip('اقفل'))]) {
+    await leave();
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('كمّل كتابة'));
+    expect(find.byKey(const Key('diet-meal-done')), findsOneWidget);
+  }
+  await _tap(tester, find.byTooltip('اقفل'));
+  await _tap(tester, find.text('اخرج'));
+  expect(find.byType(DietEditorScreen), findsOneWidget);
+  expect(find.text('ابدأ بأول وجبة'), findsOneWidget);
+}
+
+Future<void> _asksWhichFood(WidgetTester tester) async {
+  await _startWriting(tester, _server());
+  await _tap(tester, find.byKey(const Key('diet-add-lunch')));
+  await tester.enterText(find.widgetWithText(TextField, _search), 'ed');
+  await tester.pumpAndSettle();
+  await _tap(tester, find.byKey(const Key('diet-meal-done')));
+  expect(find.text('اختار من اللي تحت، أو ضيفها زي ما هي'), findsOneWidget, reason: 'cooked and grilled both fit');
+}
+
+Future<void> _changesOneOfEveryDay(WidgetTester tester) async {
+  final t = _server(plan: planJson({for (final d in _week) d: [mealJson('Breakfast', 'فطار')]}));
+  await _openTab(tester, t);
+  await _tap(tester, find.byKey(const Key('client-diet-edit')));
+  await _tap(tester, find.byType(PopupMenuButton<VoidCallback>));
+  await _tap(tester, find.text('عدّلها في يوم واحد بس'));
+  await _tap(tester, find.widgetWithText(ListTile, 'الجمعة'));
+  await _tap(tester, find.byTooltip('أقل'));
+  await _tap(tester, find.byKey(const Key('diet-meal-done')));
+  expect(find.text('وجبات الجمعة'), findsOneWidget);
+  await _tap(tester, find.byKey(const Key('diet-save')));
+
+  final body = _sent(t);
+  double amount(String day) => ((_mealsOf(body, day).single['foods'] as List).single as Map)['quantity'] as double;
+  expect([for (final d in _week) amount(d)], [150, 150, 150, 150, 150, 150, 100]);
 }
 
 Future<void> _addsSwapNoteAndDays(WidgetTester tester) async {
@@ -137,19 +187,22 @@ Future<void> _fits(WidgetTester tester, Phone phone) async {
   expect(tester.takeException(), isNull);
   await _tap(tester, find.byKey(const Key('diet-add-lunch')));
   await _tap(tester, find.widgetWithText(ActionChip, 'فراخ مشوية'));
-  await tester.enterText(find.widgetWithText(TextField, 'دوّر على أكلة أو اكتبها بكلامك'), 'رز');
+  await tester.enterText(find.widgetWithText(TextField, _search), 'رز');
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull);
   await _tap(tester, find.widgetWithText(ListTile, 'رز مطبوخ'));
   await _tap(tester, find.byKey(const Key('diet-meal-done')));
   expect(tester.takeException(), isNull);
-  expect(find.byKey(const Key('diet-day-kcal')), findsOneWidget);
+  expect(find.byKey(const Key('diet-day-energy')), findsOneWidget);
 }
 
 void main() {
   testWidgets('the coach writes a meal: it reaches the client for every day', _writesAMeal);
   testWidgets('the coach changes a meal on one day, with Arabic digits, and the rest stays', _changesOneDay);
   testWidgets('a removed meal can be undone, and leaving with a written plan asks first', _asksBeforeLosing);
+  testWidgets('closing an open meal by Back or ✕ asks first', _keepsAnOpenMeal);
+  testWidgets('a typed word that fits several foods asks which one', _asksWhichFood);
+  testWidgets('one day of an every-day meal is changed on its own', _changesOneOfEveryDay);
   testWidgets('swap, note and days are optional and are sent when written', _addsSwapNoteAndDays);
   for (final phone in const [Phone(), Phone.android, Phone.iphone]) {
     testWidgets('writing a meal fits ${phone.size.width.toInt()} wide, text x${phone.textScale}', (t) => _fits(t, phone));

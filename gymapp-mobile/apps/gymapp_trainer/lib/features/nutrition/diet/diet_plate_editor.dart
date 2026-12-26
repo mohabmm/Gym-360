@@ -19,6 +19,12 @@ class DietPlateEditor extends StatelessWidget {
   final TrainerDietStrings s;
   final VoidCallback onChanged;
 
+  /// The text changed, not the plate.
+  final VoidCallback onSearch;
+
+  /// What is typed fits several foods and the coach tried to go on: they pick one.
+  final bool askToPick;
+
   const DietPlateEditor({
     super.key,
     required this.plate,
@@ -27,6 +33,8 @@ class DietPlateEditor extends StatelessWidget {
     required this.search,
     required this.s,
     required this.onChanged,
+    required this.onSearch,
+    this.askToPick = false,
   });
 
   void _add(DietFoodModel food) {
@@ -35,13 +43,19 @@ class DietPlateEditor extends StatelessWidget {
     onChanged();
   }
 
+  /// Enter adds what is typed when it is clear which food it is; otherwise the matches stay open.
+  void _submit(String text) {
+    final food = text.trim().isEmpty ? null : finder.read(text);
+    if (food != null) _add(food);
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (var i = 0; i < plate.foods.length; i++)
           _FoodRow(
             key: ValueKey('$i-${plate.foods[i].name}'),
             food: plate.foods[i],
-            step: finder.stepOf(plate.foods[i]),
+            finder: finder,
             s: s,
             onAmount: (amount) {
               plate.foods[i] = plate.foods[i].withQuantity(amount);
@@ -57,9 +71,14 @@ class DietPlateEditor extends StatelessWidget {
           TextField(
             controller: search,
             maxLength: 200,
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.foodSearch, counterText: ''),
-            onChanged: (_) => onChanged(),
-            onSubmitted: (text) => text.trim().isEmpty ? null : _add(finder.read(text)),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              labelText: s.foodSearch,
+              counterText: '',
+              errorText: askToPick ? s.pickOrAdd : null,
+            ),
+            onChanged: (_) => onSearch(),
+            onSubmitted: _submit,
           ),
           ..._choices(context),
         ],
@@ -70,7 +89,7 @@ class DietPlateEditor extends StatelessWidget {
     final typed = search.text.trim();
     if (typed.isEmpty) return [_usual()];
     return [
-      for (final f in finder.search(typed))
+      for (final f in finder.search(typed).take(8))
         ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
@@ -110,7 +129,7 @@ class DietPlateEditor extends StatelessWidget {
 
 class _FoodRow extends StatelessWidget {
   final DietFoodModel food;
-  final double step;
+  final DietFoodFinder finder;
   final TrainerDietStrings s;
   final ValueChanged<double> onAmount;
   final VoidCallback onRemove;
@@ -118,7 +137,7 @@ class _FoodRow extends StatelessWidget {
   const _FoodRow({
     super.key,
     required this.food,
-    required this.step,
+    required this.finder,
     required this.s,
     required this.onAmount,
     required this.onRemove,
@@ -127,6 +146,7 @@ class _FoodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).textTheme.bodySmall;
+    final down = finder.stepDown(food);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(
@@ -142,10 +162,10 @@ class _FoodRow extends StatelessWidget {
           IconButton.filledTonal(
             icon: const Icon(Icons.remove),
             tooltip: s.less,
-            onPressed: food.quantity > step ? () => onAmount(food.quantity - step) : null,
+            onPressed: food.quantity > down ? () => onAmount(food.quantity - down) : null,
           ),
           SizedBox(width: 72, child: _AmountField(food: food, label: s.amountOf(food), onAmount: onAmount)),
-          IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: s.more, onPressed: () => onAmount(food.quantity + step)),
+          IconButton.filledTonal(icon: const Icon(Icons.add), tooltip: s.more, onPressed: () => onAmount(food.quantity + finder.stepUp(food))),
           const SizedBox(width: 8),
           Text(s.unit(food.unit), style: muted),
         ]),

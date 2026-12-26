@@ -15,19 +15,19 @@ class PlateDraft {
   /// The ready diet's own name, kept while its foods are the same; null = named from the foods.
   final String? _name;
   final String? _nameEn;
-  final List<String> _namedFor;
+  final String _namedFor;
   final List<DietFoodModel> foods;
 
   PlateDraft([List<DietFoodModel>? foods])
       : _name = null,
         _nameEn = null,
-        _namedFor = const [],
+        _namedFor = '',
         foods = foods ?? [];
 
   PlateDraft.from(DietMealModel m)
       : _name = m.name,
         _nameEn = m.description,
-        _namedFor = [for (final f in m.foods) f.name],
+        _namedFor = _listed(m.foods),
         foods = [...m.foods];
 
   PlateDraft._copy(PlateDraft p)
@@ -40,13 +40,20 @@ class PlateDraft {
 
   double get calories => foods.fold(0, (sum, f) => sum + f.calories);
 
-  bool get _sameFoods => _name != null && _namedFor.join('|') == [for (final f in foods) f.name].join('|');
+  double get protein => foods.fold(0, (sum, f) => sum + f.protein);
+
+  /// The amounts count too: a meal called "٤ بيضات" must not keep its name with two.
+  static String _listed(List<DietFoodModel> foods) => [for (final f in foods) '${f.name}|${f.quantity}'].join('\n');
+
+  bool get _sameFoods => _name != null && _namedFor == _listed(foods);
 
   /// "الغدا: فراخ مشوية ورز مطبوخ وسلطة خضرا" — a name that says what is on the plate.
   String nameIn({required bool isArabic, required String title}) {
     if (_sameFoods && (isArabic || (_nameEn?.isNotEmpty ?? false))) return isArabic ? _name! : _nameEn!;
     final names = [for (final f in foods.take(3)) f.displayName(isArabic).trim()];
-    final text = '$title: ${isArabic ? names.join(' و') : names.join(', ')}';
+    final more = foods.length - names.length;
+    final listed = isArabic ? names.join(' و') : names.join(', ');
+    final text = '$title: $listed${more == 0 ? '' : (isArabic ? ' و$more كمان' : ' +$more')}';
     return text.length <= 200 ? text : text.substring(0, 200);
   }
 
@@ -65,7 +72,9 @@ class MealDraft {
       : plate = plate ?? PlateDraft(),
         days = days ?? {...weekFromSaturday};
 
-  MealDraft copy() => MealDraft(type: type, plate: plate.copy(), swap: swap?.copy(), note: note, days: {...days});
+  /// The same meal to change on its own, for the same days or for [onDays].
+  MealDraft copy({Set<int>? onDays}) =>
+      MealDraft(type: type, plate: plate.copy(), swap: swap?.copy(), note: note, days: onDays ?? {...days});
 
   bool get isEveryDay => days.length == weekFromSaturday.length;
 
@@ -130,7 +139,7 @@ class DietDraft {
       meals: _mealsOf(plan.days),
       isEdit: true,
     );
-    final typed = plan.dailyCalories > 0 && (plan.hasMacros || plan.dailyCalories != draft.mealsTotal);
+    final typed = plan.dailyCalories > 0 && !_same(draft._targetBefore!, draft.mealsTarget);
     return draft..targetCalories = typed ? plan.dailyCalories : null;
   }
 
@@ -185,15 +194,15 @@ class DietDraft {
 
   /// Takes [meal] out of [day] only and returns a copy of it for that day, to change on its own.
   MealDraft splitOff(MealDraft meal, int day) {
-    final alone = meal.copy()
-      ..days.clear()
-      ..days.add(day);
+    final alone = meal.copy(onDays: {day});
     meal.days.remove(day);
     meals.insert(meals.indexOf(meal) + 1, alone);
     return alone;
   }
 
   double caloriesOn(int day) => mealsOn(day).fold(0, (sum, m) => sum + m.plate.calories);
+
+  double proteinOn(int day) => mealsOn(day).fold(0, (sum, m) => sum + m.plate.protein);
 
   static const maxMealsInDay = 10;
 
@@ -203,15 +212,21 @@ class DietDraft {
     meals.insert(at < 0 ? meals.length : at, meal);
   }
 
-  /// The meals' own total, when every food has its calories: the target when the coach types none.
-  int? get mealsTotal {
+  /// The meals' own average day, when every food has its calories: the target when the coach types
+  /// none. Added up as the server keeps the foods, so a saved plan gives the same numbers again.
+  DailyTargetModel? get mealsTarget {
     final days = [for (final d in weekFromSaturday) if (mealsOn(d).isNotEmpty) d];
-    final complete = meals.every((m) => m.plate.foods.every((f) => !f.isTyped));
-    if (days.isEmpty || !complete) return null;
-    final average = days.fold(0.0, (sum, d) => sum + caloriesOn(d)) / days.length;
-    final rounded = (average / 10).round() * 10;
-    return _inRange(rounded) ? rounded : null;
+    final foods = [for (final d in days) for (final m in mealsOn(d)) ...m.plate.foods];
+    if (foods.isEmpty || foods.any((f) => f.isTyped)) return null;
+    double average(String of) => foods.fold(0.0, (sum, f) => sum + (f.toJson()[of] as double)) / days.length;
+    final calories = (average('calories') / 10).round() * 10;
+    if (!_inRange(calories)) return null;
+    return _target(calories, average('protein').round(), average('carbs').round(), average('fat').round());
   }
+
+  static bool _same(DailyTargetModel a, DailyTargetModel? b) =>
+      b != null &&
+      (a.calories, a.proteinGrams, a.carbsGrams, a.fatGrams) == (b.calories, b.proteinGrams, b.carbsGrams, b.fatGrams);
 
   static bool _inRange(int kcal) => kcal >= minCalories && kcal <= maxCalories;
 
@@ -219,14 +234,15 @@ class DietDraft {
 
   bool get isValid => name.trim().isNotEmpty && isTargetValid && meals.isNotEmpty && meals.every((m) => m.isValid);
 
-  /// The macros follow the calories: the calculator's when they are unchanged, scaled otherwise.
+  /// No typed target: the meals' own. A typed one keeps the calculator's macros, scaled when the
+  /// calories changed.
   Map<String, dynamic>? _targetJson() {
-    final calories = targetCalories ?? mealsTotal;
-    if (calories == null) return null;
+    final calories = targetCalories;
+    if (calories == null) return mealsTarget?.toTargetJson();
     final before = _targetBefore;
-    final share = before == null || before.calories == 0 ? 0.0 : calories / before.calories;
-    int grams(int? g) => ((g ?? 0) * share).round();
-    return _target(calories, grams(before?.proteinGrams), grams(before?.carbsGrams), grams(before?.fatGrams)).toTargetJson();
+    if (before == null || before.calories == 0) return _target(calories, 0, 0, 0).toTargetJson();
+    int grams(int g) => (g * calories / before.calories).round();
+    return _target(calories, grams(before.proteinGrams), grams(before.carbsGrams), grams(before.fatGrams)).toTargetJson();
   }
 
   /// The body of PUT clients/{id}/diet (`WrittenDietInput`).

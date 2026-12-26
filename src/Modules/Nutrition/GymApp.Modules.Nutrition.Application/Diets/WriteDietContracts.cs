@@ -36,4 +36,4 @@ public sealed record ListDietFoodsQuery(Guid GymId) : IQuery<IReadOnlyList<DietF
 public sealed record WriteDietCommand(DietCoach Coach, Guid ClientId, WrittenDietInput Diet) : ICommand<MealPlanDetailDto>;
 
 /// <summary>Takes back a tick made by mistake: the meal leaves today's food log.</summary>
-public sealed record UndoTodayMealCommand(Guid MemberId, Guid GymId, int Index) : ICommand<TodayMealsDto>;
+public sealed record UndoTodayMealCommand(Guid MemberId, Guid GymId, TodayMealRef Meal) : ICommand<TodayMealsDto>;

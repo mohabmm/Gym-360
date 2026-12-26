@@ -25,8 +25,8 @@ final readyDietPreviewProvider =
       );
 });
 
-/// The foods to pick from while writing a plan.
-final dietFoodsProvider = FutureProvider.autoDispose<List<DietFoodOption>>((ref) async {
+/// The foods to pick from while writing a plan: the same for every client, so loaded once.
+final dietFoodsProvider = FutureProvider<List<DietFoodOption>>((ref) async {
   return ref.watch(apiClientProvider).get<List<DietFoodOption>>(
         ApiEndpoints.dietFoods,
         parser: (data) => [for (final item in data as List) DietFoodOption.fromJson(_json(item))],

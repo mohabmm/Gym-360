@@ -70,6 +70,9 @@ class TrainerDietStrings extends DietStrings {
   String get noMealsThisDay => _t('مفيش وجبات في اليوم ده', 'No meals on this day');
   String get removeMeal => _t('شيل الوجبة', 'Remove the meal');
   String editOn(int day) => _t('عدّلها في ${weekday(day)} بس', 'Change on ${weekday(day)} only');
+  String editAllDays(Set<int> on) => _t('عدّلها في كل أيامها (${days(on)})', 'Change on all its days (${days(on)})');
+  String get editOneDay => _t('عدّلها في يوم واحد بس', 'Change on one day only');
+  String get whichDay => _t('أنهي يوم؟', 'Which day?');
   String removeOn(int day) => _t('شيلها من ${weekday(day)} بس', 'Remove from ${weekday(day)} only');
   String get removeAllDays => _t('شيلها من كل أيامها', 'Remove from all its days');
   String get mealRemoved => _t('الوجبة اتشالت', 'Meal removed');
@@ -80,7 +83,7 @@ class TrainerDietStrings extends DietStrings {
   String get edited => _t('التعديل وصل للعميل ✅', 'The client has the changes ✅');
   String get incomplete => _t('اكتب اسم الخطة ووجبة واحدة على الأقل', 'Give the plan a name and at least one meal');
   String get discardTitle => _t('تخرج من غير حفظ؟', 'Leave without saving?');
-  String get discardBody => _t('اللي كتبته في الخطة هيضيع.', 'What you wrote will be lost.');
+  String get discardBody => _t('اللي كتبته هيضيع.', 'What you wrote will be lost.');
   String get discard => _t('اخرج', 'Leave');
   String get keepWriting => _t('كمّل كتابة', 'Keep writing');
 
@@ -88,6 +91,7 @@ class TrainerDietStrings extends DietStrings {
   String get close => _t('اقفل', 'Close');
   String get foodSearch => _t('دوّر على أكلة أو اكتبها بكلامك', 'Find a food or type it in your words');
   String addTyped(String text) => _t('ضيف «$text» زي ما هي', 'Add "$text" as typed');
+  String get pickOrAdd => _t('اختار من اللي تحت، أو ضيفها زي ما هي', 'Pick one below, or add it as typed');
   String get typedHint => _t('من غير سعرات', 'No calories');
   String get swapSection => _t('بديل للوجبة (اختياري)', 'Swap for the meal (optional)');
   String get noteField => _t('ملاحظة (اختياري)', 'Note (optional)');
@@ -117,6 +121,12 @@ class TrainerDietStrings extends DietStrings {
         'ml' => _t('مل', 'ml'),
         _ => _t('عدد', 'pcs'),
       };
+
+  /// "443 سعرة · بروتين 45 جم": the two numbers a coach looks at.
+  String energy(double calories, double proteinGrams) => [
+        if (calories > 0) kcal(calories),
+        if (proteinGrams >= 1) '$protein ${grams(proteinGrams)}',
+      ].join(' · ');
 
   // The client's tab.
   String get planMeals => _t('وجبات الخطة', 'The plan\'s meals');

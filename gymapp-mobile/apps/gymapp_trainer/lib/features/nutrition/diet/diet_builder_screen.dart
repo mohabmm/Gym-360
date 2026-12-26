@@ -6,6 +6,7 @@ import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
+import 'diet_load_failed.dart';
 import 'trainer_diet_strings.dart';
 
 /// What the app already knows about the client (profile and last measurement).
@@ -288,7 +289,7 @@ class _DietPicker extends ConsumerWidget {
         Text(s.pickDiet, style: Theme.of(context).textTheme.titleMedium),
         ...ref.watch(readyDietsProvider(goal)).when(
               loading: () => const [Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))],
-              error: (_, __) => [_LoadFailed(s: s, onRetry: () => ref.invalidate(readyDietsProvider(goal)))],
+              error: (_, __) => [DietLoadFailed(s: s, onRetry: () => ref.invalidate(readyDietsProvider(goal)))],
               data: (diets) => [
                 for (final d in diets)
                   Card(
@@ -336,17 +337,4 @@ class _DayPreview extends ConsumerWidget {
       orElse: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
     );
   }
-}
-
-class _LoadFailed extends StatelessWidget {
-  final TrainerDietStrings s;
-  final VoidCallback onRetry;
-
-  const _LoadFailed({required this.s, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(s.loadFailed)),
-        TextButton(onPressed: onRetry, child: Text(s.retry)),
-      ]);
 }

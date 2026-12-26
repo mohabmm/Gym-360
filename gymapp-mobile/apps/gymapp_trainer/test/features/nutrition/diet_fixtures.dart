@@ -4,6 +4,8 @@ const rice =
     DietFoodOption(nameAr: 'رز مطبوخ', nameEn: 'Cooked rice', unit: 'g', per: 100, step: 50, usual: 150, calories: 130, protein: 2.7, carbs: 28);
 const chicken = DietFoodOption(
     nameAr: 'فراخ مشوية', nameEn: 'Grilled chicken', unit: 'g', per: 100, step: 50, usual: 150, calories: 165, protein: 31, fat: 3.6);
+const breaded =
+    DietFoodOption(nameAr: 'فراخ بانيه', nameEn: 'Breaded chicken', unit: 'g', per: 100, step: 10, usual: 150, calories: 248, protein: 22);
 const bread =
     DietFoodOption(nameAr: 'عيش بلدي', nameEn: 'Baladi bread', unit: 'pc', per: 1, step: 0.25, usual: 1, calories: 210, protein: 7, carbs: 43);
 

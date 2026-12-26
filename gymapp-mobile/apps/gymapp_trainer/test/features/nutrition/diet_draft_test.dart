@@ -37,8 +37,7 @@ void _writing() {
   test("no target typed: the meals' total is the target, unless a food has no calories or it is too low", () {
     final draft = DietDraft.blank(name: 'خطة')
       ..add(MealDraft(type: 'lunch', plate: PlateDraft([rice.portion.withQuantity(1000)])));
-    expect(draft.mealsTotal, 1300);
-    expect((draft.toJson()['target'] as Map)['calories'], 1300);
+    expect(draft.toJson()['target'], {'calories': 1300, 'proteinGrams': 27, 'carbsGrams': 280, 'fatGrams': 0});
 
     draft.add(MealDraft(type: 'dinner', plate: PlateDraft([const DietFoodModel.typed('شوربة عدس')])));
     expect(draft.toJson()['target'], isNull, reason: 'the soup has calories the app does not know');
@@ -70,13 +69,15 @@ void _changing() {
     expect((_dayJson(draft, 'sunday')['meals'] as List).single, containsPair('name', 'فطار'));
   });
 
-  test('new foods give the meal a new name; a new amount or note keeps it', () {
-    final meal = DietDraft.fromPlan(planWith({'saturday': [mealJson('Breakfast', 'الفطار: فول')]})).meals.single;
+  test('a meal keeps its name with a new note, and is named again when its foods or amounts change', () {
+    final meal = DietDraft.fromPlan(planWith({'saturday': [mealJson('Breakfast', 'الفطار: فول كتير')]})).meals.single
+      ..note = 'بدري';
+    expect(meal.title(true), 'الفطار: فول كتير');
 
-    meal.plate.foods[0] = meal.plate.foods[0].withQuantity(200);
-    expect(meal.title(true), 'الفطار: فول');
-    meal.plate.foods.add(rice.portion);
-    expect(meal.title(true), 'الفطار: فول مدمس ورز مطبوخ');
+    meal.plate.foods[0] = meal.plate.foods[0].withQuantity(50);
+    expect(meal.title(true), 'الفطار: فول مدمس');
+    meal.plate.foods.addAll([rice.portion, bread.portion, chicken.portion, const DietFoodModel.typed('مخلل')]);
+    expect(meal.title(true), 'الفطار: فول مدمس ورز مطبوخ وعيش بلدي و2 كمان');
   });
 
   test('a new target scales the macros; a target that was the meals total follows them', () {
@@ -84,7 +85,7 @@ void _changing() {
     expect(draft.toJson()['target'], {'calories': 3200, 'proteinGrams': 280, 'carbsGrams': 310, 'fatGrams': 90});
 
     final own = DietDraft.fromPlan(planWith({'saturday': [mealJson('Lunch', 'غدا', kcal: 1200)]}, calories: 1200, macros: 0));
-    expect(own.targetCalories, isNull);
+    expect(own.targetCalories, isNull, reason: "it was the meals' own total");
     own.meals.single.plate.foods.add(rice.portion.withQuantity(300));
     expect((own.toJson()['target'] as Map)['calories'], 1590);
   });
@@ -108,18 +109,26 @@ void _finding() {
       expect(finder.search(typed).single.nameEn, 'Grilled chicken', reason: typed);
     }
     expect(finder.search('كشري'), isEmpty);
+    for (final (typed, food) in [('أرز', 'رز مطبوخ'), ('دجاج', 'فراخ مشوية'), ('خبز', 'عيش بلدي'), ('عيشة', 'عيش بلدي')]) {
+      expect(finder.search(typed).map((f) => f.nameAr), [food], reason: typed);
+    }
   });
 
   test('a typed line becomes the known food when it is one, else stays as written', () {
-    expect(finder.read(' رز مطبوخ ').calories, 195);
-    final typed = finder.read('طبق كشري صغير');
+    expect(finder.read(' رز مطبوخ ')!.calories, 195);
+    expect(finder.read('فراخ')!.name, 'فراخ مشوية (Grilled chicken)', reason: 'the only one it fits');
+    expect(const DietFoodFinder([chicken, breaded]).read('فراخ'), isNull, reason: 'two fit: the coach picks');
+    final typed = finder.read('طبق كشري صغير')!;
     expect((typed.isTyped, typed.name), (true, 'طبق كشري صغير'));
   });
 
   test('− and + move grams by a serving and pieces by their own step', () {
-    expect(finder.stepOf(rice.portion), 50);
-    expect(finder.stepOf(rice.portion.withQuantity(30)), 10);
-    expect(finder.stepOf(bread.portion), 0.25);
+    expect((finder.stepUp(rice.portion), finder.stepDown(rice.portion)), (50, 50));
+    expect((finder.stepUp(bread.portion), finder.stepDown(bread.portion)), (0.25, 0.25));
+    for (final grams in <double>[20, 60, 90, 100, 150]) {
+      final up = rice.portion.withQuantity(grams + finder.stepUp(rice.portion.withQuantity(grams)));
+      expect(up.quantity - finder.stepDown(up), grams, reason: '− takes back what + added to $grams');
+    }
   });
 }
 

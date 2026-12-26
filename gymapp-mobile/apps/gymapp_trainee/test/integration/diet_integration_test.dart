@@ -85,11 +85,11 @@ Map<String, dynamic> _writtenPlan() => {
 
 /// Pumps [child] as the home route; a card is placed in a scrolling page, a screen as it is.
 Future<TestApiClient> _pump(WidgetTester tester, Widget child,
-    {String locale = 'ar', bool isScreen = false, Map<String, dynamic>? today, Map<String, dynamic>? plan}) async {
+    {String locale = 'ar', bool isScreen = false, Map<String, dynamic>? today, Map<String, dynamic>? plan, bool planChanged = false}) async {
   final t = buildTestApiClient();
   t.adapter.onGet(ApiEndpoints.myMealsToday, respond: (_) => t.adapter.ok(today ?? _today()));
   t.adapter.onGet(ApiEndpoints.myMealPlan, respond: (_) => t.adapter.ok(plan ?? _plan()));
-  t.adapter.onPost(ApiEndpoints.myMealDone(1), respond: (_) => t.adapter.ok(_today()));
+  t.adapter.onPost(ApiEndpoints.myMealDone(1), respond: (_) => planChanged ? t.adapter.error(409) : t.adapter.ok(_today()));
   t.adapter.onDelete(ApiEndpoints.myMealDone(1), respond: (_) => t.adapter.ok(_today()));
   t.adapter.onDelete(ApiEndpoints.myMealDone(0), respond: (_) => t.adapter.ok(_today()));
   t.adapter.onPost(ApiEndpoints.myMealDone(0), respond: (_) => t.adapter.ok(_today(firstDone: true)));
@@ -128,7 +128,7 @@ void main() {
 
     final post = t.adapter.recorded.lastWhere((r) => r.method == 'POST');
     expect(post.path, ApiEndpoints.myMealDone(0));
-    expect(post.bodyAsMap, {'alternative': false});
+    expect(post.bodyAsMap, {'alternative': false, 'planId': 'diet-1'});
   });
 
   testWidgets('the swap can be ticked instead of the meal', (tester) async {
@@ -139,7 +139,7 @@ void main() {
     await tester.tap(find.textContaining('أكلت البديل'));
     await tester.pumpAndSettle();
 
-    expect(t.adapter.recorded.lastWhere((r) => r.method == 'POST').bodyAsMap, {'alternative': true});
+    expect(t.adapter.recorded.lastWhere((r) => r.method == 'POST').bodyAsMap, {'alternative': true, 'planId': 'diet-1'});
   });
 
   testWidgets('a meal with no swap is ticked in one tap, and the tick can be taken back', (tester) async {
@@ -152,6 +152,30 @@ void main() {
     await tester.tap(find.text('تراجع'));
     await tester.pumpAndSettle();
     expect(t.adapter.recorded.lastWhere((r) => r.method == 'DELETE').path, ApiEndpoints.myMealDone(1));
+  });
+
+  testWidgets('two quick taps log the meal once, and the undo goes away by itself', (tester) async {
+    final t = await _pump(tester, const TodayMealsCard());
+
+    await tester.tap(find.byKey(const Key('today-meal-ate-1')));
+    await tester.tap(find.byKey(const Key('today-meal-ate-1')));
+    await tester.pumpAndSettle();
+    expect(t.adapter.recorded.where((r) => r.method == 'POST'), hasLength(1));
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('تراجع'), findsNothing, reason: 'tomorrow it would take back another meal');
+  });
+
+  testWidgets('a plan the coach changed meanwhile: the member is told and today is loaded again', (tester) async {
+    final t = await _pump(tester, const TodayMealsCard(), planChanged: true);
+    final loads = t.adapter.recorded.where((r) => r.path == ApiEndpoints.myMealsToday).length;
+
+    await tester.tap(find.byKey(const Key('today-meal-ate-1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الكابتن عدّل الخطة، راجع وجباتك وعلّم تاني'), findsOneWidget);
+    expect(t.adapter.recorded.where((r) => r.path == ApiEndpoints.myMealsToday).length, loads + 1);
   });
 
   testWidgets('an eaten meal can be unticked later from its check mark', (tester) async {

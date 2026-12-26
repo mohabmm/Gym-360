@@ -7,7 +7,8 @@ namespace GymApp.Modules.Nutrition.Application.Diets;
 /// A planned meal counts as eaten when the day's food log has an entry of the same meal type with
 /// the same foods (the plan's meal or its alternative) — what "أكلتها ✓" logs. Matching on foods,
 /// not only the meal type, tells the two snacks of a day apart, and each entry counts for one meal
-/// only, so two identical snacks need two ticks.
+/// only, so two identical snacks need two ticks. What is left is compared loosely, so a meal the
+/// member already ate stays ticked when the coach adds or removes a food of it later that day.
 /// </summary>
 internal static class MealsDone
 {
@@ -15,14 +16,23 @@ internal static class MealsDone
     public static IReadOnlyList<MealEntry?> Match(FoodLog? log, MealPlanDay day)
     {
         var free = log?.Meals.ToList() ?? new List<MealEntry>();
-        return day.PlannedMeals.Select((meal, i) =>
+        var done = new MealEntry?[day.PlannedMeals.Count];
+        Take(done, free, (entry, i) => SameFoods(entry, day.PlannedMeals[i]));
+        Take(done, free, (entry, i) => AlternativeAt(day, i) is { } swap && SameFoods(entry, swap));
+        Take(done, free, (entry, i) => MostlySameFoods(entry, day.PlannedMeals[i]));
+        return done;
+    }
+
+    /// <summary>Gives each meal with no entry yet the first free one that fits it.</summary>
+    private static void Take(MealEntry?[] done, List<MealEntry> free, Func<MealEntry, int, bool> fits)
+    {
+        for (var i = 0; i < done.Length; i++)
         {
-            var alternative = AlternativeAt(day, i);
-            var entry = free.FirstOrDefault(e => Matches(e, meal) || (alternative is not null && Matches(e, alternative)));
-            if (entry is not null)
-                free.Remove(entry);
-            return entry;
-        }).ToList();
+            if (done[i] is not null || free.Find(entry => fits(entry, i)) is not { } entry)
+                continue;
+            done[i] = entry;
+            free.Remove(entry);
+        }
     }
 
     public static int CountDone(FoodLog? log, MealPlanDay day) => Match(log, day).Count(entry => entry is not null);
@@ -31,7 +41,15 @@ internal static class MealsDone
     public static PlannedMeal? AlternativeAt(MealPlanDay day, int index) =>
         day.Alternatives.ElementAtOrDefault(index) is { FoodItems.Count: > 0 } alternative ? alternative : null;
 
-    private static bool Matches(MealEntry entry, PlannedMeal meal) =>
-        entry.MealType == meal.MealType
-        && entry.FoodItems.Select(f => f.Name).OrderBy(n => n).SequenceEqual(meal.FoodItems.Select(f => f.Name).OrderBy(n => n));
+    private static bool SameFoods(MealEntry entry, PlannedMeal meal) =>
+        entry.MealType == meal.MealType && Names(entry.FoodItems).SequenceEqual(Names(meal.FoodItems));
+
+    /// <summary>More than half of the longer of the two lists is in both.</summary>
+    private static bool MostlySameFoods(MealEntry entry, PlannedMeal meal)
+    {
+        var shared = Names(entry.FoodItems).Intersect(Names(meal.FoodItems)).Count();
+        return entry.MealType == meal.MealType && shared * 2 > Math.Max(entry.FoodItems.Count, meal.FoodItems.Count);
+    }
+
+    private static IEnumerable<string> Names(IEnumerable<FoodItem> foods) => foods.Select(f => f.Name).Order(StringComparer.Ordinal);
 }

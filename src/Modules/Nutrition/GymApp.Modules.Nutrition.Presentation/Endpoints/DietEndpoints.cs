@@ -16,7 +16,7 @@ internal sealed class DietEndpoints : IEndpoint
 {
     internal sealed record GiveDietRequest(string DietKey, DietTargetInput Target);
 
-    internal sealed record CompleteMealRequest(bool Alternative = false);
+    internal sealed record CompleteMealRequest(bool Alternative = false, Guid? PlanId = null);
 
     private const string Tag = "Nutrition – ready diets";
 
@@ -76,12 +76,13 @@ internal sealed class DietEndpoints : IEndpoint
             .Produces<ApiResponse<TodayMealsDto?>>(StatusCodes.Status200OK);
 
         member.MapPost("{index:int}/done", (int index, CompleteMealRequest? request, HttpContext http, ISender sender) =>
-            SendAsync(http, (gymId, memberId) => new CompleteTodayMealCommand(memberId, gymId, index, request?.Alternative ?? false), sender))
+            SendAsync(http, (gymId, memberId) => new CompleteTodayMealCommand(
+                memberId, gymId, new TodayMealRef(index, request?.PlanId), request?.Alternative ?? false), sender))
             .WithSummary("I ate this meal (or its alternative): logs it in today's food log, once")
             .Produces<ApiResponse<TodayMealsDto>>(StatusCodes.Status200OK);
 
-        member.MapDelete("{index:int}/done", (int index, HttpContext http, ISender sender) =>
-            SendAsync(http, (gymId, memberId) => new UndoTodayMealCommand(memberId, gymId, index), sender))
+        member.MapDelete("{index:int}/done", (int index, Guid? planId, HttpContext http, ISender sender) =>
+            SendAsync(http, (gymId, memberId) => new UndoTodayMealCommand(memberId, gymId, new TodayMealRef(index, planId)), sender))
             .WithSummary("I ticked this meal by mistake: takes it out of today's food log")
             .Produces<ApiResponse<TodayMealsDto>>(StatusCodes.Status200OK);
     }

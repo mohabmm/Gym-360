@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
+import 'diet_load_failed.dart';
 import 'trainer_diet_strings.dart';
 
 /// The client's diet on their page: their target, how many meals they ticked each of the
@@ -26,8 +27,7 @@ class ClientDietTab extends ConsumerWidget {
         children: diet.when(
           loading: () => const [Center(child: CircularProgressIndicator())],
           error: (_, __) => [
-            Text(s.loadFailed, textAlign: TextAlign.center),
-            TextButton(onPressed: () => ref.invalidate(clientDietProvider(clientId)), child: Text(s.retry)),
+            DietLoadFailed(s: s, onRetry: () => ref.invalidate(clientDietProvider(clientId))),
           ],
           data: (d) => [
             if (d.plan == null) _Empty(s: s) else _Current(diet: d, s: s),

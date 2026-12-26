@@ -2,30 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'diet_api.dart';
+import 'diet_discard_dialog.dart';
 import 'diet_draft.dart';
 import 'diet_foods.dart';
+import 'diet_load_failed.dart';
 import 'diet_plate_editor.dart';
 import 'trainer_diet_strings.dart';
 
 /// Writes or changes one meal: its foods, then what is optional (a swap, a note, the days),
-/// closed until the coach opens it. Null when the coach closes it without "Done".
-Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal) => showModalBottomSheet<MealDraft>(
+/// closed until the coach opens it. [onlyDay]: the change is for that day, so no days to pick.
+/// Null when the coach closes it without "Done".
+Future<MealDraft?> showDietMealSheet(BuildContext context, MealDraft meal, {int? onlyDay}) => showModalBottomSheet<MealDraft>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      // A tap beside the sheet or a drag must not lose a written meal: ✕ closes it.
+      // A tap beside the sheet or a drag must not lose a written meal: ✕ and Back ask first.
       isDismissible: false,
       enableDrag: false,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: FractionallySizedBox(heightFactor: 0.95, child: _MealSheet(meal: meal.copy())),
+        child: FractionallySizedBox(heightFactor: 0.95, child: _MealSheet(meal: meal.copy(), onlyDay: onlyDay)),
       ),
     );
 
 class _MealSheet extends ConsumerStatefulWidget {
   final MealDraft meal;
+  final int? onlyDay;
 
-  const _MealSheet({required this.meal});
+  const _MealSheet({required this.meal, required this.onlyDay});
 
   @override
   ConsumerState<_MealSheet> createState() => _MealSheetState();
@@ -38,9 +42,23 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
 
   MealDraft get _meal => widget.meal;
 
-  void _changed() => setState(() {});
+  bool _dirty = false;
 
-  bool get _hasFood => _meal.plate.foods.isNotEmpty || _search.text.trim().isNotEmpty;
+  /// The search field holding text that fits several foods when the coach tapped "Done".
+  TextEditingController? _unclear;
+
+  void _changed() => setState(() {
+        _dirty = true;
+        _unclear = null;
+      });
+
+  void _searched() => setState(() => _unclear = null);
+
+  static bool _isTyping(TextEditingController search) => search.text.trim().isNotEmpty;
+
+  bool get _hasFood => _meal.plate.foods.isNotEmpty || _isTyping(_search);
+
+  bool get _canClose => !_dirty && !_isTyping(_search) && !_isTyping(_swapSearch);
 
   @override
   void dispose() {
@@ -50,78 +68,117 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
   }
 
   void _done(DietFoodFinder finder) {
-    _takeTyped(_search, _meal.plate, finder);
-    _takeTyped(_swapSearch, _swap, finder);
+    for (final (search, plate) in [(_search, _meal.plate), (_swapSearch, _swap)]) {
+      if (!_takeTyped(search, plate, finder)) return setState(() => _unclear = search);
+    }
     _meal.swap = _swap.foods.isEmpty ? null : _swap;
     Navigator.pop(context, _meal);
   }
 
-  /// A food typed and not yet added is part of the meal too.
-  static void _takeTyped(TextEditingController search, PlateDraft plate, DietFoodFinder finder) {
-    if (search.text.trim().isNotEmpty) plate.foods.add(finder.read(search.text));
+  /// A food typed and not yet added is part of the meal too. False when it fits several foods.
+  static bool _takeTyped(TextEditingController search, PlateDraft plate, DietFoodFinder finder) {
+    if (!_isTyping(search)) return true;
+    final food = finder.read(search.text);
+    if (food == null) return false;
+    plate.foods.add(food);
+    search.clear();
+    return true;
+  }
+
+  Future<void> _askToClose(TrainerDietStrings s) async {
+    final navigator = Navigator.of(context);
+    if (await confirmDiscard(context, s) && mounted) navigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final s = TrainerDietStrings(isArabic);
-    final finder = DietFoodFinder(ref.watch(dietFoodsProvider).valueOrNull ?? const []);
-    return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Column(children: [
-        _header(context, s),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: [
-              Wrap(spacing: 8, children: [
-                for (final type in mealTypes)
-                  ChoiceChip(
-                    label: Text(s.mealType(type)),
-                    selected: _meal.type == type,
-                    onSelected: (_) => setState(() => _meal.type = type),
-                  ),
-              ]),
-              const SizedBox(height: 8),
-              DietPlateEditor(
-                  plate: _meal.plate, mealType: _meal.type, finder: finder, search: _search, s: s, onChanged: _changed),
-              const SizedBox(height: 8),
-              _swapSection(s, finder),
-              _noteSection(s),
-              _DaysSection(days: _meal.days, s: s, onChanged: _changed),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              key: const Key('diet-meal-done'),
-              onPressed: _hasFood && _meal.days.isNotEmpty ? () => _done(finder) : null,
-              child: Text(s.done),
+    final foods = ref.watch(dietFoodsProvider);
+    final finder = DietFoodFinder(foods.valueOrNull ?? const []);
+    return PopScope(
+      canPop: _canClose,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _askToClose(s);
+      },
+      child: Directionality(
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Column(children: [
+          _header(context, s),
+          if (foods.isLoading) const LinearProgressIndicator(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                Wrap(spacing: 8, children: [
+                  for (final type in mealTypes)
+                    ChoiceChip(
+                      label: Text(s.mealType(type)),
+                      selected: _meal.type == type,
+                      onSelected: (_) {
+                        _meal.type = type;
+                        _changed();
+                      },
+                    ),
+                ]),
+                const SizedBox(height: 8),
+                if (foods.hasError && !foods.isLoading)
+                  DietLoadFailed(s: s, onRetry: () => ref.invalidate(dietFoodsProvider)),
+                _plateEditor(s, finder, _meal.plate, _search),
+                const SizedBox(height: 8),
+                _swapSection(s, finder),
+                _noteSection(s),
+                if (widget.onlyDay == null) _DaysSection(days: _meal.days, s: s, onChanged: _changed),
+              ],
             ),
           ),
-        ),
-      ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('diet-meal-done'),
+                onPressed: _hasFood && _meal.days.isNotEmpty ? () => _done(finder) : null,
+                child: Text(s.done),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
   Widget _header(BuildContext context, TrainerDietStrings s) => Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 4, 4),
         child: Row(children: [
-          Expanded(child: Text(s.mealType(_meal.type), style: Theme.of(context).textTheme.titleLarge)),
-          if (_meal.plate.calories > 0) Text(s.kcal(_meal.plate.calories), key: const Key('diet-meal-kcal')),
-          IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.pop(context)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text([s.mealType(_meal.type), if (widget.onlyDay != null) s.weekday(widget.onlyDay!)].join(' · '),
+                  style: Theme.of(context).textTheme.titleLarge),
+              if (_meal.plate.calories > 0)
+                Text(s.energy(_meal.plate.calories, _meal.plate.protein), key: const Key('diet-meal-energy')),
+            ]),
+          ),
+          IconButton(icon: const Icon(Icons.close), tooltip: s.close, onPressed: () => Navigator.maybePop(context)),
         ]),
+      );
+
+  Widget _plateEditor(TrainerDietStrings s, DietFoodFinder finder, PlateDraft plate, TextEditingController search) => DietPlateEditor(
+        plate: plate,
+        mealType: _meal.type,
+        finder: finder,
+        search: search,
+        s: s,
+        onChanged: _changed,
+        onSearch: _searched,
+        askToPick: _unclear == search,
       );
 
   Widget _swapSection(TrainerDietStrings s, DietFoodFinder finder) => _Optional(
         title: s.swapSection,
         value: [for (final f in _swap.foods) f.displayName(s.isArabic)].join(' · '),
-        child: DietPlateEditor(
-            plate: _swap, mealType: _meal.type, finder: finder, search: _swapSearch, s: s, onChanged: _changed),
+        child: _plateEditor(s, finder, _swap, _swapSearch),
       );
 
   Widget _noteSection(TrainerDietStrings s) => _Optional(
@@ -134,7 +191,10 @@ class _MealSheetState extends ConsumerState<_MealSheet> {
           minLines: 1,
           maxLines: 3,
           decoration: InputDecoration(hintText: s.noteHint, counterText: ''),
-          onChanged: (v) => setState(() => _meal.note = v),
+          onChanged: (v) {
+            _meal.note = v;
+            _changed();
+          },
         ),
       );
 }
