@@ -39,6 +39,10 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtPackages, cancellationToken))
             return Result.Failure<Guid>(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtPackages));
 
+        var alreadySold = await FindRepeatedSaleAsync(request, cancellationToken);
+        if (alreadySold is not null)
+            return Result.Success(alreadySold.Id);
+
         if (await HasOtherCoachAsync(request, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
 
@@ -83,6 +87,17 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
             return null;
         return request.ExpiresAt ?? (template.ValidityDays is { } days ? DateTime.UtcNow.AddDays(days) : null);
     }
+
+    /// <summary>
+    /// The package this very sale already created minutes ago (the desk repeating it after a
+    /// timeout): the same member, coach and template, see <see cref="RepeatedSale"/>.
+    /// </summary>
+    private Task<SessionPackage?> FindRepeatedSaleAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        RepeatedSale.FindAsync(
+            _packageRepository,
+            new PackageParticipants(request.GymId, request.MemberId, request.TrainerId),
+            sold => sold.TemplateId == request.TemplateId,
+            cancellationToken);
 
     private Task<bool> HasOtherCoachAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
         OneCoachAtATime.HasOtherCoachAsync(

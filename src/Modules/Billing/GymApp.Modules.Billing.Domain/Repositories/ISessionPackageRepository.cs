@@ -17,6 +17,8 @@ public interface ISessionPackageRepository
     Task<bool> HasTrialAsync(PackageOwner owner, CancellationToken cancellationToken = default);
     /// <summary>Whether the member has a package with sessions left that has not expired at <paramref name="nowUtc"/>.</summary>
     Task<bool> HasActivePackageAsync(PackageOwner owner, DateTime nowUtc, CancellationToken cancellationToken = default);
+    /// <summary>Packages sold to this member with this coach at or after <paramref name="sinceUtc"/>, read-only, newest first.</summary>
+    Task<IReadOnlyList<SessionPackage>> GetSoldSinceAsync(PackageParticipants participants, DateTime sinceUtc, CancellationToken cancellationToken = default);
     Task<SessionPackage?> FindByUsageSessionAsync(PackageSessionRef session, CancellationToken cancellationToken = default);
     Task AddAsync(SessionPackage package, CancellationToken cancellationToken = default);
     void Update(SessionPackage package);
