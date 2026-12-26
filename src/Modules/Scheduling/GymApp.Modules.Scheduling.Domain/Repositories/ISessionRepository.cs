@@ -20,6 +20,11 @@ public interface ISessionRepository
         GymDateRange range,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Every session of the gym in the range (the staff list with no trainer or member filter).</summary>
+    Task<IReadOnlyList<Session>> GetByGymAsync(
+        GymDateRange range,
+        CancellationToken cancellationToken = default);
+
     /// <summary>pt.exercise_progress: the member's completed sessions in a gym that have exercise logs, oldest first, read-only.</summary>
     Task<IReadOnlyList<Session>> GetCompletedWithExerciseLogsByMemberAsync(
         MemberInGym member,

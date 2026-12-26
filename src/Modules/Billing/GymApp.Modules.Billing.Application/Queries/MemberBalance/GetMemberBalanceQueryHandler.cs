@@ -46,7 +46,9 @@ internal sealed class GetMemberBalanceQueryHandler : IQueryHandler<GetMemberBala
             request.MemberId,
             totalPaid,
             totalVoided,
-            totalPaid - totalVoided,
+            // Voided payments are not in totalPaid (completed only), so the net is what was
+            // paid; subtracting the voided total again took it off twice.
+            totalPaid,
             "EGP",
             activePackages.Count,
             totalRemainingSessions);

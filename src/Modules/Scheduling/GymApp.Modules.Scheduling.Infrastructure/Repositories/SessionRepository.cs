@@ -46,6 +46,13 @@ internal sealed class SessionRepository : ISessionRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Session>> GetByGymAsync(
+        GymDateRange range,
+        CancellationToken cancellationToken = default)
+    {
+        return await InChronologicalOrder(SessionsWithLogsIn(range)).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Session>> GetCompletedWithExerciseLogsByMemberAsync(
         MemberInGym member,
         CancellationToken cancellationToken = default)

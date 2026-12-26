@@ -55,9 +55,9 @@ internal sealed class GetSessionsQueryHandler
         if (request.MemberId.HasValue)
             return _sessionRepository.GetByMemberAsync(request.MemberId.Value, range, cancellationToken);
 
-        // Get all sessions for the gym — use trainer-based query with broader range
-        // In a real implementation, the repository would have a GetByGymAsync method
-        return _sessionRepository.GetByTrainerAsync(Guid.Empty, range, cancellationToken);
+        // No filter: every session of the gym. This used to ask for the sessions of trainer
+        // Guid.Empty, so the staff list with no filter always came back empty.
+        return _sessionRepository.GetByGymAsync(range, cancellationToken);
     }
 
     /// <summary>
