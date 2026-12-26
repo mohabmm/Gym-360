@@ -48,12 +48,12 @@ class PlateDraft {
   /// The amounts count too: a meal called "٤ بيضات" must not keep its name with two.
   static String _listed(List<DietFoodModel> foods) => [for (final f in foods) '${f.name}|${f.quantity}'].join('\n');
 
-  bool get _sameFoods => _name != null && _namedFor == _listed(foods);
+  bool get _sameFoods => _namedFor == _listed(foods);
 
   /// "الغدا: فراخ مشوية ورز مطبوخ وسلطة خضرا" — a name that says what is on the plate.
   String nameIn({required bool isArabic, required String title}) {
-    final own = isArabic ? _name : _nameEn;
-    if (_sameFoods && own != null && own.isNotEmpty) return own;
+    final own = _sameFoods ? (isArabic ? _name : _nameEn) ?? '' : '';
+    if (own.isNotEmpty) return own;
     final names = [for (final f in foods.take(3)) f.displayName(isArabic).trim()];
     final more = foods.length - names.length;
     final listed = isArabic ? names.join(' و') : names.join(', ');
