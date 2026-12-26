@@ -10,7 +10,8 @@ namespace GymApp.Tests.Application.Scheduling;
 
 /// <summary>
 /// POST /scheduling/sessions/recurring: a coach books only for their own client (an active
-/// package with them). Before, any member id of the gym was accepted.
+/// package with them). Before, any member id of the gym was accepted. Which dates are booked:
+/// <see cref="CreateRecurringSessionsDatesTests"/>.
 /// </summary>
 public class CreateRecurringSessionsClientCheckTests
 {

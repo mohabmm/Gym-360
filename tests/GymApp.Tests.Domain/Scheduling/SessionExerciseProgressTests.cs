@@ -40,6 +40,8 @@ public sealed class SessionExerciseProgressTests
     [Fact]
     public void Day_label_longer_than_the_limit_is_refused()
     {
+        Completed().SetDayLabel(new string('x', Session.MaxDayLabelLength)).IsSuccess.Should().BeTrue();
+
         var result = Completed().SetDayLabel(new string('x', Session.MaxDayLabelLength + 1));
 
         result.Error.Should().Be(SchedulingErrors.DayLabelTooLong);
@@ -74,9 +76,24 @@ public sealed class SessionExerciseProgressTests
     }
 
     [Fact]
+    public void An_exercise_that_is_not_in_the_session_is_not_found()
+    {
+        var session = Completed();
+        session.AddExerciseLog(Bench());
+        var unknown = Guid.NewGuid();
+
+        session.UpdateExerciseLog(unknown, Bench()).Error.Should().Be(SchedulingErrors.ExerciseLogNotFound(unknown));
+        session.RemoveExerciseLog(unknown).Error.Should().Be(SchedulingErrors.ExerciseLogNotFound(unknown));
+        session.ExerciseLogs.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Empty_target_reports_itself_empty()
     {
         new ExerciseTarget(null, " ", null).IsEmpty.Should().BeTrue();
         new ExerciseTarget(null, null, 50m).IsEmpty.Should().BeFalse();
+        new ExerciseTarget(3, null, null).IsEmpty.Should().BeFalse();
+        new ExerciseTarget(null, "10", null).IsEmpty.Should().BeFalse();
+        new ExerciseTarget(null, null, null, Seconds: 45).IsEmpty.Should().BeFalse();
     }
 }

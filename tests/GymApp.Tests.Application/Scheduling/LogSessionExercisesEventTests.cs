@@ -18,11 +18,12 @@ public sealed class LogSessionExercisesEventTests
 
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
+    private readonly ISchedulingUnitOfWork _unitOfWork = Substitute.For<ISchedulingUnitOfWork>();
     private readonly LogSessionExercisesCommandHandler _sut;
 
     public LogSessionExercisesEventTests()
     {
-        _sut = new LogSessionExercisesCommandHandler(_sessions, Substitute.For<ISchedulingUnitOfWork>(), _events);
+        _sut = new LogSessionExercisesCommandHandler(_sessions, _unitOfWork, _events);
     }
 
     private Session NewSession()
@@ -58,6 +59,34 @@ public sealed class LogSessionExercisesEventTests
     }
 
     [Fact]
+    public async Task What_the_coach_logged_is_saved_and_comes_back_in_his_order()
+    {
+        var session = NewSession();
+        var bench = Item("Bench", 0) with { SetEntries = [new ExerciseSetEntry(10, 60m, null), new ExerciseSetEntry(8, 65m, null)] };
+
+        var result = await _sut.Handle(
+            new LogSessionExercisesCommand(session.Id, Coach, [Item("Row", 1), bench], "Push Day"), CancellationToken.None);
+
+        result.Value.Select(e => e.ExerciseName).Should().Equal("Bench", "Row");
+        session.DayLabel.Should().Be("Push Day");
+        session.ExerciseLogs.Single(l => l.ExerciseName == "Bench").SetEntries.Select(s => s.Weight).Should().Equal(60m, 65m);
+        _sessions.Received(1).Update(session);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The live-session screen saves without naming the day; it must not wipe the name set before.
+    [Fact]
+    public async Task Saving_without_a_day_name_keeps_the_one_already_there()
+    {
+        var session = NewSession();
+        session.SetDayLabel("Push Day");
+
+        await _sut.Handle(new LogSessionExercisesCommand(session.Id, Coach, [Item("Bench", 0)]), CancellationToken.None);
+
+        session.DayLabel.Should().Be("Push Day");
+    }
+
+    [Fact]
     public async Task Saving_the_session_exercises_again_replaces_them_instead_of_doubling()
     {
         var session = NewSession();
@@ -88,5 +117,7 @@ public sealed class LogSessionExercisesEventTests
         await _sut.Handle(new LogSessionExercisesCommand(session.Id, Guid.NewGuid(), new[] { Item("Bench", 0) }, null), CancellationToken.None);
 
         _events.DidNotReceiveWithAnyArgs().Enqueue(default!);
+        session.ExerciseLogs.Should().BeEmpty();
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 }

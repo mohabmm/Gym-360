@@ -16,6 +16,9 @@ internal sealed class LogTrainerSessionCommandValidator : AbstractValidator<LogT
             .NotEmpty().WithMessage("Exercises performed is required.")
             .MaximumLength(2000).WithMessage("Exercises performed cannot exceed 2000 characters.");
 
+        RuleFor(x => x.ActualVsPlanned)
+            .MaximumLength(2000).WithMessage("Actual vs planned cannot exceed 2000 characters.");
+
         RuleFor(x => x.ClientEffortRating)
             .InclusiveBetween(1, 5).WithMessage("Client effort rating must be between 1 and 5.");
 
