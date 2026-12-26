@@ -70,6 +70,14 @@ public sealed class MealPlan : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>The coach sent the whole week again: it takes the place of the old one.</summary>
+    public void ReplaceDays(IEnumerable<MealPlanDay> days)
+    {
+        _days.Clear();
+        _days.AddRange(days);
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void UpdateDetails(MealPlanDetails details)
     {
         Name = details.Name;
