@@ -447,10 +447,22 @@ class _SlotChip extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showFriendlyError(context, e);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic))));
       }
     }
   }
+}
+
+/// What a failed booking says. A time someone else took a moment ago (the server answers 409)
+/// used to read "try again in a bit", which never helps: that time stays taken, so the member
+/// is told to pick another. Anything else keeps the usual plain wording.
+@visibleForTesting
+String bookingFailureText(Object error, {required bool isArabic}) {
+  if (error is ApiException && error.statusCode == 409) {
+    return isArabic ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'This time was just taken. Pick another.';
+  }
+  return friendlyError(error, isArabic: isArabic);
 }
 
 class _BookOutcome {
