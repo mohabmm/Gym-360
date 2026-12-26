@@ -81,7 +81,7 @@ test('the token is renewed a minute before it ends, and the role stays', async (
 
 test('a blank token is recovered; without a refresh token nothing is asked', async () => {
   api(renewed);
-  expect((await jwt({ token: session({ accessToken: '', expiresAt: 0 }) })).refreshToken).toBe('r2');
+  expect(await jwt({ token: session({ accessToken: '', expiresAt: 0 }) })).toMatchObject(renewed.data);
   api(renewed);
   await jwt({ token: session({ refreshToken: '', expiresAt: NOW - 1 }) });
   expect(calls).toEqual([]);
@@ -95,9 +95,13 @@ test('a failed renewal signs out only when the token is really over', async () =
   }
 });
 
+test('an admin signs in again after a day at the latest', () => {
+  expect(authOptions.session?.maxAge).toBe(86_400);
+});
+
 test('the pages get the token and the role', async () => {
   const build = authOptions.callbacks!.session as unknown as (a: object) => Promise<unknown>;
-  expect(await build({ session: { user: { name: 'Moe' } }, token: session() })).toEqual({ accessToken: session().accessToken, user: { name: 'Moe', role: 'admin', adminRole: 'support' } });
+  expect(await build({ session: { user: { name: 'Head' } }, token: session() })).toEqual({ accessToken: session().accessToken, user: { name: 'Head', role: 'admin', adminRole: 'support' } });
 });
 
 test('who may open what, per the access table', () => {

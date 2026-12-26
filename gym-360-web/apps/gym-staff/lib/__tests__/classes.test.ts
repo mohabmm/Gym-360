@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import { classesToday } from '../dashboard-stats';
 import { useClasses, useCreateClass, useDeleteClass, useUpdateClass, type ClassMutationInput } from '../hooks/useClasses';
+import { classCoach, groupByDay } from '../class-form';
 import { GYM, fakeNetwork, runMutation, runQuery } from './support';
 
 const URL = `/gyms/${GYM}/classes`;
@@ -79,4 +80,18 @@ test("\"Today's Schedule\" shows only today's classes, earliest first", () => {
   ];
   expect(classesToday(week, new Date(2026, 11, 26, 9)).map((c) => c.name)).toEqual(['Sat morning', 'Sat evening']);
   expect(classesToday(week, new Date(2026, 11, 27, 0, 10)).map((c) => c.name)).toEqual(['Sun']);
+});
+
+const coach = (id: string, status: string) => ({ id, status, name: id }) as never;
+
+test('a new class goes to the coach the form shows: the first approved one, never one still waiting', () => {
+  const coaches = [coach('waiting', 'pending_approval'), coach('omar', 'active'), coach('karim', 'active')];
+  expect(classCoach('', coaches)).toBe('omar');
+  expect(classCoach('karim', coaches)).toBe('karim');
+  expect(classCoach('', [coach('waiting', 'pending_approval')])).toBe('');
+});
+
+test('classes are grouped by day in week order, and empty days are left out', () => {
+  const classes = [{ id: 'b', dayOfWeek: 3 }, { id: 'a', dayOfWeek: 0 }, { id: 'c', dayOfWeek: 3 }] as never;
+  expect(groupByDay(classes).map((d) => [d.day, d.classes.map((c) => c.id)])).toEqual([['Sunday', ['a']], ['Wednesday', ['b', 'c']]]);
 });

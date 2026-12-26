@@ -42,7 +42,7 @@ test('a coach is assigned with paid sessions', async ({ page, room, enter }) => 
   const window = dialog(page, 'Assign Trainer');
   await expect(field(window, 'Trainer').getByRole('option')).toHaveText(['Select a trainer…', 'Omar Fathy — Strength']);
   await field(window, 'Trainer').selectOption('t1');
-  await field(window, 'Sessions').selectOption('12');
+  await field(window, /^Sessions$/).selectOption('12');
   await field(window, 'Total price').fill('3600');
   await field(window, 'Payment method').selectOption({ label: 'Mobile Wallet / InstaPay' });
   await button(window, 'Assign').click();

@@ -20,6 +20,36 @@ type Props = {
   gymName: string;
 };
 
+/** Saves one card at a time and shows, for a moment, how it went. */
+function useCardSave() {
+  const [saved, setSaved] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+
+  function flash(msg: string, isError = false) {
+    setSaved(isError ? null : msg);
+    setSaveError(isError ? msg : null);
+    setTimeout(() => (isError ? setSaveError(null) : setSaved(null)), isError ? 5000 : 2500);
+  }
+
+  /** Saves one card and says how it went; false when the server refused. */
+  const save = async (key: string, request: () => Promise<unknown>, done: string) => {
+    setSavingKey(key);
+    try {
+      await request();
+      flash(done);
+      return true;
+    } catch (err) {
+      flash(errorMessage(err, 'Could not save. Try again.'), true);
+      return false;
+    } finally {
+      setSavingKey(null);
+    }
+  };
+
+  return { saved, saveError, savingKey, save };
+}
+
 export function GymSettingsPanel({ gymId, gymName }: Props) {
   const [hours, setHours] = useState<DaySchedule[]>(DEFAULT_HOURS);
 
@@ -38,9 +68,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
 
   // Q32: Seasonal Hours (Ramadan etc.)
   const [seasonalOverrides, setSeasonalOverrides] = useState<SeasonalOverride[]>([]);
-  const [saved, setSaved] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const { saved, saveError, savingKey, save } = useCardSave();
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -72,21 +100,6 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
 
   const updateHour = (idx: number, patch: Partial<DaySchedule>) => {
     setHours((prev) => prev.map((h, i) => (i === idx ? { ...h, ...patch } : h)));
-  };
-
-  /** Saves one card and says how it went; false when the server refused. */
-  const save = async (key: string, request: () => Promise<unknown>, done: string) => {
-    setSavingKey(key);
-    try {
-      await request();
-      flash(done);
-      return true;
-    } catch (err) {
-      flash(errorMessage(err, 'Could not save. Try again.'), true);
-      return false;
-    } finally {
-      setSavingKey(null);
-    }
   };
 
   const saveOperatingHours = () => {
@@ -123,12 +136,6 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
     setSeasonalOverrides((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   /** Name and dates are saved when the admin leaves the field. */
   const saveSeasonalEdits = () => saveSeasonal(seasonalOverrides, 'Override saved');
-
-  function flash(msg: string, isError = false) {
-    setSaved(isError ? null : msg);
-    setSaveError(isError ? msg : null);
-    setTimeout(() => (isError ? setSaveError(null) : setSaved(null)), isError ? 5000 : 2500);
-  }
 
   return (
     <div className="space-y-6">

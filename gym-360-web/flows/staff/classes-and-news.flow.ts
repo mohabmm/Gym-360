@@ -1,6 +1,6 @@
 import { button, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
-import { GYM } from '../support/staff-data';
+import { GYM, NEW_COACH, OMAR } from '../support/staff-data';
 
 const YOGA = {
   id: 'cl1', name: 'Morning Yoga', trainerId: 't1', trainerName: 'Omar Fathy', capacity: 20, bookedCount: 6,
@@ -16,8 +16,8 @@ test('classes are listed on their day with time, coach and places taken', async 
   await expect(page.getByText('6/20')).toBeVisible();
 });
 
-test('a late class that ends after midnight keeps its real length', async ({ page, room, enter }) => {
-  await room.answers({ [`POST ${GYM}/classes`]: 'cl2' });
+test('a new class goes to the coach on screen, not to one still waiting; ending after midnight keeps its real length', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/trainers`]: [NEW_COACH, OMAR], [`POST ${GYM}/classes`]: 'cl2' });
   await enter('manager', '/classes');
   await button(page, /Create Class/).click();
   const window = dialog(page, 'Create Class');

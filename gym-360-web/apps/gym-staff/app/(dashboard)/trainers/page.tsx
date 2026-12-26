@@ -18,6 +18,13 @@ function TrainerCardShell({ trainerId, linked, children }: { trainerId: string; 
     : <div className={CARD_CLASS}>{children}</div>;
 }
 
+function whatIsMissing({ name, phone, email }: { name: string; phone: string; email: string }): string | null {
+  if (!name.trim()) return 'Name is required.';
+  if (!phone.trim()) return 'Phone is required.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return 'A valid email is required: the trainer signs in with it.';
+  return null;
+}
+
 export default function TrainersPage() {
   const gymName = useGymName();
   const { data: session } = useSession();
@@ -70,20 +77,9 @@ export default function TrainersPage() {
     setRejectTarget(null);
   };
   const handleCreateTrainer = () => {
-    if (!newTrainer.name.trim()) {
-      setFormError('Name is required.');
-      return;
-    }
-    if (!newTrainer.phone.trim()) {
-      setFormError('Phone is required.');
-      return;
-    }
-    // Trainers sign in to the Trainer app with their email.
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newTrainer.email.trim())) {
-      setFormError('A valid email is required: the trainer signs in with it.');
-      return;
-    }
-    setFormError(null);
+    const missing = whatIsMissing(newTrainer);
+    setFormError(missing);
+    if (missing) return;
     const name = newTrainer.name;
     createTrainer.mutate(
       { name, email: newTrainer.email.trim(), phone: newTrainer.phone },

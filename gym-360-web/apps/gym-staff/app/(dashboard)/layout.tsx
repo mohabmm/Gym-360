@@ -2,7 +2,8 @@
 
 import { type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { signOut, useSession } from 'next-auth/react';
+import { getSession, signOut, useSession } from 'next-auth/react';
+import { signOutFully } from '@/lib/sign-out';
 import { SidebarNav, LocaleToggle, ThemeToggle, GymSwitcher, getFeatureFlagService, type GymOption } from '@gym360/ui';
 import { staffNavSections } from '@/components/StaffNav';
 import { FeatureRouteGuard } from '@/components/FeatureRouteGuard';
@@ -57,7 +58,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const handleSignOut = async () => {
     getFeatureFlagService().clear();
-    await signOut({ redirect: false });
+    await signOutFully(() => signOut({ redirect: false }), () => getSession());
     router.push('/login');
   };
 

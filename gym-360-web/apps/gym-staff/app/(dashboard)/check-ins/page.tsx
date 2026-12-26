@@ -37,6 +37,8 @@ function manualCheckInBlocker(found: MemberLike | undefined, query: string): str
   return null;
 }
 
+const methodKey = (m?: string) => (m ?? '').toLowerCase();
+
 export default function CheckInsPage() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
@@ -59,10 +61,10 @@ export default function CheckInsPage() {
 
   // API serializes CheckInMethod as "QR" | "MemberNumber" | "Manual"; normalize
   // case-insensitively (the numpad flow maps to MemberNumber).
-  const methodKey = (m?: string) => (m ?? '').toLowerCase();
-  const qrCount = checkIns.filter((c) => methodKey(c.method) === 'qr').length;
-  const manualCount = checkIns.filter((c) => methodKey(c.method) === 'manual').length;
-  const numpadCount = checkIns.filter((c) => methodKey(c.method) === 'membernumber').length;
+  const countBy = (method: string) => checkIns.filter((c) => methodKey(c.method) === method).length;
+  const qrCount = countBy('qr');
+  const manualCount = countBy('manual');
+  const numpadCount = countBy('membernumber');
 
   const showFlash = (msg: string) => {
     setFlash(msg);

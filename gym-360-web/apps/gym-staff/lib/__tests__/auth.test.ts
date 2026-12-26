@@ -175,6 +175,10 @@ test("picking a gym also keeps that gym's refresh token, so its screens still wo
   expect(calls[0].body).toEqual({ refreshToken: 'gym-refresh' });
 });
 
+test('the desk signs in once a day', () => {
+  expect(authOptions.session?.maxAge).toBe(86_400);
+});
+
 test('an update that names nothing changes nothing', async () => {
   const token = session();
   expect(await jwt({ token: { ...token }, trigger: 'update', session: {} })).toEqual(token);

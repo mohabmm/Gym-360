@@ -20,27 +20,18 @@ export interface ActivePackage {
   remaining: number; total: number; expiresAt: string;
 }
 
-export function useMembershipPlans() {
+/** A list of the picked gym; the key holds the gym, so another gym never shows it. */
+function useGymList<T>(key: string, url: string, params: object) {
   const gymId = useGymId();
-  return useQuery<MembershipPlan[]>({
-    queryKey: ['billing-plans', gymId],
-    queryFn: async () => {
-      const res = await apiClient.get('/billing/plans', { params: { page: 1, pageSize: 50 } });
-      return res.data.data?.items ?? res.data.data ?? [];
-    },
-  });
+  return useQuery<T[]>({ queryKey: [key, gymId], queryFn: async () => listData<T>(await apiClient.get(url, { params })) });
 }
 
-export function useSessionPackageTemplates() {
-  const gymId = useGymId();
-  return useQuery<SessionPackageTemplate[]>({
-    queryKey: ['package-templates', gymId],
-    queryFn: async () => {
-      const res = await apiClient.get('/billing/package-templates', { params: { page: 1, pageSize: 50, includeInactive: true } });
-      return res.data.data?.items ?? res.data.data ?? [];
-    },
-  });
-}
+const FIRST_50 = { page: 1, pageSize: 50 };
+
+export const useMembershipPlans = () => useGymList<MembershipPlan>('billing-plans', '/billing/plans', FIRST_50);
+
+export const useSessionPackageTemplates = () =>
+  useGymList<SessionPackageTemplate>('package-templates', '/billing/package-templates', { ...FIRST_50, includeInactive: true });
 
 interface RawPackage {
   id: string; memberName?: string | null; name: string;
@@ -121,11 +112,19 @@ export function usePayments(pageSize = 50, enabled = true) {
   });
 }
 
+function useRefreshMoney() {
+  const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ['payments'] });
+    qc.invalidateQueries({ queryKey: ['revenue'] });
+  };
+}
+
 export function useCreatePayment() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
   const userId = session?.user?.id;
-  const qc = useQueryClient();
+  const refreshMoney = useRefreshMoney();
   return useMutation({
     mutationFn: async (data: {
       memberId: string; amount: number; method: string; type: string; description?: string;
@@ -140,10 +139,7 @@ export function useCreatePayment() {
       });
       return res.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['payments'] });
-      qc.invalidateQueries({ queryKey: ['revenue'] });
-    },
+    onSuccess: refreshMoney,
   });
 }
 
@@ -184,16 +180,13 @@ export function useCreatePackageTemplate() {
 }
 
 export function useVoidPayment() {
-  const qc = useQueryClient();
+  const refreshMoney = useRefreshMoney();
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
       const res = await apiClient.post(`/billing/payments/${id}/void`, { reason });
       return res.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['payments'] });
-      qc.invalidateQueries({ queryKey: ['revenue'] });
-    },
+    onSuccess: refreshMoney,
   });
 }
 

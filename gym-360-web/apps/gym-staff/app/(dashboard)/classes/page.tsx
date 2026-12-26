@@ -8,6 +8,7 @@ import { useClasses, useCreateClass, useUpdateClass, useDeleteClass } from '@/li
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { GymClass } from '@gym360/ui';
+import { classCoach, groupByDay } from '@/lib/class-form';
 import { useGymName } from '@/lib/hooks/query-helpers';
 
 type Draft = Omit<GymClass, 'id'> & { id?: string };
@@ -27,8 +28,8 @@ export default function ClassesPage() {
     return {
       name: '',
       nameAr: '',
-      trainerId: trainers[0]?.id ?? '',
-      trainerName: trainers[0]?.name ?? '',
+      trainerId: '',
+      trainerName: '',
       gymId: 'g1',
       section: 'Mixed',
       capacity: 20,
@@ -46,17 +47,9 @@ export default function ClassesPage() {
   const [draft, setDraft] = useState<Draft>(blankDraft());
   const [confirmDelete, setConfirmDelete] = useState<GymClass | null>(null);
 
-  const list = classes;
-
-  const classesByDay = useMemo(
-    () =>
-      DAY_NAMES.map((day, index) => ({
-        day,
-        dayIndex: index,
-        classes: list.filter((c) => c.dayOfWeek === index),
-      })).filter((d) => d.classes.length > 0),
-    [list],
-  );
+  const classesByDay = useMemo(() => groupByDay(classes), [classes]);
+  const activeTrainers = trainers.filter((t) => t.status === 'active');
+  const trainerId = classCoach(draft.trainerId, trainers);
 
   function openCreate() {
     setDraft(blankDraft());
@@ -73,7 +66,7 @@ export default function ClassesPage() {
       name: draft.name,
       nameAr: draft.nameAr,
       description: draft.description,
-      trainerId: draft.trainerId,
+      trainerId,
       section: draft.section,
       capacity: draft.capacity,
       dayOfWeek: draft.dayOfWeek,
@@ -109,7 +102,7 @@ export default function ClassesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Classes"
-        description={`${list.length} weekly classes at ${gymName}`}
+        description={`${classes.length} weekly classes at ${gymName}`}
         actions={
           <button
             onClick={openCreate}
@@ -202,7 +195,7 @@ export default function ClassesPage() {
             <button onClick={() => setModalOpen(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
             <button
               onClick={save}
-              disabled={!draft.name.trim() || !draft.trainerId || createClass.isPending || updateClass.isPending}
+              disabled={!draft.name.trim() || !trainerId || createClass.isPending || updateClass.isPending}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
             >
               {createClass.isPending || updateClass.isPending ? 'Saving…' : 'Save'}
@@ -225,8 +218,8 @@ export default function ClassesPage() {
           <div className="grid grid-cols-3 gap-3">
             <div className="block">
               <span className="text-sm font-medium">Trainer</span>
-              <select value={draft.trainerId} onChange={(e) => setDraft({ ...draft, trainerId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
-                {trainers.filter((t) => t.status === 'active').map((t) => (
+              <select value={trainerId} onChange={(e) => setDraft({ ...draft, trainerId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
+                {activeTrainers.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
               </select>

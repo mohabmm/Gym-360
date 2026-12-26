@@ -20,7 +20,7 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
   await signIn(page, room);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.locator('aside')).toContainText('super admin');
-  await expect(page.locator('aside').getByRole('link', { name: 'Feature Flags' })).toBeVisible();
+  await expect(page.locator('aside a[href="/feature-flags"]')).toBeVisible();
 });
 
 test('a gym owner with a right password is still refused', async ({ page, room }) => {
@@ -57,7 +57,7 @@ for (const role of ['admin', 'support', 'analyst'] as const) {
 test('only the super admin sees feature control in the menu', async ({ page, enter }) => {
   await enter('/', 'admin');
   await expect(page.locator('aside').getByRole('link', { name: 'Gyms', exact: true })).toBeVisible();
-  await expect(page.locator('aside').getByRole('link', { name: 'Feature Flags' })).toHaveCount(0);
+  await expect(page.locator('aside a[href="/feature-flags"]')).toHaveCount(0);
 });
 
 test('the dashboard shows the real totals and who needs attention', async ({ page, enter }) => {
