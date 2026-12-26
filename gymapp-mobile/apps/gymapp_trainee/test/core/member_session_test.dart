@@ -6,7 +6,10 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/last_data.dart';
 import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
+import 'package:gymapp_trainee/features/workouts/presentation/providers/workouts_providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../exercise_progress_fixtures.dart';
@@ -108,6 +111,20 @@ void main() {
       await container.read(myExerciseProgressProvider.future);
 
       expect(loads, 2);
+    });
+  }
+
+  // None of these depends on who is signed in, so the next member could be shown them.
+  final notTiedToAMember = <String, ProviderOrFamily>{
+    "the coach's exercise board": myExerciseProgressProvider,
+    'the trial recap': myTrialRecapProvider,
+    'the payments': paymentHistoryProvider,
+    'the workouts': workoutsProvider,
+    'the workout history': workoutLogsProvider,
+  };
+  for (final MapEntry(key: what, value: provider) in notTiedToAMember.entries) {
+    test('$what of one member is not kept for the next', () {
+      expect(memberScopedProviders, contains(provider));
     });
   }
 

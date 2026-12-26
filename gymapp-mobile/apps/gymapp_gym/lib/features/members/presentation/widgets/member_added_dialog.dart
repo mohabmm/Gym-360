@@ -5,6 +5,17 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/staff_created_account.dart';
 import '../../../pt/presentation/screens/package_interests_screen.dart' show whatsAppUri;
 
+/// What the desk reads when the member was added after the page was closed, so there is no
+/// page left to show the login details or the assign dialog on.
+String memberAddedText(String name, {required bool withSessions, required bool isArabic}) {
+  if (withSessions) {
+    return isArabic ? 'تمت إضافة $name مع المدرب والحصص' : '$name was added with their coach and sessions';
+  }
+  return isArabic
+      ? 'تمت إضافة $name، لكن من غير مدرب ولا حصص. افتح صفحة العضو وعيّن مدرب.'
+      : '$name was added, but without a coach or sessions. Open their page and assign a coach.';
+}
+
 /// What the desk hands a member right after adding them: who they are and how they sign in.
 class NewMemberLogin {
   final String name;

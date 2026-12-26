@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/home_providers.dart';
 import '../../../../core/last_data.dart';
 
@@ -61,9 +62,7 @@ class WeeklyActivityChart extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        isArabic
-                            ? 'سجّل أول تمرين لهذا الأسبوع لتبدأ المتابعة'
-                            : 'Log your first workout this week to start tracking',
+                        TraineePlanStrings(isArabic).resultsShowHere,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.6),

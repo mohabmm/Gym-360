@@ -26,3 +26,16 @@ List<SessionModel> fiveLoggedSessions() => [
       loggedSession('x5', DateTime(2026, 11, 15, 20, 15),
           confirmation: 'Pending', focus: 'تركيز على عضلات الظهر والكتف مع تمارين إطالة طويلة بعد الحصة'),
     ];
+
+/// A weigh-in the coach took on [date].
+BodyMetricEntryModel weighIn(String date, double kg) => BodyMetricEntryModel(
+      id: date,
+      userId: 'm1',
+      gymId: 'g1',
+      date: date,
+      weight: kg,
+      weightUnit: 'Kg',
+      source: 'TrainerMeasured',
+      loggedBy: 'c1',
+      createdAt: DateTime.parse(date),
+    );

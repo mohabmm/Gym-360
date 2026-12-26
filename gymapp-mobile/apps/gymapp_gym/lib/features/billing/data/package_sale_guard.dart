@@ -1,7 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-
-import '../../../core/providers.dart';
 
 /// Whether the server may have saved a sale although [error] came back: no answer at all
 /// (a timeout, a dropped connection), an answer the app could not read, or a server crash.
@@ -73,11 +70,9 @@ class PackageSaleGuard {
 }
 
 /// A guard for sales to [memberId], reading their packages fresh from the server each time.
-PackageSaleGuard memberSaleGuard(WidgetRef ref, String memberId) {
-  final api = ref.read(apiClientProvider);
-  return PackageSaleGuard(() => api.get<Set<String>>(
-        ApiEndpoints.sessionPackages,
-        queryParameters: {'memberId': memberId, 'status': 'Active'},
-        parser: (data) => {for (final package in data as List) '${(package as Map)['id']}'},
-      ));
-}
+/// Takes the [api] itself, not a page's `ref`: a sale may go on after its page is closed.
+PackageSaleGuard memberSaleGuard(ApiClient api, String memberId) => PackageSaleGuard(() => api.get<Set<String>>(
+      ApiEndpoints.sessionPackages,
+      queryParameters: {'memberId': memberId, 'status': 'Active'},
+      parser: (data) => {for (final package in data as List) '${(package as Map)['id']}'},
+    ));
