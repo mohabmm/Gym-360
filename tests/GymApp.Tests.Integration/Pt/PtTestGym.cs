@@ -5,6 +5,8 @@ using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
+using GymApp.Modules.Scheduling.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Pt;
@@ -54,6 +56,18 @@ internal static class PtTestGym
             .IsSuccess.Should().BeTrue();
 
         return gym.Id;
+    }
+
+    /// <summary>
+    /// Moves the coach's earlier quick-logs for the trainee out of the 5-minute "already logged"
+    /// window (simulates time passing between two sessions recorded for the same day).
+    /// </summary>
+    public static async Task AgeQuickLogsAsync(IServiceProvider services, Guid coachId, Guid traineeId)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [scheduling].[sessions] SET CreatedAt = DATEADD(minute, -10, CreatedAt) WHERE TrainerId = {coachId} AND MemberId = {traineeId}");
     }
 
     /// <summary>GETs the URL, asserts success and returns the <c>data</c> element.</summary>

@@ -27,8 +27,9 @@ internal sealed class QuickLogStateLoader
     }
 
     /// <param name="doubleTapWindow">
-    /// Without a picked time (one-tap clients), a quick-log by the same coach for the same trainee within
-    /// this window counts as already recorded. With a picked time, the same slot does.
+    /// A quick-log by the same coach for the same trainee created within this window counts as
+    /// already recorded: always without a picked time (one-tap clients), and with a picked time
+    /// when it is for the same calendar day. With a picked time, the same slot always does.
     /// </param>
     public async Task<QuickLogState> LoadAsync(
         QuickLogSessionCommand request, TimeSpan doubleTapWindow, CancellationToken cancellationToken)
@@ -38,11 +39,30 @@ internal sealed class QuickLogStateLoader
         var schedule = QuickLogSchedule.Resolve(request, nowLocal);
         var remaining = await _packages.GetRemainingWithTrainerAsync(
             request.MemberId, request.TrainerId, request.GymId, cancellationToken);
-        var recent = QuickLogSchedule.IsExplicit(request)
-            ? await _sessions.FindQuickLogAtAsync(
-                new SessionParticipants(request.GymId, request.TrainerId, request.MemberId), schedule, cancellationToken)
-            : await _sessions.FindRecentQuickLogAsync(
-                request.TrainerId, request.MemberId, nowUtc - doubleTapWindow, cancellationToken);
+        var recent = await FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
         return new QuickLogState(nowLocal, schedule, remaining, recent);
     }
+
+    private async Task<Session?> FindAlreadyLoggedAsync(
+        QuickLogSessionCommand request, SessionSchedule schedule, DateTime justLoggedSinceUtc, CancellationToken cancellationToken)
+    {
+        var justLogged = await _sessions.FindRecentQuickLogAsync(
+            request.TrainerId, request.MemberId, justLoggedSinceUtc, cancellationToken);
+        if (!QuickLogSchedule.IsExplicit(request))
+            return justLogged;
+
+        var sameSlot = await _sessions.FindQuickLogAtAsync(
+            new SessionParticipants(request.GymId, request.TrainerId, request.MemberId), schedule, cancellationToken);
+        return sameSlot ?? RetryOf(justLogged, schedule);
+    }
+
+    /// <summary>
+    /// The coach app always sends a start time. When the first request was saved but the phone
+    /// timed out, the retry can carry a later quarter hour: a different slot, which used to log a
+    /// second session and take a second session off the package. A session this coach logged for
+    /// this trainee moments ago (by the record's creation time) on the same calendar day is that
+    /// first request. Another day is a different session (the coach catching up on the week).
+    /// </summary>
+    private static Session? RetryOf(Session? justLogged, SessionSchedule schedule) =>
+        justLogged is not null && justLogged.ScheduledDate == schedule.Date ? justLogged : null;
 }

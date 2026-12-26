@@ -64,6 +64,39 @@ public class QuickLogSessionTests
         await _sessions.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
+    // The coach app always sends a start time. The first request was saved at 18:00 but the phone
+    // timed out; the retry carries the next quarter hour. It used to log (and deduct) a second session.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-1, false)]
+    public async Task A_retry_moments_later_with_another_start_time_is_the_same_session_unless_it_is_another_day(
+        int dayOffset, bool alreadyLogged)
+    {
+        var today = new DateOnly(2026, 11, 12);
+        var existing = Session.LogCompleted(
+            new SessionParticipants(Gym, Coach, Client), new SessionSchedule(today, new TimeOnly(18, 0), 60), null);
+        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+        _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
+        var retry = _command with { Date = today.AddDays(dayOffset), StartTime = new TimeOnly(17, 45) };
+
+        var result = await _sut.Handle(retry, CancellationToken.None);
+
+        result.Value.AlreadyLogged.Should().Be(alreadyLogged);
+        (result.Value.SessionId == existing.Id).Should().Be(alreadyLogged);
+        await _sessions.ReceivedWithAnyArgs(alreadyLogged ? 0 : 1).AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task The_retry_guard_looks_back_five_minutes_from_now()
+    {
+        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
+
+        await _sut.Handle(_command with { StartTime = new TimeOnly(17, 45) }, CancellationToken.None);
+
+        await _sessions.Received(1).FindRecentQuickLogAsync(
+            Coach, Client, new DateTime(2026, 11, 12, 15, 55, 0, DateTimeKind.Utc), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Client_without_a_package_with_this_coach_is_rejected()
     {
