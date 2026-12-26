@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logger/logger.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
 import '../network/api_base_url.dart';
+import 'hub_access_token.dart';
+import 'secure_storage_service.dart';
 
 typedef BrandingUpdatedHandler = void Function(Map<String, dynamic> payload);
 
@@ -17,9 +20,14 @@ typedef BrandingUpdatedHandler = void Function(Map<String, dynamic> payload);
 ///   ...
 ///   await svc.disconnect();  // on logout
 class BrandingHubService {
-  BrandingHubService({required this.accessToken});
+  /// [readAccessToken] gives the token stored now; it defaults to the app's secure storage.
+  BrandingHubService({required this.accessToken, Future<String?> Function()? readAccessToken})
+      : _readAccessToken = readAccessToken ?? SecureStorageService().getAccessToken;
 
+  /// The token the session started with. The hub connects with the token stored at the time
+  /// of each (re)connect; this one is only the fallback when none can be read.
   final String accessToken;
+  final Future<String?> Function() _readAccessToken;
   final Logger _log = Logger();
 
   HubConnection? _hub;
@@ -36,16 +44,16 @@ class BrandingHubService {
     return '$root/hubs/config';
   }
 
+  @visibleForTesting
+  HttpConnectionOptions get connectionOptions => HttpConnectionOptions(
+        accessTokenFactory: currentAccessTokenFactory(read: _readAccessToken, initial: accessToken),
+      );
+
   Future<void> connect() async {
     if (isConnected) return;
 
     final hub = HubConnectionBuilder()
-        .withUrl(
-          _hubUrl,
-          options: HttpConnectionOptions(
-            accessTokenFactory: () async => accessToken,
-          ),
-        )
+        .withUrl(_hubUrl, options: connectionOptions)
         .withAutomaticReconnect(retryDelays: [0, 2000, 5000, 10000, 30000])
         .build();
 

@@ -82,6 +82,11 @@ class ApiClient {
 
   Dio get dio => _dio;
 
+  /// The access token stored right now (null when signed out). A live connection asks for
+  /// it on every (re)connect, so it follows the token refresh instead of keeping the token
+  /// the session started with.
+  Future<String?> currentAccessToken() => _storage.getAccessToken();
+
   /// The part of a response body handed to a parser: the `data` field of the
   /// backend envelope when there is one, otherwise the body itself. A 204
   /// No Content reply has an empty body (null or ""), and indexing that with
