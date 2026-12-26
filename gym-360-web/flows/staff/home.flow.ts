@@ -1,0 +1,72 @@
+import { FEATURE_FLAG_KEYS as K } from '../../packages/@gym360/ui/src/lib/feature-flags/keys';
+import { box, card } from '../support/page';
+import { expect, test } from '../support/staff';
+import { flags, GYM } from '../support/staff-data';
+
+test("the manager's morning view: members, money, visits and coaches of this gym", async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/revenue': { totalRevenue: 48000, currency: 'EGP' } });
+  await enter('manager', '/');
+  await expect(page.getByRole('heading', { name: /, Nada Ali!$/ })).toBeVisible();
+  await expect(card(page, 'Active Members')).toContainText('1');
+  await expect(card(page, 'Monthly Revenue')).toContainText('48,000');
+  await expect(card(page, "Today's Check-ins")).toContainText('1');
+  await expect(card(page, 'Active Trainers')).toContainText('1');
+  await expect(box(page, 'Coach of the Month')).toContainText('Omar Fathy');
+  await expect(box(page, 'Recent Activity')).toContainText('Ali Hassan - session package');
+});
+
+test("today's schedule shows only today's classes", async ({ page, room, enter }) => {
+  const at = (name: string, dayOfWeek: number) => ({ id: name, name, trainerId: 't1', trainerName: 'Omar', capacity: 20, bookedCount: 3, schedule: { dayOfWeek, startTime: '18:00:00', durationMinutes: 60, isRecurring: true } });
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' })).getDay();
+  await room.answers({ [`GET ${GYM}/classes`]: [at('Yoga today', today), at('Boxing tomorrow', (today + 1) % 7)] });
+  await enter('manager', '/');
+  await expect(box(page, "Today's Schedule")).toContainText('Yoga today');
+  await expect(box(page, "Today's Schedule")).not.toContainText('Boxing tomorrow');
+});
+
+test('a coach waiting for approval and an expired member are flagged', async ({ page, enter }) => {
+  await enter('manager', '/');
+  await expect(box(page, 'Needs Attention')).toContainText('1 trainer awaiting review');
+  await expect(box(page, 'Needs Attention')).toContainText('1 member with expired memberships');
+});
+
+test('the desk lists who to call: interested members, finished trials, disputed sessions', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/package-interest': [{ id: 'l1', memberName: 'Ali Hassan' }, { id: 'l2', memberName: 'Mona Adel' }] });
+  await enter('receptionist', '/');
+  await expect(page.getByRole('heading', { name: 'Today at the desk' })).toBeVisible();
+  await expect(page.locator('main a[href="/pt/interests"]')).toContainText('2');
+  await expect(page.locator('main a[href="/pt/trials"]')).toContainText('0');
+  await expect(page.locator('main a[href="/pt/dashboard"]')).toHaveCount(0);
+});
+
+test('the dashboard is Arabic for whoever works in Arabic', async ({ page, enter }) => {
+  await enter('manager', '/', { lang: 'ar' });
+  await expect(page.getByRole('heading', { name: 'اليوم في الاستقبال' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});
+
+test('a receptionist cannot open pages of the owner or the manager', async ({ page, enter }) => {
+  await enter('receptionist', '/');
+  for (const path of ['/staff', '/analytics', '/settings', '/kiosk-pin', '/trainers/t1', '/pt/dashboard', '/pt/plan-templates', '/data-import']) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(/:\d+\/$/);
+  }
+});
+
+test('a receptionist can open what the desk needs', async ({ page, enter }) => {
+  await enter('receptionist', '/members');
+  for (const [path, title] of [['/members', 'Members'], ['/check-ins', 'Check-Ins'], ['/billing', 'Billing'], ['/trainers', 'Trainers'], ['/pt/interests', 'Interested in a package']]) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+  }
+});
+
+test('what a gym has not bought is not in its menu, and its address leads home', async ({ page, room, enter }) => {
+  await room.answers(flags([K.GYM_MEMBERSHIPS, K.GYM_ATTENDANCE]));
+  await enter('owner', '/');
+  await expect(page.locator('aside').getByRole('link', { name: 'Check-Ins' })).toBeVisible();
+  await expect(page.locator('aside').getByRole('link', { name: 'Classes' })).toHaveCount(0);
+  await expect(page.locator('aside').getByRole('link', { name: 'Billing' })).toHaveCount(0);
+  await page.goto('/classes');
+  await expect(page).toHaveURL(/:\d+\/$/);
+});

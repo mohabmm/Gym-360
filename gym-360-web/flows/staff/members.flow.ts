@@ -1,0 +1,98 @@
+import type { Page } from '@playwright/test';
+import type { Room } from '../support/room';
+import { button, dialog, field, row } from '../support/page';
+import { expect, test } from '../support/staff';
+import { ALI, GYM } from '../support/staff-data';
+
+const CREATE = 'POST /identity/users/staff-create';
+const LOOKUP = 'GET /identity/users/staff-lookup';
+const LINK = 'POST /identity/users/staff-link-existing';
+
+async function fillNewMember(page: Page, member: { Name: string; Phone: string; Email: string; 'National ID'?: string }) {
+  await button(page, /Add Member/).click();
+  for (const [label, value] of Object.entries(member)) await field(dialog(page, 'Add Member'), label).fill(value);
+}
+const add = (page: Page) => button(dialog(page, 'Add Member'), 'Add Member').click();
+
+const SARA = { Name: 'Sara Magdy Nabil', Phone: '01005556667', Email: 'sara@x.com' };
+
+test('the list shows each member with phone and state', async ({ page, enter }) => {
+  await enter('receptionist', '/members');
+  await expect(row(page, 'Ali Hassan')).toContainText('01001234567');
+  await expect(row(page, 'Ali Hassan')).toContainText('active');
+  await expect(row(page, 'Mona Adel')).toContainText('expired');
+  await expect(page.getByText('2 members')).toBeVisible();
+});
+
+test('searching and filtering ask the server, from the first page', async ({ page, room, enter }) => {
+  await enter('receptionist', '/members');
+  await page.getByPlaceholder(/Search by name, phone/).fill('0100');
+  await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query.search).toBe('0100');
+  await page.locator('main select').first().selectOption('Expired');
+  await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: expect.stringMatching(/expired/i) });
+});
+
+test('a click on a member opens their page', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/members/m1`]: ALI, 'GET /billing/members/m1/payments': [], 'GET /training/plan-unlocks': { traineeId: 'm1', coaches: [] } });
+  await enter('receptionist', '/members');
+  await row(page, 'Ali Hassan').click();
+  await expect(page).toHaveURL(/\/members\/m1$/);
+});
+
+test('a new member is added with the name split and the section the desk picked', async ({ page, room, enter }) => {
+  await room.answers({ [CREATE]: { userId: 'm9' } });
+  await enter('receptionist', '/members');
+  await fillNewMember(page, { ...SARA, 'National ID': '29001011234567' });
+  await field(dialog(page, 'Add Member'), 'Floor').selectOption('Womens');
+  await add(page);
+  await expect(page.getByText('Member Sara Magdy Nabil added.')).toBeVisible();
+  await expect(dialog(page, 'Add Member')).toHaveCount(0);
+  expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Sara', lastName: 'Magdy Nabil', phone: SARA.Phone, email: 'sara@x.com', section: 'Womens', nationalId: '29001011234567' });
+});
+
+test('a new member with no email or a short national ID is not sent', async ({ page, room, enter }) => {
+  await enter('receptionist', '/members');
+  await fillNewMember(page, { ...SARA, Email: 'sara' });
+  await add(page);
+  await expect(dialog(page, 'Add Member')).toContainText('A valid email is required');
+  await field(dialog(page, 'Add Member'), 'Email').fill('sara@x.com');
+  await field(dialog(page, 'Add Member'), 'National ID').fill('123');
+  await add(page);
+  await expect(dialog(page, 'Add Member')).toContainText('National ID must be exactly 14 digits.');
+  expect(await room.calls(CREATE)).toEqual([]);
+});
+
+const alreadyKnown = async (room: Room, isAlreadyMemberOfThisGym: boolean) => {
+  await room.refuses(CREATE, 'Phone already registered', 409);
+  await room.answers({ [LOOKUP]: { userId: 'u7', firstName: 'Sara', lastName: 'Magdy', email: 'sara@x.com', phone: SARA.Phone, isAlreadyMemberOfThisGym } });
+};
+
+test('someone registered in another gym is offered to be added, not made twice', async ({ page, room, enter }) => {
+  await alreadyKnown(room, false);
+  await room.answers({ [LINK]: { userId: 'u7' } });
+  await enter('receptionist', '/members');
+  await fillNewMember(page, SARA);
+  await add(page);
+  await expect(dialog(page, 'Add Member')).toContainText('Sara Magdy is already registered');
+  await button(page, 'Add existing member').click();
+  await expect(page.getByText('Sara Magdy added to your gym.')).toBeVisible();
+  expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone });
+  expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, section: 'Mens' });
+});
+
+test('someone already in this gym cannot be added again', async ({ page, room, enter }) => {
+  await alreadyKnown(room, true);
+  await enter('receptionist', '/members');
+  await fillNewMember(page, SARA);
+  await add(page);
+  await expect(dialog(page, 'Add Member')).toContainText('This person is already a member of your gym.');
+  await expect(button(page, 'Add existing member')).toBeDisabled();
+});
+
+test("the server's reason for refusing a member is shown in the form", async ({ page, room, enter }) => {
+  await room.refuses(CREATE, 'Your plan allows 500 members');
+  await enter('receptionist', '/members');
+  await fillNewMember(page, SARA);
+  await add(page);
+  await expect(dialog(page, 'Add Member')).toContainText('Your plan allows 500 members');
+});

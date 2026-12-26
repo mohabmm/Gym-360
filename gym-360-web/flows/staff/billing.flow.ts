@@ -1,0 +1,136 @@
+import { answerBox, button, card, dialog, field, row } from '../support/page';
+import { expect, test } from '../support/staff';
+import { PAYMENT, TEMPLATE } from '../support/staff-data';
+
+const PAY = 'POST /billing/payments';
+const SELL = 'POST /billing/packages/assign';
+const PLAN_1 = 'PUT /billing/plans/plan1';
+const TPL_1 = 'PUT /billing/package-templates/tpl1';
+
+test("the page shows this month's money and every payment", async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/revenue': { totalRevenue: 12500, currency: 'EGP' }, 'GET /billing/payments': [PAYMENT, { ...PAYMENT, id: 'pay2', memberName: 'Mona Adel', status: 'Voided' }] });
+  await enter('receptionist', '/billing');
+  await expect(card(page, 'Total Revenue (This Month)')).toContainText('12,500');
+  await expect(card(page, 'Completed Payments')).toContainText('1');
+  await expect(card(page, 'Voided Payments')).toContainText('1');
+  await expect(row(page, 'Ali Hassan')).toContainText('session package');
+  await expect(row(page, 'Ali Hassan')).toContainText('3,000');
+  await expect(row(page, 'Mona Adel').getByRole('button')).toHaveCount(0);
+});
+
+test('a payment is recorded for the member the desk picked', async ({ page, room, enter }) => {
+  await room.answers({ [PAY]: 'pay9' });
+  await enter('receptionist', '/billing');
+  await button(page, /Record Payment/).click();
+  const window = dialog(page, 'Record Payment');
+  await field(window, 'Member').selectOption('m1');
+  await field(window, 'Amount').fill('800');
+  await field(window, 'Payment Method').selectOption('BankTransfer');
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText(/Payment of .*800 recorded for Ali Hassan\./)).toBeVisible();
+  expect(await room.bodySent(PAY)).toEqual({ gymId: 'gym-1', memberId: 'm1', amount: 800, paymentMethod: 'BankTransfer', purpose: 'Membership', recordedBy: 'desk-1' });
+});
+
+test('no member or no amount: nothing is recorded', async ({ page, room, enter }) => {
+  await enter('receptionist', '/billing');
+  await button(page, /Record Payment/).click();
+  const window = dialog(page, 'Record Payment');
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText('Select a member.')).toBeVisible();
+  await field(window, 'Member').selectOption('m1');
+  await field(window, 'Amount').fill('-5');
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText('Enter a valid amount.')).toBeVisible();
+  expect(await room.calls(PAY)).toEqual([]);
+});
+
+test('voiding a payment needs a reason', async ({ page, room, enter }) => {
+  await room.answers({ 'POST /billing/payments/pay1/void': {} });
+  await enter('receptionist', '/billing');
+  answerBox(page, '   ');
+  await button(page, /Void/).click();
+  expect(await room.calls('POST /billing/payments/pay1/void')).toEqual([]);
+  const asked = answerBox(page, 'Paid twice');
+  await button(page, /Void/).click();
+  await expect(page.getByText('Payment voided.')).toBeVisible();
+  expect(asked[0]).toMatch(/3,000 for Ali Hassan/);
+  expect(await room.bodySent('POST /billing/payments/pay1/void')).toEqual({ reason: 'Paid twice' });
+});
+
+test('a payment the server refuses is not shown as voided', async ({ page, room, enter }) => {
+  await room.refuses('POST /billing/payments/pay1/void', 'Only the owner can void after 24 hours', 403);
+  await enter('receptionist', '/billing');
+  answerBox(page, 'Mistake');
+  await button(page, /Void/).click();
+  await expect(page.getByText(/Only the owner can void after 24 hours|permission/)).toBeVisible();
+  await expect(page.getByText('Payment voided.')).toHaveCount(0);
+});
+
+test('a package is sold with the member, the coach and the template', async ({ page, room, enter }) => {
+  await room.answers({ [SELL]: 'pk9' });
+  await enter('receptionist', '/billing');
+  await button(page, 'Packages').click();
+  await expect(row(page, 'Ali Hassan')).toContainText('12 sessions');
+  await expect(row(page, 'Ali Hassan')).toContainText('5/12');
+  await button(page, /Assign to member/).click();
+  const window = dialog(page, 'Assign Package to Member');
+  await button(window, 'Assign').click();
+  await expect(page.getByText('Select a member, a trainer and a template.')).toBeVisible();
+  await field(window, 'Member').selectOption('m1');
+  await field(window, 'Trainer').selectOption('t1');
+  await field(window, 'Template').selectOption('tpl1');
+  await button(window, 'Assign').click();
+  await expect(page.getByText('Package assigned.')).toBeVisible();
+  expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1' });
+});
+
+test('only approved coaches and packages on sale are offered', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/package-templates': [TEMPLATE, { ...TEMPLATE, id: 'old', name: 'Old offer', isActive: false }] });
+  await enter('receptionist', '/billing');
+  await button(page, 'Packages').click();
+  await button(page, /Assign to member/).click();
+  const window = dialog(page, 'Assign Package to Member');
+  await expect(field(window, 'Trainer').getByRole('option')).toHaveText(['Select trainer...', 'Omar Fathy']);
+  await expect(field(window, 'Template').getByRole('option')).toHaveCount(2);
+});
+
+test('a new package: sessions, price per session and how long it is valid', async ({ page, room, enter }) => {
+  await room.answers({ 'POST /billing/package-templates': 'tpl2' });
+  await enter('manager', '/billing');
+  await button(page, 'Packages').click();
+  await button(page, /New Template/).click();
+  const window = dialog(page, 'New Template');
+  for (const [label, value] of [['Name', '8 sessions'], ['Sessions', '8'], ['Price/session', '300'], ['Valid (days)', '45']]) await field(window, label).fill(value);
+  await expect(window).toContainText('2,400');
+  await button(window, 'Save').click();
+  await expect(page.getByText('Template created.')).toBeVisible();
+  expect(await room.bodySent('POST /billing/package-templates')).toMatchObject({ name: '8 sessions', sessionCount: 8, pricePerSession: 300, validityDays: 45 });
+});
+
+test('a package is hidden from members after a question', async ({ page, room, enter }) => {
+  await room.answers({ [TPL_1]: {} });
+  await enter('manager', '/billing');
+  await button(page, 'Packages').click();
+  const asked = answerBox(page);
+  await button(page, /Deactivate/).click();
+  await expect(page.getByText('Template deactivated.')).toBeVisible();
+  expect(asked[0]).toContain('Active member packages keep working');
+  expect(await room.bodySent(TPL_1)).toEqual({ isActive: false });
+});
+
+test('a membership plan: a new price is saved, and an empty name is not', async ({ page, room, enter }) => {
+  await room.answers({ [PLAN_1]: {} });
+  await enter('manager', '/billing');
+  await button(page, 'Plans').click();
+  await expect(page.getByText('for 30 days')).toBeVisible();
+  await button(page, /Edit/).click();
+  const window = dialog(page, 'Edit Plan');
+  await field(window, 'Name').fill(' ');
+  await button(window, 'Save').click();
+  await expect(page.getByText('Plan name required.')).toBeVisible();
+  await field(window, 'Name').fill('Monthly');
+  await field(window, 'Price').fill('950');
+  await button(window, 'Save').click();
+  await expect(page.getByText('Plan updated.')).toBeVisible();
+  expect(await room.bodySent(PLAN_1)).toMatchObject({ name: 'Monthly', price: 950, durationDays: 30, isActive: true });
+});

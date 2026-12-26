@@ -1,0 +1,86 @@
+import type { Page } from '@playwright/test';
+import { accessToken, type Room } from '../support/room';
+import { GOLD_HOUSE, expect, test } from '../support/staff';
+import { button } from '../support/page';
+
+const SECOND = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
+
+async function signIn(page: Page, room: Room) {
+  await page.goto('/login');
+  await page.getByPlaceholder('you@firstgym.com').fill(`desk+${room.name}@x.com`);
+  await page.getByPlaceholder('Enter your password').fill('right-password');
+  await button(page, 'Sign In').click();
+}
+
+const account = (room: Room, user: object) =>
+  room.answers({ 'POST /identity/login': { accessToken: accessToken(room.name), refreshToken: 'r1', user: { id: 'u1', firstName: 'Nada', lastName: 'Ali', email: 'n@x.com', ...user } } });
+
+/** The server's answer when an owner opens one of their gyms. */
+const opens = (room: Room, gym: typeof SECOND) =>
+  room.answers({
+    'POST /identity/select-gym': {
+      accessToken: accessToken(room.name, { gymId: gym.gymId, schemaPrefix: gym.schemaPrefix }), refreshToken: 'r2', user: { gymId: gym.gymId, gymName: gym.name },
+    },
+  });
+
+test('a receptionist signs in and lands on the dashboard of her gym', async ({ page, room }) => {
+  await account(room, { role: 'GymStaff', staffSubRole: 'Receptionist', gymId: 'gym-1', gymName: 'Gold House' });
+  await signIn(page, room);
+  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+  expect(await room.bodySent('POST /identity/login')).toEqual({ email: `desk+${room.name}@x.com`, password: 'right-password' });
+});
+
+test('a wrong password says so and stays on the sign-in page', async ({ page, room }) => {
+  await room.refuses('POST /identity/login', 'Invalid credentials', 401);
+  await signIn(page, room);
+  await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test('a member of the gym cannot get into the staff site', async ({ page, room }) => {
+  await account(room, { role: 'Trainee' });
+  await signIn(page, room);
+  await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
+});
+
+test('without signing in, every page leads to the sign-in page', async ({ page }) => {
+  for (const path of ['/', '/billing', '/members/m1', '/pt/dashboard']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/login/);
+  }
+});
+
+test('an owner of two gyms picks one, and works in that one', async ({ page, room }) => {
+  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await opens(room, GOLD_HOUSE);
+  await signIn(page, room);
+  await expect(page.getByRole('heading', { name: 'Select Gym' })).toBeVisible();
+  await button(page, /Gold House/).click();
+  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+  expect(await room.bodySent('POST /identity/select-gym')).toEqual({ gymId: 'gym-1' });
+  expect((await room.sent('GET /gyms/gym-1/members')).gym).toBe('gym-1');
+});
+
+test('an owner of one gym goes straight into it', async ({ page, room }) => {
+  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE] });
+  await opens(room, GOLD_HOUSE);
+  await signIn(page, room);
+  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+});
+
+test('a gym that cannot be opened tells the owner, and lets them try again', async ({ page, room }) => {
+  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await room.refuses('POST /identity/select-gym', 'This gym is suspended', 403);
+  await signIn(page, room);
+  await button(page, /Silver House/).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'This gym is suspended' })).toBeVisible();
+  await expect(button(page, /Silver House/)).toBeEnabled();
+});
+
+test('signing out closes the session', async ({ page, enter }) => {
+  await enter('manager', '/');
+  await page.locator('aside').getByRole('button').last().click();
+  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/members');
+  await expect(page).toHaveURL(/\/login/);
+});

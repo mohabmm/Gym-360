@@ -1,0 +1,147 @@
+import { box, button, card, dialog, field, row } from '../support/page';
+import { expect, test } from '../support/staff';
+import { GYM } from '../support/staff-data';
+
+const CREATE_STAFF = `POST ${GYM}/staff/create`;
+const PROFILE = {
+  id: 'gym-1', name: 'Gold House', description: 'Since 2010', contact: { phone: '0221234567', email: 'info@x.com', website: 'https://gold.eg' },
+  address: { street: '9 Nile St', city: 'Cairo', state: 'Maadi', country: 'Egypt' }, branding: { primaryColor: '#111111', secondaryColor: '#222222', logoUrl: 'logo.png' },
+};
+
+test('the staff list and what each one may do', async ({ page, enter }) => {
+  await enter('owner', '/staff');
+  await expect(page.getByText('1 staff members at Gold House')).toBeVisible();
+  await expect(row(page, 'nada@x.com')).toContainText('manager');
+  await expect(row(page, 'Manage Billing')).toBeVisible();
+});
+
+test('a receptionist is added with the least rights, and a used email keeps the form', async ({ page, room, enter }) => {
+  await room.refuses(CREATE_STAFF, 'This email is already used', 409);
+  await enter('owner', '/staff');
+  await button(page, /Add Staff/).click();
+  const window = dialog(page, 'Add Staff Member');
+  await button(window, 'Add Staff').click();
+  await expect(window).toContainText('First name, last name, email, and password are required.');
+  for (const [label, value] of [['First Name', 'Huda'], ['Last Name', 'Samir'], ['Email', 'huda@x.com'], ['Phone', '01000000002'], ['Initial Password', 'pass-word-1']]) await field(window, label).fill(value);
+  await field(window, 'Role').selectOption('receptionist');
+  await button(window, 'Add Staff').click();
+  await expect(window).toContainText('This email is already used');
+  await room.answers({ [CREATE_STAFF]: 's9' });
+  await button(window, 'Add Staff').click();
+  await expect(window).toHaveCount(0);
+  expect(await room.bodySent(CREATE_STAFF)).toEqual({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', phone: '01000000002', password: 'pass-word-1', staffSubRole: 'receptionist' });
+});
+
+test('settings open with the saved details and save the changed phone', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}`]: PROFILE, [`PUT ${GYM}`]: {} });
+  await enter('owner', '/settings');
+  const profile = box(page, 'Gym Profile');
+  await expect(field(profile, 'Gym Name')).toHaveValue('Gold House');
+  await expect(field(profile, 'Address')).toHaveValue('9 Nile St');
+  await field(profile, 'Phone').fill('0229999999');
+  await button(page, /Save Changes/).click();
+  await expect(page.getByText('Settings saved successfully!')).toBeVisible();
+  expect(await room.bodySent(`PUT ${GYM}`)).toMatchObject({
+    name: 'Gold House', contact: { phone: '0229999999', email: 'info@x.com' }, address: { street: '9 Nile St', city: 'Cairo', state: 'Maadi', country: 'Egypt' },
+  });
+  expect(await room.calls(`PUT ${GYM}/branding`)).toEqual([]);
+});
+
+test('new colours keep the logo; a plan without colours says so', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}`]: PROFILE, [`PUT ${GYM}`]: {} });
+  await room.refuses(`PUT ${GYM}/branding`, 'Colours need the Pro plan');
+  await enter('owner', '/settings');
+  await expect(field(box(page, 'Gym Profile'), 'Gym Name')).toHaveValue('Gold House');
+  await page.locator('input[type=color]').first().fill('#00aa00');
+  await button(page, /Save Changes/).click();
+  await expect(page.getByText('Colours need the Pro plan')).toBeVisible();
+  await expect(page.getByText('Settings saved successfully!')).toHaveCount(0);
+  expect(await room.bodySent(`PUT ${GYM}/branding`)).toEqual({ primaryColor: '#00aa00', secondaryColor: '#222222', logoUrl: 'logo.png', coverPhotoUrl: null });
+});
+
+const SUBSCRIPTION = {
+  id: 'sub1', gymId: 'gym-1', planCode: 'pro', planName: 'Pro', startedAt: '2026-12-01T00:00:00Z', expiresAt: '2027-12-01T00:00:00Z', isActive: true, isTrial: false,
+  trialExpiresAt: null, paymentStatus: 'Overdue', lastPaymentAt: null, nextPaymentDue: '2026-12-20T00:00:00Z', overdueSince: '2026-12-21T00:00:00Z', gracePeriodEndsAt: null,
+};
+
+test('the owner sees the plan, its limits and what is included', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/my-subscription': SUBSCRIPTION });
+  await enter('owner', '/subscription');
+  await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
+  await expect(page.getByText('Overdue Since')).toBeVisible();
+  await expect(card(page, 'Member Limit')).toContainText('500');
+  await expect(card(page, 'Staff Limit')).toContainText('Unlimited');
+  await expect(page.getByText('Bulk Data Import')).toBeVisible();
+  await expect(page.getByText('1 feature enabled on this plan')).toBeVisible();
+});
+
+test('a gym with no plan is told to contact us', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/my-subscription': null });
+  await enter('owner', '/subscription');
+  await expect(page.getByText(/No active subscription found for this gym/)).toBeVisible();
+});
+
+const JOB = { id: 'j1', gymId: 'gym-1', source: 'Excel', status: 'CompletedWithErrors', originalFileName: 'members.xlsx', fileSizeBytes: 20480, successCount: 48, failureCount: 2, hasErrorReport: true, createdAt: '2026-12-20T10:00:00Z' };
+
+test('importing members from a sheet: the file is sent and past imports show what failed', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/imports`]: [JOB], [`POST ${GYM}/imports`]: 'j2' });
+  await enter('owner', '/data-import');
+  await expect(page.getByText('48 OK · 2 failed')).toBeVisible();
+  await expect(button(page, /errors\.csv/)).toBeVisible();
+  await expect(button(page, /Upload & start import/)).toBeDisabled();
+  await page.locator('input[type=file]').setInputFiles({ name: 'members.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('sheet') });
+  await field(page, 'Source').selectOption('Daftra');
+  await button(page, /Upload & start import/).click();
+  const body = String(await room.bodySent(`POST ${GYM}/imports`));
+  expect(body).toContain('members.xlsx');
+  expect(body).toContain('Daftra');
+});
+
+test('importing is locked when the plan does not include it', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /billing/plan-features': { features: [{ featureCode: 'data_import', isEnabled: false }] } });
+  await enter('owner', '/data-import');
+  await expect(page.getByText(/Not available on your current tier/)).toBeVisible();
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+});
+
+test('analytics adds up the real revenue and shows the busy hours', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /billing/revenue': { totalRevenue: 10000, currency: 'EGP' },
+    [`GET ${GYM}/analytics`]: { totalMembers: 212, checkInsToday: 37, totalClasses: 9 },
+    [`GET ${GYM}/analytics/peak-hours`]: { buckets: [{ dayOfWeek: 6, hour: 19, count: 23 }] },
+  });
+  await enter('manager', '/analytics');
+  await expect(page.getByText('Gold House performance insights')).toBeVisible();
+  await expect(card(page, 'Active Members')).toContainText('212');
+  await expect(card(page, 'Revenue')).toContainText('60,000');
+  await expect(card(page, 'Daily Check-ins')).toContainText('37');
+  await expect(page.getByText('7:00 PM')).toBeVisible();
+  expect((await room.sent(`GET ${GYM}/analytics/peak-hours`)).query.tzOffsetMinutes).toBe('120');
+});
+
+test('leaderboards of members and coaches', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /gamification/leaderboards/Attendance': { entries: [{ position: 1, memberId: 'm1', memberName: 'Ali Hassan', score: 88, workoutsCompleted: 14, streakDays: 6 }] },
+    'GET /gamification/testimonials/pending': { items: [] },
+  });
+  await enter('manager', '/gamification');
+  await expect(row(page, 'Ali Hassan')).toContainText('6 days');
+  await button(page, 'Coach Rankings').click();
+  await expect(box(page, 'Omar Fathy')).toContainText('91');
+});
+
+test('a review is approved, or rejected after a question', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /gamification/leaderboards/Attendance': { entries: [] },
+    'GET /gamification/testimonials/pending': { items: [{ id: 'r1', memberName: 'Ali Hassan', trainerName: 'Omar Fathy', content: 'Great coach', rating: 5, status: 'Pending' }] },
+    'PUT /gamification/testimonials/r1/moderate': {},
+  });
+  await enter('manager', '/gamification');
+  await button(page, 'Testimonials').click();
+  await expect(page.getByText('"Great coach"')).toBeVisible();
+  await button(page, 'Approve').click();
+  expect(await room.bodySent('PUT /gamification/testimonials/r1/moderate')).toEqual({ status: 'approved' });
+  await button(page, 'Reject').click();
+  await button(dialog(page, 'Reject Testimonial'), 'Reject').click();
+  await expect.poll(() => room.bodySent('PUT /gamification/testimonials/r1/moderate')).toEqual({ status: 'rejected' });
+});
