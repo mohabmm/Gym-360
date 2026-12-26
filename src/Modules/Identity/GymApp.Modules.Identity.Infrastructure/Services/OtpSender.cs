@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -22,35 +23,27 @@ internal sealed class OtpSender : IOtpSender
         _logger = logger;
     }
 
-    public async Task SendAsync(
-        string recipient,
-        string code,
-        string purpose,
-        CancellationToken cancellationToken = default)
+    public async Task SendAsync(OtpMessage message, CancellationToken cancellationToken = default)
     {
         var provider = _configuration["Otp:Provider"] ?? "Log";
 
         if (provider.Equals("Smtp", StringComparison.OrdinalIgnoreCase))
         {
-            await SendViaSmtpAsync(recipient, code, purpose, cancellationToken);
+            await SendViaSmtpAsync(message, cancellationToken);
         }
         else
         {
             _logger.LogInformation(
                 "[OTP-DEV] Recipient={Recipient} Purpose={Purpose} Code={Code}",
-                recipient, purpose, code);
+                message.Recipient, message.Purpose, message.Code);
         }
     }
 
-    private async Task SendViaSmtpAsync(
-        string recipient,
-        string code,
-        string purpose,
-        CancellationToken cancellationToken)
+    private async Task SendViaSmtpAsync(OtpMessage otp, CancellationToken cancellationToken)
     {
         var settings = SmtpSettings.Load(_configuration);
 
-        var (subject, body) = BuildEmailContent(code, purpose);
+        var (subject, body) = OtpEmailContent.Build(otp);
 
         using var client = CreateSmtpClient(settings);
 
@@ -61,13 +54,13 @@ internal sealed class OtpSender : IOtpSender
             Body = body,
             IsBodyHtml = true
         };
-        message.To.Add(recipient);
+        message.To.Add(otp.Recipient);
 
         await client.SendMailAsync(message, cancellationToken);
 
         _logger.LogInformation(
             "[OTP] Email sent to {Recipient} for purpose {Purpose}",
-            recipient, purpose);
+            otp.Recipient, otp.Purpose);
     }
 
     private static SmtpClient CreateSmtpClient(SmtpSettings settings) => new(settings.Host, settings.Port)
@@ -98,35 +91,7 @@ internal sealed class OtpSender : IOtpSender
             Username = configuration["Otp:Smtp:Username"] ?? string.Empty,
             Password = configuration["Otp:Smtp:Password"] ?? string.Empty,
             From = configuration["Otp:Smtp:From"] ?? "noreply@gymapp.com",
-            FromName = configuration["Otp:Smtp:FromName"] ?? "GymApp"
+            FromName = configuration["Otp:Smtp:FromName"] ?? OtpEmailContent.ProductName
         };
-    }
-
-    private static (string Subject, string Body) BuildEmailContent(string code, string purpose)
-    {
-        var purposeLabel = purpose switch
-        {
-            "registration" => "Registration Verification",
-            "password_reset" => "Password Reset",
-            "login" => "Login Verification",
-            _ => "Verification"
-        };
-
-        var subject = $"GymApp — {purposeLabel} Code: {code}";
-        var body = $"""
-            <div dir="ltr" style="font-family:sans-serif;max-width:480px;margin:0 auto">
-              <h2 style="color:#1a1a2e">GymApp {purposeLabel}</h2>
-              <p>Your verification code is:</p>
-              <div style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#c41e3a;
-                          padding:16px;background:#f5f5f5;text-align:center;border-radius:8px">
-                {code}
-              </div>
-              <p style="color:#666;font-size:13px">This code expires in 10 minutes. Do not share it.</p>
-              <hr/>
-              <p style="color:#999;font-size:11px">GymApp — Fitness Management Platform</p>
-            </div>
-            """;
-
-        return (subject, body);
     }
 }
