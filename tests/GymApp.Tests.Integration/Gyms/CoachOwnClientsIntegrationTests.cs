@@ -4,6 +4,10 @@ using System.Text.Json;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
+using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.Enums;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.Infrastructure.Persistence;
 using GymApp.Tests.Integration.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -55,6 +59,18 @@ public sealed class CoachOwnClientsIntegrationTests : BaseIntegrationTest
     private Task AssignAsync(Guid coachId, Guid memberId, bool finished = false) =>
         CoachClientSeed.AssignPackageAsync(
             Scope.ServiceProvider, new CoachClientSeed.CoachClient(_gymId, coachId, memberId), finished);
+
+    /// <summary>A booked session tomorrow between the coach and the member.</summary>
+    private async Task BookSessionAsync(Guid coachId, Guid memberId)
+    {
+        var session = Session.Create(
+            new SessionParticipants(_gymId, coachId, memberId),
+            new SessionSchedule(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)), new TimeOnly(10, 0), 60),
+            SessionType.PersonalTraining);
+        var schedulingDb = Scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        schedulingDb.Sessions.Add(session);
+        await schedulingDb.SaveChangesAsync();
+    }
 
     private HttpClient Coach => CreateTrainerClient(_coachId, _gymId);
     private HttpClient Staff => CreateStaffClient(gymId: _gymId);
@@ -156,11 +172,53 @@ public sealed class CoachOwnClientsIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Staff_and_the_member_list_sessions_as_before()
+    public async Task Staff_list_sessions_as_before()
     {
         (await Status(Staff.GetAsync(Sessions($"memberId={_otherCoachsClient}")))).Should().Be(HttpStatusCode.OK);
         (await Status(Staff.GetAsync(Sessions($"trainerId={_otherCoachId}")))).Should().Be(HttpStatusCode.OK);
-        (await Status(CreateTraineeClient(_activeClient, _gymId).GetAsync(Sessions($"memberId={_activeClient}"))))
-            .Should().Be(HttpStatusCode.OK);
+    }
+
+    // A member used to keep the ids they asked for, so they could read another member's
+    // sessions or a coach's whole client list. Now every filter answers with their own sessions.
+    [Theory]
+    [InlineData("own")]
+    [InlineData("none")]
+    [InlineData("anotherMember")]
+    [InlineData("aCoach")]
+    [InlineData("anotherMemberAndACoach")]
+    public async Task Member_lists_only_their_own_sessions_whatever_ids_they_ask_for(string asked)
+    {
+        await BookSessionAsync(_coachId, _activeClient);
+        await BookSessionAsync(_otherCoachId, _otherCoachsClient);
+        var filter = asked switch
+        {
+            "own" => $"memberId={_activeClient}",
+            "anotherMember" => $"memberId={_otherCoachsClient}",
+            "aCoach" => $"trainerId={_otherCoachId}",
+            "anotherMemberAndACoach" => $"trainerId={_otherCoachId}&memberId={_otherCoachsClient}",
+            _ => string.Empty,
+        };
+
+        var response = await CreateTraineeClient(_activeClient, _gymId).GetAsync(Sessions(filter));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var items = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("items");
+        items.EnumerateArray().Select(s => s.GetProperty("memberId").GetGuid())
+            .Should().Equal(_activeClient);
+    }
+
+    // --- Session statistics ---------------------------------------------------------------
+
+    private string Stats(Guid coachId) => $"api/v1/scheduling/sessions/stats?trainerId={coachId}&gymId={_gymId}";
+
+    [Fact]
+    public async Task Session_stats_are_for_gym_staff_or_the_coach_themself()
+    {
+        (await Status(Staff.GetAsync(Stats(_otherCoachId)))).Should().Be(HttpStatusCode.OK);
+        (await Status(Coach.GetAsync(Stats(_coachId)))).Should().Be(HttpStatusCode.OK);
+
+        (await Status(Coach.GetAsync(Stats(_otherCoachId)))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(CreateTraineeClient(_activeClient, _gymId).GetAsync(Stats(_coachId))))
+            .Should().Be(HttpStatusCode.Forbidden);
     }
 }

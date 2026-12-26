@@ -7,6 +7,7 @@ namespace GymApp.Tests.Application.Scheduling;
 /// <summary>
 /// GET /scheduling/sessions for a coach: own sessions, or one of their own clients' sessions.
 /// Before, a coach could list any member's or any other coach's sessions by id.
+/// A member only ever lists their own sessions.
 /// </summary>
 public class GetCoachSessionScopeQueryHandlerTests
 {
@@ -77,5 +78,14 @@ public class GetCoachSessionScopeQueryHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TrainerId.Should().Be(Coach);
+    }
+
+    [Fact]
+    public void A_member_lists_only_their_own_sessions()
+    {
+        var scope = SessionListScope.OwnSessionsOfMember(Client);
+
+        // No trainer filter: once a trainer is set the list ignores the member.
+        scope.Should().Be(new SessionListScope(null, Client));
     }
 }

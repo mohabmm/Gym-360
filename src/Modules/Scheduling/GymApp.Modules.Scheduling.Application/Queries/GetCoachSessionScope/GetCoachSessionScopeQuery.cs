@@ -3,7 +3,15 @@ using GymApp.Common.Application.Messaging;
 namespace GymApp.Modules.Scheduling.Application.Queries.GetCoachSessionScope;
 
 /// <summary>The trainer and member filters of a sessions list (GET /scheduling/sessions).</summary>
-public sealed record SessionListScope(Guid? TrainerId, Guid? MemberId);
+public sealed record SessionListScope(Guid? TrainerId, Guid? MemberId)
+{
+    /// <summary>
+    /// What a member may list: their own sessions and nothing else. The list used to keep the
+    /// trainerId / memberId a member asked for, so a member could read any other member's
+    /// sessions or a coach's whole client list by id.
+    /// </summary>
+    public static SessionListScope OwnSessionsOfMember(Guid memberId) => new(null, memberId);
+}
 
 /// <summary>
 /// What a coach may list out of the filters they asked for. The list used to hand any signed-in
