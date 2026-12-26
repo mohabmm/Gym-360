@@ -70,7 +70,19 @@ void main() {
 
       await expectLater(api.get(ApiEndpoints.myPlan, parser: (data) => data), throwsA(isA<ApiException>()));
 
-      expect((await container.read(authProvider.future)).status, AuthStatus.unauthenticated);
+      final signedOut = await container.read(authProvider.future);
+      expect(signedOut.status, AuthStatus.unauthenticated);
+      expect(signedOut.sessionEnded, isTrue, reason: 'the login screen tells the member they were signed out');
+    });
+
+    test('opening the app with no saved login is not "you were signed out"', () async {
+      final container = ProviderContainer(overrides: [secureStorageProvider.overrideWithValue(FakeSecureStorage({}))]);
+      addTearDown(container.dispose);
+
+      final state = await container.read(authProvider.future);
+
+      expect(state.status, AuthStatus.unauthenticated);
+      expect(state.sessionEnded, isFalse);
     });
   });
 
