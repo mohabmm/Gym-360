@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/error_text.dart';
 import '../../../core/router.dart';
 import '../data/plan_access.dart';
 import '../data/plan_api.dart';
@@ -16,6 +17,18 @@ import '../../nutrition/diet/diet_flow.dart';
 /// until the desk unlocks this client; each unlock allows one week from a template or program.
 /// Otherwise the plan has the length the coach picked (one week by default), cut to fit.
 Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) async {
+  try {
+    await _startPlan(context, ref, clientId);
+  } on ApiException catch (e) {
+    // Offline or refused: the button used to do nothing at all, with no word why.
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(failureOf(context, e, ar: 'ما قدرناش نفتح الخطة. جرّب تاني.', en: 'Could not open the plan. Try again.')),
+    ));
+  }
+}
+
+Future<void> _startPlan(BuildContext context, WidgetRef ref, String clientId) async {
   final access = await ref.read(coachPlanAccessProvider(clientId).future);
   if (!context.mounted) return;
   final choice = await showStartPlanSheet(context, limit: access.limit, lengths: access.lengths);

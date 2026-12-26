@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/revenue_providers.dart';
 
@@ -22,7 +23,7 @@ class ClientPackagesScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(allClientPackagesProvider),
-        child: packagesAsync.when(
+        child: packagesAsync.whenLastData(
           data: (packages) {
             if (packages.isEmpty) {
               return EmptyState(

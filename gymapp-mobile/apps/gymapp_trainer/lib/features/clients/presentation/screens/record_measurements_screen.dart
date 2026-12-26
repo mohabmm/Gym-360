@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -121,7 +120,8 @@ class _FirstSessionGoal extends StatelessWidget {
               TextField(
                 controller: target,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                // Same field rules as the measurements above: Arabic digits and a comma are taken.
+                inputFormatters: const [MeasurementInputFormatter()],
                 decoration: InputDecoration(labelText: strings.targetWeight, helperText: strings.targetOptional),
               ),
             ],

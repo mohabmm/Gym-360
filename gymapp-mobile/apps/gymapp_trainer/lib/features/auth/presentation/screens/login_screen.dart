@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 
@@ -46,7 +47,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on ApiException catch (e) {
       setState(() => _errorMessage = _localizeApiError(e, isArabic));
     } catch (e) {
-      setState(() => _errorMessage = e.toString());
+      setState(() => _errorMessage = _failed(e, isArabic));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -70,16 +71,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ? 'هذا التطبيق مخصص للمدربين فقط. الحساب المستخدم ليس حساب مدرب.'
             : 'This app is for trainers only. The account you used is not a trainer account.';
       default:
-        // Slow or unreachable server: short, in the coach's language, no host name.
-        return ConnectionErrorText.of(e, isArabic: isArabic) ?? e.message;
+        return _failed(e, isArabic);
     }
   }
+
+  /// Slow or unreachable server, or anything unexpected: short, in the coach's language, with
+  /// no host name, exception text or English server line on an Arabic screen.
+  static String _failed(Object e, bool isArabic) =>
+      failureText(e, isArabic: isArabic, ar: 'ما قدرناش نسجّل دخولك. جرّب تاني.', en: 'Could not sign you in. Try again.');
+
+  static String _signedOutNotice(bool isArabic) =>
+      isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isArabic =
         Localizations.localeOf(context).languageCode == 'ar';
+    // Sent here by the server ending the session: say so, the coach did not sign out.
+    final notice = _errorMessage ?? (ref.watch(authProvider).sessionEnded ? _signedOutNotice(isArabic) : null);
 
     return Scaffold(
       body: SafeArea(
@@ -124,7 +134,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 48),
 
                 // Error message
-                if (_errorMessage != null) ...[
+                if (notice != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -138,7 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _errorMessage!,
+                            notice,
                             style: const TextStyle(color: AppColors.error),
                           ),
                         ),

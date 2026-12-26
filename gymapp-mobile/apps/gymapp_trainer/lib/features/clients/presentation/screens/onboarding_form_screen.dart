@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 
 class OnboardingFormScreen extends ConsumerStatefulWidget {
@@ -75,7 +76,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _loadError = e is ApiException ? e.message : e.toString();
+        _loadError = failureOf(context, e);
       });
     }
   }
@@ -121,7 +122,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+          SnackBar(content: Text(failureOf(context, e))),
         );
       }
     } finally {

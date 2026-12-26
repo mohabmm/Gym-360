@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 
 class LeaveManagementScreen extends ConsumerStatefulWidget {
@@ -97,8 +98,8 @@ class _LeaveManagementScreenState
       }
       ref.invalidate(_blockedDatesProvider);
     } catch (e) {
-      if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+      if (context.mounted) {
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -122,7 +123,7 @@ class _LeaveManagementScreenState
       ref.invalidate(_blockedDatesProvider);
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }

@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/router.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
@@ -78,7 +79,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       body: TabletBody(child: Column(
         children: [
           // Calendar widget
-          sessionsAsync.when(
+          sessionsAsync.whenLastData(
             data: (sessions) => TableCalendar(
               locale: isArabic ? 'ar' : 'en',
               firstDay: DateTime.now().subtract(const Duration(days: calendarPastDays)),
@@ -130,7 +131,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
           // Sessions for selected day
           Expanded(
-            child: sessionsAsync.when(
+            child: sessionsAsync.whenLastData(
               data: (sessions) {
                 final daySessions = sessions
                     .where((s) => isSameDay(s.scheduledAt, _selectedDay))

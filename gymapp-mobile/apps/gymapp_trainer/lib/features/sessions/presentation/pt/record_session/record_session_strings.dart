@@ -31,6 +31,7 @@ class RecordSessionStrings {
   String get alreadyTitle => _t('هذه الحصة مسجلة بالفعل', 'This session is already recorded');
   String get alreadyBody =>
       _t('لم يتم خصم حصة جديدة.', 'No extra session was used.');
+  String get savedOnce => _t('اتسجلت من أول مرة، واتخصمت حصة واحدة بس.', 'It was saved on the first try. Only one session was used.');
   String get saveFailed => _t('تعذّر تسجيل الحصة، حاول مرة أخرى', 'Could not record the session, please try again');
   String get noSessionsLeft => _t('لا توجد حصص متبقية في الباقة', 'No sessions left in the package');
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');

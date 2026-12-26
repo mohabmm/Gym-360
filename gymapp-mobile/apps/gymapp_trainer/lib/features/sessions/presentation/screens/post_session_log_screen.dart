@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/error_text.dart';
+import '../../../../core/coach_lists.dart';
+import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
-import '../../../scheduling/presentation/providers/scheduling_providers.dart';
+import '../pt/exercises/session_exercises_draft.dart';
 import '../providers/session_providers.dart';
 
 class PostSessionLogScreen extends ConsumerStatefulWidget {
@@ -92,11 +93,11 @@ class _PostSessionLogScreenState
           payload.add({
             'exerciseName': row.nameController.text.trim(),
             'orderIndex': i,
-            'sets': int.tryParse(row.setsController.text.trim()) ?? 1,
+            'sets': parseWholeNumber(row.setsController.text) ?? 1,
             'reps': row.repsController.text.trim().isEmpty
                 ? '1'
-                : row.repsController.text.trim(),
-            'weight': double.tryParse(row.weightController.text.trim()),
+                : ExerciseRowDraft.westernDigits(row.repsController.text.trim()),
+            'weight': parseDecimalNumber(row.weightController.text),
             'notes': row.notesController.text.trim().isEmpty
                 ? null
                 : row.notesController.text.trim(),
@@ -108,14 +109,13 @@ class _PostSessionLogScreenState
         );
       }
 
-      ref.invalidate(trainerDashboardProvider);
-      ref.invalidate(upcomingSessionsProvider);
+      refreshCoachLists(ref.invalidate);
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
       }
     }
   }
@@ -357,7 +357,7 @@ class _ExerciseEditor extends StatelessWidget {
                 child: TextField(
                   controller: row.setsController,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: const [NumberInputFormatter(digits: 2)],
                   decoration: InputDecoration(
                     isDense: true,
                     border: const OutlineInputBorder(),
@@ -382,6 +382,7 @@ class _ExerciseEditor extends StatelessWidget {
                   controller: row.weightController,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: const [NumberInputFormatter(decimals: 2)],
                   decoration: InputDecoration(
                     isDense: true,
                     border: const OutlineInputBorder(),

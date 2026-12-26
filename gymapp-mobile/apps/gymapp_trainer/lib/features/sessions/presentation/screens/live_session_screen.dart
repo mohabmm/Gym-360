@@ -6,10 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/error_text.dart';
+import '../../../../core/coach_lists.dart';
+import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
-import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/session_providers.dart';
 
 class LiveSessionScreen extends ConsumerStatefulWidget {
@@ -202,8 +203,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       if (mounted) {
         // Forward live notes to post-session screen so trainer doesn't retype.
         // PostSessionLogScreen reads it via GoRouterState.extra.
-        ref.invalidate(trainerDashboardProvider);
-        ref.invalidate(upcomingSessionsProvider);
+        refreshCoachLists(ref.invalidate);
         context.pushReplacement(
           '/sessions/${widget.sessionId}/log',
           extra: _notesController.text.trim(),
@@ -213,7 +213,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       if (mounted) {
         setState(() => _isCompleting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e is ApiException ? e.message : e.toString())),
+          SnackBar(content: Text(failureOf(context, e))),
         );
       }
     }
@@ -419,6 +419,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     label: isArabic ? 'تكرار' : 'Reps',
                     controller: repsController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [NumberInputFormatter()],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -426,7 +427,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                   child: AppTextField(
                     label: isArabic ? 'وزن (كج)' : 'Weight (kg)',
                     controller: weightController,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: const [NumberInputFormatter(decimals: 2)],
                   ),
                 ),
               ],
@@ -440,8 +442,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              final reps = int.tryParse(repsController.text) ?? 0;
-              final weight = double.tryParse(weightController.text);
+              final reps = parseWholeNumber(repsController.text) ?? 0;
+              final weight = parseDecimalNumber(weightController.text);
               setState(() {
                 _sets.add(_LiveSetLog(
                   exerciseId: exerciseController.text,

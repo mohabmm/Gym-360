@@ -83,11 +83,17 @@ class _TrainerFeatureFlagsSyncState extends ConsumerState<TrainerFeatureFlagsSyn
         ref.read(featureFlagsProvider.notifier).refresh();
       }
     });
-    ref.listen<AuthState>(authProvider, (previous, next) {
-      if (previous?.status == AuthStatus.authenticated && next.status == AuthStatus.unauthenticated) {
-        ref.read(featureFlagsProvider.notifier).reset();
-      }
-    });
+    ref.listen<AuthState>(authProvider, (previous, next) => _onAuthChanged(previous?.status, next.status));
     return widget.child;
+  }
+
+  /// Signing out (by the coach or by the server) forgets this account's flags; signing in reads
+  /// the new account's at once. Before, signing back in to the same gym left the defaults on
+  /// until the next 5-minute refresh. Start-up (from `initial`) is handled by [initState].
+  void _onAuthChanged(AuthStatus? previous, AuthStatus next) {
+    if (previous == null || previous == AuthStatus.initial || previous == next) return;
+    final controller = ref.read(featureFlagsProvider.notifier);
+    if (next == AuthStatus.unauthenticated) controller.reset();
+    if (next == AuthStatus.authenticated) controller.refresh();
   }
 }

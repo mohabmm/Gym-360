@@ -6,6 +6,11 @@ import 'package:flutter/material.dart';
 class AvailabilityParser {
   AvailabilityParser._();
 
+  /// The end time first offered for a slot starting at [start]: an hour later, and never past
+  /// the end of the day (a start at 23:00 used to offer hour 24, which is not a time).
+  static TimeOfDay suggestedEnd(TimeOfDay start) =>
+      start.hour >= 23 ? const TimeOfDay(hour: 23, minute: 59) : TimeOfDay(hour: start.hour + 1, minute: 0);
+
   static const Map<String, int> dayNameToIndex = {
     'sunday': 0,
     'monday': 1,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/workout_providers.dart';
 
@@ -96,7 +97,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _loadError = e is ApiException ? e.message : e.toString();
+        _loadError = failureOf(context, e);
       });
     }
   }
@@ -172,7 +173,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

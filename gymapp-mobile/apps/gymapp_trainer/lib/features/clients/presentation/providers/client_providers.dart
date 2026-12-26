@@ -3,6 +3,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../../../sessions/presentation/pt/record_session/recorded_balances.dart';
+import '../../data/client_sessions.dart';
+import '../../data/coach_package.dart';
 
 /// Client summary for roster listing.
 class ClientSummary {
@@ -26,7 +28,13 @@ class ClientDetailData {
   final List<WorkoutAssignmentModel> workoutAssignments;
   final List<ProgressPhotoModel> progressPhotos;
   final StreakModel? streak;
+
+  /// What this coach is running with the client: their own package with sessions left (several
+  /// added up), never another coach's. Null when the coach has none running.
   final SessionPackageModel? activePackage;
+
+  /// How many running packages [activePackage] adds up.
+  final int runningPackages;
   final List<ClientNote> notes;
 
   const ClientDetailData({
@@ -36,6 +44,7 @@ class ClientDetailData {
     this.progressPhotos = const [],
     this.streak,
     this.activePackage,
+    this.runningPackages = 1,
     this.notes = const [],
   });
 }
@@ -65,14 +74,11 @@ class ClientNote {
 /// Used by Home/Schedule session cards to label sessions with the actual
 /// client name instead of a generic "Client" placeholder.
 final clientNameByIdProvider = Provider.autoDispose<Map<String, String>>((ref) {
-  final rosterAsync = ref.watch(clientRosterProvider);
-  return rosterAsync.maybeWhen(
-    data: (clients) => {
-      for (final c in clients)
-        c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
-    },
-    orElse: () => const <String, String>{},
-  );
+  // The last names stay while the roster reloads, and when a reload fails.
+  final clients = ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[];
+  return {
+    for (final c in clients) c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
+  };
 });
 
 /// Roster of clients booked against the signed-in trainer.
@@ -146,31 +152,10 @@ final clientDetailProvider =
       },
     );
 
-    // Fetch sessions (BE: gymId required, filter by memberId)
+    // Every session with this client, not only the server's default month.
     List<SessionModel> sessions = <SessionModel>[];
     try {
-      sessions = await apiClient.get<List<SessionModel>>(
-        ApiEndpoints.sessions,
-        queryParameters: {
-          'gymId': gymId,
-          'memberId': clientId,
-          'page': 1,
-          'pageSize': 50,
-        },
-        parser: (data) {
-          final List<dynamic> list;
-          if (data is List) {
-            list = data;
-          } else if (data is Map<String, dynamic> && data['items'] is List) {
-            list = data['items'] as List<dynamic>;
-          } else {
-            return <SessionModel>[];
-          }
-          return list
-              .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-        },
-      );
+      sessions = await ClientSessionsLoader(apiClient, gymId: gymId).load(clientId, today: ref.read(clockProvider)());
     } catch (_) {}
 
     // Fetch workout assignments for this client.
@@ -198,10 +183,10 @@ final clientDetailProvider =
       } catch (_) {}
     }
 
-    // Fetch active package via generic packages endpoint filtered by memberId.
-    SessionPackageModel? activePackage;
+    // The client's active packages; which of them is this coach's is worked out below.
+    List<SessionPackageModel> packages = <SessionPackageModel>[];
     try {
-      final packages = await apiClient.get<List<SessionPackageModel>>(
+      packages = await apiClient.get<List<SessionPackageModel>>(
         ApiEndpoints.sessionPackages,
         queryParameters: {
           'gymId': gymId,
@@ -218,16 +203,8 @@ final clientDetailProvider =
           return <SessionPackageModel>[];
         },
       );
-      if (packages.isNotEmpty) {
-        activePackage = packages.firstWhere(
-          // BE PackageStatus serializes PascalCase ("Active"); compare
-          // case-insensitively so the active package is actually selected
-          // instead of silently falling back to packages.first.
-          (p) => p.status.toLowerCase() == 'active',
-          orElse: () => packages.first,
-        );
-      }
     } catch (_) {}
+    final running = _runningWithCoach(ref, packages);
 
     // Fetch member notes
     List<ClientNote> notes = <ClientNote>[];
@@ -251,7 +228,8 @@ final clientDetailProvider =
       user: user,
       sessions: sessions,
       workoutAssignments: workouts,
-      activePackage: _withRecordedSession(ref, activePackage),
+      activePackage: running?.package,
+      runningPackages: running?.count ?? 1,
       notes: notes,
     );
   },
@@ -290,9 +268,9 @@ Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selecti
 final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
     ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? true);
 
-/// The client's package with a session recorded a moment ago already counted (the server takes
-/// it off the package a few seconds after it saves the session).
-SessionPackageModel? _withRecordedSession(Ref ref, SessionPackageModel? package) {
-  if (package == null) return null;
-  return withRecordedSessions([package], ref.watch(recordedBalancesProvider), ref.read(clockProvider)()).first;
+/// What the signed-in coach is running with the client, with a session recorded a moment ago
+/// already counted (the server takes it off the package a few seconds after it saves the session).
+CoachPackage? _runningWithCoach(Ref ref, List<SessionPackageModel> packages) {
+  final counted = withRecordedSessions(packages, ref.watch(recordedBalancesProvider), ref.read(clockProvider)());
+  return runningWithCoach(counted, ref.watch(authProvider).user?.id);
 }

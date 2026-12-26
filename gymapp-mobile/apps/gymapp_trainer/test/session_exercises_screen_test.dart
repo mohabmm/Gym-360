@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/exercise_progress_providers.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_exercises_screen.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/exercises/session_template_picker.dart';

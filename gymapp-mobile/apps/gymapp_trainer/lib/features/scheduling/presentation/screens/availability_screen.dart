@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/scheduling_providers.dart';
 import 'availability_parser.dart';
@@ -425,8 +426,8 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       _blockedDates.sort();
       setState(() {});
     } catch (e) {
-      if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+      if (context.mounted) {
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -452,7 +453,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       setState(() {});
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -472,7 +473,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
     final endTime = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: startTime.hour + 1, minute: 0),
+      initialTime: AvailabilityParser.suggestedEnd(startTime),
       helpText: isArabic ? 'وقت النهاية' : 'End time',
     );
     if (endTime == null) return;
@@ -519,6 +520,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final hasAnySlot = _slots.values.any((l) => l.isNotEmpty);
     if (!hasAnySlot) {
@@ -569,7 +571,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException ? e.message : e.toString();
+        final msg = failureOf(context, e);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }

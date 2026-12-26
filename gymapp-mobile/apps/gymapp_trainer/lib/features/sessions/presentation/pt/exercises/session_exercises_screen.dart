@@ -401,14 +401,17 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            onPressed: _draft.hasEntries && !_saving ? _save : null,
-            child: _saving
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_t('حفظ التمارين', 'Save exercises')),
+      // As wide as the page above it on a tablet, not across the whole iPad.
+      bottomNavigationBar: TabletBar(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: FilledButton(
+              onPressed: _draft.hasEntries && !_saving ? _save : null,
+              child: _saving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(_t('حفظ التمارين', 'Save exercises')),
+            ),
           ),
         ),
       ),

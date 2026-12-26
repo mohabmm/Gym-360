@@ -5,6 +5,7 @@ import 'report_numbers.dart';
 import 'report_pairing.dart';
 import 'report_sets.dart';
 import 'report_token.dart';
+import 'same_as_before.dart';
 import 'set_load.dart';
 import 'shared_numbers.dart';
 
@@ -72,6 +73,9 @@ class ReportExercises {
   }
 }
 
+/// Words that say an exercise went like the one before it, with where they stand in the text.
+typedef _Same = ({SameAs what, int start, int end});
+
 /// Goes over the report once, cutting it into names, numbers and parts to leave out.
 class _ClauseReader {
   final String text;
@@ -85,6 +89,12 @@ class _ClauseReader {
   final _shared = <SharedLoad>[];
   final _leftOut = <LeftOutText>[];
 
+  /// The names (by their place in [_phrases]) the coach said went like the exercise before them.
+  final _same = <int, _Same>{};
+
+  /// "ونفس الكلام ليج كيرل": said before its name, so it waits for the next one.
+  _Same? _sameForNext;
+
   /// The numbers the coach may still be adding to.
   SetLoad? _lastLoad;
 
@@ -92,6 +102,9 @@ class _ClauseReader {
   final _open = <ReportToken>[];
   double _gap = 0;
   bool _afterStop = false;
+
+  /// A comma or full stop came after the last name.
+  bool _markSinceName = false;
 
   _ClauseReader(this.text, this.matcher) : _tokens = ReportTokenizer.read(text);
 
@@ -120,22 +133,25 @@ class _ClauseReader {
 
   void read() {
     for (var i = 0; i < _tokens.length;) {
-      i = _step(i);
+      i = _step(Spot(i));
     }
     _closePhrase();
   }
 
   /// Handles the token at [i]; the index of the next one to look at.
-  int _step(int i) {
+  int _step(Spot i) {
     final cue = _cueAt(i);
     if (cue != null) {
       _closePhrase();
       return _leaveOut(i, cue);
     }
     final token = _tokens[i];
-    if (token.kind == TokenKind.comma || token.kind == TokenKind.stop) return _mark(i);
-    final afterNumbers = _readNumbers(Spot(i));
-    if (afterNumbers != null) return afterNumbers;
+    if (token.isMark) return _mark(i);
+    return _sameAsBefore(i) ?? _readNumbers(i) ?? _word(i);
+  }
+
+  int _word(Spot i) {
+    final token = _tokens[i];
     if (!token.isWord) return i + 1;
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
@@ -148,8 +164,79 @@ class _ClauseReader {
     return i + 1;
   }
 
-  int _mark(int i) {
+  /// "ليج كيرل زيها": notes that the name just said (or, said first, the one coming) went like
+  /// the exercise before it. The index of the token to go on from, or null when there are no such words.
+  int? _sameAsBefore(Spot i) {
+    final cue = SameAsBefore.read(_tokens, i);
+    return cue == null ? null : _lastSessionAfter(Spot(cue.end)) ?? _noteCue(i, cue);
+  }
+
+  /// Gives [cue], said at [i], to the name it is about; null when it is about none.
+  int? _noteCue(Spot i, SameCue cue) {
+    final said = (what: cue.what, start: _tokens[i].start, end: _tokens[cue.end - 1].end);
+    if (_open.any((t) => !ExerciseLexicon.isFiller(t.word))) {
+      final before = _phrases.length;
+      _closePhrase();
+      _noteSame(_phrases.length - before, said);
+    } else if (_lastNameCanTake(cue)) {
+      _noteSame(1, said);
+    } else if (_startsNewPart(i, cue)) {
+      _sameForNext = said;
+    } else {
+      return null;
+    }
+    return cue.end;
+  }
+
+  /// The last name has had no numbers of its own since it was said; a weight can always be added.
+  /// Across a comma only the clear words reach back: "سكوات، نفسه قطع" is about his breath.
+  bool _lastNameCanTake(SameCue cue) {
+    if (_phrases.isEmpty || _isAcrossMark(cue)) return false;
+    return cue.what == SameAs.weight || _gaps.last.isEmpty;
+  }
+
+  bool _isAcrossMark(SameCue cue) => cue.isAmbiguous && _markSinceName;
+
+  /// "… 3 في 10. نفس الكلام ليج كيرل": the words open the part about the next exercise.
+  bool _startsNewPart(Spot i, SameCue cue) => _mayOpenPart(cue) && _isAtPartStart(i, cue);
+
+  /// There is an exercise before it to be like, and the words can stand before their own name.
+  bool _mayOpenPart(SameCue cue) => _phrases.isNotEmpty && cue.canComeFirst;
+
+  bool _isAtPartStart(Spot i, SameCue cue) => cue.afterAnd || _isAfterBreak(i);
+
+  bool _isAfterBreak(Spot i) => i == 0 || _endsPart(_tokens[i - 1]);
+
+  static bool _endsPart(ReportToken token) => token.isMark || _movesOn(token);
+
+  static bool _movesOn(ReportToken token) =>
+      NumberReader.matches(token, _doneVerbs) || NumberReader.matches(token, _connectives);
+
+  /// Marks the last [count] names as said to be like the exercise before them.
+  void _noteSame(int count, _Same? said) {
+    if (said == null) return;
+    for (var p = _phrases.length - count; p < _phrases.length; p++) {
+      _same[p] = said;
+      _phrases[p].mayShareNumbers |= said.what != SameAs.weight;
+    }
+  }
+
+  static const _of = {'بتاع', 'بتاعت', 'بتاعه', 'بتوع', 'زي', 'في', 'من'};
+
+  /// "نفس الوزن بتاع المرة اللي فاتت", "نفس الأرقام اللي عملناها المرة اللي فاتت": about the last
+  /// session, which the report does not hold. Where its "المرة" stands, to go on from there.
+  int? _lastSessionAfter(Spot after) {
+    var i = after;
+    while (_of.contains(_wordAt(i))) {
+      i += 1;
+    }
+    if (_wordAt(i) == 'اللي') i += 2;
+    return i < _tokens.length && _sessionCueAt(i) == LeftOutReason.notDone ? i : null;
+  }
+
+  int _mark(Spot i) {
     _closePhrase();
+    _markSinceName = true;
     final isStop = _tokens[i].kind == TokenKind.stop;
     _gap += isStop ? _stopGap : _commaGap;
     _afterStop = _afterStop || isStop;
@@ -221,6 +308,9 @@ class _ClauseReader {
       _gap = _verbGap;
     }
     _gap = 0;
+    _markSinceName = false;
+    _noteSame(parts.length, _sameForNext);
+    _sameForNext = null;
   }
 
   static const _with = {'مع', 'ومع', 'معاه', 'معاها'};
@@ -241,19 +331,21 @@ class _ClauseReader {
   }
 
   /// Whether the words at [i] start something that was not done today.
-  LeftOutReason? _cueAt(int i) {
-    final token = _tokens[i];
-    if (!token.isWord) return null;
-    final session = ArabicWords.withoutThe(token.word.replaceFirst(_stuckBeforeThe, ''));
-    if (_sessionWords.contains(session)) {
-      final which = _wordAt(_wordAt(i + 1) == 'اللي' ? i + 2 : i + 1);
-      if (_coming.contains(ArabicWords.withoutThe(which))) return LeftOutReason.nextSession;
-      if (which.startsWith('فات')) return LeftOutReason.notDone;
-    }
-    return _isNotDone(i) ? LeftOutReason.notDone : null;
+  LeftOutReason? _cueAt(Spot i) {
+    if (!_tokens[i].isWord) return null;
+    return _sessionCueAt(i) ?? (_isNotDone(i) ? LeftOutReason.notDone : null);
   }
 
-  bool _isNotDone(int i) {
+  /// "المرة الجاية …" or "المرة اللي فاتت …" at [i].
+  LeftOutReason? _sessionCueAt(Spot i) {
+    final session = ArabicWords.withoutThe(_tokens[i].word.replaceFirst(_stuckBeforeThe, ''));
+    if (!_sessionWords.contains(session)) return null;
+    final which = _wordAt(i + (_wordAt(i + 1) == 'اللي' ? 2 : 1));
+    if (_coming.contains(ArabicWords.withoutThe(which))) return LeftOutReason.nextSession;
+    return which.startsWith('فات') ? LeftOutReason.notDone : null;
+  }
+
+  bool _isNotDone(Spot i) {
     final word = _tokens[i].word;
     return NumberReader.matches(_tokens[i], _notDoneWords) ||
         word == 'مش' ||
@@ -261,39 +353,44 @@ class _ClauseReader {
         (_negated.hasMatch(word) && !_notNegated.hasMatch(word));
   }
 
-  String _wordAt(int i) => i < _tokens.length ? _tokens[i].word : '';
+  String _wordAt(Spot i) => i < _tokens.length ? _tokens[i].word : '';
 
   /// Leaves out from [i] to where the coach is back to what was done; that token's index.
-  int _leaveOut(int i, LeftOutReason cue) {
+  int _leaveOut(Spot i, LeftOutReason cue) {
     var reason = cue;
     var end = _tokens[i].end;
     var j = i + 1;
     for (; j < _tokens.length && !_isBack(j, reason); j++) {
       if (_cueAt(j) == LeftOutReason.nextSession) reason = LeftOutReason.nextSession;
-      if (_tokens[j].kind != TokenKind.comma && _tokens[j].kind != TokenKind.stop) end = _tokens[j].end;
+      if (!_tokens[j].isMark) end = _tokens[j].end;
     }
     _leftOut.add(LeftOutText(text.substring(_tokens[i].start, end), reason));
     return j;
   }
 
   /// A plan for next time lasts until "النهارده" or a "we did"; anything else until the next mark.
-  bool _isBack(int i, LeftOutReason reason) {
+  bool _isBack(Spot i, LeftOutReason reason) {
     final token = _tokens[i];
     if (reason == LeftOutReason.nextSession) {
       return NumberReader.matches(token, _doneVerbs) || NumberReader.matches(token, _today);
     }
-    return token.kind == TokenKind.comma ||
-        token.kind == TokenKind.stop ||
-        NumberReader.matches(token, const {'بعدين'});
+    return token.isMark || NumberReader.matches(token, const {'بعدين'});
   }
 
-  ReportExercises build() {
-    if (_phrases.isEmpty) {
-      final loads = [..._gaps.first, for (final s in _shared) s.load];
-      return ReportExercises(exercises: [for (final l in loads) _nameless(l)], leftOut: _leftOut);
+  ReportExercises build() =>
+      ReportExercises(exercises: _phrases.isEmpty ? _withoutNames() : _named(), leftOut: _leftOut);
+
+  /// Numbers said with no exercise name at all: kept, each with an empty name.
+  List<ReportedExercise> _withoutNames() =>
+      [for (final load in _gaps.first.followedBy(_shared.map((s) => s.load))) _nameless(load)];
+
+  List<ReportedExercise> _named() {
+    final exercises = <ReportedExercise>[];
+    for (final (i, pair) in _pairs().indexed) {
+      final exercise = _exercise(pair, _same[i], exercises.lastOrNull?.sets);
+      if (exercise != null) exercises.add(exercise);
     }
-    final exercises = _pairs().map(_exercise).nonNulls.toList();
-    return ReportExercises(exercises: exercises, leftOut: _leftOut);
+    return exercises;
   }
 
   List<PairedPhrase> _pairs() {
@@ -320,14 +417,16 @@ class _ClauseReader {
       );
 
   /// The exercise [pair] stands for; null when it is only talk, which then goes to the left-out list.
-  ReportedExercise? _exercise(PairedPhrase pair) {
+  /// With [same], what the coach did not say for it comes from [previous], the exercise before it.
+  ReportedExercise? _exercise(PairedPhrase pair, _Same? same, ReportedSets? previous) {
     final match = pair.phrase.match;
-    final heard = _heard(pair);
-    final sets = ReportedSets.from(pair.loads);
+    final heard = _heard(pair, same);
     if (pair.loads.isEmpty && !_isNamedClearly(match)) {
       _leftOut.add(LeftOutText(heard, LeftOutReason.notUnderstood));
       return null;
     }
+    final own = ReportedSets.from(pair.loads);
+    final sets = same == null || previous == null ? own : own.sameAs(previous, same.what);
     if (sets.isTooLong) {
       _leftOut.add(LeftOutText(heard, LeftOutReason.tooLong));
       return null;
@@ -348,12 +447,16 @@ class _ClauseReader {
   static bool _isNamedClearly(PhraseMatch match) =>
       match.exercise != null && match.namesMovement && match.unknownWords <= 2;
 
-  String _heard(PairedPhrase pair) {
+  String _heard(PairedPhrase pair, _Same? same) {
     var (start, end) = (pair.phrase.start, pair.phrase.end);
     final shared = pair.shared;
-    for (final l in pair.loads.where((l) => !identical(l, shared))) {
-      if (l.start < start) start = l.start;
-      if (l.end > end) end = l.end;
+    final spans = [
+      for (final l in pair.loads.where((l) => !identical(l, shared))) (l.start, l.end),
+      if (same != null) (same.start, same.end),
+    ];
+    for (final (from, to) in spans) {
+      if (from < start) start = from;
+      if (to > end) end = to;
     }
     final own = text.substring(start, end);
     return shared == null ? own : '$own … ${_textOf(shared)}';

@@ -66,4 +66,11 @@ void main() {
       expect(AvailabilityParser.parseTime('10:60'), isNull);
     });
   });
+
+  // A slot starting at 23:xx used to open the end-time picker on hour 24, which is not a time.
+  test('the end time offered is an hour later and never past the end of the day', () {
+    expect(AvailabilityParser.suggestedEnd(const TimeOfDay(hour: 9, minute: 30)), const TimeOfDay(hour: 10, minute: 0));
+    expect(AvailabilityParser.suggestedEnd(const TimeOfDay(hour: 22, minute: 0)), const TimeOfDay(hour: 23, minute: 0));
+    expect(AvailabilityParser.suggestedEnd(const TimeOfDay(hour: 23, minute: 15)), const TimeOfDay(hour: 23, minute: 59));
+  });
 }

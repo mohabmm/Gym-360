@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'account_scope.dart';
+
 // ---------------------------------------------------------------------------
 // Secure Storage
 // ---------------------------------------------------------------------------
@@ -19,11 +21,17 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 /// finished" falls on yesterday right after midnight) do not depend on when the test runs.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Counts the times the server ended the session (it refused to renew the login). The API client
+/// bumps it; [AuthNotifier] listens, signs the coach out and the router opens the login screen.
+final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(secureStorageProvider);
   return ApiClient(
     baseUrl: ApiBaseUrl.resolve(),
     storage: storage,
+    // Without this the app stayed on error screens after the server ended the session.
+    onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).state++,
     telemetry: ref.watch(telemetryServiceProvider),
   );
 });
@@ -64,10 +72,14 @@ class AuthState {
   final UserModel? user;
   final String? error;
 
+  /// The server ended the session (the coach did not sign out): the login screen says so.
+  final bool sessionEnded;
+
   const AuthState({
     this.status = AuthStatus.initial,
     this.user,
     this.error,
+    this.sessionEnded = false,
   });
 
   AuthState copyWith({
@@ -87,7 +99,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Ref _ref;
 
   AuthNotifier(this._ref) : super(const AuthState()) {
+    _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded());
     _checkAuth();
+  }
+
+  /// The server ended the session (signed in on another phone, account stopped, login too old):
+  /// sign out here too. Nobody signed in (the login screen's own requests get refused as well)
+  /// and the start-up check, which handles a refused login itself, are left alone.
+  Future<void> _onSessionEnded() async {
+    final signedIn = state.status == AuthStatus.authenticated || state.status == AuthStatus.pending;
+    if (!signedIn) return;
+    await logout();
+    state = const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true);
   }
 
   Future<void> _checkAuth() async {
@@ -127,27 +150,34 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  /// Signs in with the fresh profile: pending trainers wait for approval, the rest
-  /// start in their active gym.
-  Future<void> _applyProfile(UserModel user) async {
+  /// Signs in with the fresh profile, in the gym its memberships name.
+  Future<void> _applyProfile(UserModel user) => _enter(user, _profileGymId(user));
+
+  /// Opens the app for [user] in [gymId]. A coach no gym has taken in yet (marked pending, or
+  /// registered alone and in no gym at all) waits on the approval screen: without a gym every
+  /// screen of the app would be empty or an error.
+  Future<void> _enter(UserModel user, String? gymId) async {
     _cacheUser(user);
-    if (_isPending(user)) {
+    if (_awaitsApproval(user, gymId)) {
       state = AuthState(status: AuthStatus.pending, user: user);
       return;
     }
-    final activeGymId = user.gymMemberships
-            ?.firstWhere(
-              (m) => m.isActive ?? false,
-              orElse: () => user.gymMemberships!.first,
-            )
-            .gymId ??
-        user.gymId;
-    if (activeGymId != null && activeGymId.isNotEmpty) {
-      await _ref.read(activeGymIdProvider.notifier).setInitialGym(activeGymId);
-    }
+    await _ref.read(activeGymIdProvider.notifier).setInitialGym(gymId!);
+    final alreadyIn = state.status == AuthStatus.authenticated;
     state = AuthState(status: AuthStatus.authenticated, user: user);
-    _initializeFcm();
+    if (!alreadyIn) _initializeFcm();
   }
+
+  /// The gym to work in: the active membership, else any membership, else the profile's own
+  /// gym. Null when the coach is in no gym (an empty memberships list used to throw here).
+  static String? _profileGymId(UserModel user) {
+    final memberships = user.gymMemberships ?? const <GymMembershipModel>[];
+    final active = memberships.where((m) => m.isActive ?? false);
+    return _firstKnown([...active.map((m) => m.gymId), ...memberships.map((m) => m.gymId), user.gymId]);
+  }
+
+  static String? _firstKnown(Iterable<String?> ids) =>
+      ids.firstWhere((id) => id != null && id.isNotEmpty, orElse: () => null);
 
   /// The last known trainer profile when the server can't be reached.
   static AuthState _offlineState() {
@@ -155,13 +185,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     if (cached == null || !_isTrainer(cached)) {
       return const AuthState(status: AuthStatus.unauthenticated);
     }
-    return AuthState(
-      status: _isPending(cached) ? AuthStatus.pending : AuthStatus.authenticated,
-      user: cached,
-    );
+    final waiting = _awaitsApproval(cached, _profileGymId(cached));
+    return AuthState(status: waiting ? AuthStatus.pending : AuthStatus.authenticated, user: cached);
   }
 
-  static bool _isPending(UserModel user) => user.status?.toLowerCase() == 'pending';
+  static bool _awaitsApproval(UserModel user, String? gymId) =>
+      user.status?.toLowerCase() == 'pending' || gymId == null || gymId.isEmpty;
 
   Future<void> login(String email, String password) async {
     final apiClient = _ref.read(apiClientProvider);
@@ -180,12 +209,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     // requests. Trainers can work at multiple gyms (Q3) and switch later via
     // the gym switcher; on login we seed the header with the backend's
     // chosen active membership.
-    final gymId = _loginGymId(authResponse.user);
-    if (gymId != null && gymId.isNotEmpty) {
-      await _ref.read(activeGymIdProvider.notifier).setInitialGym(gymId);
-    }
-
-    _applySignedInUser(authResponse.user);
+    await _enter(authResponse.user, _loginGymId(authResponse.user));
   }
 
   Future<void> _saveSession(
@@ -233,24 +257,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
-  /// The scalar `gymId`, falling back to the first membership when blank.
-  static String? _loginGymId(UserModel user) {
-    final gymId = user.gymId;
-    final memberships = user.gymMemberships;
-    final hasGymId = gymId != null && gymId.isNotEmpty;
-    if (hasGymId || memberships == null || memberships.isEmpty) return gymId;
-    return memberships.first.gymId;
-  }
-
-  void _applySignedInUser(UserModel user) {
-    _cacheUser(user);
-    if (user.status?.toLowerCase() == 'pending') {
-      state = AuthState(status: AuthStatus.pending, user: user);
-      return;
-    }
-    state = AuthState(status: AuthStatus.authenticated, user: user);
-    _initializeFcm();
-  }
+  /// The scalar `gymId` the server chose, falling back to the first membership when blank.
+  static String? _loginGymId(UserModel user) =>
+      _firstKnown([user.gymId, ...?user.gymMemberships?.map((m) => m.gymId)]);
 
   /// Registers a trainer account. The role is always forced to `Trainer`.
   Future<void> register(RegisterRequest request) async {
@@ -265,20 +274,38 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     await _saveSession(storage, authResponse);
 
-    // Trainer registration results in Pending status until gym owner approves
-    state = AuthState(
-      status: AuthStatus.pending,
-      user: authResponse.user,
-    );
+    // A coach who registers alone is in no gym yet: they wait until a gym takes them in.
+    await _enter(authResponse.user, _loginGymId(authResponse.user));
   }
 
   Future<void> logout() async {
     final storage = _ref.read(secureStorageProvider);
     await storage.clearAll();
-    await Hive.box(StorageKeys.userBox).clear();
-    await Hive.box(StorageKeys.gymBox).clear();
-    await Hive.box(StorageKeys.planFeaturesBox).clear();
+    for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
+      await _clearBox(box);
+    }
+    await _dropTestMode();
+    // The next account on this phone starts clean: no gym, branding or counts of this one.
+    accountScopedProviders.forEach(_ref.invalidate);
     state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// A box that can't be cleared must not keep the coach signed in.
+  static Future<void> _clearBox(String name) async {
+    try {
+      await Hive.box(name).clear();
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
+  }
+
+  /// Test mode belongs to the gym that was active; the settings box (language, theme) stays.
+  static Future<void> _dropTestMode() async {
+    try {
+      await Hive.box(StorageKeys.settingsBox).delete(StorageKeys.testMode);
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
   }
 
   void updateUser(UserModel user) {
@@ -306,21 +333,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> refreshProfile() async {
-    final apiClient = _ref.read(apiClientProvider);
     try {
-      final user = await apiClient.get<UserModel>(
-        ApiEndpoints.profile,
-        parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
-      );
-      _cacheUser(user);
-      if (user.status?.toLowerCase() == 'pending') {
-        state = AuthState(status: AuthStatus.pending, user: user);
-      } else {
-        state = AuthState(status: AuthStatus.authenticated, user: user);
-      }
+      await recheckApproval();
     } catch (_) {
       // Keep existing state on error
     }
+  }
+
+  /// Reads the profile again; a waiting coach a gym took in meanwhile enters the app, in that
+  /// gym. Returns whether the coach is in, and throws when the server can't be asked.
+  Future<bool> recheckApproval() async {
+    final user = await _ref.read(apiClientProvider).get<UserModel>(
+          ApiEndpoints.profile,
+          parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
+        );
+    await _applyProfile(user);
+    return state.status == AuthStatus.authenticated;
   }
 
   void _initializeFcm() {
@@ -351,11 +379,11 @@ class ActiveGymNotifier extends StateNotifier<String?> {
   }
 
   Future<void> _loadSaved() async {
-    // setInitialGym (called from AuthNotifier.login/_checkAuth) may race with
-    // this; don't clobber a value already pushed by the auth path.
-    if (state != null) return;
     final storage = _ref.read(secureStorageProvider);
-    state = await storage.getCurrentGymId();
+    final saved = await storage.getCurrentGymId();
+    // setInitialGym (called from AuthNotifier.login/_checkAuth) may have run while the saved
+    // value was being read; don't clobber what the auth path pushed.
+    if (mounted && state == null) state = saved;
   }
 
   /// Publish a gym id immediately after login/token-validation so every

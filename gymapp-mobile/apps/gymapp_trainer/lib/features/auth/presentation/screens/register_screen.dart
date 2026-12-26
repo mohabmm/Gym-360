@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -67,14 +68,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               marketingConsent: _marketingConsent,
             ),
           );
-    } on ApiException catch (e) {
-      setState(() => _errorMessage = e.message);
     } catch (e) {
-      setState(() => _errorMessage = e.toString());
+      // Never the raw exception or an English server line on an Arabic screen.
+      final reasonAr = e is ApiException ? _reasonsAr[e.errorCode] : null;
+      if (mounted) setState(() => _errorMessage = failureOf(context, e, ar: reasonAr ?? _failedAr, en: _failedEn));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
+
+  /// The server's reasons a coach can fix themselves, in Arabic (its own sentences are English).
+  static const _reasonsAr = {
+    'User.EmailAlreadyExists': 'الإيميل ده متسجّل قبل كده. سجّل دخولك أو استخدم إيميل تاني.',
+    'User.WeakPassword': 'كلمة السر ضعيفة. خليها أطول وفيها حروف وأرقام.',
+    'User.InvalidEmail': 'الإيميل مش مكتوب صح.',
+    'User.InvalidPhoneNumber': 'رقم الموبايل مش مكتوب صح.',
+  };
+
+  static const _failedAr = 'ما قدرناش نسجّل الحساب. راجع البيانات وجرّب تاني.';
+  static const _failedEn = 'Could not create the account. Check the details and try again.';
 
   @override
   Widget build(BuildContext context) {
@@ -247,8 +259,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wraps onto two lines on a narrow phone or with large text; a Row overflowed.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       isArabic ? 'لديك حساب بالفعل؟' : 'Already have an account?',

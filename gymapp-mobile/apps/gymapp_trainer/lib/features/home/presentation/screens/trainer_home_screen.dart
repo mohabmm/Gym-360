@@ -5,15 +5,18 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../plans/presentation/no_plan_clients_card.dart';
 import '../../../plans/presentation/quiet_clients_card.dart';
+import '../../../revenue/presentation/providers/revenue_providers.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../../../sessions/presentation/pt/trial_recap_widgets.dart';
-import '../../../revenue/presentation/providers/revenue_providers.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/coach_lists.dart';
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/session_type_l10n.dart';
+import '../../../../core/widgets/pull_to_refresh_lists.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../communication/presentation/widgets/notification_bell.dart';
 import '../providers/trainer_dashboard_provider.dart';
@@ -42,10 +45,8 @@ class TrainerHomeScreen extends ConsumerWidget {
     return RtlScaffold(
       isArabic: isArabic,
       body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(trainerDashboardProvider);
-          ref.invalidate(allClientPackagesProvider);
-        },
+        // The numbers and schedule, and the packages behind "My clients".
+        onRefresh: () => pullToRefreshCoachLists(ref, [trainerDashboardProvider.future, allClientPackagesProvider.future]),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -83,7 +84,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                     todayLabel: todayLabel,
                   ),
                   const SizedBox(height: 16),
-                  dashboard.when(
+                  dashboard.whenLastData(
                     data: (data) =>
                         _StatsRow(data: data, isArabic: isArabic, flags: flags),
                     loading: () => const _StatsSkeleton(),
@@ -115,7 +116,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                       actionText: isArabic ? 'عرض الكل' : 'View All',
                       onAction: () => context.go(AppRoutes.schedule),
                     ),
-                    dashboard.when(
+                    dashboard.whenLastData(
                       data: (data) {
                         if (data.todaySessions.isEmpty) {
                           return EmptyState(
@@ -152,7 +153,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                         ),
                       ),
                       error: (e, _) => AppErrorWidget(
-                        message: e.toString(),
+                        message: loadFailureText(e, isArabic: isArabic),
                         onRetry: () => ref.invalidate(trainerDashboardProvider),
                       ),
                     ),
@@ -166,7 +167,7 @@ class TrainerHomeScreen extends ConsumerWidget {
                     _QuickActionsGrid(isArabic: isArabic),
                   ],
                   const SizedBox(height: 24),
-                  dashboard.when(
+                  dashboard.whenLastData(
                     data: (data) =>
                         _MonthSummary(data: data, isArabic: isArabic),
                     loading: () => const ShimmerCard(height: 140),
@@ -551,10 +552,7 @@ class _QuickActionsGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(trainerDashboardProvider);
     final testMode = ref.watch(testModeProvider);
-    final todaySessions = dashboard.maybeWhen(
-      data: (d) => d.todaySessions,
-      orElse: () => const <SessionModel>[],
-    );
+    final todaySessions = dashboard.valueOrNull?.todaySessions ?? const <SessionModel>[];
 
     final flags = ref.watch(featureFlagsProvider);
     final actions = [

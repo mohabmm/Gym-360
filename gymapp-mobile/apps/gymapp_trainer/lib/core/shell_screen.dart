@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart' show FeatureFlagKeys, featureFlagsProvider;
 
+import 'coach_lists.dart';
 import 'providers.dart';
 import 'router.dart';
+import 'widgets/refresh_on_resume.dart';
 
 /// Bottom navigation shell. Tabs come from the gym's feature flags:
 /// Home | Clients | Workouts | Schedule | More (PT gyms: Home | Clients | More).
@@ -25,11 +27,15 @@ class ShellScreen extends ConsumerWidget {
       authProvider.select((s) => s.status == AuthStatus.initial),
     );
 
-    return Scaffold(
-      body: authResolving
-          ? const Center(child: CircularProgressIndicator())
-          : child,
-      bottomNavigationBar: _TrainerNavBar(isArabic: isArabic),
+    // Coming back to the app reloads the coach's lists whichever tab is open, like a pull down does.
+    return RefreshOnResume(
+      onResume: () => refreshCoachLists(ref.invalidate),
+      child: Scaffold(
+        body: authResolving
+            ? const Center(child: CircularProgressIndicator())
+            : child,
+        bottomNavigationBar: _TrainerNavBar(isArabic: isArabic),
+      ),
     );
   }
 }

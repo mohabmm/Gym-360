@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/coach_lists.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
-import '../../../home/presentation/providers/trainer_dashboard_provider.dart';
 import '../../../plans/data/plan_api.dart';
 import '../../../plans/data/session_plan_days.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
@@ -19,12 +19,13 @@ import 'record_session/record_session_strings.dart';
 import 'record_session/recorded_balances.dart';
 import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
+import 'record_session/unanswered_sessions.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
 /// The coach's active client packages (trial and paid), most sessions left first.
 final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
-  return ref.watch(allClientPackagesProvider).whenData((packages) => packages
+  return ref.watch(allClientPackagesProvider).lastDataAs((packages) => packages
       .where((p) => p.status.toLowerCase() == 'active')
       .toList()
     ..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions)));
@@ -32,7 +33,7 @@ final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<Sessio
 
 /// The coach's clients with an active package, one entry per client (see [oneEntryPerClient]).
 final activeClientsProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
-  return ref.watch(activeClientPackagesProvider).whenData(oneEntryPerClient);
+  return ref.watch(activeClientPackagesProvider).lastDataAs(oneEntryPerClient);
 });
 
 /// Route of the coach's "record measurements" screen for a client.
@@ -74,7 +75,10 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
   Future<void> _open() async {
     final strings = RecordSessionStrings(_isArabic(context));
     final router = GoRouter.of(context);
-    final draft = SessionTimeDraft(ref.read(clockProvider)());
+    // Coming back after a try with no answer (timeout): the same day and start time as that try,
+    // so the server knows the session if it did save it.
+    final unanswered = ref.read(unansweredSessionsProvider.notifier);
+    final draft = unanswered.draftFor(widget.memberId, ref.read(clockProvider)());
     final name = _clientName;
     // Read everything now: the sheet can outlive this button (the list behind it reloads, e.g.
     // after a token refresh), and `ref` of an unmounted widget throws "No ProviderScope found".
@@ -97,7 +101,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         draft: draft,
         onSubmit: (payload) {
           planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?;
-          return _send(api, memberId, payload);
+          return unanswered.send(memberId, draft, () => _send(api, memberId, payload));
         },
         planDays: planDays,
       ),
@@ -106,14 +110,13 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
     container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining);
+    refreshCoachLists(container.invalidate);
     container
-      ..invalidate(allClientPackagesProvider)
       // The client's page: its sessions list and the sessions left on the package.
       ..invalidate(clientDetailProvider(memberId))
       ..invalidate(clientExerciseProgressProvider(memberId))
       ..invalidate(traineePlansProvider(memberId))
-      ..invalidate(sessionPlanDaysProvider(memberId))
-      ..invalidate(trainerDashboardProvider);
+      ..invalidate(sessionPlanDaysProvider(memberId));
     if (!mounted) return;
     final next = _nextSteps(router, result, planDayKey);
     await showModalBottomSheet<void>(
@@ -180,7 +183,7 @@ class PtClientsPanel extends ConsumerWidget {
     final packagesAsync = ref.watch(activeClientsProvider);
     final names = ref.watch(clientNameByIdProvider);
 
-    return packagesAsync.when(
+    return packagesAsync.whenLastData(
       data: (packages) {
         if (packages.isEmpty) {
           return EmptyState(
