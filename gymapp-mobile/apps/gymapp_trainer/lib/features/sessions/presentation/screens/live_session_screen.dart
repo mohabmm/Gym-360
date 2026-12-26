@@ -7,6 +7,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/coach_lists.dart';
+import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/session_providers.dart';
@@ -417,6 +418,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                     label: isArabic ? 'تكرار' : 'Reps',
                     controller: repsController,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [NumberInputFormatter()],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -424,7 +426,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                   child: AppTextField(
                     label: isArabic ? 'وزن (كج)' : 'Weight (kg)',
                     controller: weightController,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: const [NumberInputFormatter(decimals: 2)],
                   ),
                 ),
               ],
@@ -438,8 +441,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           ),
           ElevatedButton(
             onPressed: () {
-              final reps = int.tryParse(repsController.text) ?? 0;
-              final weight = double.tryParse(weightController.text);
+              final reps = parseWholeNumber(repsController.text) ?? 0;
+              final weight = parseDecimalNumber(weightController.text);
               setState(() {
                 _sets.add(_LiveSetLog(
                   exerciseId: exerciseController.text,

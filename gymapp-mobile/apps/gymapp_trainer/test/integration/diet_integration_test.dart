@@ -97,6 +97,19 @@ void main() {
     expect(give['target'], {'calories': 1600, 'proteinGrams': 140, 'carbsGrams': 155, 'fatGrams': 45});
   });
 
+  testWidgets('numbers typed on an Arabic keyboard (٠-٩) are taken and sent as numbers', (tester) async {
+    await _pump(tester, const DietBuilderScreen(clientId: 'client-1', prefill: DietPrefill()));
+
+    await tester.enterText(find.byKey(const Key('diet-age')), '٢٨');
+    await tester.enterText(find.byKey(const Key('diet-height')), '١٦٥');
+    await tester.enterText(find.byKey(const Key('diet-weight')), '٧٢٫٥');
+    await tester.tap(find.byKey(const Key('diet-calculate')));
+    await tester.pumpAndSettle();
+
+    final calc = t.adapter.recorded.lastWhere((r) => r.path == ApiEndpoints.calorieTarget).bodyAsMap!;
+    expect((calc['age'], calc['heightCm'], calc['weightKg']), (28, 165.0, 72.5));
+  });
+
   testWidgets('without height the coach is asked to fill it in and nothing is sent', (tester) async {
     await _pump(tester, const DietBuilderScreen(clientId: 'client-1', prefill: DietPrefill()));
 

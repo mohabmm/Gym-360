@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
 import 'trainer_diet_strings.dart';
 
@@ -50,9 +50,9 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   }
 
   BodyInputModel? _body() {
-    final age = int.tryParse(_age.text);
-    final height = double.tryParse(_height.text);
-    final weight = double.tryParse(_weight.text);
+    final age = parseWholeNumber(_age.text);
+    final height = parseDecimalNumber(_height.text);
+    final weight = parseDecimalNumber(_weight.text);
     if (age == null || height == null || weight == null) return null;
     return BodyInputModel(sex: _sex, age: age, heightCm: height, weightKg: weight, activity: _activity, goal: _goal);
   }
@@ -187,12 +187,13 @@ class _BodyForm extends StatelessWidget {
     required this.onEdited,
   });
 
-  Widget _number(String label, TextEditingController controller, String key) => Expanded(
+  Widget _number(String label, TextEditingController controller, String key, {int decimals = 1}) => Expanded(
         child: TextField(
           key: Key(key),
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+          // Arabic keyboards type ٠-٩: they are taken, not dropped.
+          inputFormatters: [NumberInputFormatter(decimals: decimals)],
           decoration: InputDecoration(labelText: label),
           onChanged: (_) => onEdited(),
         ),
@@ -216,7 +217,7 @@ class _BodyForm extends StatelessWidget {
         _chips(s.sexLabel, DietSex.values, sex, s.sex, onSex),
         const SizedBox(height: 8),
         Row(children: [
-          _number(s.ageLabel, age, 'diet-age'),
+          _number(s.ageLabel, age, 'diet-age', decimals: 0),
           const SizedBox(width: 8),
           _number(s.heightLabel, height, 'diet-height'),
           const SizedBox(width: 8),

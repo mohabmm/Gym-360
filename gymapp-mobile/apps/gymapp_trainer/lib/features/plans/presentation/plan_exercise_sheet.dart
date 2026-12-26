@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/number_inputs.dart';
 import '../../sessions/presentation/pt/exercises/exercise_inputs.dart';
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
@@ -89,8 +89,8 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             label: s.timeLabel,
             initial: '${_draft.seconds}',
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (v) => _draft.seconds = int.tryParse(v) ?? _draft.seconds,
+            inputFormatters: const [NumberInputFormatter(digits: 4)],
+            onChanged: (v) => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds,
           )
         else
           ExerciseTextField(
