@@ -35,7 +35,10 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
             return;
 
         await DeductFromPackageAsync(notification, cancellationToken);
-        await RecordEarningsAsync(notification, cancellationToken);
+        // Even when no package counted the session (the member had none), the coach trained them.
+        await _earningsRepository.RecordOnceAsync(
+            new EarnedSession(notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId),
+            cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -69,38 +72,4 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
         _packageRepository.Update(package);
         PackageMilestonePublisher.Enqueue(_integrationEvents, package);
     }
-
-    /// <summary>
-    /// Pays the coach the configured per-session rate, once: a re-run for a session no package
-    /// counted (the member had none) must not pay twice either.
-    /// </summary>
-    private async Task RecordEarningsAsync(
-        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken)
-    {
-        var rate = await _earningsRepository.GetTrainerRateAsync(
-            notification.GymId,
-            notification.TrainerId,
-            cancellationToken);
-        if (rate is null || await IsAlreadyPaidAsync(notification, cancellationToken))
-            return;
-
-        var earningsRecord = TrainerEarningsRecord.Create(new TrainerEarningsDetails
-        {
-            GymId = notification.GymId,
-            TrainerId = notification.TrainerId,
-            SessionId = notification.SessionId,
-            MemberId = notification.MemberId,
-            RateApplied = rate.Value
-        });
-
-        await _earningsRepository.AddAsync(earningsRecord, cancellationToken);
-    }
-
-    private Task<bool> IsAlreadyPaidAsync(
-        SessionCompletedIntegrationEvent notification, CancellationToken cancellationToken) =>
-        _earningsRepository.ExistsForSessionAsync(
-            notification.GymId,
-            notification.TrainerId,
-            notification.SessionId,
-            cancellationToken);
 }

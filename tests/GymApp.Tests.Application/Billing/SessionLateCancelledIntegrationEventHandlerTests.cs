@@ -20,11 +20,12 @@ public class SessionLateCancelledIntegrationEventHandlerTests
     private static readonly Guid SessionId = Guid.NewGuid();
 
     private readonly ISessionPackageRepository _packages = Substitute.For<ISessionPackageRepository>();
+    private readonly ITrainerEarningsRepository _earnings = Substitute.For<ITrainerEarningsRepository>();
     private readonly IBillingUnitOfWork _unitOfWork = Substitute.For<IBillingUnitOfWork>();
     private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
 
     private Task LateCancelAsync() =>
-        new SessionLateCancelledIntegrationEventHandler(_packages, _unitOfWork, _events)
+        new SessionLateCancelledIntegrationEventHandler(_packages, _earnings, _unitOfWork, _events)
             .Handle(new SessionLateCancelledIntegrationEvent(SessionId, Coach, Member, Gym, Member), CancellationToken.None);
 
     private SessionPackage CurrentPackage(int sessions)
@@ -64,11 +65,29 @@ public class SessionLateCancelledIntegrationEventHandlerTests
         next.RemainingSessions.Should().Be(8);
     }
 
+    // Q5: "The trainer is considered to have earned that session (they blocked their schedule)."
+    // Nothing was ever recorded, so the coach's earnings screen left every late cancel out.
     [Fact]
-    public async Task A_member_with_no_package_loses_nothing()
+    public async Task The_coach_is_paid_for_the_blocked_hour_once()
+    {
+        _earnings.GetTrainerRateAsync(Gym, Coach, Arg.Any<CancellationToken>()).Returns(150m);
+        CurrentPackage(sessions: 4);
+
+        await LateCancelAsync();
+        _earnings.ExistsForSessionAsync(Gym, Coach, SessionId, Arg.Any<CancellationToken>()).Returns(true);
+        await LateCancelAsync();
+
+        await _earnings.Received(1).AddAsync(
+            Arg.Is<TrainerEarningsRecord>(r => r.TrainerId == Coach && r.SessionId == SessionId && r.RateApplied == 150m),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_member_with_no_package_has_nothing_taken_and_a_coach_without_a_rate_earns_nothing()
     {
         await LateCancelAsync();
 
-        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        _packages.DidNotReceiveWithAnyArgs().Update(default!);
+        await _earnings.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 }

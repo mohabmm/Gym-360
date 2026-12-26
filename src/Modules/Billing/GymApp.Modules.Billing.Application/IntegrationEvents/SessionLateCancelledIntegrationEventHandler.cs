@@ -12,16 +12,19 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
     : INotificationHandler<SessionLateCancelledIntegrationEvent>
 {
     private readonly ISessionPackageRepository _packageRepository;
+    private readonly ITrainerEarningsRepository _earningsRepository;
     private readonly IBillingUnitOfWork _unitOfWork;
     private readonly IIntegrationEventPublisher _integrationEvents;
 
     public SessionLateCancelledIntegrationEventHandler(
         ISessionPackageRepository packageRepository,
+        ITrainerEarningsRepository earningsRepository,
         IBillingUnitOfWork unitOfWork,
         IIntegrationEventPublisher integrationEvents)
     {
         _integrationEvents = integrationEvents;
         _packageRepository = packageRepository;
+        _earningsRepository = earningsRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -30,20 +33,27 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
         if (await IsAlreadyCountedAsync(notification, cancellationToken))
             return;
 
+        await DeductFromPackageAsync(notification, cancellationToken);
+        // Founder decision Q5: the coach kept that hour free, so they earn it like a session given.
+        await _earningsRepository.RecordOnceAsync(
+            new EarnedSession(notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId),
+            cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task DeductFromPackageAsync(
+        SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
+    {
         var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
             new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
             cancellationToken);
 
-        if (package is null || package.Status != PackageStatus.Active)
+        if (package is not { Status: PackageStatus.Active })
             return;
 
-        var result = package.RecordLateCancelUsage(notification.SessionId);
-        if (result.IsFailure)
-            return;
-
+        package.RecordLateCancelUsage(notification.SessionId);
         _packageRepository.Update(package);
         PackageMilestonePublisher.Enqueue(_integrationEvents, package);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
