@@ -4,11 +4,30 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../clients/presentation/providers/client_providers.dart';
 import 'diet_builder_screen.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_draft.dart';
+import 'diet_editor_screen.dart';
+import 'diet_start_sheet.dart';
+import 'diet_editor_strings.dart';
+
+/// Gives [clientId] a diet: a ready one from the builder or one the coach writes. True when given.
+Future<bool> startDietForClient(BuildContext context, WidgetRef ref, String clientId) async {
+  final start = await showDietStartSheet(context);
+  if (start == null || !context.mounted) return false;
+  if (start == DietStart.ready) return _openBuilder(context, ref, clientId);
+  final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
+  return openDietEditor(context, clientId, DietDraft.blank(name: s.newPlanName));
+}
+
+/// Opens the editor on [draft]. True when the coach saved it.
+Future<bool> openDietEditor(BuildContext context, String clientId, DietDraft draft) async =>
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => DietEditorScreen(clientId: clientId, draft: draft)),
+    ) ??
+    false;
 
 /// Opens the diet builder for [clientId], prefilled with what the app knows about them:
-/// sex and age from the profile, weight and goal from their latest measurement. True when given.
-Future<bool> startDietForClient(BuildContext context, WidgetRef ref, String clientId) async {
+/// sex and age from the profile, weight and goal from their latest measurement.
+Future<bool> _openBuilder(BuildContext context, WidgetRef ref, String clientId) async {
   final prefill = await _prefill(ref, clientId);
   if (!context.mounted) return false;
   final given = await Navigator.of(context).push<bool>(
@@ -20,7 +39,7 @@ Future<bool> startDietForClient(BuildContext context, WidgetRef ref, String clie
 /// Onboarding: right after a training plan is given, offer the diet too (nutrition on only).
 Future<void> offerDietAfterPlan(BuildContext context, WidgetRef ref, String clientId) async {
   if (!ref.read(isFeatureEnabledProvider(FeatureFlagKeys.nutrition))) return;
-  final s = TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
   final go = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(

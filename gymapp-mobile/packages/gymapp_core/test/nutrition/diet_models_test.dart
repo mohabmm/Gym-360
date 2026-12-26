@@ -46,6 +46,30 @@ void main() {
     expect(const DietStrings(true).amount(DietFoodModel.fromJson({'name': 'x', 'quantity': 0.25, 'unit': 'pc'})), '× ¼');
   });
 
+  test('a food in another amount scales; a line in the coach\'s words has no amount or calories', () {
+    final ful = DietFoodModel.fromJson({'name': 'فول مدمس (Ful medames)', 'quantity': 150, 'unit': 'g', 'calories': 141, 'protein': 9});
+    expect(ful.withQuantity(300).toJson(), containsPair('calories', 282.0));
+    const typed = DietFoodModel.typed('طبق كشري (صغير)');
+    const s = DietStrings(true);
+    expect((s.food(ful), s.food(typed), typed.displayName(false)), ('فول مدمس 150 جم', 'طبق كشري (صغير)', 'طبق كشري (صغير)'));
+  });
+
+  test('a week of the same meals has no day to pick; a different day or an empty swap is seen as such', () {
+    DietPlanModel week(String friday) => DietPlanModel.fromJson({
+          'id': 'p1',
+          'days': [
+            for (final d in ['saturday', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday'])
+              {
+                'dayOfWeek': d,
+                'plannedMeals': [_meal('Breakfast', d == 'friday' ? friday : 'فطار', 400)],
+                'alternatives': [{'mealType': 'Breakfast', 'name': '', 'foodItems': []}],
+              },
+          ],
+        });
+    expect((week('فطار').isSameEveryDay, week('فطار الجمعة').isSameEveryDay), (true, false));
+    expect(week('فطار').days.first.alternativeAt(0), isNull);
+  });
+
   test('today counts ticked meals; the calculator body serialises to the API names', () {
     final today = TodayMealsModel.fromJson({
       'planId': 'p1',

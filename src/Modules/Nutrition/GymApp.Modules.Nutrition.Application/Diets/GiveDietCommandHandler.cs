@@ -1,13 +1,9 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
-using GymApp.Modules.Nutrition.Application.Abstractions;
 using GymApp.Modules.Nutrition.Application.DTOs;
-using GymApp.Modules.Nutrition.Application.Mappers;
 using GymApp.Modules.Nutrition.Domain.Diet;
 using GymApp.Modules.Nutrition.Domain.Entities;
-using GymApp.Modules.Nutrition.Domain.Repositories;
 using GymApp.Modules.Nutrition.Domain.ValueObjects;
-using GymApp.Modules.Nutrition.IntegrationEvents;
 
 namespace GymApp.Modules.Nutrition.Application.Diets;
 
@@ -18,16 +14,12 @@ namespace GymApp.Modules.Nutrition.Application.Diets;
 internal sealed class GiveDietCommandHandler : ICommandHandler<GiveDietCommand, MealPlanDetailDto>
 {
     private readonly DietAccess _access;
-    private readonly IMealPlanRepository _plans;
-    private readonly IIntegrationEventPublisher _events;
-    private readonly INutritionUnitOfWork _unitOfWork;
+    private readonly DietGiver _giver;
 
-    public GiveDietCommandHandler(DietAccess access, IMealPlanRepository plans, IIntegrationEventPublisher events, INutritionUnitOfWork unitOfWork)
+    public GiveDietCommandHandler(DietAccess access, DietGiver giver)
     {
         _access = access;
-        _plans = plans;
-        _events = events;
-        _unitOfWork = unitOfWork;
+        _giver = giver;
     }
 
     public async Task<Result<MealPlanDetailDto>> Handle(GiveDietCommand request, CancellationToken cancellationToken)
@@ -41,15 +33,7 @@ internal sealed class GiveDietCommandHandler : ICommandHandler<GiveDietCommand, 
         if (!DietCatalogQueryHandler.IsValidCalories(request.Target.Calories))
             return Result.Failure<MealPlanDetailDto>(DietErrors.InvalidTarget);
 
-        var plan = Build(request, diet);
-        var assigned = plan.AssignToClient(request.ClientId);
-        if (assigned.IsFailure)
-            return Result.Failure<MealPlanDetailDto>(assigned.Error);
-        await _plans.AddAsync(plan, cancellationToken);
-        _events.Enqueue(new MealPlanAssignedIntegrationEvent(
-            plan.Id, request.Coach.GymId, request.Coach.TrainerId, request.ClientId, plan.Name, request.Target.Calories));
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success(NutritionMapper.ToMealPlanDetailDto(plan));
+        return await _giver.GiveAsync(Build(request, diet), request.ClientId, isEdit: false, cancellationToken);
     }
 
     private static MealPlan Build(GiveDietCommand request, ReadyDiet diet)

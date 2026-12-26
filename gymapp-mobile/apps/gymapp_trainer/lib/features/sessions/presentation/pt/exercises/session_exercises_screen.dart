@@ -258,6 +258,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(message),
+        // A snackbar with an action stays until tapped by default; a late undo would lose newer work.
+        persist: false,
         action: SnackBarAction(
           key: const ValueKey('undo-exercises'),
           label: _t('تراجع', 'Undo'),

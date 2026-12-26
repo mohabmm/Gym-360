@@ -488,6 +488,10 @@ namespace GymApp.Modules.Nutrition.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)");
 
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
+
                             b1.Property<decimal>("TotalCalories")
                                 .HasPrecision(10, 2)
                                 .HasColumnType("decimal(10,2)");
@@ -587,6 +591,10 @@ namespace GymApp.Modules.Nutrition.Infrastructure.Persistence.Migrations
                                 .IsRequired()
                                 .HasMaxLength(200)
                                 .HasColumnType("nvarchar(200)");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)");
 
                             b1.Property<decimal>("TotalCalories")
                                 .HasPrecision(10, 2)

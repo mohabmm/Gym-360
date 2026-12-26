@@ -4,7 +4,10 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
-import 'trainer_diet_strings.dart';
+import 'diet_draft.dart';
+import 'diet_flow.dart';
+import 'diet_load_failed.dart';
+import 'diet_editor_strings.dart';
 
 /// What the app already knows about the client (profile and last measurement).
 class DietPrefill {
@@ -39,7 +42,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   String? _dietKey;
   bool _busy = false;
 
-  TrainerDietStrings get _s => TrainerDietStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   @override
   void dispose() {
@@ -79,6 +82,19 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
       await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target);
       _snack(s.given);
       navigator.pop(true);
+    });
+  }
+
+  /// Opens the picked diet, already sized for the client, to change its meals before it is given.
+  Future<void> _editFirst() async {
+    final target = _target;
+    final key = _dietKey;
+    if (target == null || key == null) return;
+    final navigator = Navigator.of(context);
+    await _run(() async {
+      final ready = await ref.read(readyDietPreviewProvider((key: key, calories: target.calories)).future);
+      if (!mounted) return;
+      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) navigator.pop(true);
     });
   }
 
@@ -148,11 +164,19 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: FilledButton(
-                    key: const Key('diet-give'),
-                    onPressed: _busy ? null : _give,
-                    child: Text(s.give(target.calories)),
-                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    TextButton.icon(
+                      key: const Key('diet-edit-first'),
+                      onPressed: _busy ? null : _editFirst,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(s.editFirst),
+                    ),
+                    FilledButton(
+                      key: const Key('diet-give'),
+                      onPressed: _busy ? null : _give,
+                      child: Text(s.give(target.calories)),
+                    ),
+                  ]),
                 ),
               ),
             ),
@@ -161,7 +185,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
 }
 
 class _BodyForm extends StatelessWidget {
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final DietSex sex;
   final DietActivity activity;
   final DietGoal goal;
@@ -230,7 +254,7 @@ class _BodyForm extends StatelessWidget {
 
 class _TargetCard extends StatelessWidget {
   final DailyTargetModel target;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _TargetCard({required this.target, required this.s});
 
@@ -255,7 +279,7 @@ class _TargetCard extends StatelessWidget {
 class _DietPicker extends ConsumerWidget {
   final DietGoal goal;
   final String? selected;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
   final ValueChanged<String> onPick;
 
   const _DietPicker({required this.goal, required this.selected, required this.s, required this.onPick});
@@ -265,7 +289,7 @@ class _DietPicker extends ConsumerWidget {
         Text(s.pickDiet, style: Theme.of(context).textTheme.titleMedium),
         ...ref.watch(readyDietsProvider(goal)).when(
               loading: () => const [Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))],
-              error: (_, __) => [Text(s.failed)],
+              error: (_, __) => [DietLoadFailed(s: s, onRetry: () => ref.invalidate(readyDietsProvider(goal)))],
               data: (diets) => [
                 for (final d in diets)
                   Card(
@@ -287,7 +311,7 @@ class _DietPicker extends ConsumerWidget {
 class _DayPreview extends ConsumerWidget {
   final String dietKey;
   final int calories;
-  final TrainerDietStrings s;
+  final DietEditorStrings s;
 
   const _DayPreview({required this.dietKey, required this.calories, required this.s});
 
@@ -306,7 +330,7 @@ class _DayPreview extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text('${meal.displayName(s.isArabic)} · ${s.kcal(meal.calories)}'),
-              subtitle: Text([for (final f in meal.foods) '${f.displayName(s.isArabic)} ${s.amount(f)}'].join(' · ')),
+              subtitle: Text([for (final f in meal.foods) s.food(f)].join(' · ')),
             ),
         ]);
       },

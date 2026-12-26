@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/router.dart';
 import '../../diet/diet_providers.dart';
 
 /// The diet the coach gave: the daily target, then each day of the week (today first) with
@@ -15,7 +17,16 @@ class MealPlanScreen extends ConsumerWidget {
     final planAsync = ref.watch(myDietPlanProvider);
     return RtlScaffold(
       isArabic: s.isArabic,
-      appBar: AppBar(title: Text(s.isArabic ? 'خطة الأكل' : 'Diet plan')),
+      appBar: AppBar(
+        title: Text(s.isArabic ? 'خطة الأكل' : 'Diet plan'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.receipt_long_outlined),
+            tooltip: s.isArabic ? 'سجل التغذية' : 'Nutrition log',
+            onPressed: () => context.push(AppRoutes.nutrition),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(myDietPlanProvider.future),
         child: planAsync.when(
@@ -50,7 +61,10 @@ class _PlanView extends StatefulWidget {
 }
 
 class _PlanViewState extends State<_PlanView> {
-  late int _day = _todayIndex();
+  late int _picked = _todayIndex();
+
+  /// The coach may drop a day while this page is open.
+  int get _day => _picked < widget.plan.days.length ? _picked : _todayIndex();
 
   int _todayIndex() {
     final today = DateTime.now().weekday % 7;
@@ -68,25 +82,27 @@ class _PlanViewState extends State<_PlanView> {
       children: [
         _TargetCard(plan: plan, s: s),
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (var i = 0; i < plan.days.length; i++)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 6),
-                child: ChoiceChip(
-                  label: Text(s.weekday(plan.days[i].weekdayIndex)),
-                  selected: i == _day,
-                  onSelected: (_) => setState(() => _day = i),
-                ),
-              ),
-          ]),
-        ),
+        if (plan.isSameEveryDay) Text(s.isArabic ? 'كل يوم' : 'Every day', style: Theme.of(context).textTheme.titleMedium) else _days(),
         const SizedBox(height: 8),
         for (var i = 0; i < day.meals.length; i++) _MealCard(meal: day.meals[i], alternative: day.alternativeAt(i), s: s),
       ],
     );
   }
+
+  Widget _days() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < widget.plan.days.length; i++)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: ChoiceChip(
+                label: Text(widget.s.weekday(widget.plan.days[i].weekdayIndex)),
+                selected: i == _day,
+                onSelected: (_) => setState(() => _picked = i),
+              ),
+            ),
+        ]),
+      );
 }
 
 class _TargetCard extends StatelessWidget {
@@ -101,14 +117,18 @@ class _TargetCard extends StatelessWidget {
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(plan.displayName(s.isArabic), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text('${s.dailyTarget}: ${s.kcal(plan.dailyCalories)}', style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 6, children: [
-          _Badge('${s.protein} ${s.grams(plan.proteinGrams)}', Colors.blue),
-          _Badge('${s.carbs} ${s.grams(plan.carbsGrams)}', Colors.green),
-          _Badge('${s.fat} ${s.grams(plan.fatGrams)}', Colors.orange),
-        ]),
+        if (plan.dailyCalories > 0) ...[
+          const SizedBox(height: 4),
+          Text('${s.dailyTarget}: ${s.kcal(plan.dailyCalories)}', style: theme.textTheme.bodyMedium),
+        ],
+        if (plan.hasMacros) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            _Badge('${s.protein} ${s.grams(plan.proteinGrams)}', Colors.blue),
+            _Badge('${s.carbs} ${s.grams(plan.carbsGrams)}', Colors.green),
+            _Badge('${s.fat} ${s.grams(plan.fatGrams)}', Colors.orange),
+          ]),
+        ],
       ]),
     );
   }
@@ -138,25 +158,47 @@ class _MealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final note = meal.note?.trim() ?? '';
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(meal.displayName(s.isArabic), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-          Text(s.kcal(meal.calories), style: theme.textTheme.bodySmall),
+          if (meal.calories > 0) Text(s.kcal(meal.calories), style: theme.textTheme.bodySmall),
         ]),
         Text(s.mealType(meal.mealType), style: theme.textTheme.bodySmall),
+        if (note.isNotEmpty) _Note(note),
         const SizedBox(height: 6),
         for (final food in meal.foods) _FoodLine(food: food, s: s),
         if (alternative != null) ...[
           const Divider(height: 16),
-          Text('${s.alternative}: ${alternative!.displayName(s.isArabic)} · ${s.kcal(alternative!.calories)}',
+          Text([
+            '${s.alternative}: ${alternative!.displayName(s.isArabic)}',
+            if (alternative!.calories > 0) s.kcal(alternative!.calories),
+          ].join(' · '),
               style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
           for (final food in alternative!.foods) _FoodLine(food: food, s: s),
         ],
       ]),
     );
   }
+}
+
+/// What the coach wrote beside the meal.
+class _Note extends StatelessWidget {
+  final String text;
+
+  const _Note(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.sticky_note_2_outlined, size: 16, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text)),
+        ]),
+      );
 }
 
 class _FoodLine extends StatelessWidget {

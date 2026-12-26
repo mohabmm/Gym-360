@@ -23,8 +23,12 @@ class DietStrings {
         _ => _t('سناك', 'Snack'),
       };
 
-  /// "150 جم", "250 مل", "× ½" (pieces: eggs, loaves, fruit).
+  /// "فول مدمس 150 جم", or the coach's own words when they typed the line.
+  String food(DietFoodModel f) => f.isTyped ? f.name : '${f.displayName(isArabic)} ${amount(f)}';
+
+  /// "150 جم", "250 مل", "× ½" (pieces: eggs, loaves, fruit); nothing for a typed line.
   String amount(DietFoodModel food) => switch (food.unit) {
+        '' => '',
         'g' => _t('${_n(food.quantity)} جم', '${_n(food.quantity)} g'),
         'ml' => _t('${_n(food.quantity)} مل', '${_n(food.quantity)} ml'),
         _ => '× ${_n(food.quantity)}',

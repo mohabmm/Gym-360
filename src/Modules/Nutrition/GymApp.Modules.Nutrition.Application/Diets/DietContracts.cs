@@ -51,4 +51,11 @@ public sealed record GetClientDietQuery(DietCoach Coach, Guid ClientId) : IQuery
 public sealed record GetTodayMealsQuery(Guid MemberId, Guid GymId) : IQuery<TodayMealsDto?>;
 
 /// <param name="Alternative">True when the member ate the meal's alternative instead.</param>
-public sealed record CompleteTodayMealCommand(Guid MemberId, Guid GymId, int Index, bool Alternative) : ICommand<TodayMealsDto>;
+/// <summary>
+/// The meal the member tapped: its place in today's plan and the plan they were looking at. The
+/// coach may change the plan meanwhile, and the same place would then be another meal
+/// (<paramref name="PlanId"/> null = an app from before it was sent).
+/// </summary>
+public sealed record TodayMealRef(int Index, Guid? PlanId = null);
+
+public sealed record CompleteTodayMealCommand(Guid MemberId, Guid GymId, TodayMealRef Meal, bool Alternative) : ICommand<TodayMealsDto>;

@@ -8,4 +8,5 @@ public sealed record PlannedMealDto(
     decimal TotalCalories,
     decimal TotalProtein,
     decimal TotalCarbs,
-    decimal TotalFat);
+    decimal TotalFat,
+    string? Note = null);

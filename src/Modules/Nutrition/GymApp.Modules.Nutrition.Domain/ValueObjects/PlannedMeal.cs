@@ -9,6 +9,10 @@ public sealed record PlannedMeal
     public MealType MealType { get; init; }
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
+
+    /// <summary>The coach's note on this meal ("بعد التمرين بساعة"); null when there is none.</summary>
+    public string? Note { get; init; }
+
     public IReadOnlyList<FoodItem> FoodItems { get; init; } = Array.Empty<FoodItem>();
     public decimal TotalCalories { get; init; }
     public decimal TotalProtein { get; init; }

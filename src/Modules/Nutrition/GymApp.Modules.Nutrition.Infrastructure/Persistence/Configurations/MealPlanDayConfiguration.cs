@@ -30,6 +30,7 @@ internal sealed class MealPlanDayConfiguration : IEntityTypeConfiguration<MealPl
             pm.Property(p => p.MealType).HasConversion<string>();
             pm.Property(p => p.Name).HasMaxLength(200);
             pm.Property(p => p.Description).HasMaxLength(500);
+            pm.Property(p => p.Note).HasMaxLength(500);
             pm.Property(p => p.TotalCalories).HasPrecision(10, 2);
             pm.Property(p => p.TotalProtein).HasPrecision(10, 2);
             pm.Property(p => p.TotalCarbs).HasPrecision(10, 2);
@@ -53,6 +54,7 @@ internal sealed class MealPlanDayConfiguration : IEntityTypeConfiguration<MealPl
             alt.Property(p => p.MealType).HasConversion<string>();
             alt.Property(p => p.Name).HasMaxLength(200);
             alt.Property(p => p.Description).HasMaxLength(500);
+            alt.Property(p => p.Note).HasMaxLength(500);
             alt.Property(p => p.TotalCalories).HasPrecision(10, 2);
             alt.Property(p => p.TotalProtein).HasPrecision(10, 2);
             alt.Property(p => p.TotalCarbs).HasPrecision(10, 2);

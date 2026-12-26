@@ -34,7 +34,8 @@ internal static class NutritionInputMapper
             TotalCalories = dto.TotalCalories,
             TotalProtein = dto.TotalProtein,
             TotalCarbs = dto.TotalCarbs,
-            TotalFat = dto.TotalFat
+            TotalFat = dto.TotalFat,
+            Note = dto.Note
         };
 
     public static FoodItem ToFoodItem(FoodItemDto dto) =>
