@@ -22,6 +22,11 @@ class TraineePlanStrings extends PlanStrings {
   String get progressTab => _t('تقدمي', 'Progress');
   String get seeExercises => _t('تفاصيل التمارين', 'Exercise details');
   String get coachLogsIt => _t('الكابتن هو اللي بيسجّل الحصة معاك. دي عشان تبقى عارف هتتمرن إيه.', 'Your coach logs the session with you. This is so you know what is coming.');
+  /// The two lines of every empty list of sessions: the coach logs them, the member only sees
+  /// the result.
+  String get noSessionsYet => _t('لسه مفيش حصص متسجّلة', 'No sessions logged yet');
+  String get resultsShowHere =>
+      _t('مدربك هو اللي بيسجّل حصصك، ونتايجها هتظهر هنا.', 'Your coach logs your sessions. The results show up here.');
   String get doneToday => _t('الكابتن سجّل حصة النهارده 💪', "Your coach logged today's session 💪");
   /// "Week 1 · Day A – Upper body".
   String slotTitle(PlanSlot slot) => '${weekLabel(slot.week)} · ${slot.day.displayTitle(isArabic)}';
