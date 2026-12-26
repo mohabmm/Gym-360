@@ -160,6 +160,10 @@ class AuthInterceptor extends Interceptor {
   Future<void> _retry(RequestOptions opts, String accessToken, ErrorInterceptorHandler handler) async {
     opts.headers['Authorization'] = 'Bearer $accessToken';
     opts.extra[_retriedKey] = true;
+    // A multipart body can be sent only once: the first try used it up, and sending the same
+    // one again throws. A copy carries the same fields and files (a voice report, a photo).
+    final body = opts.data;
+    if (body is FormData) opts.data = body.clone();
     try {
       return handler.resolve(await _dio.fetch(opts));
     } on DioException catch (retryError) {
