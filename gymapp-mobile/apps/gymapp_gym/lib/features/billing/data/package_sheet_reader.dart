@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:gymapp_core/gymapp_core.dart' show OcrLine;
@@ -35,6 +36,11 @@ class MlKitPackageSheetReader implements PackageSheetReader {
 }
 
 final packageSheetReaderProvider = Provider<PackageSheetReader>((_) => const MlKitPackageSheetReader());
+
+/// Whether this build can read a price sheet at all. The text reader lives in the phone and
+/// tablet apps only; the web link has none, so a scan there could only end in "couldn't read
+/// the photo" whatever the photo was.
+final sheetScanSupportedProvider = Provider<bool>((_) => !kIsWeb);
 
 /// Picks a photo of the price sheet (camera or gallery); null when the staff member cancels.
 typedef SheetPhotoPicker = Future<String?> Function(ImageSource source);
