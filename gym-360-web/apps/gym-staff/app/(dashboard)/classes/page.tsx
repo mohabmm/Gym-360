@@ -8,6 +8,7 @@ import { useClasses, useCreateClass, useUpdateClass, useDeleteClass } from '@/li
 import { useTrainers } from '@/lib/hooks/useTrainers';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { GymClass } from '@gym360/ui';
+import { useGymName } from '@/lib/hooks/query-helpers';
 
 type Draft = Omit<GymClass, 'id'> & { id?: string };
 
@@ -15,6 +16,7 @@ const SECTIONS: GymClass['section'][] = ['Mens', 'Womens', 'Mixed'];
 const COLORS = ['#C41E3A', '#8B5CF6', '#EF4444', '#F59E0B', '#10B981', '#3B82F6', '#EC4899'];
 
 export default function ClassesPage() {
+  const gymName = useGymName();
   const { data: classes = [], isLoading } = useClasses();
   const { data: trainers = [] } = useTrainers();
   const createClass = useCreateClass();
@@ -107,7 +109,7 @@ export default function ClassesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Classes"
-        description={`${list.length} weekly classes at First Gym`}
+        description={`${list.length} weekly classes at ${gymName}`}
         actions={
           <button
             onClick={openCreate}

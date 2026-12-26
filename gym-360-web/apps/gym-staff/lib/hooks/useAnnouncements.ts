@@ -55,9 +55,11 @@ export function useCreateAnnouncement() {
         content: data.body,
         category: 'general',
         targetAudience: data.targetAudience,
-        scheduledAt: data.isActive ? null : data.expiresAt,
+        scheduledAt: null,
         createdBy: userId,
       });
+      // The API publishes on create and has no draft option, so a draft is taken down at once.
+      if (!data.isActive) await apiClient.put(`/gyms/${gymId}/announcements/${res.data.data}`, { isActive: false });
       return res.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements', gymId] }),

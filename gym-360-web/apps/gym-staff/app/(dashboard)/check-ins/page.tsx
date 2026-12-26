@@ -9,6 +9,8 @@ import { useCheckIns } from '@/lib/hooks/useCheckIns';
 import { useMembers } from '@/lib/hooks/useMembers';
 import apiClient from '@/lib/api-client';
 import type { MemberCheckIn } from '@gym360/ui';
+import { apiErrorMessage } from '@/lib/api-error';
+import { sameDay } from '@/lib/dashboard-stats';
 
 type CheckInMethod = 'qr' | 'numpad' | 'manual';
 
@@ -35,17 +37,14 @@ function manualCheckInBlocker(found: MemberLike | undefined, query: string): str
   return null;
 }
 
-function checkInErrorMessage(err: unknown, fallback: string) {
-  return (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? fallback;
-}
-
 export default function CheckInsPage() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
   const staffId = session?.user?.id;
   const queryClient = useQueryClient();
 
-  const { data: checkIns = [] } = useCheckIns();
+  const { data: latest = [] } = useCheckIns();
+  const checkIns = latest.filter((c) => sameDay(c.checkInTime, new Date()));
   const { data: members = [] } = useMembers();
 
   const [showManualCheckIn, setShowManualCheckIn] = useState(false);
@@ -94,7 +93,7 @@ export default function CheckInsPage() {
       setNumpadError(null);
       setNumpadOpen(false);
     } catch (err) {
-      const msg = checkInErrorMessage(err, 'Check-in failed.');
+      const msg = apiErrorMessage(err, 'Check-in failed.');
       setNumpadError(msg);
     }
   };
@@ -127,7 +126,7 @@ export default function CheckInsPage() {
       setManualQuery('');
       setShowManualCheckIn(false);
     } catch (err) {
-      const msg = checkInErrorMessage(err, 'Check-in failed.');
+      const msg = apiErrorMessage(err, 'Check-in failed.');
       showFlash(msg);
     }
   };
@@ -147,7 +146,7 @@ export default function CheckInsPage() {
       showFlash(`Checked in via QR.`);
       setQrOpen(false);
     } catch (err) {
-      const msg = checkInErrorMessage(err, 'QR check-in failed.');
+      const msg = apiErrorMessage(err, 'QR check-in failed.');
       setQrError(msg);
     }
   };

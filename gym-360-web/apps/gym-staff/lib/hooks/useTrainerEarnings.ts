@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toIsoDay } from '@gym360/ui';
 import apiClient from '@/lib/api-client';
 
 export interface TrainerRate {
@@ -37,10 +38,8 @@ async function setTrainerRate(gymId: string, trainerId: string, rate: number) {
 
 async function fetchTrainerEarnings(gymId: string, trainerId: string) {
   const now = new Date();
-  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-    .toISOString()
-    .split('T')[0];
-  const today = now.toISOString().split('T')[0];
+  const firstOfMonth = toIsoDay(new Date(now.getFullYear(), now.getMonth(), 1));
+  const today = toIsoDay(now);
   const res = await apiClient.get(`/billing/trainers/${trainerId}/earnings`, {
     params: { gymId, from: firstOfMonth, to: today },
   });

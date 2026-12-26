@@ -61,7 +61,8 @@ function diffMinutes(start: string, end: string): number {
   const [sh, sm] = start.split(':').map(Number);
   const [eh, em] = end.split(':').map(Number);
   const total = (eh * 60 + em) - (sh * 60 + sm);
-  return total > 0 ? total : 60;
+  if (total === 0) return 60;
+  return total > 0 ? total : total + 24 * 60; // ends after midnight
 }
 
 // The API binds startTime to a .NET TimeOnly, whose System.Text.Json converter

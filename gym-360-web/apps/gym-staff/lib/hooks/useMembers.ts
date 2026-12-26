@@ -113,13 +113,13 @@ export function useMembersPaged(query: MembersQuery) {
 
 export function useMember(id: string) {
   const gymId = useGymId();
-  return useQuery<MemberListItem | undefined>({
+  return useQuery<MemberListItem | null>({
     queryKey: ['members', gymId, id],
     enabled: !!gymId && !!id,
     queryFn: async () => {
       const res = await apiClient.get(`/gyms/${gymId}/members/${id}`);
       const m = res.data.data;
-      return m ? normaliseMember(m) : undefined;
+      return m ? normaliseMember(m) : null;
     },
   });
 }

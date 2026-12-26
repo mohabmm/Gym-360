@@ -91,8 +91,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       });
       if (!res.ok) throw new Error('Switch failed');
 
-      const { accessToken, gymId: newGymId, gymName, schemaPrefix } = await res.json();
-      await update({ accessToken, gymId: newGymId, gymName, schemaPrefix });
+      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await res.json();
+      await update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix });
 
       if (typeof document !== 'undefined') {
         document.cookie = `x-gym-id=${newGymId}; path=/; SameSite=Lax`;

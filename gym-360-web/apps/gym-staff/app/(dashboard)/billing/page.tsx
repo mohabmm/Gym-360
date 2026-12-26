@@ -10,7 +10,9 @@ import {
   useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
+import { useRevenue } from '@/lib/hooks/useRevenue';
 import { apiErrorMessage } from '@/lib/api-error';
+import { revenueStats } from '@/lib/dashboard-stats';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
@@ -40,7 +42,6 @@ type ActivePackage = {
   remaining: number;
   total: number;
   expiresAt: string;
-  assignedBy: string;
 };
 
 const tabs = ['Payments', 'Plans', 'Packages'] as const;
@@ -91,6 +92,7 @@ export default function BillingPage() {
   const { data: templates = [] } = useSessionPackageTemplates();
   const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
+  const { data: revenue } = useRevenue();
   const { data: members = [] } = useMembers();
   const createPayment = useCreatePayment();
   const voidPayment = useVoidPayment();
@@ -226,7 +228,7 @@ export default function BillingPage() {
     });
   }
 
-  const totalRevenue = recentPayments.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amount, 0);
+  const thisMonth = revenueStats(revenue?.monthlyRevenue ?? []);
 
   return (
     <div className="space-y-6">
@@ -245,7 +247,7 @@ export default function BillingPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard value={formatCurrency(totalRevenue)} label="Total Revenue (This Month)" change={8.3} icon={<DollarSign className="h-5 w-5" />} variant="success" />
+        <KpiCard value={formatCurrency(thisMonth.current)} label="Total Revenue (This Month)" change={thisMonth.change} icon={<DollarSign className="h-5 w-5" />} variant="success" />
         <KpiCard value={recentPayments.filter((p) => p.status === 'completed').length.toString()} label="Completed Payments" icon={<CreditCard className="h-5 w-5" />} variant="info" />
         <KpiCard value={recentPayments.filter((p) => p.status === 'voided').length.toString()} label="Voided Payments" icon={<Receipt className="h-5 w-5" />} variant="warning" />
       </div>
@@ -434,7 +436,6 @@ export default function BillingPage() {
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Template</th>
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Usage</th>
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Expires</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Assigned by</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -451,7 +452,6 @@ export default function BillingPage() {
                         </div>
                       </td>
                       <td className="py-2.5 px-4">{formatDate(pk.expiresAt)}</td>
-                      <td className="py-2.5 px-4 text-muted-foreground">{pk.assignedBy}</td>
                     </tr>
                   ))}
                 </tbody>

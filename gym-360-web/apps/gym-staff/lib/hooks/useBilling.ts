@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 import type { PaymentListItem } from '@gym360/ui';
-import { useGymMutation, postData, putData } from './query-helpers';
+import { listData, postData, putData, useGymId, useGymMutation } from './query-helpers';
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 
 export interface MembershipPlan {
@@ -17,12 +17,13 @@ export interface SessionPackageTemplate {
 
 export interface ActivePackage {
   id: string; memberName: string; templateName: string;
-  remaining: number; total: number; expiresAt: string; assignedBy?: string;
+  remaining: number; total: number; expiresAt: string;
 }
 
 export function useMembershipPlans() {
+  const gymId = useGymId();
   return useQuery<MembershipPlan[]>({
-    queryKey: ['billing-plans'],
+    queryKey: ['billing-plans', gymId],
     queryFn: async () => {
       const res = await apiClient.get('/billing/plans', { params: { page: 1, pageSize: 50 } });
       return res.data.data?.items ?? res.data.data ?? [];
@@ -31,8 +32,9 @@ export function useMembershipPlans() {
 }
 
 export function useSessionPackageTemplates() {
+  const gymId = useGymId();
   return useQuery<SessionPackageTemplate[]>({
-    queryKey: ['package-templates'],
+    queryKey: ['package-templates', gymId],
     queryFn: async () => {
       const res = await apiClient.get('/billing/package-templates', { params: { page: 1, pageSize: 50, includeInactive: true } });
       return res.data.data?.items ?? res.data.data ?? [];
@@ -40,12 +42,25 @@ export function useSessionPackageTemplates() {
   });
 }
 
+interface RawPackage {
+  id: string; memberName?: string | null; name: string;
+  remainingSessions: number; totalSessions: number; expiresAt: string | null;
+}
+
 export function useActivePackages() {
+  const gymId = useGymId();
   return useQuery<ActivePackage[]>({
-    queryKey: ['active-packages'],
+    queryKey: ['active-packages', gymId],
     queryFn: async () => {
-      const res = await apiClient.get('/billing/packages', { params: { page: 1, pageSize: 50 } });
-      return res.data.data?.items ?? res.data.data ?? [];
+      const res = await apiClient.get('/billing/packages', { params: { status: 'Active' } });
+      return listData<RawPackage>(res).map((p) => ({
+        id: p.id,
+        memberName: p.memberName ?? '—',
+        templateName: p.name,
+        remaining: p.remainingSessions,
+        total: p.totalSessions,
+        expiresAt: p.expiresAt ?? '',
+      }));
     },
   });
 }
@@ -58,7 +73,7 @@ const toToken = (v: unknown): string =>
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
     .toLowerCase();
 
-type RawPayment = {
+export type RawPayment = {
   id: string;
   memberId: string;
   memberName?: string | null;
@@ -72,22 +87,36 @@ type RawPayment = {
   createdAt: string;
 };
 
-export function usePayments(pageSize = 50, enabled = true) {
+export function toPaymentListItem(p: RawPayment): PaymentListItem {
+  return {
+    id: p.id,
+    memberName: p.memberName ?? '—',
+    amount: p.amount,
+    status: toToken(p.status) as PaymentListItem['status'],
+    method: toToken(p.paymentMethod ?? p.method) as PaymentListItem['method'],
+    type: toToken(p.purpose ?? p.type) as PaymentListItem['type'],
+    createdAt: p.paidAt ?? p.createdAt,
+  };
+}
+
+/** One member's own payments (the gym-wide list below must never stand in for them). */
+export function useMemberPayments(memberId: string, enabled = true) {
+  const gymId = useGymId();
   return useQuery<PaymentListItem[]>({
-    queryKey: ['payments', pageSize],
+    queryKey: ['payments', gymId, 'member', memberId],
+    enabled: enabled && !!memberId,
+    queryFn: async () => listData<RawPayment>(await apiClient.get(`/billing/members/${memberId}/payments`)).map(toPaymentListItem),
+  });
+}
+
+export function usePayments(pageSize = 50, enabled = true) {
+  const gymId = useGymId();
+  return useQuery<PaymentListItem[]>({
+    queryKey: ['payments', gymId, pageSize],
     enabled,
     queryFn: async () => {
       const res = await apiClient.get('/billing/payments', { params: { page: 1, pageSize } });
-      const raw: RawPayment[] = res.data.data?.items ?? res.data.data ?? [];
-      return raw.map((p) => ({
-        id: p.id,
-        memberName: p.memberName ?? '—',
-        amount: p.amount,
-        status: toToken(p.status) as PaymentListItem['status'],
-        method: toToken(p.paymentMethod ?? p.method) as PaymentListItem['method'],
-        type: toToken(p.purpose ?? p.type) as PaymentListItem['type'],
-        createdAt: p.paidAt ?? p.createdAt,
-      }));
+      return listData<RawPayment>(res).map(toPaymentListItem);
     },
   });
 }
@@ -161,7 +190,10 @@ export function useVoidPayment() {
       const res = await apiClient.post(`/billing/payments/${id}/void`, { reason });
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payments'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payments'] });
+      qc.invalidateQueries({ queryKey: ['revenue'] });
+    },
   });
 }
 
@@ -199,8 +231,9 @@ export interface MySubscription {
 }
 
 export function useMySubscription() {
+  const gymId = useGymId();
   return useQuery<MySubscription | null>({
-    queryKey: ['my-subscription'],
+    queryKey: ['my-subscription', gymId],
     queryFn: async () => {
       const res = await apiClient.get('/billing/my-subscription');
       return res.data.data ?? null;
@@ -216,12 +249,18 @@ export interface PlanFeatureSet {
   staffLimit: number;
 }
 
+/** The API lists every feature with an on/off mark; the page needs the codes that are on. */
+type RawPlanFeatures = Omit<PlanFeatureSet, 'enabledFeatures'> & { features?: { featureCode: string; isEnabled: boolean }[] };
+
 export function useMyPlanFeatures() {
+  const gymId = useGymId();
   return useQuery<PlanFeatureSet | null>({
-    queryKey: ['my-plan-features'],
+    queryKey: ['my-plan-features', gymId],
     queryFn: async () => {
-      const res = await apiClient.get('/billing/plan-features');
-      return res.data.data ?? null;
+      const raw: RawPlanFeatures | null = (await apiClient.get('/billing/plan-features')).data.data ?? null;
+      if (!raw) return null;
+      const { features = [], ...limits } = raw;
+      return { ...limits, enabledFeatures: features.filter((f) => f.isEnabled).map((f) => f.featureCode) };
     },
   });
 }

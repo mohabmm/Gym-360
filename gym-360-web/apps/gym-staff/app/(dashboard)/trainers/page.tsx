@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { PageHeader, StatusBadge, Modal, ConfirmModal } from '@gym360/ui';
 import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
+import { useGymName } from '@/lib/hooks/query-helpers';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
 
@@ -18,6 +19,7 @@ function TrainerCardShell({ trainerId, linked, children }: { trainerId: string; 
 }
 
 export default function TrainersPage() {
+  const gymName = useGymName();
   const { data: session } = useSession();
   // Receptionists can add a coach; approving sign-ups and trainer pages stay owner/manager.
   const canManage = session?.user?.staffSubRole !== 'receptionist';
@@ -109,7 +111,7 @@ export default function TrainersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Trainers"
-        description={`${trainers.length} trainers at First Gym`}
+        description={`${trainers.length} trainers at ${gymName}`}
         actions={
           <button
             onClick={() => setShowAddTrainer(true)}

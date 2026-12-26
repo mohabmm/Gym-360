@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '@/lib/api-client';
+import { useGymId } from './query-helpers';
 
 export interface ChatParticipant {
   userId: string;
@@ -42,8 +43,9 @@ export interface ChatMessage {
 }
 
 export function useConversations() {
+  const gymId = useGymId();
   return useQuery<ChatConversation[]>({
-    queryKey: ['conversations'],
+    queryKey: ['conversations', gymId],
     queryFn: async () => {
       const res = await apiClient.get('/communication/conversations', {
         params: { page: 1, pageSize: 50 },
