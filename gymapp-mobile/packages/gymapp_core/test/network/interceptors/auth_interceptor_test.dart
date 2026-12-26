@@ -114,17 +114,16 @@ void main() {
     expect(storage.clearTokensCalls, 1);
   });
 
-  // The request went out without a token (signed out, or the token could not be read), so
-  // its 401 says nothing about a stored login: nothing to wipe, nobody to sign out.
-  test('401 for a request that carried no token ends no session', () async {
+  // Nothing is stored and the server refuses the request: the app still has to hear that
+  // there is no session, or a screen that thinks it is signed in stays on errors for good.
+  test('401 with no login stored still sends the app back to the login screen', () async {
     await expectLater(
       dio.get(ApiEndpoints.profile),
       throwsA(isA<DioException>()
           .having((e) => e.response?.statusCode, 'status', 401)),
     );
 
-    expect(invalidatedCalls, 0);
-    expect(storage.clearTokensCalls, 0);
+    expect(invalidatedCalls, 1);
   });
 
   test('a storage that cannot be read still sends the request and lets it fail, without hanging',
@@ -140,6 +139,6 @@ void main() {
     );
     expect(adapter.paths, ['/api/v1/trainers/me/dashboard']);
     expect(adapter.headers.single.keys, isNot(contains('X-Gym-Id')));
-    expect(invalidatedCalls, 0);
+    expect(invalidatedCalls, 1, reason: 'no readable login is left, so the app goes to the login screen');
   });
 }

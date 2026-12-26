@@ -146,19 +146,20 @@ class AuthInterceptor extends Interceptor {
   /// Runs once for all the requests waiting on it, so the user is signed out once too.
   Future<_Renewal> _renewSession(DioException asker) async {
     final renewal = await _refreshTokens();
-    if (renewal is _SessionOver && await _carriedStoredToken(asker.requestOptions)) {
+    if (renewal is _SessionOver && !await _anotherLoginIsStored(asker.requestOptions)) {
       await _endSession(asker, renewal);
     }
     return renewal;
   }
 
-  /// Whether [opts] was sent with the access token that is still the stored one. A request
-  /// sent without a token, or with the token of a session that has ended since, says nothing
-  /// about the login stored now: its 401 can come back just as a new login saves its tokens,
-  /// and must neither wipe them nor sign that person out.
-  Future<bool> _carriedStoredToken(RequestOptions opts) async {
+  /// Whether a login other than the one [opts] was sent with is stored now. A request sent
+  /// without a token, or with the token of a session that has ended since, says nothing about
+  /// that newer login: its 401 can come back just as a new login saves its tokens, and must
+  /// neither wipe them nor sign that person out. With nothing stored the session is over as
+  /// before, so the app still goes back to the login screen.
+  Future<bool> _anotherLoginIsStored(RequestOptions opts) async {
     final stored = await _storedAccessToken();
-    return stored != null && opts.headers['Authorization'] == 'Bearer $stored';
+    return stored != null && opts.headers['Authorization'] != 'Bearer $stored';
   }
 
   Future<void> _endSession(DioException asker, _SessionOver over) async {
