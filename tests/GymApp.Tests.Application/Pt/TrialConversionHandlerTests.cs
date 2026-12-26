@@ -40,14 +40,10 @@ public class TrialConversionHandlerTests
         _interests.GetByMemberAsync(default!, default).ReturnsForAnyArgs(Array.Empty<PackageInterest>());
     }
 
-    private static SessionPackage Package(int sessions, bool isTrial, Guid? member = null) =>
-        Package(sessions, isTrial ? 0m : 100m, isTrial, member);
-
-    /// <summary>"Free: N sessions" from the desk: not a trial, price 0.</summary>
-    private static SessionPackage FreeSessions(int sessions, Guid member) => Package(sessions, 0m, isTrial: false, member);
-
-    private static SessionPackage Package(int sessions, decimal pricePerSession, bool isTrial, Guid? member) =>
-        SessionPackage.Create(new SessionPackageDetails
+    private static SessionPackage Package(int sessions, bool isTrial, Guid? member = null, Money? perSession = null)
+    {
+        var price = perSession ?? Money.Create(isTrial ? 0m : 100m, "EGP");
+        return SessionPackage.Create(new SessionPackageDetails
         {
             GymId = Gym,
             TrainerId = Guid.NewGuid(),
@@ -55,11 +51,16 @@ public class TrialConversionHandlerTests
             TemplateId = Guid.Empty,
             Name = "P",
             TotalSessions = sessions,
-            PricePerSession = Money.Create(pricePerSession, "EGP"),
-            TotalPrice = Money.Create(sessions * pricePerSession, "EGP"),
+            PricePerSession = price,
+            TotalPrice = Money.Create(sessions * price.Amount, "EGP"),
             AssignedBy = Guid.NewGuid(),
             IsTrial = isTrial,
         });
+    }
+
+    /// <summary>"Free: 2 sessions" from the desk for the trainee of this trial: not a trial, price 0.</summary>
+    private static SessionPackage FreeSessionsAfter(SessionPackage trial) =>
+        Package(2, isTrial: false, trial.MemberId, Money.Create(0m, "EGP"));
 
     private SessionPackage Stored(SessionPackage package)
     {
@@ -281,8 +282,9 @@ public class TrialConversionHandlerTests
     public async Task Free_sessions_from_the_desk_do_not_convert_a_lead()
     {
         var member = Guid.NewGuid();
-        var lead = PackageInterest.ForPackage(Package(2, isTrial: true, member), Now.AddDays(-5));
-        var gift = FreeSessions(2, member);
+        var trial = Package(2, isTrial: true, member);
+        var lead = PackageInterest.ForPackage(trial, Now.AddDays(-5));
+        var gift = FreeSessionsAfter(trial);
         _interests.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { lead });
         _interests.GetByMemberAsync(Arg.Any<PackageOwner>(), Arg.Any<CancellationToken>()).Returns(new[] { lead });
         _packages.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { gift });
@@ -402,7 +404,7 @@ public class TrialConversionHandlerTests
         _clock.UtcNow.Returns(trial.ExhaustedAt!.Value.AddDays(4));
         _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { trial });
         _packages.GetByMemberAsync(Gym, trial.MemberId, Arg.Any<CancellationToken>())
-            .Returns(new[] { FreeSessions(2, trial.MemberId) });
+            .Returns(new[] { FreeSessionsAfter(trial) });
 
         var result = await FollowUpHandler().Handle(new SendTrialFollowUpsCommand(), CancellationToken.None);
 

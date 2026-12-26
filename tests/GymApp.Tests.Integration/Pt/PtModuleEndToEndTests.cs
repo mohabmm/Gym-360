@@ -47,7 +47,7 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         (await QuickAssignAsync(desk, sessions: 2, isTrial: true)).StatusCode.Should().Be(HttpStatusCode.Created);
         (await QuickAssignAsync(desk, sessions: 1, isTrial: true)).StatusCode
             .Should().Be(HttpStatusCode.Conflict, "one trial per trainee");
-        (await QuickAssignAsync(desk, sessions: 8, isTrial: false, price: 4000m, coachId: Guid.NewGuid())).StatusCode
+        (await QuickAssignToAsync(desk, Guid.NewGuid(), new QuickSale(8, IsTrial: false, 4000m))).StatusCode
             .Should().Be(HttpStatusCode.Conflict, "one coach at a time: the trial with another coach still has sessions left");
 
         // 2. Coach logs session 1 with one tap, and records measurements from session 1.
@@ -127,13 +127,13 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
 
         // The gym pays the coach per session, and the session counts as completed until it is reversed.
         await SeedEarningsAsync(sessionId);
-        (await EarnedSessionsAsync(desk)).Should().Be(1);
+        (await IsPaidForAsync(sessionId)).Should().BeTrue();
         (await CompletedCountAsync(coach)).Should().Be(1);
 
         (await desk.PostAsync($"api/v1/scheduling/sessions/{sessionId}/reverse", null)).StatusCode
             .Should().Be(HttpStatusCode.NoContent);
         await EventuallyAsync(async () => await RemainingAsync(trainee) == 4, "the package session is restored");
-        await EventuallyAsync(async () => await EarnedSessionsAsync(desk) == 0, "the coach is not paid for a reversed session");
+        await EventuallyAsync(async () => !await IsPaidForAsync(sessionId), "the coach is not paid for a reversed session");
         (await CompletedCountAsync(coach)).Should().Be(0, "a reversed session is not a completed one");
     }
 
@@ -182,9 +182,14 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         await scope.ServiceProvider.GetRequiredService<IBillingUnitOfWork>().SaveChangesAsync();
     }
 
-    private async Task<int> EarnedSessionsAsync(HttpClient desk) =>
-        (await DataAsync(desk, $"api/v1/billing/trainers/{_coachId}/earnings?gymId={_gymId}"))
-            .GetProperty("totalSessions").GetInt32();
+    // Read from the store, not the earnings page: that page belongs to the finance feature,
+    // which a personal-training gym does not have switched on.
+    private async Task<bool> IsPaidForAsync(Guid sessionId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ITrainerEarningsRepository>()
+            .ExistsForSessionAsync(_gymId, _coachId, sessionId);
+    }
 
     private async Task<int> CompletedCountAsync(HttpClient coach) =>
         (await DataAsync(coach, $"api/v1/scheduling/sessions/stats?trainerId={_coachId}&gymId={_gymId}"))
@@ -193,19 +198,23 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
     private async Task RegisterPtGymAsync() =>
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
 
-    private Task<HttpResponseMessage> QuickAssignAsync(
-        HttpClient desk, int sessions, bool isTrial, decimal? price = null, Guid? coachId = null) =>
+    private Task<HttpResponseMessage> QuickAssignAsync(HttpClient desk, int sessions, bool isTrial, decimal? price = null) =>
+        QuickAssignToAsync(desk, _coachId, new QuickSale(sessions, isTrial, price));
+
+    private sealed record QuickSale(int Sessions, bool IsTrial, decimal? Price = null);
+
+    private Task<HttpResponseMessage> QuickAssignToAsync(HttpClient desk, Guid coachId, QuickSale sale) =>
         desk.PostAsJsonAsync("api/v1/billing/packages/quick-assign", new
         {
             gymId = _gymId,
-            trainerId = coachId ?? _coachId,
+            trainerId = coachId,
             memberId = _traineeId,
-            sessionCount = sessions,
+            sessionCount = sale.Sessions,
             assignedBy = _deskId,
-            totalPrice = price,
-            paymentMethod = price is > 0 ? "Cash" : null,
+            totalPrice = sale.Price,
+            paymentMethod = sale.Price is > 0 ? "Cash" : null,
             expiresAt = DateTime.UtcNow.AddDays(-1), // ignored while pt.auto_expiry is off
-            isTrial,
+            isTrial = sale.IsTrial,
         });
 
     private async Task<JsonElement> QuickLogAsync(HttpClient coach)
