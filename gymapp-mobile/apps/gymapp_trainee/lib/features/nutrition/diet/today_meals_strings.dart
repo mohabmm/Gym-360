@@ -12,7 +12,7 @@ class TodayMealsStrings extends DietStrings {
   String get didYouEat => _t('أكلت دي؟', 'Had this one?');
   String get ate => _t('أكلتها', 'I ate it');
   String ateSwap(DietMealModel swap) => _t('أكلت البديل: ${swap.plateName(true)}', 'I ate the swap: ${swap.plateName(false)}');
-  String coachNote(String note) => _t('الكابتن: $note', 'Coach: $note');
+  String coachNote(DietMealModel meal) => _t('الكابتن: ${meal.note!.trim()}', 'Coach: ${meal.note!.trim()}');
   String get allDone => _t('برافو! يوم كامل على الخطة', 'Well done! A full day on plan');
   String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
   String get undo => _t('تراجع', 'Undo');
@@ -38,8 +38,11 @@ class TodayMealsStrings extends DietStrings {
   }
 
   /// "أكلت 3 وجبات": the line finished meals fold into when the day has many.
-  String eatenCount(int n) => _t('أكلت ${_meals.of(n)}', n == 1 ? '1 meal eaten' : '$n meals eaten');
+  String eatenCount(TodayMealsModel t) => _t('أكلت ${_meals.of(t.doneCount)}', '${t.doneCount} meals eaten');
 
-  String takeBack(String meal) => _t('$meal، اتاكلت. تراجع', '$meal, eaten. Undo');
-  String open(String meal) => _t('افتح $meal', 'Open $meal');
+  /// What the circle does, for a screen reader and on a long press.
+  String markHint(TodayMealModel meal) {
+    final name = meal.plate.plateName(isArabic);
+    return meal.done ? _t('$name، اتاكلت. تراجع', '$name, eaten. Undo') : _t('افتح $name', 'Open $name');
+  }
 }

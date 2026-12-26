@@ -21,7 +21,7 @@ class MealLine extends StatelessWidget {
     final line = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
-        _mark(name),
+        _mark(),
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -38,10 +38,10 @@ class MealLine extends StatelessWidget {
     return meal.done ? line : InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: line);
   }
 
-  Widget _mark(String name) => IconButton(
+  Widget _mark() => IconButton(
         key: Key('today-meal-${meal.done ? 'undo' : 'open'}-${meal.index}'),
         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        tooltip: meal.done ? s.takeBack(name) : s.open(name),
+        tooltip: s.markHint(meal),
         icon: MealMark(done: meal.done),
         onPressed: onTap,
       );
@@ -80,7 +80,6 @@ class NextMealPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final swap = meal.alternative;
-    final note = meal.meal.note?.trim() ?? '';
     return Container(
       key: Key('today-meal-next-${meal.index}'),
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -97,7 +96,7 @@ class NextMealPanel extends StatelessWidget {
           [for (final f in meal.meal.foods) s.food(f)].join(' · '),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.chipText),
         ),
-        if (note.isNotEmpty) CoachMealNote(s.coachNote(note)),
+        if (meal.meal.note?.trim().isNotEmpty ?? false) CoachMealNote(s.coachNote(meal.meal)),
         const SizedBox(height: 10),
         _AteButton(key: Key('today-meal-ate-${meal.index}'), label: s.ate, waiting: waiting, onPressed: onAte),
         if (swap != null)

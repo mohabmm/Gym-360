@@ -87,7 +87,7 @@ class _CardState extends ConsumerState<_Card> {
           const SizedBox(height: 14),
           _DaySegments(done: _today.doneCount, meals: _today.meals.length),
           const SizedBox(height: 6),
-          if (_folds) _EatenFold(count: _eaten.length, s: widget.s, isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
+          if (_folds) _EatenFold(text: widget.s.eatenCount(_today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = !_showEaten)),
           for (final meal in _shown()) _meal(meal, waiting: waiting),
           if (_today.allDone) _FullDay(s: widget.s),
         ]),
@@ -171,12 +171,11 @@ class _DaySegments extends StatelessWidget {
 
 /// "أكلت 3 وجبات ⌄": the finished part of a long day in one line.
 class _EatenFold extends StatelessWidget {
-  final int count;
-  final TodayMealsStrings s;
+  final String text;
   final bool isOpen;
   final VoidCallback onTap;
 
-  const _EatenFold({required this.count, required this.s, required this.isOpen, required this.onTap});
+  const _EatenFold({required this.text, required this.isOpen, required this.onTap});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -192,7 +191,7 @@ class _EatenFold extends StatelessWidget {
               const SizedBox(width: 8),
               const MealMark(done: true),
               const SizedBox(width: 12),
-              Expanded(child: Text(s.eatenCount(count), style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
               Icon(isOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
               const SizedBox(width: 8),
             ]),
