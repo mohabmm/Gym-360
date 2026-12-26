@@ -89,6 +89,15 @@ const _Wording _checkedInToday = (ar: 'تم تسجيل حضور هذا العض�
 
 const _Wording _frozen = (ar: 'عضوية هذا العضو مجمدة ولا يمكن تسجيل حضوره.', en: "This member's membership is frozen, so they cannot check in.");
 
+/// A second decision on a session the desk already reviewed. The server's own sentence
+/// reads "check your data" in Arabic and blames the desk; nothing is wrong with its data.
+const _Wording _sessionReviewed = (ar: 'الحصة دي اتراجعت خلاص.', en: 'This session was already reviewed.');
+
+/// Whether [error] is the server refusing a second decision on a reviewed session. The
+/// code is lost on a 400 (the client files it as a validation error), so the server's
+/// sentence counts as well: both are looked up the way the text is.
+bool sessionAlreadyReviewed(Object error) => error is ApiException && _known(error) == _sessionReviewed;
+
 const Map<int, _Wording> _byStatus = {
   400: _badDetails,
   401: _sessionEnded,
@@ -147,6 +156,7 @@ const Map<String, _Wording> _byCode = {
     ar: 'الباقة دي مش موجودة أو اتشالت. اختار باقة تانية.',
     en: 'This package no longer exists. Pick another one.',
   ),
+  'Scheduling.SessionNotDisputed': _sessionReviewed,
   'FEATURE_DISABLED': (ar: 'الخاصية دي مش مفعّلة للجيم.', en: 'This feature is not switched on for this gym.'),
   'GYM_SUSPENDED': (ar: 'حساب الجيم موقوف مؤقتًا. كلّم الدعم.', en: 'The gym account is suspended. Please contact support.'),
   'PARSE_ERROR': (
@@ -171,6 +181,7 @@ const Map<String, _Wording> _byMessage = {
   'The check-in is invalid.': _unknownMember,
   'A check-in already exists for this member today.': _checkedInToday,
   "The member's membership is frozen and cannot check in.": _frozen,
+  'Only a session the trainee disputed can be reversed.': _sessionReviewed,
   'Feature requires Business plan': (ar: 'هذه الميزة تتطلب باقة Business.', en: 'This feature needs the Business plan.'),
   'No active gym selected': _noGym,
   'Not authenticated': _sessionEnded,

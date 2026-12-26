@@ -19,7 +19,11 @@ class _Decision {
   final _Wording body;
   final _Wording done;
 
-  const _Decision({required this.route, required this.title, required this.body, required this.done});
+  /// What a 404 means for this decision when it is not "the session was not found": a
+  /// server that does not have the route yet.
+  final _Wording? routeMissing;
+
+  const _Decision({required this.route, required this.title, required this.body, required this.done, this.routeMissing});
 
   /// The trainee is right: the session stops counting and goes back to the package.
   static const reverse = _Decision(
@@ -41,61 +45,114 @@ class _Decision {
       en: "The session stays counted on the trainee's package and leaves the review list.",
     ),
     done: (ar: 'تمام، الحصة فضلت محسوبة', en: 'Done. The session stays counted.'),
+    routeMissing: (
+      ar: 'الاختيار ده لسه مش متاح. جرّب تاني بعد شوية.',
+      en: 'This option is not available yet. Please try again later.',
+    ),
   );
 }
 
 typedef _Wording = ({String ar, String en});
 
+extension on _Wording {
+  String pick(bool isArabic) => isArabic ? ar : en;
+}
+
+/// One decision the desk confirmed, in the screen's language.
+typedef _Ask = ({SessionModel session, _Decision decision, bool isArabic});
+
 /// The desk decided a disputed session did happen (the server answers 204).
 String sessionDisputeRejectPath(String sessionId) =>
     '${ApiEndpoints.basePrefix}/scheduling/sessions/$sessionId/dispute/reject';
 
-/// Why a decision did not go through, in the screen's language. A server that does not
-/// have the "session happened" route yet answers 404: say it is not available yet instead
-/// of "not found".
-String _failureText(Object error, bool isArabic) {
-  if (error is ApiException && error.statusCode == 404) {
-    return isArabic
-        ? 'الاختيار ده لسه مش متاح. جرّب تاني بعد شوية.'
-        : 'This option is not available yet. Please try again later.';
+/// Why a decision did not go through, in the screen's language. Only the "session
+/// happened" route can be missing on an older server, so only there a 404 reads "not
+/// available yet"; on Reverse a 404 is about the session itself.
+String _failureText(Object error, _Ask ask) {
+  final missing = ask.decision.routeMissing;
+  if (missing != null && _isNotFound(error)) return missing.pick(ask.isArabic);
+  return staffErrorText(error, isArabic: ask.isArabic);
+}
+
+bool _isNotFound(Object error) => error is ApiException && error.statusCode == 404;
+
+/// Sends the decision and reloads every number it changes; returns what to tell the desk.
+///
+/// It reloads through [container], not the screen's ref: when the desk pressed Back while
+/// the answer was on its way, that ref threw, and the desk read "error" about a session
+/// that was already reversed. A session someone already reviewed reloads the list too:
+/// what is on screen is old.
+Future<String> _sendDecision(ProviderContainer container, _Ask ask) async {
+  final (:session, :decision, :isArabic) = ask;
+  try {
+    await container.read(apiClientProvider).postVoid(decision.route(session.id));
+  } catch (error) {
+    if (sessionAlreadyReviewed(error)) refreshDeskNumbers(container, session.memberId);
+    return _failureText(error, ask);
   }
-  return staffErrorText(error, isArabic: isArabic);
+  refreshDeskNumbers(container, session.memberId);
+  return decision.done.pick(isArabic);
 }
 
 /// pt.dual_session_logging — sessions the trainee said did not happen. The desk either
 /// reverses one (it goes back to the trainee's package) or says it did happen.
-class SessionReviewScreen extends ConsumerWidget {
+class SessionReviewScreen extends ConsumerStatefulWidget {
   const SessionReviewScreen({super.key});
 
-  /// Asks the short question, sends the decision, then reloads every number it changes.
-  Future<void> _decide(BuildContext context, WidgetRef ref, SessionModel s, _Decision decision) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    String say(_Wording w) => isArabic ? w.ar : w.en;
+  @override
+  ConsumerState<SessionReviewScreen> createState() => _SessionReviewScreenState();
+}
+
+class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
+  /// Sessions whose decision is on its way: their two buttons stay off until the answer
+  /// comes, so the same session is not decided twice.
+  final Set<String> _deciding = {};
+
+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  /// Asks the short question, sends the decision, then says how it went.
+  Future<void> _decide(SessionModel session, _Decision decision) async {
+    final ask = (session: session, decision: decision, isArabic: _isArabic);
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final confirmed = await _confirm(decision);
+    if (!confirmed || !mounted) return;
+    setState(() => _deciding.add(session.id));
+    final outcome = await _sendDecision(container, ask);
+    messenger.showSnackBar(SnackBar(content: Text(outcome)));
+    if (mounted) setState(() => _deciding.remove(session.id));
+  }
+
+  Future<bool> _confirm(_Decision decision) async {
+    final isArabic = _isArabic;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(say(decision.title)),
-        content: Text(say(decision.body)),
+        title: Text(decision.title.pick(isArabic)),
+        content: Text(decision.body.pick(isArabic)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(isArabic ? 'تأكيد' : 'Confirm')),
         ],
       ),
     );
-    if (ok != true || !context.mounted) return;
-    try {
-      await ref.read(apiClientProvider).postVoid(decision.route(s.id));
-      refreshAfterPackageChange(ref, s.memberId);
-      messenger.showSnackBar(SnackBar(content: Text(say(decision.done))));
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(_failureText(error, isArabic))));
-    }
+    return ok == true;
+  }
+
+  Widget _card(SessionModel session, DateFormat format) {
+    final busy = _deciding.contains(session.id);
+    return _DisputedCard(
+      session: session,
+      isArabic: _isArabic,
+      when: format.format(session.scheduledAt),
+      onReverse: busy ? null : () => _decide(session, _Decision.reverse),
+      onHappened: busy ? null : () => _decide(session, _Decision.happened),
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  Widget build(BuildContext context) {
+    final isArabic = _isArabic;
     final sessions = ref.watch(disputedSessionsProvider);
     final format = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en');
 
@@ -120,13 +177,7 @@ class SessionReviewScreen extends ConsumerWidget {
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  itemBuilder: (_, i) => _DisputedCard(
-                    session: list[i],
-                    isArabic: isArabic,
-                    when: format.format(list[i].scheduledAt),
-                    onReverse: () => _decide(context, ref, list[i], _Decision.reverse),
-                    onHappened: () => _decide(context, ref, list[i], _Decision.happened),
-                  ),
+                  itemBuilder: (_, i) => _card(list[i], format),
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
@@ -141,12 +192,13 @@ class SessionReviewScreen extends ConsumerWidget {
 
 /// One disputed session: whose it is and with which coach (looked up by id, the list sends
 /// only ids), when it was, and the desk's two answers: it happened, or give it back.
+/// Both answers are off (null) while a decision on this session is on its way.
 class _DisputedCard extends ConsumerWidget {
   final SessionModel session;
   final bool isArabic;
   final String when;
-  final VoidCallback onReverse;
-  final VoidCallback onHappened;
+  final VoidCallback? onReverse;
+  final VoidCallback? onHappened;
 
   const _DisputedCard({
     required this.session,

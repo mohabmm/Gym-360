@@ -61,6 +61,19 @@ void main() {
       }
     });
 
+    test('a second decision on a reviewed session says so, with or without the server code', () {
+      const sentence = 'Only a session the trainee disputed can be reversed.';
+      const asValidation = ValidationException(message: sentence);
+      const withCode = ApiException(message: 'reworded later', statusCode: 409, errorCode: 'Scheduling.SessionNotDisputed');
+
+      for (final error in [asValidation, withCode]) {
+        expect(staffErrorText(error, isArabic: true), 'الحصة دي اتراجعت خلاص.');
+        expect(staffErrorText(error, isArabic: false), 'This session was already reviewed.');
+        expect(sessionAlreadyReviewed(error), isTrue);
+      }
+      expect(sessionAlreadyReviewed(const ValidationException(message: 'Bad phone number')), isFalse);
+    });
+
     test('an answer nobody mapped falls back to a plain line for its status on an Arabic screen', () {
       String arabic(int? status) => staffErrorText(ApiException(message: 'Unmapped detail', statusCode: status), isArabic: true);
 
