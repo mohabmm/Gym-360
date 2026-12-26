@@ -56,9 +56,60 @@ public class SubmitTrainerRatingCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeEmpty();
-        await _ratingRepository.Received(1).AddAsync(Arg.Any<TrainerRating>(), Arg.Any<CancellationToken>());
-        await _profileRepository.Received(1).AddAsync(Arg.Any<TrainerPublicProfile>(), Arg.Any<CancellationToken>());
+        await _ratingRepository.Received(1).AddAsync(
+            Arg.Is<TrainerRating>(r => r.Stars == 5 && r.TrainerId == command.TrainerId && r.ClientId == command.ClientId && r.SessionId == command.SessionId),
+            Arg.Any<CancellationToken>());
+        await _profileRepository.Received(1).AddAsync(
+            Arg.Is<TrainerPublicProfile>(p => WaitsForReview(p, "Great session!")), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // A comment never goes on the coach's public page before the gym has read it.
+    private static bool WaitsForReview(TrainerPublicProfile profile, string comment) =>
+        profile.Testimonials.Single() is { IsApproved: false } testimonial && testimonial.CommentText == comment;
+
+    private void RatingsAreOnFor(SubmitTrainerRatingCommand command) =>
+        _gymPlanService.IsFeatureEnabledAsync(command.GymId, "trainer_ratings", Arg.Any<CancellationToken>()).Returns(true);
+
+    [Fact]
+    public async Task Handle_CoachWithAProfile_NewCommentWaitsForReview()
+    {
+        var command = CreateValidCommand();
+        RatingsAreOnFor(command);
+        var profile = TrainerPublicProfile.Create(command.TrainerId, command.GymId).Value;
+        _profileRepository.GetByTrainerAndGymAsync(command.TrainerId, command.GymId, Arg.Any<CancellationToken>()).Returns(profile);
+
+        await _sut.Handle(command, CancellationToken.None);
+
+        WaitsForReview(profile, "Great session!").Should().BeTrue();
+        _profileRepository.Received(1).Update(profile);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public async Task Handle_StarsWithoutWords_MakeNoTestimonial(string? comment)
+    {
+        var command = CreateValidCommand() with { Comment = comment };
+        RatingsAreOnFor(command);
+
+        (await _sut.Handle(command, CancellationToken.None)).IsSuccess.Should().BeTrue();
+
+        await _profileRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(6)]
+    public async Task Handle_StarsOutOfRange_SavesNothing(int stars)
+    {
+        var command = CreateValidCommand() with { Stars = stars };
+        RatingsAreOnFor(command);
+
+        (await _sut.Handle(command, CancellationToken.None)).Error.Should().Be(GamificationErrors.InvalidStarRating);
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     [Fact]
@@ -108,5 +159,7 @@ public class SubmitTrainerRatingCommandHandlerTests
         // Assert
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be(GamificationErrors.AlreadyRatedForSession.Code);
+        await _ratingRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 }
