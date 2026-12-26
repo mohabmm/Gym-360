@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'member_data.dart';
 import 'providers.dart';
 import 'router.dart';
 
@@ -13,13 +14,18 @@ String? pushTapRoute(Map<String, dynamic>? data) {
 
 /// Opens the screen a tapped push points at (e.g. "your session recap is ready" →
 /// the recap), whether the tap woke the app or arrived while it ran. Kept alive by the app shell.
+/// The member's data is reloaded first: the push is about something the app has not loaded yet,
+/// and the screen it opened was empty or outdated.
 final pushTapNavigatorProvider = Provider<void>((ref) {
   final fcm = ref.watch(fcmServiceProvider);
   final router = ref.watch(routerProvider);
+  final refresher = ref.watch(memberDataRefresherProvider);
 
   void openPending() {
     final route = pushTapRoute(fcm.takePendingTap());
-    if (route != null) router.push(route);
+    if (route == null) return;
+    refresher.refresh();
+    router.push(route);
   }
 
   final sub = fcm.onMessage.where((m) => m['_tapped'] == true).listen((_) => openPending());

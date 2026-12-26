@@ -76,6 +76,16 @@ void _finishedTests() {
     expectTexts(['No running package', 'Renew with Coach Bassem']);
   });
 
+  testWidgets('the renew step names the most recent package and coach, not the oldest', (tester) async {
+    await _show(tester, [
+      boughtPackage('spring', coach: 'Omar', at: DateTime(2026, 3, 1)),
+      boughtPackage('autumn', at: DateTime(2026, 9, 1)),
+    ]);
+
+    expect(find.text('Renew with Coach Bassem'), findsOneWidget);
+    expect(find.text('Renew with Coach Omar'), findsNothing);
+  });
+
   testWidgets('the finished package stays as history', (tester) async {
     await _show(tester, [finishedPackage]);
 

@@ -7,6 +7,7 @@ import '../data/my_plan_view.dart';
 import '../data/plan_providers.dart';
 import 'plan_routes.dart';
 import 'trainee_plan_strings.dart';
+import '../../../core/last_data.dart';
 
 /// pt.training_plan home card: the next day of the coach's plan and its exercises, with this
 /// week's count. Read-only: the coach logs the session, so there is no way to start it here.
@@ -18,6 +19,7 @@ class PlanTodayCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = TraineePlanStrings(Localizations.localeOf(context).languageCode == 'ar');
     return ref.watch(myPlanProvider).maybeWhen(
+          skipError: ref.watch(keepLastDataProvider),
           data: (view) => view == null ? const SizedBox.shrink() : _Card(view: view, s: s),
           loading: () => const ShimmerStatCard(),
           orElse: () => const SizedBox.shrink(),
@@ -88,7 +90,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.todaysWorkout, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(s.cardTitle(view.cursor), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               Text(view.plan.summary.displayName(s.isArabic),
                   style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             ],

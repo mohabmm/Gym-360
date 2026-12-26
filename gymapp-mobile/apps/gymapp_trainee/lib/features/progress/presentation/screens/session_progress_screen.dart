@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/exercise_progress_providers.dart';
 import '../widgets/member_session_recap.dart';
 import '../widgets/session_share_card.dart';
+import '../../../../core/last_data.dart';
 
 /// One logged session in full (pt.exercise_progress): read from the board already loaded for
 /// "My training", so opening it costs no extra board request. Proof first (kilos, record, coach),
@@ -38,9 +40,22 @@ class SessionProgressScreen extends ConsumerWidget {
         ],
       ),
       body: boardAsync.when(
+        skipError: ref.watch(keepLastDataProvider),
         data: (board) {
+          // Opened from a push while the board is being reloaded: wait for it instead of
+          // saying the session is not there.
+          if (session == null && boardAsync.isLoading) return const Center(child: CircularProgressIndicator());
           if (session == null) {
-            return EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody);
+            return RefreshIndicator(
+              onRefresh: () => awaitReloads([ref.refresh(myExerciseProgressProvider.future)]),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  const SizedBox(height: 64),
+                  EmptyState(icon: Icons.event_busy, title: strings.emptyTitle, subtitle: strings.emptyBody),
+                ],
+              ),
+            );
           }
           return ListView(
             padding: const EdgeInsets.all(16),

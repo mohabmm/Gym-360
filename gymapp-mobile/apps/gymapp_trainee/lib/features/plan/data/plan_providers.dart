@@ -65,16 +65,23 @@ final myPlanProvider = FutureProvider.autoDispose<MyPlanView?>((ref) async {
   return MyPlanView.build(MyPlanModel.fromJson(json), fromCache: fromCache);
 });
 
+/// The plan in the server's answer, or null when there is none in it. A member without a plan
+/// gets `data: null`: the shared client then hands over the whole envelope (or plain null),
+/// and reading that as a plan threw, so "no plan yet" showed as a load error.
+Map<String, dynamic>? planPayload(dynamic data) =>
+    data is Map && data['plan'] is Map ? jsonMap(data) : null;
+
 Future<(Map<String, dynamic>?, bool)> _loadPlan(Ref ref, MyPlanCache cache, String userId) async {
   try {
     final json = await ref.read(apiClientProvider).get<Map<String, dynamic>?>(
           ApiEndpoints.myPlan,
-          parser: (data) => data is Map ? Map<String, dynamic>.from(data) : null,
+          parser: planPayload,
         );
     await cache.write(userId, json);
     return (json, false);
   } on ApiException catch (e) {
-    final cached = _isOffline(e) ? cache.read(userId) : null;
+    // An older build could have cached the empty envelope: that is no plan either.
+    final cached = _isOffline(e) ? planPayload(cache.read(userId)) : null;
     if (cached == null) rethrow;
     return (cached, true);
   }

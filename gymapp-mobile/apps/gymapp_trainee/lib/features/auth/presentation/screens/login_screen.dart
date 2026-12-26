@@ -117,6 +117,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final theme = Theme.of(context);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final loginState = ref.watch(loginFormProvider);
+    // Sent here by the server ending the session: say so, the member did not sign out.
+    final sessionEnded = ref.watch(authProvider).valueOrNull?.sessionEnded ?? false;
 
     return Scaffold(
       body: SafeArea(
@@ -145,7 +147,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge?.copyWith(color: context.mutedText),
                     ),
-                    const SizedBox(height: 36),
+                    SizedBox(height: sessionEnded ? 20 : 36),
+                    if (sessionEnded) _LoginNotice.signedOut(_signedOutLine(isArabic)),
 
                     // Email: always left to right, also on an Arabic screen.
                     AppTextField(
@@ -183,7 +186,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
 
-                    if (loginState.error != null) _LoginError(message: loginState.error!),
+                    if (loginState.error != null) _LoginNotice.error(loginState.error!),
 
                     // Login button
                     AppButton(
@@ -262,25 +265,43 @@ class _LogoTile extends StatelessWidget {
 }
 
 /// Why the sign-in failed, on a soft red panel so it is seen without shouting.
-class _LoginError extends StatelessWidget {
-  final String message;
+/// The same line the coach app shows when the server ends the session.
+String _signedOutLine(bool isArabic) =>
+    isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
 
-  const _LoginError({required this.message});
+/// A line in a soft box on the login form: why the sign-in failed (red), or why the member is
+/// back on this screen without having signed out (the gym's colour).
+class _LoginNotice extends StatelessWidget {
+  final String message;
+  final bool isError;
+
+  const _LoginNotice.error(this.message)
+      : isError = true,
+        super(key: const Key('login_error'));
+
+  const _LoginNotice.signedOut(this.message)
+      : isError = false,
+        super(key: const Key('signed_out_notice'));
 
   @override
   Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
+    final scheme = Theme.of(context).colorScheme;
+    final color = isError ? scheme.error : scheme.primary;
     return Container(
-      key: const Key('login_error'),
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: error.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, color: error, size: 20),
+          Icon(isError ? Icons.error_outline_rounded : Icons.info_outline_rounded, color: color, size: 20),
           const SizedBox(width: 8),
-          Expanded(child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: error))),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: isError ? color : scheme.onSurface),
+            ),
+          ),
         ],
       ),
     );

@@ -82,7 +82,7 @@ void main() {
     final t = await _pump(tester, const TodayMealsCard());
 
     expect(find.text('أكل النهارده'), findsOneWidget);
-    expect(find.text('0 من 2 وجبات · 0 من 1850 سعرة'), findsOneWidget);
+    expect(find.text('0 من وجبتين · 0 من 1850 سعرة'), findsOneWidget);
     expect(find.text('الكابتن بيتابع معاك في الحصة الجاية'), findsOneWidget, reason: 'the diet leads back to the sessions');
 
     await tester.tap(find.byKey(const Key('today-meal-ate-0')));

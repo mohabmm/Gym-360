@@ -10,6 +10,12 @@ import 'phone_harness.dart';
 
 const _longError = 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني. مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.';
 
+/// Back on the login screen because the server ended the session, not by signing out.
+class _SignedOutByServer extends AuthNotifier {
+  @override
+  Future<AuthState> build() async => const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true);
+}
+
 void main() {
   onEveryPhone('More fits with a long member name', (tester, phone) async {
     final scene = PhoneScene(const MoreScreen(), overrides: [authProvider.overrideWith(SignedInMember.new)]);
@@ -53,8 +59,29 @@ void main() {
     expectFits(tester);
   });
 
+  // The member used to land on the login screen with no word of why.
+  for (final (locale, line) in const [
+    ('ar', 'تم تسجيل خروجك. سجّل دخولك تاني.'),
+    ('en', 'You were signed out. Please sign in again.'),
+  ]) {
+    testWidgets('a member the server signed out is told so on the login screen ($locale)', (tester) async {
+      final scene = PhoneScene(
+        const LoginScreen(),
+        overrides: [authProvider.overrideWith(_SignedOutByServer.new)],
+        locale: Locale(locale),
+      );
+      await scene.show(tester, Phone.smallIphone);
+
+      expect(find.text(line), findsOneWidget);
+      await scrollThrough(tester);
+      expectFits(tester);
+    });
+  }
+
   testWidgets('the email field on the login screen types left to right in Arabic', (tester) async {
     await const PhoneScene(LoginScreen()).show(tester, Phone.iphone);
+
+    expect(find.byKey(const Key('signed_out_notice')), findsNothing, reason: 'nobody was signed out here');
 
     final email = tester.widget<TextField>(find.byType(TextField).first);
     expect(email.textDirection, TextDirection.ltr);

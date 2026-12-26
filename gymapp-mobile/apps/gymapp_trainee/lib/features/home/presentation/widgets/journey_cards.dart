@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/router.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../progress/presentation/providers/exercise_progress_providers.dart';
@@ -46,8 +47,10 @@ class JourneyHeroCard extends ConsumerWidget {
     final journey = ref.watch(journeySnapshotProvider(isArabic));
     if (journey == null) return const LoadingShimmer(height: 190, borderRadius: 28);
     final finishedTrial = ref.watch(finishedTrialProvider) != null;
-    // A failed load is not a finished package: the hero then says nothing about the balance.
-    final balanceKnown = !ref.watch(allPackagesProvider).hasError;
+    // A failed load is not a finished package: the hero then says nothing about the balance,
+    // unless it failed on a reload and the packages from before are still there.
+    final packages = ref.watch(allPackagesProvider);
+    final balanceKnown = !packages.hasError || (packages.hasValue && ref.watch(keepLastDataProvider));
     return _HeroShell(
       child: switch (journey.stage) {
         JourneyStage.fresh => _FreshHero(strings: JourneyStrings(isArabic)),

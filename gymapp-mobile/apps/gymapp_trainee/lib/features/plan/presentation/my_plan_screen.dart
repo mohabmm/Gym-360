@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/reloads.dart';
 import '../data/my_plan_view.dart';
 import '../data/plan_providers.dart';
 import 'plan_routes.dart';
 import 'plan_today_card.dart';
 import 'trainee_plan_strings.dart';
+import '../../../core/last_data.dart';
 
 /// pt.training_plan: the trainee's plan week by week (done days ticked, the next one marked)
 /// and their progress. Any day opens read-only, to see its exercises.
@@ -41,11 +43,21 @@ class _PlanTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(myPlanProvider).when(
-          data: (view) => view == null
-              ? EmptyState(title: s.noPlan, subtitle: s.noPlanHint, icon: Icons.assignment_outlined)
-              : RefreshIndicator(
-                  onRefresh: () => ref.refresh(myPlanProvider.future),
-                  child: ListView(
+          skipError: ref.watch(keepLastDataProvider),
+          data: (view) => RefreshIndicator(
+            onRefresh: () => reloadOrSay(context, [ref.refresh(myPlanProvider.future)]),
+            child: view == null
+                // Pullable too: the plan the coach just sent shows without leaving the screen.
+                ? ListView(
+                    key: const Key('plan-empty'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 64),
+                      EmptyState(title: s.noPlan, subtitle: s.noPlanHint, icon: Icons.assignment_outlined),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
                       const PlanTodayCard(),
@@ -59,7 +71,7 @@ class _PlanTab extends ConsumerWidget {
                       for (final week in _weeks(view)) _WeekTile(view: view, week: week, s: s),
                     ],
                   ),
-                ),
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(message: s.loadError, onRetry: () => ref.invalidate(myPlanProvider), retryLabel: s.retry),
         );
@@ -118,8 +130,9 @@ class _ProgressTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(myPlanProgressProvider).when(
+          skipError: ref.watch(keepLastDataProvider),
           data: (progress) => RefreshIndicator(
-            onRefresh: () => ref.refresh(myPlanProgressProvider.future),
+            onRefresh: () => reloadOrSay(context, [ref.refresh(myPlanProgressProvider.future)]),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [

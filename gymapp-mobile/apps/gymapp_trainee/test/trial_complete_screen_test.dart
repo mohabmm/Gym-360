@@ -2,37 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/trial_complete_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import 'exercise_progress_fixtures.dart';
+import 'features/home/journey_fixtures.dart';
+import 'phone/phone_harness.dart';
 
-class _Flags implements FeatureFlagService {
-  @override
-  FeatureFlags get current => FeatureFlags.ptDefaults();
-  @override
-  Stream<FeatureFlags> get changes => const Stream.empty();
-  @override
-  Future<FeatureFlags> load() async => current;
-  @override
-  Future<FeatureFlags> refresh() async => current;
-  @override
-  Future<void> clear() async {}
-  @override
-  void dispose() {}
-}
-
-/// Records the "I'm interested" POST.
+/// Records the "I'm interested" POST, and the conversation the member opens.
 class _Api implements ApiClient {
   Map<String, dynamic>? posted;
+  Map<String, dynamic>? conversation;
 
   @override
   Future<T> post<T>(String path,
       {dynamic data, Map<String, dynamic>? queryParameters, required T Function(dynamic data) parser, dynamic cancelToken}) async {
+    if (path == ApiEndpoints.conversations) {
+      conversation = Map<String, dynamic>.from(data as Map);
+      return parser('conv-1');
+    }
     expect(path, ApiEndpoints.packageInterest);
     posted = Map<String, dynamic>.from(data as Map);
     return parser({'interestId': 'i1', 'alreadyPending': false});
@@ -41,6 +35,13 @@ class _Api implements ApiClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// The PT preset with chat switched on for the gym.
+final _withChat = FeatureFlags(
+  values: {for (final k in FeatureFlagKeys.ptModuleDefaults) k: true, FeatureFlagKeys.communicationChat: true},
+  preset: 'pt_module',
+  origin: FeatureFlagsOrigin.server,
+);
 
 SessionPackageTemplateModel _t(String id, int sessions, double total, {bool active = true}) => SessionPackageTemplateModel(
     id: id, gymId: 'g1', name: '$sessions sessions', sessionCount: sessions, totalPrice: total, currency: 'EGP', isActive: active);
@@ -55,29 +56,42 @@ final _recap = TrialRecapModel(
   trialFinished: true,
 );
 
-Future<_Api> _pump(WidgetTester tester, {TrialRecapModel? recap, List<SessionPackageTemplateModel>? templates}) async {
+/// [packages] is the member's real package history; without it the member has just finished a trial.
+Future<_Api> _pump(
+  WidgetTester tester, {
+  TrialRecapModel? recap,
+  List<SessionPackageTemplateModel>? templates,
+  List<SessionPackageModel>? packages,
+  FeatureFlags? flags,
+  String locale = 'en',
+}) async {
   final api = _Api();
   tester.view.physicalSize = const Size(1080, 5000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      featureFlagServiceProvider.overrideWithValue(_Flags()),
+      featureFlagServiceProvider.overrideWithValue(FakeFlags(flags)),
+      authProvider.overrideWith(SignedInMember.new),
       apiClientProvider.overrideWithValue(api),
       myTrialRecapProvider.overrideWith((ref) async => recap),
       myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
       myExerciseProgressProvider.overrideWith((ref) async => trialBoard()),
       gymPackageTemplatesProvider.overrideWith((ref) async =>
           templates ?? [_t('t8', 8, 1600), _t('t12', 12, 2160), _t('t4', 4, 1000, active: false), _t('t20', 20, 3200)]),
-      finishedTrialProvider.overrideWithValue(const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted')),
+      if (packages == null)
+        finishedTrialProvider.overrideWithValue(const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted')),
       activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
-      allPackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
+      allPackagesProvider.overrideWith((ref) async => packages ?? const <SessionPackageModel>[]),
     ],
-    child: const MaterialApp(
-      locale: Locale('en'),
-      supportedLocales: [Locale('ar'), Locale('en')],
+    child: MaterialApp.router(
+      routerConfig: GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const TrialCompleteScreen()),
+        GoRoute(path: AppRoutes.chat, builder: (_, __) => const Scaffold(body: Text('chat page'))),
+      ]),
+      locale: Locale(locale),
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: TrialCompleteScreen(),
     ),
   ));
   await tester.pumpAndSettle();
@@ -101,6 +115,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // The trial had one personal best: it read «1 أرقام قياسية» / "1 records".
+  for (final (locale, label) in const [('ar', 'رقم قياسي'), ('en', 'record')]) {
+    testWidgets('one record in the trial summary is counted in the singular ($locale)', (tester) async {
+      await _pump(tester, recap: _recap, locale: locale);
+
+      final summary = find.byKey(const Key('trial_summary'));
+      expect(find.descendant(of: summary, matching: find.text('1')), findsOneWidget);
+      expect(find.descendant(of: summary, matching: find.text(label)), findsOneWidget);
+    });
+  }
+
   testWidgets('continue sends the trial package and the picked template', (tester) async {
     final api = await _pump(tester, recap: _recap);
 
@@ -117,6 +142,52 @@ void main() {
     await tester.tap(find.text('Continue with Coach Ahmed · 20 sessions'));
     await tester.pumpAndSettle();
     expect(api.posted?['templateId'], 't20');
+  });
+
+  testWidgets('a member who already bought a package renews here: no trial wording, and the request is on that package',
+      (tester) async {
+    final api = await _pump(tester, recap: _recap, packages: [
+      boughtPackage('paid', at: DateTime(2026, 9, 1)),
+      const SessionPackageModel(id: 'trial-1', isTrial: true, status: 'Exhausted'),
+    ]);
+
+    expect(find.text('Renew your package'), findsOneWidget);
+    expect(find.textContaining('Trial complete'), findsNothing);
+    expect(find.byKey(const Key('trial_summary')), findsNothing);
+    // The trial was with Coach Ahmed; the package they bought, and renew, is with Bassem.
+    expect(find.byKey(const Key('trial_coach_plan')), findsNothing);
+    expect(find.textContaining('Ahmed'), findsNothing);
+    expect(find.text('Continue with Coach Bassem · 12 sessions'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('trial_continue')));
+    await tester.pumpAndSettle();
+    expect(api.posted?['sourcePackageId'], 'paid');
+  });
+
+  // After the trial that is the coach who sent the trial plan (c1). A renewing member used to be
+  // sent to that old trial coach too, instead of the coach of the package they bought (t1).
+  for (final (who, packages, coachId) in [
+    ('a member who just finished the trial', null, 'c1'),
+    ('a renewing member', [boughtPackage('paid', at: DateTime(2026, 9, 1))], 't1'),
+  ]) {
+    testWidgets('"Message coach first" opens $who\'s conversation with their coach, started from the member side',
+        (tester) async {
+      final api = await _pump(tester, recap: _recap, flags: _withChat, packages: packages);
+
+      await tester.tap(find.byKey(const Key('trial_message_coach')));
+      await tester.pumpAndSettle();
+
+      expect(api.conversation, {'gymId': 'g1', 'participant2': coachId});
+      expect(find.text('chat page'), findsOneWidget);
+    });
+  }
+
+  testWidgets('where the gym has no chat there is no button to a dead screen: a line says who to ask', (tester) async {
+    await _pump(tester, recap: _recap);
+
+    expect(find.byKey(const Key('trial_message_coach')), findsNothing);
+    final line = tester.widget<Text>(find.byKey(const Key('trial_ask_at_gym'))).data!;
+    expect(line, contains('Ask Coach Ahmed or the desk at the gym'));
+    expect(line, contains('the desk will contact you'));
   });
 
   testWidgets('no packages set up: the desk will explain, no button', (tester) async {

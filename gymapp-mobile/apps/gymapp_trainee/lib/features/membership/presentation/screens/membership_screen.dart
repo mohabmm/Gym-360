@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
@@ -29,13 +30,15 @@ class MembershipScreen extends ConsumerWidget {
             : (isArabic ? 'باقاتي' : 'My packages')),
       ),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(activePackagesProvider);
-          ref.invalidate(allPackagesProvider);
-          ref.invalidate(myPackageInterestProvider);
-          if (showPayments) ref.invalidate(paymentHistoryProvider);
-        },
+        onRefresh: () => reloadOrSay(context, [
+          ref.refresh(activePackagesProvider.future),
+          ref.refresh(allPackagesProvider.future),
+          ref.refresh(myPackageInterestProvider.future),
+          if (showPayments) ref.refresh(paymentHistoryProvider.future),
+        ]),
         child: CustomScrollView(
+          // Always pullable: one package does not fill the screen.
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Current gym membership
             if (showMembership && memberships.isNotEmpty)

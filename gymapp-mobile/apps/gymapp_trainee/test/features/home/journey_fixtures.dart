@@ -22,6 +22,14 @@ final finishedPackage = runningPackage.copyWith(id: 'old', remainingSessions: 0,
 final finishedTrial =
     runningPackage.copyWith(id: 'trial', packageName: null, totalSessions: 3, remainingSessions: 0, status: 'Exhausted', isTrial: true);
 
+/// A package bought with money and used up; [at] is the day the desk assigned it.
+SessionPackageModel boughtPackage(String id, {required DateTime at, String coach = 'Bassem'}) => finishedPackage.copyWith(
+      id: id,
+      trainerName: coach,
+      totalPrice: const MoneyModel(amount: 1800),
+      assignedAt: at,
+    );
+
 /// Feature flags the tests run with: the PT preset, optionally with one flag off.
 class FakeFlags implements FeatureFlagService {
   final FeatureFlags flags;

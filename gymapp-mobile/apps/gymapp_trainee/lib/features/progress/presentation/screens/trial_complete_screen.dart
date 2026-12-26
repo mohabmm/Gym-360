@@ -6,20 +6,54 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
+import '../../../communication/presentation/open_conversation.dart';
+import '../../../home/domain/journey_snapshot.dart';
+import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
+import '../providers/progress_providers.dart';
 
-/// The package the member's "I'm interested" is raised from: the finished trial, else the trial
-/// the coach's plan is about, else any trial package.
+/// The package the member's "I'm interested" is raised from: the finished trial, else (for a
+/// member who already bought one) the package they renew, else the trial the coach's plan is
+/// about, else any trial package.
 final trialSourcePackageIdProvider = Provider<String?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished.id;
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final renew = ref.watch(trialStageOverProvider) ? PackageBalance.of(all).renewPackageId : null;
+  if (renew != null) return renew;
   final recap = ref.watch(myTrialRecapProvider).valueOrNull;
   if (recap != null) return recap.packageId;
-  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return all.where((p) => p.isTrial).firstOrNull?.id;
 });
+
+String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+
+/// The coach's trial plan while it still applies. A member who already bought a package is
+/// renewing: the trial, and the coach who gave it, are behind them (they may train with
+/// another coach now), so nothing here is taken from it.
+final trialRecapInPlayProvider = Provider<TrialRecapModel?>(
+    (ref) => ref.watch(trialStageOverProvider) ? null : ref.watch(myTrialRecapProvider).valueOrNull);
+
+/// What the newest package that names a coach says of them ([read] picks the id or the name).
+String? _fromNewestPackage(Ref ref, String? Function(SessionPackageModel package) read) {
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  return PackageBalance.newestFirst(all).map((p) => _clean(read(p))).whereType<String>().firstOrNull;
+}
+
+/// Who the member would write to: the coach who sent the trial plan, else the coach of their
+/// newest package, else the one the desk assigned. Null when no coach is known yet.
+final trialCoachIdProvider = Provider<String?>((ref) =>
+    _clean(ref.watch(trialRecapInPlayProvider)?.trainerId) ??
+    _fromNewestPackage(ref, (p) => p.trainerId) ??
+    _clean(ref.watch(assignedCoachProvider).id));
+
+/// The same coach by name, for the button and the lines that name them.
+final trialCoachNameProvider = Provider<String?>((ref) =>
+    _clean(ref.watch(trialRecapInPlayProvider)?.trainerName) ??
+    _fromNewestPackage(ref, (p) => p.trainerName) ??
+    ref.watch(myCoachNameProvider));
 
 String _t(BuildContext c, String ar, String en) => Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
 
@@ -38,21 +72,28 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final recap = ref.watch(myTrialRecapProvider).valueOrNull;
-    final coach = recap?.trainerName.trim().isNotEmpty == true ? recap!.trainerName : ref.watch(myCoachNameProvider);
+    final recap = ref.watch(trialRecapInPlayProvider);
+    final coach = ref.watch(trialCoachNameProvider);
     final board = ref.watch(myExerciseProgressProvider).valueOrNull;
     final templates = ref.watch(gymPackageTemplatesProvider);
     final source = ref.watch(trialSourcePackageIdProvider);
     final mine = ref.watch(myPackageInterestProvider).valueOrNull;
     final text = Theme.of(context).textTheme;
+    // A member who already bought a package is renewing: nothing here says "trial" to them.
+    final renewing = ref.watch(trialStageOverProvider);
 
     return RtlScaffold(
       isArabic: isArabic,
-      appBar: AppBar(title: Text(_t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'))),
+      appBar: AppBar(
+        title: Text(
+          renewing ? _t(context, 'جدّد باقتك', 'Renew your package') : _t(context, 'خلصت التجربة 🎉', 'Trial complete 🎉'),
+          key: const Key('trial_complete_title'),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (board != null) _TrialSummary(board: board),
+          if (board != null && !renewing) _TrialSummary(board: board),
           if (recap != null) ...[
             const SizedBox(height: 12),
             _CoachPlan(recap: recap, coach: coach),
@@ -111,15 +152,66 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
             },
           ),
           const SizedBox(height: 4),
-          OutlinedButton.icon(
-            key: const Key('trial_message_coach'),
-            onPressed: () => context.push(AppRoutes.chat),
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: Text(_t(context, 'كلّم مدربك الأول', 'Message coach first')),
-          ),
+          _AskCoachFirst(coach: coach),
           const SizedBox(height: 16),
           const _CarryOver(),
         ],
+      ),
+    );
+  }
+}
+
+/// "Message coach first": opens the member's conversation with their coach (the member may
+/// write first). Where the gym has chat switched off, or no coach is known yet, there is no
+/// button to a dead screen: one line says who to ask and that the desk gets back to them.
+class _AskCoachFirst extends ConsumerWidget {
+  final String? coach;
+
+  const _AskCoachFirst({required this.coach});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coachId = ref.watch(trialCoachIdProvider);
+    final chatOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.communicationChat);
+    if (!chatOn || coachId == null) return _AskAtTheGym(coach: coach);
+    return OutlinedButton.icon(
+      key: const Key('trial_message_coach'),
+      onPressed: () => _open(context, ref, coachId),
+      icon: const Icon(Icons.chat_bubble_outline),
+      label: Text(_t(context, 'كلّم مدربك الأول', 'Message coach first')),
+    );
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref, String coachId) async {
+    final opened = await openConversationWith(ref, coachId);
+    if (!context.mounted) return;
+    if (opened) {
+      context.push(AppRoutes.chat);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(_t(context, 'المحادثة مافتحتش. جرّب تاني، أو اسأل الاستقبال في الجيم.',
+          "The chat didn't open. Try again, or ask the desk at the gym.")),
+    ));
+  }
+}
+
+class _AskAtTheGym extends StatelessWidget {
+  final String? coach;
+
+  const _AskAtTheGym({required this.coach});
+
+  @override
+  Widget build(BuildContext context) {
+    final who = coach == null ? _t(context, 'مدربك', 'your coach') : _t(context, 'كابتن $coach', 'Coach $coach');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        _t(context, 'عندك سؤال الأول؟ اسأل $who أو الاستقبال في الجيم. وأول ما تبعت طلبك الاستقبال هيكلمك.',
+            'A question first? Ask $who or the desk at the gym. Once you send your request, the desk will contact you.'),
+        key: const Key('trial_ask_at_gym'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }
@@ -154,9 +246,9 @@ class _TrialSummary extends StatelessWidget {
             style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         Row(children: [
-          stat('${trial.length}', _t(context, 'حصص', 'sessions')),
+          stat('${trial.length}', _t(context, ArabicCount.sessions.noun(trial.length), trial.length == 1 ? 'session' : 'sessions')),
           stat(kg > 0 ? strings.thousands(kg) : '-', _t(context, 'كجم رفعتها', 'kg lifted')),
-          stat('$records', _t(context, 'أرقام قياسية', 'records')),
+          stat('$records', _t(context, ArabicCount.records.noun(records), records == 1 ? 'record' : 'records')),
         ]),
       ]),
     );
@@ -186,7 +278,7 @@ class _CoachPlan extends StatelessWidget {
         Text('“${recap.note}”', style: text.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
         const SizedBox(height: 8),
         Text(
-            _t(context, 'المقترح: ${recap.recommendedSessions} حصة',
+            _t(context, 'المقترح: ${sessionsAr(recap.recommendedSessions)}',
                 'Recommended: ${recap.recommendedSessions} sessions'),
             style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
       ]),

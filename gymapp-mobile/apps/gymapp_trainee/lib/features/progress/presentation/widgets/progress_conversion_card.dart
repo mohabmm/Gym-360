@@ -100,14 +100,14 @@ class _ConversionCopy {
 
   String get resultsTitle => _t('النتائج بدأت تظهر 💪', "You're getting results 💪");
   String get momentumTitle => _t('لا تفقد حماسك 🔥', "Don't lose your momentum 🔥");
-  String inDays(int d) => _t('خلال $d يوم', d == 1 ? 'in 1 day' : 'in $d days');
+  String inDays(int d) => _t('خلال ${ArabicNoun.days.of(d)}', d == 1 ? 'in 1 day' : 'in $d days');
   String keepTraining(String? coach) => coach == null || coach.isEmpty
       ? _t('استمر مع مدربك لتصل لهدفك.', 'Keep training with your coach to reach your goal.')
       : _t('استمر مع الكابتن $coach لتصل لهدفك.', 'Keep training with Coach $coach to reach your goal.');
   String toTarget(double p) =>
       _t('قطعت ${(p * 100).round()}% من الطريق لهدفك.', "You're ${(p * 100).round()}% of the way to your target.");
   String sessionsLeft(int n) =>
-      _t('متبقي $n حصة مجانية', n == 1 ? '1 free session left' : '$n free sessions left');
+      _t('متبقي ${sessionsAr(n)} ${n == 2 ? 'مجانيتين' : 'مجانية'}', n == 1 ? '1 free session left' : '$n free sessions left');
   String continueWith(String? coach) => coach == null || coach.isEmpty
       ? _t('أكمل مع مدربك', 'Continue with my coach')
       : _t('أكمل مع الكابتن $coach', 'Continue with Coach $coach');

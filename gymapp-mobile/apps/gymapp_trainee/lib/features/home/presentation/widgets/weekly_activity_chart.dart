@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../providers/home_providers.dart';
+import '../../../../core/last_data.dart';
 
 class WeeklyActivityChart extends ConsumerWidget {
   const WeeklyActivityChart({super.key});
@@ -38,6 +39,7 @@ class WeeklyActivityChart extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           progressAsync.when(
+            skipError: ref.watch(keepLastDataProvider),
             data: (progress) {
               // BE dashboard surfaces current streaks but not a per-day bar
               // series yet; derive a minimal weekly view from the streak so the

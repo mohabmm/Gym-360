@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/home_remote_datasource.dart';
 import '../../data/repositories/home_repository.dart';
+import '../../../nutrition/presentation/providers/nutrition_providers.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 
 final homeRemoteDataSourceProvider = Provider<HomeRemoteDataSource>((ref) {
@@ -39,8 +40,9 @@ final progressDashboardProvider =
   return repo.getProgressDashboard(userId: userId, gymId: gymId);
 });
 
-/// Today's water intake.
+/// Today's water intake (asked again when the day changes).
 final todaysWaterProvider = FutureProvider<WaterLogModel>((ref) async {
+  ref.watch(nutritionTodayProvider);
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;

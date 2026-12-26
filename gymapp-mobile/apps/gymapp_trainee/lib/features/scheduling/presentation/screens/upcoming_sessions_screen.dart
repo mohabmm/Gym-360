@@ -12,6 +12,7 @@ import '../../data/models/scheduling_requests.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
 import 'class_schedule_screen.dart';
+import '../../../../core/last_data.dart';
 
 class UpcomingSessionsScreen extends ConsumerWidget {
   const UpcomingSessionsScreen({super.key});
@@ -91,6 +92,7 @@ class _MySessionsView extends ConsumerWidget {
         ref.invalidate(activePackagesProvider);
       },
       child: sessionsAsync.when(
+        skipError: ref.watch(keepLastDataProvider),
         data: (sessions) {
           final children = <Widget>[];
           if (activePackages.isNotEmpty) {

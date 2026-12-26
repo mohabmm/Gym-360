@@ -32,8 +32,21 @@ class _PtFlags implements FeatureFlagService {
   void dispose() {}
 }
 
-ProgressJourney _journeyWithGoal(ProgressGoalType goal) => ProgressJourney.from(
-      ProgressJourneyModel(userId: 'm1', entries: const [], goal: ProgressGoalModel(goal: goal)),
+ProgressJourney _journeyWithGoal(ProgressGoalType goal, List<BodyMetricEntryModel> weighIns) => ProgressJourney.from(
+      ProgressJourneyModel(userId: 'm1', entries: weighIns, goal: ProgressGoalModel(goal: goal)),
+    );
+
+/// A weigh-in the coach took on [date].
+BodyMetricEntryModel _weighIn(String date, double kg) => BodyMetricEntryModel(
+      id: date,
+      userId: 'm1',
+      gymId: 'g1',
+      date: date,
+      weight: kg,
+      weightUnit: 'Kg',
+      source: 'TrainerMeasured',
+      loggedBy: 'c1',
+      createdAt: DateTime.parse(date),
     );
 
 /// What the member has: their goal, app language, and a used-up trial (if any).
@@ -62,6 +75,9 @@ class _Setup {
   final Widget home;
   final SchedulingRepository? repo;
 
+  /// The coach's weigh-ins, oldest first.
+  final List<BodyMetricEntryModel> weighIns;
+
   const _Setup({
     this.member = _defaultMember,
     this.packages = const [],
@@ -69,6 +85,7 @@ class _Setup {
     this.memory,
     this.home = const ExerciseProgressScreen(),
     this.repo,
+    this.weighIns = const [],
   });
 }
 
@@ -84,7 +101,7 @@ class _FeedbackRepo implements SchedulingRepository {
 }
 
 Future<void> _pump(WidgetTester tester, ExerciseProgressModel board, {_Setup setup = const _Setup()}) async {
-  final _Setup(:member, :packages, :upcoming, :memory, :home, :repo) = setup;
+  final _Setup(:member, :packages, :upcoming, :memory, :home, :repo, :weighIns) = setup;
   final (:goal, :locale, :finishedTrial) = member;
   await tester.pumpWidget(const SizedBox()); // fresh ProviderScope, so new overrides apply
   tester.view.physicalSize = const Size(1080, 6000);
@@ -94,7 +111,7 @@ Future<void> _pump(WidgetTester tester, ExerciseProgressModel board, {_Setup set
     overrides: [
       featureFlagServiceProvider.overrideWithValue(_PtFlags()),
       myExerciseProgressProvider.overrideWith((ref) async => board),
-      progressJourneyProvider.overrideWith((ref) async => _journeyWithGoal(goal)),
+      progressJourneyProvider.overrideWith((ref) async => _journeyWithGoal(goal, weighIns)),
       finishedTrialProvider.overrideWithValue(finishedTrial),
       myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
       myTrialRecapProvider.overrideWith((ref) async => null),
@@ -231,6 +248,29 @@ void _recapTests() {
 }
 
 void _overviewTests() {
+  for (final (locale, firstDay) in [('ar', 'سبت'), ('en', 'M')]) {
+    testWidgets('the week on the Overview starts where Home starts it: "$firstDay" first in $locale', (tester) async {
+      const member = (goal: ProgressGoalType.buildMuscle, finishedTrial: null);
+      await _pump(tester, trialBoard(),
+          setup: _Setup(member: (goal: member.goal, locale: locale, finishedTrial: member.finishedTrial), home: const ProgressDashboardScreen()));
+
+      expect(tester.widget<Text>(find.byKey(const Key('overview_week_day_0'))).data, firstDay);
+    });
+  }
+
+  testWidgets('a body change keeps its sign in front of the number on an Arabic screen', (tester) async {
+    await _pump(tester, trialBoard(),
+        setup: _Setup(
+          member: (goal: ProgressGoalType.loseFat, locale: 'ar', finishedTrial: null),
+          home: const ProgressDashboardScreen(),
+          weighIns: [_weighIn('2026-11-01', 90), _weighIn('2026-11-20', 88)],
+        ));
+
+    final change = tester.widget<Text>(find.byKey(const Key('overview_change_weight')));
+    expect(change.data, startsWith('−'));
+    expect(change.textDirection, TextDirection.ltr);
+  });
+
   testWidgets('Progress tab: Overview leads with the win and totals; Strength holds the coach board', (tester) async {
     await _pump(tester, trialBoard(), setup: const _Setup(home: ProgressDashboardScreen()));
 

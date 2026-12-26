@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../providers/checkin_providers.dart';
 
@@ -29,8 +30,10 @@ class CheckInScreen extends ConsumerWidget {
         title: Text(isArabic ? 'تسجيل الحضور' : 'Check-in'),
       ),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(checkInHistoryProvider),
+        onRefresh: () => awaitReloads([ref.refresh(checkInHistoryProvider.future)]),
         child: CustomScrollView(
+          // Always pullable: the code and a short history do not fill the screen.
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(
               child:

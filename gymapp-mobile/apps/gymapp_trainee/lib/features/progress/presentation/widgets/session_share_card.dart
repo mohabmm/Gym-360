@@ -1,14 +1,13 @@
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/share_file.dart';
 
 /// The member's gym name for the share card: the profile's gym, else the active membership's.
 final shareGymNameProvider = Provider<String?>((ref) {
@@ -210,15 +209,16 @@ class _ShareSheetState extends State<_ShareSheet> {
       final render = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await render.toImage(pixelRatio: 3);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/session_${widget.card.session.sessionId}.png');
-      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      final file = SharedFile(
+        bytes: bytes!.buffer.asUint8List(),
+        name: 'session_${widget.card.session.sessionId}.png',
+        mimeType: 'image/png',
+      );
       if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'image/png')],
+      await SharePlus.instance.share(file.params(
         text: widget.card.strings.trainedAt(widget.card.gymName, widget.card.coachName),
-        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
       ));
     } catch (_) {
       messenger.showSnackBar(SnackBar(

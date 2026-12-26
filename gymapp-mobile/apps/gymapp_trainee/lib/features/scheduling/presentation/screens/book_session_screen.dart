@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 class BookSessionScreen extends ConsumerStatefulWidget {
   const BookSessionScreen({super.key});
@@ -431,11 +432,7 @@ class _SlotChip extends ConsumerWidget {
         sessionType: result.sessionType,
         focus: result.notes,
       ));
-      ref.invalidate(weeklyAvailabilityProvider((
-        trainerId: trainerId,
-        gymId: gymId,
-        weekStart: weekStart,
-      )));
+      _reloadWeek(ref);
       ref.invalidate(upcomingSessionsListProvider);
       ref.invalidate(mySessionsAllProvider);
       if (context.mounted) {
@@ -445,12 +442,26 @@ class _SlotChip extends ConsumerWidget {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
-      }
+      if (!context.mounted) return;
+      // The time may have just been taken: load the week again so it stops showing as free.
+      _reloadWeek(ref);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic))));
     }
   }
+
+  void _reloadWeek(WidgetRef ref) =>
+      ref.invalidate(weeklyAvailabilityProvider((trainerId: trainerId, gymId: gymId, weekStart: weekStart)));
+}
+
+/// What a failed booking says. A time someone else took a moment ago (the server answers 409)
+/// used to read "try again in a bit", which never helps: that time stays taken, so the member
+/// is told to pick another. Anything else keeps the usual plain wording.
+@visibleForTesting
+String bookingFailureText(Object error, {required bool isArabic}) {
+  if (error is ApiException && error.statusCode == 409) {
+    return isArabic ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'This time was just taken. Pick another.';
+  }
+  return friendlyError(error, isArabic: isArabic);
 }
 
 class _BookOutcome {

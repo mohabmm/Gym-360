@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/router.dart';
 import 'diet_providers.dart';
+import '../../../core/last_data.dart';
 
 /// Home card «أكل النهارده»: today's meals of the coach's diet with a one-tap tick, so the
 /// member opens the app every day; the coach sees the ticks before the next session.
@@ -16,6 +17,7 @@ class TodayMealsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return ref.watch(todayMealsProvider).maybeWhen(
+          skipError: ref.watch(keepLastDataProvider),
           data: (today) => today == null || today.meals.isEmpty
               ? const SizedBox.shrink()
               : _Card(today: today, s: _Strings(isArabic)),
@@ -29,13 +31,15 @@ class _Strings extends DietStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
+  static const _meals = ArabicNoun(one: 'وجبة واحدة', two: 'وجبتين', few: 'وجبات', many: 'وجبة');
+
   String get title => _t('أكل النهارده', "Today's meals");
   String get ate => _t('أكلتها ✓', 'Ate it ✓');
   String get ateSwap => _t('أكلت البديل', 'Ate the swap');
   String get allDone => _t('برافو! يوم كامل على الخطة 💪', 'Well done! A full day on plan 💪');
   String get coachFollows => _t('الكابتن بيتابع معاك في الحصة الجاية', 'Your coach follows up at your next session');
   String progress(TodayMealsModel t) =>
-      _t('${t.doneCount} من ${t.meals.length} وجبات · ${t.eatenCalories} من ${t.targetCalories} سعرة',
+      _t('${t.doneCount} من ${_meals.of(t.meals.length)} · ${t.eatenCalories} من ${t.targetCalories} سعرة',
           '${t.doneCount} of ${t.meals.length} meals · ${t.eatenCalories} of ${t.targetCalories} kcal');
 }
 

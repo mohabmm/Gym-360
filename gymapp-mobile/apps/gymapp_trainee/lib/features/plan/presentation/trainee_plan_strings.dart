@@ -8,25 +8,33 @@ class TraineePlanStrings extends PlanStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
-  String get todaysWorkout => _t('تمرين النهارده', "Today's workout");
+  /// The home card's title. Never "today's workout": the member does not train from the app,
+  /// the card only shows what the coach will take them through next.
+  String get nextWithCoach => _t('حصتك الجاية مع الكابتن', 'Your next session with your coach');
+  /// The same card once every session of the plan is done: there is no next session to announce.
+  String get planWithCoach => _t('خطتك مع الكابتن', 'Your plan with your coach');
+  String cardTitle(PlanCursorModel c) => c.finished ? planWithCoach : nextWithCoach;
+  /// The plan and the challenge count sessions with the coach. Never «تمرين» here: next to
+  /// "6 exercises" it reads as exercises the member still has to do, alone.
+  String _sessions(int n) => _t(sessionsAr(n), n == 1 ? '1 session' : '$n sessions');
   String get myPlan => _t('خطتي', 'My plan');
   String get planTab => _t('الخطة', 'Plan');
   String get progressTab => _t('تقدمي', 'Progress');
   String get seeExercises => _t('تفاصيل التمارين', 'Exercise details');
   String get coachLogsIt => _t('الكابتن هو اللي بيسجّل الحصة معاك. دي عشان تبقى عارف هتتمرن إيه.', 'Your coach logs the session with you. This is so you know what is coming.');
-  String get doneToday => _t('خلّصت تمرين النهارده 💪', "Today's workout is done 💪");
+  String get doneToday => _t('الكابتن سجّل حصة النهارده 💪', "Your coach logged today's session 💪");
   /// "Week 1 · Day A – Upper body".
   String slotTitle(PlanSlot slot) => '${weekLabel(slot.week)} · ${slot.day.displayTitle(isArabic)}';
   String nextTime(PlanSlot slot) => _t('المرة الجاية: ${slotTitle(slot)}', 'Next time: ${slotTitle(slot)}');
   String get planFinished => _t('خلّصت الخطة كلها! كلّم مدربك على الخطة الجاية.', 'You finished the whole plan! Ask your coach for the next one.');
-  String doneOf(PlanCursorModel c) => _t('خلّصت ${c.doneCount} من ${c.total} تمرين', '${c.doneCount} of ${c.total} workouts done');
+  String doneOf(PlanCursorModel c) => _t('خلّصت ${c.doneCount} من ${_sessions(c.total)}', '${c.doneCount} of ${_sessions(c.total)} done');
   String thisWeek(PlanWeekStatsModel w) => _t('الأسبوع ده: ${w.thisWeek} من ${w.weekTarget}', 'This week: ${w.thisWeek} of ${w.weekTarget}');
   String get thisWeekLabel => _t('الأسبوع ده', 'This week');
   String get thisMonthLabel => _t('الشهر ده', 'This month');
   String get planDoneLabel => _t('من الخطة', 'Of the plan');
   String exerciseCount(PlanDayModel day) {
     final n = day.exercises.length;
-    return _t('$n تمارين', n == 1 ? '1 exercise' : '$n exercises');
+    return _t(ArabicNoun.exercises.of(n), n == 1 ? '1 exercise' : '$n exercises');
   }
   /// "Squat · Bench press · Row and 2 more" (first three names).
   String exerciseNames(PlanDayModel day) {
@@ -56,7 +64,7 @@ class TraineePlanStrings extends PlanStrings {
   String get withCoach => _t('مع المدرب', 'With coach');
   String setsDone(PlanWorkoutModel w) {
     final n = w.setsDone;
-    return _t('$n مجموعات', n == 1 ? '1 set' : '$n sets');
+    return _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
   }
   String get dayNotFound => _t('اليوم ده مش في خطتك دلوقتي', 'This day is no longer in your plan');
   String get retry => _t('حاول تاني', 'Try again');
@@ -64,12 +72,12 @@ class TraineePlanStrings extends PlanStrings {
 
   // ---- First-month challenge (mem.first_month_challenge)
   String get challengeTitle => _t('تحدي الشهر الأول', 'First-month challenge');
-  String challengeCount(ChallengeStatusModel c) => _t('${c.count} / ${c.target} تمرين', '${c.count} / ${c.target} workouts');
+  String challengeCount(ChallengeStatusModel c) => '${c.count} / ${_sessions(c.target)}';
   String challengeLeft(ChallengeStatusModel c) {
     final left = (c.target - c.count).clamp(0, c.target);
     final days = c.daysLeft;
-    return _t('فاضل $left ${left == 1 ? 'تمرين' : 'تمارين'} · $days يوم باقيين',
-        '$left ${left == 1 ? 'workout' : 'workouts'} to go · $days ${days == 1 ? 'day' : 'days'} left');
+    return _t('فاضل ${_sessions(left)} · باقي ${ArabicNoun.days.of(days)}',
+        '${_sessions(left)} to go · $days ${days == 1 ? 'day' : 'days'} left');
   }
   String challengeReward(ChallengeStatusModel c) => _t('المكافأة: ${c.reward(true)}', 'Reward: ${c.reward(false)}');
   String get challengeWon => _t('مبروك! كسبت التحدي 🎉', 'You won the challenge 🎉');

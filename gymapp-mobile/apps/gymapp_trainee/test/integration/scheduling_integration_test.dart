@@ -46,6 +46,38 @@ void main() {
     expect(q['pageSize']!.first, '15');
   });
 
+  test('My sessions asks for six months back to two months ahead and reads every page, newest first', () async {
+    Map<String, dynamic> on(String id, String at, {String confirmation = 'Confirmed'}) =>
+        {...Samples.session(), 'id': id, 'scheduledAt': at, 'status': 'Completed', 'memberConfirmation': confirmation};
+    // The server sends the oldest first: the session still to confirm is on the last page.
+    final pages = {
+      '1': [on('march', '2026-03-02T09:00:00.000Z'), on('april', '2026-04-20T09:00:00.000Z')],
+      '2': [on('to-confirm', '2026-12-24T09:00:00.000Z', confirmation: 'Pending')],
+    };
+    t.adapter.onGet(
+      ApiEndpoints.sessions,
+      respond: (request) => t.adapter.ok({
+        'items': pages[request.q('page')],
+        'page': int.parse(request.q('page')!),
+        'pageSize': 100,
+        'totalCount': 201,
+        'totalPages': 2,
+      }),
+    );
+
+    final sessions = await ds.getAllSessions(
+      SessionListQuery.memberHistory(gymId: 'gym-1', memberId: 'user-1', today: DateTime(2026, 12, 26)),
+    );
+
+    expect(sessions.map((s) => s.id), ['to-confirm', 'april', 'march']);
+    expect(sessions.first.memberConfirmation, 'Pending');
+    final asked = t.adapter.recorded;
+    expect(asked.map((r) => r.q('page')), ['1', '2']);
+    expect(asked.first.q('from'), '2026-06-26');
+    expect(asked.first.q('to'), '2027-02-26');
+    expect(asked.first.q('pageSize'), '100');
+  });
+
   test('GET /scheduling/sessions/{id} returns single session', () async {
     t.adapter.onGet(
       ApiEndpoints.sessionById(const SessionId('session-1')),

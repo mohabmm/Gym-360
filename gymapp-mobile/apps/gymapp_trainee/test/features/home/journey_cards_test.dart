@@ -13,6 +13,17 @@ import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conve
 import '../../exercise_progress_fixtures.dart';
 import 'journey_fixtures.dart';
 
+/// The plan the coach sent after the trial.
+final _trialPlan = TrialRecapModel(
+  packageId: 'trial',
+  trainerId: 't1',
+  trainerName: 'Bassem',
+  note: 'Strong start, 3x a week.',
+  recommendedSessions: 12,
+  sentAt: DateTime(2026, 11, 13),
+  trialFinished: true,
+);
+
 /// What the member has when a card is shown: packages, the coach's board, flags and language.
 class _Scene {
   final List<SessionPackageModel> packages;
@@ -49,9 +60,6 @@ class _Scene {
     return packages;
   }
 
-  SessionPackageModel? get _finishedTrial =>
-      packages.where((p) => p.isTrial && p.remainingSessions == 0).firstOrNull;
-
   /// [card] over a tiny router, so a tap lands on a page that names where it went.
   Future<void> show(WidgetTester tester, Widget card) async {
     final router = GoRouter(routes: [
@@ -70,8 +78,9 @@ class _Scene {
         allPackagesProvider.overrideWith((ref) => _loadPackages()),
         myExerciseProgressProvider.overrideWith((ref) async => board ?? ExerciseProgressModel.fromJson(const {})),
         myCoachNameProvider.overrideWithValue('Bassem'),
-        finishedTrialProvider.overrideWithValue(_finishedTrial),
         myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
+        activePackagesProvider.overrideWith((ref) async => packages.where((p) => p.status == 'Active').toList()),
+        myTrialRecapProvider.overrideWith((ref) async => _trialPlan),
       ],
       child: MaterialApp.router(
         routerConfig: router,
@@ -157,6 +166,26 @@ void _renewHeroTests() {
     expect(find.textContaining('3 sessions and 4.9 tonnes'), findsOneWidget);
     expectKeys(['journey_stats']);
   });
+
+  testWidgets('a member who had a trial, bought a package and finished it renews: no "trial ended"', (tester) async {
+    await _Scene.trained([boughtPackage('paid', at: DateTime(2026, 9, 1)), finishedTrial])
+        .show(tester, const JourneyHeroCard());
+
+    expectTexts(['Your package is finished', 'Renew with Coach Bassem']);
+    expect(find.text('Your free sessions are done'), findsNothing);
+  });
+
+  final afterTrial = {
+    'only the trial': ([finishedTrial], findsOneWidget),
+    'a package bought since, now used up': ([boughtPackage('paid', at: DateTime(2026, 9, 1)), finishedTrial], findsNothing),
+  };
+  for (final MapEntry(key: had, value: (packages, planCard)) in afterTrial.entries) {
+    testWidgets("the coach's trial plan is offered after the trial, not again after a bought package ($had)", (tester) async {
+      await _Scene.trained(packages).show(tester, const TrialConversionCard());
+
+      expect(find.byType(TrialPlanCard), planCard);
+    });
+  }
 
   testWidgets('a finished free trial leaves the offer to the trial card', (tester) async {
     await _Scene.trained([finishedTrial]).show(tester, const JourneyHeroCard());

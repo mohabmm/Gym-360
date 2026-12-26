@@ -10,6 +10,8 @@ import '../providers/scheduling_providers.dart';
 import '../widgets/pt_session_widgets.dart';
 import '../widgets/pt_conversion_widgets.dart';
 import '../widgets/session_history_card.dart';
+import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 
 /// What the session cards read besides the sessions themselves: the coach's exercise board
 /// (one request for the whole list, shared with home) and the packages, for the coach's name.
@@ -36,12 +38,12 @@ class PtSessionsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'حصصي' : 'My sessions')),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(mySessionsAllProvider);
+        onRefresh: () {
           ref.invalidate(activePackagesProvider);
           ref.invalidate(allPackagesProvider);
           ref.invalidate(myPackageInterestProvider);
           ref.invalidate(myExerciseProgressProvider);
+          return reloadOrSay(context, [ref.refresh(mySessionsAllProvider.future)]);
         },
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -51,6 +53,7 @@ class PtSessionsScreen extends ConsumerWidget {
             const ConfirmSessionsCard(),
             const SizedBox(height: 12),
             ...sessionsAsync.when(
+              skipError: ref.watch(keepLastDataProvider),
               data: (sessions) => [_History(sessions: sessions)],
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [
@@ -68,16 +71,25 @@ class PtSessionsScreen extends ConsumerWidget {
 }
 
 /// The logged sessions, newest first, under a title that says how many the member has had.
-class _History extends ConsumerWidget {
+/// A screenful at a time: "Show older sessions" brings the next ones, so none is out of reach.
+class _History extends ConsumerStatefulWidget {
   final List<SessionModel> sessions;
 
   const _History({required this.sessions});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends ConsumerState<_History> {
+  static const _step = 30;
+  int _shown = _step;
+
+  @override
+  Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final strings = SessionCardStrings(isArabic);
-    final logged = SessionsBook.logged(sessions);
+    final logged = SessionsBook.logged(widget.sessions);
     if (logged.isEmpty) {
       return EmptyState(
         icon: Icons.event_available_outlined,
@@ -89,9 +101,9 @@ class _History extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _HistoryTitle(title: strings.listTitle, count: strings.count(SessionsBook.attended(sessions))),
+        _HistoryTitle(title: strings.listTitle, count: strings.count(SessionsBook.attended(widget.sessions))),
         const SizedBox(height: 10),
-        for (final s in logged.take(30))
+        for (final s in logged.take(_shown))
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: SessionHistoryCard(
@@ -100,6 +112,13 @@ class _History extends ConsumerWidget {
               status: s.memberConfirmation == 'Confirmed' ? '' : confirmationLabel(s.memberConfirmation, isArabic),
               onTap: () => context.push('/schedule/sessions/${s.id}'),
             ),
+          ),
+        if (logged.length > _shown)
+          TextButton.icon(
+            key: const Key('sessions_show_older'),
+            onPressed: () => setState(() => _shown += _step),
+            icon: const Icon(Icons.expand_more_rounded),
+            label: Text(isArabic ? 'اعرض حصص أقدم' : 'Show older sessions'),
           ),
       ],
     );

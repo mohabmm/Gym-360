@@ -9,6 +9,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../data/models/progress_photo_upload.dart';
 import '../providers/progress_providers.dart';
+import '../../../../core/friendly_error.dart';
 
 final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.watch(apiClientProvider)));
 
@@ -159,8 +160,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
       ref.invalidate(progressPhotosProvider);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showFriendlyError(context, e);
       }
     }
   }

@@ -24,11 +24,11 @@ class WorkoutHistoryScreen extends ConsumerWidget {
             if (logs.isEmpty) {
               return EmptyState(
                 icon: Icons.history,
-                title:
-                    isArabic ? 'لا توجد تمارين مسجلة' : 'No workouts logged',
+                // The coach logs every session; the member only sees the result here.
+                title: isArabic ? 'لسه مفيش حصص متسجّلة' : 'No sessions logged yet',
                 subtitle: isArabic
-                    ? 'ابدأ تسجيل تماريناتك اليومية'
-                    : 'Start logging your workouts',
+                    ? 'مدربك هو اللي بيسجّل حصصك، ونتايجها هتظهر هنا.'
+                    : 'Your coach logs your sessions. The results show up here.',
               );
             }
             return ListView.builder(

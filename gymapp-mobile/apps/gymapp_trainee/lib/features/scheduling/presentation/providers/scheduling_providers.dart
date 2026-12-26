@@ -33,6 +33,8 @@ final sessionDetailProvider =
   return repo.getSessionById(id);
 });
 
+/// The member's sessions from six months back to two months ahead, newest first, every page
+/// of them: "My sessions", the ones to confirm, the count and the booking balance read this.
 final mySessionsAllProvider =
     FutureProvider<List<SessionModel>>((ref) async {
   final auth = ref.watch(authProvider).valueOrNull;
@@ -41,7 +43,7 @@ final mySessionsAllProvider =
   if (memberId == null || gymId == null) return const [];
   final repo = ref.watch(schedulingRepositoryProvider);
   return repo.getAllSessions(
-    SessionListQuery(gymId: gymId, memberId: memberId),
+    SessionListQuery.memberHistory(gymId: gymId, memberId: memberId, today: DateTime.now()),
   );
 });
 
