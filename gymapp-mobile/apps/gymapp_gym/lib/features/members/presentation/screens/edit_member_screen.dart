@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/members_provider.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/router.dart';
 
 class EditMemberScreen extends ConsumerStatefulWidget {
   final String memberId;
@@ -67,7 +68,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
       if (mounted) {
         ref.invalidate(memberDetailProvider(widget.memberId));
         ref.invalidate(membersProvider);
-        context.pop();
+        closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId));
       }
     } catch (e) {
       if (mounted) {

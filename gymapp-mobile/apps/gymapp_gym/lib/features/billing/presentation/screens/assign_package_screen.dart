@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/close_screen.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
@@ -97,8 +97,6 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final router = GoRouter.maybeOf(context);
     final ar = _ar;
     setState(() => _loading = true);
     try {
@@ -115,13 +113,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
           );
       ref.invalidate(memberCurrentCoachProvider(_member!.id));
       messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
-      // Opened by its own address (a web reload or a link) there is no screen underneath:
-      // closing it then left a blank page, so go to the home screen instead.
-      if (navigator.canPop()) {
-        navigator.pop();
-      } else {
-        router?.go(RoutePaths.dashboard);
-      }
+      if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: ar))));
     } finally {

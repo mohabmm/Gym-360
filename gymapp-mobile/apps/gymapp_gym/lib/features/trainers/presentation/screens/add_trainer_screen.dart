@@ -8,6 +8,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/staff_created_account.dart';
 import '../providers/trainers_provider.dart';
+import '../../../../core/close_screen.dart';
 
 
 /// Shown when the phone/email already belongs to a trainer on this gym's roster.
@@ -104,7 +105,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
       if (!mounted) return;
       await _showLoginDetails(email, created.initialPassword);
       // Hand the id back so a caller (e.g. Add Member) can select the new coach.
-      if (mounted) context.pop(created.userId);
+      if (mounted) closeScreen(context, fallback: RoutePaths.trainers, result: created.userId);
     } catch (e) {
       if (mounted) _showError(e);
     } finally {

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/close_screen.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/permissions.dart';
+import '../../../../core/router.dart';
 import '../../../../core/staff_created_account.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
@@ -144,7 +146,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       await submitQuickAssign(ref, memberId: memberId, draft: _assignment);
       if (!mounted) return;
       await showMemberAddedDialog(context, member.login);
-      if (mounted) context.pop();
+      if (mounted) closeScreen(context, fallback: RoutePaths.members);
     } catch (e) {
       _showError(e);
       if (!mounted) return;

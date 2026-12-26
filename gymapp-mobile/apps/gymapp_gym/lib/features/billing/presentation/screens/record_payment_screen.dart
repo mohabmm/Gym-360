@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -9,6 +8,8 @@ import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
 import '../package_numbers.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/router.dart';
 
 /// The payment amount: required and above zero. Arabic-Indic digits and thousands separators
 /// ("٥٠٠", "1,800") are read as the desk types them.
@@ -100,7 +101,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             ),
           ),
         );
-        context.pop();
+        closeScreen(context, fallback: RoutePaths.dashboard);
       }
     } catch (e) {
       if (mounted) {

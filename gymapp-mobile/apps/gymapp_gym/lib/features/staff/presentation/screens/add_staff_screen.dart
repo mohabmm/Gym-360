@@ -3,12 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/staff_provider.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/router.dart';
 
 class AddStaffScreen extends ConsumerStatefulWidget {
   const AddStaffScreen({super.key});
@@ -65,7 +66,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       if (mounted) {
         ref.invalidate(staffListProvider);
         await _showLoginDetails();
-        if (mounted) context.pop();
+        if (mounted) closeScreen(context, fallback: RoutePaths.staff);
       }
     } catch (e) {
       if (mounted) {

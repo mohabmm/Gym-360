@@ -6,6 +6,8 @@ import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../providers/classes_provider.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/router.dart';
 
 class ClassDetailScreen extends ConsumerWidget {
   final String classId;
@@ -177,7 +179,7 @@ class ClassDetailScreen extends ConsumerWidget {
       );
       // Return to the list — staying on the just-cancelled class's detail
       // showed stale data.
-      if (context.mounted) Navigator.of(context).pop();
+      if (context.mounted) closeScreen(context, fallback: RoutePaths.classes);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e))));
     }

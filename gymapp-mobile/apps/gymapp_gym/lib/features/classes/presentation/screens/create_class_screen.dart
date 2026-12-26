@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -8,6 +7,8 @@ import '../providers/classes_provider.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
 import '../../../members/presentation/widgets/assign_trainer_form.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/router.dart';
 
 class CreateClassScreen extends ConsumerStatefulWidget {
   const CreateClassScreen({super.key});
@@ -116,7 +117,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
       );
       if (mounted) {
         ref.invalidate(classesProvider);
-        context.pop();
+        closeScreen(context, fallback: RoutePaths.classes);
       }
     } catch (e) {
       if (mounted) {

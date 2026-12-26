@@ -13,6 +13,7 @@ import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
+import '../../../../core/close_screen.dart';
 
 class MemberDetailScreen extends ConsumerWidget {
   final String memberId;
@@ -386,7 +387,7 @@ class MemberDetailScreen extends ConsumerWidget {
           content: Text(isArabic ? 'تم حذف العضو' : 'Member removed'),
         ),
       );
-      if (context.mounted) context.pop();
+      if (context.mounted) closeScreen(context, fallback: RoutePaths.members);
     } catch (e) {
       messenger.showSnackBar(
           SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));
