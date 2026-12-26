@@ -83,7 +83,7 @@ const _Wording _hasCoach = (
 
 const _Wording _wrongLogin = (ar: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.', en: 'The email or password is not correct.');
 
-const _Wording _unknownMember = (ar: 'العضو غير موجود. تاكد من الرقم أو اسأل الموظف.', en: 'Member not found. Check the number or ask the front desk.');
+const _Wording _unknownMember = (ar: 'العضو غير موجود. اتأكد من الرقم أو اسأل الموظف.', en: 'Member not found. Check the number or ask the front desk.');
 
 const _Wording _checkedInToday = (ar: 'تم تسجيل حضور هذا العضو اليوم بالفعل.', en: 'This member is already checked in today.');
 

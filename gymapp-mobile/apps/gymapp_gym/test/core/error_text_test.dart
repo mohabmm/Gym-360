@@ -74,6 +74,12 @@ void main() {
       expect(sessionAlreadyReviewed(const ValidationException(message: 'Bad phone number')), isFalse);
     });
 
+    test('"member not found" spells «اتأكد» the way the other messages do', () {
+      const unknown = ApiException(message: 'The check-in is invalid.', statusCode: 400, errorCode: 'Gyms.InvalidCheckIn');
+
+      expect(staffErrorText(unknown, isArabic: true), 'العضو غير موجود. اتأكد من الرقم أو اسأل الموظف.');
+    });
+
     test('an answer nobody mapped falls back to a plain line for its status on an Arabic screen', () {
       String arabic(int? status) => staffErrorText(ApiException(message: 'Unmapped detail', statusCode: status), isArabic: true);
 
