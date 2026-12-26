@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { apiPost, apiPut, apiDelete, GYMS as GYMS_ENDPOINTS, BILLING, useInvalidateQueries } from '@gym360/ui';
 import { useSuspendGym, useDeleteGym } from '@/lib/hooks';
 import { errorMessage } from '@/lib/gym-detail';
+import { useGuardedSave } from '@/components/plans/use-guarded-save';
 
 export interface EditGymForm {
   name: string;
@@ -111,11 +112,12 @@ export type GymDetailActions = ReturnType<typeof useGymDetailActions>;
 /** Per-gym feature override toggle (add when absent, remove when present). */
 export function useFeatureOverrideToggle(gymId: string) {
   const { invalidate } = useInvalidateQueries();
+  const { saveError, clearSaveError, run } = useGuardedSave();
   const [busyOverrideCode, setBusyOverrideCode] = useState<string | null>(null);
 
   const toggleOverride = async ({ featureId, featureCode, existingOverrideId, planDefault }: ToggleOverrideInput) => {
     setBusyOverrideCode(featureCode);
-    try {
+    await run(async () => {
       if (existingOverrideId) {
         await apiDelete(BILLING.GYM_OVERRIDE(gymId, featureId));
       } else {
@@ -128,10 +130,9 @@ export function useFeatureOverrideToggle(gymId: string) {
         });
       }
       invalidate(['overrides', gymId]);
-    } finally {
-      setBusyOverrideCode(null);
-    }
+    });
+    setBusyOverrideCode(null);
   };
 
-  return { busyOverrideCode, toggleOverride };
+  return { busyOverrideCode, toggleOverride, saveError, clearSaveError };
 }

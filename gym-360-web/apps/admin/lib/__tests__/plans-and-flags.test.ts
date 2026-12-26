@@ -45,10 +45,15 @@ test('the features table knows each plan\'s on and off', () => {
   expect(matrixCellKey('a', 'f1')).toBe('a:f1');
 });
 
-test('a button is free again even when the work fails', async () => {
+test("a refused save tells the admin the server's reason, and the button is free again", async () => {
   const busy: boolean[] = [];
-  await expect(withBusy((b) => busy.push(b), async () => { throw new Error('x'); })).rejects.toThrow('x');
-  expect(busy).toEqual([true, false]);
+  const errors: (string | null)[] = [];
+  const save = (work: () => Promise<void>) => withBusy((b) => busy.push(b), work, (e) => errors.push(e));
+  await save(async () => { throw new Error('Two gyms are on this plan'); });
+  await save(async () => { throw 'no network'; });
+  await save(async () => {});
+  expect(busy).toEqual([true, false, true, false, true, false]);
+  expect(errors).toEqual([null, 'Two gyms are on this plan', null, 'Could not save. Try again.', null]);
 });
 
 test('switching a plan feature, moving a gym to another plan, and publishing changes', async () => {

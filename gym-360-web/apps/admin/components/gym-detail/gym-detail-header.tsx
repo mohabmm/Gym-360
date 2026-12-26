@@ -4,13 +4,14 @@ import { StatusBadge, type Gym } from '@gym360/ui';
 import { Edit, Pause, Play, Trash2, AlertCircle } from 'lucide-react';
 import { GYM_DETAIL_TABS, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
 
+/** Why the last action was refused. Fixed above any open window: under one it could not be read. */
 export function ActionErrorBanner({ message, onDismiss }: { message: string | null; onDismiss: () => void }) {
   if (!message) return null;
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-950/20">
+    <div role="alert" className="fixed left-1/2 top-4 z-[60] flex w-[min(92vw,36rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 shadow-lg dark:border-red-800 dark:bg-red-950">
       <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
       <p className="text-sm text-red-700 dark:text-red-400">{message}</p>
-      <button onClick={onDismiss} className="ml-auto text-red-400 hover:text-red-600 text-lg leading-none">×</button>
+      <button onClick={onDismiss} aria-label="Dismiss" className="ml-auto text-red-400 hover:text-red-600 text-lg leading-none">×</button>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { PageHeader, ConfirmModal } from '@gym360/ui';
 import { usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs } from '@/lib/hooks';
 import { buildFeatureMatrix } from '@/lib/plans';
+import { ActionErrorBanner } from '@/components/gym-detail/gym-detail-header';
+import { useGuardedSave } from '@/components/plans/use-guarded-save';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import {
   DeployBar,
@@ -39,16 +40,17 @@ function usePlanChangeLogItems() {
 }
 
 export default function PlansPage() {
-  const [busy, setBusy] = useState(false);
+  const { busy, saveError, clearSaveError, run } = useGuardedSave();
   const { hasError, subscriptionPlans, features, featureMatrix } = usePlansData();
   const planChangeLogs = usePlanChangeLogItems();
-  const deploy = useMatrixDeploy();
-  const planEditor = usePlanEditor(setBusy);
-  const featureEditor = useFeatureEditor(setBusy);
+  const deploy = useMatrixDeploy(run);
+  const planEditor = usePlanEditor(run);
+  const featureEditor = useFeatureEditor(run);
   const { deletePlan } = planEditor;
 
   return (
     <div className="space-y-6">
+      <ActionErrorBanner message={saveError} onDismiss={clearSaveError} />
       {hasError && <LoadErrorBanner message="Failed to load plans data. Please refresh the page." />}
       <PageHeader
         title="Plans & Features"

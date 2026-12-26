@@ -122,7 +122,7 @@ test('a failed renewal signs out only when the token is really over', async () =
   expect((await jwt({ token: { ...stillValid } })).accessToken).toBe(stillValid.accessToken);
   expect((await jwt({ token: session({ accessTokenExpires: NOW }) })).accessToken).toBe('');
   api({ '/identity/refresh-token': refreshed(), '/identity/me': me({}) });
-  expect((await jwt({ token: session({ accessToken: '' }) })).refreshToken).toBe('r2');
+  expect(await jwt({ token: session({ accessToken: '' }) })).toMatchObject({ refreshToken: 'r2', accessToken: refreshed().data.accessToken });
 });
 
 test('half an answer to a renewal is not taken as a new token', async () => {
