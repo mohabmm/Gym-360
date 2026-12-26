@@ -125,6 +125,15 @@ class ErrorInterceptor extends Interceptor {
   }
 
   ApiException _mapStatusCode(int statusCode, _ParsedError parsed) {
+    // A 5xx the API did not write: the proxy in front of it answered while it was down.
+    if (statusCode >= 500 && !parsed.fromApi) {
+      return ApiException(
+        message: ConnectionErrorText.unavailable(isArabic: false),
+        statusCode: statusCode,
+        errorCode: ConnectionErrorText.unavailableCode,
+      );
+    }
+
     if (_serverErrorStatuses.contains(statusCode)) {
       return ApiException(
         message: parsed.message.isEmpty
@@ -167,16 +176,16 @@ class ErrorInterceptor extends Interceptor {
   }
 
   /// Parses the backend's `{ data, errors:[{code,message,meta}], meta }` shape
-  /// into a flat, user-friendly view. Also tolerates legacy shapes (plain strings).
+  /// into a flat, user-friendly view.
   /// For validation failures, the backend emits `code = "VALIDATION_ERROR"` and
   /// field name inside `meta.field` — we surface that as `fieldErrors[field] = message`.
+  ///
+  /// The API always answers with that JSON object. Anything else (a proxy's HTML or
+  /// plain-text page such as "502 Bad Gateway", or no body at all) was not written for the
+  /// person using the app, so its text is never used as the message.
   _ParsedError _parseEnvelope(dynamic data) {
-    if (data is String && data.isNotEmpty) {
-      return _ParsedError(message: data);
-    }
-
     if (data is! Map<String, dynamic>) {
-      return const _ParsedError(message: 'Something went wrong.');
+      return const _ParsedError(message: ApiException.genericMessage, fromApi: false);
     }
 
     final errors = _EnvelopeErrors()..addAll(data['errors']);
@@ -241,8 +250,12 @@ class _ParsedError {
   final Map<String, String> fieldErrors;
   final Map<String, dynamic>? firstMeta;
 
+  /// False when the reply was not the API's JSON envelope.
+  final bool fromApi;
+
   const _ParsedError({
     required this.message,
+    this.fromApi = true,
     this.errorCode,
     this.messages = const [],
     this.fieldErrors = const {},

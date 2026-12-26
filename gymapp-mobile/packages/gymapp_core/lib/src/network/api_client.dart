@@ -6,6 +6,7 @@ import '../models/api_response_model.dart';
 import '../models/pagination_model.dart';
 import '../services/secure_storage_service.dart';
 import 'api_exceptions.dart';
+import 'connection_error_text.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/date_time_interceptor.dart';
 import 'interceptors/gym_id_interceptor.dart';
@@ -118,10 +119,12 @@ class ApiClient {
         );
       }
       // DioException with no mapped inner error — should be rare after
-      // ErrorInterceptor runs, but keep a safe fallback.
+      // ErrorInterceptor runs, but keep a safe fallback. Dio's own text is for
+      // the log, not for the screen.
+      developer.log('Unmapped request failure: ${e.message}', name: 'ApiClient', error: e);
       throw ApiException(
-        message: e.message ?? 'Network request failed.',
-        errorCode: 'NETWORK_ERROR',
+        message: ConnectionErrorText.offline(isArabic: false),
+        errorCode: ConnectionErrorText.networkCode,
       );
     }
 
@@ -136,7 +139,26 @@ class ApiClient {
       );
     }
 
-    throw ApiException(message: e.toString());
+    // Anything else is a fault inside the app. Its Dart text goes to the log and
+    // to telemetry; the screen gets the generic line, which screens localise.
+    _logUnexpected(e, stackTrace);
+    throw const ApiException(message: ApiException.genericMessage, errorCode: 'UNKNOWN');
+  }
+
+  void _logUnexpected(Object error, StackTrace? stackTrace) {
+    developer.log(
+      'Unexpected error in an API call: $error',
+      name: 'ApiClient',
+      error: error,
+      stackTrace: stackTrace,
+      level: 1000, // SEVERE
+    );
+    _telemetry?.recordError(
+      error,
+      stackTrace,
+      context: 'Unexpected error in an API call',
+      attributes: {'error.code': 'UNKNOWN'},
+    );
   }
 
   void _logParseError(
