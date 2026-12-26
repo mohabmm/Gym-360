@@ -94,6 +94,12 @@ void main() {
       expect(saturday.days.takeWhile((d) => d.date == null).length, 1);
     });
 
+    // Three letters cut from each day («إثن», «خمي») stood over the circles.
+    test('the day names over the circles are whole words, from the first day of the week', () {
+      expect(const ExerciseProgressStrings(true).weekdayHeaders(), ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة']);
+      expect(const ExerciseProgressStrings(false).weekdayHeaders(), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+    });
+
     test('levels scale with the day\'s volume against the month\'s heaviest', () {
       final heat = HeatmapMonth.of(_bench([('2026-11-02', 40), ('2026-11-09', 80)]), const ProgressMonth(2026, 11));
       int levelOn(int day) => heat.days.firstWhere((d) => d.date?.day == day).level;
