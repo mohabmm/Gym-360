@@ -1,5 +1,7 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
@@ -17,15 +19,18 @@ internal sealed class CheckInEligibilityChecker
     private readonly IGymMemberDirectory _memberDirectory;
     private readonly IGymMemberRepository _gymMemberRepository;
     private readonly ICheckInRepository _checkInRepository;
+    private readonly IDateTimeProvider _clock;
 
     public CheckInEligibilityChecker(
         IGymMemberDirectory memberDirectory,
         IGymMemberRepository gymMemberRepository,
-        ICheckInRepository checkInRepository)
+        ICheckInRepository checkInRepository,
+        IDateTimeProvider clock)
     {
         _memberDirectory = memberDirectory;
         _gymMemberRepository = gymMemberRepository;
         _checkInRepository = checkInRepository;
+        _clock = clock;
     }
 
     public async Task<Result<Guid>> ResolveEligibleMemberAsync(
@@ -49,7 +54,10 @@ internal sealed class CheckInEligibilityChecker
         var latestCheckIn = await _checkInRepository.GetLatestForMemberAsync(
             request.GymId, memberId.Value, cancellationToken);
 
-        if (latestCheckIn is not null && latestCheckIn.CheckedInAt.Date == DateTime.UtcNow.Date)
+        // "Already checked in today" is the gym's own day (Cairo), not the UTC day: the UTC date
+        // only changes at 02:00/03:00 Cairo time, so a member in at 01:00 was let in again after
+        // that, and one in late in the evening was refused just after midnight.
+        if (latestCheckIn is not null && GymCalendar.IsSameLocalDay(latestCheckIn.CheckedInAt, _clock.UtcNow))
             return Result.Failure<Guid>(GymErrors.DuplicateCheckIn);
 
         return Result.Success(memberId.Value);

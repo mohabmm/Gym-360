@@ -1,3 +1,5 @@
+using System.Globalization;
+using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Application.Commands.RecordCheckIn;
@@ -18,6 +20,7 @@ public class RecordCheckInCommandHandlerTests
     private readonly IGymMemberRepository _gymMemberRepository = Substitute.For<IGymMemberRepository>();
     private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
     private readonly IUserProfileLookup _userProfileLookup = Substitute.For<IUserProfileLookup>();
+    private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly RecordCheckInCommandHandler _sut;
 
     public RecordCheckInCommandHandlerTests()
@@ -26,10 +29,11 @@ public class RecordCheckInCommandHandlerTests
             .Returns((GymMember?)null);
         _userProfileLookup.GetProfileAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns((UserProfileInfo?)null);
+        _clock.UtcNow.Returns(_ => DateTime.UtcNow);
         _sut = new RecordCheckInCommandHandler(
             _gymRepository,
             _checkInRepository,
-            new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository),
+            new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository, _clock),
             _userProfileLookup,
             _unitOfWork);
     }
@@ -173,6 +177,41 @@ public class RecordCheckInCommandHandlerTests
         // Act + Assert
         await AssertHandleFailsWith(command, GymErrors.DuplicateCheckIn);
     }
+
+    // "Already checked in today" is the gym's (Cairo) day. Using the UTC date, a member in at
+    // 01:00 Cairo was let in a second time after 02:00, and one in at 23:30 was refused at 00:30.
+    [Theory]
+    // Winter (UTC+2): 01:00 and 02:30 Cairo on the 15th are different UTC dates, same gym day.
+    [InlineData("2026-01-14T23:00:00Z", "2026-01-15T00:30:00Z", true)]
+    // Winter: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th: same UTC date, new gym day.
+    [InlineData("2026-01-14T21:30:00Z", "2026-01-14T22:30:00Z", false)]
+    // Summer (UTC+3): 00:30 and 03:30 Cairo on the 15th.
+    [InlineData("2026-07-14T21:30:00Z", "2026-07-15T00:30:00Z", true)]
+    // Summer: 23:30 Cairo on the 14th, then 00:30 Cairo on the 15th.
+    [InlineData("2026-07-14T20:30:00Z", "2026-07-14T21:30:00Z", false)]
+    public async Task Handle_DuplicateCheckIn_IsJudgedByTheGymsLocalDay(
+        string lastCheckInUtc, string nowUtc, bool expectDuplicate)
+    {
+        var gymId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        GivenActiveGym(gymId, memberId);
+
+        var existingCheckIn = CheckIn.Create(gymId, memberId, CheckInMethod.QR);
+        typeof(CheckIn).GetProperty(nameof(CheckIn.CheckedInAt))!.SetValue(existingCheckIn, Utc(lastCheckInUtc));
+        _checkInRepository.GetLatestForMemberAsync(gymId, memberId, Arg.Any<CancellationToken>())
+            .Returns(existingCheckIn);
+        _clock.UtcNow.Returns(Utc(nowUtc));
+
+        var result = await _sut.Handle(
+            new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), CancellationToken.None);
+
+        result.IsSuccess.Should().Be(!expectDuplicate);
+        if (expectDuplicate)
+            result.Error.Code.Should().Be(GymErrors.DuplicateCheckIn.Code);
+    }
+
+    private static DateTime Utc(string instant) => DateTime.Parse(
+        instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
     // A removed member keeps their member number (it comes back if they are added again), so
     // before the fix the number, the QR code and the bare id all went on checking them in.

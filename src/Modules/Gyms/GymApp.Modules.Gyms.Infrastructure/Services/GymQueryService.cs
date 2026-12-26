@@ -3,6 +3,7 @@ using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Modules.Gyms.Application.DTOs;
+using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
@@ -485,13 +486,14 @@ internal sealed class GymQueryService : IGymQueryService
         if (gym is null) return null;
 
         var now = DateTime.UtcNow;
-        var todayStart = now.Date;
-        var weekStart = todayStart.AddDays(-(int)todayStart.DayOfWeek);
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        var checkInsToday = await CountCheckInsSinceAsync(gymId, todayStart, cancellationToken);
-        var checkInsThisWeek = await CountCheckInsSinceAsync(gymId, weekStart, cancellationToken);
-        var checkInsThisMonth = await CountCheckInsSinceAsync(gymId, monthStart, cancellationToken);
+        // Today / this week / this month are the gym's own days (Cairo), not UTC days:
+        // otherwise check-ins after midnight count as yesterday until 02:00/03:00.
+        var windows = GymCalendar.CheckInWindowsAt(now);
+        var checkInsToday = await CountCheckInsSinceAsync(gymId, windows.TodayStartUtc, cancellationToken);
+        var checkInsThisWeek = await CountCheckInsSinceAsync(gymId, windows.WeekStartUtc, cancellationToken);
+        var checkInsThisMonth = await CountCheckInsSinceAsync(gymId, windows.MonthStartUtc, cancellationToken);
 
         var totalClasses = await _dbContext.GymClasses
             .AsNoTracking()
