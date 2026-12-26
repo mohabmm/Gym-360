@@ -41,23 +41,39 @@ class _Desk {
   final List<SessionPackageTemplateModel> templates;
   final String role;
 
+  /// The server saves the sale but its answer never reaches the desk (a gateway timeout).
+  final bool answerLost;
+
   const _Desk({
     this.currentCoach,
     this.fromMemberProfile,
     this.templates = const [_template],
     this.role = AppConstants.roleManager,
+    this.answerLost = false,
   });
 }
 
 /// A fake server that accepts a package sale, and a tall screen so nothing needs scrolling.
-TestApiClient _serverAndScreen(WidgetTester tester) {
+TestApiClient _serverAndScreen(WidgetTester tester, _Desk desk) {
   final t = buildTestApiClient();
-  t.adapter.onPost(ApiEndpoints.assignPackage, respond: (_) => t.adapter.created('pkg-1'));
+  t.adapter.onPost(
+    ApiEndpoints.assignPackage,
+    respond: (_) => desk.answerLost ? t.adapter.error(504, message: 'Gateway timeout') : t.adapter.created('pkg-1'),
+  );
+  // The member's packages, read around every sale: the new one is there once the sale was sent.
+  t.adapter.onGet(
+    ApiEndpoints.sessionPackages,
+    respond: (_) => t.adapter.ok([
+      if (_salesSent(t) > 0) {'id': 'pkg-1'},
+    ]),
+  );
   tester.view.physicalSize = const Size(1200, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   return t;
 }
+
+int _salesSent(TestApiClient t) => t.adapter.recorded.where((r) => r.method == 'POST').length;
 
 List<Override> _overrides(TestApiClient t, _Desk desk) => [
       apiClientProvider.overrideWithValue(t.apiClient),
@@ -73,7 +89,7 @@ List<Override> _overrides(TestApiClient t, _Desk desk) => [
 
 /// The screen opened by its own address, with nothing underneath (a web reload or a link).
 Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
-  final t = _serverAndScreen(tester);
+  final t = _serverAndScreen(tester, desk);
   final router = GoRouter(
     initialLocation: RoutePaths.assignPackage,
     routes: [
@@ -98,7 +114,7 @@ Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
 }
 
 Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) async {
-  final t = _serverAndScreen(tester);
+  final t = _serverAndScreen(tester, desk);
   await tester.pumpWidget(ProviderScope(
     overrides: _overrides(t, desk),
     child: MaterialApp(
@@ -173,6 +189,21 @@ void _renewalWithTheSameCoach() {
     await tester.pumpAndSettle();
 
     expect(find.text('desk home'), findsOneWidget);
+  });
+
+  testWidgets('a sale the server saved without answering counts as done and is not offered again', (tester) async {
+    final t = await _pump(
+      tester,
+      const _Desk(fromMemberProfile: 'member-1', currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1), answerLost: true),
+    );
+
+    await _pickPackageAndAssign(tester);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(_salesSent(t), 1);
+    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('open'), findsOneWidget, reason: 'the screen closed: there is no button left to sell it again');
   });
 
   test('the confirm sentence leaves no gap when the coach is not known', () {

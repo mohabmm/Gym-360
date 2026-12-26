@@ -13,6 +13,7 @@ import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../members/presentation/widgets/current_coach.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
+import '../../data/package_sale_guard.dart';
 import '../providers/billing_provider.dart';
 import '../widgets/assign_package_sections.dart';
 import 'package_templates_screen.dart';
@@ -36,6 +37,10 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   String? _pickedTrainerId;
   String? _templateId;
   bool _loading = false;
+
+  /// One guard per member for as long as the screen is open, so a second try after a
+  /// timeout first checks whether the first one was saved.
+  final Map<String, PackageSaleGuard> _guards = {};
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -99,28 +104,33 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
     final ar = _ar;
+    final memberId = _member!.id;
+    final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref, memberId));
     setState(() => _loading = true);
     try {
-      // The backend records the signed-in staff member as "assigned by".
-      await ref.read(apiClientProvider).post<void>(
-            ApiEndpoints.assignPackage,
-            data: {
-              'gymId': ref.read(currentGymIdProvider),
-              'memberId': _member!.id,
-              'trainerId': _trainerId,
-              'templateId': _templateId,
-            },
-            parser: (_) {},
-          );
-      refreshAfterPackageChange(ref, _member!.id);
+      await guard.sell(() => _sendSale(memberId));
       messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
       if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: ar))));
     } finally {
+      // Also after a failure: if the sale was saved after all, the coach step shows it.
+      refreshAfterPackageChange(ref, memberId);
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// The backend records the signed-in staff member as "assigned by".
+  Future<void> _sendSale(String memberId) => ref.read(apiClientProvider).post<void>(
+        ApiEndpoints.assignPackage,
+        data: {
+          'gymId': ref.read(currentGymIdProvider),
+          'memberId': memberId,
+          'trainerId': _trainerId,
+          'templateId': _templateId,
+        },
+        parser: (_) {},
+      );
 
   @override
   Widget build(BuildContext context) {

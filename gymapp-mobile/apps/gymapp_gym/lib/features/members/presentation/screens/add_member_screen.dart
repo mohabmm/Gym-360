@@ -12,6 +12,7 @@ import '../../../../core/router.dart';
 import '../../../../core/staff_created_account.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
+import '../../../billing/data/package_sale_guard.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/member_added_dialog.dart';
 
@@ -142,18 +143,26 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   Future<void> _assignCoach(_AddedMember member) async {
     final memberId = member.id;
     refreshAfterPackageChange(ref, memberId);
+    // One guard for the first try and the dialog after it: when the first try was saved
+    // although its answer never came, the dialog must not sell the same sessions again.
+    final guard = memberSaleGuard(ref, memberId);
+    var assignedAtOnce = true;
     try {
-      await submitQuickAssign(ref, memberId: memberId, draft: _assignment);
-      if (!mounted) return;
-      await showMemberAddedDialog(context, member.login);
-      if (mounted) closeScreen(context, fallback: RoutePaths.members);
+      await guard.sell(() => submitQuickAssign(ref, memberId: memberId, draft: _assignment));
     } catch (e) {
+      assignedAtOnce = false;
       _showError(e);
       if (!mounted) return;
-      await showAssignTrainerDialog(context, ref, memberId: memberId);
-      if (!mounted) return;
-      await showMemberAddedDialog(context, member.login);
-      if (mounted) context.pushReplacement('/members/$memberId');
+      await showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
+    }
+    if (!mounted) return;
+    refreshAfterPackageChange(ref, memberId);
+    await showMemberAddedDialog(context, member.login);
+    if (!mounted) return;
+    if (assignedAtOnce) {
+      closeScreen(context, fallback: RoutePaths.members);
+    } else {
+      context.pushReplacement('/members/$memberId');
     }
   }
 

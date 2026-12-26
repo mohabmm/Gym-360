@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+import '../../../core/providers.dart';
+
+/// Whether the server may have saved a sale although [error] came back: no answer at all
+/// (a timeout, a dropped connection), an answer the app could not read, or a server crash.
+/// A plain refusal (400, 403, 409…) means nothing was saved.
+bool saleOutcomeUnknown(Object error) {
+  if (error is! ApiException) return true;
+  final status = error.statusCode;
+  return status == null || status == 408 || status >= 500;
+}
+
+/// Keeps one sale from being created twice for a member.
+///
+/// A sale whose answer never arrived may still have been saved. Offering the same sale
+/// again then gave the member two packages (and the gym two payments). The guard reads the
+/// member's packages before every attempt and again after an unclear failure: when a
+/// package that was not there before has appeared, the sale is treated as done.
+class PackageSaleGuard {
+  PackageSaleGuard(this._readPackageIds);
+
+  final Future<Set<String>> Function() _readPackageIds;
+
+  /// The member's packages before an attempt that ended without a clear answer.
+  Set<String>? _beforeUnclearAttempt;
+
+  /// Sends the sale with [send], unless an earlier attempt turns out to have been saved.
+  /// Returns once the member has the package; throws when it was not saved.
+  Future<void> sell(Future<void> Function() send) async {
+    final before = await _readPackageIds();
+    final alreadySaved = _savedSince(_beforeUnclearAttempt, before);
+    _forget();
+    if (alreadySaved) return;
+    try {
+      await send();
+    } catch (error) {
+      if (!saleOutcomeUnknown(error)) rethrow;
+      _beforeUnclearAttempt = before;
+      if (!await _savedAfterAll(before)) rethrow;
+      _forget();
+    }
+  }
+
+  void _forget() => _beforeUnclearAttempt = null;
+
+  static bool _savedSince(Set<String>? before, Set<String> now) =>
+      before != null && now.difference(before).isNotEmpty;
+
+  /// Reads the packages once more after an unclear failure. Still no answer counts as
+  /// "not saved yet": the next attempt checks again before it sends anything.
+  Future<bool> _savedAfterAll(Set<String> before) async {
+    try {
+      return _savedSince(before, await _readPackageIds());
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// A guard for sales to [memberId], reading their packages fresh from the server each time.
+PackageSaleGuard memberSaleGuard(WidgetRef ref, String memberId) {
+  final api = ref.read(apiClientProvider);
+  return PackageSaleGuard(() => api.get<Set<String>>(
+        ApiEndpoints.sessionPackages,
+        queryParameters: {'memberId': memberId, 'status': 'Active'},
+        parser: (data) => {for (final package in data as List) '${(package as Map)['id']}'},
+      ));
+}

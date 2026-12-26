@@ -280,9 +280,10 @@ class MemberDetailScreen extends ConsumerWidget {
 
   Future<void> _showAssignTrainerDialog(
       BuildContext context, WidgetRef ref, bool isArabic) async {
-    if (await showAssignTrainerDialog(context, ref, memberId: memberId)) {
-      refreshAfterPackageChange(ref, memberId);
-    }
+    await showAssignTrainerDialog(context, ref, memberId: memberId);
+    // Also when the dialog was closed after a failure: a sale that was saved after all
+    // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
+    refreshAfterPackageChange(ref, memberId);
   }
 
   Future<void> _showFreezeDialog(
