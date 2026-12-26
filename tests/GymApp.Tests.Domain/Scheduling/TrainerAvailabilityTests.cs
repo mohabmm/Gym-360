@@ -25,6 +25,19 @@ public sealed class TrainerAvailabilityTests
     public void A_session_must_fit_inside_the_hours_of_that_day(DayOfWeek day, string time, bool fits) =>
         SundayFrom("09:00", "12:00").HasAvailableSlot(day, TimeOnly.Parse(time)).Should().Be(fits);
 
+    // Mornings and evenings are two windows: a time has to fit one of them, not both.
+    [Theory]
+    [InlineData("09:00", true)]
+    [InlineData("18:00", true)]
+    [InlineData("14:00", false)]
+    public void A_coach_with_a_midday_break_is_free_on_both_sides_of_it(string time, bool fits)
+    {
+        var hours = SundayFrom("09:00", "12:00");
+        hours.AddSlot(DayOfWeek.Sunday, new TimeOnly(17, 0), new TimeOnly(21, 0));
+
+        hours.HasAvailableSlot(DayOfWeek.Sunday, TimeOnly.Parse(time)).Should().Be(fits);
+    }
+
     [Fact]
     public void Nobody_books_past_midnight_after_the_coach_went_home() =>
         SundayFrom("18:00", "23:59").HasAvailableSlot(DayOfWeek.Sunday, new TimeOnly(23, 30)).Should().BeFalse();

@@ -20,6 +20,7 @@ public sealed class StreakOverTimeTests
     [InlineData("2026-12-22", "2026-12-29", "2027-01-05", 3)]
     [InlineData("2024-12-24", "2024-12-31", "2025-01-07", 3)]
     [InlineData("2026-12-29", "2027-01-02", "2027-01-05", 2)] // 29 Dec and 2 Jan are one week
+    [InlineData("2026-12-22", "2026-12-29", "2026-12-31", 2)] // twice in one week counts once and loses nothing
     [InlineData("2026-12-22", "2027-01-05", "2027-01-12", 2)] // the week between was missed
     public void Training_every_week_through_the_new_year_keeps_the_streak(string first, string second, string third, int weeks) =>
         Active(StreakType.WeeklyWorkout, first, second, third).CurrentStreak.Should().Be(weeks);
