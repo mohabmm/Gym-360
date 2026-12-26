@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/checkin/presentation/providers/checkin_providers.dart';
 import '../features/communication/presentation/providers/communication_providers.dart';
+import '../features/gamification/presentation/providers/gamification_providers.dart';
 import '../features/home/presentation/providers/home_providers.dart';
 import '../features/home/presentation/widgets/journey_cards.dart';
 import '../features/membership/presentation/providers/membership_providers.dart';
@@ -11,8 +13,11 @@ import '../features/plan/data/challenge_providers.dart';
 import '../features/plan/data/plan_providers.dart';
 import '../features/progress/presentation/providers/exercise_progress_providers.dart';
 import '../features/progress/presentation/providers/progress_providers.dart';
+import '../features/progress/presentation/providers/success_story_providers.dart';
 import '../features/scheduling/presentation/providers/scheduling_providers.dart';
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
+import '../features/settings/presentation/providers/settings_providers.dart';
+import '../features/workouts/presentation/providers/workouts_providers.dart';
 import 'providers.dart';
 
 /// What the coach or the desk can change while the member is away from the app: sessions, the
@@ -39,6 +44,30 @@ final List<ProviderOrFamily> liveMemberProviders = [
   nutritionTodayProvider,
   unreadNotificationCountProvider,
   notificationsProvider,
+];
+
+/// Everything loaded for the signed-in member. Dropped when another member (or nobody) is
+/// signed in, so the next member on the same phone never sees the previous one's data.
+final List<ProviderOrFamily> memberScopedProviders = [
+  ...liveMemberProviders,
+  paymentHistoryProvider,
+  checkInHistoryProvider,
+  conversationsProvider,
+  messagesProvider,
+  activeConversationIdProvider,
+  notificationPreferencesProvider,
+  myDietPlanProvider,
+  foodLogProvider,
+  waterLogProvider,
+  bodyMetricsProvider,
+  progressPhotosProvider,
+  successStoriesFeedProvider,
+  workoutsProvider,
+  workoutAssignmentsProvider,
+  workoutDetailProvider,
+  workoutLogsProvider,
+  leaderboardProvider,
+  consentsProvider,
 ];
 
 /// Reloads what the coach or the desk may have changed, at most once every [minGap] (a push tap
@@ -75,5 +104,14 @@ final refreshOnReturnProvider = Provider<void>((ref) {
   ref.onDispose(() {
     lifecycle.dispose();
     pushes.cancel();
+  });
+});
+
+/// Drops the previous member's data when the signed-in member changes (sign-out, the server
+/// ending the session, or another member signing in). Kept alive by the app shell.
+final memberDataResetProvider = Provider<void>((ref) {
+  ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
+    if (previous == null || previous == next) return;
+    memberScopedProviders.forEach(ref.container.invalidate);
   });
 });

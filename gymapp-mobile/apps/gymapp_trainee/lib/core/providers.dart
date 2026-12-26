@@ -15,11 +15,18 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 // ---------------------------------------------------------------------------
 // API Client
 // ---------------------------------------------------------------------------
+/// Counts the times the server ended the session (it refused to renew the login). The API
+/// client has already dropped the saved login by then; [AuthNotifier] watches this, finds no
+/// login and signs the member out, and the router opens the login screen.
+final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(secureStorageProvider);
   return ApiClient(
     baseUrl: ApiBaseUrl.resolve(),
     storage: storage,
+    // Without this the app stayed on screens full of errors after the session ended.
+    onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).update((n) => n + 1),
     telemetry: ref.watch(telemetryServiceProvider),
   );
 });
@@ -94,6 +101,8 @@ Future<String?> memberGymId(UserModel user, SecureStorageService storage) async 
 class AuthNotifier extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
+    // Runs again when the server ends the session: no login is left, so the member is signed out.
+    ref.watch(sessionInvalidatedProvider);
     final storage = ref.watch(secureStorageProvider);
     final token = await storage.getAccessToken();
     if (token == null) {

@@ -171,6 +171,8 @@ class GymAppTrainee extends ConsumerWidget {
     ref.watch(trialCompleteAutoOpenProvider);
     // Coming back to the app (or a push arriving) reloads what the coach may have logged.
     ref.watch(refreshOnReturnProvider);
+    // Another member signing in never sees the previous member's data.
+    ref.watch(memberDataResetProvider);
 
     final isArabic = locale.languageCode == 'ar';
     final brandingTheme = branding.when(
