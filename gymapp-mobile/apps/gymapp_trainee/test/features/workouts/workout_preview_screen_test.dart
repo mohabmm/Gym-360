@@ -11,7 +11,7 @@ final _workout = WorkoutModel(
   name: 'Push day',
   nameAr: 'يوم دفع',
   exercises: [
-    WorkoutExerciseModel(
+    const WorkoutExerciseModel(
       exerciseId: 'e1',
       exercise: ExerciseModel(
         id: 'e1',
