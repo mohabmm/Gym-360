@@ -22,7 +22,12 @@ class ConsistencyHeatmap extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final cells = [
       for (final h in strings.weekdayHeaders())
-        Center(child: Text(h, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w600))),
+        Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(h, style: text.labelSmall?.copyWith(color: context.mutedText, fontWeight: FontWeight.w600)),
+          ),
+        ),
       for (final day in heatmap.days) _Day(day: day),
     ];
     return AppCard(

@@ -1,4 +1,5 @@
 import '../utils/arabic_counts.dart';
+import '../utils/arabic_days.dart';
 import 'exercise_progress_strings.dart';
 import 'progress_stats.dart';
 
@@ -13,9 +14,8 @@ extension ProgressStrings on ExerciseProgressStrings {
   static const _monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   static const _shortMonthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  /// Mon … Sun, indexed by DateTime.weekday - 1.
-  static const _daysAr = ['إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
-  static const _daysEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  /// Sun … Sat, by `DateTime.weekday % 7`.
+  static const _daysEn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
   static const _musclesAr = {
     'Chest': 'الصدر',
@@ -111,8 +111,8 @@ extension ProgressStrings on ExerciseProgressStrings {
 
   /// Column headers for a grid starting on [firstWeekday].
   List<String> weekdayHeaders() {
-    final names = isArabic ? _daysAr : _daysEn;
-    return [for (var i = 0; i < 7; i++) names[(firstWeekday - 1 + i) % 7]];
+    final names = isArabic ? ArabicDays.short : _daysEn;
+    return [for (var i = 0; i < 7; i++) names[(firstWeekday + i) % 7]];
   }
 
   String recordsTitle(int n) => _p('$n أرقام قياسية جديدة', n == 1 ? '1 new personal record' : '$n new personal records');

@@ -1,4 +1,5 @@
 import '../utils/arabic_counts.dart';
+import '../utils/arabic_days.dart';
 import 'diet_models.dart';
 
 /// Arabic / English copy shared by the coach's diet flow and the member's diet screens.
@@ -64,13 +65,12 @@ class DietStrings {
   String sex(DietSex s) => s == DietSex.male ? _t('ذكر', 'Male') : _t('أنثى', 'Female');
 
   String weekday(int index) => isArabic
-      ? const ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][index.clamp(0, 6)]
+      ? ArabicDays.full[index.clamp(0, 6)]
       : const ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][index.clamp(0, 6)];
 
-  /// The day under a narrow bar. Every full Arabic name starts with "ال", so cutting it makes
-  /// all seven days read the same.
+  /// The day under its circle.
   String weekdayShort(int index) => isArabic
-      ? const ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'][index.clamp(0, 6)]
+      ? ArabicDays.short[index.clamp(0, 6)]
       : weekday(index).substring(0, 3);
 
   static String _n(double v) {

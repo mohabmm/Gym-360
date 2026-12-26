@@ -126,6 +126,11 @@ void main() {
     expect(DietGoal.fromProgressGoal(ProgressGoalType.buildMuscle), DietGoal.muscleGain);
   });
 
+  test('Arabic day names are whole words, the short ones without "ال"', () {
+    const s = DietStrings(true);
+    expect([for (var i = 0; i < 7; i++) 'ال${s.weekdayShort(i)}'], [for (var i = 0; i < 7; i++) s.weekday(i)]);
+  });
+
   test('short day names are seven different labels, in both languages', () {
     for (final arabic in [true, false]) {
       final s = DietStrings(arabic);

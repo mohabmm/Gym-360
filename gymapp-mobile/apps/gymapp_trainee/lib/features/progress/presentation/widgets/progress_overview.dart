@@ -258,13 +258,12 @@ class _ThisWeek extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final firstWeekday = ExerciseProgressStrings(_ar(context)).firstWeekday;
-    final weekStart = today.subtract(Duration(days: (today.weekday - firstWeekday + 7) % 7));
+    final strings = ExerciseProgressStrings(_ar(context));
+    final names = strings.weekdayHeaders();
+    final weekStart = today.subtract(Duration(days: (today.weekday - strings.firstWeekday + 7) % 7));
     bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
     final upcoming = ref.watch(upcomingSessionsProvider).valueOrNull ?? const <SessionModel>[];
     final text = Theme.of(context).textTheme;
-    const daysEn = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    const daysAr = ['إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
     return AppCard(
       key: const Key('overview_week'),
       padding: const EdgeInsets.all(14),
@@ -282,9 +281,12 @@ class _ThisWeek extends ConsumerWidget {
                     upcoming.any((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'));
                 return Expanded(
                   child: Column(children: [
-                    Text((_ar(context) ? daysAr : daysEn)[day.weekday - 1],
-                        key: Key('overview_week_day_$i'),
-                        style: text.labelSmall?.copyWith(color: context.mutedText)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(names[i],
+                          key: Key('overview_week_day_$i'),
+                          style: text.labelSmall?.copyWith(color: context.mutedText)),
+                    ),
                     const SizedBox(height: 4),
                     Container(
                       width: 28,
