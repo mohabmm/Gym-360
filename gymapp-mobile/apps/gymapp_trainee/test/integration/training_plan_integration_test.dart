@@ -102,7 +102,8 @@ void main() {
     final h = _Harness();
     await h.pump(tester);
 
-    expect(find.text('تمرين النهارده'), findsOneWidget);
+    expect(find.text('حصتك الجاية مع الكابتن'), findsOneWidget);
+    expect(find.textContaining('تمرين النهارده'), findsNothing);
     expect(find.text('الأسبوع 1 · اليوم أ'), findsOneWidget);
     expect(find.text('سكوات · Plank'), findsOneWidget);
     expect(find.text('الأسبوع ده: 0 من 2'), findsOneWidget);

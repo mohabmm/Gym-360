@@ -88,7 +88,7 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(s.todaysWorkout, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              Text(s.nextWithCoach, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               Text(view.plan.summary.displayName(s.isArabic),
                   style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             ],

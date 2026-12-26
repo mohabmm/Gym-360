@@ -8,13 +8,15 @@ class TraineePlanStrings extends PlanStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
-  String get todaysWorkout => _t('تمرين النهارده', "Today's workout");
+  /// The home card's title. Never "today's workout": the member does not train from the app,
+  /// the card only shows what the coach will take them through next.
+  String get nextWithCoach => _t('حصتك الجاية مع الكابتن', 'Your next session with your coach');
   String get myPlan => _t('خطتي', 'My plan');
   String get planTab => _t('الخطة', 'Plan');
   String get progressTab => _t('تقدمي', 'Progress');
   String get seeExercises => _t('تفاصيل التمارين', 'Exercise details');
   String get coachLogsIt => _t('الكابتن هو اللي بيسجّل الحصة معاك. دي عشان تبقى عارف هتتمرن إيه.', 'Your coach logs the session with you. This is so you know what is coming.');
-  String get doneToday => _t('خلّصت تمرين النهارده 💪', "Today's workout is done 💪");
+  String get doneToday => _t('الكابتن سجّل حصة النهارده 💪', "Your coach logged today's session 💪");
   /// "Week 1 · Day A – Upper body".
   String slotTitle(PlanSlot slot) => '${weekLabel(slot.week)} · ${slot.day.displayTitle(isArabic)}';
   String nextTime(PlanSlot slot) => _t('المرة الجاية: ${slotTitle(slot)}', 'Next time: ${slotTitle(slot)}');
