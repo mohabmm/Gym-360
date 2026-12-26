@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/permissions.dart';
+import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/exercises_provider.dart';
 
@@ -28,15 +30,18 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
   Widget build(BuildContext context) {
     final exercises = ref.watch(exercisesProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final canCreate =
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createCustomExercise) ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'مكتبة التمارين' : 'Exercise Library'),
         actions: [
-          TextButton(
-            onPressed: () => context.push(RoutePaths.customExercises),
-            child: Text(isArabic ? 'تمارين مخصصة' : 'Custom'),
-          ),
+          if (canCreate)
+            TextButton(
+              onPressed: () => context.push(RoutePaths.customExercises),
+              child: Text(isArabic ? 'تمارين مخصصة' : 'Custom'),
+            ),
         ],
       ),
       body: TabletBody(child: Column(

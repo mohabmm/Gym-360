@@ -13,6 +13,8 @@ import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 
 class MemberDetailScreen extends ConsumerWidget {
   final String memberId;
@@ -69,8 +71,7 @@ class MemberDetailScreen extends ConsumerWidget {
               ? m.gymMemberships!.first
               : null;
           return RefreshIndicator(
-            onRefresh: () async =>
-                ref.invalidate(memberDetailProvider(memberId)),
+            onRefresh: () async => refreshAfterPackageChange(ref, memberId),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -279,11 +280,11 @@ class MemberDetailScreen extends ConsumerWidget {
 
   Future<void> _showAssignTrainerDialog(
       BuildContext context, WidgetRef ref, bool isArabic) async {
-    if (await showAssignTrainerDialog(context, ref, memberId: memberId)) {
-      ref.invalidate(memberDetailProvider(memberId));
-      ref.invalidate(memberCurrentCoachProvider(memberId));
-      ref.invalidate(membersProvider);
-    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    await showAssignTrainerDialog(context, ref, memberId: memberId);
+    // Also when the dialog was closed after a failure: a sale that was saved after all
+    // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
+    refreshDeskNumbers(container, memberId);
   }
 
   Future<void> _showFreezeDialog(
@@ -321,9 +322,11 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    // The profile may be closed before the answer; its ref throws then, the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
@@ -333,8 +336,7 @@ class MemberDetailScreen extends ConsumerWidget {
             : ApiEndpoints.gymMemberUnfreeze(GymId(gymId), MemberId(memberId)),
         parser: (_) {},
       );
-      ref.invalidate(memberDetailProvider(memberId));
-      ref.invalidate(membersProvider);
+      refreshDeskNumbers(container, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(freeze
@@ -372,21 +374,23 @@ class MemberDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    // The profile may be closed before the answer; its ref throws then, the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
       await apiClient
           .delete(ApiEndpoints.gymMemberById(GymId(gymId), MemberId(memberId)));
-      ref.invalidate(membersProvider);
+      refreshDeskNumbers(container, memberId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(isArabic ? 'تم حذف العضو' : 'Member removed'),
         ),
       );
-      if (context.mounted) context.pop();
+      if (context.mounted) closeScreen(context, fallback: RoutePaths.members);
     } catch (e) {
       messenger.showSnackBar(
           SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));

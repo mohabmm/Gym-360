@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/providers.dart';
 import 'package:gymapp_gym/core/router.dart';
+import 'package:gymapp_gym/features/billing/data/package_sale_guard.dart';
 import 'package:gymapp_gym/features/billing/presentation/providers/billing_provider.dart';
 import 'package:gymapp_gym/features/billing/presentation/screens/assign_package_screen.dart';
 import 'package:gymapp_gym/features/billing/presentation/widgets/assign_package_sections.dart';
@@ -13,6 +14,7 @@ import 'package:gymapp_gym/features/members/presentation/providers/members_provi
 import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
 
+import '../../helpers/held_answers.dart';
 import '../../integration/helpers/test_api_client.dart';
 
 const _mona = UserModel(
@@ -33,6 +35,7 @@ const _template = SessionPackageTemplateModel(
   totalPrice: 1800,
   currency: 'EGP',
 );
+const _smaller = SessionPackageTemplateModel(id: 'tpl-8', gymId: 'gym-1', name: '8 sessions', sessionCount: 8, totalPrice: 1300, currency: 'EGP');
 
 /// What the desk sees for one test: current coach (if any), and where the screen was opened from.
 class _Desk {
@@ -41,22 +44,59 @@ class _Desk {
   final List<SessionPackageTemplateModel> templates;
   final String role;
 
+  /// The server saves the sale but its answer never reaches the desk (a gateway timeout).
+  final bool answerLost;
+
+  /// The lost sale reaches the member's packages only after the desk was told it failed.
+  final bool savedLate;
+
+  /// The gym has no coach yet.
+  final bool noCoaches;
+
   const _Desk({
     this.currentCoach,
     this.fromMemberProfile,
     this.templates = const [_template],
     this.role = AppConstants.roleManager,
+    this.answerLost = false,
+    this.savedLate = false,
+    this.noCoaches = false,
   });
 }
 
+/// How many times the page under the screen read the gym's running packages.
+int _homeReads = 0;
+
+/// The gym's coaches as the server lists them now; a coach added at the desk joins the list.
+final _coachesOnServer = <UserModel>[];
+
 /// A fake server that accepts a package sale, and a tall screen so nothing needs scrolling.
-TestApiClient _serverAndScreen(WidgetTester tester) {
+TestApiClient _serverAndScreen(WidgetTester tester, _Desk desk) {
   final t = buildTestApiClient();
-  t.adapter.onPost(ApiEndpoints.assignPackage, respond: (_) => t.adapter.created('pkg-1'));
+  t.adapter.onPost(
+    ApiEndpoints.assignPackage,
+    respond: (_) => desk.answerLost ? t.adapter.error(504, message: 'Gateway timeout') : t.adapter.created('pkg-1'),
+  );
+  // The member's packages, read around every sale: the new one is there once the sale was sent.
+  t.adapter.onGet(
+    ApiEndpoints.sessionPackages,
+    respond: (_) => t.adapter.ok([
+      if (_saleListed(t, desk)) {'id': 'pkg-1'},
+    ]),
+  );
   tester.view.physicalSize = const Size(1200, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   return t;
+}
+
+int _salesSent(TestApiClient t) => t.adapter.recorded.where((r) => r.method == 'POST').length;
+
+/// Whether the member's packages already show the sale. A sale saved late is missing from
+/// the two reads around the first try, and there from the third (before the second try).
+bool _saleListed(TestApiClient t, _Desk desk) {
+  final reads = t.adapter.recorded.where((r) => r.method == 'GET').length;
+  return _salesSent(t) > 0 && (!desk.savedLate || reads > 2);
 }
 
 List<Override> _overrides(TestApiClient t, _Desk desk) => [
@@ -66,14 +106,18 @@ List<Override> _overrides(TestApiClient t, _Desk desk) => [
       memberSearchProvider.overrideWith((ref, q) async => q.contains('mon') || q.contains('12') ? [_mona] : []),
       memberDetailProvider.overrideWith((ref, id) async => _mona),
       memberCurrentCoachProvider.overrideWith((ref, id) async => desk.currentCoach),
-      trainersProvider.overrideWith((ref) async => [_omar]),
+      trainersProvider.overrideWith((ref) async => desk.noCoaches ? [..._coachesOnServer] : [_omar]),
       packageTemplatesProvider.overrideWith((ref) async => desk.templates),
       staffRoleProvider.overrideWithValue(desk.role),
+      activePackagesProvider.overrideWith((ref) async {
+        _homeReads++;
+        return const [];
+      }),
     ];
 
 /// The screen opened by its own address, with nothing underneath (a web reload or a link).
 Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
-  final t = _serverAndScreen(tester);
+  final t = _serverAndScreen(tester, desk);
   final router = GoRouter(
     initialLocation: RoutePaths.assignPackage,
     routes: [
@@ -81,6 +125,19 @@ Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
       GoRoute(
         path: RoutePaths.assignPackage,
         builder: (_, __) => AssignPackageScreen(initialMemberId: desk.fromMemberProfile),
+      ),
+      // Stands in for the Add Trainer form: saving there creates the coach and returns his id.
+      GoRoute(
+        path: RoutePaths.addTrainer,
+        builder: (context, __) => Scaffold(
+          body: TextButton(
+            onPressed: () {
+              _coachesOnServer.add(_omar);
+              context.pop(_omar.id);
+            },
+            child: const Text('save the new coach'),
+          ),
+        ),
       ),
     ],
   );
@@ -98,22 +155,26 @@ Future<void> _pumpByAddress(WidgetTester tester, _Desk desk) async {
 }
 
 Future<TestApiClient> _pump(WidgetTester tester, [_Desk desk = const _Desk()]) async {
-  final t = _serverAndScreen(tester);
+  final t = _serverAndScreen(tester, desk);
   await tester.pumpWidget(ProviderScope(
     overrides: _overrides(t, desk),
     child: MaterialApp(
       locale: const Locale('en'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => AssignPackageScreen(initialMemberId: desk.fromMemberProfile),
-            )),
-            child: const Text('open'),
-          ),
-        ),
+      // The page underneath shows a desk number, as the real home does.
+      home: Consumer(
+        builder: (context, ref, _) {
+          ref.watch(activePackagesProvider);
+          return Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => AssignPackageScreen(initialMemberId: desk.fromMemberProfile),
+              )),
+              child: const Text('open'),
+            ),
+          );
+        },
       ),
     ),
   ));
@@ -137,9 +198,133 @@ bool _canAssign(WidgetTester tester) {
 }
 
 void main() {
+  setUp(() {
+    _coachesOnServer.clear();
+    _homeReads = 0;
+  });
   _findingTheMember();
   _coachAndPackage();
   _renewalWithTheSameCoach();
+  _gymWithNoCoaches();
+  _secondTryAfterALostAnswer();
+  _leavingDuringASale();
+}
+
+/// The first try (12 sessions) gets no answer and is saved late; the desk picks 8 sessions
+/// and tries again. Nothing is sent twice, but "Package assigned" then named the wrong package.
+void _secondTryAfterALostAnswer() {
+  testWidgets('a second try with another package says the first try was saved, not "Package assigned"', (tester) async {
+    const lostThenSaved = _Desk(
+      fromMemberProfile: 'member-1',
+      currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1),
+      templates: [_template, _smaller],
+      answerLost: true,
+      savedLate: true,
+    );
+    final t = await _pump(tester, lostThenSaved);
+    await _pickPackageAndAssign(tester);
+    await _confirm(tester);
+    expect(find.byType(AssignPackageScreen), findsOneWidget, reason: 'the first try failed: the screen stays');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await _pickPackageAndAssign(tester, template: 'tpl-8');
+    await _confirm(tester);
+
+    expect(_salesSent(t), 1, reason: 'the second try sends nothing');
+    expect(find.text("The first try was already saved. Check the member's package before selling again."), findsOneWidget);
+    expect(find.text('Package assigned'), findsNothing);
+  });
+
+  test('the two lines the desk can read once a sale counts as done', () {
+    expect(saleDoneText(SaleOutcome.saved, isArabic: true), 'تم تعيين الباقة');
+    expect(
+      saleDoneText(SaleOutcome.savedByEarlierTry, isArabic: true),
+      'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.',
+    );
+  });
+}
+
+/// A renewal whose sale was confirmed, with the server's answer still on its way.
+Future<HeldAnswers> _sellWithTheAnswerHeld(WidgetTester tester) async {
+  final t = await _pump(tester, _renewal);
+  final held = holdAnswers(t);
+  await _pickPackageAndAssign(tester);
+  await tester.tap(find.text('Confirm'));
+  await _pumpAWhile(tester);
+  return held;
+}
+
+/// The button shows a spinner while the sale is on its way, so the screen never settles:
+/// one frame to start what was asked for, then long enough for a page to slide away.
+Future<void> _pumpAWhile(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+void _leavingDuringASale() {
+  testWidgets('Back does nothing while a sale is on its way', (tester) async {
+    final held = await _sellWithTheAnswerHeld(tester);
+
+    await tester.binding.handlePopRoute();
+    await _pumpAWhile(tester);
+    expect(find.byType(AssignPackageScreen), findsOneWidget);
+
+    held.release();
+    await tester.pumpAndSettle();
+    expect(find.text('Package assigned'), findsOneWidget);
+  });
+
+  // The reload went through the screen's own ref, which throws once the screen is gone:
+  // the sale was saved, but the home screen kept the old numbers.
+  testWidgets('the screen is gone before the answer: the sale is still reported and the numbers reload', (tester) async {
+    final held = await _sellWithTheAnswerHeld(tester);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await _pumpAWhile(tester);
+    expect(find.byType(AssignPackageScreen), findsNothing);
+    final readsBefore = _homeReads;
+
+    held.release();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Package assigned'), findsOneWidget);
+    expect(_homeReads, readsBefore + 1, reason: 'the page underneath reads its numbers again');
+  });
+}
+
+Future<void> _confirm(WidgetTester tester) async {
+  await tester.tap(find.text('Confirm'));
+  await tester.pumpAndSettle();
+}
+
+/// The coach step was an empty list of choices with no word of why: a dead end at the desk.
+void _gymWithNoCoaches() {
+  const noCoaches = _Desk(fromMemberProfile: 'member-1', noCoaches: true, role: AppConstants.roleReceptionist);
+
+  testWidgets('no coaches: the desk is told why, adds a coach from here and he is picked for the sale', (tester) async {
+    await _pumpByAddress(tester, noCoaches);
+
+    expect(find.text('No approved coaches yet. Add a coach first.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('trainer-dropdown')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('add-coach')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('save the new coach'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Omar Coach'), findsOneWidget, reason: 'the new coach is already picked');
+    await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+    await tester.pumpAndSettle();
+    expect(_canAssign(tester), isTrue);
+  });
+
+  testWidgets('no coaches, and a role that may not add one: told who can, with no button', (tester) async {
+    await _pumpByAddress(tester, const _Desk(fromMemberProfile: 'member-1', noCoaches: true, role: ''));
+
+    expect(find.text('No coaches yet. Ask a manager or the owner to add one.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-coach')), findsNothing);
+  });
 }
 
 /// A member who still has sessions keeps his coach; the server's "current package" often
@@ -149,8 +334,8 @@ const _renewal = _Desk(
   currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1),
 );
 
-Future<void> _pickPackageAndAssign(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
+Future<void> _pickPackageAndAssign(WidgetTester tester, {String template = 'tpl-12'}) async {
+  await tester.tap(find.byKey(ValueKey('template-$template')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('assign-package')));
   await tester.pumpAndSettle();
@@ -173,6 +358,21 @@ void _renewalWithTheSameCoach() {
     await tester.pumpAndSettle();
 
     expect(find.text('desk home'), findsOneWidget);
+  });
+
+  testWidgets('a sale the server saved without answering counts as done and is not offered again', (tester) async {
+    final t = await _pump(
+      tester,
+      const _Desk(fromMemberProfile: 'member-1', currentCoach: SessionPackageModel(id: 'p0', trainerId: 'coach-1', remainingSessions: 1), answerLost: true),
+    );
+
+    await _pickPackageAndAssign(tester);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    expect(_salesSent(t), 1);
+    expect(find.text('Package assigned'), findsOneWidget);
+    expect(find.text('open'), findsOneWidget, reason: 'the screen closed: there is no button left to sell it again');
   });
 
   test('the confirm sentence leaves no gap when the coach is not known', () {

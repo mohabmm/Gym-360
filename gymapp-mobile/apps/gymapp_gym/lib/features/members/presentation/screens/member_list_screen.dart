@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../billing/presentation/providers/billing_provider.dart';
 import '../providers/members_provider.dart';
+import '../widgets/current_coach.dart';
 
 class MemberListScreen extends ConsumerStatefulWidget {
   const MemberListScreen({super.key});
@@ -22,10 +24,25 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
   final _debouncer = Debouncer(milliseconds: 400);
 
   @override
+  void initState() {
+    super.initState();
+    // The box starts from the search in force, so the box and the list always agree.
+    _searchController.text = ref.read(memberFilterProvider).search ?? '';
+  }
+
+  @override
   void dispose() {
+    _debouncer.dispose();
     _searchController.dispose();
     super.dispose();
   }
+
+  /// Applies the typed search once typing pauses. The filter is read at that moment, not
+  /// when typing began, so a status chip tapped in between is kept.
+  void _search(String value) => _debouncer.run(() {
+        final current = ref.read(memberFilterProvider.notifier);
+        current.state = current.state.copyWith(search: value, page: 1);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -57,12 +74,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                   ? 'بحث بالاسم أو الهاتف أو البريد'
                   : 'Search by name, phone, or email',
               prefixIcon: const Icon(Icons.search),
-              onChanged: (value) {
-                _debouncer.run(() {
-                  ref.read(memberFilterProvider.notifier).state =
-                      filter.copyWith(search: value, page: 1);
-                });
-              },
+              onChanged: _search,
             ),
           ),
 
@@ -147,7 +159,10 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                 }
 
                 return RefreshIndicator(
-                  onRefresh: () => ref.refresh(membersProvider.future),
+                  onRefresh: () {
+                    refreshAfterPackageChange(ref);
+                    return ref.read(membersProvider.future);
+                  },
                   child: ListView.builder(
                     // Room under the last row so the add button never covers it.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
@@ -293,12 +308,6 @@ final runningPackagesProvider = Provider.autoDispose<Map<String, SessionPackageM
   if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))) return const {};
   return runningPackageByMember(ref.watch(activePackagesProvider).valueOrNull ?? const []);
 });
-
-/// Each member's running package (sessions still left), keyed by member id.
-Map<String, SessionPackageModel> runningPackageByMember(List<SessionPackageModel> packages) => {
-      for (final p in packages)
-        if (p.memberId.isNotEmpty && p.remainingSessions > 0) p.memberId: p,
-    };
 
 /// The member's status as the desk reads it, with its color.
 (String, Color) memberStatusLabel(String? status, {required bool isArabic}) => switch ((status ?? AppConstants.memberActive).toLowerCase()) {

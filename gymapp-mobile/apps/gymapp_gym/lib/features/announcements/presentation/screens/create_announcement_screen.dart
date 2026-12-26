@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/close_screen.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/router.dart';
 import '../providers/announcements_provider.dart';
 import '../../../../core/error_text.dart';
 
@@ -67,7 +68,6 @@ class _CreateAnnouncementScreenState
       // misreads as "create failed".
       ref.invalidate(announcementsProvider);
       if (mounted) {
-        context.pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -77,6 +77,7 @@ class _CreateAnnouncementScreenState
             ),
           ),
         );
+        closeScreen(context, fallback: RoutePaths.announcements);
       }
     } catch (e) {
       if (mounted) {

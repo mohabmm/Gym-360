@@ -24,15 +24,38 @@ String sessionsLeftText(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
   final total = package.totalSessions;
   if (left <= 0) return isArabic ? 'خلصت كل الحصص' : 'No sessions left';
-  if (isArabic) return 'باقي ${sessionsAr(left)} من $total';
-  return '$left of $total ${total == 1 ? 'session' : 'sessions'} left';
+  final note = packagesNote(package, isArabic: isArabic);
+  if (isArabic) return 'باقي ${sessionsAr(left)} من $total$note';
+  return '$left of $total ${total == 1 ? 'session' : 'sessions'} left$note';
 }
 
 /// Short form for a list row: «باقي 3 حصص» / "3 left".
 String sessionsLeftShort(SessionPackageModel package, {required bool isArabic}) {
   final left = package.remainingSessions;
   if (left <= 0) return isArabic ? 'خلصت الحصص' : 'None left';
-  return isArabic ? 'باقي ${sessionsAr(left)}' : '$left left';
+  final note = packagesNote(package, isArabic: isArabic);
+  return isArabic ? 'باقي ${sessionsAr(left)}$note' : '$left left$note';
+}
+
+/// How many running packages were added up into one number (a member who renewed early).
+/// Kept beside the package, not in it: the model is the server's and has no field for it.
+final _addedUp = Expando<int>('running packages added up');
+
+/// Marks [sum] as [count] running packages added up, so its sessions left say so.
+SessionPackageModel addedUpFrom(SessionPackageModel sum, int count) {
+  _addedUp[sum] = count;
+  return sum;
+}
+
+const _packagesAr = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
+
+/// « (باقتين)» / " (2 packages)" after a sessions-left number that adds up more than one
+/// running package; empty for a single package. Without it «باقي 13 حصة من 24» reads as
+/// one 24-session package that nobody sold.
+String packagesNote(SessionPackageModel package, {required bool isArabic}) {
+  final count = _addedUp[package] ?? 1;
+  if (count < 2) return '';
+  return isArabic ? ' (${_packagesAr.of(count)})' : ' ($count packages)';
 }
 
 /// Red when nothing is left, amber when running low (the same rule the coach and member see),

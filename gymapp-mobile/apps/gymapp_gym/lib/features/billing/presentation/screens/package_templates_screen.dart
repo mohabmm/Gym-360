@@ -242,6 +242,15 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     super.dispose();
   }
 
+  /// The validity part of a save: the days typed, or, on an edit with the field emptied,
+  /// the server's switch that removes the validity. Leaving the days out was read as "no
+  /// change", so a validity once set could never be taken off. Older servers ignore the
+  /// switch and keep the days they have.
+  Map<String, Object> _validityFields(int? days) => {
+        if (days != null) 'validityDays': days,
+        if (days == null && _isEdit) 'clearValidity': true,
+      };
+
   Future<void> _save(bool isArabic) async {
     final ref = widget.parentRef;
     final messenger = ScaffoldMessenger.of(widget.hostContext);
@@ -277,7 +286,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
         'sessionCount': sessionCount,
         'pricePerSession': totalPrice / sessionCount,
         'totalPrice': totalPrice,
-        if (validityDays != null) 'validityDays': validityDays,
+        ..._validityFields(validityDays),
       };
       if (_isEdit) {
         await api.put<void>('${ApiEndpoints.packageTemplates}/${widget.existing!.id}', data: body, parser: (_) {});

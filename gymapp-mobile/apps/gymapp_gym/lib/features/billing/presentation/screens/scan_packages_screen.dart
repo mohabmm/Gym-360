@@ -17,6 +17,7 @@ String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
 /// "Scan price sheet": pick camera or gallery, then review what was read. Returns when the
 /// staff member cancels or the review screen closes.
 Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
+  if (!ref.read(sheetScanSupportedProvider)) return _sayPhoneAppOnly(context);
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (sheet) => SafeArea(
@@ -41,6 +42,23 @@ Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
   if (path == null || !context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path)));
 }
+
+/// On the web link: says where scanning works instead of asking for a photo it cannot read.
+Future<void> _sayPhoneAppOnly(BuildContext context) => showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        key: const Key('scan_phone_app_only'),
+        title: Text(_t(dialog, 'متاحة في تطبيق الموبايل', 'Available in the phone app')),
+        content: Text(_t(
+          dialog,
+          'قراءة ورقة الأسعار بالكاميرا شغالة في تطبيق جيم 360 على الموبايل بس. افتح التطبيق على موبايلك، أو ضيف الباقات بنفسك من هنا.',
+          'Reading the price sheet with the camera works in the Gym 360 phone app only. Open the app on your phone, or add the packages yourself here.',
+        )),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(dialog), child: Text(_t(dialog, 'تمام', 'OK'))),
+        ],
+      ),
+    );
 
 /// One row read off the sheet, as the staff member edits it.
 class _Draft {

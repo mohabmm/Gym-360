@@ -37,6 +37,7 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
   WidgetTester tester, {
   List<ScannedPackage> rows = _firstGymSheet,
   List<SessionPackageTemplateModel> existing = const [_existingTen],
+  bool onWebLink = false,
 }) async {
   final t = buildTestApiClient();
   t.adapter.onPost(ApiEndpoints.packageTemplates, respond: (_) => t.adapter.created('tpl-new'));
@@ -52,6 +53,7 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
       isFeatureEnabledProvider.overrideWith((ref, key) => key == FeatureFlagKeys.ptPackageScan),
       managedPackageTemplatesProvider.overrideWith((ref) async => existing),
       packageSheetReaderProvider.overrideWithValue(reader),
+      if (onWebLink) sheetScanSupportedProvider.overrideWithValue(false),
       sheetPhotoPickerProvider.overrideWithValue((source) async {
         sources.add(source);
         return '/tmp/sheet.jpg';
@@ -67,6 +69,7 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('packages_scan')));
   await tester.pumpAndSettle();
+  if (onWebLink) return (t, reader, sources);
   await tester.tap(find.byKey(const Key('scan_source_gallery')));
   await tester.pumpAndSettle();
   return (t, reader, sources);
@@ -75,6 +78,23 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
 Finder _field(String key) => find.descendant(of: find.byKey(Key(key)), matching: find.byType(TextField));
 
 void main() {
+  /// The text reader exists only in the phone app: on the web link the scan asked for a photo
+  /// and then always failed with "couldn't read the photo".
+  testWidgets('on the web link, scan says it works in the phone app and asks for no photo', (tester) async {
+    final (_, reader, sources) = await _pump(tester, onWebLink: true);
+
+    expect(find.byKey(const Key('scan_phone_app_only')), findsOneWidget);
+    expect(find.textContaining('Gym 360 phone app only'), findsOneWidget);
+    expect(find.byKey(const Key('scan_source_gallery')), findsNothing);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('packages_scan')), findsOneWidget, reason: 'back on Package Templates, where a package can be added by hand');
+    expect(sources, isEmpty);
+    expect(reader.readPath, isNull);
+  });
+
   testWidgets('scan → rows read off the sheet; a size the gym already sells starts unticked', (tester) async {
     final (_, reader, sources) = await _pump(tester);
 

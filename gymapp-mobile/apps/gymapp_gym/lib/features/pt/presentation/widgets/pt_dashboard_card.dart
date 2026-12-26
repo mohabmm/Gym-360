@@ -187,6 +187,8 @@ class PtDashboardCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ar = _ar(context);
     return ref.watch(ptDashboardProvider(30)).when(
+          // A reload that fails keeps the numbers that were there; the card used to vanish.
+          skipError: true,
           data: (d) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

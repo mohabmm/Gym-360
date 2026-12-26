@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/permissions.dart';
+import '../../../../core/providers.dart';
 import '../providers/trainers_provider.dart';
 
 class TrainerDetailScreen extends ConsumerWidget {
@@ -16,6 +18,8 @@ class TrainerDetailScreen extends ConsumerWidget {
     // Ratings live behind pt.coach_ratings: with it off the ratings route redirects
     // to the dashboard, so the action (and the request) must not exist at all.
     final ratingsOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptCoachRatings);
+    final canSeeRatings =
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.viewTrainerRatings) ?? false;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
 
@@ -23,7 +27,7 @@ class TrainerDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(isArabic ? 'ملف المدرب' : 'Trainer Profile'),
         actions: [
-          if (ratingsOn)
+          if (ratingsOn && canSeeRatings)
             IconButton(
               icon: const Icon(Icons.star_rate),
               onPressed: () => context.push('/gamification/ratings/$trainerId'),

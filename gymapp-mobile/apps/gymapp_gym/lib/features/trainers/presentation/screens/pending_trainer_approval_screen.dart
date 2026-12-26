@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../providers/trainers_provider.dart';
 import '../../../../core/error_text.dart';
@@ -13,6 +14,8 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingTrainersProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final canApprove =
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.approveTrainer) ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -58,19 +61,22 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.check_circle, color: AppColors.success),
-                            onPressed: () => _approve(context, ref, t.id, isArabic),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.cancel, color: AppColors.error),
-                            onPressed: () => _reject(context, ref, t.id, isArabic),
-                          ),
-                        ],
-                      ),
+                      if (canApprove)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.check_circle, color: AppColors.success),
+                              tooltip: isArabic ? 'قبول' : 'Approve',
+                              onPressed: () => _approve(context, ref, t.id, isArabic),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.cancel, color: AppColors.error),
+                              tooltip: isArabic ? 'رفض' : 'Reject',
+                              onPressed: () => _reject(context, ref, t.id, isArabic),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 );

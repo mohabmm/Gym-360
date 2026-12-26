@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../data/package_sale_guard.dart';
+
+/// What the desk is told once a sale counts as done. When it was an earlier try that got
+/// saved, the package picked now may be another one: say so instead of "package assigned".
+String saleDoneText(SaleOutcome outcome, {required bool isArabic}) => switch (outcome) {
+      SaleOutcome.saved => isArabic ? 'تم تعيين الباقة' : 'Package assigned',
+      SaleOutcome.savedByEarlierTry => isArabic
+          ? 'المحاولة الأولى اتسجلت بالفعل. راجع باقة العضو قبل ما تبيع تاني.'
+          : 'The first try was already saved. Check the member\'s package before selling again.',
+    };
 
 /// "1  Member" — numbered step title; greyed out until the previous step is done.
 class StepTitle extends StatelessWidget {
@@ -50,6 +60,15 @@ class LockedCoachTile extends StatelessWidget {
     return isArabic ? 'الكابتن $name' : 'Coach $name';
   }
 
+  /// How many sessions are left with this coach, and that the new package stays with them.
+  String get _stays {
+    final left = current.remainingSessions;
+    final note = packagesNote(current, isArabic: isArabic);
+    return isArabic
+        ? 'باقي له ${sessionsAr(left)}$note مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
+        : '$left sessions left$note with this coach. The new package stays with the same coach (one coach at a time).';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -58,9 +77,7 @@ class LockedCoachTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.lock_outline),
         title: Text(_title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(isArabic
-            ? 'باقي له ${sessionsAr(current.remainingSessions)} مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
-            : '${current.remainingSessions} sessions left with this coach. The new package stays with the same coach (one coach at a time).'),
+        subtitle: Text(_stays),
       ),
     );
   }

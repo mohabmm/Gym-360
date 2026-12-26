@@ -54,6 +54,7 @@ import '../features/pt/presentation/screens/session_review_screen.dart';
 import 'feature_flags.dart';
 import 'permissions.dart';
 import 'providers.dart';
+import 'role_guard.dart';
 
 // Route paths
 abstract class RoutePaths {
@@ -141,14 +142,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoginPage = state.matchedLocation == RoutePaths.login;
       final isKioskPage = state.matchedLocation == RoutePaths.kiosk;
 
+      // Disabled features and pages this staff role may not use: back to the dashboard
+      // (covers typed addresses and links too).
+      String? guarded() {
+        final location = state.uri.toString();
+        return staffRouteGuard.redirect(location, flags) ?? roleRedirect(location, auth?.staffRole);
+      }
+
       // Allow kiosk if authenticated (and attendance is on for this gym)
-      if (isKioskPage && isLoggedIn)
-        return staffRouteGuard.redirect(state.uri.toString(), flags);
+      if (isKioskPage && isLoggedIn) return guarded();
 
       if (!isLoggedIn && !isLoginPage) return RoutePaths.login;
       if (isLoggedIn && isLoginPage) return RoutePaths.dashboard;
-      // Disabled features: redirect to the dashboard (covers deep links too).
-      return staffRouteGuard.redirect(state.uri.toString(), flags);
+      return guarded();
     },
     routes: [
       // Login
@@ -517,8 +523,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final role = ref.read(staffRoleProvider) ?? '';
     final flags = ref.read(featureFlagsProvider);
     bool on(String key) => flags.isEnabled(key);
-    final isOwnerOrManager =
-        role.toLowerCase() == 'owner' || role.toLowerCase() == 'manager';
+    final isOwnerOrManager = StaffPermissions.hasPermission(role, StaffPermission.viewAnalytics);
 
     showModalBottomSheet(
       context: context,

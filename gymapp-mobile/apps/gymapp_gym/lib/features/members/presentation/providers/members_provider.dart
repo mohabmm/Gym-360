@@ -57,7 +57,9 @@ class MemberFilter {
   }
 }
 
-final memberFilterProvider = StateProvider<MemberFilter>((ref) {
+/// Lives only while the members list is open. Kept for the whole app run, it still
+/// filtered the list on the next visit while the new, empty search box showed nothing.
+final memberFilterProvider = StateProvider.autoDispose<MemberFilter>((ref) {
   return const MemberFilter();
 });
 

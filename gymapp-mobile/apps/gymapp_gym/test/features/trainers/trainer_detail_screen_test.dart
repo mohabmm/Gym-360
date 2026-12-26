@@ -3,8 +3,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/core/providers.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/trainer_detail_screen.dart';
+
+import '../../helpers/phone.dart';
 
 class _Flags implements FeatureFlagService {
   @override
@@ -25,9 +28,10 @@ class _Flags implements FeatureFlagService {
 
 const _trainer = UserModel(id: 't-1', email: 'omar@gym.eg', firstName: 'Omar', lastName: 'Ali', role: 'trainer');
 
-Widget _app(FeatureFlags flags, {List<TrainerRatingModel> ratings = const []}) => ProviderScope(
+Widget _app(FeatureFlags flags, {List<TrainerRatingModel> ratings = const [], String role = 'owner'}) => ProviderScope(
       overrides: [
         featureFlagServiceProvider.overrideWithValue(_Flags(flags)),
+        authProvider.overrideWith(() => DeskAuth(role)),
         trainerDetailProvider('t-1').overrideWith((ref) async => _trainer),
         trainerRatingsProvider('t-1').overrideWith((ref) async => ratings),
       ],
@@ -63,5 +67,11 @@ void main() {
 
     expect(find.byIcon(Icons.star_rate), findsOneWidget);
     expect(find.text('4.5'), findsOneWidget);
+
+    // The ratings page is the owner's and a manager's: the front desk gets no button to it.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(flags, role: 'receptionist'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star_rate), findsNothing);
   });
 }

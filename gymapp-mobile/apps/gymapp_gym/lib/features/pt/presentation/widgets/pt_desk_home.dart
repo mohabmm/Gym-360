@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -24,8 +25,8 @@ class PtDeskHome extends ConsumerWidget {
     final canAssign =
         auth?.hasPermission(StaffPermission.assignPackage) ?? false;
     final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? false;
-    final role = (auth?.staffRole ?? '').toLowerCase();
-    final isOwnerOrManager = role == 'owner' || role == 'manager';
+    // The owner's numbers: owner and manager, the same roles that may open the PT dashboard.
+    final isOwnerOrManager = auth?.hasPermission(StaffPermission.viewAnalytics) ?? false;
     final pagePad = context.responsivePagePadding;
 
     final trials = flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts)
@@ -43,12 +44,7 @@ class PtDeskHome extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'الرئيسية' : 'Home')),
       body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(notConvertedTrialsProvider);
-          ref.invalidate(pendingInterestsProvider);
-          ref.invalidate(disputedSessionsProvider);
-          ref.invalidate(ptDashboardProvider(30));
-        },
+        onRefresh: () async => refreshAfterPackageChange(ref),
         child: ListView(
           padding: EdgeInsets.all(pagePad),
           children: [

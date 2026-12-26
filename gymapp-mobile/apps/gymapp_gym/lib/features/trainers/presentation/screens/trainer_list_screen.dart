@@ -16,20 +16,20 @@ class TrainerListScreen extends ConsumerWidget {
     final trainers = ref.watch(trainersProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     // Owner, manager and receptionist can all add a coach at the desk.
-    final canAdd = ref
-            .watch(authProvider)
-            .valueOrNull
-            ?.hasPermission(StaffPermission.addTrainer) ??
-        false;
+    final auth = ref.watch(authProvider).valueOrNull;
+    final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? false;
+    // Sign-up requests are approved or rejected by the owner or a manager only.
+    final canApprove = auth?.hasPermission(StaffPermission.approveTrainer) ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'المدربون' : 'Trainers'),
         actions: [
-          TextButton(
-            onPressed: () => context.push(RoutePaths.pendingTrainers),
-            child: Text(isArabic ? 'طلبات الانضمام' : 'Pending'),
-          ),
+          if (canApprove)
+            TextButton(
+              onPressed: () => context.push(RoutePaths.pendingTrainers),
+              child: Text(isArabic ? 'طلبات الانضمام' : 'Pending'),
+            ),
         ],
       ),
       floatingActionButton: canAdd

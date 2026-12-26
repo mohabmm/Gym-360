@@ -5,13 +5,22 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/permissions.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../pt/presentation/widgets/pt_desk_home.dart';
 import '../providers/dashboard_provider.dart';
 
-class GymDashboardScreen extends ConsumerWidget {
+/// The home tab. Its numbers reload when the app comes back to the front.
+class GymDashboardScreen extends StatelessWidget {
   const GymDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const DeskRefreshOnResume(child: _GymDashboard());
+}
+
+class _GymDashboard extends ConsumerWidget {
+  const _GymDashboard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,6 +84,9 @@ class GymDashboardScreen extends ConsumerWidget {
         ],
       ),
       body: dashboard.when(
+        // A reload that fails (the app came back before the network did) keeps the
+        // numbers that were on screen instead of putting an error in their place.
+        skipError: true,
         data: (data) => RefreshIndicator(
           onRefresh: () => ref.refresh(dashboardProvider.future),
           child: ListView(

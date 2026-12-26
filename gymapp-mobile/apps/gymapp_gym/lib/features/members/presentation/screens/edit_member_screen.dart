@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/members_provider.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
+import '../../../../core/router.dart';
 
 class EditMemberScreen extends ConsumerStatefulWidget {
   final String memberId;
@@ -45,6 +47,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _loading = true);
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -64,10 +67,10 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
         },
         parser: (_) {},
       );
+      // Also when the screen was closed before the answer: the member did change.
+      refreshDeskNumbers(container, widget.memberId);
       if (mounted) {
-        ref.invalidate(memberDetailProvider(widget.memberId));
-        ref.invalidate(membersProvider);
-        context.pop();
+        closeScreen(context, fallback: RoutePaths.memberDetail.replaceFirst(':id', widget.memberId));
       }
     } catch (e) {
       if (mounted) {

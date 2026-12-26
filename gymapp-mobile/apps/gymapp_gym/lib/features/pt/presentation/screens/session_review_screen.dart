@@ -4,57 +4,157 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/desk_ui.dart';
+import '../../../../core/desk_refresh.dart';
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../members/presentation/providers/members_provider.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../providers/pt_providers.dart';
 
-/// pt.dual_session_logging — sessions the trainee said did not happen. Reversing
-/// one gives the session back to the trainee's package.
-class SessionReviewScreen extends ConsumerWidget {
+/// What the desk can decide about a session the trainee said did not happen: the route it
+/// calls, the short question asked first, and what the desk is told when it is done.
+class _Decision {
+  final String Function(String sessionId) route;
+  final _Wording title;
+  final _Wording body;
+  final _Wording done;
+
+  /// What a 404 means for this decision when it is not "the session was not found": a
+  /// server that does not have the route yet.
+  final _Wording? routeMissing;
+
+  const _Decision({required this.route, required this.title, required this.body, required this.done, this.routeMissing});
+
+  /// The trainee is right: the session stops counting and goes back to the package.
+  static const reverse = _Decision(
+    route: ApiEndpoints.sessionReverse,
+    title: (ar: 'إلغاء احتساب الحصة؟', en: 'Reverse this session?'),
+    body: (
+      ar: 'لن تُحتسب الحصة وستعود إلى باقة المتدرب.',
+      en: "The session will no longer count and goes back to the trainee's package.",
+    ),
+    done: (ar: 'تمت إعادة الحصة للباقة', en: 'Session given back'),
+  );
+
+  /// The session did happen: it stays counted and only leaves the review list.
+  static const happened = _Decision(
+    route: sessionDisputeRejectPath,
+    title: (ar: 'الحصة حصلت فعلاً؟', en: 'Did the session happen?'),
+    body: (
+      ar: 'الحصة هتفضل محسوبة من باقة المتدرب، وهتتشال من قايمة المراجعة.',
+      en: "The session stays counted on the trainee's package and leaves the review list.",
+    ),
+    done: (ar: 'تمام، الحصة فضلت محسوبة', en: 'Done. The session stays counted.'),
+    routeMissing: (
+      ar: 'الاختيار ده لسه مش متاح. جرّب تاني بعد شوية.',
+      en: 'This option is not available yet. Please try again later.',
+    ),
+  );
+}
+
+typedef _Wording = ({String ar, String en});
+
+extension on _Wording {
+  String pick(bool isArabic) => isArabic ? ar : en;
+}
+
+/// One decision the desk confirmed, in the screen's language.
+typedef _Ask = ({SessionModel session, _Decision decision, bool isArabic});
+
+/// The desk decided a disputed session did happen (the server answers 204).
+String sessionDisputeRejectPath(String sessionId) =>
+    '${ApiEndpoints.basePrefix}/scheduling/sessions/$sessionId/dispute/reject';
+
+/// Why a decision did not go through, in the screen's language. Only the "session
+/// happened" route can be missing on an older server, so only there a 404 reads "not
+/// available yet"; on Reverse a 404 is about the session itself.
+String _failureText(Object error, _Ask ask) {
+  final missing = ask.decision.routeMissing;
+  if (missing != null && _isNotFound(error)) return missing.pick(ask.isArabic);
+  return staffErrorText(error, isArabic: ask.isArabic);
+}
+
+bool _isNotFound(Object error) => error is ApiException && error.statusCode == 404;
+
+/// Sends the decision and reloads every number it changes; returns what to tell the desk.
+///
+/// It reloads through [container], not the screen's ref: when the desk pressed Back while
+/// the answer was on its way, that ref threw, and the desk read "error" about a session
+/// that was already reversed. A session someone already reviewed reloads the list too:
+/// what is on screen is old.
+Future<String> _sendDecision(ProviderContainer container, _Ask ask) async {
+  final (:session, :decision, :isArabic) = ask;
+  try {
+    await container.read(apiClientProvider).postVoid(decision.route(session.id));
+  } catch (error) {
+    if (sessionAlreadyReviewed(error)) refreshDeskNumbers(container, session.memberId);
+    return _failureText(error, ask);
+  }
+  refreshDeskNumbers(container, session.memberId);
+  return decision.done.pick(isArabic);
+}
+
+/// pt.dual_session_logging — sessions the trainee said did not happen. The desk either
+/// reverses one (it goes back to the trainee's package) or says it did happen.
+class SessionReviewScreen extends ConsumerStatefulWidget {
   const SessionReviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  ConsumerState<SessionReviewScreen> createState() => _SessionReviewScreenState();
+}
+
+class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
+  /// Sessions whose decision is on its way: their two buttons stay off until the answer
+  /// comes, so the same session is not decided twice.
+  final Set<String> _deciding = {};
+
+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  /// Asks the short question, sends the decision, then says how it went.
+  Future<void> _decide(SessionModel session, _Decision decision) async {
+    final ask = (session: session, decision: decision, isArabic: _isArabic);
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final confirmed = await _confirm(decision);
+    if (!confirmed || !mounted) return;
+    setState(() => _deciding.add(session.id));
+    final outcome = await _sendDecision(container, ask);
+    messenger.showSnackBar(SnackBar(content: Text(outcome)));
+    if (mounted) setState(() => _deciding.remove(session.id));
+  }
+
+  Future<bool> _confirm(_Decision decision) async {
+    final isArabic = _isArabic;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(decision.title.pick(isArabic)),
+        content: Text(decision.body.pick(isArabic)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(isArabic ? 'تأكيد' : 'Confirm')),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Widget _card(SessionModel session, DateFormat format) {
+    final busy = _deciding.contains(session.id);
+    return _DisputedCard(
+      session: session,
+      isArabic: _isArabic,
+      when: format.format(session.scheduledAt),
+      onReverse: busy ? null : () => _decide(session, _Decision.reverse),
+      onHappened: busy ? null : () => _decide(session, _Decision.happened),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = _isArabic;
     final sessions = ref.watch(disputedSessionsProvider);
     final format = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en');
-
-    Future<void> reverse(SessionModel s) async {
-      final messenger = ScaffoldMessenger.of(context);
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title:
-              Text(isArabic ? 'إلغاء احتساب الحصة؟' : 'Reverse this session?'),
-          content: Text(isArabic
-              ? 'لن تُحتسب الحصة وستعود إلى باقة المتدرب.'
-              : 'The session will no longer count and goes back to the trainee\'s package.'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(isArabic ? 'تأكيد' : 'Confirm')),
-          ],
-        ),
-      );
-      if (ok != true) return;
-      try {
-        await ref
-            .read(apiClientProvider)
-            .postVoid(ApiEndpoints.sessionReverse(s.id));
-        ref.invalidate(disputedSessionsProvider);
-        messenger.showSnackBar(SnackBar(
-            content: Text(
-                isArabic ? 'تمت إعادة الحصة للباقة' : 'Session given back')));
-      } catch (_) {
-        messenger.showSnackBar(SnackBar(
-            content: Text(
-                isArabic ? 'تعذّر التنفيذ' : 'Could not reverse the session')));
-      }
-    }
 
     return Scaffold(
       appBar:
@@ -77,12 +177,7 @@ class SessionReviewScreen extends ConsumerWidget {
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: list.length,
-                  itemBuilder: (_, i) => _DisputedCard(
-                    session: list[i],
-                    isArabic: isArabic,
-                    when: format.format(list[i].scheduledAt),
-                    onReverse: () => reverse(list[i]),
-                  ),
+                  itemBuilder: (_, i) => _card(list[i], format),
                 ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
@@ -96,14 +191,22 @@ class SessionReviewScreen extends ConsumerWidget {
 }
 
 /// One disputed session: whose it is and with which coach (looked up by id, the list sends
-/// only ids), when it was, and the button that gives the session back.
+/// only ids), when it was, and the desk's two answers: it happened, or give it back.
+/// Both answers are off (null) while a decision on this session is on its way.
 class _DisputedCard extends ConsumerWidget {
   final SessionModel session;
   final bool isArabic;
   final String when;
-  final VoidCallback onReverse;
+  final VoidCallback? onReverse;
+  final VoidCallback? onHappened;
 
-  const _DisputedCard({required this.session, required this.isArabic, required this.when, required this.onReverse});
+  const _DisputedCard({
+    required this.session,
+    required this.isArabic,
+    required this.when,
+    required this.onReverse,
+    required this.onHappened,
+  });
 
   /// The member's name, looked up by id; a plain "Trainee" until it loads.
   String _memberName(WidgetRef ref) {
@@ -142,9 +245,18 @@ class _DisputedCard extends ConsumerWidget {
               ]),
             ),
           ]),
+          // Side by side where they fit; one under the other on a narrow phone or with large text.
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(onPressed: onReverse, child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
+            child: OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(onPressed: onHappened, child: Text(isArabic ? 'الحصة حصلت' : 'Session happened')),
+                TextButton(onPressed: onReverse, child: Text(isArabic ? 'إلغاء الاحتساب' : 'Reverse')),
+              ],
+            ),
           ),
         ],
       ),

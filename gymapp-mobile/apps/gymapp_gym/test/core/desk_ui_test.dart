@@ -17,6 +17,17 @@ void main() {
     expect(sessionsLeftText(_package(1, 3), isArabic: false), '1 of 3 sessions left');
   });
 
+  test('a number that adds up several running packages says how many, a single package says nothing', () {
+    SessionPackageModel sumOf(int packages) => addedUpFrom(_package(13, 24), packages);
+    String note(int packages, {bool isArabic = true}) => packagesNote(sumOf(packages), isArabic: isArabic);
+
+    expect([1, 2, 3, 11].map(note), ['', ' (باقتين)', ' (3 باقات)', ' (11 باقة)']);
+    expect([note(1, isArabic: false), note(2, isArabic: false)], ['', ' (2 packages)']);
+    expect(sessionsLeftText(sumOf(2), isArabic: false), '13 of 24 sessions left (2 packages)');
+    expect(sessionsLeftShort(sumOf(3), isArabic: true), 'باقي 13 حصة (3 باقات)');
+    expect(packagesNote(_package(13, 24), isArabic: true), '', reason: 'a package nobody added up is one package');
+  });
+
   test('a used-up package says so instead of "0 left"', () {
     expect(sessionsLeftText(_package(0, 8), isArabic: true), 'خلصت كل الحصص');
     expect(sessionsLeftShort(_package(0, 8), isArabic: false), 'None left');

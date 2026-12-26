@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/close_screen.dart';
+import '../../../../core/desk_refresh.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
@@ -12,6 +13,8 @@ import '../../../members/presentation/widgets/assign_trainer_form.dart';
 import '../../../members/presentation/widgets/current_coach.dart';
 import '../../../members/presentation/widgets/member_picker.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
+import '../../../trainers/presentation/screens/add_trainer_screen.dart';
+import '../../data/package_sale_guard.dart';
 import '../providers/billing_provider.dart';
 import '../widgets/assign_package_sections.dart';
 import 'package_templates_screen.dart';
@@ -35,6 +38,10 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   String? _pickedTrainerId;
   String? _templateId;
   bool _loading = false;
+
+  /// One guard per member for as long as the screen is open, so a second try after a
+  /// timeout first checks whether the first one was saved.
+  final Map<String, PackageSaleGuard> _guards = {};
 
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
 
@@ -97,41 +104,49 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
-    final router = GoRouter.maybeOf(context);
+    // The screen's own ref throws once the screen is gone; the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     final ar = _ar;
+    final memberId = _member!.id;
+    final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref, memberId));
+    final send = _saleRequest(memberId);
     setState(() => _loading = true);
     try {
-      // The backend records the signed-in staff member as "assigned by".
-      await ref.read(apiClientProvider).post<void>(
-            ApiEndpoints.assignPackage,
-            data: {
-              'gymId': ref.read(currentGymIdProvider),
-              'memberId': _member!.id,
-              'trainerId': _trainerId,
-              'templateId': _templateId,
-            },
-            parser: (_) {},
-          );
-      ref.invalidate(memberCurrentCoachProvider(_member!.id));
-      messenger.showSnackBar(SnackBar(content: Text(ar ? 'تم تعيين الباقة' : 'Package assigned')));
-      // Opened by its own address (a web reload or a link) there is no screen underneath:
-      // closing it then left a blank page, so go to the home screen instead.
-      if (navigator.canPop()) {
-        navigator.pop();
-      } else {
-        router?.go(RoutePaths.dashboard);
-      }
+      final outcome = await guard.sell(send);
+      messenger.showSnackBar(SnackBar(content: Text(saleDoneText(outcome, isArabic: ar))));
+      if (mounted) closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: ar))));
     } finally {
+      // Also after a failure: if the sale was saved after all, the coach step shows it.
+      refreshDeskNumbers(container, memberId);
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  /// The sale as the desk picked it, read from the screen now: it is sent after an await,
+  /// when the screen may be gone. The backend records the signed-in staff member as
+  /// "assigned by".
+  Future<void> Function() _saleRequest(String memberId) {
+    final api = ref.read(apiClientProvider);
+    final sale = {
+      'gymId': ref.read(currentGymIdProvider),
+      'memberId': memberId,
+      'trainerId': _trainerId,
+      'templateId': _templateId,
+    };
+    return () => api.post<void>(ApiEndpoints.assignPackage, data: sale, parser: (_) {});
+  }
+
+  /// Member, coach and package are all picked.
+  bool get _allPicked => ![_member, _trainerId, _templateId].contains(null);
+
+  /// Back stays shut while a sale is on its way: leaving then hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
-    final canSubmit = _member != null && _trainerId != null && _templateId != null && !_loading;
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _screen());
+
+  Widget _screen() {
+    final canSubmit = _allPicked && !_loading;
     return Scaffold(
       appBar: AppBar(title: Text(_ar ? 'تعيين باقة' : 'Assign package')),
       body: TabletBody(child: ListView(
@@ -182,20 +197,58 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
       return LockedCoachTile(current: coach, coachName: _trainerName(coach.trainerId), isArabic: _ar);
     }
     return ref.watch(trainersProvider).when(
-          data: (trainers) => DropdownButtonFormField<String>(
-            key: const ValueKey('trainer-dropdown'),
-            initialValue: _pickedTrainerId,
-            // A long coach name shortens inside the field instead of spilling out of it.
-            isExpanded: true,
-            hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
-            items: [
-              for (final t in assignableTrainers(trainers)) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}', overflow: TextOverflow.ellipsis)),
-            ],
-            onChanged: (v) => setState(() => _pickedTrainerId = v),
-          ),
+          data: (trainers) {
+            final coaches = assignableTrainers(trainers);
+            return coaches.isEmpty ? _noCoaches() : _coachDropdown(coaches);
+          },
           loading: () => const LinearProgressIndicator(),
           error: (_, __) => StepHint(_ar ? 'تعذر تحميل المدربين' : "Couldn't load coaches"),
         );
+  }
+
+  Widget _coachDropdown(List<UserModel> coaches) => DropdownButtonFormField<String>(
+        key: const ValueKey('trainer-dropdown'),
+        // Never hand the dropdown a value missing from its items (Flutter asserts).
+        initialValue: coaches.any((t) => t.id == _pickedTrainerId) ? _pickedTrainerId : null,
+        // A long coach name shortens inside the field instead of spilling out of it.
+        isExpanded: true,
+        hint: Text(_ar ? 'اختر المدرب' : 'Choose coach'),
+        items: [
+          for (final t in coaches) DropdownMenuItem(value: t.id, child: Text('${t.firstName} ${t.lastName}', overflow: TextOverflow.ellipsis)),
+        ],
+        onChanged: (v) => setState(() => _pickedTrainerId = v),
+      );
+
+  /// No coach to give the package to. An empty list of choices used to be all the desk saw:
+  /// say why, and let staff who may add a coach do it right here.
+  Widget _noCoaches() {
+    final role = ref.watch(staffRoleProvider) ?? '';
+    if (!StaffPermissions.hasPermission(role, StaffPermission.addTrainer)) {
+      return StepHint(_ar
+          ? 'مفيش مدربين في الجيم لسه. اطلب من المدير أو المالك يضيف مدرب.'
+          : 'No coaches yet. Ask a manager or the owner to add one.');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StepHint(noCoachesText(_ar)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('add-coach'),
+          icon: const Icon(Icons.person_add),
+          label: Text(_ar ? 'إضافة مدرب' : 'Add coach'),
+          onPressed: _addCoach,
+        ),
+      ],
+    );
+  }
+
+  /// Opens Add Trainer; a coach created there is loaded and picked for this sale.
+  Future<void> _addCoach() async {
+    final trainerId = await pushAddTrainer(context);
+    if (trainerId == null || !mounted) return;
+    ref.invalidate(trainersProvider);
+    setState(() => _pickedTrainerId = trainerId);
   }
 
   Widget _templatesStep() => ref.watch(packageTemplatesProvider).when(

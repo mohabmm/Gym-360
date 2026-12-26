@@ -22,7 +22,12 @@ class _Call {
 class _FakeApi implements ApiClient {
   final calls = <_Call>[];
   final bool phoneTaken;
-  _FakeApi({this.phoneTaken = false});
+
+  /// The coach-and-sessions sale is saved but its answer never comes back.
+  final bool assignAnswerLost;
+  _FakeApi({this.phoneTaken = false, this.assignAnswerLost = false});
+
+  int get _salesSent => calls.where((c) => c.path == ApiEndpoints.quickAssignPackage).length;
 
   @override
   Future<T> post<T>(
@@ -42,6 +47,9 @@ class _FakeApi implements ApiClient {
     if (path == ApiEndpoints.identityStaffLinkExisting) {
       return parser(<String, dynamic>{'userId': 'u-9', 'memberNumber': '0031'});
     }
+    if (path == ApiEndpoints.quickAssignPackage && assignAnswerLost) {
+      throw const ApiException(message: 'too slow', statusCode: 408, errorCode: 'TIMEOUT');
+    }
     return parser(null);
   }
 
@@ -51,15 +59,22 @@ class _FakeApi implements ApiClient {
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic data) parser,
     dynamic cancelToken,
-  }) async =>
-      parser(<String, dynamic>{
-        'userId': 'u-9',
-        'firstName': 'Sara',
-        'lastName': 'Adel',
-        'email': 'sara.old@mail.eg',
-        'phone': '01099999999',
-        'isAlreadyMemberOfThisGym': false,
-      });
+  }) async {
+    // The member's packages, read around the sale; anything else is the phone lookup.
+    if (path == ApiEndpoints.sessionPackages) {
+      return parser([
+        if (_salesSent > 0) {'id': 'pkg-1'},
+      ]);
+    }
+    return parser(<String, dynamic>{
+      'userId': 'u-9',
+      'firstName': 'Sara',
+      'lastName': 'Adel',
+      'email': 'sara.old@mail.eg',
+      'phone': '01099999999',
+      'isAlreadyMemberOfThisGym': false,
+    });
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -93,11 +108,16 @@ class _Auth extends AuthNotifier {
 
 const _coach = UserModel(id: 't-1', email: 'c@gym.eg', firstName: 'Bassem', lastName: 'Coach', role: 'Trainer');
 
-Future<_FakeApi> _pump(WidgetTester tester, {bool phoneTaken = false, String locale = 'ar'}) async {
+Future<_FakeApi> _pump(
+  WidgetTester tester, {
+  bool phoneTaken = false,
+  bool assignAnswerLost = false,
+  String locale = 'ar',
+}) async {
   tester.view.physicalSize = const Size(1080, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final api = _FakeApi(phoneTaken: phoneTaken);
+  final api = _FakeApi(phoneTaken: phoneTaken, assignAnswerLost: assignAnswerLost);
   final flags = FeatureFlags.ptDefaults();
   final router = GoRouter(initialLocation: '/add', routes: [
     GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('members list'))),
@@ -166,6 +186,16 @@ void main() {
     final assign = api.calls.firstWhere((c) => c.path == ApiEndpoints.quickAssignPackage);
     expect((assign.data as Map)['isTrial'], true);
     expect((assign.data as Map)['sessionCount'], 2);
+  });
+
+  testWidgets('sessions that were saved although the answer never came are not sold a second time', (tester) async {
+    final api = await _pump(tester, assignAnswerLost: true, locale: 'en');
+
+    await _fillAndSubmit(tester);
+
+    expect(find.text('Assign Trainer'), findsNothing, reason: 'the member has the sessions: no second assign dialog');
+    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(api._salesSent, 1);
   });
 
   group('the desk sees the member was added, with login details', () {

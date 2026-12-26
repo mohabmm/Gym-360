@@ -5,6 +5,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../billing/data/package_sale_guard.dart';
+import '../../../billing/presentation/widgets/assign_package_sections.dart' show saleDoneText;
 import '../../../billing/presentation/package_numbers.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 
@@ -214,7 +216,16 @@ class AssignTrainerFields extends StatelessWidget {
 }
 
 /// The member-profile "Assign Trainer" dialog. Returns true when a package was created.
-Future<bool> showAssignTrainerDialog(BuildContext context, WidgetRef ref, {required String memberId}) async {
+///
+/// The dialog sends the sale itself and stays open, busy, until the server answers, so the
+/// desk cannot start a second sale while the first is on its way. [guard] carries what is
+/// known about an earlier attempt for the same member (Add Member passes its own).
+Future<bool> showAssignTrainerDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  required String memberId,
+  PackageSaleGuard? guard,
+}) async {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   final trainers = assignableTrainers(
     await ref.read(trainersProvider.future).catchError((_) => <UserModel>[]),
@@ -226,76 +237,122 @@ Future<bool> showAssignTrainerDialog(BuildContext context, WidgetRef ref, {requi
     return false;
   }
 
-  final draft = AssignTrainerDraft();
-  final allowTrial = ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions);
-  try {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => _AssignTrainerDialog(draft: draft, trainers: trainers, allowTrial: allowTrial),
-    );
-    if (confirmed != true) return false;
-    await submitQuickAssign(ref, memberId: memberId, draft: draft);
-    messenger.showSnackBar(SnackBar(
-      content: Text(draft.isTrial
-          ? (isArabic ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned')
-          : (isArabic ? 'تم التعيين' : 'Trainer assigned')),
-    ));
-    return true;
-  } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));
-    return false;
-  } finally {
-    draft.dispose();
-  }
+  final dialog = _AssignTrainerDialog(
+    memberId: memberId,
+    trainers: trainers,
+    allowTrial: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions),
+    guard: guard ?? memberSaleGuard(ref, memberId),
+  );
+  // The dialog answers with what to tell the desk; null when cancelled.
+  final done = await showDialog<String>(context: context, builder: (_) => dialog);
+  if (done == null) return false;
+  messenger.showSnackBar(SnackBar(content: Text(done)));
+  return true;
+}
+
+/// What the desk is told after the dialog. When it was an earlier try that got saved, the
+/// sessions picked now were not sold: say so instead of "assigned".
+String _assignedText(SaleOutcome outcome, {required bool isTrial, required bool isArabic}) {
+  if (outcome == SaleOutcome.savedByEarlierTry) return saleDoneText(outcome, isArabic: isArabic);
+  if (isTrial) return isArabic ? 'تم تعيين الحصص التجريبية' : 'Free trial assigned';
+  return isArabic ? 'تم التعيين' : 'Trainer assigned';
 }
 
 /// Shown when the gym has no approved coach to assign.
 String noCoachesText(bool isArabic) =>
     isArabic ? 'لا يوجد مدربون معتمدون. أضف مدربًا أولاً.' : 'No approved coaches yet. Add a coach first.';
 
-class _AssignTrainerDialog extends StatefulWidget {
-  final AssignTrainerDraft draft;
+class _AssignTrainerDialog extends ConsumerStatefulWidget {
+  final String memberId;
   final List<UserModel> trainers;
   final bool allowTrial;
+  final PackageSaleGuard guard;
 
-  const _AssignTrainerDialog({required this.draft, required this.trainers, required this.allowTrial});
+  const _AssignTrainerDialog({
+    required this.memberId,
+    required this.trainers,
+    required this.allowTrial,
+    required this.guard,
+  });
 
   @override
-  State<_AssignTrainerDialog> createState() => _AssignTrainerDialogState();
+  ConsumerState<_AssignTrainerDialog> createState() => _AssignTrainerDialogState();
 }
 
-class _AssignTrainerDialogState extends State<_AssignTrainerDialog> {
+class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _draft = AssignTrainerDraft();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
+  Future<void> _assign() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final outcome = await widget.guard.sell(() => submitQuickAssign(ref, memberId: widget.memberId, draft: _draft));
+      if (mounted) Navigator.of(context).pop(_assignedText(outcome, isTrial: _draft.isTrial, isArabic: isArabic));
+    } catch (e) {
+      if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return AlertDialog(
-      title: Text(isArabic ? 'تعيين مدرب' : 'Assign Trainer'),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: AssignTrainerFields(
-            draft: widget.draft,
-            trainers: widget.trainers,
-            isArabic: isArabic,
-            allowTrial: widget.allowTrial,
-            onChanged: () => setState(() {}),
+    final error = _error;
+    // Not closable while the sale is on its way: its answer would have nowhere to land.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(isArabic ? 'تعيين مدرب' : 'Assign Trainer'),
+        content: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AssignTrainerFields(
+                  draft: _draft,
+                  trainers: widget.trainers,
+                  isArabic: isArabic,
+                  allowTrial: widget.allowTrial,
+                  onChanged: () => setState(() {}),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(error, key: const ValueKey('assign-error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          ),
+          TextButton(
+            key: const ValueKey('assign-confirm'),
+            onPressed: _busy ? null : _assign,
+            child: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(isArabic ? 'تعيين' : 'Assign'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
-        ),
-        TextButton(
-          onPressed: () {
-            if (_formKey.currentState!.validate()) Navigator.of(context).pop(true);
-          },
-          child: Text(isArabic ? 'تعيين' : 'Assign'),
-        ),
-      ],
     );
   }
 }
