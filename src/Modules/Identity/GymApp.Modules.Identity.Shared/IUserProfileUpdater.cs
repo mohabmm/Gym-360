@@ -7,7 +7,11 @@ namespace GymApp.Modules.Identity.Shared;
 /// </summary>
 public interface IUserProfileUpdater
 {
-    Task<bool> UpdateAsync(
+    /// <summary>
+    /// Applies the changes, or none of them: an invalid phone or a phone another account
+    /// already uses refuses the whole update. A blank phone means "leave the phone as it is".
+    /// </summary>
+    Task<UserProfileUpdateOutcome> UpdateAsync(
         Guid userId,
         UserProfileChanges changes,
         CancellationToken cancellationToken = default);

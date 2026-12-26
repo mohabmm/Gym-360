@@ -46,6 +46,11 @@ public static class UserErrors
     public static readonly Error MemberPhoneAlreadyExists = new(
         "User.Phone.AlreadyExists",
         "A member with this phone number is already registered. Use \"Add existing member\" to link them to your gym.");
+    // Same code (and so the same 409) as MemberPhoneAlreadyExists, worded for an edit: someone
+    // tried to change a phone to a number that already belongs to another account.
+    public static readonly Error PhoneUsedByAnotherAccount = new(
+        "User.Phone.AlreadyExists",
+        "Another account already uses this phone number.");
     public static readonly Error MemberEmailAlreadyExists = new(
         "User.Email.AlreadyExists",
         "A member with this email is already registered. Use \"Add existing member\" to link them to your gym.");

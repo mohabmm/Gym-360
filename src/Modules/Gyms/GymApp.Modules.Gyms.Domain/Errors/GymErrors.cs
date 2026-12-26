@@ -12,6 +12,10 @@ public static class GymErrors
     public static readonly Error NotPendingApproval = new("Gyms.NotPendingApproval", "The gym is not pending approval.");
     public static readonly Error MemberAlreadyAdded = new("Gyms.MemberAlreadyAdded", "The member is already added to this gym.");
     public static readonly Error MemberNotFound = new("Gyms.MemberNotFound", "The member was not found in this gym.");
+    // Editing a member's phone answers with the same codes as adding a member (the Identity
+    // module's User.* codes), so the apps handle both screens the same way: 400 and 409.
+    public static readonly Error MemberPhoneInvalid = new("User.InvalidPhoneNumber", "The provided phone number is not valid.");
+    public static readonly Error MemberPhoneTaken = new("User.Phone.AlreadyExists", "Another account already uses this phone number.");
     public static readonly Error TrainerAlreadyAdded = new("Gyms.TrainerAlreadyAdded", "The trainer is already added to this gym.");
     public static readonly Error TrainerNotFound = new("Gyms.TrainerNotFound", "The trainer was not found in this gym.");
     public static readonly Error ClassFull = new("Gyms.ClassFull", "The class is full and waitlist is not enabled.");

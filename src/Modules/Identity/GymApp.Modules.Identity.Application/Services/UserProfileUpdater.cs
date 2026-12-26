@@ -1,10 +1,11 @@
-using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Repositories;
 using GymApp.Modules.Identity.Domain.ValueObjects;
+using GymApp.Modules.Identity.Shared;
 
-namespace GymApp.Modules.Identity.Infrastructure.Services;
+namespace GymApp.Modules.Identity.Application.Services;
 
 internal sealed class UserProfileUpdater : IUserProfileUpdater
 {
@@ -17,19 +18,37 @@ internal sealed class UserProfileUpdater : IUserProfileUpdater
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<bool> UpdateAsync(
+    public async Task<UserProfileUpdateOutcome> UpdateAsync(
         Guid userId,
         UserProfileChanges changes,
         CancellationToken cancellationToken = default)
     {
         var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
-        if (user is null) return false;
+        if (user is null) return UserProfileUpdateOutcome.UserNotFound;
+
+        // The phone is checked before anything is applied, so a refused phone saves nothing
+        // (not even the name that came with it).
+        var phone = PhoneEdit.Read(changes.Phone, user.PhoneNumber);
+        if (phone.IsInvalid) return UserProfileUpdateOutcome.InvalidPhone;
+        if (await IsTakenByAnotherUserAsync(phone.NewNumber, user, cancellationToken))
+            return UserProfileUpdateOutcome.PhoneTaken;
 
         ApplyNameChanges(user, changes);
-        ApplyPhoneChange(user, changes.Phone);
+        if (phone.NewNumber is not null)
+            user.ChangePhoneNumber(phone.NewNumber);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return true;
+        return UserProfileUpdateOutcome.Updated;
+    }
+
+    private async Task<bool> IsTakenByAnotherUserAsync(
+        PhoneNumber? newNumber, User user, CancellationToken cancellationToken)
+    {
+        if (newNumber is null)
+            return false;
+
+        var holder = await _userRepository.GetByPhoneAsync(newNumber, cancellationToken);
+        return holder is not null && holder.Id != user.Id;
     }
 
     private static void ApplyNameChanges(User user, UserProfileChanges changes)
@@ -43,16 +62,5 @@ internal sealed class UserProfileUpdater : IUserProfileUpdater
             user.ProfilePhotoUrl,
             user.DateOfBirth,
             user.Language));
-    }
-
-    // Invalid numbers are ignored (existing behavior).
-    private static void ApplyPhoneChange(User user, string? phone)
-    {
-        if (phone is null)
-            return;
-
-        var phoneResult = PhoneNumber.Create(phone);
-        if (phoneResult.IsSuccess)
-            user.ChangePhoneNumber(phoneResult.Value);
     }
 }
