@@ -25,6 +25,21 @@ class MetricChange {
   MetricValue get deltaValue => MetricValue(delta, unit);
 }
 
+/// How far the member is from day one to their target weight.
+class WayToTarget {
+  /// 0 to 1 of the way done.
+  final double share;
+  final MetricValue target;
+  final MetricValue left;
+
+  const WayToTarget({required this.share, required this.target, required this.left});
+
+  bool get isDone => share >= 1;
+
+  /// Whole percents, never 100 before the end.
+  int get percent => (share * 100).floor();
+}
+
 /// One point on a metric's chart.
 class MetricPoint {
   final DateTime date;
@@ -171,11 +186,13 @@ class ProgressJourney {
     return ((start - now) / distance).clamp(0.0, 1.0);
   }
 
-  /// Kilos still to go to the target weight; null without a target.
-  double? get kgToTarget {
+  /// The same way in kilos, to say it in words; null without a target.
+  WayToTarget? get wayToTarget {
+    final share = targetProgress;
     final target = goal?.targetWeight;
     final now = currentWeight;
-    return target == null || now == null ? null : (now - target).abs();
+    if (share == null || target == null || now == null) return null;
+    return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue((now - target).abs(), MetricValue.kg));
   }
 
   /// The most recent weight (kg): the latest reading, or day one while it is the only one.
