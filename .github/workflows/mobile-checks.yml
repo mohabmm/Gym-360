@@ -59,6 +59,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Android libraries are kept between runs: downloading them all every time made
+          # Maven Central answer "too many requests" and fail a healthy build.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.44.9"

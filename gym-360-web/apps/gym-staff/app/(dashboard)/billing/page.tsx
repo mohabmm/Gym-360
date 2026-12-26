@@ -10,6 +10,7 @@ import {
   useCreatePackageTemplate, useUpdatePackageTemplate, useAssignPackage,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
+import { useTrainers } from '@/lib/hooks/useTrainers';
 import { apiErrorMessage } from '@/lib/api-error';
 
 type MembershipPlan = {
@@ -76,6 +77,8 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
   else opts.create(entity, cbs);
 }
 
+const emptyAssignForm = { memberId: '', trainerId: '', templateId: '' };
+
 export default function BillingPage() {
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
   const [showRecordPayment, setShowRecordPayment] = useState(false);
@@ -84,7 +87,7 @@ export default function BillingPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [assignForm, setAssignForm] = useState({ memberId: '', templateId: '' });
+  const [assignForm, setAssignForm] = useState(emptyAssignForm);
   const [paymentForm, setPaymentForm] = useState({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
 
   const { data: plans = [] } = useMembershipPlans();
@@ -92,6 +95,7 @@ export default function BillingPage() {
   const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
   const { data: members = [] } = useMembers();
+  const { data: trainers = [] } = useTrainers();
   const createPayment = useCreatePayment();
   const voidPayment = useVoidPayment();
   const createPlan = useCreateMembershipPlan();
@@ -105,8 +109,8 @@ export default function BillingPage() {
   }
 
   function submitAssign() {
-    if (!assignForm.memberId || !assignForm.templateId) {
-      toast.error('Select a member and a template.');
+    if (Object.values(assignForm).includes('')) {
+      toast.error('Select a member, a trainer and a template.');
       return;
     }
     const member = members.find((m) => m.id === assignForm.memberId);
@@ -114,7 +118,7 @@ export default function BillingPage() {
     assignPackage.mutate(assignForm, {
       onSuccess: () => {
         toast.success(`${template?.name} assigned to ${member?.name}.`);
-        setAssignForm({ memberId: '', templateId: '' });
+        setAssignForm(emptyAssignForm);
         setShowAssignModal(false);
       },
       onError: (err) => showApiError(err, 'Failed to assign package.'),
@@ -579,6 +583,13 @@ export default function BillingPage() {
             <select value={assignForm.memberId} onChange={(e) => setAssignForm({ ...assignForm, memberId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
               <option value="">Select member...</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="text-sm font-medium">Trainer</span>
+            <select value={assignForm.trainerId} onChange={(e) => setAssignForm({ ...assignForm, trainerId: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm">
+              <option value="">Select trainer...</option>
+              {trainers.filter((t) => t.status === 'active').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
           <label className="block">
