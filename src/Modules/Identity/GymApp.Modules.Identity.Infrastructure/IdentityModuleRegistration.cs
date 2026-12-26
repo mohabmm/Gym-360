@@ -58,8 +58,10 @@ public static class IdentityModuleRegistration
         services.AddScoped<Application.Queries.GetProfile.AssignedTrainerResolver>();
         services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
         services.AddScoped<Application.Commands.Login.LoginAuthenticator>();
-        services.AddScoped<Application.Services.RemovedCoachGate>();
-        services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();
+        services.AddScoped<Application.Services.RemovedFromGymGate>();
+        services.AddScoped<GymStanding>();
+        services.AddScoped<Application.Contracts.ICoachGymStanding>(sp => sp.GetRequiredService<GymStanding>());
+        services.AddScoped<Application.Contracts.IMemberGymStanding>(sp => sp.GetRequiredService<GymStanding>());
 
         // Register MediatR handlers from Application assembly.
         // Pipeline behaviors are added per-module because MediatR's open behaviors only

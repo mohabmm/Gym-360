@@ -50,9 +50,10 @@ public sealed class OwnerGymSessionTests
     }
 
     private SelectGymCommandHandler SelectGym() => new(_users, _unitOfWork, _jwt, _registry);
-    // The removed-coach gate (new constructor argument) asks nothing for an owner.
+    // The removed-from-gym gate asks nothing for an owner.
     private RefreshTokenCommandHandler Refresh() =>
-        new(_users, _unitOfWork, _jwt, _registry, new RemovedCoachGate(Substitute.For<ICoachGymStanding>()));
+        new(_users, _unitOfWork, _jwt, _registry,
+            new RemovedFromGymGate(Substitute.For<ICoachGymStanding>(), Substitute.For<IMemberGymStanding>()));
 
     private void RefreshTokenBelongsToOwner(string token) =>
         _users.GetByRefreshTokenAsync(token, Arg.Any<CancellationToken>()).Returns(_owner);

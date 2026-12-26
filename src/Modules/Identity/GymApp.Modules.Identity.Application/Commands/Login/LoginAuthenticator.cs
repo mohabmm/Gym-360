@@ -11,23 +11,23 @@ namespace GymApp.Modules.Identity.Application.Commands.Login;
 
 /// <summary>
 /// Finds the account for an email and password and decides whether it may sign in: the
-/// credentials match, the account is not suspended or deleted, and a coach has not been removed
-/// from their gym. Used by <see cref="LoginCommandHandler"/>.
+/// credentials match, the account is not suspended or deleted, and a coach or member has not
+/// been removed from their gym. Used by <see cref="LoginCommandHandler"/>.
 /// </summary>
 internal sealed class LoginAuthenticator
 {
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly RemovedCoachGate _removedCoachGate;
+    private readonly RemovedFromGymGate _removedFromGymGate;
 
     public LoginAuthenticator(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
-        RemovedCoachGate removedCoachGate)
+        RemovedFromGymGate removedFromGymGate)
     {
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
-        _removedCoachGate = removedCoachGate;
+        _removedFromGymGate = removedFromGymGate;
     }
 
     public async Task<Result<DomainEntities.User>> AuthenticateAsync(LoginCommand request, CancellationToken cancellationToken)
@@ -44,7 +44,7 @@ internal sealed class LoginAuthenticator
         if (account.IsFailure)
             return account;
 
-        return await _removedCoachGate.CheckAsync(user, cancellationToken) is { } removed
+        return await _removedFromGymGate.CheckAsync(user, cancellationToken) is { } removed
             ? Result.Failure<DomainEntities.User>(removed)
             : account;
     }
