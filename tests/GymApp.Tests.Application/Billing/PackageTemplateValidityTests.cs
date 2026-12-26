@@ -131,9 +131,12 @@ public class PackageTemplateValidityTests
         var plans = Substitute.For<IGymPlanService>();
         plans.IsFeatureEnabledAsync(Arg.Any<Guid>(), "session_packages", Arg.Any<CancellationToken>()).Returns(true);
 
-        await new CreatePackageTemplateCommandHandler(templates, plans, Substitute.For<IBillingUnitOfWork>())
+        var unitOfWork = Substitute.For<IBillingUnitOfWork>();
+
+        await new CreatePackageTemplateCommandHandler(templates, plans, unitOfWork)
             .Handle(Create(null) with { TotalPrice = typedTotal }, CancellationToken.None);
 
         (saved!.PricePerSession.Amount, saved.TotalPrice.Amount).Should().Be((perSession, total));
+        await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 }

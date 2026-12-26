@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Billing.IntegrationEvents;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Domain;
@@ -64,6 +65,8 @@ public class RecordPaymentCommandHandlerTests
         package.TotalPrice.Amount.Should().Be(2400m);
         payment!.ReferenceId.Should().Be(package.Id);
         payment.Purpose.Should().Be(PaymentPurpose.SessionPackage);
+        _events.Received(1).Enqueue(Arg.Is<SessionPackageAssignedIntegrationEvent>(e =>
+            e.TrainerId == package.TrainerId && e.MemberId == command.MemberId));
     }
 
     [Fact]

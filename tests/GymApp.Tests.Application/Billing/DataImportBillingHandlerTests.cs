@@ -116,6 +116,15 @@ public class DataImportBillingHandlerTests
         (await ImportAsync(PaymentRow(inFile)))!.PaymentMethod.Should().Be(saved);
     }
 
+    [Theory]
+    [InlineData("product", PaymentPurpose.Product)]
+    [InlineData("MembershipRenewal", PaymentPurpose.Membership)]
+    [InlineData("99", PaymentPurpose.Membership)]
+    public async Task An_imported_payment_for_something_we_do_not_know_counts_as_membership(string inFile, PaymentPurpose saved)
+    {
+        (await ImportAsync(PaymentRow() with { Purpose = inFile }))!.Purpose.Should().Be(saved);
+    }
+
     [Fact]
     public async Task A_payment_of_an_unknown_member_is_skipped()
     {

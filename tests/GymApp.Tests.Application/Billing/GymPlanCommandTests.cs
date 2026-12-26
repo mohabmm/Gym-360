@@ -104,6 +104,7 @@ public class GymPlanCommandTests
         await ApproveGymAsync();
 
         subscription.PlanId.Should().Be((await _plans.GetByCodeAsync(after))!.Id);
+        await _unitOfWork.Received(before == after ? 0 : 1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -148,9 +149,7 @@ public class GymPlanCommandTests
         pro.MonthlyPriceEgp.Should().Be(1500m);
     }
 
-    // The membership the gym sells: a new price must not touch its length, name or perks.
-    [Fact]
-    public async Task Changing_a_memberships_price_leaves_the_rest_alone()
+    private async Task<MembershipPlan> MonthlyAfterAsync(Func<UpdateMembershipPlanCommand, UpdateMembershipPlanCommand> edit)
     {
         var monthly = MembershipPlan.Create(new MembershipPlanDetails
         {
@@ -160,11 +159,32 @@ public class GymPlanCommandTests
         plans.GetByIdAsync(monthly.Id, Arg.Any<CancellationToken>()).Returns(monthly);
 
         await new UpdateMembershipPlanCommandHandler(plans, _unitOfWork)
-            .Handle(new UpdateMembershipPlanCommand(monthly.Id, null, null, 1000m, null, null), CancellationToken.None);
+            .Handle(edit(new UpdateMembershipPlanCommand(monthly.Id, null, null, null, null, null)), CancellationToken.None);
+        return monthly;
+    }
+
+    // The membership the gym sells: a new price must not touch its length, name or perks.
+    [Fact]
+    public async Task Changing_a_memberships_price_leaves_the_rest_alone()
+    {
+        var monthly = await MonthlyAfterAsync(c => c with { Price = 1000m });
 
         monthly.Price.Amount.Should().Be(1000m);
         (monthly.Name, monthly.DurationDays, monthly.IsActive).Should().Be(("Monthly", 30, true));
         monthly.Features.Should().Equal("Sauna");
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Changing_everything_but_the_price_of_a_membership_keeps_the_price()
+    {
+        var changed = await MonthlyAfterAsync(c => c with
+        {
+            Name = "Quarter", DurationDays = 90, IsActive = false, Features = new List<string> { "Pool" },
+        });
+
+        (changed.Name, changed.DurationDays, changed.IsActive).Should().Be(("Quarter", 90, false));
+        changed.Features.Should().Equal("Pool");
+        changed.Price.Amount.Should().Be(900m);
     }
 }

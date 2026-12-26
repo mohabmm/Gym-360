@@ -184,12 +184,15 @@ public class PtMetricsCalculatorTests
         var now = From.AddDays(20);
         var lost = Guid.NewGuid();
         var won = Guid.NewGuid();
+        var cameBackLate = Guid.NewGuid();
         var stillOnTrial = Guid.NewGuid();
         var packages = new[]
         {
             Trial(lost, CoachA, From, From.AddDays(2)),
             Trial(won, CoachA, From, From.AddDays(2)),
             Paid(won, CoachA, From.AddDays(3)),
+            Trial(cameBackLate, CoachA, From.AddDays(-30), From.AddDays(-20)),
+            Paid(cameBackLate, CoachA, From.AddDays(10)), // after the 14 days, but bought: nobody to call
             Trial(stillOnTrial, CoachA, From, finished: null),
         };
 
