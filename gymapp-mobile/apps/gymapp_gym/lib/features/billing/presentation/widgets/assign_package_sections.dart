@@ -60,6 +60,15 @@ class LockedCoachTile extends StatelessWidget {
     return isArabic ? 'الكابتن $name' : 'Coach $name';
   }
 
+  /// How many sessions are left with this coach, and that the new package stays with them.
+  String get _stays {
+    final left = current.remainingSessions;
+    final note = packagesNote(current, isArabic: isArabic);
+    return isArabic
+        ? 'باقي له ${sessionsAr(left)}$note مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
+        : '$left sessions left$note with this coach. The new package stays with the same coach (one coach at a time).';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -68,9 +77,7 @@ class LockedCoachTile extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.lock_outline),
         title: Text(_title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(isArabic
-            ? 'باقي له ${sessionsAr(current.remainingSessions)} مع هذا المدرب. الباقة الجديدة تكون مع نفس المدرب (مدرب واحد في كل مرة).'
-            : '${current.remainingSessions} sessions left with this coach. The new package stays with the same coach (one coach at a time).'),
+        subtitle: Text(_stays),
       ),
     );
   }

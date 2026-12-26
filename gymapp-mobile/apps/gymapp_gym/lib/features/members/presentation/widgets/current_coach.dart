@@ -17,17 +17,19 @@ bool isRunningPackage(SessionPackageModel p, DateTime at) {
 ///
 /// A member who renews early has two running packages with the same coach. They come back
 /// as one: the first one, with the sessions left, used and bought of all of them added up,
-/// so the profile, the members list and the assign screen all show the same number.
+/// so the profile, the members list and the assign screen all show the same number, and
+/// marked with how many packages it adds up so that number can say «(باقتين)».
 SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {DateTime? now}) {
   final at = now ?? DateTime.now();
   final running = packages.where((p) => isRunningPackage(p, at)).toList();
   if (running.isEmpty) return null;
   int sum(int Function(SessionPackageModel) of) => running.fold(0, (total, p) => total + of(p));
-  return running.first.copyWith(
+  final added = running.first.copyWith(
     remainingSessions: sum((p) => p.remainingSessions),
     totalSessions: sum((p) => p.totalSessions),
     usedSessions: sum((p) => p.usedSessions),
   );
+  return addedUpFrom(added, running.length);
 }
 
 /// Every member's running package (see [currentCoachPackage]), keyed by member id.

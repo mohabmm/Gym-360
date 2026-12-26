@@ -33,11 +33,12 @@ void main() {
     expect(find.byKey(const ValueKey('member-sessions-left-member-short')), findsNothing);
   });
 
-  testWidgets('an early renewal shows the same sessions left in the list and on the profile card', (tester) async {
+  // «باقي 13 حصة من 24» alone read as one 24-session package that nobody sold.
+  testWidgets('an early renewal shows the same sessions left in the list and on the profile card, as two packages', (tester) async {
     final twoRunning = [runningPackage(total: 12, left: 1), runningPackage(id: 'pkg-2', total: 12, left: 12)];
 
     await _pumpList(tester, twoRunning);
-    expect(find.text('باقي 13 حصة'), findsOneWidget);
+    expect(find.text('باقي 13 حصة (باقتين)'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await pumpOnPhone(
@@ -45,7 +46,7 @@ void main() {
       Scaffold(body: CurrentCoachCard(package: currentCoachPackage(twoRunning)!, isArabic: true)),
       phone: const PhoneSetup(size: androidPhone, textScale: 1),
     );
-    expect(find.text('باقي 13 حصة من 24'), findsOneWidget);
+    expect(find.text('باقي 13 حصة من 24 (باقتين)'), findsOneWidget);
   });
 
   testWidgets('the list still shows when the packages could not be loaded', (tester) async {
