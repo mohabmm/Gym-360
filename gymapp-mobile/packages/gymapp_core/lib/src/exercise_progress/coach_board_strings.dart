@@ -1,0 +1,50 @@
+import '../progress_journey/progress_journey_model.dart';
+import 'exercise_insights.dart';
+import 'exercise_progress_strings.dart';
+
+/// The exercise board (goal story, next session, targets), worded for the coach reading about a client
+/// ("the client's goal", never "your goal").
+class CoachBoardStrings extends ExerciseProgressStrings {
+  const CoachBoardStrings(super.isArabic);
+
+  String _t(String ar, String en) => isArabic ? ar : en;
+
+  @override
+  String goalFocus(ProgressGoalType? goal) => switch (goal) {
+        ProgressGoalType.buildMuscle =>
+          _t('هدف العميل بناء العضلات: نتابع وزن التمرين', "Client's goal: build muscle, we follow the working weight"),
+        ProgressGoalType.loseFat =>
+          _t('هدف العميل حرق الدهون: نتابع إجمالي المجهود', "Client's goal: lose fat, we follow the total work done"),
+        ProgressGoalType.generalFitness =>
+          _t('هدف العميل لياقة عامة: نتابع القوة القصوى المقدرة', "Client's goal: general fitness, we follow the estimated max"),
+        null => _t('نتابع القوة القصوى المقدرة في كل تمرين', 'We follow the estimated max on every exercise'),
+      };
+
+  @override
+  String headline(BoardInsight insight) {
+    if (insight.isBaseline) {
+      return _t('تم تسجيل نقطة البداية، والحصة القادمة تُظهر تقدم العميل',
+          "The client's starting numbers are in, the next session shows their progress");
+    }
+    final n = insight.improved;
+    final m = insight.comparable;
+    return switch (insight.lead) {
+      ExerciseLead.weight => _t('العميل أصبح أقوى في $n من $m تمارين', 'Your client is stronger on $n of $m exercises'),
+      ExerciseLead.volume => super.headline(insight),
+      ExerciseLead.oneRepMax =>
+        _t('القوة القصوى للعميل زادت في $n من $m تمارين', "Your client's estimated max went up on $n of $m exercises"),
+    };
+  }
+
+  @override
+  String targetsHit(int n) => _t('تم تحقيق $n من أهداف المدرب', super.targetsHit(n));
+
+  @override
+  String get targetHit => _t('حقق هدف المدرب', super.targetHit);
+
+  @override
+  String get nextSession => _t('الحصة القادمة للعميل', "Client's next session");
+
+  @override
+  String targetsSet(int n) => _t('أهداف الحصة القادمة: $n', 'Targets for the next session: $n');
+}

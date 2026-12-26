@@ -6,6 +6,10 @@ class TrainerDietStrings extends DietStrings {
 
   String _t(String ar, String en) => isArabic ? ar : en;
 
+  /// The coach reads about a client here, so not "your target" as in the member app.
+  @override
+  String get dailyTarget => _t('الهدف اليومي', 'Daily target');
+
   String get diet => _t('التغذية', 'Diet');
   String get giveDiet => _t('اعطِ خطة أكل', 'Give a diet plan');
   String get newDiet => _t('خطة أكل جديدة بدلها', 'Replace with a new diet');

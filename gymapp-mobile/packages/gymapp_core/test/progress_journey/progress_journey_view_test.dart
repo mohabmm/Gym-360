@@ -136,6 +136,29 @@ void _stateTests() {
     expect(find.text('Day 1'), findsOneWidget, reason: 'timeline badge');
   });
 
+  testWidgets('first check-in: the member reads about themselves, the coach about the client', (tester) async {
+    Future<void> show(JourneyViewer viewer) => pump(
+          tester,
+          ProgressJourneyView(
+            journey: journeyOf([weighIn('2026-11-10', 95, self: true)]),
+            isArabic: true,
+            viewer: viewer,
+            onEditGoal: () {},
+            now: _now,
+          ),
+          arabic: true,
+        );
+
+    await show(const MemberViewer());
+    expect(find.text('حدد هدفك'), findsOneWidget);
+    expect(find.text('البداية من قياس سجّلته بنفسك'), findsOneWidget);
+
+    await show(const CoachViewer(coachId: 'coach-1'));
+    expect(find.text('حدد الهدف'), findsOneWidget);
+    expect(find.text('البداية من قياس سجّله العميل بنفسه'), findsOneWidget);
+    expect(find.textContaining(RegExp('هدفك|تقدمك|بنفسك')), findsNothing);
+  });
+
   testWidgets('no goal + edit callback shows "Set a goal" and calls back', (tester) async {
     var tapped = false;
     await pump(
@@ -214,7 +237,7 @@ void _extraTests() {
       await tester.enterText(find.byType(TextField), typo);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter the weight you want to reach, 30 to 250 kg'), findsOneWidget);
+      expect(find.text('Enter the target weight, 30 to 250 kg'), findsOneWidget);
       expect(picked, isNull);
     }
 

@@ -81,7 +81,7 @@ void main() {
 
     final calc = t.adapter.recorded.lastWhere((r) => r.path == ApiEndpoints.calorieTarget).bodyAsMap!;
     expect(calc, {'sex': 'Female', 'age': 28, 'heightCm': 165.0, 'weightKg': 72.0, 'activity': 'Light', 'goal': 'FatLoss'});
-    expect(find.text('هدفك اليومي: 1600 سعرة'), findsOneWidget);
+    expect(find.text('الهدف اليومي: 1600 سعرة'), findsOneWidget);
     expect(find.textContaining('الحرق وقت الراحة 1450'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('diet-fat_loss_high_protein')));
@@ -139,5 +139,9 @@ void main() {
     expect(find.text('آخر ٧ أيام: 27 من 35 وجبة'), findsOneWidget);
     expect(find.text('اتكلم معاه عن الالتزام في الحصة الجاية'), findsOneWidget);
     expect(find.text('خطة أكل جديدة بدلها'), findsOneWidget);
+    expect(find.text('الهدف اليومي: 1600 سعرة'), findsOneWidget, reason: "the client's target, not the coach's");
+    for (final day in const ['أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت']) {
+      expect(find.text(day), findsOneWidget, reason: 'each bar names its own day');
+    }
   });
 }

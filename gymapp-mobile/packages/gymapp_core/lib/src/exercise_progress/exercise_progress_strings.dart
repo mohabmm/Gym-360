@@ -19,6 +19,9 @@ class ExerciseProgressStrings {
   String get personalBest => _t('رقم قياسي', 'New best');
   String get targetHit => _t('حققت هدف المدرب', 'Hit coach\'s target');
   String get targetMissed => _t('قريب من هدف المدرب', 'Close to coach\'s target');
+  String get nextSession => _t('حصتك القادمة', 'Your next session');
+  String targetsSet(int n) =>
+      _t('حدد مدربك $n أهداف لك', n == 1 ? 'Your coach set 1 target for you' : 'Your coach set $n targets for you');
   String get nextTarget => _t('الهدف القادم', 'Next target');
   String get coachNote => _t('ملاحظة المدرب', 'Coach note');
   String get history => _t('السجل', 'History');
@@ -69,8 +72,10 @@ class ExerciseProgressStrings {
 
   String badges(BoardInsight insight) => [
         if (insight.personalBests > 0) _t('${insight.personalBests} أرقام قياسية', '${insight.personalBests} new bests'),
-        if (insight.targetsHit > 0) _t('حققت ${insight.targetsHit} أهداف للمدرب', '${insight.targetsHit} coach targets hit'),
+        if (insight.targetsHit > 0) targetsHit(insight.targetsHit),
       ].join(' · ');
+
+  String targetsHit(int n) => _t('حققت $n أهداف للمدرب', '$n coach targets hit');
 
   String leadName(ExerciseLead lead) => switch (lead) {
         ExerciseLead.weight => _t('الوزن', 'Weight'),

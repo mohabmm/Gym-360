@@ -23,12 +23,17 @@ ExerciseProgressView _view({
       now: _now,
     );
 
-ExerciseProgressModel _withMuscles() {
+/// Words that talk to the member ("your goal", "your session", "you hit").
+final _toMember = RegExp('هدفك|قوتك|تقدمك|أصبحت|حصتك|حصصك|مدربك|حققت|رفعتها');
+
+ExerciseProgressModel _withMuscles() => ExerciseProgressModel.fromJson(_withMusclesJson());
+
+Map<String, dynamic> _withMusclesJson() {
   final json = trialBoardJson();
   final exercises = json['exercises'] as List;
   (exercises[0] as Map)['muscleGroups'] = ['Chest', 'Triceps'];
   (exercises[1] as Map)['muscleGroups'] = ['Back'];
-  return ExerciseProgressModel.fromJson(json);
+  return json;
 }
 
 void main() {
@@ -116,6 +121,50 @@ void _audienceAndTabTests() {
 
     expect(find.text('Your client lifted 3 cars worth this month'), findsOneWidget);
     expect(find.text("Legs is falling behind — add it to your client's next session."), findsOneWidget);
+    expect(find.text("Client's goal: build muscle, we follow the working weight"), findsOneWidget);
+  });
+
+  testWidgets('the goal story in Arabic says whose goal it is: yours to the member, the client\'s to the coach', (tester) async {
+    await pump(tester, _view(arabic: true));
+    expect(find.text('هدفك بناء العضلات: نتابع وزن التمرين'), findsOneWidget);
+
+    await pump(tester, _view(arabic: true, audience: ProgressAudience.coach));
+    expect(find.text('هدف العميل بناء العضلات: نتابع وزن التمرين'), findsOneWidget);
+    expect(find.textContaining('هدفك'), findsNothing);
+  });
+
+  testWidgets('trial used up, sessions and exercises: nothing on the coach board is said to the member', (tester) async {
+    final json = _withMusclesJson();
+    (json['summary'] as Map)
+      ..['trialSessionsUsed'] = 3
+      ..['trialSessionsTotal'] = 3;
+    await pump(
+      tester,
+      _view(arabic: true, audience: ProgressAudience.coach, board: ExerciseProgressModel.fromJson(json)),
+      arabic: true,
+    );
+
+    expect(find.text('انتهت الحصص المجانية'), findsOneWidget);
+    expect(find.text('الحصة القادمة للعميل'), findsOneWidget);
+    expect(find.textContaining(_toMember), findsNothing);
+    await tester.tap(find.text('التمارين'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(_toMember), findsNothing);
+  });
+
+  test('every coach line of the board speaks about the client', () {
+    const coach = CoachBoardStrings(true);
+    final lines = [
+      coach.targetHit,
+      coach.nextSession,
+      coach.targetsSet(2),
+      for (final goal in [...ProgressGoalType.values, null]) coach.goalFocus(goal),
+      for (final goal in ProgressGoalType.values) coach.headline(BoardInsight.of(trialBoard(), goal)),
+      coach.targetsHit(3),
+    ];
+    for (final line in lines) {
+      expect(line, isNot(matches(_toMember)));
+    }
   });
 
   testWidgets('switching to exercises shows the per-exercise board', (tester) async {
