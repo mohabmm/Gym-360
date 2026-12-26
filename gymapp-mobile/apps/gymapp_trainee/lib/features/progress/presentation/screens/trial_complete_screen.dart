@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
+import '../../../communication/presentation/open_conversation.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/exercise_progress_providers.dart';
+import '../providers/progress_providers.dart';
 
 /// The package the member's "I'm interested" is raised from: the finished trial, else (for a
 /// member who already bought one) the package they renew, else the trial the coach's plan is
@@ -23,6 +25,17 @@ final trialSourcePackageIdProvider = Provider<String?>((ref) {
   final recap = ref.watch(myTrialRecapProvider).valueOrNull;
   if (recap != null) return recap.packageId;
   return all.where((p) => p.isTrial).firstOrNull?.id;
+});
+
+/// Who the member would write to: the coach who sent the trial plan, else the coach of their
+/// newest package, else the one the desk assigned. Null when no coach is known yet.
+final trialCoachIdProvider = Provider<String?>((ref) {
+  String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
+  final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final ofPackage = PackageBalance.newestFirst(all).map((p) => clean(p.trainerId)).whereType<String>().firstOrNull;
+  return clean(ref.watch(myTrialRecapProvider).valueOrNull?.trainerId) ??
+      ofPackage ??
+      clean(ref.watch(assignedCoachProvider).id);
 });
 
 String _t(BuildContext c, String ar, String en) => Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
@@ -122,15 +135,66 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
             },
           ),
           const SizedBox(height: 4),
-          OutlinedButton.icon(
-            key: const Key('trial_message_coach'),
-            onPressed: () => context.push(AppRoutes.chat),
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: Text(_t(context, 'كلّم مدربك الأول', 'Message coach first')),
-          ),
+          _AskCoachFirst(coach: coach),
           const SizedBox(height: 16),
           const _CarryOver(),
         ],
+      ),
+    );
+  }
+}
+
+/// "Message coach first": opens the member's conversation with their coach (the member may
+/// write first). Where the gym has chat switched off, or no coach is known yet, there is no
+/// button to a dead screen: one line says who to ask and that the desk gets back to them.
+class _AskCoachFirst extends ConsumerWidget {
+  final String? coach;
+
+  const _AskCoachFirst({required this.coach});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coachId = ref.watch(trialCoachIdProvider);
+    final chatOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.communicationChat);
+    if (!chatOn || coachId == null) return _AskAtTheGym(coach: coach);
+    return OutlinedButton.icon(
+      key: const Key('trial_message_coach'),
+      onPressed: () => _open(context, ref, coachId),
+      icon: const Icon(Icons.chat_bubble_outline),
+      label: Text(_t(context, 'كلّم مدربك الأول', 'Message coach first')),
+    );
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref, String coachId) async {
+    final opened = await openConversationWith(ref, coachId);
+    if (!context.mounted) return;
+    if (opened) {
+      context.push(AppRoutes.chat);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(_t(context, 'المحادثة مافتحتش. جرّب تاني، أو اسأل الاستقبال في الجيم.',
+          "The chat didn't open. Try again, or ask the desk at the gym.")),
+    ));
+  }
+}
+
+class _AskAtTheGym extends StatelessWidget {
+  final String? coach;
+
+  const _AskAtTheGym({required this.coach});
+
+  @override
+  Widget build(BuildContext context) {
+    final who = coach == null ? _t(context, 'مدربك', 'your coach') : _t(context, 'كابتن $coach', 'Coach $coach');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        _t(context, 'عندك سؤال الأول؟ اسأل $who أو الاستقبال في الجيم. وأول ما تبعت طلبك الاستقبال هيكلمك.',
+            'A question first? Ask $who or the desk at the gym. Once you send your request, the desk will contact you.'),
+        key: const Key('trial_ask_at_gym'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
       ),
     );
   }

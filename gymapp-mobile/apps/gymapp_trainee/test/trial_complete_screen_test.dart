@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/trial_complete_screen.dart';
@@ -11,29 +13,20 @@ import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conve
 
 import 'exercise_progress_fixtures.dart';
 import 'features/home/journey_fixtures.dart';
+import 'phone/phone_harness.dart';
 
-class _Flags implements FeatureFlagService {
-  @override
-  FeatureFlags get current => FeatureFlags.ptDefaults();
-  @override
-  Stream<FeatureFlags> get changes => const Stream.empty();
-  @override
-  Future<FeatureFlags> load() async => current;
-  @override
-  Future<FeatureFlags> refresh() async => current;
-  @override
-  Future<void> clear() async {}
-  @override
-  void dispose() {}
-}
-
-/// Records the "I'm interested" POST.
+/// Records the "I'm interested" POST, and the conversation the member opens.
 class _Api implements ApiClient {
   Map<String, dynamic>? posted;
+  Map<String, dynamic>? conversation;
 
   @override
   Future<T> post<T>(String path,
       {dynamic data, Map<String, dynamic>? queryParameters, required T Function(dynamic data) parser, dynamic cancelToken}) async {
+    if (path == ApiEndpoints.conversations) {
+      conversation = Map<String, dynamic>.from(data as Map);
+      return parser('conv-1');
+    }
     expect(path, ApiEndpoints.packageInterest);
     posted = Map<String, dynamic>.from(data as Map);
     return parser({'interestId': 'i1', 'alreadyPending': false});
@@ -42,6 +35,13 @@ class _Api implements ApiClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// The PT preset with chat switched on for the gym.
+final _withChat = FeatureFlags(
+  values: {for (final k in FeatureFlagKeys.ptModuleDefaults) k: true, FeatureFlagKeys.communicationChat: true},
+  preset: 'pt_module',
+  origin: FeatureFlagsOrigin.server,
+);
 
 SessionPackageTemplateModel _t(String id, int sessions, double total, {bool active = true}) => SessionPackageTemplateModel(
     id: id, gymId: 'g1', name: '$sessions sessions', sessionCount: sessions, totalPrice: total, currency: 'EGP', isActive: active);
@@ -62,6 +62,7 @@ Future<_Api> _pump(
   TrialRecapModel? recap,
   List<SessionPackageTemplateModel>? templates,
   List<SessionPackageModel>? packages,
+  FeatureFlags? flags,
 }) async {
   final api = _Api();
   tester.view.physicalSize = const Size(1080, 5000);
@@ -69,7 +70,8 @@ Future<_Api> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      featureFlagServiceProvider.overrideWithValue(_Flags()),
+      featureFlagServiceProvider.overrideWithValue(FakeFlags(flags)),
+      authProvider.overrideWith(SignedInMember.new),
       apiClientProvider.overrideWithValue(api),
       myTrialRecapProvider.overrideWith((ref) async => recap),
       myPackageInterestProvider.overrideWith((ref) async => MyPackageInterest.none),
@@ -81,11 +83,14 @@ Future<_Api> _pump(
       activePackagesProvider.overrideWith((ref) async => const <SessionPackageModel>[]),
       allPackagesProvider.overrideWith((ref) async => packages ?? const <SessionPackageModel>[]),
     ],
-    child: const MaterialApp(
-      locale: Locale('en'),
-      supportedLocales: [Locale('ar'), Locale('en')],
+    child: MaterialApp.router(
+      routerConfig: GoRouter(routes: [
+        GoRoute(path: '/', builder: (_, __) => const TrialCompleteScreen()),
+        GoRoute(path: AppRoutes.chat, builder: (_, __) => const Scaffold(body: Text('chat page'))),
+      ]),
+      locale: const Locale('en'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: TrialCompleteScreen(),
     ),
   ));
   await tester.pumpAndSettle();
@@ -140,6 +145,25 @@ void main() {
     await tester.tap(find.byKey(const Key('trial_continue')));
     await tester.pumpAndSettle();
     expect(api.posted?['sourcePackageId'], 'paid');
+  });
+
+  testWidgets('"Message coach first" opens the conversation with the coach, started from the member side', (tester) async {
+    final api = await _pump(tester, recap: _recap, flags: _withChat);
+
+    await tester.tap(find.byKey(const Key('trial_message_coach')));
+    await tester.pumpAndSettle();
+
+    expect(api.conversation, {'gymId': 'g1', 'participant2': 'c1'});
+    expect(find.text('chat page'), findsOneWidget);
+  });
+
+  testWidgets('where the gym has no chat there is no button to a dead screen: a line says who to ask', (tester) async {
+    await _pump(tester, recap: _recap);
+
+    expect(find.byKey(const Key('trial_message_coach')), findsNothing);
+    final line = tester.widget<Text>(find.byKey(const Key('trial_ask_at_gym'))).data!;
+    expect(line, contains('Ask Coach Ahmed or the desk at the gym'));
+    expect(line, contains('the desk will contact you'));
   });
 
   testWidgets('no packages set up: the desk will explain, no button', (tester) async {
