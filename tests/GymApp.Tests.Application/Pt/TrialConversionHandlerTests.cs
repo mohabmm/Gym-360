@@ -301,23 +301,27 @@ public class TrialConversionHandlerTests
         mine.Value.Pending.Should().BeTrue("the trainee's request is still waiting for the desk");
     }
 
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(100, 0)]
-    public async Task Owner_dashboard_counts_a_lead_as_pending_until_the_trainee_really_buys(int pricePerSession, int pendingLeads)
+    [Fact]
+    public async Task Owner_dashboard_counts_a_lead_as_pending_until_the_trainee_really_buys()
     {
         var trial = Package(2, isTrial: true);
-        var given = Package(2, isTrial: false, trial.MemberId, Money.Create(pricePerSession, "EGP"));
         _interests.GetByGymAsync(Gym, Arg.Any<CancellationToken>())
             .Returns(new[] { PackageInterest.ForPackage(trial, Now.AddDays(-5)) });
-        _packages.GetByGymWithUsageAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { trial, given });
+
+        (await PendingLeadsWith(trial, FreeSessionsAfter(trial))).Should().Be(1, "free sessions are not a purchase");
+        (await PendingLeadsWith(trial, Package(8, isTrial: false, trial.MemberId))).Should().Be(0);
+    }
+
+    private async Task<int> PendingLeadsWith(params SessionPackage[] packages)
+    {
+        _packages.GetByGymWithUsageAsync(Gym, Arg.Any<CancellationToken>()).Returns(packages);
         var names = Substitute.For<IUserDisplayLookup>();
         names.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserDisplay>());
 
         var result = await new GetPtDashboardQueryHandler(_packages, _interests, names, _flags, _clock)
             .Handle(new GetPtDashboardQuery(Gym, Now.AddDays(-30), Now), CancellationToken.None);
 
-        result.Value.Totals.PendingInterests.Should().Be(pendingLeads);
+        return result.Value.Totals.PendingInterests;
     }
 
     private GetMyPackageInterestQueryHandler MineHandler() => new(_interests, _packages, _flags);
