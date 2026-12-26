@@ -14,5 +14,7 @@ public static class DietErrors
 
     public static readonly Error NoPlan = new("Nutrition.Diet.PlanNotFound", "You have no diet plan yet.");
 
+    public static readonly Error PlanChanged = new("Nutrition.Diet.Conflict", "Your coach changed the plan. Check today's meals again.");
+
     public static readonly Error MealNotFound = new("Nutrition.Diet.MealNotFound", "Today's plan has no meal at this position.");
 }

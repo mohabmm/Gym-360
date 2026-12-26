@@ -85,7 +85,8 @@ internal static class NutritionMapper
             meal.TotalCalories,
             meal.TotalProtein,
             meal.TotalCarbs,
-            meal.TotalFat);
+            meal.TotalFat,
+            meal.Note);
 
     public static FoodDatabaseItemDto ToFoodDatabaseItemDto(FoodDatabase item) =>
         new(

@@ -17,20 +17,39 @@ final todayMealsProvider = FutureProvider.autoDispose<TodayMealsModel?>((ref) as
   return ref.watch(apiClientProvider).get<TodayMealsModel?>(ApiEndpoints.myMealsToday, parser: _today);
 });
 
-/// "أكلتها ✓": logs the meal (or its alternative) into today's food log, once.
+/// A tick is on its way to the server: a second tap meanwhile would log the meal twice.
+final mealTickBusyProvider = StateProvider<bool>((ref) => false);
+
+/// "أكلتها ✓": logs the meal (or its alternative) into today's food log, once. [planId] is the
+/// plan the member was looking at: when the coach changed it meanwhile the server refuses (409)
+/// instead of ticking another meal in the same place.
 class DietActions {
   final Ref _ref;
 
   DietActions(this._ref);
 
-  Future<TodayMealsModel?> ate(int index, {bool alternative = false}) async {
-    final today = await _ref.read(apiClientProvider).post<TodayMealsModel?>(
-          ApiEndpoints.myMealDone(index),
-          data: {'alternative': alternative},
-          parser: _today,
-        );
-    _ref.invalidate(todayMealsProvider);
-    return today;
+  ApiClient get _api => _ref.read(apiClientProvider);
+
+  Future<void> ate(String planId, int index, {bool alternative = false}) => _send(() => _api.postVoid(
+        ApiEndpoints.myMealDone(index),
+        data: {'alternative': alternative, 'planId': planId},
+      ));
+
+  /// Takes back a tick made by mistake, with what it logged.
+  Future<void> undo(String planId, int index) =>
+      _send(() => _api.delete(ApiEndpoints.myMealDone(index), queryParameters: {'planId': planId}));
+
+  /// Today is loaded again also after a failure: the plan may have changed or the tick arrived.
+  Future<void> _send(Future<void> Function() request) async {
+    final busy = _ref.read(mealTickBusyProvider.notifier);
+    if (busy.state) return;
+    busy.state = true;
+    try {
+      await request();
+    } finally {
+      _ref.invalidate(todayMealsProvider);
+      busy.state = false;
+    }
   }
 }
 

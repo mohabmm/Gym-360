@@ -8,14 +8,15 @@ namespace GymApp.Modules.Nutrition.Presentation.Endpoints;
 
 /// <summary>
 /// Ready Egyptian diets, part of a new member's onboarding: the coach calculates the member's
-/// daily calories, picks a ready diet scaled to them and gives it; the member ticks today's meals.
+/// daily calories, picks a ready diet scaled to them and gives it, or writes one meal by meal; the
+/// member ticks today's meals.
 /// The gym comes from the token (as the training plan endpoints).
 /// </summary>
 internal sealed class DietEndpoints : IEndpoint
 {
     internal sealed record GiveDietRequest(string DietKey, DietTargetInput Target);
 
-    internal sealed record CompleteMealRequest(bool Alternative = false);
+    internal sealed record CompleteMealRequest(bool Alternative = false, Guid? PlanId = null);
 
     private const string Tag = "Nutrition – ready diets";
 
@@ -49,6 +50,16 @@ internal sealed class DietEndpoints : IEndpoint
             .WithSummary("Give your client a ready diet scaled to their target (they are notified)")
             .Produces<ApiResponse<MealPlanDetailDto>>(StatusCodes.Status200OK);
 
+        coach.MapGet("diet-foods", (HttpContext http, ISender sender) =>
+            SendAsync(http, (gymId, _) => new ListDietFoodsQuery(gymId), sender))
+            .WithSummary("The foods to pick from while writing a diet, with their macros")
+            .Produces<ApiResponse<IReadOnlyList<DietFoodDto>>>(StatusCodes.Status200OK);
+
+        coach.MapPut("clients/{clientId:guid}/diet", (Guid clientId, WrittenDietInput diet, HttpContext http, ISender sender) =>
+            SendAsync(http, (gymId, coachId) => new WriteDietCommand(new DietCoach(gymId, coachId), clientId, diet), sender))
+            .WithSummary("Write your client's diet meal by meal, or change the one they follow (they are notified)")
+            .Produces<ApiResponse<MealPlanDetailDto>>(StatusCodes.Status200OK);
+
         coach.MapGet("clients/{clientId:guid}/diet", (Guid clientId, HttpContext http, ISender sender) =>
             SendAsync(http, (gymId, coachId) => new GetClientDietQuery(new DietCoach(gymId, coachId), clientId), sender))
             .WithSummary("Your client's current diet and how many meals they ticked each of the last 7 days")
@@ -65,8 +76,14 @@ internal sealed class DietEndpoints : IEndpoint
             .Produces<ApiResponse<TodayMealsDto?>>(StatusCodes.Status200OK);
 
         member.MapPost("{index:int}/done", (int index, CompleteMealRequest? request, HttpContext http, ISender sender) =>
-            SendAsync(http, (gymId, memberId) => new CompleteTodayMealCommand(memberId, gymId, index, request?.Alternative ?? false), sender))
+            SendAsync(http, (gymId, memberId) => new CompleteTodayMealCommand(
+                memberId, gymId, new TodayMealRef(index, request?.PlanId), request?.Alternative ?? false), sender))
             .WithSummary("I ate this meal (or its alternative): logs it in today's food log, once")
+            .Produces<ApiResponse<TodayMealsDto>>(StatusCodes.Status200OK);
+
+        member.MapDelete("{index:int}/done", (int index, Guid? planId, HttpContext http, ISender sender) =>
+            SendAsync(http, (gymId, memberId) => new UndoTodayMealCommand(memberId, gymId, new TodayMealRef(index, planId)), sender))
+            .WithSummary("I ticked this meal by mistake: takes it out of today's food log")
             .Produces<ApiResponse<TodayMealsDto>>(StatusCodes.Status200OK);
     }
 

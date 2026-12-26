@@ -17,6 +17,7 @@ namespace GymApp.Common.Infrastructure.FeatureFlags;
 /// <item>Assigns every gym that has no preset to the default preset (<c>pt_module</c>), with an audit row.</item>
 /// <item>Turns on opt-in pilots for their pilot gyms (see <see cref="PilotGyms"/>) once, with an audit row.
 /// After that the dashboard owns the value: a Super Admin can turn it off and it stays off.</item>
+/// <item>Opens what the owner asked for in one gym (see <see cref="RequestedForGyms"/>), once each, with an audit row.</item>
 /// </list>
 /// </summary>
 public static class FeatureFlagSeeder
@@ -36,6 +37,17 @@ public static class FeatureFlagSeeder
     private static readonly (string FeatureKey, string GymName)[] PilotGyms =
     {
         (FeatureKeys.PtVoiceSessionLog, "firstgym"),
+    };
+
+    /// <summary>
+    /// Features the platform owner asked to open for one named gym, whatever was decided before.
+    /// Each is applied once (its reason in the audit log is the marker), so a later change in the
+    /// dashboard stays. Every other gym keeps its own values.
+    /// </summary>
+    private static readonly (string FeatureKey, string GymName, string Reason)[] RequestedForGyms =
+    {
+        (FeatureKeys.Nutrition, "firstgym", "Owner's request 2026-12-26: the coach writes the member's diet"),
+        (FeatureKeys.PtPlanAssignment, "firstgym", "Owner's request 2026-12-26: the member sees the next session's exercises"),
     };
 
     public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
@@ -173,7 +185,6 @@ public static class FeatureFlagSeeder
         CancellationToken cancellationToken)
     {
         var gyms = await RegistryGymsAsync(registry, cancellationToken);
-        var now = DateTime.UtcNow;
         var count = 0;
 
         foreach (var (featureKey, gymName) in PilotGyms)
@@ -182,11 +193,28 @@ public static class FeatureFlagSeeder
             {
                 if (await AlreadyDecidedAsync(db, gym.GymId, featureKey, cancellationToken))
                     continue;
-                AddPilotOverride(db, gym.GymId, featureKey, now);
+                await TurnOnAsync(db, new SwitchOn(gym.GymId, featureKey, "Pilot: on for the main gym"), cancellationToken);
                 count++;
             }
         }
 
+        return count + await OpenRequestedAsync(db, gyms, cancellationToken);
+    }
+
+    private static async Task<int> OpenRequestedAsync(
+        FeatureFlagsDbContext db, List<(Guid GymId, string Name)> gyms, CancellationToken cancellationToken)
+    {
+        var wanted = RequestedForGyms.SelectMany(r => gyms
+            .Where(g => NormalizeName(g.Name) == r.GymName)
+            .Select(g => new SwitchOn(g.GymId, r.FeatureKey, r.Reason)));
+        var count = 0;
+        foreach (var switchOn in wanted)
+        {
+            if (await db.AuditLog.AnyAsync(a => a.GymId == switchOn.GymId && a.Reason == switchOn.Reason, cancellationToken))
+                continue;
+            await TurnOnAsync(db, switchOn, cancellationToken);
+            count++;
+        }
         return count;
     }
 
@@ -211,32 +239,40 @@ public static class FeatureFlagSeeder
         await db.GymOverrides.AnyAsync(o => o.GymId == gymId && o.FeatureKey == featureKey, cancellationToken)
         || await db.AuditLog.AnyAsync(a => a.GymId == gymId && a.FeatureKey == featureKey, cancellationToken);
 
-    private static void AddPilotOverride(FeatureFlagsDbContext db, Guid gymId, string featureKey, DateTime now)
+    private sealed record SwitchOn(Guid GymId, string FeatureKey, string Reason);
+
+    /// <summary>Sets the gym's override to on (replacing the one it has) and records it.</summary>
+    private static async Task TurnOnAsync(FeatureFlagsDbContext db, SwitchOn switchOn, CancellationToken cancellationToken)
     {
-        const string reason = "Pilot: on for the main gym";
-        db.GymOverrides.Add(new GymOverrideRow
+        var now = DateTime.UtcNow;
+        var row = await db.GymOverrides.FirstOrDefaultAsync(
+            o => o.GymId == switchOn.GymId && o.FeatureKey == switchOn.FeatureKey, cancellationToken);
+        var before = row is null ? null : OverrideText(row.Enabled);
+        if (row is null)
         {
-            GymId = gymId,
-            FeatureKey = featureKey,
-            Enabled = true,
-            Reason = reason,
-            SetBy = SystemActor,
-            SetAtUtc = now,
-        });
+            row = new GymOverrideRow { GymId = switchOn.GymId, FeatureKey = switchOn.FeatureKey };
+            db.GymOverrides.Add(row);
+        }
+        row.Enabled = true;
+        row.Reason = switchOn.Reason;
+        row.SetBy = SystemActor;
+        row.SetAtUtc = now;
         db.AuditLog.Add(new FlagAuditRow
         {
             Id = Guid.NewGuid(),
             OccurredAtUtc = now,
             ActorUserId = SystemActor,
             ActorEmail = "system",
-            GymId = gymId,
+            GymId = switchOn.GymId,
             ChangeType = FlagChangeTypes.OverrideSet,
-            FeatureKey = featureKey,
-            OldValue = null,
-            NewValue = "on (override)",
-            Reason = reason,
+            FeatureKey = switchOn.FeatureKey,
+            OldValue = before,
+            NewValue = OverrideText(true),
+            Reason = switchOn.Reason,
         });
     }
+
+    private static string OverrideText(bool enabled) => enabled ? "on (override)" : "off (override)";
 
     private static string NormalizeName(string? name) =>
         new((name ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());

@@ -292,7 +292,8 @@ class _StatsRow extends ConsumerWidget {
     final flags = ref.watch(featureFlagsProvider);
     final cards = <Widget>[
       if (flags.isEnabled(FeatureFlagKeys.gamificationStreaks)) const _StreakStat(),
-      if (flags.isEnabled(FeatureFlagKeys.nutrition)) const _WaterStat(),
+      // Water goes with a diet: a member whose coach gave none is not shown an empty counter.
+      if (flags.isEnabled(FeatureFlagKeys.nutrition) && ref.watch(todayMealsProvider).valueOrNull != null) const _WaterStat(),
     ];
     if (cards.isEmpty) return const SizedBox.shrink();
 
