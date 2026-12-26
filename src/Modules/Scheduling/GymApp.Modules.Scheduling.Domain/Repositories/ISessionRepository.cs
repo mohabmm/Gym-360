@@ -54,7 +54,7 @@ public interface ISessionRepository
         SessionSchedule schedule,
         CancellationToken cancellationToken = default);
 
-    /// <summary>A quick-logged session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
+    /// <summary>The latest quick-logged, not reversed session for the same coach and client since <paramref name="sinceUtc"/> (double-tap guard).</summary>
     Task<Session?> FindRecentQuickLogAsync(
         Guid trainerId,
         Guid memberId,

@@ -15,6 +15,9 @@ internal sealed record QuickLogState(DateTime NowLocal, SessionSchedule Schedule
 /// <summary>Reads <see cref="QuickLogState"/> for a coach and trainee.</summary>
 internal sealed class QuickLogStateLoader
 {
+    /// <summary>How far a true retry can move the picked start: one step of the app's quarter-hour default.</summary>
+    private static readonly TimeSpan RetryStartDrift = TimeSpan.FromMinutes(15);
+
     private readonly ISessionRepository _sessions;
     private readonly ISessionPackageService _packages;
     private readonly IDateTimeProvider _clock;
@@ -29,7 +32,8 @@ internal sealed class QuickLogStateLoader
     /// <param name="doubleTapWindow">
     /// A quick-log by the same coach for the same trainee created within this window counts as
     /// already recorded: always without a picked time (one-tap clients), and with a picked time
-    /// when it is for the same calendar day. With a picked time, the same slot always does.
+    /// when it is for the same calendar day and starts within a quarter hour of the picked start.
+    /// With a picked time, the same slot always does.
     /// </param>
     public async Task<QuickLogState> LoadAsync(
         QuickLogSessionCommand request, TimeSpan doubleTapWindow, CancellationToken cancellationToken)
@@ -57,12 +61,18 @@ internal sealed class QuickLogStateLoader
     }
 
     /// <summary>
-    /// The coach app always sends a start time. When the first request was saved but the phone
-    /// timed out, the retry can carry a later quarter hour: a different slot, which used to log a
-    /// second session and take a second session off the package. A session this coach logged for
-    /// this trainee moments ago (by the record's creation time) on the same calendar day is that
-    /// first request. Another day is a different session (the coach catching up on the week).
+    /// The coach app always sends a start time, by default "now" rounded down to the quarter hour.
+    /// When the first request was saved but the phone timed out, the retry can carry the next
+    /// quarter hour: a different slot, which used to log a second session and take a second
+    /// session off the package. A session this coach logged for this trainee moments ago (by the
+    /// record's creation time) is that first request only when it is for the same calendar day and
+    /// starts within a quarter hour of the requested start. Anything further apart is another
+    /// session: a coach catching up in the evening logs the 10:00 and the 18:00 back to back.
     /// </summary>
     private static Session? RetryOf(Session? justLogged, SessionSchedule schedule) =>
-        justLogged is not null && justLogged.ScheduledDate == schedule.Date ? justLogged : null;
+        justLogged is not null && StartsWithinAQuarterHour(justLogged, schedule) ? justLogged : null;
+
+    private static bool StartsWithinAQuarterHour(Session logged, SessionSchedule asked) =>
+        logged.ScheduledDate == asked.Date
+        && (logged.ScheduledTime.ToTimeSpan() - asked.Time.ToTimeSpan()).Duration() <= RetryStartDrift;
 }

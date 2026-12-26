@@ -65,21 +65,26 @@ public class QuickLogSessionTests
     }
 
     // The coach app always sends a start time. The first request was saved at 18:00 but the phone
-    // timed out; the retry carries the next quarter hour. It used to log (and deduct) a second session.
+    // timed out; the retry carries a neighbouring quarter hour. It used to log (and deduct) a second
+    // session. A start further away, or another day, is a real second session: a coach catching up
+    // in the evening logs the client's 10:00 and 18:00 back to back, which the guard used to swallow.
     [Theory]
-    [InlineData(0, true)]
-    [InlineData(-1, false)]
-    public async Task A_retry_moments_later_with_another_start_time_is_the_same_session_unless_it_is_another_day(
-        int dayOffset, bool alreadyLogged)
+    [InlineData(0, "17:45", true)]
+    [InlineData(0, "18:15", true)]
+    [InlineData(0, "17:44", false)]
+    [InlineData(0, "10:00", false)]
+    [InlineData(-1, "17:45", false)]
+    public async Task Logged_again_moments_later_it_is_the_same_session_only_on_the_same_day_within_a_quarter_hour(
+        int dayOffset, string start, bool alreadyLogged)
     {
         var today = new DateOnly(2026, 11, 12);
         var existing = Session.LogCompleted(
             new SessionParticipants(Gym, Coach, Client), new SessionSchedule(today, new TimeOnly(18, 0), 60), null);
         _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(4);
         _sessions.FindRecentQuickLogAsync(Coach, Client, Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(existing);
-        var retry = _command with { Date = today.AddDays(dayOffset), StartTime = new TimeOnly(17, 45) };
+        var again = _command with { Date = today.AddDays(dayOffset), StartTime = TimeOnly.Parse(start) };
 
-        var result = await _sut.Handle(retry, CancellationToken.None);
+        var result = await _sut.Handle(again, CancellationToken.None);
 
         result.Value.AlreadyLogged.Should().Be(alreadyLogged);
         (result.Value.SessionId == existing.Id).Should().Be(alreadyLogged);

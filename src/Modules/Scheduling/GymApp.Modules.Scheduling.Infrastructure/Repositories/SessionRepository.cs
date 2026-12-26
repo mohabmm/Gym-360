@@ -126,10 +126,10 @@ internal sealed class SessionRepository : ISessionRepository
         DateTime sinceUtc,
         CancellationToken cancellationToken = default) =>
         _dbContext.Sessions
-            .Where(s => s.TrainerId == trainerId
-                        && s.MemberId == memberId
-                        && s.IsQuickLog
-                        && s.CreatedAt >= sinceUtc)
+            .Where(s => s.TrainerId == trainerId && s.MemberId == memberId)
+            .Where(s => s.IsQuickLog && s.CreatedAt >= sinceUtc)
+            // A session the desk reversed did not happen: logging again right after is a new session.
+            .Where(s => s.MemberConfirmation != MemberConfirmationStatus.Reversed)
             .OrderByDescending(s => s.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 

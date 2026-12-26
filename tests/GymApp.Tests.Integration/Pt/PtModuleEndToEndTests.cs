@@ -135,6 +135,10 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
         await EventuallyAsync(async () => await RemainingAsync(trainee) == 4, "the package session is restored");
         await EventuallyAsync(async () => !await IsPaidForAsync(sessionId), "the coach is not paid for a reversed session");
         (await CompletedCountAsync(coach)).Should().Be(0, "a reversed session is not a completed one");
+
+        // Logging again right after the reversal is a new session, never the reversed one "already logged".
+        (await QuickLogAsync(coach)).GetProperty("sessionId").GetGuid().Should().NotBe(sessionId);
+        await EventuallyAsync(async () => await RemainingAsync(trainee) == 3, "the new session is deducted");
     }
 
     [Fact]
