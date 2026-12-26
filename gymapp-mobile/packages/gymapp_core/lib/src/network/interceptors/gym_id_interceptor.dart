@@ -20,7 +20,14 @@ class GymIdInterceptor extends Interceptor {
       return handler.next(options);
     }
 
-    final gymId = await _storage.getCurrentGymId();
+    // A storage error must not swallow the request: without handler.next it never starts and
+    // the screen keeps loading. Send it without the header and let the API answer.
+    String? gymId;
+    try {
+      gymId = await _storage.getCurrentGymId();
+    } catch (_) {
+      gymId = null;
+    }
     if (gymId != null && gymId.isNotEmpty) {
       options.headers['X-Gym-Id'] = gymId;
     }

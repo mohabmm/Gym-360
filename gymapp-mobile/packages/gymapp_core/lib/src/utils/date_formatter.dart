@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'arabic_counts.dart';
+
 /// Date formatting utilities with Arabic locale support.
 class DateFormatter {
   DateFormatter._();
@@ -30,25 +32,27 @@ class DateFormatter {
     return DateFormat('HH:mm').format(date);
   }
 
-  /// Format as relative time: "منذ 5 دقائق" / "5 minutes ago".
-  static String formatRelative(DateTime date, {String locale = 'ar'}) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
+  static const _minutesAr = ArabicNoun(one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة');
+  static const _hoursAr = ArabicNoun(one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة');
+  static const _daysAr = ArabicNoun(one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوم');
+
+  /// Format as relative time: "من 5 دقايق" / "5m ago". Arabic follows the plural rules:
+  /// "من دقيقة", "من دقيقتين", "من 3 دقايق", "من 11 دقيقة". [now] defaults to the current time.
+  static String formatRelative(DateTime date, {String locale = 'ar', DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(date);
+    final isArabic = locale == 'ar';
 
     if (diff.inSeconds < 60) {
-      return locale == 'ar' ? 'الآن' : 'Just now';
+      return isArabic ? 'الآن' : 'Just now';
     }
     if (diff.inMinutes < 60) {
-      final mins = diff.inMinutes;
-      return locale == 'ar' ? 'منذ $mins دقيقة' : '${mins}m ago';
+      return isArabic ? 'من ${_minutesAr.of(diff.inMinutes)}' : '${diff.inMinutes}m ago';
     }
     if (diff.inHours < 24) {
-      final hours = diff.inHours;
-      return locale == 'ar' ? 'منذ $hours ساعة' : '${hours}h ago';
+      return isArabic ? 'من ${_hoursAr.of(diff.inHours)}' : '${diff.inHours}h ago';
     }
     if (diff.inDays < 7) {
-      final days = diff.inDays;
-      return locale == 'ar' ? 'منذ $days يوم' : '${days}d ago';
+      return isArabic ? 'من ${_daysAr.of(diff.inDays)}' : '${diff.inDays}d ago';
     }
     return formatShort(date);
   }

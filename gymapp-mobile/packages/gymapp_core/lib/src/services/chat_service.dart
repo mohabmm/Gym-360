@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:logger/logger.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
@@ -8,6 +9,7 @@ import '../network/api_base_url.dart';
 import '../network/api_client.dart';
 import '../types/entity_ids.dart';
 import 'chat_requests.dart';
+import 'hub_access_token.dart';
 
 export 'chat_requests.dart';
 
@@ -27,6 +29,9 @@ class ChatService {
   ChatService(this._api, {required this.accessToken});
 
   final ApiClient _api;
+
+  /// The token the session started with. The hub connects with the token stored at the time
+  /// of each (re)connect; this one is only the fallback when none can be read.
   final String accessToken;
   final Logger _log = Logger();
 
@@ -99,16 +104,16 @@ class ChatService {
     return '$root/hubs/chat';
   }
 
+  @visibleForTesting
+  HttpConnectionOptions get connectionOptions => HttpConnectionOptions(
+        accessTokenFactory: currentAccessTokenFactory(read: _api.currentAccessToken, initial: accessToken),
+      );
+
   Future<void> connectHub() async {
     if (_isConnected(_hub)) return;
 
     final hub = HubConnectionBuilder()
-        .withUrl(
-          _hubUrl,
-          options: HttpConnectionOptions(
-            accessTokenFactory: () async => accessToken,
-          ),
-        )
+        .withUrl(_hubUrl, options: connectionOptions)
         .withAutomaticReconnect(retryDelays: [0, 2000, 5000, 10000, 30000])
         .build();
 

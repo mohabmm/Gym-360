@@ -19,7 +19,16 @@ class _FakeStorage extends SecureStorageService {
   }
 
   @override
-  Future<String?> getRefreshToken() async => refreshToken;
+  Future<String?> getRefreshToken() async {
+    if (failReads) throw StateError('stored token cannot be decrypted');
+    return refreshToken;
+  }
+
+  @override
+  Future<String?> getCurrentGymId() async {
+    if (failReads) throw StateError('stored gym cannot be decrypted');
+    return 'gym-1';
+  }
 
   @override
   Future<void> clearTokens() async {
@@ -32,6 +41,7 @@ class _FakeStorage extends SecureStorageService {
 /// Answers every request with 401 and records the paths it saw.
 class _Always401Adapter implements HttpClientAdapter {
   final List<String> paths = [];
+  final List<Map<String, dynamic>> headers = [];
 
   @override
   Future<ResponseBody> fetch(
@@ -40,6 +50,7 @@ class _Always401Adapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     paths.add(options.path);
+    headers.add(options.headers);
     return ResponseBody.fromString(
       jsonEncode({
         'data': null,
@@ -92,6 +103,8 @@ void main() {
 
   test('401 from a protected endpoint without a refresh token signs out',
       () async {
+    storage.accessToken = 'expired-access';
+
     await expectLater(
       dio.get(ApiEndpoints.profile),
       throwsA(isA<DioException>()),
@@ -101,15 +114,31 @@ void main() {
     expect(storage.clearTokensCalls, 1);
   });
 
-  test('a storage error still sends the request instead of hanging it',
+  // Nothing is stored and the server refuses the request: the app still has to hear that
+  // there is no session, or a screen that thinks it is signed in stays on errors for good.
+  test('401 with no login stored still sends the app back to the login screen', () async {
+    await expectLater(
+      dio.get(ApiEndpoints.profile),
+      throwsA(isA<DioException>()
+          .having((e) => e.response?.statusCode, 'status', 401)),
+    );
+
+    expect(invalidatedCalls, 1);
+  });
+
+  test('a storage that cannot be read still sends the request and lets it fail, without hanging',
       () async {
     storage.failReads = true;
+    dio.interceptors.add(GymIdInterceptor(storage: storage));
 
     await expectLater(
       dio.get('/api/v1/trainers/me/dashboard')
           .timeout(const Duration(seconds: 2)),
-      throwsA(isA<DioException>()),
+      throwsA(isA<DioException>()
+          .having((e) => e.response?.statusCode, 'status', 401)),
     );
-    expect(adapter.paths, contains('/api/v1/trainers/me/dashboard'));
+    expect(adapter.paths, ['/api/v1/trainers/me/dashboard']);
+    expect(adapter.headers.single.keys, isNot(contains('X-Gym-Id')));
+    expect(invalidatedCalls, 1, reason: 'no readable login is left, so the app goes to the login screen');
   });
 }

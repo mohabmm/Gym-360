@@ -6,6 +6,7 @@ import '../models/api_response_model.dart';
 import '../models/pagination_model.dart';
 import '../services/secure_storage_service.dart';
 import 'api_exceptions.dart';
+import 'connection_error_text.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/date_time_interceptor.dart';
 import 'interceptors/gym_id_interceptor.dart';
@@ -81,19 +82,28 @@ class ApiClient {
 
   Dio get dio => _dio;
 
+  /// The access token stored right now (null when signed out). A live connection asks for
+  /// it on every (re)connect, so it follows the token refresh instead of keeping the token
+  /// the session started with.
+  Future<String?> currentAccessToken() => _storage.getAccessToken();
+
+  /// The part of a response body handed to a parser: the `data` field of the
+  /// backend envelope when there is one, otherwise the body itself. A 204
+  /// No Content reply has an empty body (null or ""), and indexing that with
+  /// `['data']` threw, so a successful save surfaced as an error.
+  ///
+  /// `{"data": null}` is a real answer ("nothing yet", e.g. a member with no
+  /// plan) and reaches the parser as null. Falling back to the whole envelope
+  /// made the parser read the envelope as if it were the plan.
+  static dynamic _payload(dynamic body) =>
+      body is Map && body.containsKey('data') ? body['data'] : body;
+
   /// Unwraps any error thrown from a Dio call into an ApiException so
   /// callers never see raw DioException or Dart runtime errors.
   ///
   /// ErrorInterceptor rejects with DioException(error: ApiException(...)).
   /// Dio wraps any other throw inside the request pipeline the same way.
   /// This method collapses every shape back to a single ApiException.
-  /// The part of a response body handed to a parser: the `data` field of the
-  /// backend envelope when there is one, otherwise the body itself. A 204
-  /// No Content reply has an empty body (null or ""), and indexing that with
-  /// `['data']` threw, so a successful save surfaced as an error.
-  static dynamic _payload(dynamic body) =>
-      body is Map ? (body['data'] ?? body) : body;
-
   Never _throwAsApi(Object e, [StackTrace? stackTrace]) {
     if (e is ApiException) throw e;
 
@@ -114,10 +124,12 @@ class ApiClient {
         );
       }
       // DioException with no mapped inner error — should be rare after
-      // ErrorInterceptor runs, but keep a safe fallback.
+      // ErrorInterceptor runs, but keep a safe fallback. Dio's own text is for
+      // the log, not for the screen.
+      developer.log('Unmapped request failure: ${e.message}', name: 'ApiClient', error: e);
       throw ApiException(
-        message: e.message ?? 'Network request failed.',
-        errorCode: 'NETWORK_ERROR',
+        message: ConnectionErrorText.offline(isArabic: false),
+        errorCode: ConnectionErrorText.networkCode,
       );
     }
 
@@ -132,7 +144,26 @@ class ApiClient {
       );
     }
 
-    throw ApiException(message: e.toString());
+    // Anything else is a fault inside the app. Its Dart text goes to the log and
+    // to telemetry; the screen gets the generic line, which screens localise.
+    _logUnexpected(e, stackTrace);
+    throw const ApiException(message: ApiException.genericMessage, errorCode: 'UNKNOWN');
+  }
+
+  void _logUnexpected(Object error, StackTrace? stackTrace) {
+    developer.log(
+      'Unexpected error in an API call: $error',
+      name: 'ApiClient',
+      error: error,
+      stackTrace: stackTrace,
+      level: 1000, // SEVERE
+    );
+    _telemetry?.recordError(
+      error,
+      stackTrace,
+      context: 'Unexpected error in an API call',
+      attributes: {'error.code': 'UNKNOWN'},
+    );
   }
 
   void _logParseError(

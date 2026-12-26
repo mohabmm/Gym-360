@@ -44,6 +44,31 @@ void main() {
       expect(DateFormatter.formatRelative(d, locale: 'en'), '2d ago');
     });
 
+    // Arabic used one form for every count: "منذ 2 دقيقة", "منذ 3 ساعة".
+    test('Arabic follows the plural rules: one, two, 3 to 10, 11 and up', () {
+      final now = DateTime(2026, 12, 26, 12);
+      final expected = <Duration, String>{
+        const Duration(minutes: 1): 'من دقيقة',
+        const Duration(minutes: 2): 'من دقيقتين',
+        const Duration(minutes: 3): 'من 3 دقايق',
+        const Duration(minutes: 10): 'من 10 دقايق',
+        const Duration(minutes: 11): 'من 11 دقيقة',
+        const Duration(minutes: 59): 'من 59 دقيقة',
+        const Duration(hours: 1): 'من ساعة',
+        const Duration(hours: 2): 'من ساعتين',
+        const Duration(hours: 3): 'من 3 ساعات',
+        const Duration(hours: 11): 'من 11 ساعة',
+        const Duration(hours: 23): 'من 23 ساعة',
+        const Duration(days: 1): 'من يوم',
+        const Duration(days: 2): 'من يومين',
+        const Duration(days: 6): 'من 6 أيام',
+      };
+
+      for (final MapEntry(key: ago, value: text) in expected.entries) {
+        expect(DateFormatter.formatRelative(now.subtract(ago), locale: 'ar', now: now), text, reason: '$ago ago');
+      }
+    });
+
     test('falls back to short date after 7 days', () {
       final d = DateTime.now().subtract(const Duration(days: 30));
       final result = DateFormatter.formatRelative(d, locale: 'en');

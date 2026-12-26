@@ -7,6 +7,11 @@ class ApiException implements Exception {
   final String? errorCode;
   final List<String> errors;
 
+  /// The message of a failure that has nothing better to say: an error reply that is not the
+  /// API's JSON envelope, or an unexpected error inside the app. Screens do not show it as it
+  /// is: `AppErrorWidget` and the apps' error-text helpers swap it for a localised line.
+  static const String genericMessage = 'Something went wrong.';
+
   const ApiException({
     required this.message,
     this.statusCode,
