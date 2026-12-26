@@ -6,12 +6,14 @@ import { Clock, Shield, Users, CalendarDays, Plus, Trash2, Save } from 'lucide-r
 import {
   DEFAULT_HOURS,
   fetchGymSettings,
+  newSeasonalOverride,
   type DaySchedule,
   type LoadedGymSettings,
   type NoshowAction,
   type SectionType,
   type SeasonalOverride,
 } from '@/lib/gym-settings';
+import { errorMessage } from '@/lib/gym-detail';
 
 type Props = {
   gymId: string;
@@ -35,17 +37,9 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
   });
 
   // Q32: Seasonal Hours (Ramadan etc.)
-  const [seasonalOverrides, setSeasonalOverrides] = useState<SeasonalOverride[]>([
-    {
-      id: 'ramadan-2026',
-      name: 'Ramadan 2026',
-      startDate: '2026-02-17',
-      endDate: '2026-03-18',
-      isActive: true,
-    },
-  ]);
-
+  const [seasonalOverrides, setSeasonalOverrides] = useState<SeasonalOverride[]>([]);
   const [saved, setSaved] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -80,90 +74,69 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
     setHours((prev) => prev.map((h, i) => (i === idx ? { ...h, ...patch } : h)));
   };
 
-  const saveOperatingHours = async () => {
-    setSavingKey('hours');
+  /** Saves one card and says how it went; false when the server refused. */
+  const save = async (key: string, request: () => Promise<unknown>, done: string) => {
+    setSavingKey(key);
     try {
-      const payload = hours.map((h) => ({
-        dayOfWeek: h.day,
-        openTime: h.is24Hour ? '00:00' : h.openTime,
-        closeTime: h.is24Hour ? '23:59' : h.closeTime,
-        isClosed: h.isClosed,
-      }));
-      await apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: payload });
-      flash('Operating hours saved');
+      await request();
+      flash(done);
+      return true;
+    } catch (err) {
+      flash(errorMessage(err, 'Could not save. Try again.'), true);
+      return false;
     } finally {
       setSavingKey(null);
     }
   };
 
-  const saveSessionPolicy = async () => {
-    setSavingKey('policy');
-    try {
-      await apiPut(GYMS_ENDPOINTS.SESSION_POLICY(gymId), {
-        cancellationWindowHours: cancellationWindow,
-        noshowThreshold,
-        noshowWindowDays: noshowWindow,
-        noshowAction,
-      });
-      flash('Session policy saved');
-    } finally {
-      setSavingKey(null);
-    }
+  const saveOperatingHours = () => {
+    const payload = hours.map((h) => ({
+      dayOfWeek: h.day,
+      openTime: h.is24Hour ? '00:00' : h.openTime,
+      closeTime: h.is24Hour ? '23:59' : h.closeTime,
+      isClosed: h.isClosed,
+    }));
+    return save('hours', () => apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: payload }), 'Operating hours saved');
   };
 
-  const saveSections = async () => {
-    setSavingKey('sections');
-    try {
-      const enabled = (Object.keys(sections) as SectionType[]).filter((s) => sections[s]);
-      await apiPut(GYMS_ENDPOINTS.SECTIONS(gymId), { sections: enabled });
-      flash('Sections saved');
-    } finally {
-      setSavingKey(null);
-    }
+  const saveSessionPolicy = () => {
+    const policy = { cancellationWindowHours: cancellationWindow, noshowThreshold, noshowWindowDays: noshowWindow, noshowAction };
+    return save('policy', () => apiPut(GYMS_ENDPOINTS.SESSION_POLICY(gymId), policy), 'Session policy saved');
   };
 
-  const persistSeasonal = async (next: SeasonalOverride[]) => {
-    setSavingKey('seasonal');
-    try {
-      await apiPut(GYMS_ENDPOINTS.SEASONAL_HOURS(gymId), { overrides: next });
-    } finally {
-      setSavingKey(null);
-    }
+  const saveSections = () => {
+    const enabled = (Object.keys(sections) as SectionType[]).filter((s) => sections[s]);
+    return save('sections', () => apiPut(GYMS_ENDPOINTS.SECTIONS(gymId), { sections: enabled }), 'Sections saved');
   };
 
-  const addSeasonal = async () => {
-    const next: SeasonalOverride[] = [
-      ...seasonalOverrides,
-      {
-        id: crypto.randomUUID(),
-        name: 'New Override',
-        startDate: new Date().toISOString().slice(0, 10),
-        endDate: new Date().toISOString().slice(0, 10),
-        isActive: true,
-      },
-    ];
+  /** The list on screen goes back to what it was when the server refuses the change. */
+  const saveSeasonal = async (next: SeasonalOverride[], done: string) => {
+    const before = seasonalOverrides;
     setSeasonalOverrides(next);
-    await persistSeasonal(next);
-    flash('Override added');
+    const saved = await save('seasonal', () => apiPut(GYMS_ENDPOINTS.SEASONAL_HOURS(gymId), { overrides: next }), done);
+    if (!saved) setSeasonalOverrides(before);
   };
 
-  const removeSeasonal = async (id: string) => {
-    const next = seasonalOverrides.filter((s) => s.id !== id);
-    setSeasonalOverrides(next);
-    await persistSeasonal(next);
-    flash('Override removed');
-  };
-
+  const addSeasonal = () => saveSeasonal([...seasonalOverrides, newSeasonalOverride(new Date())], 'Override added');
+  const removeSeasonal = (id: string) => saveSeasonal(seasonalOverrides.filter((s) => s.id !== id), 'Override removed');
   const updateSeasonal = (id: string, patch: Partial<SeasonalOverride>) =>
     setSeasonalOverrides((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  /** Name and dates are saved when the admin leaves the field. */
+  const saveSeasonalEdits = () => saveSeasonal(seasonalOverrides, 'Override saved');
 
-  function flash(msg: string) {
-    setSaved(msg);
-    setTimeout(() => setSaved(null), 2500);
+  function flash(msg: string, isError = false) {
+    setSaved(isError ? null : msg);
+    setSaveError(isError ? msg : null);
+    setTimeout(() => (isError ? setSaveError(null) : setSaved(null)), isError ? 5000 : 2500);
   }
 
   return (
     <div className="space-y-6">
+      {saveError && (
+        <div role="alert" className="fixed top-4 right-4 z-50 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          {saveError}
+        </div>
+      )}
       {saved && (
         <div className="fixed top-4 right-4 z-50 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
           {saved}
@@ -358,6 +331,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
                   type="text"
                   value={s.name}
                   onChange={(e) => updateSeasonal(s.id, { name: e.target.value })}
+                  onBlur={saveSeasonalEdits}
                   className="col-span-4 rounded-md border px-2 py-1 text-sm"
                   placeholder="e.g., Ramadan 2026"
                 />
@@ -365,12 +339,14 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
                   type="date"
                   value={s.startDate}
                   onChange={(e) => updateSeasonal(s.id, { startDate: e.target.value })}
+                  onBlur={saveSeasonalEdits}
                   className="col-span-3 rounded-md border px-2 py-1 text-xs"
                 />
                 <input
                   type="date"
                   value={s.endDate}
                   onChange={(e) => updateSeasonal(s.id, { endDate: e.target.value })}
+                  onBlur={saveSeasonalEdits}
                   className="col-span-3 rounded-md border px-2 py-1 text-xs"
                 />
                 <div className="col-span-1">

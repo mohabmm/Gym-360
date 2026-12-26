@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { PageHeader, PageSkeleton, type Gym, type SubscriptionPlan } from '@gym360/ui';
-import { useGym, usePlans, useFeatures, usePlanFeatureMatrix, useGymFeatureOverrides } from '@/lib/hooks';
+import { useGym, usePlans, useFeatures, usePlanFeatureMatrix, useGymFeatureOverrides, useGymSubscription } from '@/lib/hooks';
 import { GymSettingsPanel } from '@/components/gym-settings-panel';
 import { GymRevenuePanel } from '@/components/gym-revenue-panel';
 import { buildFeatureMatrix, summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
@@ -111,12 +111,15 @@ export default function GymDetailPage() {
   const actions = useGymDetailActions(gymId);
   const { data: gymData, isLoading } = useGym(gymId);
   const catalog = useGymCatalog(gymId);
+  const { data: subscription } = useGymSubscription(gymId);
 
   const gym = gymData?.data;
   if (isLoading) return <PageSkeleton />;
   if (!gym) return <div className="p-6 text-muted-foreground">Gym not found</div>;
 
-  const summary = summarizeGymPlan(gym, catalog.subscriptionPlans);
+  // The gym itself comes without its plan; the subscription has it.
+  const planName = subscription?.data?.planName ?? gym.planName;
+  const summary = summarizeGymPlan({ ...gym, planName }, catalog.subscriptionPlans);
 
   return (
     <div className="space-y-6">

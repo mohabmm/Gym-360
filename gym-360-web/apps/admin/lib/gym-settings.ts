@@ -1,4 +1,4 @@
-import { DAY_NAMES, apiGet, GYMS as GYMS_ENDPOINTS } from '@gym360/ui';
+import { DAY_NAMES, apiGet, GYMS as GYMS_ENDPOINTS, toIsoDay } from '@gym360/ui';
 
 export type DaySchedule = {
   day: (typeof DAY_NAMES)[number];
@@ -25,6 +25,12 @@ export type SessionPolicy = {
   noshowWindowDays: number;
   noshowAction: string;
 };
+
+/** A one-day period starting today, for the admin to rename and stretch. */
+export function newSeasonalOverride(today: Date): SeasonalOverride {
+  const day = toIsoDay(today);
+  return { id: crypto.randomUUID(), name: 'New Override', startDate: day, endDate: day, isActive: true };
+}
 
 type OperatingHourDto = { dayOfWeek: string; openTime: string; closeTime: string; isClosed: boolean };
 type SectionDto = { id: string; sectionType: string; name: string | null; isActive: boolean };

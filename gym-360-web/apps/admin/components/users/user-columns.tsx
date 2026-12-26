@@ -30,6 +30,7 @@ export function buildUserColumns(actions: UserActions): ColumnDef<AdminUser, unk
   return [
     {
       id: 'name',
+      accessorFn: (u) => `${u.firstName} ${u.lastName} ${u.firstNameAr ?? ''} ${u.lastNameAr ?? ''}`.trim(),
       header: 'Name',
       cell: ({ row }) => (
         <div className="flex items-center gap-3">

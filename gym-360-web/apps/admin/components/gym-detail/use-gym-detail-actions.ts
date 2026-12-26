@@ -41,17 +41,7 @@ function useBusyAction() {
     }
   };
 
-  /** Runs `task` with the busy flag only — errors propagate to the caller. */
-  const runBusy = async (task: () => Promise<void>) => {
-    setBusyAction(true);
-    try {
-      await task();
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
-  return { busyAction, actionError, setActionError, runGuarded, runBusy };
+  return { busyAction, actionError, setActionError, runGuarded };
 }
 
 export function useGymDetailActions(gymId: string) {
@@ -98,11 +88,11 @@ export function useGymDetailActions(gymId: string) {
     }, 'Failed to delete gym');
 
   const suspend = (reason: string, onDone: () => void) =>
-    busy.runBusy(async () => {
+    busy.runGuarded(async () => {
       await suspendGym.mutateAsync({ gymId, reason });
       invalidate(['gyms', gymId]);
       onDone();
-    });
+    }, 'Failed to suspend gym');
 
   return {
     busyAction: busy.busyAction,
