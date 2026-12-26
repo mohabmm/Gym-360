@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import 'account_scope.dart';
+
 // ---------------------------------------------------------------------------
 // Secure Storage
 // ---------------------------------------------------------------------------
@@ -19,11 +21,17 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 /// finished" falls on yesterday right after midnight) do not depend on when the test runs.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Counts the times the server ended the session (it refused to renew the login). The API client
+/// bumps it; [AuthNotifier] listens, signs the coach out and the router opens the login screen.
+final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(secureStorageProvider);
   return ApiClient(
     baseUrl: ApiBaseUrl.resolve(),
     storage: storage,
+    // Without this the app stayed on error screens after the server ended the session.
+    onAuthInvalidated: () async => ref.read(sessionInvalidatedProvider.notifier).state++,
     telemetry: ref.watch(telemetryServiceProvider),
   );
 });
@@ -64,10 +72,14 @@ class AuthState {
   final UserModel? user;
   final String? error;
 
+  /// The server ended the session (the coach did not sign out): the login screen says so.
+  final bool sessionEnded;
+
   const AuthState({
     this.status = AuthStatus.initial,
     this.user,
     this.error,
+    this.sessionEnded = false,
   });
 
   AuthState copyWith({
@@ -87,7 +99,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final Ref _ref;
 
   AuthNotifier(this._ref) : super(const AuthState()) {
+    _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded());
     _checkAuth();
+  }
+
+  /// The server ended the session (signed in on another phone, account stopped, login too old):
+  /// sign out here too. Nobody signed in (the login screen's own requests get refused as well)
+  /// and the start-up check, which handles a refused login itself, are left alone.
+  Future<void> _onSessionEnded() async {
+    final signedIn = state.status == AuthStatus.authenticated || state.status == AuthStatus.pending;
+    if (!signedIn) return;
+    await logout();
+    state = const AuthState(status: AuthStatus.unauthenticated, sessionEnded: true);
   }
 
   Future<void> _checkAuth() async {
@@ -275,10 +298,31 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> logout() async {
     final storage = _ref.read(secureStorageProvider);
     await storage.clearAll();
-    await Hive.box(StorageKeys.userBox).clear();
-    await Hive.box(StorageKeys.gymBox).clear();
-    await Hive.box(StorageKeys.planFeaturesBox).clear();
+    for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
+      await _clearBox(box);
+    }
+    await _dropTestMode();
+    // The next account on this phone starts clean: no gym, branding or counts of this one.
+    accountScopedProviders.forEach(_ref.invalidate);
     state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// A box that can't be cleared must not keep the coach signed in.
+  static Future<void> _clearBox(String name) async {
+    try {
+      await Hive.box(name).clear();
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
+  }
+
+  /// Test mode belongs to the gym that was active; the settings box (language, theme) stays.
+  static Future<void> _dropTestMode() async {
+    try {
+      await Hive.box(StorageKeys.settingsBox).delete(StorageKeys.testMode);
+    } catch (_) {
+      // Box not open: nothing cached to drop.
+    }
   }
 
   void updateUser(UserModel user) {
@@ -351,11 +395,11 @@ class ActiveGymNotifier extends StateNotifier<String?> {
   }
 
   Future<void> _loadSaved() async {
-    // setInitialGym (called from AuthNotifier.login/_checkAuth) may race with
-    // this; don't clobber a value already pushed by the auth path.
-    if (state != null) return;
     final storage = _ref.read(secureStorageProvider);
-    state = await storage.getCurrentGymId();
+    final saved = await storage.getCurrentGymId();
+    // setInitialGym (called from AuthNotifier.login/_checkAuth) may have run while the saved
+    // value was being read; don't clobber what the auth path pushed.
+    if (mounted && state == null) state = saved;
   }
 
   /// Publish a gym id immediately after login/token-validation so every

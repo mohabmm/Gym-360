@@ -75,11 +75,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  static String _signedOutNotice(bool isArabic) =>
+      isArabic ? 'تم تسجيل خروجك. سجّل دخولك تاني.' : 'You were signed out. Please sign in again.';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isArabic =
         Localizations.localeOf(context).languageCode == 'ar';
+    // Sent here by the server ending the session: say so, the coach did not sign out.
+    final notice = _errorMessage ?? (ref.watch(authProvider).sessionEnded ? _signedOutNotice(isArabic) : null);
 
     return Scaffold(
       body: SafeArea(
@@ -124,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 48),
 
                 // Error message
-                if (_errorMessage != null) ...[
+                if (notice != null) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -138,7 +143,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _errorMessage!,
+                            notice,
                             style: const TextStyle(color: AppColors.error),
                           ),
                         ),
