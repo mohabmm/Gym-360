@@ -133,6 +133,10 @@ void main() {
     expect(find.byKey(const Key('scan_save')), findsNothing, reason: 'back on Package Templates');
   });
 
+  group('what can go wrong', _whatCanGoWrongTests);
+}
+
+void _whatCanGoWrongTests() {
   testWidgets('one package refused: the desk is told which, and trying again does not add the saved one twice', (tester) async {
     final (t, _, _) = await _pump(tester);
     await tester.enterText(_field('scan_name_2'), _refused);

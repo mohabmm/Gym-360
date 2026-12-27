@@ -6,9 +6,8 @@ import 'package:gymapp_trainer/features/sessions/presentation/pt/record_session/
 import 'package:gymapp_trainer/features/sessions/presentation/pt/record_session/recorded_balances.dart';
 
 /// Sessions left, as the coach sees them: the colour that says "talk about renewing", and the count.
-SessionPackageModel _left(int left, {int of = 12, String id = 'p', String? name, DateTime? bought, bool isTrial = false}) =>
-    SessionPackageModel(
-        id: id, memberId: 'm', memberName: name, totalSessions: of, remainingSessions: left, createdAt: bought, isTrial: isTrial);
+SessionPackageModel _left(int left, {int of = 12}) =>
+    SessionPackageModel(id: 'p', memberId: 'm', totalSessions: of, remainingSessions: left);
 
 void main() {
   test('red on the last session, amber at 3 and 2, no colour before that', () {
@@ -27,8 +26,8 @@ void main() {
   });
 
   test('a client with two packages is one client with all their sessions, used from the free one first', () {
-    final free = _left(1, of: 2, id: 'free', isTrial: true, bought: DateTime(2026, 12, 20));
-    final paid = _left(12, id: 'paid', name: 'Mona Ali', bought: DateTime(2026, 12, 1));
+    final free = _left(1, of: 2).copyWith(id: 'free', isTrial: true, createdAt: DateTime(2026, 12, 20));
+    final paid = _left(12).copyWith(id: 'paid', memberName: 'Mona Ali', createdAt: DateTime(2026, 12, 1));
 
     final client = oneEntryPerClient([paid, free]).single;
 
@@ -37,8 +36,8 @@ void main() {
   });
 
   test('of two paid packages the older is used first', () {
-    final older = _left(2, id: 'older', bought: DateTime(2026, 11, 1));
-    final newer = _left(12, id: 'newer', bought: DateTime(2026, 12, 1));
+    final older = _left(2).copyWith(id: 'older', createdAt: DateTime(2026, 11, 1));
+    final newer = _left(12).copyWith(id: 'newer', createdAt: DateTime(2026, 12, 1));
 
     expect(oneEntryPerClient([newer, older]).single.id, 'older');
   });

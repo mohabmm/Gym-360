@@ -15,6 +15,9 @@ const tallPhone = PhoneSetup(size: Size(390, 2600), textScale: 1);
 class DeskServer {
   final TestApiClient api = buildTestApiClient();
 
+  /// What a screen needs besides the signed-in person and the server, e.g. the login screen.
+  final List<Override> more = [];
+
   void answersGet(String path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
   void accepts(String path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
 
@@ -32,13 +35,12 @@ class DeskServer {
     Widget screen, {
     String role = 'receptionist',
     Map<String, bool> flags = const {},
-    List<Override> overrides = const [],
   }) =>
       pumpOnPhone(tester, screen, phone: tallPhone, overrides: [
         apiClientProvider.overrideWithValue(api.apiClient),
         authProvider.overrideWith(() => DeskAuth(role)),
         featureFlagServiceProvider.overrideWithValue(DeskFlags(flags)),
-        ...overrides,
+        ...more,
       ]);
 
   /// A state container on this server, for lists read without a screen.

@@ -3,11 +3,11 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import 'board_fixtures.dart';
 
-/// One exercise as logged in one session.
-typedef _Lift = ({String name, num? weight, num? volume, int sets, bool best, List<Map<String, num>> setEntries});
+/// One exercise as logged in one session, with the API's own field names.
+typedef _Lift = ({String name, Map<String, Object?> logged});
 
-_Lift _lift(String name, {num? weight, num? volume, int sets = 3, bool best = false, List<Map<String, num>> setEntries = const []}) =>
-    (name: name, weight: weight, volume: volume, sets: sets, best: best, setEntries: setEntries);
+/// Three sets of 10 without a weight, unless [logged] says otherwise.
+_Lift _lift(String name, [Map<String, Object?> logged = const {}]) => (name: name, logged: {'sets': 3, 'reps': '10', ...logged});
 
 typedef _Day = ({String date, String? label, int? effort, List<_Lift> lifts});
 
@@ -43,12 +43,7 @@ List<Map<String, Object?>> _entriesOf(String name, List<_Day> days) => [
             'sessionId': 's$i',
             'sessionNumber': i + 1,
             'date': d.date,
-            'sets': l.sets,
-            'reps': '10',
-            'weight': l.weight,
-            'volume': l.volume,
-            'isPersonalBest': l.best,
-            'setEntries': l.setEntries,
+            ...l.logged,
           },
     ];
 
@@ -61,7 +56,7 @@ void main() {
     });
 
     test('sets of a session are added up over its exercises', () {
-      final board = _board([_day('2026-11-02', [_lift('squat', sets: 4), _lift('row', sets: 3)])]);
+      final board = _board([_day('2026-11-02', [_lift('squat', {'sets': 4}), _lift('row', {'sets': 3})])]);
       expect(SessionTotals.of(board, board.sessions.single).sets, 7);
     });
 
@@ -78,7 +73,7 @@ void main() {
     test('by weight lifted: from 85% of the heaviest day is hard, from half is medium, less is light', () {
       final board = _board([
         for (final (date, volume) in [('2026-11-01', 1000), ('2026-11-02', 850), ('2026-11-03', 500), ('2026-11-04', 499)])
-          _day(date, [_lift('squat', volume: volume)]),
+          _day(date, [_lift('squat', {'volume': volume})]),
       ]);
       expect([for (final d in [1, 2, 3, 4]) levelOn(board, d)], [3, 3, 2, 1]);
     });
@@ -94,8 +89,8 @@ void main() {
 
   test('records of the month: the newest first, and a first-ever lift has no gain to show', () {
     final board = _board([
-      _day('2026-11-02', [_lift('squat', weight: 100, best: true)]),
-      _day('2026-11-09', [_lift('row', weight: 50, best: true)]),
+      _day('2026-11-02', [_lift('squat', {'weight': 100, 'isPersonalBest': true})]),
+      _day('2026-11-09', [_lift('row', {'weight': 50, 'isPersonalBest': true})]),
     ]);
 
     final records = PersonalRecord.inMonth(board, _nov);
@@ -105,7 +100,7 @@ void main() {
 
   group('muscle balance card', () {
     MuscleBalance balance(int knownSets, List<String> muscles) => MuscleBalance.of(
-        _board([_day('2026-11-02', [_lift('squat', sets: knownSets), _lift('my own exercise', sets: 5)])], muscles: {'squat': muscles}), _nov);
+        _board([_day('2026-11-02', [_lift('squat', {'sets': knownSets}), _lift('my own exercise', {'sets': 5})])], muscles: {'squat': muscles}), _nov);
 
     test('needs half the month\'s sets on known muscles, over two groups at least', () {
       expect(balance(5, ['Legs', 'Core']).isMeaningful, isTrue, reason: '5 of 10 sets');
@@ -122,10 +117,10 @@ void _highlightTests() {
   group('a session card', () {
     test('compares with the last session of the same day label, not the first nor another day', () {
       final board = _board([
-        _day('2026-11-02', [_lift('squat', volume: 1000)], label: 'Legs'),
-        _day('2026-11-04', [_lift('squat', volume: 2000)], label: 'Legs'),
-        _day('2026-11-06', [_lift('squat', volume: 500)], label: 'Push'),
-        _day('2026-11-09', [_lift('squat', volume: 2200)], label: 'Legs'),
+        _day('2026-11-02', [_lift('squat', {'volume': 1000})], label: 'Legs'),
+        _day('2026-11-04', [_lift('squat', {'volume': 2000})], label: 'Legs'),
+        _day('2026-11-06', [_lift('squat', {'volume': 500})], label: 'Push'),
+        _day('2026-11-09', [_lift('squat', {'volume': 2200})], label: 'Legs'),
       ]);
       expect(SessionHighlights.of(board, board.sessions.last).volumeChangePercent, closeTo(10, 0.001));
     });
@@ -133,8 +128,8 @@ void _highlightTests() {
     test('compares nothing without a day label, or when either session had no weights', () {
       double? changeAfter(num? before, num? now, {String? label = 'Legs'}) {
         final board = _board([
-          _day('2026-11-02', [_lift('squat', volume: before)], label: label),
-          _day('2026-11-09', [_lift('squat', volume: now)], label: label),
+          _day('2026-11-02', [_lift('squat', {'volume': before})], label: label),
+          _day('2026-11-09', [_lift('squat', {'volume': now})], label: label),
         ]);
         return SessionHighlights.of(board, board.sessions.last).volumeChangePercent;
       }
@@ -145,9 +140,9 @@ void _highlightTests() {
     test('shows the heaviest set of the whole session with its own reps', () {
       final board = _board([
         _day('2026-11-02', [
-          _lift('bench', weight: 60, setEntries: [{'reps': 12, 'weight': 50}, {'reps': 6, 'weight': 60}, {'reps': 10, 'weight': 55}]),
-          _lift('squat', weight: 100, setEntries: [{'reps': 5, 'weight': 100}, {'reps': 8, 'weight': 80}]),
-          _lift('row', weight: 40),
+          _lift('bench', {'weight': 60, 'setEntries': [{'reps': 12, 'weight': 50}, {'reps': 6, 'weight': 60}, {'reps': 10, 'weight': 55}]}),
+          _lift('squat', {'weight': 100, 'setEntries': [{'reps': 5, 'weight': 100}, {'reps': 8, 'weight': 80}]}),
+          _lift('row', {'weight': 40}),
         ]),
       ]);
       final h = SessionHighlights.of(board, board.sessions.single);
@@ -156,7 +151,7 @@ void _highlightTests() {
 
     test('names the muscles trained, the one with most sets first', () {
       final board = _board(
-        [_day('2026-11-02', [_lift('curl', sets: 2), _lift('row', sets: 3), _lift('pull up', sets: 3)])],
+        [_day('2026-11-02', [_lift('curl', {'sets': 2}), _lift('row', {'sets': 3}), _lift('pull up', {'sets': 3})])],
         muscles: {'curl': ['Biceps'], 'row': ['Back'], 'pull up': ['Back', 'Biceps']},
       );
       expect(SessionHighlights.of(board, board.sessions.single).muscles, ['Back', 'Biceps']);

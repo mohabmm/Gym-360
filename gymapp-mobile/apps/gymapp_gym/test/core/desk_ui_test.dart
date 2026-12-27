@@ -55,6 +55,6 @@ void main() {
 
   // "أضف 3 باقة" and "تمت إضافة 2 باقة" on the price-sheet page.
   test('packages are counted in Arabic the way people say them', () {
-    expect([1, 2, 3, 11].map(packagesAr), ['باقة واحدة', 'باقتين', '3 باقات', '11 باقة']);
+    expect([1, 2, 3, 11].map(ArabicNoun.packages.of), ['باقة واحدة', 'باقتين', '3 باقات', '11 باقة']);
   });
 }

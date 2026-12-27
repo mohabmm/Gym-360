@@ -44,10 +44,11 @@ class _LoginDesk {
 
   /// Opens the screen, types the email with a stray space, and signs in.
   Future<void> signIn(WidgetTester tester) async {
-    await server.open(tester, const LoginScreen(), overrides: [
+    server.more.addAll([
       authProvider.overrideWith(() => door),
       secureStorageProvider.overrideWithValue(server.api.storage),
     ]);
+    await server.open(tester, const LoginScreen());
     await tester.enterText(find.byType(TextFormField).at(0), 'desk@gym.eg ');
     await tester.enterText(find.byType(TextFormField).at(1), 'Secret 1');
     // The button keeps its spinner while the home page opens, so pumpAndSettle would not end.

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/desk_ui.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../data/package_sheet_parser.dart';
@@ -166,7 +165,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
     final added = chosen.length - failed.length;
     if (failed.isEmpty) {
       Navigator.pop(context);
-      _snack(_t(context, 'تمت إضافة ${packagesAr(added)}', added == 1 ? '1 package added' : '$added packages added'));
+      _snack(_t(context, 'تمت إضافة ${ArabicNoun.packages.of(added)}', added == 1 ? '1 package added' : '$added packages added'));
       return;
     }
     setState(() => _saving = false);
@@ -188,7 +187,7 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
                   child: FilledButton(
                     key: const Key('scan_save'),
                     onPressed: _saving || _chosen.isEmpty ? null : _save,
-                    child: Text(_t(context, 'أضف ${packagesAr(_chosen.length)}', 'Add ${_chosen.length} packages')),
+                    child: Text(_t(context, 'أضف ${ArabicNoun.packages.of(_chosen.length)}', 'Add ${_chosen.length} packages')),
                   ),
                 ),
               ),
