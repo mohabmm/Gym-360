@@ -153,6 +153,7 @@ public sealed class VoiceReportTests
         _note!.TranscriptStatus.Should().Be(VoiceTranscriptStatus.Failed);
 
         _speech.IsConfigured.Returns(false);
+        _note.MarkTranscriptPending();
         await Transcribe([1, 2, 3]);
         _note.TranscriptStatus.Should().Be(VoiceTranscriptStatus.NotConfigured);
         (await Record(by: Coach)).Value.TranscriptStatus.Should().Be("NotConfigured");

@@ -124,7 +124,7 @@ internal sealed class SessionVoiceTranscription
 
     private async Task<Result<string>> TextOfAsync(SessionVoiceNote note, byte[]? audio, CancellationToken cancellationToken)
     {
-        if (audio is null)
+        if (audio is null || !IsConfigured)
             return Result.Failure<string>(SpeechErrors.Failed);
 
         var fileName = $"report.{AudioRules.ExtensionFor(note.ContentType)}";
