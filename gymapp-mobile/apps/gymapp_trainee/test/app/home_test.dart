@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/home/presentation/screens/home_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import '../phone/session_fixtures.dart';
@@ -11,6 +12,7 @@ import 'member_app.dart';
 void main() {
   MemberApp.setUpPhone();
   group('home', _homeTests);
+  group('the greeting', _greetingTests);
   group('what the gym announced', _announcementTests);
   group('the next booked session', _nextSessionTests);
   group('asking for a package', _packageTests);
@@ -66,6 +68,21 @@ void _homeTests() {
 
     expect(find.descendant(of: find.byKey(const Key('journey_hero')), matching: find.textContaining('Omar')), findsOneWidget);
   });
+}
+
+void _greetingTests() {
+  for (final (hour, ar, en) in const [
+    (6, 'صباح الخير', 'Good morning'),
+    (11, 'صباح الخير', 'Good morning'),
+    (12, 'مساء الخير', 'Good afternoon'),
+    (16, 'مساء الخير', 'Good afternoon'),
+    (17, 'مساء الخير', 'Good evening'),
+  ]) {
+    test('at $hour the member is greeted with "$ar" / "$en"', () {
+      final now = DateTime(2026, 12, 20, hour);
+      expect((homeGreeting(now, isArabic: true), homeGreeting(now, isArabic: false)), (ar, en));
+    });
+  }
 }
 
 void _announcementTests() {
