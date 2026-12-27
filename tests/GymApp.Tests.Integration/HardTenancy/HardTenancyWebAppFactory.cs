@@ -35,7 +35,11 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
 
     public ScriptedTranscriber Transcriber { get; } = new();
 
-    public string ConnectionString => _database.GetConnectionString();
+    private static readonly string? MutEnv = Environment.GetEnvironmentVariable("MUT_SQL");
+    private static readonly string MutDb = "muth_" + Guid.NewGuid().ToString("N");
+    public string ConnectionString => MutEnv == null ? _database.GetConnectionString() : MutEnv + ";Database=" + MutDb;
+    private string MutRedis => MutEnv == null ? _redis.GetConnectionString() : Environment.GetEnvironmentVariable("MUT_REDIS")!;
+    private static async Task MutCreate() { await using var c = new Microsoft.Data.SqlClient.SqlConnection(MutEnv + ";Database=master"); await c.OpenAsync(); await using var q = c.CreateCommand(); q.CommandText = "CREATE DATABASE " + MutDb; await q.ExecuteNonQueryAsync(); }
 
     public HardTenancyWebAppFactory() =>
         // Read before the host is built (see IntegrationTestWebAppFactory).
@@ -48,7 +52,7 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Database"] = ConnectionString,
-            ["ConnectionStrings:Redis"] = _redis.GetConnectionString(),
+            ["ConnectionStrings:Redis"] = MutRedis,
             ["Tenancy:Mode"] = "Hard",
             ["Database:AutoMigrate"] = "true",
             ["FeatureFlags:DefaultPreset"] = "business",
@@ -59,14 +63,13 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
             services.RemoveAll<ISpeechTranscriber>();
             services.AddSingleton<ISpeechTranscriber>(Transcriber);
             services.RemoveAll<IConnectionMultiplexer>();
-            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(_redis.GetConnectionString()));
+            services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(MutRedis));
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _database.StartAsync();
-        await _redis.StartAsync();
+        if (MutEnv == null) { await _database.StartAsync(); await _redis.StartAsync(); } else await MutCreate();
         await PauseSchedulerAsync(Services);
     }
 

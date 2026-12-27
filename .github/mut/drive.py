@@ -13,10 +13,10 @@ jobs=[]
 _c=[0,set()]
 def caught():
     if time.time()-_c[0]>60:
-        _c[1]={l.split('\t')[0] for f in glob.glob(O+'/[IF]*.jsonl') for l in open(f) if l.split('\t')[1:2] not in(['survived'],['survived-cut'])}; _c[0]=time.time()
+        _c[1]={l.split('\t')[0] for f in glob.glob(O+'/[IFH]*.jsonl') for l in open(f) if l.split('\t')[1:2] not in(['survived'],['survived-cut'])}; _c[0]=time.time()
     return _c[1]
-for part in('I','F'):
-    L=[x for x in P[part] if zlib.crc32(x['m'].encode())%n==i]
+for part in('I','F','H'):
+    L=[x for x in P[part] if (part!='H' or True) and zlib.crc32(x['m'].encode())%n==i]
     for k in range(0,len(L),40): jobs.append((part,k,L[k:k+40]))
 for k,m in enumerate(x for x in P.get('fresh',[]) if zlib.crc32(x['m'].encode())%n==i): jobs.append(('S',k,m))
 def work(w):
@@ -34,7 +34,7 @@ def work(w):
             except subprocess.TimeoutExpired: r=99
             if r: open(f'{O}/S{i}-{w}.jsonl','a').write(f"{x['m']}\tkilled\tcrash\texit {r}\t0\n")
             continue
-        pf=f'{O}/p{w}.json'; rf=f'{O}/{part}{i}-{k}.jsonl'; json.dump(x,open(pf,'w'))
+        pf=f'{O}/p{w}.json'; rf=f'{O}/{part}{i}-{k}.jsonl'; x=[y for y in x if part=='I' or y['m'] not in caught()]; json.dump(x,open(pf,'w'))
         for _ in range(60):
             try: r=subprocess.run(['dotnet','MutRun.dll','run',pf,rf],cwd=B,env=env(w),stdout=subprocess.DEVNULL,stderr=open(f'{O}/err{w}.txt','a'),timeout=1500).returncode
             except subprocess.TimeoutExpired: r=99

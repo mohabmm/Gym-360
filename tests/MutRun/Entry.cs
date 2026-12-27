@@ -17,7 +17,7 @@ public static class Entry {
       foreach (var t in a.GetTypes().Where(t => t.IsClass && !t.IsAbstract)) foreach (var m in t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public)) {
         var fa = m.GetCustomAttribute<FactAttribute>(); if (fa == null || fa.Skip != null) continue; var rows = new List<object?[]>();
         if (fa is TheoryAttribute) { foreach (var d in m.GetCustomAttributes<DataAttribute>()) rows.AddRange(d.GetData(m).Select(r => r ?? new object?[] { null })); } else rows.Add(Array.Empty<object?>());
-        var id = s + "|" + t.FullName + "." + m.Name; while (tests.ContainsKey(id)) id += "'"; tests[id] = new T(id, t, m, rows); } }
+        var id = (t.GetConstructors()[0].GetParameters().Any(p => p.ParameterType.Name.StartsWith("Hard")) ? "Hard" : s) + "|" + t.FullName + "." + m.Name; while (tests.ContainsKey(id)) id += "'"; tests[id] = new T(id, t, m, rows); } }
   }
   static async Task<object> Fixture(Type t) { if (fixtures.TryGetValue(t, out var f)) return f; f = Activator.CreateInstance(t)!; if (f is IAsyncLifetime l) await l.InitializeAsync(); fixtures[t] = f; return f; }
   static object? Fit(object? v, Type t) { if (v == null) return null; var u = Nullable.GetUnderlyingType(t) ?? t; if (u.IsInstanceOfType(v)) return v; if (u.IsEnum) return Enum.ToObject(u, v); try { return v is IConvertible ? Convert.ChangeType(v, u, System.Globalization.CultureInfo.InvariantCulture) : v; } catch { return v; } }
