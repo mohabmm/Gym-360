@@ -19,7 +19,6 @@ const _paid = SessionPackageModel(id: 'p2', memberId: 'm2', memberName: 'Mohab M
 
 const _client = ClientSummary(
   user: UserModel(id: 'm1', email: 'a@b.c', firstName: 'عبدالرحمن محمد', lastName: 'عبدالعزيز الشرقاوي', role: 'Member'),
-  goalTags: ['خسارة وزن', 'بناء عضلات', 'لياقة'],
 );
 
 List<Override> _coach() => [
@@ -43,12 +42,11 @@ void main() {
       expect(find.text('سجّل حصة'), findsNWidgets(2));
     });
 
-    testWidgets('clients list: name, sessions left, goals and both actions fit ($where)', (tester) async {
+    testWidgets('clients list: name, sessions left and both actions fit ($where)', (tester) async {
       await pumpOnPhone(tester, const ClientRosterScreen(), phone: phone, overrides: _coach());
 
       expect(tester.takeException(), isNull);
       expect(find.text('متبقي 1 من 3'), findsOneWidget);
-      expect(find.text('لياقة'), findsOneWidget);
     });
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/members_provider.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/close_screen.dart';
@@ -42,7 +43,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
     _firstNameController.text = member.firstName;
     _lastNameController.text = member.lastName;
     _phoneController.text = member.phone ?? '';
-    _emailController.text = member.email ?? '';
+    _emailController.text = member.email;
   }
 
   Future<void> _submit() async {
@@ -62,7 +63,7 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
             _firstNameController.text.trim(),
             _lastNameController.text.trim(),
           ].where((part) => part.isNotEmpty).join(' '),
-          'phone': _phoneController.text.trim(),
+          'phone': PackageNumbers.western(_phoneController.text),
           // The email is the member's login, so it isn't changed here.
         },
         parser: (_) {},
@@ -81,8 +82,11 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
     }
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final member = ref.watch(memberDetailProvider(widget.memberId));
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 

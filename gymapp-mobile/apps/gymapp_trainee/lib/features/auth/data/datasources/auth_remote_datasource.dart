@@ -90,6 +90,15 @@ class AuthRemoteDataSource {
     );
   }
 
+  /// Sets a new password with the 6-digit code [forgotPassword] had mailed. (The shared
+  /// `ResetPasswordRequest` names the code `otp`, which the server does not read.)
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
+    await _apiClient.postVoid(
+      ApiEndpoints.resetPassword,
+      data: {'email': email, 'code': code, 'newPassword': newPassword},
+    );
+  }
+
   /// BE expects `consentType`, `isGranted`, and `consentText`.
   Future<void> recordConsent({
     required String consentType,

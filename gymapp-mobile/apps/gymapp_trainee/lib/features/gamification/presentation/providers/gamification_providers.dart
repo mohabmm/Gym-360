@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/gamification_remote_datasource.dart';
 import '../../data/models/coach_page_model.dart';
@@ -23,7 +24,8 @@ final selectedLeaderboardTypeProvider =
     StateProvider<String>((ref) => 'attendance');
 
 final leaderboardProvider =
-    FutureProvider<LeaderboardModel>((ref) async {
+    FutureProvider.autoDispose<LeaderboardModel>((ref) async {
+  ref.keepForMember();
   final type = ref.watch(selectedLeaderboardTypeProvider);
   final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
   if (gymId == null) throw Exception('No active gym');

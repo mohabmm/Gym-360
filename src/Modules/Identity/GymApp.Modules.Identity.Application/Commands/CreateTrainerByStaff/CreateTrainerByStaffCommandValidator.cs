@@ -19,7 +19,7 @@ internal sealed class CreateTrainerByStaffCommandValidator : AbstractValidator<C
 
         RuleFor(x => x.Phone)
             .NotEmpty().WithMessage("Phone number is required.")
-            .Must(p => p.Trim().Length >= 7).WithMessage("Phone number is too short.");
+            .Must(p => p is null || p.Trim().Length >= 7).WithMessage("Phone number is too short.");
 
         // Trainers sign in to the Trainer app with their email, so it is required.
         RuleFor(x => x.Email)

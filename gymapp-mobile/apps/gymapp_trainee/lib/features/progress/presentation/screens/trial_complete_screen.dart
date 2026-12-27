@@ -17,7 +17,7 @@ import '../providers/progress_providers.dart';
 /// The package the member's "I'm interested" is raised from: the finished trial, else (for a
 /// member who already bought one) the package they renew, else the trial the coach's plan is
 /// about, else any trial package.
-final trialSourcePackageIdProvider = Provider<String?>((ref) {
+final trialSourcePackageIdProvider = Provider.autoDispose<String?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished.id;
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
@@ -33,7 +33,7 @@ String? _clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
 /// The coach's trial plan while it still applies. A member who already bought a package is
 /// renewing: the trial, and the coach who gave it, are behind them (they may train with
 /// another coach now), so nothing here is taken from it.
-final trialRecapInPlayProvider = Provider<TrialRecapModel?>(
+final trialRecapInPlayProvider = Provider.autoDispose<TrialRecapModel?>(
     (ref) => ref.watch(trialStageOverProvider) ? null : ref.watch(myTrialRecapProvider).valueOrNull);
 
 /// What the newest package that names a coach says of them ([read] picks the id or the name).
@@ -44,13 +44,13 @@ String? _fromNewestPackage(Ref ref, String? Function(SessionPackageModel package
 
 /// Who the member would write to: the coach who sent the trial plan, else the coach of their
 /// newest package, else the one the desk assigned. Null when no coach is known yet.
-final trialCoachIdProvider = Provider<String?>((ref) =>
+final trialCoachIdProvider = Provider.autoDispose<String?>((ref) =>
     _clean(ref.watch(trialRecapInPlayProvider)?.trainerId) ??
     _fromNewestPackage(ref, (p) => p.trainerId) ??
     _clean(ref.watch(assignedCoachProvider).id));
 
 /// The same coach by name, for the button and the lines that name them.
-final trialCoachNameProvider = Provider<String?>((ref) =>
+final trialCoachNameProvider = Provider.autoDispose<String?>((ref) =>
     _clean(ref.watch(trialRecapInPlayProvider)?.trainerName) ??
     _fromNewestPackage(ref, (p) => p.trainerName) ??
     ref.watch(myCoachNameProvider));
@@ -145,7 +145,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                           ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
                           : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
                       final chosen = active.where((t) => t.id == selected).firstOrNull;
-                      return chosen == null ? base : '$base · ${chosen.name}';
+                      return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
                     }(),
                   ),
               ]);

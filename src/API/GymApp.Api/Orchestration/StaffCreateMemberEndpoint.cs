@@ -1,4 +1,5 @@
 using GymApp.Common.Presentation;
+using GymApp.Modules.Gyms.Application.Queries.CanJoinGym;
 using GymApp.Modules.Identity.Application.Commands.CreateMemberByStaff;
 using GymApp.Modules.Identity.Application.Common;
 using MediatR;
@@ -38,7 +39,8 @@ internal sealed class StaffCreateMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
-        var room = await desk.EnsureRoomAsync(gymId, ct);
+        // Before the account: one made first keeps the phone and email of a member the gym has no room for.
+        var room = await sender.Send(new CanAddMemberQuery(gymId), ct);
         if (room.IsFailure)
             return ApiResults.Problem(room.Error);
 

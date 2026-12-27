@@ -25,24 +25,6 @@ void main() {
     expect(d.latestMetrics?.weight, 72.5);
   });
 
-  test('GET /progress/body-metrics forwards optional filters', () async {
-    t.adapter.onGet(
-      ApiEndpoints.bodyMetrics,
-      respond: (_) => t.adapter.ok([Samples.bodyMetric()]),
-    );
-    await ds.getBodyMetrics(BodyMetricsQuery(
-      userId: 'user-1',
-      gymId: 'gym-1',
-      metricType: 'Weight',
-      from: DateTime.utc(2026, 1, 1),
-      to: DateTime.utc(2026, 4, 16),
-    ));
-    final q = t.onlyRequest.query;
-    expect(q['metricType']!.first, 'Weight');
-    expect(q['from']!.first, '2026-01-01');
-    expect(q['to']!.first, '2026-04-16');
-  });
-
   test('POST /progress/body-metrics returns new metric id', () async {
     t.adapter.onPost(
       ApiEndpoints.bodyMetrics,

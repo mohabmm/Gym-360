@@ -9,7 +9,8 @@ import 'package:gymapp_trainer/features/sessions/presentation/pt/voice_note/voic
 void main() {
   testWidgets('typing a long Arabic report and saving sends exactly that text and closes', _savesAndCloses);
   testWidgets('a failed save keeps the page and the typed text', _failedSaveKeepsText);
-  testWidgets('closing without saving sends nothing', _closeSendsNothing);
+  testWidgets('closing without saving asks first, and sends nothing', _closeSendsNothing);
+  testWidgets('with nothing changed it just closes', _closesUnchanged);
 }
 
 const _longArabic = 'النهارده عملنا 3 في 10 بنش بريس، 3 في 10 لات بول داون، 3 في 20 دمبل بايسبس، وعشر دقايق كارديو. '
@@ -71,10 +72,29 @@ Future<void> _closeSendsNothing(WidgetTester tester) async {
   final results = await _openEditor(tester, (_) async => calls++);
 
   await tester.enterText(_field, 'مسودة');
-  await tester.tap(find.byKey(const Key('voice_note_text_cancel')));
+  await tester.pump();
+  await _close(tester);
+  await tester.tap(find.text('كمل كتابة'));
+  await tester.pumpAndSettle();
+  expect(_fieldText(tester), 'مسودة');
+
+  await _close(tester);
+  await tester.tap(find.text('اخرج'));
   await tester.pumpAndSettle();
 
   expect(calls, 0);
+  expect(results, [false]);
+  expect(_field, findsNothing);
+}
+
+Future<void> _close(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('voice_note_text_cancel')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _closesUnchanged(WidgetTester tester) async {
+  final results = await _openEditor(tester, (_) async {}, initial: 'بنش بريس');
+  await _close(tester);
   expect(results, [false]);
   expect(_field, findsNothing);
 }

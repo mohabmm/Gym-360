@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
@@ -34,7 +35,8 @@ public class RecordCheckInCommandHandlerTests
             _checkInRepository,
             new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository, _clock),
             _userProfileLookup,
-            _unitOfWork);
+            _unitOfWork,
+            Substitute.For<IIntegrationEventPublisher>());
     }
 
     private static Gym CreateActiveGym()

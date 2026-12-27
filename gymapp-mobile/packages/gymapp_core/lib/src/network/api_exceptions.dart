@@ -1,5 +1,3 @@
-import '../errors/failure.dart';
-
 /// Custom exceptions for API error handling.
 class ApiException implements Exception {
   final String message;
@@ -21,16 +19,6 @@ class ApiException implements Exception {
 
   @override
   String toString() => 'ApiException($statusCode): $message';
-
-  Failure toFailure() {
-    if (statusCode == null) {
-      return const NetworkFailure();
-    }
-    return ServerFailure.fromStatusCode(
-      statusCode!,
-      message: message,
-    );
-  }
 }
 
 class UnauthorizedException extends ApiException {
@@ -97,12 +85,6 @@ class FeatureGatedException extends ApiException {
           statusCode: 403,
           errorCode: 'FEATURE_GATED',
         );
-
-  @override
-  Failure toFailure() => FeatureGatedFailure(
-        featureCode: featureCode,
-        requiredPlan: requiredPlan,
-      );
 }
 
 class StorageLimitException extends ApiException {
@@ -119,13 +101,6 @@ class StorageLimitException extends ApiException {
           statusCode: 403,
           errorCode: 'STORAGE_LIMIT',
         );
-
-  @override
-  Failure toFailure() => StorageLimitFailure(
-        currentCount: currentCount,
-        maxCount: maxCount,
-        resourceType: resourceType,
-      );
 }
 
 class GymSuspendedException extends ApiException {
@@ -143,7 +118,4 @@ class GymSuspendedException extends ApiException {
         ? 'اشتراك الجيم موقوف دلوقتي. كلّم إدارة الجيم.'
         : "The gym's account is suspended. Please contact your gym.";
   }
-
-  @override
-  Failure toFailure() => const GymSuspendedFailure();
 }

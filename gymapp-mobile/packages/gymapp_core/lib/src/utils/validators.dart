@@ -164,30 +164,6 @@ class Validators {
     blank: BlankCheck.untrimmed,
   );
 
-  /// Validate password confirmation.
-  static String? confirmPassword(
-    String? value,
-    String password, {
-    String locale = 'ar',
-  }) {
-    return _text(
-      [
-        ValidationRule(
-          (v) => v != password,
-          const LocalizedMessage(
-            'كلمات المرور غير متطابقة',
-            'Passwords do not match',
-          ),
-        ),
-      ],
-      required: const LocalizedMessage(
-        'تأكيد كلمة المرور مطلوب',
-        'Password confirmation is required',
-      ),
-      blank: BlankCheck.untrimmed,
-    )(value, locale: locale);
-  }
-
   /// Validate required field.
   static final required = _text(const [], required: _fieldRequired);
 
@@ -248,20 +224,6 @@ class Validators {
       ),
     ],
     required: const LocalizedMessage('رمز التحقق مطلوب', 'OTP is required'),
-  );
-
-  /// Validate positive number.
-  static final positiveNumber = _text(
-    [
-      ValidationRule(
-        (v) => (double.tryParse(v) ?? 0) <= 0,
-        const LocalizedMessage(
-          'يرجى إدخال رقم صالح',
-          'Please enter a valid number',
-        ),
-      ),
-    ],
-    required: _fieldRequired,
   );
 
   /// Validate weight (10-500 kg). Weight is optional.

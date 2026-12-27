@@ -52,50 +52,6 @@ class ShimmerCard extends StatelessWidget {
   }
 }
 
-/// Shimmer placeholder for a list.
-class ShimmerList extends StatelessWidget {
-  final int itemCount;
-  final double itemHeight;
-
-  const ShimmerList({
-    super.key,
-    this.itemCount = 5,
-    this.itemHeight = 80,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: List.generate(
-        itemCount,
-        (index) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
-            children: [
-              LoadingShimmer(
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LoadingShimmer(height: 14, width: 150),
-                    const SizedBox(height: 8),
-                    LoadingShimmer(height: 12, width: 100),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Shimmer placeholder matching stat card dimensions.
 class ShimmerStatCard extends StatelessWidget {
   const ShimmerStatCard({super.key});
@@ -105,35 +61,6 @@ class ShimmerStatCard extends StatelessWidget {
     return const LoadingShimmer(
       height: 100,
       borderRadius: 12,
-    );
-  }
-}
-
-/// Full-screen shimmer for initial page loads.
-class ShimmerPage extends StatelessWidget {
-  const ShimmerPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        children: [
-          ShimmerCard(height: 180),
-          SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(child: ShimmerStatCard()),
-              SizedBox(width: 12),
-              Expanded(child: ShimmerStatCard()),
-              SizedBox(width: 12),
-              Expanded(child: ShimmerStatCard()),
-            ],
-          ),
-          SizedBox(height: 16),
-          ShimmerList(),
-        ],
-      ),
     );
   }
 }

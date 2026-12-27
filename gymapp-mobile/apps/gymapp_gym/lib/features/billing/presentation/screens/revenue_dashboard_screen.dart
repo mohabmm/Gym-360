@@ -129,7 +129,10 @@ class RevenueDashboardScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic ? 'خطأ في تحميل البيانات' : 'Error loading data',
-          onRetry: () => ref.invalidate(paymentsProvider),
+          onRetry: () {
+            ref.invalidate(paymentsProvider);
+            ref.invalidate(revenueTotalProvider);
+          },
         ),
       )),
     );

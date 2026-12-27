@@ -29,8 +29,8 @@ internal sealed class LogSessionExercisesCommandValidator : AbstractValidator<Lo
                 .GreaterThanOrEqualTo(1).WithMessage("Sets must be at least 1.")
                 .When(i => i.SetEntries is not { Count: > 0 });
             item.RuleFor(i => i.Weight)
-                .GreaterThanOrEqualTo(0).When(i => i.Weight.HasValue)
-                .WithMessage("Weight cannot be negative.");
+                .InclusiveBetween(0, 1000).When(i => i.Weight.HasValue)
+                .WithMessage("Weight must be between 0 and 1000 kg.");
             item.RuleFor(i => i.Measure).IsInEnum();
             item.RuleFor(i => i.SetEntries)
                 .Must(s => s!.Count <= ExerciseSetEntry.MaxSets)

@@ -374,25 +374,6 @@ class ApiClient {
     }
   }
 
-  /// PATCH request.
-  Future<T> patch<T>(
-    String path, {
-    dynamic data,
-    required T Function(dynamic data) parser,
-    CancelToken? cancelToken,
-  }) async {
-    try {
-      final response = await _dio.patch(
-        path,
-        data: data,
-        cancelToken: cancelToken,
-      );
-      return parser(_payload(response.data));
-    } catch (e, st) {
-      _throwAsApi(e, st);
-    }
-  }
-
   /// DELETE request.
   Future<void> delete(
     String path, {
@@ -449,20 +430,5 @@ class ApiClient {
     } catch (e, st) {
       _throwAsApi(e, st);
     }
-  }
-
-  /// Download file.
-  Future<Response> download(
-    String path,
-    String savePath, {
-    void Function(int, int)? onReceiveProgress,
-    CancelToken? cancelToken,
-  }) async {
-    return _dio.download(
-      path,
-      savePath,
-      onReceiveProgress: onReceiveProgress,
-      cancelToken: cancelToken,
-    );
   }
 }

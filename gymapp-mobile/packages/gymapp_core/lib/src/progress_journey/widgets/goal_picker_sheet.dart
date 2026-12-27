@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../goal_roadmap_strings.dart';
+import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
@@ -40,9 +41,9 @@ class TargetWeightInput {
 
   const TargetWeightInput._(this.raw, this.kg);
 
-  /// Accepts "78.5" and "78,5".
+  /// Accepts "78.5", "78,5" and Arabic digits («٧٨٫٥»).
   factory TargetWeightInput.parse(String text) {
-    final raw = text.trim().replaceAll(',', '.');
+    final raw = normalizeNumber(text);
     return TargetWeightInput._(raw, double.tryParse(raw));
   }
 

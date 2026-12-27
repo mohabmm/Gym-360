@@ -35,6 +35,10 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
     final strings = MeasurementFormStrings(_isArabic);
     final gymId = ref.read(activeGymIdProvider);
     if (gymId == null) return strings.saveFailed;
+    // Before anything is saved: a target typed wrong used to be dropped without a word.
+    if (_goal != null && !TargetWeightInput.parse(_target.text).isValid) {
+      return ProgressJourneyStrings(_isArabic).invalidTarget;
+    }
     try {
       await ref.read(apiClientProvider).postVoid(ApiEndpoints.bodyMetricsForClient, data: {
         'clientId': widget.clientId,
@@ -54,15 +58,22 @@ class _RecordMeasurementsScreenState extends ConsumerState<RecordMeasurementsScr
     return null;
   }
 
-  /// First session: the goal picked above the measurements (the measurements are already saved,
-  /// so a failure here is not fatal; the goal can be set later from the Progress tab).
+  /// First session: the goal picked above the measurements. The measurements are already saved, so
+  /// the coach goes on, and is told to set the goal again from the Progress tab.
   Future<void> _saveGoalIfChosen() async {
     final goal = _goal;
     if (goal == null) return;
     final target = TargetWeightInput.parse(_target.text);
     try {
       await setClientGoal(ref, widget.clientId, GoalSelection(goal, target.isInRange ? target.kg : null));
-    } on ApiException catch (_) {}
+    } on ApiException catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_isArabic
+            ? 'القياسات اتحفظت، بس الهدف لأ. اختاره تاني من «التقدم».'
+            : 'Measurements saved, but not the goal. Set it again from Progress.'),
+      ));
+    }
   }
 
   @override

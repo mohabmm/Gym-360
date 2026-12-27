@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/checkin_remote_datasource.dart';
 import '../../data/repositories/checkin_repository.dart';
@@ -17,7 +18,8 @@ final checkInRepositoryProvider = Provider<CheckInRepository>((ref) {
 });
 
 final checkInHistoryProvider =
-    FutureProvider<List<CheckInModel>>((ref) async {
+    FutureProvider.autoDispose<List<CheckInModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider);
   final gymId = authState.valueOrNull?.currentGymId;
   if (gymId == null) return [];

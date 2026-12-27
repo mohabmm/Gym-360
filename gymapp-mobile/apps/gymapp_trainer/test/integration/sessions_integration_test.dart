@@ -47,7 +47,7 @@ Map<String, dynamic> _log(Map<String, dynamic> sent) => {
     };
 
 /// Opens the app on the live session; its log and Home are where the app goes next.
-Future<void> _open(WidgetTester tester, {String at = '/sessions/session-1/live'}) async {
+Future<void> _open(WidgetTester tester, {String at = '/sessions/session-1/live', String locale = 'en'}) async {
   final container = (await tester.runAsync(
     () => signedInCoach(t, overrides: [testModeProvider.overrideWith((ref) => false)]),
   ))!;
@@ -66,7 +66,8 @@ Future<void> _open(WidgetTester tester, {String at = '/sessions/session-1/live'}
         ),
         GoRoute(path: '/home', builder: (_, __) => const Text('home')),
       ]),
-      supportedLocales: const [Locale('en')],
+      locale: Locale(locale),
+      supportedLocales: const [Locale('en'), Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
     ),
   ));
@@ -110,6 +111,7 @@ void main() {
   });
   group('the session', _liveTests);
   group('its log', _logTests);
+  group('nothing the coach wrote is lost without a word', _keptTests);
 }
 
 void _serverSavesExercises() => t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session), respond: (r) {
@@ -244,5 +246,98 @@ void _logTests() {
 
     expect(t.sent('POST', '$_path/exercise-logs'), hasLength(1), reason: 'only the live save of $squat');
     expect(find.text('home'), findsNothing);
+  });
+}
+
+void _keptTests() {
+  Finder dialogField(String label) => find.byWidgetPredicate((w) => w is AppTextField && w.label == label);
+
+  testWidgets('a set with no exercise or no reps is refused there, not listed and then left out', (tester) async {
+    _serverSavesExercises();
+    await _open(tester);
+    await tapAndSettle(tester, find.text('Add Set'));
+    await tapAndSettle(tester, find.text('Log'));
+    expect(find.text('Write the exercise and how many reps.'), findsOneWidget);
+
+    await tester.enterText(dialogField('Exercise'), 'Squat');
+    await tester.enterText(dialogField('Reps'), '0');
+    await tapAndSettle(tester, find.text('Log'));
+    expect(find.text('Write the exercise and how many reps.'), findsOneWidget);
+
+    await tester.enterText(dialogField('Reps'), '1');
+    await tapAndSettle(tester, find.text('Log'));
+    expect(find.text('1 reps'), findsOneWidget);
+    await _complete(tester);
+    expect(_kept(), ['Squat 1xnull']);
+  });
+
+  testWidgets('leaving a running session with sets written asks first', (tester) async {
+    await _open(tester, at: '/home');
+    GoRouter.of(tester.element(find.text('home'))).push('/sessions/session-1/live');
+    await tester.pumpAndSettle();
+    await _addSet(tester, 'Squat', '10', '60');
+
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.text('Stay'));
+    expect(find.text('Squat'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byType(BackButton));
+    await tapAndSettle(tester, find.text('Leave'));
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('with nothing written, back goes straight back', (tester) async {
+    await _open(tester, at: '/home');
+    GoRouter.of(tester.element(find.text('home'))).push('/sessions/session-1/live');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byType(BackButton));
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('a session that could not start yet starts on Retry', (tester) async {
+    _status = 'Pending';
+    await _open(tester);
+    expect(find.text('Session not started'), findsOneWidget);
+
+    _status = 'Confirmed';
+    await tapAndSettle(tester, find.text('Retry'));
+
+    expect(_status, 'InProgress');
+    expect(find.text('Live Session'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('numbers written on the log with no exercise name are asked about, not dropped', (tester) async {
+    _serverSavesExercises();
+    await _open(tester, at: '/sessions/session-1/log');
+    await tapAndSettle(tester, find.text('Exercise'));
+    await fillFields(tester, {'Weight (kg)': '20'});
+
+    await tapAndSettle(tester, find.text('Close Session'));
+    expect(find.text('One exercise has no name. Write it, or remove the exercise.'), findsOneWidget);
+    expect(t.sent('POST', '$_path/trainer-log'), isEmpty);
+
+    await tapAndSettle(tester, find.byTooltip('Remove'));
+    await tapAndSettle(tester, find.text('Close Session'));
+    expect(find.text('home'), findsOneWidget);
+    expect(_saved, isEmpty);
+  });
+
+  testWidgets('in Arabic, the whole way is in Arabic', (tester) async {
+    _serverSavesExercises();
+    await _open(tester, locale: 'ar');
+    expect(find.text('جلسة نشطة'), findsOneWidget);
+    await tapAndSettle(tester, find.text('إضافة'));
+    await fillFields(tester, {'التمرين': 'سكوات', 'تكرار': '١٠', 'وزن (كج)': '٦٢٫٥'});
+    await tapAndSettle(tester, find.text('تسجيل'));
+    expect(find.text('10 عدة • 62.5 كج'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('اتمام الجلسة'));
+    await tapAndSettle(tester, find.text('نعم، انهي'));
+
+    expect(find.text('تمت الجلسة بنجاح!'), findsOneWidget);
+    expect(find.text('اتسجل في الحصة: سكوات'), findsOneWidget);
+    final english = find.byWidgetPredicate((w) => w is Text && RegExp('[a-zA-Z]{3,}').hasMatch(w.data ?? ''));
+    expect(tester.widgetList<Text>(english).map((w) => w.data), ['Mona Ali']);
   });
 }

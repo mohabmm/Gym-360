@@ -86,6 +86,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               firstDay: DateTime.now().subtract(const Duration(days: calendarPastDays)),
               lastDay: DateTime.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,
+              startingDayOfWeek: StartingDayOfWeek.saturday,
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
               calendarFormat: _calendarFormat,
               availableCalendarFormats: {

@@ -36,7 +36,7 @@ abstract final class ExerciseLexicon {
     'glute': 'جلوت|جلوتس|جلوتز|موخره',
     'core': 'بطن|كور|ابس',
     'cardio': 'كارديو|كارديوو',
-    'incline': 'انكلاين|انكلين|انكلاينر|مايل|علوي',
+    'incline': 'انكلاين|انكلين|انكلاينر|مايل|علوي|عالي',
     'decline': 'ديكلاين|ديكلين|سفلي',
     'dumbbell': 'دمبل|دمبلز|دامبل|دامبلز|دونبل|دنبل|دمبلين|دامبيل|دمبلات',
     'barbell': 'بار|باربل|باربيل|بربل',
@@ -68,6 +68,7 @@ abstract final class ExerciseLexicon {
     'reverse': 'ريفيرس|ريفرس|معكوس|معكوسه|عكسي',
     'seated': 'سيتد|سيتيد|جالس|جالسا|قاعد',
     'standing': 'ستاندنج|واقف|واقفا',
+    'hanging': 'هانجنج|معلق|معلقا|متعلق',
     'lying': 'لاينج|مستلقيا|نايم',
     'single arm': 'سنجل ارم|ذراع واحده|ايد واحده|دراع واحد|بذراع واحده',
     'single leg': 'سنجل ليج|رجل واحده|برجل واحده',
@@ -76,6 +77,7 @@ abstract final class ExerciseLexicon {
     'back extension': 'باك اكستنشن|تمديد ظهر',
     'hyperextension': 'هايبر اكستنشن|هايبر|هيبر',
     'kettlebell': 'كيتل بل|كيتلبل|كيتل بيل|كتل بل',
+    'bodyweight': 'وزن جسم|وزن جسمه|وزن جسمها',
     'swing': 'سوينج|ارجحه',
     'overhead': 'اوفر هيد|اوفرهيد|فوق راس',
     'military': 'ميليتري|عسكري',
@@ -185,6 +187,7 @@ abstract final class ExerciseLexicon {
     'chest fly': 'Dumbbell Fly',
     'hip thrust': 'Barbell Hip Thrust',
     'calf': 'Standing Calf Raise (Machine)',
+    'calf standing': 'Standing Calf Raise (Machine)',
     'calf raise': 'Standing Calf Raise (Machine)',
     'dip': 'Chest Dips',
     'shrug': 'Dumbbell Shrug',
@@ -218,7 +221,7 @@ abstract final class ExerciseLexicon {
     for (final w in 'و النهارده انهارده اليوم تمرين تمارين كان كانت كويس كويسه جدا اوي قوي ممتاز ممتازه حلو تمام برضه '
             'برضو كمان يعني طيب اوكي هو هي اول اخر حاجه تاني تالت رابع خامس احنا انا بيه معاه معاها معانا علي في من ب ال '
             'الله ماشاء ان شاء ده دي كابتن هنا كل واحده واحد بتاع بتاعت السلام عليكم اهلا الحمدلله الحمد لله يا بطل حوالي '
-            'تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت فلات مستوي مسطح'
+            'تقريبا بعد كده سخنا بس بالظبط بالضبط مع مجموعه مجموعات سيت شغل فلات مستوي مسطح'
         .split(' '))
       w,
   };

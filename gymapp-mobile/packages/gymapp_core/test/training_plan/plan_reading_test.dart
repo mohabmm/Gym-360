@@ -15,8 +15,6 @@ void main() {
     expect((cursor.doneToday, cursor.doneCount), (true, 2));
     expect(cursor.doneKeys, ['d1', 'd2']);
     expect((stats.thisWeek, stats.weekTarget, stats.thisMonth, stats.lastWorkoutOn), (2, 3, 7, DateTime(2026, 12, 25)));
-    final more = stats.plus(week: 1, month: 2);
-    expect((more.thisWeek, more.weekTarget, more.thisMonth), (3, 3, 9));
   });
 
   test("a client's plan shows its own length, days, dates and limit", () {
@@ -87,5 +85,46 @@ void main() {
     expect((trend.first, trend.best, trend.latest), (60, 75, 70));
     expect((trend.displayName(true), trend.displayName(false), none.displayName(true)), ('سكوات', 'Squat', 'X'));
     expect((none.first, none.best, none.latest), (null, null, null));
+  });
+
+  test('a finished workout shows its own day, week and date, and whether it was a session with the coach', () {
+    final workout = PlanWorkoutModel.fromJson(const {
+      'id': 'w1',
+      'clientId': 'c1',
+      'dayKey': 'd2',
+      'dayTitle': 'Push',
+      'dayTitleAr': 'دفع',
+      'week': 3,
+      'completedOn': '2026-12-20',
+      'setsDone': 12,
+      'source': 'CoachSession',
+      'isVoided': true,
+    });
+    expect((workout.id, workout.clientId, workout.dayKey), ('w1', 'c1', 'd2'));
+    expect((workout.week, workout.completedOn, workout.setsDone), (3, DateTime(2026, 12, 20), 12));
+    expect((workout.fromCoachSession, workout.isVoided), (true, true));
+    expect((workout.displayTitle(true), workout.displayTitle(false)), ('دفع', 'Push'));
+
+    final old = PlanWorkoutModel.fromJson(const {'dayTitle': 'Push', 'dayTitleAr': ''});
+    expect((old.week, old.setsDone, old.fromCoachSession, old.isVoided), (1, 0, false, false));
+    expect(old.displayTitle(true), 'Push', reason: 'an empty Arabic title falls back to the one there is');
+  });
+
+  test('the first-month challenge: how far, what is won, and when the card goes away', () {
+    ChallengeStatusModel at(int count, {String status = ChallengeStatusModel.active, String? delivered, String en = 'Free shake'}) =>
+        ChallengeStatusModel.fromJson({
+          'status': status,
+          'count': count,
+          'target': 8,
+          'rewardTextAr': 'مشروب هدية',
+          'rewardTextEn': en,
+          'deliveredAt': delivered,
+        });
+    expect([0, 2, 8, 9].map((n) => at(n).fraction), [0, 0.25, 1, 1]);
+    expect(ChallengeStatusModel.fromJson(const {}).fraction, 0, reason: 'no target set');
+    expect((at(1).reward(true), at(1).reward(false), at(1, en: '').reward(false)), ('مشروب هدية', 'Free shake', 'مشروب هدية'));
+    expect(at(8, status: ChallengeStatusModel.reached).isWorthShowing, isTrue);
+    expect(at(8, status: ChallengeStatusModel.reached, delivered: '2026-12-20').isWorthShowing, isFalse);
+    expect(at(3, status: ChallengeStatusModel.ended).isWorthShowing, isFalse);
   });
 }

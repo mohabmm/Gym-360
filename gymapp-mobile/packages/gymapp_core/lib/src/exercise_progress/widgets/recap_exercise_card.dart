@@ -134,7 +134,7 @@ class _CompareBars extends StatelessWidget {
       children: [
         _bar(context, strings.lastTime, before / max, before, AppColors.grey300),
         const SizedBox(height: 4),
-        _bar(context, strings.today, today / max, today, today >= before ? AppColors.success : AppColors.primary),
+        _bar(context, strings.thisSession, today / max, today, today >= before ? AppColors.success : AppColors.primary),
       ],
     );
   }
@@ -197,7 +197,7 @@ class _SetsTable extends StatelessWidget {
       columnWidths: const {0: FixedColumnWidth(44), 1: FlexColumnWidth(), 2: FlexColumnWidth()},
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        TableRow(children: [head(strings.setColumn), head(strings.todayColumn), head(strings.lastTimeColumn)]),
+        TableRow(children: [head(strings.setColumn), head(strings.thisTimeColumn), head(strings.lastTimeColumn)]),
         for (var i = 0; i < today.length; i++)
           TableRow(children: [
             Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: _SetNumber(n: i + 1)),

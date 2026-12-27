@@ -4,7 +4,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/coach_lists.dart';
 import '../../../../core/error_text.dart';
-import '../../../../core/plain_text.dart';
 import '../../../../core/widgets/pull_to_refresh_lists.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
@@ -102,7 +101,6 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
                           name: '${client.user.firstName} ${client.user.lastName}'.trim(),
                           photoUrl: client.user.photoUrl,
                           package: packagesByMember[client.user.id],
-                          goalTags: client.goalTags,
                         ),
                       );
                     },

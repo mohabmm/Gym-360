@@ -4,6 +4,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Modules.Identity.Domain.Entities;
+using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Tests.Integration.Abstractions;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -155,5 +158,61 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         {
             firstName = "Sara", lastName = "Member", phone = member.Phone, email = member.Email,
         }), member);
+    }
+
+    [Fact]
+    public async Task Staff_of_a_gym_that_is_gone_can_still_sign_in_and_see_nothing()
+    {
+        await OpenGymAsync();
+        var gone = Guid.NewGuid();
+        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, user => user.LinkToGym(gone, UserRole.GymStaff, null, null));
+        var client = Factory.CreateClient();
+
+        var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email = staff.Email.Value, password = AccountSeed.Password }));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", signedIn.GetProperty("accessToken").GetString());
+
+        (await client.GetAsync($"api/v1/gyms/{gone}/members?page=1&pageSize=20")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private Task<HttpClient> SignInAsync(User user) => SignInAsync(user.Email.Value);
+
+    private async Task<HttpClient> SignInAsync(string email)
+    {
+        var client = Factory.CreateClient();
+        var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email, password = AccountSeed.Password }));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", signedIn.GetProperty("accessToken").GetString());
+        return client;
+    }
+
+    // The coach belongs to no gym yet, so their own request has no gym's tables to write to.
+    [Fact]
+    public async Task A_coach_who_joins_with_the_gyms_code_is_on_its_list_of_coaches()
+    {
+        await OpenGymAsync("Someone else's");
+        var gym = await OpenGymAsync();
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer);
+
+        (await (await SignInAsync(coach)).PostAsJsonAsync("api/v1/identity/link-gym", new { gymCode = gym.GymCode })).EnsureSuccessStatusCode();
+        await RunJobAsync("ProcessOutboxMessagesJob");
+
+        var coaches = await GetDataAsync(StaffClient(gym), $"api/v1/gyms/{gym.GymId}/trainers");
+        coaches.EnumerateArray().Select(c => c.GetProperty("trainerId").GetGuid()).Should().Equal(coach.Id);
+    }
+
+    [Fact]
+    public async Task A_new_owner_signs_in_and_finds_their_first_gym_and_only_one()
+    {
+        await OpenGymAsync("Someone else's");
+        var email = $"owner-{Guid.NewGuid():N}@test.com";
+        await DataAsync(await AdminClient().PostAsJsonAsync("api/v1/admin/owners", new
+        {
+            email, password = AccountSeed.Password, firstName = "Hany", lastName = "Owner", companyName = " Hany Fitness ", billingEmail = email,
+        }));
+        await RunJobAsync("ProcessOutboxMessagesJob");
+        await RunJobAsync("ProcessOutboxMessagesJob");
+
+        var me = await GetDataAsync(await SignInAsync(email), "api/v1/identity/me");
+
+        me.GetProperty("ownedGyms").EnumerateArray().Select(g => g.GetProperty("name").GetString()).Should().Equal("Hany Fitness");
     }
 }

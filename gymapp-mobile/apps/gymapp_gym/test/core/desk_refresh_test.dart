@@ -54,7 +54,7 @@ class _Reads {
         memberCurrentCoachProvider.overrideWith((ref, id) async => _read('coach of $id', runningPackage())),
         memberDetailProvider.overrideWith((ref, id) async => _read('profile of $id', longMember)),
         memberPaymentsProvider.overrideWith((ref, id) async => _read('payments of $id', const <PaymentModel>[])),
-        dashboardProvider.overrideWith((ref) async => _read('analytics numbers', const DashboardData(activeMembers: 321))),
+        dashboardProvider.overrideWith((ref) async => _read('analytics numbers', const DashboardData(members: 321))),
         memberPackagesProvider.overrideWith((ref, id) async => _read('packages of $id', [runningPackage()])),
         activeGymProvider.overrideWith((ref) async => null),
       ];

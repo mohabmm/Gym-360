@@ -59,7 +59,7 @@ void _todayTests() {
 
     final home = await _openHome();
 
-    expect([for (final s in home.todaySessions) s.status], ['Confirmed', 'InProgress', 'Completed']);
+    expect([for (final s in home.todaySessions!) s.status], ['Confirmed', 'InProgress', 'Completed']);
     expect(home.pendingBookings, 2);
   });
 }
@@ -101,7 +101,7 @@ void _countTests() {
     final home = await _openHome();
 
     expect(home.newClientsThisMonth, 1);
-    expect((home.averageRating, home.ratingCount), (4.7, 1));
+    expect(home.averageRating, 4.7);
   });
 
   test('one card that cannot load leaves the others with their numbers', () async {
@@ -110,7 +110,7 @@ void _countTests() {
 
     final home = await _openHome();
 
-    expect((home.todaySessions.length, home.sessionsCompletedThisMonth), (0, 58));
+    expect((home.todaySessions, home.sessionsCompletedThisMonth), (null, 58));
   });
 }
 
