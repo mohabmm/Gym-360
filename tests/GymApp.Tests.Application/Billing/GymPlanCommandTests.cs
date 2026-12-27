@@ -127,18 +127,20 @@ public class GymPlanCommandTests
     }
 
     // The move to Pro runs seconds after the approval, when the super admin has already chosen a plan.
-    [Fact]
-    public async Task A_gym_the_super_admin_put_on_free_stays_on_free_after_its_approval()
+    // Opening one feature for the gym leaves a line in the same history, and is not a choice of plan.
+    [Theory]
+    [InlineData("PlanChanged", "free")]
+    [InlineData("FeatureOverrideSet", "pro")]
+    public async Task Only_a_gym_the_super_admin_put_on_free_stays_on_free_after_its_approval(string change, string after)
     {
         Plan("pro");
-        var free = Plan("free");
-        var subscription = GymIsOn(free);
+        var subscription = GymIsOn(Plan("free"));
         _changeLog.GetByGymIdAsync(Gym, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns([PlanChangeLog.Create(new PlanChangeLogDetails { ChangeType = "PlanChanged", ChangedBy = Guid.NewGuid(), GymId = Gym, EntityType = "GymSubscription", NewValue = free.Id.ToString() })]);
+            .Returns([PlanChangeLog.Create(new PlanChangeLogDetails { ChangeType = change, ChangedBy = Guid.NewGuid(), GymId = Gym, EntityType = "GymSubscription" })]);
 
         await ApproveGymAsync();
 
-        subscription.PlanId.Should().Be(free.Id);
+        subscription.PlanId.Should().Be((await _plans.GetByCodeAsync(after))!.Id);
     }
 
     [Fact]

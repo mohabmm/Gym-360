@@ -237,8 +237,8 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف الحساب' : 'Delete Account'),
         content: Text(
           isArabic
-              ? 'حسابك هيتقفل دلوقتي ومش هتقدر تدخل بيه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
-              : 'Your account closes now and you will not be able to sign in. To have your old data erased as well, ask the gym. Are you sure?',
+              ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
+              : 'Your account closes now and cannot be opened again. To have your old data erased as well, ask the gym. Are you sure?',
         ),
         actions: [
           TextButton(

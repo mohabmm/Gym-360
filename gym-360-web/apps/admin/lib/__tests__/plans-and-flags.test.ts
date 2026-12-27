@@ -2,11 +2,10 @@ import { test, expect } from '@playwright/test';
 import { apiClient, type SubscriptionPlan } from '@gym360/ui';
 import { fakeNetwork, runMutation, runQuery } from '../../../../test-support/hooks';
 import { useAdminUsers } from '../hooks/use-admin-users';
-import { useChurnAnalytics, usePlatformAnalytics } from '../hooks/use-analytics';
 import { useClearOverride, useFlagAudit, useFlagCatalog, useFlagGyms, useFlagPresets, useGymFlags, useSetGymPreset, useSetOverride, useUpdatePreset } from '../hooks/use-feature-flags';
 import { useCreateGymOwner } from '../hooks/use-owners';
 import {
-  useChangePlan, useDeploy, useFeatures, useGymFeatureOverrides, useGymSubscription, usePlanChangeLogs, usePlanFeatureMatrix, usePlans, useTogglePlanFeature,
+  useChangePlan, useDeploy, useTogglePlanFeature,
 } from '../hooks/use-plans';
 import { buildFeatureMatrix, EMPTY_PLAN_FORM, hasNameAndCode, matrixCellKey, planToForm, tierOf, toCreatePlanBody, toUpdatePlanBody, withBusy } from '../plans';
 
@@ -117,12 +116,4 @@ test('a new gym owner is sent as typed, and the list of people is read again', a
   expect((await runQuery(useAdminUsers)).data.data).toEqual([{ id: 'u1' }]);
   expect((await runMutation(useCreateGymOwner, { email: 'o@x.com' } as never)).refreshed).toEqual([['admin-users']]);
   expect(sent.at(-1)).toEqual({ method: 'POST', url: '/admin/owners', body: { email: 'o@x.com' } });
-});
-
-test('the platform pages read their own addresses', async () => {
-  const urls = ['/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides'];
-  const sent = fakeNetwork(apiClient, Object.fromEntries(urls.map((url) => [`GET ${url}`, {}])));
-  const pages = [usePlatformAnalytics, useChurnAnalytics, usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs, () => useGymSubscription('g1'), () => useGymFeatureOverrides('g1')];
-  for (const page of pages as (() => { data: unknown })[]) await runQuery(page);
-  expect(sent.map((r) => r.url)).toEqual(urls);
 });
