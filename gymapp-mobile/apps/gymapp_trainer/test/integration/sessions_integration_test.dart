@@ -198,7 +198,7 @@ void _logTests() {
     expect(find.text('home'), findsOneWidget);
   });
 
-  testWidgets("the coach's notes and how hard it was go with the log", (tester) async {
+  testWidgets("the coach's notes go with the log, and no empty list of exercises", (tester) async {
     await _open(tester, at: '/sessions/session-1/log');
 
     await fillFields(tester, {'Notes': ' Pull day next '});
