@@ -10,6 +10,9 @@ import 'phone.dart';
 /// Tall enough that no row of a desk screen is off the bottom.
 const tallPhone = PhoneSetup(size: Size(390, 2600), textScale: 1);
 
+/// An address of the API, as [ApiEndpoints] names it.
+typedef ApiPath = String;
+
 /// A desk screen that reads and writes through the app's real client, against a fake server:
 /// what the test sees is what the API's own JSON turns into.
 class DeskServer {
@@ -21,18 +24,18 @@ class DeskServer {
   /// The device the screen is opened on.
   PhoneSetup device = tallPhone;
 
-  void answersGet(String path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
-  void accepts(String path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
+  void answersGet(ApiPath path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
+  void accepts(ApiPath path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
 
-  void refusesPost(String path, int status, String code) =>
+  void refusesPost(ApiPath path, int status, String code) =>
       api.adapter.onPost(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
 
-  void acceptsPut(String path) => api.adapter.onPut(path, respond: (_) => api.adapter.noContent());
+  void acceptsPut(ApiPath path) => api.adapter.onPut(path, respond: (_) => api.adapter.noContent());
 
-  void refusesPut(String path, int status, String code) =>
+  void refusesPut(ApiPath path, int status, String code) =>
       api.adapter.onPut(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
 
-  void refusesGet(String path, int status, String code) =>
+  void refusesGet(ApiPath path, int status, String code) =>
       api.adapter.onGet(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
 
   /// The body of the last write sent.

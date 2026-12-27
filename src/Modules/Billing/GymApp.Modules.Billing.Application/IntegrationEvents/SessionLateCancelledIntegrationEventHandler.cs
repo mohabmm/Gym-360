@@ -57,7 +57,9 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
 
         await _earningsRepository.RecordOnceAsync(
             new EarnedSession(
-                notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId) { HeldOn = notification.BookedFor },
+                new PackageParticipants(notification.GymId, notification.MemberId, notification.TrainerId),
+                notification.SessionId,
+                notification.BookedFor),
             cancellationToken);
     }
 
