@@ -97,8 +97,7 @@ class NutritionLogScreen extends ConsumerWidget {
                       .titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                ...meal.value.map((entry) => _FoodEntryTile(
-                    entry: entry, isArabic: isArabic, ref: ref)),
+                ...meal.value.map((entry) => _FoodEntryTile(entry: entry, isArabic: isArabic)),
                 const Divider(height: 16),
               ],
             ),
@@ -198,16 +197,32 @@ class _MacroItem extends StatelessWidget {
   }
 }
 
-class _FoodEntryTile extends StatelessWidget {
+/// A food is being removed. The server knows a food by its place in the meal, and the places
+/// move up once one is gone: until the day is loaded again, another tap would remove the wrong one.
+final _removingFoodProvider = StateProvider.autoDispose<bool>((ref) => false);
+
+class _FoodEntryTile extends ConsumerWidget {
   final FoodLogEntryModel entry;
   final bool isArabic;
-  final WidgetRef ref;
 
-  const _FoodEntryTile(
-      {required this.entry, required this.isArabic, required this.ref});
+  const _FoodEntryTile({required this.entry, required this.isArabic});
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final removing = ref.read(_removingFoodProvider.notifier);
+    if (removing.state) return;
+    removing.state = true;
+    try {
+      await ref.read(nutritionRepositoryProvider).deleteFoodEntry(entry.id);
+      if (context.mounted) await awaitReloads([ref.refresh(foodLogProvider.future)]);
+    } catch (e) {
+      if (context.mounted) showFriendlyError(context, e);
+    } finally {
+      if (removing.mounted) removing.state = false;
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(entry.name),
@@ -215,21 +230,18 @@ class _FoodEntryTile extends StatelessWidget {
           '${entry.quantity} ${entry.unit} • ${entry.calories} ${isArabic ? 'سعرة' : 'kcal'}'),
       trailing: IconButton(
         icon: const Icon(Icons.delete_outline, size: 20),
-        onPressed: () async {
-          try {
-            final repo = ref.read(nutritionRepositoryProvider);
-            await repo.deleteFoodEntry(entry.id);
-            ref.invalidate(foodLogProvider);
-          } catch (e) {
-            if (context.mounted) {
-              showFriendlyError(context, e);
-            }
-          }
-        },
+        onPressed: ref.watch(_removingFoodProvider) ? null : () => _remove(context, ref),
       ),
     );
   }
 }
+
+/// Digits and one decimal point; Arabic digits are turned into the same number as they are typed.
+final _gramsFormatter = TextInputFormatter.withFunction((before, after) {
+  final text = normalizeNumber(after.text);
+  if (!RegExp(r'^\d*\.?\d*$').hasMatch(text)) return before;
+  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+});
 
 class _AddFoodSheet extends ConsumerStatefulWidget {
   final bool isArabic;
@@ -349,9 +361,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
               controller: _quantityController,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
+              inputFormatters: [_gramsFormatter],
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -378,7 +388,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     final food = _selectedFood;
     if (food == null) return;
 
-    final quantity = double.tryParse(_quantityController.text) ?? 100;
+    final quantity = double.tryParse(_quantityController.text) ?? 0;
     if (quantity <= 0) {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
