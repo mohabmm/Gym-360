@@ -83,42 +83,23 @@ Future<void> _pump(WidgetTester tester, _FakeStories api, List<ProgressPhotoSetM
 FilledButton _submit(WidgetTester tester) => tester.widget<FilledButton>(find.byKey(const Key('story_submit')));
 
 void main() {
-  // Egypt's clocks go forward on 24 April 2026: those 4 weeks are one hour short.
-  test('photos 28 days apart make a story, 27 do not, also over the clock change', () {
-    StoryPhotoChoice on(DateTime date) => (id: 'p${date.day}', url: 'u', date: date);
-    final before = on(DateTime(2026, 4, 1));
-
-    expect(storyPhotosFarEnough(before, on(DateTime(2026, 4, 29))), isTrue);
-    expect(storyPhotosFarEnough(before, on(DateTime(2026, 4, 28))), isFalse);
-  });
-
-  testWidgets('needs two uploaded photos 4 weeks apart (old local photos do not count)', (tester) async {
+  testWidgets('needs two uploaded photos (old local ones do not count)', (tester) async {
     await _pump(tester, _FakeStories(), [
       _set(DateTime(2026, 9, 1), uploaded: false),
       _set(DateTime(2026, 12, 1)),
     ]);
-    expect(find.textContaining('You need two photos at least 4 weeks apart'), findsOneWidget);
+    expect(find.byKey(const Key('story_submit')), findsNothing);
+    expect(find.text('One photo to go'), findsOneWidget);
   });
 
-  testWidgets('sends only after picking before + after far enough apart and agreeing', (tester) async {
+  testWidgets('sends the before and after the member picked, whatever their days, once they agree', (tester) async {
     final api = _FakeStories();
-    await _pump(tester, api, [
-      _set(DateTime(2026, 9, 1)),
-      _set(DateTime(2026, 11, 20)),
-      _set(DateTime(2026, 12, 1)),
-    ]);
+    await _pump(tester, api, [_set(DateTime(2026, 11, 20)), _set(DateTime(2026, 12, 1))]);
+    Finder thumb(String row, int i) =>
+        find.descendant(of: find.byKey(Key(row)), matching: find.byType(GestureDetector)).at(i);
 
-    final strips = find.byType(ListView).evaluate().skip(1).toList();
-    expect(strips.length, 2);
-    Finder thumbs(int strip, int i) =>
-        find.descendant(of: find.byWidget(strips[strip].widget), matching: find.byType(GestureDetector)).at(i);
-
-    await tester.tap(thumbs(0, 1)); // before: Nov 20
-    await tester.tap(thumbs(1, 2)); // after: Dec 1
-    await tester.pumpAndSettle();
-    expect(find.text('The photos must be at least 4 weeks apart'), findsOneWidget);
-
-    await tester.tap(thumbs(0, 0)); // before: Sep 1
+    await tester.tap(thumb('before_photos', 1)); // Dec 1
+    await tester.tap(thumb('after_photos', 0)); // Nov 20
     await tester.pumpAndSettle();
     expect(_submit(tester).onPressed, isNull, reason: 'consent not given yet');
 
@@ -126,7 +107,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('story_submit')));
     await tester.pumpAndSettle();
-    expect(api.submitted, [('p9-1', 'p12-1', false)]);
+    expect(api.submitted, [('p12-1', 'p11-20', false)]);
+  });
+
+  testWidgets('a story the gym did not approve says so, above the photos to try again with', (tester) async {
+    final api = _FakeStories()..mineList = [_story(SuccessStoryStatus.rejected)];
+    await _pump(tester, api, [_set(DateTime(2026, 9, 1)), _set(DateTime(2026, 12, 1))]);
+
+    expect(find.textContaining("didn't approve your last story"), findsOneWidget);
+    expect(find.byKey(const Key('story_submit')), findsOneWidget);
   });
 
   testWidgets('a live story shows its status and can be withdrawn', (tester) async {

@@ -62,7 +62,9 @@ class MemberScreen {
             // The app always knows who is signed in before it shows a screen.
             builder: (context, _) => Consumer(builder: (context, ref, _) {
               ref.watch(authProvider);
-              return TextButton(onPressed: () => context.push('/screen'), child: const Text('start page'));
+              return Scaffold(
+                body: TextButton(onPressed: () => context.push('/screen'), child: const Text('start page')),
+              );
             }),
           ),
           for (final MapEntry(key: path, value: screen) in screens.entries) GoRoute(path: path, builder: (_, __) => screen),

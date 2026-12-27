@@ -37,7 +37,7 @@ class PtTotalsGrid extends StatelessWidget {
       _NumberTile(
           label: say('اشتركوا بعد التجربة', 'Bought after trial'),
           value: '${t.conversionRate.toStringAsFixed(0)}%',
-          icon: Icons.trending_up,
+          icon: TrendIcons.up,
           color: AppColors.success),
       _NumberTile(
           label: say('الحصص المسجلة', 'Sessions logged'),

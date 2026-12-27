@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
+import '../theme/trend_icons.dart';
 
 /// Statistics card showing a label, value, and optional trend.
 ///
@@ -262,7 +263,7 @@ class _TrendBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isUp ? Icons.trending_up : Icons.trending_down,
+            isUp ? TrendIcons.up : TrendIcons.down,
             size: 14,
             color: fg,
           ),

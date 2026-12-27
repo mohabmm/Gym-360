@@ -138,7 +138,7 @@ class _ProgressTab extends ConsumerWidget {
               children: [
                 _StatsRow(progress: progress, s: s),
                 const SizedBox(height: 16),
-                SectionHeader(title: s.weights, icon: Icons.trending_up_rounded),
+                SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
                 if (progress.exercises.isEmpty) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
                 for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
                 const SizedBox(height: 16),

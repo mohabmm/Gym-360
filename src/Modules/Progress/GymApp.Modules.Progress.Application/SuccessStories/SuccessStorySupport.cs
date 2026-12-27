@@ -58,9 +58,16 @@ internal static class StoryFacts
         return Math.Round(end.WeightUnit.ToKg(end.Weight)!.Value - start.WeightUnit.ToKg(start.Weight)!.Value, 1);
     }
 
-    /// <summary>The entry closest to <paramref name="date"/>, if one is within two weeks.</summary>
-    public static BodyMetricEntry? Nearest(IEnumerable<BodyMetricEntry> entries, DateOnly date) =>
+    /// <summary>
+    /// How far from a photo a weigh-in still tells its weight: two weeks, less for photos close
+    /// together, so that the two never share a weigh-in or measure a longer time than the photos show.
+    /// </summary>
+    public static int ReachBetween(DateOnly before, DateOnly after) =>
+        Math.Clamp((after.DayNumber - before.DayNumber) / 2, 0, NearbyDays);
+
+    /// <summary>The entry closest to <paramref name="date"/>, if one is within <paramref name="reach"/> days.</summary>
+    public static BodyMetricEntry? Nearest(IEnumerable<BodyMetricEntry> entries, DateOnly date, int reach) =>
         entries
-            .Where(e => Math.Abs(e.Date.DayNumber - date.DayNumber) <= NearbyDays)
+            .Where(e => Math.Abs(e.Date.DayNumber - date.DayNumber) <= reach)
             .MinBy(e => Math.Abs(e.Date.DayNumber - date.DayNumber));
 }

@@ -1,22 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
-import '../../data/models/progress_photo_upload.dart';
 import '../providers/progress_providers.dart';
 import '../../../../core/friendly_error.dart';
-
-/// Picks a photo from the member's gallery; replaced in tests. Resized and re-encoded on the
-/// phone: smaller uploads, and the location (EXIF) is dropped.
-final progressPhotoPickerProvider = Provider<Future<XFile?> Function()>(
-    (ref) => () => ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600));
-
-final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.watch(apiClientProvider)));
+import '../widgets/add_progress_photo.dart';
 
 class ProgressPhotosScreen extends ConsumerWidget {
   const ProgressPhotosScreen({super.key});
@@ -39,7 +31,8 @@ class ProgressPhotosScreen extends ConsumerWidget {
             ),
           IconButton(
             icon: const Icon(Icons.add_a_photo),
-            onPressed: () => _pickAndUpload(context, ref, isArabic),
+            tooltip: isArabic ? 'ضيف صورة' : 'Add a photo',
+            onPressed: () => addProgressPhoto(context),
           ),
         ],
       ),
@@ -54,6 +47,8 @@ class ProgressPhotosScreen extends ConsumerWidget {
                 subtitle: isArabic
                     ? 'ارفع صورتك الأولى لمتابعة تقدمك'
                     : 'Upload your first photo to track your progress',
+                actionLabel: isArabic ? 'ضيف أول صورة' : 'Add the first photo',
+                onAction: () => addProgressPhoto(context),
               );
             }
             return GridView.builder(
@@ -116,57 +111,6 @@ class ProgressPhotosScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _pickAndUpload(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
-    final file = await ref.read(progressPhotoPickerProvider)();
-    if (file == null) return;
-
-    // Show type picker
-    if (!context.mounted) return;
-    final type = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(isArabic ? 'نوع الصورة' : 'Photo Type'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, 'front'),
-            child: Text(isArabic ? 'أمامية' : 'Front'),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, 'side'),
-            child: Text(isArabic ? 'جانبية' : 'Side'),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, 'back'),
-            child: Text(isArabic ? 'خلفية' : 'Back'),
-          ),
-        ],
-      ),
-    );
-    if (type == null) return;
-
-    try {
-      final authState = ref.read(authProvider).valueOrNull;
-      final userId = authState?.user?.id;
-      final gymId = authState?.currentGymId;
-      if (userId == null || gymId == null) {
-        throw Exception('No authenticated user or active gym');
-      }
-      final now = DateTime.now();
-      await ref.read(_photoUploadApiProvider).upload(ProgressPhotoUpload(
-        bytes: await file.readAsBytes(),
-        fileName: file.name,
-        angle: type,
-        takenOn: now,
-      ));
-      ref.invalidate(progressPhotosProvider);
-    } catch (e) {
-      if (context.mounted) {
-        showFriendlyError(context, e);
-      }
-    }
-  }
-
   void _showPhotoDetail(
       BuildContext context, ProgressPhotoSetModel set, bool isArabic) {
     showModalBottomSheet(
@@ -208,8 +152,7 @@ class _PhotoDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                DateFormat(isArabic ? 'dd MMMM yyyy' : 'MMMM dd, yyyy')
-                    .format(set.date),
+                DateFormatter.formatLong(set.date, locale: isArabic ? 'ar' : 'en'),
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -219,21 +162,9 @@ class _PhotoDetailSheet extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    if (set.front != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.front!,
-                              label: isArabic ? 'أمامية' : 'Front')),
-                    if (set.side != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.side!,
-                              label: isArabic ? 'جانبية' : 'Side')),
-                    if (set.back != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.back!,
-                              label: isArabic ? 'خلفية' : 'Back')),
+                    for (final (angle, ar, en) in photoAngles)
+                      if (switch (angle) { 'side' => set.side, 'back' => set.back, _ => set.front } case final photo?)
+                        Expanded(child: _PhotoView(photo: photo, label: isArabic ? ar : en, isArabic: isArabic)),
                   ],
                 ),
               ),
@@ -248,8 +179,14 @@ class _PhotoDetailSheet extends StatelessWidget {
 class _PhotoView extends ConsumerWidget {
   final ProgressPhotoModel photo;
   final String label;
+  final bool isArabic;
 
-  const _PhotoView({required this.photo, required this.label});
+  const _PhotoView({required this.photo, required this.label, required this.isArabic});
+
+  Future<void> _delete(BuildContext context) async {
+    final gone = await deleteProgressPhoto(context, photo);
+    if (gone && context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -269,6 +206,11 @@ class _PhotoView extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
+          IconButton(
+            tooltip: isArabic ? 'امسح الصورة' : 'Delete the photo',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _delete(context),
+          ),
         ],
       ),
     );

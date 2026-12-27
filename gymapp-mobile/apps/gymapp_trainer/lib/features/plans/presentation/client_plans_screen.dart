@@ -59,7 +59,7 @@ class _OverviewList extends StatelessWidget {
         for (final c in quiet) ClientPlanTile(client: c, s: s),
         if (onTrack.isNotEmpty) ...[
           const SizedBox(height: 16),
-          SectionHeader(title: s.onTrack, icon: Icons.trending_up_rounded),
+          SectionHeader(title: s.onTrack, icon: TrendIcons.upRounded),
           for (final c in onTrack) ClientPlanTile(client: c, s: s),
         ],
         if (noPlan.isNotEmpty) ...[
