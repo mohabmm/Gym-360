@@ -173,7 +173,11 @@ void main() {
       expect(sent(), ['crash']);
 
       after.log(TelemetryLevel.info, 'later');
-      await after.flush();
+      await eventually(() {
+        unawaited(after.flush()); // does nothing while the first one is still finishing
+        return intake.batches.length > 2;
+      });
+      await pumpEventQueue();
       expect(intake.batches, hasLength(3), reason: 'the old record is gone once delivered');
     });
   }

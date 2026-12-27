@@ -41,14 +41,23 @@ Future<void> _open(WidgetTester tester, {String version = 'v1'}) => tester.pumpW
       ),
     ));
 
-/// Taps [target] and waits for the file work behind it (real time).
+/// Taps [target] and waits (real file work) until the phone starts or stops, or the failure is said.
 Future<void> _tap(WidgetTester tester, Finder target) async {
-  await tester.runAsync(() async {
-    await tester.tap(target);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-  });
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 50));
+  final wasPlaying = _phone.isPlaying;
+  final error = find.text(_strings.loadFailed);
+  final hadFailed = error.evaluate().isNotEmpty;
+  await tester.runAsync(() => tester.tap(target));
+  for (var i = 0; i < 200 && _phone.isPlaying == wasPlaying && (hadFailed || error.evaluate().isEmpty); i++) {
+    await _aMoment(tester);
+  }
+  for (var i = 0; i < 5; i++) {
+    await _aMoment(tester);
+  }
+}
+
+Future<void> _aMoment(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  await tester.pump(const Duration(milliseconds: 20));
 }
 
 Future<void> _close(WidgetTester tester) async {
@@ -92,8 +101,7 @@ void main() {
 
     _phone.finish();
     for (var i = 0; i < 10; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
-      await tester.pump(const Duration(milliseconds: 5));
+      await _aMoment(tester);
     }
 
     expect((_phone.isPlaying, _phone.position), (false, Duration.zero));
