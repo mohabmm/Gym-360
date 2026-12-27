@@ -78,6 +78,7 @@ public class DataImportMemberIntegrationEventHandlerTests
         (await ImportAsync(Row("01001596189"))).Should().BeNull();
 
         existing.GymMemberships.Should().ContainSingle(m => m.IsActiveAt(Gym) && m.MemberNumber == "M-7");
+        existing.NationalId.Should().Be("29805200101234", "it was missing, so the sheet fills it in");
         existing.FirstName.Should().Be("Mona", "the sheet never renames a person who has an account");
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
