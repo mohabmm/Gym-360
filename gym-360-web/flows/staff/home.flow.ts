@@ -39,7 +39,7 @@ test('an owner moves to their other gym from the top of the page and sees that g
   await room.answers({ 'POST /identity/select-gym': { accessToken: accessToken(room.name, { gymId: 'gym-2', schemaPrefix: 'g2_' }), refreshToken: 'r2', user: { gymId: 'gym-2', gymName: 'Silver House' } } });
   await enter('owner', '/', ownsBoth);
   await button(page.locator('main'), /Gold House/).click();
-  await button(page.locator('main'), /Silver House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
   await expect(page.getByText('Here is what is happening at Silver House today.')).toBeVisible();
   await expect(card(page, 'Active Members')).toContainText('3');
   expect(await room.bodySent('POST /identity/select-gym')).toEqual({ gymId: 'gym-2' });
@@ -50,7 +50,7 @@ test('a gym that cannot be opened leaves the owner where they were, and says so'
   await room.refuses('POST /identity/select-gym', 'Suspended', 403);
   await enter('owner', '/', ownsBoth);
   await button(page.locator('main'), /Gold House/).click();
-  await button(page.locator('main'), /Silver House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
   await expect(page.getByText('Could not open that gym. Try again in a moment.')).toBeVisible();
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
 });

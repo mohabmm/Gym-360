@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { getSession } from 'next-auth/react';
 import { handleFeatureDisabledError } from '@gym360/ui';
 
@@ -48,5 +48,19 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// A fast double click presses a button twice before the page can switch it off: the same thing sent again
+// while the first is still on its way is the same press, not a second payment (or package, or member).
+const onTheWay = new Map<string, Promise<AxiosResponse>>();
+const post = apiClient.post.bind(apiClient);
+
+const sendOnce = (url: string, body?: unknown, config?: AxiosRequestConfig) => {
+  if (body instanceof FormData) return post(url, body, config);
+  const key = `${url} ${JSON.stringify(body)}`;
+  const sent = onTheWay.get(key) ?? post(url, body, config).finally(() => onTheWay.delete(key));
+  onTheWay.set(key, sent);
+  return sent;
+};
+apiClient.post = sendOnce as typeof apiClient.post;
 
 export default apiClient;
