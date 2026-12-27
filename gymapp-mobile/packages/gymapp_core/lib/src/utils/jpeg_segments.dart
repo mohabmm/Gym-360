@@ -30,10 +30,12 @@ class JpegReader {
 
   JpegReader._(this._bytes);
 
+  static const _start = '\u00FF\u00D8';
+
   /// The parts up to the end of the picture, or to where the file was cut; null when there is no
   /// picture in it.
   static List<JpegSegment>? read(Uint8List file) {
-    if (file.length < 4 || file[0] != 0xFF || file[1] != 0xD8) return null;
+    if (String.fromCharCodes(file.take(2)) != _start) return null;
     final segments = JpegReader._(file)._all().toList();
     return segments.any((s) => s.marker == JpegSegment._scan) ? segments : null;
   }
