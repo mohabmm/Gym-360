@@ -5,7 +5,6 @@ using GymApp.Common.Application.Behaviors;
 using GymApp.Common.Infrastructure.Interceptors;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Modules.Gamification.Application.Abstractions;
-using GymApp.Modules.Gamification.Application.Contracts;
 using GymApp.Modules.Gamification.Domain.Repositories;
 using GymApp.Modules.Gamification.Infrastructure.Data;
 using GymApp.Modules.Gamification.Infrastructure.Repositories;
@@ -44,7 +43,7 @@ public static class GamificationModuleRegistration
         services.AddScoped<ILeaderboardOptOutRepository, LeaderboardOptOutRepository>();
 
         // Services
-        services.AddScoped<IGamificationQueryService, GamificationQueryService>();
+        services.AddScoped<GymApp.Modules.Gamification.Application.Commands.SubmitTrainerRating.RatingGate>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Gamification.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.GamificationUserDataEraser>();
         services.AddScoped<ITrainerStatsLookup, TrainerStatsLookup>();

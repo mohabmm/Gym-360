@@ -74,7 +74,7 @@ internal sealed class ConversationRepository : IConversationRepository
         var totalCount = userConversations.Count;
         var items = userConversations
             .Skip(page.Skip)
-            .Take(page.PageSize)
+            .Take(page.Take)
             .ToList();
 
         return (items, totalCount);

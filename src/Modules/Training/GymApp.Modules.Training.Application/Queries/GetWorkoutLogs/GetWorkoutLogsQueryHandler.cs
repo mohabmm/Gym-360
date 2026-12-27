@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Time;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Training.Application.DTOs;
@@ -17,8 +18,9 @@ internal sealed class GetWorkoutLogsQueryHandler : IQueryHandler<GetWorkoutLogsQ
     public async Task<Result<List<WorkoutLogDto>>> Handle(
         GetWorkoutLogsQuery request, CancellationToken cancellationToken)
     {
-        var from = request.From ?? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30));
-        var to = request.To ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = GymCalendar.LocalDate(DateTime.UtcNow);
+        var from = request.From ?? today.AddDays(-30);
+        var to = request.To ?? today;
 
         var logs = await _workoutLogRepository.GetByUserAsync(
             request.UserId, from, to, cancellationToken);

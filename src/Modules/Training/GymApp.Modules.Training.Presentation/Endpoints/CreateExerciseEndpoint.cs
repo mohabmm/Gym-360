@@ -24,8 +24,12 @@ internal sealed class CreateExerciseEndpoint : IEndpoint
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("api/v1/training/exercises", async (Request request, ISender sender) =>
+        app.MapPost("api/v1/training/exercises", async (Request request, HttpContext httpContext, ISender sender) =>
         {
+            // Made by whoever is signed in, not whoever the body names.
+            if (!CallerContext.TryGetUserId(httpContext, out var callerId))
+                return Results.Unauthorized();
+
             var command = new CreateExerciseCommand(
                 request.Name,
                 request.NameAr,
@@ -37,7 +41,7 @@ internal sealed class CreateExerciseEndpoint : IEndpoint
                 request.Category,
                 request.Scope,
                 request.GymId,
-                request.CreatedBy);
+                callerId);
 
             var result = await sender.Send(command);
 

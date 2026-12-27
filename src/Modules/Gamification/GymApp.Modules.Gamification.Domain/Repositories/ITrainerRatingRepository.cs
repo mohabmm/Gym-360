@@ -5,10 +5,6 @@ namespace GymApp.Modules.Gamification.Domain.Repositories;
 
 public interface ITrainerRatingRepository
 {
-    Task<TrainerRating?> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
     Task<IReadOnlyList<TrainerRating>> GetByTrainerAsync(
         Guid gymId,
         Guid trainerId,
@@ -19,7 +15,8 @@ public interface ITrainerRatingRepository
         Guid sessionId,
         CancellationToken cancellationToken = default);
 
-    Task<decimal> GetAverageAsync(
+    /// <summary>How many ratings the coach has in the gym and their stars added up.</summary>
+    Task<StarTotals> GetStarTotalsAsync(
         Guid trainerId,
         Guid gymId,
         CancellationToken cancellationToken = default);

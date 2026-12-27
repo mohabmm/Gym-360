@@ -15,13 +15,6 @@ internal sealed class TrainerRatingRepository : ITrainerRatingRepository
         _dbContext = dbContext;
     }
 
-    public async Task<TrainerRating?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.TrainerRatings
-            .AsNoTracking()
-            .FirstOrDefaultAsync(tr => tr.Id == id, cancellationToken);
-    }
-
     public async Task<IReadOnlyList<TrainerRating>> GetByTrainerAsync(
         Guid gymId,
         Guid trainerId,
@@ -47,19 +40,17 @@ internal sealed class TrainerRatingRepository : ITrainerRatingRepository
             .FirstOrDefaultAsync(tr => tr.SessionId == sessionId, cancellationToken);
     }
 
-    public async Task<decimal> GetAverageAsync(
+    public async Task<StarTotals> GetStarTotalsAsync(
         Guid trainerId,
         Guid gymId,
         CancellationToken cancellationToken = default)
     {
-        var ratings = await _dbContext.TrainerRatings
+        return await _dbContext.TrainerRatings
             .AsNoTracking()
             .Where(tr => tr.TrainerId == trainerId && tr.GymId == gymId)
-            .ToListAsync(cancellationToken);
-
-        return ratings.Count > 0
-            ? (decimal)ratings.Average(r => r.Stars)
-            : 0m;
+            .GroupBy(tr => tr.TrainerId)
+            .Select(ratings => new StarTotals(ratings.Count(), ratings.Sum(r => r.Stars)))
+            .FirstOrDefaultAsync(cancellationToken) ?? StarTotals.None;
     }
 
     public async Task AddAsync(TrainerRating rating, CancellationToken cancellationToken = default)

@@ -31,10 +31,4 @@ public sealed class NotificationTypePreference
             InAppEnabled = inAppEnabled
         };
     }
-
-    public NotificationTypePreference WithPush(bool enabled) =>
-        Create(NotificationType, enabled, InAppEnabled);
-
-    public NotificationTypePreference WithInApp(bool enabled) =>
-        Create(NotificationType, PushEnabled, enabled);
 }

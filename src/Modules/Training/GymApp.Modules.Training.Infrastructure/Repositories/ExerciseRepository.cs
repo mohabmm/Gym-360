@@ -15,12 +15,6 @@ internal sealed class ExerciseRepository : IExerciseRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Exercise?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.Exercises
-            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-    }
-
     public async Task<IReadOnlyList<Exercise>> GetAllAsync(
         Guid? gymId,
         ExerciseFilter? filter = null,
@@ -76,8 +70,4 @@ internal sealed class ExerciseRepository : IExerciseRepository
         await _dbContext.Exercises.AddAsync(exercise, cancellationToken);
     }
 
-    public void Update(Exercise exercise)
-    {
-        _dbContext.Exercises.Update(exercise);
-    }
 }

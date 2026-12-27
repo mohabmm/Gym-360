@@ -28,6 +28,9 @@ internal sealed class TrainingUserDataEraser : IUserDataEraser
         count += await _db.ChallengeAwards.Where(a => a.TraineeId == userId).ExecuteDeleteAsync(cancellationToken);
         count += await _db.PlanWorkoutCompletions.Where(c => c.TraineeId == userId).ExecuteDeleteAsync(cancellationToken);
         count += await _db.TrainingPlans.Where(p => p.TraineeId == userId).ExecuteDeleteAsync(cancellationToken);
+        count += await _db.PlanProgramUnlocks.Where(u => u.TraineeId == userId || u.TrainerId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
         return count;
     }
 }

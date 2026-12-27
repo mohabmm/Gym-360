@@ -32,11 +32,4 @@ public sealed class ProgramWeek : Entity
 
         return week;
     }
-
-    public void AddDayWorkout(DayOfWeek dayOfWeek, Guid workoutId)
-    {
-        _dayWorkouts.Add(new ProgramDayWorkout(dayOfWeek, workoutId));
-    }
-
-    public void ClearDayWorkouts() => _dayWorkouts.Clear();
 }

@@ -27,17 +27,6 @@ internal sealed class StreakRepository : IStreakRepository
                 cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Streak>> GetAllByUserAsync(
-        Guid userId,
-        Guid gymId,
-        CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.Streaks
-            .AsNoTracking()
-            .Where(s => s.UserId == userId && s.GymId == gymId)
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task AddAsync(Streak streak, CancellationToken cancellationToken = default)
     {
         await _dbContext.Streaks.AddAsync(streak, cancellationToken);

@@ -4,7 +4,6 @@ using GymApp.Common.Application.Behaviors;
 using GymApp.Common.Infrastructure.Interceptors;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Modules.Training.Application.Abstractions;
-using GymApp.Modules.Training.Application.Contracts;
 using GymApp.Modules.Training.Domain.Repositories;
 using GymApp.Modules.Training.Infrastructure.Data;
 using GymApp.Modules.Training.Infrastructure.Repositories;
@@ -36,7 +35,6 @@ public static class TrainingModuleRegistration
         services.AddScoped<IProgramRepository, ProgramRepository>();
         services.AddScoped<IWorkoutLogRepository, WorkoutLogRepository>();
         services.AddScoped<IWorkoutAssignmentRepository, WorkoutAssignmentRepository>();
-        services.AddScoped<IRemoteWorkoutConfigRepository, RemoteWorkoutConfigRepository>();
         services.AddScoped<IPlanTemplateRepository, PlanTemplateRepository>();
         services.AddScoped<ITrainingPlanRepository, TrainingPlanRepository>();
         services.AddScoped<IPlanCompletionRepository, PlanCompletionRepository>();
@@ -48,19 +46,18 @@ public static class TrainingModuleRegistration
         services.AddScoped<GymApp.Modules.Training.Application.TrainingPlans.Challenge.ChallengeEvaluator>();
         services.AddScoped<GymApp.Modules.Training.Application.TrainingPlans.PlanAccess>();
 
-        services.AddScoped<ITrainingQueryService, TrainingQueryService>();
         services.AddScoped<IExerciseMuscleGroupLookup, ExerciseMuscleGroupLookup>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Training.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.TrainingUserDataEraser>();
 
         services.AddMediatR(cfg =>
         {
-            cfg.RegisterServicesFromAssembly(typeof(GymApp.Modules.Training.Application.Contracts.ITrainingQueryService).Assembly);
+            cfg.RegisterServicesFromAssembly(typeof(ITrainingUnitOfWork).Assembly);
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(
-            typeof(GymApp.Modules.Training.Application.Contracts.ITrainingQueryService).Assembly,
+            typeof(ITrainingUnitOfWork).Assembly,
             includeInternalTypes: true);
 
         return services;

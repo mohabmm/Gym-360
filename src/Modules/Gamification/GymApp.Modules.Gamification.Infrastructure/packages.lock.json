@@ -566,11 +566,18 @@
           "GymApp.Common.Application": "[1.0.0, )",
           "GymApp.Modules.Billing.Shared": "[1.0.0, )",
           "GymApp.Modules.Gamification.Domain": "[1.0.0, )",
+          "GymApp.Modules.Gamification.IntegrationEvents": "[1.0.0, )",
           "GymApp.Modules.Identity.Shared": "[1.0.0, )",
           "GymApp.Modules.Scheduling.IntegrationEvents": "[1.0.0, )"
         }
       },
       "gymapp.modules.gamification.domain": {
+        "type": "Project",
+        "dependencies": {
+          "GymApp.Common.Domain": "[1.0.0, )"
+        }
+      },
+      "gymapp.modules.gamification.integrationevents": {
         "type": "Project",
         "dependencies": {
           "GymApp.Common.Domain": "[1.0.0, )"

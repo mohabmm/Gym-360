@@ -28,21 +28,4 @@ public sealed class LeaderboardEntry : Entity
             IsOptedIn = details.IsOptedIn
         };
     }
-
-    public void UpdateRank(int newRank, decimal newScore, decimal? newDelta)
-    {
-        Rank = newRank;
-        Score = newScore;
-        Delta = newDelta;
-    }
-
-    public void OptOut()
-    {
-        IsOptedIn = false;
-    }
-
-    public void OptIn()
-    {
-        IsOptedIn = true;
-    }
 }
