@@ -407,7 +407,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Empties what the phone keeps of a person and their gym. Also before a sign-in: when the
   /// server ends a session nobody presses "sign out", and the next person's gym page showed
   /// the last person's gym.
-  static Future<void> _forgetLastDesk() async {
+  Future<void> _forgetLastDesk() async {
+    ref.read(gymSuspendedProvider.notifier).state = false;
     for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
       await Hive.box(box).clear();
     }

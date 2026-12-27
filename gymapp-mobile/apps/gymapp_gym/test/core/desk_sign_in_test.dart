@@ -41,6 +41,7 @@ void main() {
   _ownerTests();
   _signOutTests();
   _sessionEndTests();
+  _suspendedTests();
   _gymTests();
 }
 
@@ -186,6 +187,25 @@ void _sessionEndTests() {
 
     expect(find.text('جيم المعادي'), findsOneWidget);
     expect(find.text('جيم التجمع'), findsNothing);
+    await app.close();
+  });
+}
+
+void _suspendedTests() {
+  // The next gym was shown as stopped until the app was closed.
+  testWidgets('signing out of a suspended gym and into another: the other one is not shown as suspended', (tester) async {
+    final app = DeskApp(tester)..answersLogin(_login(gymId: 'gym-2'));
+    await app.open();
+    app.pushes.suspend(true);
+    await tester.pumpAndSettle();
+    expect(find.byType(GymSuspensionOverlay), findsOneWidget);
+    await app.go(RoutePaths.gymProfile);
+    unawaited(app.state.read(authProvider.notifier).logout());
+    await tester.pumpAndSettle();
+    await app.signIn(tester);
+
+    expect(app.address, RoutePaths.dashboard);
+    expect(find.byType(GymSuspensionOverlay), findsNothing);
     await app.close();
   });
 }
