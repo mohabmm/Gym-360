@@ -52,4 +52,9 @@ void main() {
   test('Arabic day counts change the noun with the number', () {
     expect([1, 2, 3, 10, 11, 30].map(daysAr), ['يوم واحد', 'يومين', '3 أيام', '10 أيام', '11 يوم', '30 يوم']);
   });
+
+  // "أضف 3 باقة" and "تمت إضافة 2 باقة" on the price-sheet page.
+  test('packages are counted in Arabic the way people say them', () {
+    expect([1, 2, 3, 11].map(packagesAr), ['باقة واحدة', 'باقتين', '3 باقات', '11 باقة']);
+  });
 }

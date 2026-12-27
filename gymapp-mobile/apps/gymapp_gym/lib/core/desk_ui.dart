@@ -47,7 +47,10 @@ SessionPackageModel addedUpFrom(SessionPackageModel sum, int count) {
   return sum;
 }
 
-const _packagesAr = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
+const _packagesNoun = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
+
+/// «باقة واحدة»، «باقتين»، «3 باقات»، «11 باقة».
+String packagesAr(int count) => _packagesNoun.of(count);
 
 /// « (باقتين)» / " (2 packages)" after a sessions-left number that adds up more than one
 /// running package; empty for a single package. Without it «باقي 13 حصة من 24» reads as
@@ -55,7 +58,7 @@ const _packagesAr = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', 
 String packagesNote(SessionPackageModel package, {required bool isArabic}) {
   final count = _addedUp[package] ?? 1;
   if (count < 2) return '';
-  return isArabic ? ' (${_packagesAr.of(count)})' : ' ($count packages)';
+  return isArabic ? ' (${packagesAr(count)})' : ' ($count packages)';
 }
 
 /// Red when nothing is left, amber when running low (the same rule the coach and member see),
