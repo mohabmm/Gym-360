@@ -41,13 +41,15 @@ Future<void> _open(WidgetTester tester, {String version = 'v1'}) => tester.pumpW
       ),
     ));
 
+bool _saysItFailed() => find.text(_strings.loadFailed).evaluate().isNotEmpty;
+
 /// Taps [target] and waits (real file work) until the phone starts or stops, or the failure is said.
 Future<void> _tap(WidgetTester tester, Finder target) async {
   final wasPlaying = _phone.isPlaying;
-  final error = find.text(_strings.loadFailed);
-  final hadFailed = error.evaluate().isNotEmpty;
+  final hadFailed = _saysItFailed();
+  bool answered() => _phone.isPlaying != wasPlaying || (!hadFailed && _saysItFailed());
   await tester.runAsync(() => tester.tap(target));
-  for (var i = 0; i < 200 && _phone.isPlaying == wasPlaying && (hadFailed || error.evaluate().isEmpty); i++) {
+  for (var i = 0; i < 200 && !answered(); i++) {
     await _aMoment(tester);
   }
   for (var i = 0; i < 5; i++) {

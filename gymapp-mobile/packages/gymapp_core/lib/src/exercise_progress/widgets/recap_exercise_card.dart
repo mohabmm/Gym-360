@@ -5,6 +5,7 @@ import '../../widgets/app_card.dart';
 import '../exercise_insights.dart';
 import '../exercise_progress_model.dart';
 import '../exercise_progress_strings.dart';
+import '../progress_amounts.dart';
 import '../progress_strings.dart';
 import '../recap_strings.dart';
 import '../session_insights.dart';

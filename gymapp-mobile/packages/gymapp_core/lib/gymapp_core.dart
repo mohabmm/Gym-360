@@ -98,6 +98,7 @@ export 'src/exercise_progress/recap_strings.dart';
 export 'src/exercise_progress/widgets/exercise_progress_view.dart';
 export 'src/exercise_progress/progress_stats.dart';
 export 'src/exercise_progress/strength_projection.dart';
+export 'src/exercise_progress/progress_amounts.dart';
 export 'src/exercise_progress/progress_strings.dart';
 export 'src/exercise_progress/widgets/progress_hero.dart';
 export 'src/exercise_progress/widgets/progress_cards.dart';

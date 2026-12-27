@@ -19,11 +19,15 @@ void main() {
         f.formatEditUpdate(TextEditingValue(text: old), TextEditingValue(text: next));
 
     test('allows up to 3 digits and 1 decimal', () {
-      expect(type('82', '82.').text, '82.');
-      expect(type('82.', '82.5').text, '82.5');
-      expect(type('82.5', '82.55').text, '82.5');
-      expect(type('100', '1000').text, '100');
-      expect(type('', 'abc').text, '');
+      for (final (old, next, shown) in [
+        ('82', '82.', '82.'),
+        ('82.', '82.5', '82.5'),
+        ('82.5', '82.55', '82.5'),
+        ('100', '1000', '100'),
+        ('', 'abc', ''),
+      ]) {
+        expect(type(old, next).text, shown, reason: '"$next" after "$old"');
+      }
     });
 
     test('converts as typed', () => expect(type('', '٧٥').text, '75'));
@@ -37,11 +41,16 @@ void main() {
     });
 
     test('per-metric ranges', () {
-      expect(checkMetric(ProgressMetric.weight, '19.9').outOfRange, isTrue);
-      expect(checkMetric(ProgressMetric.weight, '350').isValid, isTrue);
-      expect(checkMetric(ProgressMetric.bodyFat, '80').outOfRange, isTrue);
-      expect(checkMetric(ProgressMetric.neck, '38').isValid, isTrue);
-      expect(checkMetric(ProgressMetric.leftCalf, '7').outOfRange, isTrue);
+      for (final (metric, typed) in [(ProgressMetric.weight, '350'), (ProgressMetric.neck, '38')]) {
+        expect(checkMetric(metric, typed).isValid, isTrue, reason: '$metric $typed');
+      }
+      for (final (metric, typed) in [
+        (ProgressMetric.weight, '19.9'),
+        (ProgressMetric.bodyFat, '80'),
+        (ProgressMetric.leftCalf, '7'),
+      ]) {
+        expect(checkMetric(metric, typed).outOfRange, isTrue, reason: '$metric $typed');
+      }
     });
 
     test('more than 10% away from the last value is a warning, not an error', () {
@@ -61,9 +70,9 @@ void main() {
     test('the smallest and biggest a body can be are taken; a zero before never makes a warning', () {
       expect(['20', '350'].map((v) => checkMetric(ProgressMetric.weight, v).isValid), [true, true]);
       expect(['19.9', '350.1'].map((v) => checkMetric(ProgressMetric.weight, v).outOfRange), [true, true]);
-      expect(checkMetric(ProgressMetric.weight, '110', previous: 100).bigChange, isFalse, reason: 'exactly 10%');
-      expect(checkMetric(ProgressMetric.weight, '110.1', previous: 100).bigChange, isTrue);
-      expect(checkMetric(ProgressMetric.weight, '80', previous: 0).bigChange, isFalse);
+      for (final (now, before, isBig) in <(String, double, bool)>[('110', 100, false), ('110.1', 100, true), ('80', 0, false)]) {
+        expect(checkMetric(ProgressMetric.weight, now, previous: before).bigChange, isBig, reason: '$now after $before; 10% is not big');
+      }
     });
 
     test('the same day of another month or year is another day', () {

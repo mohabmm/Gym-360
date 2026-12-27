@@ -1,7 +1,7 @@
 import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 import 'progress_stats.dart';
-import 'progress_strings.dart';
+import 'progress_amounts.dart';
 
 /// Arabic-first labels for the session recap hero, coach card, sets toggle and share card.
 extension RecapStrings on ExerciseProgressStrings {
