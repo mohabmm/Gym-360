@@ -81,7 +81,6 @@ void useDeskPhone() {
     HiveFeatureFlagCache.boxName,
     StorageKeys.settingsBox,
     StorageKeys.offlineQueueBox,
-    StorageKeys.consentBox,
   ]);
 }
 

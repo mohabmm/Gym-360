@@ -2,6 +2,7 @@ ChangePasswordCommand
   UserId: needed, a real one
   CurrentPassword: needed, not blank, any length
   NewPassword: needed, not blank, any length
+  KeepSession: optional, any length
 CreateAdminUserCommand
   Email: needed, not blank, at least 6 letters, only in its own form, any length
   Password: needed, not blank, any length

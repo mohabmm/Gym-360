@@ -96,7 +96,6 @@ const _boxes = [
   StorageKeys.exerciseCacheBox,
   StorageKeys.workoutCacheBox,
   StorageKeys.offlineQueueBox,
-  StorageKeys.consentBox,
 ];
 
 /// A test on the member's phone. The app is closed at the end, so nothing it keeps running (the
