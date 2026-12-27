@@ -540,34 +540,41 @@ final gymSuspendedProvider = StateProvider<bool>((ref) => false);
 // ---------------------------------------------------------------------------
 // Gym Branding
 // ---------------------------------------------------------------------------
-final gymBrandingProvider = FutureProvider<GymBrandingModel?>((ref) async {
+/// The gym's logo and colours: the copy kept on the phone at once, so the app opens in the
+/// gym's own colours, then what the server has now. With only the kept copy, a logo changed
+/// on the web never reached the desk. Null for a gym that never set any (404).
+final gymBrandingProvider = StreamProvider<GymBrandingModel?>((ref) async* {
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) return null;
-
-  final gymBox = Hive.box(StorageKeys.gymBox);
-  final cachedJson = gymBox.get(StorageKeys.gymBranding);
-  if (cachedJson != null) {
-    try {
-      return GymBrandingModel.fromJson(
-        Map<String, dynamic>.from(cachedJson as Map),
-      );
-    } catch (_) {
-      // Fall through
+  if (gymId.isEmpty) {
+    yield null;
+    return;
+  }
+  final kept = _keptBranding();
+  if (kept != null) yield kept;
+  try {
+    final branding = await ref.read(apiClientProvider).get<GymBrandingModel>(
+          ApiEndpoints.gymBranding(GymId(gymId)),
+          parser: (data) => GymBrandingModel.fromJson(data as Map<String, dynamic>),
+        );
+    await Hive.box(StorageKeys.gymBox).put(StorageKeys.gymBranding, branding.toJson());
+    yield branding;
+  } catch (e) {
+    if (e is NotFoundException) {
+      yield null;
+    } else if (kept == null) {
+      rethrow;
     }
   }
+});
 
+GymBrandingModel? _keptBranding() {
   try {
-    final apiClient = ref.read(apiClientProvider);
-    final branding = await apiClient.get<GymBrandingModel>(
-      ApiEndpoints.gymBranding(GymId(gymId)),
-      parser: (data) => GymBrandingModel.fromJson(data as Map<String, dynamic>),
-    );
-    await gymBox.put(StorageKeys.gymBranding, branding.toJson());
-    return branding;
+    final kept = Hive.box(StorageKeys.gymBox).get(StorageKeys.gymBranding);
+    return kept == null ? null : GymBrandingModel.fromJson(Map<String, dynamic>.from(kept as Map));
   } catch (_) {
     return null;
   }
-});
+}
 
 // ---------------------------------------------------------------------------
 // Locale

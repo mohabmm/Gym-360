@@ -200,6 +200,10 @@ class DeskApp {
     return held;
   }
 
+  /// Cuts the phone off its server, or connects it again: what the app has already read stays.
+  void connected(bool yes) =>
+      state.read(apiClientProvider).dio.httpClientAdapter = yes ? server.api.adapter : NoAnswers();
+
   /// The bodies of the [method] requests sent to [path] so far.
   List<Map<String, dynamic>?> sent(String method, ApiPath path) => [
         for (final r in server.api.adapter.recorded)

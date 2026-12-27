@@ -42,6 +42,7 @@ void main() {
   _newSeasonTests();
   _sectionTests();
   _switchTests();
+  _brandingTests();
 }
 
 void _tilesTests() {
@@ -240,6 +241,39 @@ void _switchTests() {
     await save(1, '3');
     await save(2, '0');
     expect(app.sent('PUT', _policy), hasLength(3), reason: 'the zeros were stopped');
+    await app.close();
+  });
+}
+
+void _brandingTests() {
+  final branding = ApiEndpoints.gymBranding(kGym);
+
+  testWidgets('colours changed on the web reach the desk the next time it opens, and stay with no network', (tester) async {
+    final first = DeskApp(tester, role: 'owner');
+    await first.open(RoutePaths.branding);
+    expect(find.text('#C41E3A'), findsOneWidget);
+    await first.close();
+
+    final changed = DeskApp(tester, role: 'owner')
+      ..server.answersGet(branding, {'logoUrl': null, 'primaryColor': '#0B6E4F', 'secondaryColor': '#1A1A1A'});
+    await changed.open(RoutePaths.branding);
+    expect(find.text('#0B6E4F'), findsOneWidget);
+    await changed.close();
+
+    final offline = DeskApp(tester, role: 'owner')..server.refusesGet(branding, 503, 'DOWN');
+    await offline.open(RoutePaths.branding);
+    expect(find.text('#0B6E4F'), findsOneWidget);
+    await offline.close();
+  });
+
+  testWidgets('an empty logo address changes nothing', (tester) async {
+    final app = DeskApp(tester, role: 'owner')..server.acceptsPut(branding);
+    await app.open(RoutePaths.branding);
+    for (final answer in ['إلغاء', 'حفظ']) {
+      await app.tapText('تحديث الشعار');
+      await app.tapText(answer);
+    }
+    expect(app.server.writes, isEmpty);
     await app.close();
   });
 }
