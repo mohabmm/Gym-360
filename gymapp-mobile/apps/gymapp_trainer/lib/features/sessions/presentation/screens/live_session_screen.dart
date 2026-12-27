@@ -10,6 +10,7 @@ import '../../../../core/error_text.dart';
 import '../../../../core/coach_lists.dart';
 import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/session_providers.dart';
 
@@ -241,9 +242,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       );
     }
 
-    return PopScope(
-      canPop: _sets.isEmpty,
-      onPopInvokedWithResult: (didPop, _) => didPop ? null : _askBeforeLosingSets(),
+    return UnsavedGuard(
+      hasUnsaved: _sets.isNotEmpty,
+      isArabic: isArabic,
+      body: isArabic
+          ? 'المجموعات اللي كتبتها هنا مش هتتحفظ غير لما تتمم الجلسة.'
+          : 'The sets you wrote here are only saved when you complete the session.',
       child: _running(context, isArabic: isArabic),
     );
   }
@@ -411,25 +415,6 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     final weight = s.weight?.toString().replaceFirst(RegExp(r'\.0$'), '');
     if (weight == null) return reps;
     return isArabic ? '$reps • $weight كج' : '$reps • $weight kg';
-  }
-
-  /// The sets are only on this screen until the session is completed, so leaving asks first.
-  Future<void> _askBeforeLosingSets() async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final leaves = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: Text(isArabic ? 'تخرج من الجلسة؟' : 'Leave the session?'),
-        content: Text(isArabic
-            ? 'المجموعات اللي كتبتها هنا مش هتتحفظ غير لما تتمم الجلسة.'
-            : 'The sets you wrote here are only saved when you complete the session.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(isArabic ? 'اخرج' : 'Leave')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, false), child: Text(isArabic ? 'كمل الجلسة' : 'Stay')),
-        ],
-      ),
-    );
-    if (leaves == true && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _showAddSetDialog(BuildContext context, bool isArabic) async {
