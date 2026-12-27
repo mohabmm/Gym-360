@@ -1,0 +1,52 @@
+# Scratch only: breaks the pages and logic of the two sites on purpose and runs their tests, in a real browser too.
+name: mut4-web
+on: {push: {branches: [scratch/mut4-web]}}
+permissions: {contents: read}
+env: {TZ: Africa/Cairo, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_API_URL: "http://localhost:4610/api/v1", NEXTAUTH_SECRET: flow-tests-only}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          (cd gym-360-web && npm ci --no-audit --no-fund | tail -1); python3 .github/mut/apply.py; node .github/mut/webmut.cjs apply gym-360-web all.json
+          node .github/mut/unit.cjs $PWD/gym-360-web all.json unit.json
+          (cd gym-360-web/apps/gym-staff && NEXTAUTH_URL=http://localhost:4611 npx next build | tail -2) & (cd gym-360-web/apps/admin && NEXTAUTH_URL=http://localhost:4612 npx next build | tail -2); wait
+          tar czf build.tgz --exclude='*/.next/cache' gym-360-web/apps/gym-staff/.next gym-360-web/apps/admin/.next
+          bash .github/mut/up.sh; python3 .github/mut/flows.py record; python3 .github/mut/flows.py plan all.json rec.jsonl unit.json plan.json
+      - uses: actions/upload-artifact@v4
+        with: {name: web-build, path: "build.tgz\nplan.json\nall.json", retention-days: 5}
+      - uses: actions/upload-artifact@v4
+        with: {name: web-list, path: "all.json\nunit.json\nrec.jsonl", retention-days: 5}
+  run:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: {fail-fast: false, max-parallel: 3, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/download-artifact@v4
+        with: {name: web-build, path: in}
+      - run: |
+          (cd gym-360-web && npm ci --no-audit --no-fund | tail -1); python3 .github/mut/apply.py; tar xzf in/build.tgz; bash .github/mut/up.sh
+          python3 .github/mut/flows.py run in/plan.json ${{matrix.i}} 14 320; mkdir out; cp flow-res.json out/web-${{matrix.i}}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "web-${{matrix.i}}", path: out, retention-days: 5}
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "web-[0-9l]*", path: res}
+      - run: |
+          cd res; find . -name '*.json*' -size +200k -exec gzip -9 {} +; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
+          git add -A; git commit -qm "Scratch: web results of run ${{github.run_id}}"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/mut4-results-web
