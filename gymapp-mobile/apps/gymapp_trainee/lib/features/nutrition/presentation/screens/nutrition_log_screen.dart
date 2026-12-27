@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/number_input.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -236,13 +236,6 @@ class _FoodEntryTile extends ConsumerWidget {
   }
 }
 
-/// Digits and one decimal point; Arabic digits are turned into the same number as they are typed.
-final _gramsFormatter = TextInputFormatter.withFunction((before, after) {
-  final text = normalizeNumber(after.text);
-  if (!RegExp(r'^\d*\.?\d*$').hasMatch(text)) return before;
-  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
-});
-
 class _AddFoodSheet extends ConsumerStatefulWidget {
   final bool isArabic;
 
@@ -361,7 +354,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
               controller: _quantityController,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [_gramsFormatter],
+              inputFormatters: [decimalInput],
             ),
             const SizedBox(height: 8),
             SizedBox(

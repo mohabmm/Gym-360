@@ -6,7 +6,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../integration/helpers/mock_http_adapter.dart';
 import '../integration/helpers/sample_payloads.dart';
 import '../integration/helpers/test_api_client.dart';
 
