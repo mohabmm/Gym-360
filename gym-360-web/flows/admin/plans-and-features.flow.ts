@@ -1,12 +1,8 @@
 import { expect, test } from '../support/admin';
-import { CHAT_FLAG, flagPage } from '../support/admin-data';
+import { GOLD_FLAGS, flagPage } from '../support/admin-data';
 import { button, dialog, field, row } from '../support/page';
 
 const FLAG = '/admin/feature-flags/gyms/g1';
-const GOLD_FLAGS = {
-  gymId: 'g1', name: 'Gold House', presetCode: 'business',
-  flags: [{ feature: CHAT_FLAG, enabled: false, source: 'override', hasOverride: true, presetValue: true, reason: null, updatedAtUtc: null }],
-};
 
 test('deleting a plan only switches it off, and the admin is told that gyms on it keep it', async ({ page, room, enter }) => {
   await room.refuses('DELETE /admin/plans/pro', 'The specified membership plan was not found.', 404, 'Billing.PlanNotFound');

@@ -83,9 +83,6 @@ export const BILLING = {
   PLAN_FEATURES: (planId: string, featureId: string) =>
     `/admin/plans/${planId}/features/${featureId}`,
   PLAN_FEATURE_MATRIX: '/admin/plans/feature-matrix',
-  GYM_OVERRIDES: (gymId: string) => `/admin/gyms/${gymId}/feature-overrides`,
-  GYM_OVERRIDE: (gymId: string, featureId: string) =>
-    `/admin/gyms/${gymId}/feature-overrides/${featureId}`,
   GYM_SUBSCRIPTION: (gymId: string) => `/admin/gyms/${gymId}/subscription`,
   CHANGE_PLAN: (gymId: string) => `/admin/gyms/${gymId}/subscription/plan`,
   STORAGE_USAGE: (gymId: string) => `/billing/gyms/${gymId}/storage`,

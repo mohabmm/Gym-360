@@ -24,8 +24,8 @@ test('support reads a gym and is offered no change to it', async ({ page, room, 
   for (const change of [/^Edit/, /Suspend/, /Delete/]) await expect(button(page, change)).toHaveCount(0);
 
   await button(page, 'Subscription & Features').click();
-  await expect(row(page, 'Data import')).toBeVisible();
-  for (const change of ['Change Plan', 'Add Override']) await expect(button(page, change)).toHaveCount(0);
+  await expect(page.getByRole('switch')).toBeDisabled();
+  await expect(button(page, 'Change Plan')).toHaveCount(0);
 
   await button(page, 'Staff').click();
   await expect(page.getByText(/No staff members at this gym yet/)).toBeVisible();
@@ -90,6 +90,16 @@ test('moving it to another plan needs a reason', async ({ page, room, enter }) =
   await button(window, 'Change Plan').click();
   await expect(window).toHaveCount(0);
   expect(await room.bodySent('PUT /admin/gyms/g1/subscription/plan')).toEqual({ planId: 'starter', reason: 'Smaller now' });
+});
+
+// The switches here wrote to a list no app reads any more: the admin turned goals on and nothing happened.
+test("a feature switched on the gym's own page is the switch the apps read", async ({ page, room, enter }) => {
+  await room.answers({ 'PUT /admin/feature-flags/gyms/g1/overrides/communication.chat': {} });
+  await enter('/gyms/g1');
+  await button(page, 'Subscription & Features').click();
+  await page.getByRole('switch').click();
+  await button(page, 'Confirm').click();
+  expect(await room.bodySent('PUT /admin/feature-flags/gyms/g1/overrides/communication.chat')).toEqual({ enabled: true, reason: null });
 });
 
 test('its people have names', async ({ page, room, enter }) => {

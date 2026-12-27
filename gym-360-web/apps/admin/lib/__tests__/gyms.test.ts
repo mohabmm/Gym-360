@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { apiClient, type Gym, type SubscriptionPlan } from '@gym360/ui';
 import { ApiFailure, fakeNetwork, runMutation, runQuery } from '../../../../test-support/hooks';
-import { confirmsGymName, errorMessage, gymStaffCount, planDefaultFor, pluralSuffix, summarizeGymPlan, usagePercent } from '../gym-detail';
+import { confirmsGymName, errorMessage, gymStaffCount, summarizeGymPlan, usagePercent } from '../gym-detail';
 import {
   useApproveGym, useBulkSuspendGyms, useCreateGymStaff, useDeleteGym, useGym, useGymMembers, useGyms, useGymStaff, useGymTrainers,
   usePendingGyms, useReactivateGym, useRejectGym, useSuspendGym,
@@ -105,11 +105,6 @@ test("a gym's plan is found by name, else it says there is none", () => {
   expect(summarizeGymPlan(gym({ planName: '', ownerName: '' }), [{ ...PRO, name: '' }])).toEqual({ planNameLower: '', planLabel: 'No Plan', ownerName: '—', plan: undefined });
 });
 
-test('a feature is on by default only when the gym\'s plan turns it on', () => {
-  const matrix = { pro: { f1: true, f2: false } };
-  expect([planDefaultFor(matrix, PRO, 'f1'), planDefaultFor(matrix, PRO, 'f2'), planDefaultFor(matrix, PRO, 'f9'), planDefaultFor(matrix, undefined, 'f1'), planDefaultFor({}, PRO, 'f1')]).toEqual([true, false, false, false, false]);
-});
-
 test('deleting a gym needs its name typed; capitals and spaces around do not matter', () => {
   expect([confirmsGymName(' first GYM ', 'First Gym'), confirmsGymName('First', 'First Gym'), confirmsGymName('', 'First Gym')]).toEqual([true, false, false]);
 });
@@ -117,6 +112,5 @@ test('deleting a gym needs its name typed; capitals and spaces around do not mat
 test('usage bars stop at full and never divide by zero', () => {
   expect([usagePercent(50, 200), usagePercent(300, 200), usagePercent(0, 0), usagePercent(1, 1)]).toEqual([25, 100, 0, 100]);
   expect([gymStaffCount(gym({ activeStaffCount: 3 })), gymStaffCount(gym({ staffCount: 2 })), gymStaffCount(gym({}))]).toEqual([3, 2, undefined]);
-  expect([pluralSuffix(1), pluralSuffix(0), pluralSuffix(2)]).toEqual(['', 's', 's']);
   expect([errorMessage(new Error('No.'), 'Failed'), errorMessage('x', 'Failed')]).toEqual(['No.', 'Failed']);
 });

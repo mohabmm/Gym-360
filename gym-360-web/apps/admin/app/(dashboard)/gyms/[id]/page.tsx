@@ -3,11 +3,11 @@
 import { useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { PageHeader, PageSkeleton, type Gym, type SubscriptionPlan } from '@gym360/ui';
-import { useGym, usePlans, useFeatures, usePlanFeatureMatrix, useGymFeatureOverrides, useGymSubscription } from '@/lib/hooks';
+import { useGym, usePlans, useGymSubscription } from '@/lib/hooks';
 import { GymSettingsPanel } from '@/components/gym-settings-panel';
 import { GymRevenuePanel } from '@/components/gym-revenue-panel';
 import { ChangesOnly, useMayChange } from '@/components/changes-only';
-import { buildFeatureMatrix, summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
+import { summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
 import { ActionErrorBanner, GymHeaderActions, GymStatusBadges, GymTabBar } from '@/components/gym-detail/gym-detail-header';
 import { GymOverviewTab } from '@/components/gym-detail/gym-overview-tab';
 import { GymMembersTab, GymStaffTab, GymTrainersTab } from '@/components/gym-detail/gym-people-tabs';
@@ -22,33 +22,15 @@ import {
 import { AddStaffModal } from '@/components/gym-detail/add-staff-modal';
 import { useGymDetailActions, type GymDetailActions } from '@/components/gym-detail/use-gym-detail-actions';
 
-/** Plans + features + per-gym overrides backing the Subscription & Features tab and Change Plan modal. */
-function useGymCatalog(gymId: string) {
-  const { data: plansData } = usePlans();
-  const { data: featuresData } = useFeatures();
-  const { data: matrixData } = usePlanFeatureMatrix();
-  const { data: overridesData } = useGymFeatureOverrides(gymId);
-  const matrix = matrixData?.data;
-  return {
-    subscriptionPlans: matrix?.plans ?? plansData?.data ?? [],
-    features: matrix?.features ?? featuresData?.data ?? [],
-    featureMatrix: buildFeatureMatrix(matrix?.matrix ?? []),
-    gymOverrides: overridesData?.data ?? [],
-  };
-}
-
-type GymCatalog = ReturnType<typeof useGymCatalog>;
-
 interface GymTabContentProps {
   activeTab: GymDetailTab;
   gymId: string;
   gym: Gym;
   summary: GymPlanSummary;
-  catalog: GymCatalog;
   openModal: (modal: GymDetailModal) => void;
 }
 
-function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: GymTabContentProps) {
+function GymTabContent({ activeTab, gymId, gym, summary, openModal }: GymTabContentProps) {
   const mayChange = useMayChange();
   const renderers: Record<GymDetailTab, () => ReactNode> = {
     Overview: () => <GymOverviewTab gym={gym} summary={summary} />,
@@ -61,9 +43,6 @@ function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: G
         gymId={gymId}
         gym={gym}
         summary={summary}
-        features={catalog.features}
-        featureMatrix={catalog.featureMatrix}
-        gymOverrides={catalog.gymOverrides}
         onChangePlan={() => openModal('changePlan')}
       />
     ),
@@ -116,7 +95,8 @@ export default function GymDetailPage() {
   const [openModal, setOpenModal] = useState<GymDetailModal | null>(null);
   const actions = useGymDetailActions(gymId);
   const { data: gymData, isLoading } = useGym(gymId);
-  const catalog = useGymCatalog(gymId);
+  const { data: plansData } = usePlans();
+  const plans = plansData?.data ?? [];
   const { data: subscription } = useGymSubscription(gymId);
 
   const gym = gymData?.data;
@@ -125,7 +105,7 @@ export default function GymDetailPage() {
 
   // The gym itself comes without its plan; the subscription has it.
   const planName = subscription?.data?.planName ?? gym.planName;
-  const summary = summarizeGymPlan({ ...gym, planName }, catalog.subscriptionPlans);
+  const summary = summarizeGymPlan({ ...gym, planName }, plans);
 
   return (
     <div className="space-y-6">
@@ -159,7 +139,6 @@ export default function GymDetailPage() {
         gymId={gymId}
         gym={gym}
         summary={summary}
-        catalog={catalog}
         openModal={setOpenModal}
       />
 
@@ -169,7 +148,7 @@ export default function GymDetailPage() {
         gymId={gymId}
         gym={gym}
         actions={actions}
-        plans={catalog.subscriptionPlans}
+        plans={plans}
         currentPlanId={summary.plan?.id ?? ''}
         onClose={() => setOpenModal(null)}
       />

@@ -6,7 +6,7 @@ import { useChurnAnalytics, useGymAnalytics, usePlatformAnalytics } from '../hoo
 import { useClearOverride, useFlagAudit, useFlagCatalog, useFlagGyms, useFlagPresets, useGymFlags, useSetGymPreset, useSetOverride, useUpdatePreset } from '../hooks/use-feature-flags';
 import { useCreateGymOwner } from '../hooks/use-owners';
 import {
-  useChangePlan, useDeploy, useFeatures, useGymFeatureOverrides, useGymSubscription, useGymSubscriptions, usePlanChangeLogs, usePlanFeatureMatrix, usePlans, useTogglePlanFeature,
+  useChangePlan, useDeploy, useFeatures, useGymSubscription, useGymSubscriptions, usePlanChangeLogs, usePlanFeatureMatrix, usePlans, useTogglePlanFeature,
 } from '../hooks/use-plans';
 import { buildFeatureMatrix, EMPTY_PLAN_FORM, hasNameAndCode, matrixCellKey, planToForm, tierOf, toCreatePlanBody, toUpdatePlanBody, withBusy } from '../plans';
 
@@ -129,14 +129,14 @@ test('admin users and gym owners are created, changed and removed by id', async 
 
 test('platform reports read their own addresses, and per-gym ones wait for a gym', async () => {
   const sent = fakeNetwork(apiClient, Object.fromEntries([
-    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides', '/gyms/g1/analytics',
-    '/admin/gyms//subscription', '/admin/feature-overrides', '/gyms//analytics',
+    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/gyms/g1/analytics',
+    '/admin/gyms//subscription', '/gyms//analytics',
   ].map((url) => [`GET ${url}`, {}])));
-  const lists = [usePlatformAnalytics, useChurnAnalytics, usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs, () => useGymSubscription('g1'), () => useGymFeatureOverrides('g1'), () => useGymAnalytics('g1')];
+  const lists = [usePlatformAnalytics, useChurnAnalytics, usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs, () => useGymSubscription('g1'), () => useGymAnalytics('g1')];
   for (const list of lists as (() => { data: unknown })[]) expect((await runQuery(list)).enabled).toBe(true);
   expect(sent.map((r) => r.url)).toEqual([
-    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides', '/gyms/g1/analytics',
+    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/gyms/g1/analytics',
   ]);
-  for (const list of [() => useGymSubscription(''), () => useGymFeatureOverrides(undefined), () => useGymAnalytics('')] as (() => { data: unknown })[]) expect((await runQuery(list)).enabled).toBe(false);
+  for (const list of [() => useGymSubscription(''), () => useGymAnalytics('')] as (() => { data: unknown })[]) expect((await runQuery(list)).enabled).toBe(false);
   expect((await runQuery(useGymSubscriptions)).data).toEqual({ data: [] });
 });
