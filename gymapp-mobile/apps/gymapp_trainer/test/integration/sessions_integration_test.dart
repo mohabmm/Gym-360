@@ -112,6 +112,7 @@ void main() {
   group('the session', _liveTests);
   group('its log', _logTests);
   group('nothing the coach wrote is lost without a word', _keptTests);
+  group('leaving and coming back', _leavingTests);
 }
 
 void _serverSavesExercises() => t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session), respond: (r) {
@@ -270,7 +271,9 @@ void _keptTests() {
     await _complete(tester);
     expect(_kept(), ['Squat 1xnull']);
   });
+}
 
+void _leavingTests() {
   testWidgets('leaving a running session with sets written asks first', (tester) async {
     await _open(tester, at: '/home');
     GoRouter.of(tester.element(find.text('home'))).push('/sessions/session-1/live');

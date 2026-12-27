@@ -18,8 +18,8 @@ late TestApiClient t;
 late List<Map<String, dynamic>> workouts;
 late bool broken;
 
-Map<String, dynamic> _workout(String id, String name, {String? nameAr, bool template = false}) =>
-    {...Samples.workoutInList(id: id), 'name': name, 'nameAr': nameAr, 'isTemplate': template};
+/// A workout in a list, with what [differs] about it.
+Map<String, dynamic> _workout(Map<String, dynamic> differs) => {...Samples.workoutInList(), 'nameAr': null, ...differs};
 
 Future<CoachApp> _open(WidgetTester tester, {String at = AppRoutes.workouts}) async {
   final app = await openCoachApp(tester, t, features: {FeatureFlagKeys.trainingWorkouts, FeatureFlagKeys.trainingPrograms});
@@ -28,9 +28,9 @@ Future<CoachApp> _open(WidgetTester tester, {String at = AppRoutes.workouts}) as
   return app;
 }
 
-/// Presses the button called [name] twice before the screen can be drawn again.
-Future<void> _pressTwice(WidgetTester tester, String name) async {
-  final press = tester.widget<AppButton>(find.widgetWithText(AppButton, name)).onPressed!;
+/// Presses [button] twice before the screen can be drawn again.
+Future<void> _pressTwice(WidgetTester tester, Finder button) async {
+  final press = tester.widget<AppButton>(button).onPressed!;
   press();
   press();
   await tester.pumpAndSettle();
@@ -50,9 +50,9 @@ void main() {
     t = buildTestApiClient();
     broken = false;
     workouts = [
-      _workout('w-1', 'Push Day', nameAr: 'يوم الدفع'),
-      _workout('w-2', 'Leg Day'),
-      _workout('tpl-1', 'Gym template', template: true),
+      _workout({'id': 'w-1', 'name': 'Push Day', 'nameAr': 'يوم الدفع'}),
+      _workout({'id': 'w-2', 'name': 'Leg Day'}),
+      _workout({'id': 'tpl-1', 'name': 'Gym template', 'isTemplate': true}),
     ];
     dynamic answer(Object? body) => broken ? t.adapter.error(500) : t.adapter.ok(body);
     t.adapter
@@ -76,6 +76,7 @@ void main() {
   });
   group('the lists', _listTests);
   group('building', _buildTests);
+  group('the exercises of a new workout', _buildExercisesTests);
   group('changing a saved workout', _editTests);
   group('a program', _programTests);
   group('own exercises', _exerciseTests);
@@ -134,23 +135,22 @@ void _listTests() {
   });
 }
 
-void _buildTests() {
-  /// The server keeps the new workout, as the coach sent it.
-  void serverKeepsNewOnes() => t.adapter.onPost(ApiEndpoints.workouts, respond: (r) {
-        final sent = r.bodyAsMap!;
-        workouts.add(_workout('new', sent['name'] as String,
-            nameAr: sent['nameAr'] as String?, template: sent['isTemplate'] as bool));
-        return t.adapter.created('new');
-      });
+/// The server keeps the new workout, as the coach sent it.
+void _serverKeepsNewOnes() => t.adapter.onPost(ApiEndpoints.workouts, respond: (r) {
+      final sent = r.bodyAsMap!;
+      workouts.add(_workout({'id': 'new', 'name': sent['name'], 'nameAr': sent['nameAr'], 'isTemplate': sent['isTemplate']}));
+      return t.adapter.created('new');
+    });
 
+void _buildTests() {
   testWidgets('a new workout is saved once, however fast the coach taps, and is in the list', (tester) async {
-    serverKeepsNewOnes();
+    _serverKeepsNewOnes();
     final app = await _open(tester);
     await tapAndSettle(tester, find.text('New Workout'));
     await fillFields(tester, {'Workout Name (English)': 'Pull Day'});
     await _addExercise(tester, 'Plank');
 
-    await _pressTwice(tester, 'Save Workout');
+    await _pressTwice(tester, find.widgetWithText(AppButton, 'Save Workout'));
 
     expect(app.sent('POST', ApiEndpoints.workouts), hasLength(1));
     expect(app.at, AppRoutes.workouts);
@@ -158,7 +158,7 @@ void _buildTests() {
   });
 
   testWidgets('one named only in Arabic is saved', (tester) async {
-    serverKeepsNewOnes();
+    _serverKeepsNewOnes();
     final app = await _open(tester, at: AppRoutes.workoutBuilder);
     await fillFields(tester, {'Workout Name (Arabic)': 'يوم السحب', 'Description': ' ظهر '});
     await _addExercise(tester, 'Plank');
@@ -170,7 +170,7 @@ void _buildTests() {
   });
 
   testWidgets('«New Template» makes a template', (tester) async {
-    serverKeepsNewOnes();
+    _serverKeepsNewOnes();
     await _open(tester);
     await tapAndSettle(tester, find.text('Templates'));
     await tapAndSettle(tester, find.text('New Template'));
@@ -182,9 +182,11 @@ void _buildTests() {
     expect(find.byType(TemplateLibraryScreen), findsOneWidget);
     expect(find.text('Full Body'), findsOneWidget, reason: 'in the Templates tab the coach is back on');
   });
+}
 
+void _buildExercisesTests() {
   testWidgets('exercises can be found, counted, moved and taken out before saving', (tester) async {
-    serverKeepsNewOnes();
+    _serverKeepsNewOnes();
     final app = await _open(tester, at: AppRoutes.workoutBuilder);
     await fillFields(tester, {'Workout Name (English)': 'Mix'});
     await tapAndSettle(tester, find.text('Add Exercise'));
@@ -297,7 +299,7 @@ void _programTests() {
     await pick(tester, 1, 'Leg Day');
     await pick(tester, 1, 'Rest day');
 
-    await _pressTwice(tester, 'Save Program');
+    await _pressTwice(tester, find.widgetWithText(AppButton, 'Save Program'));
 
     expect(app.sent('POST', ApiEndpoints.programs), [
       {
@@ -374,7 +376,7 @@ void _exerciseTests() {
     await choose(tester, 'No equipment', 'Barbell');
     await choose(tester, 'Strength', 'Flexibility');
 
-    await _pressTwice(tester, 'Add');
+    await _pressTwice(tester, find.widgetWithText(AppButton, 'Add'));
 
     expect(app.sent('POST', ApiEndpoints.exercises), [
       {

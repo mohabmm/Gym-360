@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'joined_loads.dart';
 import 'same_as_before.dart';
 import 'set_load.dart';
 
@@ -86,7 +87,7 @@ class ReportedSets {
       );
 
   factory ReportedSets.from(List<SetLoad> loads) {
-    final groups = _joined(loads);
+    final groups = JoinedLoads.of(loads);
     final sets = [for (final g in groups) ..._expand(g)];
     final mixed = sets.any((s) => s.seconds != null) && sets.any((s) => s.reps != null);
     return ReportedSets(
@@ -94,61 +95,6 @@ class ReportedSets {
       needsCheck: groups.length > 1 || sets.length > maxSets || mixed || groups.any(_isUnusual),
     );
   }
-
-  /// Puts a weight said apart ("ليج بريس 100 كيلو") and "3 مجموعات … كل مجموعة 10" onto their sets.
-  static List<SetLoad> _joined(List<SetLoad> loads) {
-    final out = <SetLoad>[];
-    List<double>? waiting;
-    for (final load in loads) {
-      final last = out.lastOrNull;
-      if (load.isOnlyWeight) {
-        waiting = last == null ? load.weights : null;
-        if (last != null) _addWeight(last, load);
-      } else if (_canComplete(last, load)) {
-        _complete(last!, load);
-      } else {
-        final both = load.weights != null && waiting != null;
-        // "ب 40 وب 50 وب 60 في 10": a set of 10 with each weight.
-        final each = both && load.sets == null && load.reps?.length == 1;
-        final weights = each ? [...waiting, ...load.weights!] : load.weights ?? waiting;
-        out.add(_copy(load, weights: weights, check: both));
-        if (each) out.last.sets = weights!.length.toDouble();
-        waiting = null;
-      }
-    }
-    return waiting == null ? out : [...out, SetLoad(weights: waiting, isLone: true)];
-  }
-
-  static void _addWeight(SetLoad sets, SetLoad weight) => sets
-    ..check = sets.check || weight.check || sets.weights != null
-    ..weights ??= weight.weights;
-
-  static bool _canComplete(SetLoad? sets, SetLoad rest) =>
-      sets != null && sets.isOnlySets && rest.completesSets;
-
-  static void _complete(SetLoad sets, SetLoad rest) {
-    final weightsChanged = sets.weights != null && rest.weights != null;
-    sets
-      ..reps = rest.reps
-      ..seconds = rest.seconds
-      ..weights = weightsChanged ? [...sets.weights!, ...rest.weights!] : sets.weights ?? rest.weights
-      ..lastReps = rest.lastReps
-      ..lastWeight = rest.lastWeight ?? sets.lastWeight
-      ..isRange = rest.isRange
-      ..check = sets.check || rest.check || weightsChanged;
-  }
-
-  static SetLoad _copy(SetLoad l, {required List<double>? weights, required bool check}) => SetLoad(
-        sets: l.sets,
-        reps: l.reps,
-        weights: weights,
-        seconds: l.seconds,
-        lastReps: l.lastReps,
-        lastWeight: l.lastWeight,
-        isRange: l.isRange,
-        isLone: l.isLone,
-        check: l.check || check,
-      );
 
   /// "10 عدات ب 40 و45 و50" is a set for each weight.
   static int _countOf(SetLoad l) =>

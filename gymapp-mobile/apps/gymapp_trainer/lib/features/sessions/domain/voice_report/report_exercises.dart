@@ -283,6 +283,23 @@ class _ClauseReader {
 
   int _addLoad(Spot i, SetLoad load) {
     _closePhrase();
+    final next = Spot(load.end);
+    _describe(load, i);
+    final last = _opensNextExercise(load, next) ? null : _lastLoad;
+    if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
+      last.end = load.end;
+    } else if (load.isLastSet) {
+      _keep(_loneSet(load));
+    } else if (!load.isOdd) {
+      _keep(load);
+    }
+    _gap = 0;
+    _afterStop = false;
+    return next;
+  }
+
+  /// Where [load], read at [i], stands in the text and how it was said there.
+  void _describe(SetLoad load, Spot i) {
     final next = load.end;
     load
       ..start = _tokens[i].start
@@ -291,24 +308,16 @@ class _ClauseReader {
       ..isWeighted = load.weights != null || (_numbers.read(Spot(next))?.isOnlyWeight ?? false)
       ..isWholeClause = _numbers.endsWithReps(Spot(next)) && (next == _tokens.length || _tokens[next].isMark)
       ..gap = _gap;
-    final last = _opensNextExercise(load, Spot(next)) ? null : _lastLoad;
-    if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
-      last.end = load.end;
-    } else if (load.isLastSet) {
-      _keep(SetLoad(
-        reps: load.lastReps == null ? null : [load.lastReps!],
-        weights: load.lastWeight == null ? null : [load.lastWeight!],
-        isLone: true,
-        start: load.start,
-        end: load.end,
-      )..gap = _gap);
-    } else if (!load.isOdd) {
-      _keep(load);
-    }
-    _gap = 0;
-    _afterStop = false;
-    return next;
   }
+
+  /// "آخر مجموعة 8" with no sets before it for that to be the last of.
+  SetLoad _loneSet(SetLoad last) => SetLoad(
+        reps: last.lastReps == null ? null : [last.lastReps!],
+        weights: last.lastWeight == null ? null : [last.lastWeight!],
+        isLone: true,
+        start: last.start,
+        end: last.end,
+      )..gap = _gap;
 
   /// "3 مجموعات بنش 10 عدات، 4 مجموعات سكوات 8 عدات": the sets are said before each name, so the
   /// "4 مجموعات" are not the bench's.

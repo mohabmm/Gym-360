@@ -40,6 +40,7 @@ void main() {
   });
   group('a personal training gym', _ptGymTests);
   group('a gym with bookings', _bookingTests);
+  group('the "Start Session" button', _startSessionTests);
 }
 
 void _ptGymTests() {
@@ -127,22 +128,6 @@ void _bookingTests() {
     expect(app.at, '/sessions/next/live');
   });
 
-  testWidgets('"Start Session" goes on with the one under way before the next one', (tester) async {
-    _today([_session('next', 'Confirmed', hour: 1), _session('later', 'Scheduled'), _session('running', 'InProgress', hour: 2)]);
-    final app = await openCoachApp(tester, t, features: {_booking});
-    expect(_onHome('In Progress'), findsOneWidget);
-
-    await tapAndSettle(tester, _onHome('Start Session'));
-    expect(app.at, '/sessions/running/live');
-  });
-
-  testWidgets('"Start Session" opens the earliest one of today', (tester) async {
-    _today([_session('later', 'Scheduled'), _session('next', 'Confirmed', hour: 1)]);
-    final app = await openCoachApp(tester, t, features: {_booking});
-    await tapAndSettle(tester, _onHome('Start Session'));
-    expect(app.at, '/sessions/next/live');
-  });
-
   testWidgets('what cannot load is never shown as a zero or a day off', (tester) async {
     var broken = true;
     dynamic answer(Object? body) => broken ? t.adapter.error(500) : t.adapter.ok(body);
@@ -161,5 +146,23 @@ void _bookingTests() {
     expect(_onHome('No sessions today'), findsOneWidget);
     expect(_number(tester, 'Clients'), '7');
     expect(_onHome('58'), findsOneWidget);
+  });
+}
+
+void _startSessionTests() {
+  testWidgets('"Start Session" goes on with the one under way before the next one', (tester) async {
+    _today([_session('next', 'Confirmed', hour: 1), _session('later', 'Scheduled'), _session('running', 'InProgress', hour: 2)]);
+    final app = await openCoachApp(tester, t, features: {_booking});
+    expect(_onHome('In Progress'), findsOneWidget);
+
+    await tapAndSettle(tester, _onHome('Start Session'));
+    expect(app.at, '/sessions/running/live');
+  });
+
+  testWidgets('"Start Session" opens the earliest one of today', (tester) async {
+    _today([_session('later', 'Scheduled'), _session('next', 'Confirmed', hour: 1)]);
+    final app = await openCoachApp(tester, t, features: {_booking});
+    await tapAndSettle(tester, _onHome('Start Session'));
+    expect(app.at, '/sessions/next/live');
   });
 }

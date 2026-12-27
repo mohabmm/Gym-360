@@ -18,12 +18,19 @@ enum TwoNumbers {
 
   /// With a weight or more reps said after the two, neither of them is the weight.
   static TwoNumbers of(double first, double second, {required bool hasWeight, required bool hasMoreReps}) {
-    if (!hasWeight && !hasMoreReps) {
-      if (_isTooMany(first, second)) return repsAtWeight;
-      if (first > _mostSets && second > 5) return weightForReps;
-    }
+    final withWeight = hasWeight || hasMoreReps ? null : _oneIsTheWeight(first, second);
+    return withWeight ?? (_isRepsFirst(first, second, hasMoreReps: hasMoreReps) ? repsBySets : setsOfReps);
+  }
+
+  /// Null when the two can be sets and reps.
+  static TwoNumbers? _oneIsTheWeight(double first, double second) {
+    if (_isTooMany(first, second)) return repsAtWeight;
+    return first > _mostSets && second > 5 ? weightForReps : null;
+  }
+
+  static bool _isRepsFirst(double first, double second, {required bool hasMoreReps}) {
     final areFewSets = first >= 6 && second <= 5 && !hasMoreReps;
-    return areFewSets || (first > _mostSets && second <= _mostSets) ? repsBySets : setsOfReps;
+    return areFewSets || (first > _mostSets && second <= _mostSets);
   }
 
   /// [second] is too many reps for [first] sets.

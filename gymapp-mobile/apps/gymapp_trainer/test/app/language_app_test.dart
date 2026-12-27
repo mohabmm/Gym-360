@@ -64,6 +64,19 @@ Set<String> _written(WidgetTester tester) => {
 final _typed = RegExp(r'\S+@\S+|Chest Workout|تمرين الصدر');
 final _foreign = {'ar': RegExp('[A-Za-z]{2,}'), 'en': RegExp('[\u0621-\u064A]')};
 
+/// Goes through every page: what on it has [foreign] letters, though no person typed it.
+Future<Set<String>> _foreignTexts(WidgetTester tester, CoachApp app, RegExp foreign) async {
+  final wrong = <String>{};
+  for (final page in _pages) {
+    if (page != AppRoutes.home) await app.go(page);
+    expect(tester.takeException(), isNull, reason: '$page fits the phone');
+    final texts = _written(tester).where((text) => foreign.hasMatch(text.replaceAll(_typed, '')));
+    wrong.addAll(texts.map((text) => '$page: $text'));
+    if (page != AppRoutes.home) await app.back();
+  }
+  return wrong;
+}
+
 void main() {
   for (final language in ['ar', 'en']) {
     for (final MapEntry(key: state, value: serve) in _states.entries) {
@@ -72,17 +85,7 @@ void main() {
         await openPhoneStores(locale: language);
         serve(language);
         final app = await openCoachApp(tester, t, features: _features, phone: const Size(430, 3000));
-        final wrong = <String>{};
-        for (final page in _pages) {
-          if (page != AppRoutes.home) await app.go(page);
-          expect(tester.takeException(), isNull, reason: '$page fits the phone');
-          wrong.addAll([
-            for (final text in _written(tester))
-              if (_foreign[language]!.hasMatch(text.replaceAll(_typed, ''))) '$page: $text',
-          ]);
-          if (page != AppRoutes.home) await app.back();
-        }
-        expect(wrong, isEmpty);
+        expect(await _foreignTexts(tester, app, _foreign[language]!), isEmpty);
       });
     }
   }

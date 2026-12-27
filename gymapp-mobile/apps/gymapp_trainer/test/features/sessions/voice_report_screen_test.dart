@@ -11,6 +11,7 @@ import 'package:gymapp_trainer/features/sessions/presentation/pt/voice_note/sess
 import 'package:record/record.dart';
 
 import '../../integration/helpers/coach_page.dart';
+import '../../integration/helpers/fake_microphone.dart';
 import '../../integration/helpers/recorded_request.dart';
 import '../../integration/helpers/test_api_client.dart';
 
@@ -18,32 +19,6 @@ import '../../integration/helpers/test_api_client.dart';
 /// it into text.
 const _session = SessionId('s1');
 final _note = ApiEndpoints.sessionVoiceNote(_session);
-
-/// The phone's microphone: [allowed] or not, writing a small file when it stops.
-class _Microphone extends Fake implements RecordPlatform {
-  bool allowed = true;
-  bool taken = false;
-  int starts = 0;
-  String? path;
-
-  @override
-  Future<void> create(String recorderId) async {}
-  @override
-  Future<bool> hasPermission(String recorderId, {bool request = true}) async => allowed;
-  @override
-  Future<void> start(String recorderId, RecordConfig config, {required String path}) async {
-    if (taken) throw PlatformException(code: 'record', message: 'in use');
-    starts++;
-    this.path = path;
-  }
-
-  @override
-  Future<String?> stop(String recorderId) async => path;
-  @override
-  Future<void> dispose(String recorderId) async {}
-  @override
-  Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
-}
 
 /// The page the coach opens the report from.
 class _Session extends StatelessWidget {
@@ -58,7 +33,7 @@ class _Session extends StatelessWidget {
 }
 
 late TestApiClient t;
-late _Microphone _mic;
+late FakeMicrophone _mic;
 late Directory _temp;
 
 Map<String, dynamic> _report(String status, {String? text}) => {
@@ -76,7 +51,8 @@ void _serverHas(Map<String, dynamic>? Function() report) => t.adapter.onGet(_not
       return now == null ? t.adapter.error(404, code: 'NOT_FOUND') : t.adapter.ok(now);
     });
 
-int _asked(String method, String path) => t.adapter.recorded.where((r) => r.method == method && r.path == path).length;
+/// How many times the report was asked for.
+int get _asked => t.sent('GET', _note).length;
 
 Future<void> _open(WidgetTester tester) async {
   await tester.pumpWidget(ProviderScope(
@@ -106,12 +82,12 @@ Future<void> _recordFor(WidgetTester tester, int seconds) async {
 /// Stops and waits for the file to be read and sent (real file reading, so real time).
 Future<void> _stopAndSend(WidgetTester tester) async {
   File(_mic.path!).writeAsStringSync('the sound');
-  await _tapAndSend(tester, 'voice_note_stop');
+  await _tapAndSend(tester, find.byKey(const Key('voice_note_stop')));
 }
 
-Future<void> _tapAndSend(WidgetTester tester, String button) async {
+Future<void> _tapAndSend(WidgetTester tester, Finder button) async {
   await tester.runAsync(() async {
-    await tester.tap(find.byKey(Key(button)));
+    await tester.tap(button);
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
   await tester.pumpAndSettle();
@@ -131,7 +107,7 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     _temp = Directory.systemTemp.createTempSync('voice_report');
-    RecordPlatform.instance = _mic = _Microphone();
+    RecordPlatform.instance = _mic = FakeMicrophone();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => _temp.path);
   });
@@ -155,7 +131,7 @@ void _recordingTests() {
     expect(find.text('0:03'), findsOneWidget);
     await _stopAndSend(tester);
 
-    expect(_asked('POST', _note), 1);
+    expect(t.sent('POST', _note), hasLength(1));
     expect(t.requestWhere(method: 'POST').body.toString(), matches(RegExp(r'name="durationSeconds"\s+3\s')));
     expect(find.text('اتبعت للمتدرب'), findsOneWidget);
     expect(find.text('عملنا بنش'), findsOneWidget);
@@ -186,9 +162,9 @@ void _recordingTests() {
     expect(recording.existsSync(), isTrue);
 
     online = true;
-    await _tapAndSend(tester, 'voice_note_send_again');
+    await _tapAndSend(tester, find.byKey(const Key('voice_note_send_again')));
 
-    expect(_asked('POST', _note), 2);
+    expect(t.sent('POST', _note), hasLength(2));
     final again = t.adapter.recorded.lastWhere((r) => r.method == 'POST').body.toString();
     expect(again, matches(RegExp(r'name="durationSeconds"\s+3\s')));
     expect(find.text('اتبعت للمتدرب'), findsOneWidget);
@@ -220,7 +196,7 @@ void _recordingTests() {
     await _recordFor(tester, 1);
     await tapAndSettle(tester, find.text('إلغاء'));
 
-    expect(_asked('POST', _note), 0);
+    expect(t.sent('POST', _note), hasLength(0));
     expect(find.byKey(const Key('voice_note_start')), findsOneWidget);
   });
 
@@ -314,9 +290,9 @@ void _textTests() {
     await tester.pumpAndSettle();
     expect(find.text('عملنا سكوات'), findsOneWidget);
 
-    final asked = _asked('GET', _note);
+    final asked = _asked;
     await tester.pump(const Duration(seconds: 30));
-    expect(_asked('GET', _note), asked);
+    expect(_asked, asked);
   });
 
   _testReport('a report that could not become text can be tried again', (tester) async {
