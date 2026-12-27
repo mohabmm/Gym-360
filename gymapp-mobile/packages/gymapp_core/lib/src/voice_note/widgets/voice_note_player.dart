@@ -52,6 +52,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     if (oldWidget.note.version != widget.note.version) {
       _player.stop();
       _loaded = false;
+      _failed = false;
       if (kIsWeb) unawaited(_load());
     }
   }
@@ -111,7 +112,14 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
     if (!await file.exists()) {
       await file.writeAsBytes(await widget.loadAudio(), flush: true);
     }
-    await _player.setFilePath(file.path);
+    try {
+      await _player.setFilePath(file.path);
+    } catch (_) {
+      // Cut short while it was saved (the app was closed, the phone was full): "Try again" has to
+      // fetch it again, not open the same broken file for ever.
+      await file.delete();
+      rethrow;
+    }
   }
 
   @override

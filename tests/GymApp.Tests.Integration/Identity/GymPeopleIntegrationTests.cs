@@ -133,7 +133,7 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Only_a_coach_joins_a_gym_with_its_code()
+    public async Task Nobody_gets_into_a_gym_with_its_code_alone()
     {
         var code = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         await GymSeed.RegisterAsync(Factory.Services, Guid.NewGuid(), _gymId, code);
@@ -141,10 +141,9 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
 
         (await JoinAsync(coach, "NOCODE").ErrorCodeAsync()).Should().Be("Gyms.GymCodeNotFound");
         await JoinAsync(coach, "").ShouldBeAsync(HttpStatusCode.BadRequest);
-        await JoinAsync(coach, code.ToLowerInvariant()).ShouldBeAsync(HttpStatusCode.OK);
-        (await MembershipsAsync(coach)).Should().Equal((_gymId, UserRole.Trainer, true));
 
-        // An old desk account that has seen the code must not open the gym's member list with it.
+        // Every member can see the code, anyone can open a coach account, and a coach of the gym reads its member list.
+        await JoinShouldBeRefusedAsync(UserRole.Trainer, code.ToLowerInvariant(), "User.MustBeAddedByGym.Forbidden");
         await JoinShouldBeRefusedAsync(UserRole.GymStaff, code, "User.MustBeAddedByGym.Forbidden");
         await JoinShouldBeRefusedAsync(UserRole.GymOwner, code, "User.MustBeAddedByGym.Forbidden");
         await JoinShouldBeRefusedAsync(UserRole.Trainee, code, "User.TraineeMustUseStaffCreate");

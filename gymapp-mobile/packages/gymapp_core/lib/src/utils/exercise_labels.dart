@@ -1,5 +1,6 @@
 import '../models/exercise_model.dart';
 import '../types/app_language.dart';
+import 'plain_text.dart';
 
 /// Display labels for the exercise library's backend enums (muscle group,
 /// equipment, category) and locale-aware exercise names.
@@ -77,18 +78,15 @@ class ExerciseLabels {
 
   /// Whether [exercise] matches a free-text [query] in either language (name,
   /// Arabic name, or a muscle-group label). A trainer typing "bench" must
-  /// still find an exercise that is displayed by its Arabic name.
+  /// still find an exercise that is displayed by its Arabic name, whichever way
+  /// it is spelled ("ارجل" for «الأرجل»).
   static bool matches(ExerciseModel exercise, String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    if (exercise.name.toLowerCase().contains(q)) return true;
-    if (exercise.nameAr?.toLowerCase().contains(q) ?? false) return true;
-    for (final group in exercise.muscleGroups) {
-      if (group.toLowerCase().contains(q)) return true;
-      if (muscleGroup(group, language: AppLanguage.arabic).contains(q))
-        return true;
-    }
-    return false;
+    final q = plainText(query);
+    return [
+      exercise.name,
+      exercise.nameAr ?? '',
+      for (final group in exercise.muscleGroups) ...[group, muscleGroup(group, language: AppLanguage.arabic)],
+    ].any((label) => plainText(label).contains(q));
   }
 
   static String _label(

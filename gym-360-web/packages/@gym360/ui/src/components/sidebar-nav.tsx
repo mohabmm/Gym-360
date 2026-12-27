@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { cn } from '../lib/utils';
+import { cn, getInitials } from '../lib/utils';
 import { LogOut, Menu, X } from 'lucide-react';
 
 export interface NavItem {
@@ -22,14 +22,11 @@ interface SidebarNavProps {
   sections: NavSection[];
   logo: ReactNode;
   logoCollapsed?: ReactNode;
-  userAvatar?: ReactNode;
   userName?: string;
   userRole?: string;
   onSignOut?: () => void;
   variant?: 'admin' | 'staff';
   className?: string;
-  defaultCollapsed?: boolean;
-  footer?: ReactNode;
 }
 
 type SidebarVariant = NonNullable<SidebarNavProps['variant']>;
@@ -70,22 +67,16 @@ const THEMES = {
 
 type SidebarTheme = (typeof THEMES)[SidebarVariant];
 
-function isActivePath(pathname: string, href: string): boolean {
-  if (href === '/') return pathname === '/';
-  return pathname === href || pathname.startsWith(href + '/');
+const leadsTo = (pathname: string, href: string) => pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+
+/** The one menu line to light up: of "Gyms" and "Gym Onboarding", the longer address wins. */
+export function activeHref(pathname: string, sections: NavSection[]): string | undefined {
+  const fits = sections.flatMap((s) => s.items).map((i) => i.href).filter((href) => leadsTo(pathname, href));
+  return fits.sort((a, b) => b.length - a.length)[0];
 }
 
 function hasBadge(item: NavItem): boolean {
   return item.badge !== undefined && item.badge > 0;
-}
-
-function initialsOf(userName: string): string {
-  return userName
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 }
 
 interface NavLinkProps {
@@ -152,7 +143,7 @@ interface NavSectionsProps {
 }
 
 function NavSections({ sections, collapsed, theme }: NavSectionsProps) {
-  const pathname = usePathname();
+  const active = activeHref(usePathname(), sections);
   return (
     <nav className="flex-1 overflow-y-auto py-4 px-2">
       {sections.map((section) => (
@@ -172,7 +163,7 @@ function NavSections({ sections, collapsed, theme }: NavSectionsProps) {
               <NavLink
                 key={item.href}
                 item={item}
-                active={isActivePath(pathname, item.href)}
+                active={item.href === active}
                 collapsed={collapsed}
                 theme={theme}
               />
@@ -187,13 +178,12 @@ function NavSections({ sections, collapsed, theme }: NavSectionsProps) {
 interface UserBlockProps {
   userName: string;
   userRole?: string;
-  userAvatar?: ReactNode;
   onSignOut?: () => void;
   collapsed: boolean;
   theme: SidebarTheme;
 }
 
-function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockProps, 'collapsed' | 'userAvatar'>) {
+function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockProps, 'collapsed'>) {
   return (
     <>
       <div className="flex-1 min-w-0">
@@ -215,19 +205,12 @@ function UserDetails({ userName, userRole, onSignOut, theme }: Omit<UserBlockPro
   );
 }
 
-function UserBlock({ userAvatar, collapsed, ...details }: UserBlockProps) {
+function UserBlock({ collapsed, ...details }: UserBlockProps) {
   return (
     <div className="flex items-center gap-3">
-      {userAvatar ?? (
-        <div
-          className={cn(
-            'h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0',
-            details.theme.avatar
-          )}
-        >
-          {initialsOf(details.userName)}
-        </div>
-      )}
+      <div className={cn('h-9 w-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0', details.theme.avatar)}>
+        {getInitials(details.userName)}
+      </div>
       {!collapsed && <UserDetails {...details} />}
     </div>
   );
@@ -237,16 +220,13 @@ export function SidebarNav({
   sections,
   logo,
   logoCollapsed,
-  userAvatar,
   userName,
   userRole,
   onSignOut,
   variant = 'admin',
   className,
-  defaultCollapsed = false,
-  footer,
 }: SidebarNavProps) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [collapsed, setCollapsed] = useState(false);
   const theme = THEMES[variant];
 
   return (
@@ -274,12 +254,10 @@ export function SidebarNav({
 
       {/* Footer / User */}
       <div className={cn('border-t p-3 shrink-0', theme.divider)}>
-        {footer}
         {userName && (
           <UserBlock
             userName={userName}
             userRole={userRole}
-            userAvatar={userAvatar}
             onSignOut={onSignOut}
             collapsed={collapsed}
             theme={theme}

@@ -11,7 +11,9 @@ import { FLAGS_BASE, useConfirmedAction } from './flags-shell';
 /** Selected gym ids, with toggle-one and select-all. */
 function useGymSelection(gyms: readonly GymFlagSummary[]) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const allSelected = gyms.length > 0 && gyms.every((g) => selected.has(g.gymId));
+  // A gym that a search has hidden is not changed behind the admin's back.
+  const shown = gyms.map((g) => g.gymId).filter((id) => selected.has(id));
+  const allSelected = gyms.length > 0 && shown.length === gyms.length;
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -23,7 +25,7 @@ function useGymSelection(gyms: readonly GymFlagSummary[]) {
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(gyms.map((g) => g.gymId)));
   const clear = () => setSelected(new Set());
 
-  return { selected, allSelected, toggle, toggleAll, clear };
+  return { shown, allSelected, toggle, toggleAll, clear };
 }
 
 /** Gyms list: name, preset, number of overrides, search, and bulk "apply preset". */
@@ -38,14 +40,16 @@ export function GymsTable() {
   const presets: FeaturePreset[] = presetsData?.data ?? [];
   const nameOf = (code: string) => presetName(presets.find((p) => p.code === code), code);
   const selection = useGymSelection(gyms);
+  // Here and not in the bar: the bar closes when the change is saved, and would take the "Saved" with it.
+  const { ask, dialog } = useConfirmedAction();
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder={t.searchGyms} className="w-72" />
         <PresetSelect value={presetFilter} onChange={setPresetFilter} presets={presets} placeholder={t.allPresets} />
-        {selection.selected.size > 0 && (
-          <BulkPresetBar gymIds={[...selection.selected]} presets={presets} nameOf={nameOf} onApplied={selection.clear} />
+        {selection.shown.length > 0 && (
+          <BulkPresetBar gymIds={selection.shown} presets={presets} nameOf={nameOf} ask={ask} onApplied={selection.clear} />
         )}
       </div>
 
@@ -65,7 +69,7 @@ export function GymsTable() {
           <tbody>
             {gyms.map((gym) => (
               <GymRow key={gym.gymId} gym={gym} presetLabel={nameOf(gym.presetCode)}
-                checked={selection.selected.has(gym.gymId)} onToggle={() => selection.toggle(gym.gymId)} />
+                checked={selection.shown.includes(gym.gymId)} onToggle={() => selection.toggle(gym.gymId)} />
             ))}
           </tbody>
         </table>
@@ -73,24 +77,24 @@ export function GymsTable() {
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">{isError ? t.loadError : t.empty}</p>
         )}
       </div>
+      {dialog}
     </div>
   );
 }
 
 /** "N selected · preset · Apply preset", with a confirmation dialog. */
-function BulkPresetBar({ gymIds, presets, nameOf, onApplied }: {
+function BulkPresetBar({ gymIds, presets, nameOf, ask, onApplied }: {
   gymIds: string[];
   presets: FeaturePreset[];
   nameOf: (code: string) => string;
+  ask: ReturnType<typeof useConfirmedAction>['ask'];
   onApplied: () => void;
 }) {
   const { t } = useFlagsText();
   const [bulkPreset, setBulkPreset] = useState('');
   const setPreset = useSetGymPreset();
-  const { ask, dialog } = useConfirmedAction();
 
-  const applyBulk = () => {
-    if (!bulkPreset) return;
+  const applyBulk = () =>
     ask({
       title: t.confirmPresetTitle,
       description: t.confirmPresetBody(gymIds.length, nameOf(bulkPreset)),
@@ -99,7 +103,6 @@ function BulkPresetBar({ gymIds, presets, nameOf, onApplied }: {
         onApplied();
       },
     });
-  };
 
   return (
     <div className="ms-auto flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
@@ -113,7 +116,6 @@ function BulkPresetBar({ gymIds, presets, nameOf, onApplied }: {
       >
         <Layers className="h-4 w-4" /> {t.applyPreset}
       </button>
-      {dialog}
     </div>
   );
 }

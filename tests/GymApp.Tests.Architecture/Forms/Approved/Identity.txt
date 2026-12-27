@@ -1,0 +1,110 @@
+ChangePasswordCommand
+  UserId: needed, a real one
+  CurrentPassword: needed, not blank, any length
+  NewPassword: needed, not blank, any length
+  KeepSession: optional, any length
+CreateAdminUserCommand
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  Password: needed, not blank, any length
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  AdminRole: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+  CreatedBy: optional
+CreateGymOwnerCommand
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  Password: needed, not blank, any length
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  Phone: optional, any length
+  CompanyName: needed, not blank, up to 200 letters
+  BillingEmail: needed, not blank, at least 5 letters, only in its own form, any length
+  PlanTier: needed, not blank, at least 3 letters, only in its own form, up to 3 letters
+  DashboardMode: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+CreateGymStaffCommand
+  GymId: needed, a real one
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  Password: needed, not blank, any length
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  Phone: optional, any length
+CreateMemberByStaffCommand
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  Phone: needed, not blank, any length
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  NationalId: optional, at least 14 letters, only in its own form, up to 14 letters
+CreateTrainerByStaffCommand
+  GymId: needed, a real one
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  Phone: needed, not blank, any length
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+DeleteAccountCommand
+  UserId: needed, a real one
+DeleteAdminUserCommand
+  UserId: optional
+  RequestedBy: optional
+ExportMyDataCommand
+  UserId: needed, a real one
+ForgotPasswordCommand
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+LinkMemberToGymCommand
+  UserId: optional
+  GymId: optional
+  Role: a number, any number
+  Section: optional, any length
+  MemberNumber: optional, any length
+LinkToGymCommand
+  UserId: needed, a real one
+  GymCode: needed, not blank, up to 20 letters
+LoginCommand
+  Email: needed, not blank, any length
+  Password: needed, not blank, any length
+RecordConsentCommand
+  UserId: needed, a real one
+  ConsentType: needed, not blank, at least 9 letters, only in its own form, up to 9 letters
+  ConsentText: needed, not blank, up to 2000 letters
+  IpAddress: needed, not blank, any length
+RefreshTokenCommand
+  Token: needed, not blank, any length
+RegisterUserCommand
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  Password: needed, not blank, any length
+  FirstName: needed, not blank, up to 100 letters
+  LastName: needed, not blank, up to 100 letters
+  Phone: optional, any length
+  Role: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+ResetPasswordCommand
+  Email: needed, not blank, at least 6 letters, only in its own form, any length
+  Code: needed, not blank, up to 6 letters
+  NewPassword: needed, not blank, any length
+SelectGymCommand
+  UserId: optional
+  GymId: optional
+SendOtpCommand
+  UserId: needed, a real one
+  Purpose: needed, not blank, any length
+SetAdminUserStatusCommand
+  UserId: needed, a real one
+  RequestedBy: optional
+  Status: needed, not blank, at least 6 letters, only in its own form, up to 6 letters
+UpdateAdminUserCommand
+  UserId: optional
+  FirstName: optional, up to 100 letters
+  LastName: optional, up to 100 letters
+  Phone: optional, any length
+UpdatePlatformSettingsCommand
+  UpdatedBy: optional
+UpdateProfileCommand
+  UserId: needed, a real one
+  FirstName: optional, not blank, up to 100 letters
+  LastName: optional, not blank, up to 100 letters
+  Phone: optional, any length
+  ProfilePhotoUrl: optional, up to 500 letters
+  DateOfBirth: optional, any length
+  Gender: optional, any length
+  Language: optional, any length
+VerifyOtpCommand
+  UserId: needed, a real one
+  Code: needed, not blank, up to 6 letters
+  Purpose: needed, not blank, any length

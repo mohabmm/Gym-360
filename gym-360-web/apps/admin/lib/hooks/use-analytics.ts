@@ -1,4 +1,4 @@
-import { useApiQuery, ADMIN, GYMS } from '@gym360/ui';
+import { useApiQuery, ADMIN } from '@gym360/ui';
 import type {
   PlatformKpis,
   TimeSeriesPoint,
@@ -39,14 +39,5 @@ export function useChurnAnalytics() {
   return useApiQuery<ChurnAnalytics>(
     ['analytics', 'churn'],
     ADMIN.CHURN_ANALYTICS,
-  );
-}
-
-export function useGymAnalytics(gymId: string) {
-  return useApiQuery<PlatformAnalytics>(
-    ['analytics', 'gym', gymId],
-    GYMS.ANALYTICS(gymId),
-    undefined,
-    { enabled: !!gymId },
   );
 }

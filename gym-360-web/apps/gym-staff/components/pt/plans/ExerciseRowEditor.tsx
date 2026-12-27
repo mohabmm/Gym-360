@@ -3,12 +3,11 @@
 import { useState } from 'react';
 import { type PlanExercise } from '@/lib/plan-draft';
 import { type PlanText } from '@/lib/plan-text';
+import { NumberInput } from './NumberInput';
 import { useExerciseSearch, type LibraryExercise } from '@/lib/hooks/usePlanTemplates';
 
 const INPUT = 'w-full rounded-md border bg-background px-2 py-1.5 text-sm';
 const OPTION = 'w-full px-3 py-2 text-start text-sm hover:bg-muted';
-
-const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 interface Props {
   exercise: PlanExercise;
@@ -32,18 +31,18 @@ export function ExerciseRowEditor({ exercise: e, t, isArabic, onChange, onMove, 
         <button type="button" className="text-xs text-destructive" onClick={onRemove}>{t.remove}</button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-        <Field label={t.sets}><input type="number" min={1} max={20} className={INPUT} value={e.sets} onChange={(ev) => set({ sets: Number(ev.target.value) || 1 })} /></Field>
+        <Field label={t.sets}><NumberInput min={1} max={20} className={INPUT} value={e.sets} onValue={(sets) => set({ sets })} /></Field>
         <Field label={t.timed}>
           <input type="checkbox" checked={timed} onChange={(ev) => set({ seconds: ev.target.checked ? 30 : null, reps: ev.target.checked ? null : '10' })} />
         </Field>
         {timed ? (
-          <Field label={t.seconds}><input type="number" min={1} className={INPUT} value={e.seconds ?? ''} onChange={(ev) => set({ seconds: num(ev.target.value) })} /></Field>
+          <Field label={t.seconds}><NumberInput min={1} className={INPUT} value={e.seconds} onValue={(seconds) => set({ seconds })} /></Field>
         ) : (
           <Field label={t.reps}><input className={INPUT} dir="ltr" value={e.reps ?? ''} onChange={(ev) => set({ reps: ev.target.value })} /></Field>
         )}
-        <Field label={t.rest}><input type="number" min={0} className={INPUT} value={e.restSeconds ?? ''} onChange={(ev) => set({ restSeconds: num(ev.target.value) })} /></Field>
-        <Field label={t.targetKg}><input type="number" min={0} step={0.5} className={INPUT} value={e.targetWeightKg ?? ''} onChange={(ev) => set({ targetWeightKg: num(ev.target.value) })} /></Field>
-        <Field label={t.rpe}><input type="number" min={1} max={10} className={INPUT} value={e.rpe ?? ''} onChange={(ev) => set({ rpe: num(ev.target.value) })} /></Field>
+        <Field label={t.rest}><NumberInput min={0} className={INPUT} value={e.restSeconds} onValue={(restSeconds) => set({ restSeconds })} onEmpty={() => set({ restSeconds: null })} /></Field>
+        <Field label={t.targetKg}><NumberInput min={0} step={0.5} className={INPUT} value={e.targetWeightKg} onValue={(targetWeightKg) => set({ targetWeightKg })} onEmpty={() => set({ targetWeightKg: null })} /></Field>
+        <Field label={t.rpe}><NumberInput min={1} max={10} className={INPUT} value={e.rpe} onValue={(rpe) => set({ rpe })} onEmpty={() => set({ rpe: null })} /></Field>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <input className={INPUT} placeholder={t.notes} value={e.notes ?? ''} onChange={(ev) => set({ notes: ev.target.value })} />
@@ -72,6 +71,18 @@ function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
   const [open, setOpen] = useState(false);
   const shown = label(isArabic, e);
   const isFreeText = !open && !!e.name && !e.exerciseId;
+  const takeText = (text: string) => onChange({ name: text, nameAr: null, exerciseId: null });
+  const leave = () => {
+    // Typed and moved on without choosing from the list: keep the words, do not throw them away.
+    const text = query.trim();
+    if (open && text && text !== shown) takeText(text);
+    setOpen(false);
+  };
+  /** A choice from the list closes it, so leaving the box afterwards changes nothing. */
+  const choose = (pick: () => void) => {
+    pick();
+    setOpen(false);
+  };
   return (
     <div className="relative flex-1">
       <input
@@ -80,7 +91,7 @@ function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
         value={open ? query : shown}
         onFocus={() => { setQuery(shown); setOpen(true); }}
         onChange={(ev) => setQuery(ev.target.value)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={leave}
       />
       {isFreeText && <span className="text-[11px] text-muted-foreground">{t.freeText}</span>}
       {open && (
@@ -88,8 +99,8 @@ function ExerciseNameField({ exercise: e, t, isArabic, onChange }: {
           query={query}
           t={t}
           isArabic={isArabic}
-          onFreeText={() => onChange({ name: query.trim(), nameAr: null, exerciseId: null })}
-          onPick={(r) => onChange({ name: r.name, nameAr: r.nameAr ?? null, exerciseId: r.id, videoUrl: e.videoUrl || r.demoMediaUrl || null })}
+          onFreeText={() => choose(() => takeText(query.trim()))}
+          onPick={(r) => choose(() => onChange({ name: r.name, nameAr: r.nameAr ?? null, exerciseId: r.id, videoUrl: e.videoUrl || r.demoMediaUrl || null }))}
         />
       )}
     </div>

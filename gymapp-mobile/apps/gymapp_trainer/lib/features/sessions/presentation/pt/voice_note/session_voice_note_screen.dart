@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../../../../../core/providers.dart';
+import '../../../../../core/unsaved_guard.dart';
 import '../../../../../core/router.dart';
 import 'voice_note_text_editor_page.dart';
 
@@ -39,6 +40,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   Timer? _poll;
   int _seconds = 0;
   bool _recording = false;
+  bool _starting = false;
   bool _busy = false;
   AudioEncoder _encoder = AudioEncoder.aacLc;
   String? _error;
@@ -61,9 +63,22 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   }
 
   Future<void> _start(VoiceNoteStrings s) async {
+    // A second tap before the first got the microphone would count every second twice.
+    if (_starting || _recording) return;
+    _starting = true;
     setState(() => _error = null);
+    try {
+      await _record(s);
+    } catch (_) {
+      if (mounted) setState(() => _error = s.micFailed);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _record(VoiceNoteStrings s) async {
     if (!await _recorder.hasPermission()) {
-      setState(() => _error = s.micDenied);
+      if (mounted) setState(() => _error = s.micDenied);
       return;
     }
     _dropUnsent();
@@ -72,6 +87,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       RecordConfig(encoder: _encoder, sampleRate: 44100, bitRate: 64000, numChannels: 1),
       path: await _recordingPath(),
     );
+    if (!mounted) return;
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _seconds++);
@@ -206,6 +222,15 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     final theme = Theme.of(context);
     final note = ref.watch(coachSessionVoiceNoteProvider(widget.sessionId));
     if (note.hasValue) _syncPolling(note.value);
+    return UnsavedGuard(
+      hasUnsaved: _recording || _unsent != null,
+      isArabic: s.isArabic,
+      body: s.notSentYet,
+      child: _page(s, theme, note),
+    );
+  }
+
+  Widget _page(VoiceNoteStrings s, ThemeData theme, AsyncValue<SessionVoiceNote?> note) {
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.recordTitle)),

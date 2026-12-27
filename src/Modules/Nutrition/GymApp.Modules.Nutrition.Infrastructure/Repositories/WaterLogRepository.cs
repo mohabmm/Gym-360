@@ -20,13 +20,6 @@ internal sealed class WaterLogRepository : IWaterLogRepository
         _dbContext = dbContext;
     }
 
-    public async Task<WaterLog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.WaterLogs
-            .Include(w => w.Entries)
-            .FirstOrDefaultAsync(w => w.Id == id, cancellationToken);
-    }
-
     public async Task<WaterLog?> GetByUserAndDateAsync(
         Guid userId,
         Guid gymId,
@@ -45,26 +38,20 @@ internal sealed class WaterLogRepository : IWaterLogRepository
         await _dbContext.WaterLogs.AddAsync(waterLog, cancellationToken);
     }
 
-    public void Update(WaterLog waterLog)
-    {
-        _dbContext.WaterLogs.Update(waterLog);
-    }
-
     public async Task<WaterLog> UpsertAndAppendEntryAsync(
         WaterIntake intake,
         CancellationToken cancellationToken = default)
     {
         // SQL Server unique index IX_water_logs_user_date enforces one row per
         // (UserId, Date). Concurrent first-of-day calls race: each finds no
-        // existing row, each Adds, but only one INSERT survives. The losers
-        // catch DbUpdateException, detach their failed Added entity, then
+        // existing row, each Adds, but only one INSERT survives. Later ones race on
+        // the total (a concurrency token). The losers catch DbUpdateException, then
         // reload and append on the surviving row.
         for (var attempt = 0; attempt < MaxUpsertAttempts; attempt++)
         {
-            WaterLog? waterLog = null;
             try
             {
-                waterLog = await FindOrAddDailyLogAsync(intake, cancellationToken);
+                var waterLog = await FindOrAddDailyLogAsync(intake, cancellationToken);
                 AppendEntry(waterLog, intake.AmountMl);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -72,7 +59,9 @@ internal sealed class WaterLogRepository : IWaterLogRepository
             }
             catch (Exception ex) when (IsRetryableConcurrencyError(ex) && attempt < MaxUpsertAttempts - 1)
             {
-                if (waterLog is not null) DetachLocal(waterLog);
+                // The refused day and its glass are forgotten, so the next try reads the day as it is
+                // now and adds the glass once.
+                _dbContext.ChangeTracker.Clear();
                 // Jittered backoff to spread deadlock retries.
                 await Task.Delay(Random.Shared.Next(15, 80 * (attempt + 1)), cancellationToken);
             }
@@ -112,24 +101,4 @@ internal sealed class WaterLogRepository : IWaterLogRepository
     // SQL Server deadlock (1205) and lock-request timeout (1222)
     private static bool IsDeadlockOrLockTimeout(Exception ex) =>
         ex is SqlException { Number: SqlDeadlockErrorNumber or SqlLockTimeoutErrorNumber };
-
-    private void DetachLocal(WaterLog waterLog)
-    {
-        var entry = _dbContext.Entry(waterLog);
-        if (entry.State == EntityState.Added)
-        {
-            entry.State = EntityState.Detached;
-            foreach (var e in waterLog.Entries.ToList())
-            {
-                var ee = _dbContext.Entry(e);
-                if (ee.State == EntityState.Added)
-                    ee.State = EntityState.Detached;
-            }
-        }
-        else
-        {
-            // Reload-from-db: detach the stale tracked entity so next loop iteration re-queries.
-            entry.State = EntityState.Detached;
-        }
-    }
 }

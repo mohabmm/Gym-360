@@ -44,7 +44,7 @@ public sealed class TrialFollowUpJobTests : HardTenancyTest
             .OrderBy(p => p.ExhaustedAt).ToListAsync();
     }
 
-    private async Task<int> RemindersQueuedAsync(GymRegistration gym) => Convert.ToInt32(await ScalarAsync(
+    private async Task<int> RemindersQueuedAsync(GymRegistration gym) => Convert.ToInt32(await SqlAsync(
         $"SELECT COUNT(*) FROM {gym.SchemaPrefix}_outbox.outbox_messages WHERE Type = 'SessionPackageMilestoneReachedIntegrationEvent'"));
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class TrialFollowUpJobTests : HardTenancyTest
         var (broken, healthy) = (await OpenGymAsync(), await OpenGymAsync());
         await Factory.SaveAsync(healthy, Trial(healthy, DateTime.UtcNow.AddDays(-4)));
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_billing", "session_packages"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_billing", "session_packages"))
             (await RunAndLoadAsync(healthy)).Should().ContainSingle(t => WasReminded(t, PackageMilestone.TrialFollowUpDay3));
     }
 }

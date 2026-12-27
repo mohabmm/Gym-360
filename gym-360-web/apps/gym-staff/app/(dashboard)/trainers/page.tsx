@@ -66,6 +66,8 @@ function PendingTrainers({ trainers, onReject, onApprove }: { trainers: TrainerL
   );
 }
 
+const EMPTY_TRAINER = { name: '', email: '', phone: '' };
+
 export default function TrainersPage() {
   const gymName = useGymName();
   const { data: session } = useSession();
@@ -78,7 +80,7 @@ export default function TrainersPage() {
 
   const [decisions, setDecisions] = useState<Partial<Record<string, 'approved' | 'rejected'>>>({});
   const [showAddTrainer, setShowAddTrainer] = useState(false);
-  const [newTrainer, setNewTrainer] = useState({ name: '', nameAr: '', email: '', phone: '', specializations: '' });
+  const [newTrainer, setNewTrainer] = useState(EMPTY_TRAINER);
   const [formError, setFormError] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
 
@@ -132,7 +134,7 @@ export default function TrainersPage() {
               : 'Already has an account — signs in with their current password.',
             duration: 15000,
           });
-          setNewTrainer({ name: '', nameAr: '', email: '', phone: '', specializations: '' });
+          setNewTrainer(EMPTY_TRAINER);
           setShowAddTrainer(false);
         },
         onError: (err: unknown) => {
@@ -227,16 +229,10 @@ export default function TrainersPage() {
       >
         <div className="space-y-3">
           {formError && <p className="text-sm text-destructive">{formError}</p>}
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-sm font-medium">Name (English)</span>
-              <input value={newTrainer.name} onChange={(e) => setNewTrainer({ ...newTrainer, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-            </label>
-            <label className="block">
-              <span className="text-sm font-medium">Name (Arabic)</span>
-              <input value={newTrainer.nameAr} onChange={(e) => setNewTrainer({ ...newTrainer, nameAr: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" dir="rtl" />
-            </label>
-          </div>
+          <label className="block">
+            <span className="text-sm font-medium">Name</span>
+            <input dir="auto" value={newTrainer.name} onChange={(e) => setNewTrainer({ ...newTrainer, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
+          </label>
           <label className="block">
             <span className="text-sm font-medium">Email (used to sign in) *</span>
             <input type="email" value={newTrainer.email} onChange={(e) => setNewTrainer({ ...newTrainer, email: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
@@ -244,10 +240,6 @@ export default function TrainersPage() {
           <label className="block">
             <span className="text-sm font-medium">Phone</span>
             <input type="tel" value={newTrainer.phone} onChange={(e) => setNewTrainer({ ...newTrainer, phone: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium">Specializations (comma-separated)</span>
-            <input value={newTrainer.specializations} onChange={(e) => setNewTrainer({ ...newTrainer, specializations: e.target.value })} placeholder="Strength, Hypertrophy, Boxing" className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
           </label>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <p className="font-semibold">New trainer login password: <span className="font-mono">12345678</span></p>

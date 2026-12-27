@@ -141,14 +141,9 @@ public sealed class User : Entity
 
     public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
     {
-        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
-            return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
-
-        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActive && m.GymId != gymId))
-            return Result.Failure(Errors.UserErrors.AlreadyActiveInAnotherGym);
-
-        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActiveAt(gymId)))
-            return Result.Failure(Errors.UserErrors.AlreadyInGymInAnotherRole);
+        var allowed = MayJoin(gymId, role);
+        if (allowed.IsFailure)
+            return allowed;
 
         // Trainees must always have a MemberNumber so the trainee app's QR check-in
         // works. Non-trainee roles (Owner/Staff/Trainer) don't need one.
@@ -164,6 +159,20 @@ public sealed class User : Entity
         RaiseDomainEvent(new UserLinkedToGymDomainEvent(Id, gymId, role.ToString()));
 
         return Result.Success();
+    }
+
+    private Result MayJoin(Guid gymId, UserRole role)
+    {
+        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
+            return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
+
+        var current = IsSingleGymRole(role) ? _gymMemberships.Find(m => m.IsActive) : null;
+        if (current is null)
+            return Result.Success();
+
+        return Result.Failure(current.GymId == gymId
+            ? Errors.UserErrors.AlreadyInGymInAnotherRole
+            : Errors.UserErrors.AlreadyActiveInAnotherGym);
     }
 
     /// <summary>
@@ -190,9 +199,11 @@ public sealed class User : Entity
         _refreshTokens.Add(token);
     }
 
-    public void RevokeAllRefreshTokens()
+    public void RevokeAllRefreshTokens() => RevokeRefreshTokensExcept(null);
+
+    public void RevokeRefreshTokensExcept(RefreshToken? kept)
     {
-        foreach (var token in _refreshTokens.Where(t => t.IsActive))
+        foreach (var token in _refreshTokens.Where(t => t.IsActive && t != kept))
         {
             token.Revoke();
         }

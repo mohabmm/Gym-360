@@ -74,5 +74,14 @@ class PackageSaleGuard {
 PackageSaleGuard memberSaleGuard(ApiClient api, String memberId) => PackageSaleGuard(() => api.get<Set<String>>(
       ApiEndpoints.sessionPackages,
       queryParameters: {'memberId': memberId, 'status': 'Active'},
-      parser: (data) => {for (final package in data as List) '${(package as Map)['id']}'},
+      parser: _idsOf,
     ));
+
+/// The same guard for a payment: it reads [memberId]'s payments, so one that was recorded
+/// although its answer was lost is not recorded again.
+PackageSaleGuard memberPaymentGuard(ApiClient api, String memberId) => PackageSaleGuard(() => api.get<Set<String>>(
+      ApiEndpoints.billingMemberPayments(MemberId(memberId)),
+      parser: _idsOf,
+    ));
+
+Set<String> _idsOf(dynamic rows) => {for (final row in rows as List) '${(row as Map)['id']}'};

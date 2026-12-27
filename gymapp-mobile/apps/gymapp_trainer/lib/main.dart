@@ -58,7 +58,6 @@ Future<void> main() async {
     HiveFeatureFlagCache.boxName,
     StorageKeys.offlineQueueBox,
     StorageKeys.workoutCacheBox,
-    StorageKeys.consentBox,
     StorageKeys.telemetryQueueBox,
   ]);
 

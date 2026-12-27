@@ -24,6 +24,9 @@ export const card = (page: Page, label: string) => page.locator(`div:has(> p:tex
 /** A titled box on the page: the closest frame around its heading. */
 export const box = (page: Page, title: string | RegExp) => page.getByRole('heading', { name: title }).locator('xpath=ancestor::*[contains(@class,"rounded-")][1]');
 
+/** A warning on the page with these words (Next keeps an empty alert of its own on every page). */
+export const warning = (scope: Scope, words: string | RegExp) => scope.getByRole('alert').filter({ hasText: words });
+
 /** Answers the browser's own confirm/prompt box, and keeps what it asked. */
 export function answerBox(page: Page, reply?: string) {
   const asked: string[] = [];

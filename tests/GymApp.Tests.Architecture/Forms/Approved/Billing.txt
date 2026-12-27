@@ -1,0 +1,134 @@
+AssignSessionPackageCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  MemberId: needed, a real one
+  TemplateId: needed, a real one
+  AssignedBy: needed, a real one
+  ExpiresAt: optional, any day
+BulkUpdatePlanFeaturesCommand
+  PlanId: needed, a real one
+  Features: needed, at least one
+  Features.0: optional
+  Features.0.FeatureId: needed, a real one
+  Features.0.LimitValue: optional
+ChangeGymPlanCommand
+  GymId: needed, a real one
+  PlanId: needed, a real one
+  Reason: needed, not blank, up to 500 letters
+  ChangedBy: needed, a real one
+CreateFeatureCommand
+  Code: needed, not blank, up to 50 letters
+  Name: needed, not blank, up to 100 letters
+  Description: optional, up to 500 letters
+  Category: optional, up to 50 letters
+CreateMembershipPlanCommand
+  GymId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  DurationDays: a number, from 1, up to 3650
+  Price: a number, from 0
+  Features: optional
+  Features.0: optional, any length
+CreatePackageTemplateCommand
+  GymId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  SessionCount: a number, from 1, up to 1000
+  PricePerSession: a number, from 0.01, up to 50000
+  ValidityDays: optional, from 1, up to 730
+  TotalPrice: optional, from 0.01
+CreatePlanCommand
+  Code: needed, not blank, up to 50 letters
+  Name: needed, not blank, up to 100 letters
+  Description: optional, up to 500 letters
+  MonthlyPrice: a number, from 0
+  AnnualPrice: a number, from 0
+  MemberLimit: a number, from 0
+  TrainerLimit: a number, from 0
+  StaffLimit: a number, from 0
+  SortOrder: a number
+DeletePlanCommand
+  PlanId: optional
+DeployChangesCommand
+  Scope: needed, not blank, at least 3 letters, only in its own form, up to 3 letters
+  TargetId: needed
+  DeployedBy: needed, a real one
+DismissPackageInterestCommand
+  GymId: optional
+  InterestId: optional
+  StaffUserId: optional
+ExpressPackageInterestCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+  SourcePackageId: needed, a real one
+  TemplateId: optional, a real one
+QuickAssignSessionPackageCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  MemberId: needed, a real one
+  SessionCount: a number, from 1, up to 100
+  AssignedBy: needed, a real one
+  TotalPrice: optional, from 0
+  PaymentMethod: optional, any length
+  ExpiresAt: optional, any day
+RecordPaymentCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+  Amount: a number, from 0.01
+  PaymentMethod: needed, not blank, any length
+  Purpose: needed, not blank, any length
+  ReferenceId: optional
+  RecordedBy: needed, a real one
+  TrainerId: optional
+  SessionCount: optional
+RemoveGymFeatureOverrideCommand
+  GymId: needed, a real one
+  FeatureId: needed, a real one
+SendTrialFollowUpsCommand
+SendTrialRecapCommand
+  GymId: needed, a real one
+  PackageId: needed, a real one
+  TrainerId: needed, a real one
+  Note: needed, not blank, up to 500 letters
+  RecommendedSessions: a number, one of 4 8 12 16 20 24 28 32 36 40
+SetGymFeatureOverrideCommand
+  GymId: needed, a real one
+  FeatureId: optional
+  FeatureCode: optional, any length
+  Reason: optional, up to 500 letters
+  SetBy: needed, a real one
+TogglePlanFeatureCommand
+  PlanId: needed, a real one
+  FeatureId: needed, a real one
+  LimitValue: optional
+UpdateFeatureCommand
+  FeatureId: needed, a real one
+  Name: optional, up to 100 letters
+  Description: optional, up to 500 letters
+  Category: optional, up to 50 letters
+UpdateMembershipPlanCommand
+  PlanId: needed, a real one
+  Name: optional, up to 200 letters
+  DurationDays: optional, from 1, up to 3650
+  Price: optional, from 0
+  Features: optional
+  Features.0: optional, any length
+UpdatePackageTemplateCommand
+  TemplateId: needed, a real one
+  GymId: optional
+  Name: optional, up to 200 letters
+  SessionCount: optional, from 1, up to 1000
+  PricePerSession: optional, from 0, up to 50000
+  ValidityDays: optional, from 1, up to 730
+  TotalPrice: optional, from 0
+UpdatePlanCommand
+  PlanId: needed, a real one
+  Name: optional, up to 100 letters
+  Description: optional, up to 500 letters
+  MonthlyPrice: optional, from 0
+  AnnualPrice: optional, from 0
+  MemberLimit: optional, from 0
+  TrainerLimit: optional, from 0
+  StaffLimit: optional, from 0
+  SortOrder: optional
+VoidPaymentCommand
+  PaymentId: needed, a real one
+  Reason: needed, not blank, up to 500 letters

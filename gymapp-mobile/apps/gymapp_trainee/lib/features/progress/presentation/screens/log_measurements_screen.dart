@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../providers/progress_providers.dart';
@@ -20,17 +21,17 @@ class LogMeasurementsScreen extends ConsumerWidget {
       isArabic: isArabic,
       journey: ref.watch(progressJourneyProvider).valueOrNull,
       celebrate: true,
-      onSubmit: (submission) => _submit(ref, submission, MeasurementFormStrings(isArabic)),
+      onSubmit: (submission) => _submit(appOf(context), submission, MeasurementFormStrings(isArabic)),
     );
   }
 
-  Future<String?> _submit(WidgetRef ref, MeasurementSubmission submission, MeasurementFormStrings strings) async {
-    final auth = await ref.read(authProvider.future);
+  Future<String?> _submit(ProviderContainer app, MeasurementSubmission submission, MeasurementFormStrings strings) async {
+    final auth = await app.read(authProvider.future);
     final userId = auth.user?.id;
     final gymId = auth.currentGymId;
     if (userId == null || gymId == null) return strings.saveFailed;
     try {
-      await ref.read(progressRepositoryProvider).logBodyMetric({
+      await app.read(progressRepositoryProvider).logBodyMetric({
         'userId': userId,
         'gymId': gymId,
         'date': submission.apiDay,
@@ -43,10 +44,10 @@ class LogMeasurementsScreen extends ConsumerWidget {
     } catch (_) {
       return strings.saveFailed;
     }
-    refreshProgress(ref);
+    refreshProgress(app);
     // Keep the Home weight tile and leaderboard in sync with the new value.
-    ref.invalidate(progressDashboardProvider);
-    ref.invalidate(leaderboardProvider);
+    app.invalidate(progressDashboardProvider);
+    app.invalidate(leaderboardProvider);
     return null;
   }
 }

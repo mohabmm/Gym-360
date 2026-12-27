@@ -81,7 +81,7 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
         var (broken, healthy) = (await OpenGymAsync(), await OpenGymThatEndsPackagesAsync());
         var package = await SellAsync(healthy, DateTime.UtcNow.AddDays(-1));
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_billing", "session_packages"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_billing", "session_packages"))
             await RunJobAsync(ExpiryJob);
 
         (await StatusOfAsync(healthy, package)).Should().Be(PackageStatus.Expired);
@@ -108,7 +108,7 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
         var package = await SellAsync(healthy, null);
         await TrainAsync(healthy, package);
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_outbox", "outbox_messages"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_outbox", "outbox_messages"))
             await RunJobAsync(OutboxJob);
 
         (await Factory.LoadPackageAsync(healthy, package.Id)).RemainingSessions.Should().Be(9);
@@ -141,7 +141,7 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
         var gym = await OpenGymAsync();
         var package = await SellAsync(gym, null);
         await QueueAsync(gym, new UnsavablePayment(gym.GymId));
-        await ExecuteSqlAsync($@"UPDATE {gym.SchemaPrefix}_outbox.outbox_messages
+        await SqlAsync($@"UPDATE {gym.SchemaPrefix}_outbox.outbox_messages
             SET Content = REPLACE(Content, '{nameof(UnsavablePayment)}', 'RemovedLastRelease') WHERE Type = '{nameof(UnsavablePayment)}'");
         await TrainAsync(gym, package);
 

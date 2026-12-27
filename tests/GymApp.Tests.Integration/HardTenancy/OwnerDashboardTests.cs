@@ -1,11 +1,14 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
+using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
+using GymApp.Tests.Integration.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -98,7 +101,7 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         var (broken, healthy) = (await OpenGymAsync("Broken", _owner), await OpenGymAsync("Healthy", _owner));
         await Factory.SaveAsync(healthy, BillingRecords.Payment(healthy, 700m));
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_billing", "payments"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_billing", "payments"))
             (await DashboardAsync()).GetProperty("totalRevenueLast30Days").GetDecimal().Should().Be(700m);
         await Factory.SaveAsync(broken, BillingRecords.Payment(broken, 100m));
 
@@ -110,4 +113,21 @@ public sealed class OwnerDashboardTests : HardTenancyTest
     public async Task Another_owner_cannot_open_the_page() =>
         (await OwnerClient(Guid.NewGuid(), Guid.NewGuid()).GetAsync($"api/v1/owners/{_owner}/dashboard"))
             .StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
+
+    // The list an owner picks from, and the platform's search, read a copy of the name.
+    [Fact]
+    public async Task A_gym_that_changes_its_name_is_listed_and_found_by_the_new_one()
+    {
+        var owner = (await AccountSeed.CreateAsync(Factory.Services, UserRole.GymOwner)).Id;
+        var gym = await OpenGymAsync("Opening Soon", owner);
+        await RunJobAsync("ProcessOutboxMessagesJob");
+        var newName = $"First Gym {Guid.NewGuid():N}";
+
+        await DataAsync(await OwnerClient(owner).PutAsJsonAsync($"api/v1/gyms/{gym.GymId}", new { name = newName }));
+
+        var me = await GetDataAsync(OwnerClient(owner), "api/v1/identity/me");
+        me.GetProperty("ownedGyms").EnumerateArray().Select(g => g.GetProperty("name").GetString()).Should().Equal(newName);
+        var found = await GetDataAsync(AdminClient(), $"api/v1/gyms?name={newName}");
+        found.GetProperty("items").EnumerateArray().Select(g => g.GetProperty("name").GetString()).Should().Equal(newName);
+    }
 }

@@ -32,13 +32,13 @@ void main() {
       expect(localizeLoginError(wrongApp, false), wrongApp.message);
     });
 
-    test('other API errors keep the server message', () {
+    test('any other refusal is worded for the member, never in the server\'s own English', () {
       const locked = ApiException(
         message: 'Account locked',
         statusCode: 423,
         errorCode: 'ACCOUNT_LOCKED',
       );
-      expect(localizeLoginError(locked, true), 'Account locked');
+      expect(localizeLoginError(locked, true), 'حصلت مشكلة. جرّب تاني بعد شوية.');
     });
   });
 }

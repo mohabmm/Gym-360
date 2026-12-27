@@ -9,8 +9,10 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/checkin_provider.dart';
 
 // ---------------------------------------------------------------------------
@@ -34,6 +36,13 @@ class _KioskData {
   });
 
   static const _KioskData idle = _KioskData(state: _KioskState.idle);
+}
+
+/// What the server wrote about a refused check-in ([kioskErrorText] words it for the member);
+/// anything else that went wrong is the app's own business and gets the plain line.
+String _refusalText(Object e) {
+  final refused = e is ApiException && (e.statusCode ?? 0) >= 400 && e.statusCode! < 500;
+  return refused ? e.message : staffErrorText(e, isArabic: false);
 }
 
 /// Returns true if the exception represents a no-connectivity failure.
@@ -78,7 +87,9 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // Offline queue sync
   late OfflineQueueService _offlineQueue;
   StreamSubscription<bool>? _connectivitySub;
-  final ConnectivityService _connectivityService = ConnectivityService();
+
+  /// Kept check-ins are being sent now: a second change of network must not send them twice.
+  bool _syncing = false;
 
   // Kiosk PIN state (null hash + isSet=false ⇒ no exit lock)
   bool _kioskPinIsSet = true; // pessimistic until we learn otherwise
@@ -111,17 +122,17 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   Future<void> _initOfflineQueue() async {
     _offlineQueue = OfflineQueueService();
     await _offlineQueue.initialize();
-    await _connectivityService.initialize();
+    if (!mounted) return;
 
     // Sync queued check-ins whenever connectivity is restored.
-    _connectivitySub = _connectivityService.onConnectivityChanged.listen(
+    _connectivitySub = ref.read(connectivityServiceProvider).onConnectivityChanged.listen(
       (isConnected) {
         if (isConnected) _syncOfflineCheckIns();
       },
     );
     // Check-ins kept before the app or this screen was last closed: no change of network is
     // coming to send those.
-    if (mounted) await _syncOfflineCheckIns();
+    await _syncOfflineCheckIns();
   }
 
   @override
@@ -131,7 +142,6 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     _successAnimController.dispose();
     _errorAnimController.dispose();
     _connectivitySub?.cancel();
-    _connectivityService.dispose();
     super.dispose();
   }
 
@@ -186,7 +196,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         );
         _handleOfflineSuccess();
       } else {
-        _handleError(e is ApiException ? e.message : e.toString());
+        _handleError(_refusalText(e));
       }
     } finally {
       _qrProcessing = false;
@@ -226,7 +236,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         );
         _handleOfflineSuccess();
       } else {
-        _handleError(e is ApiException ? e.message : e.toString());
+        _handleError(_refusalText(e));
       }
     }
   }
@@ -268,6 +278,16 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   }
 
   Future<void> _syncOfflineCheckIns() async {
+    if (_syncing) return;
+    _syncing = true;
+    try {
+      await _sendKeptCheckIns();
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _sendKeptCheckIns() async {
     final pending = _offlineQueue
         .getPendingOperations()
         .where((op) => op.resourceType == 'check_in')
@@ -314,7 +334,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
       ref.invalidate(checkInLogProvider);
       _scheduleReset(const Duration(seconds: 5));
     } else {
-      _handleError(result.errorMessage ?? 'Unknown error');
+      _handleError(result.errorMessage ?? '');
     }
   }
 
@@ -463,7 +483,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
                         error = null;
                       });
                       try {
-                        final ok = await _verifyPin(pinController.text);
+                        final ok = await _verifyPin(PackageNumbers.western(pinController.text));
                         if (ok) {
                           if (!ctx.mounted) return;
                           Navigator.of(ctx).pop();
@@ -1203,5 +1223,6 @@ String kioskErrorText(String error, bool isArabic) {
   if (text.contains('expired') || text.contains('membership')) {
     return isArabic ? 'العضوية منتهية' : 'Membership expired';
   }
-  return isArabic ? 'رقم غير صحيح أو حدث خطأ' : error;
+  if (isArabic) return 'رقم غير صحيح أو حدث خطأ';
+  return error.isEmpty ? 'Wrong number, or something went wrong' : error;
 }

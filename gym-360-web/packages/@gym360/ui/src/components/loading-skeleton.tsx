@@ -8,7 +8,7 @@ interface LoadingSkeletonProps {
   style?: React.CSSProperties;
 }
 
-export function LoadingSkeleton({ className, style }: LoadingSkeletonProps) {
+function LoadingSkeleton({ className, style }: LoadingSkeletonProps) {
   return (
     <div className={cn('animate-pulse rounded-lg bg-muted', className)} style={style} />
   );
@@ -48,12 +48,12 @@ export function TableSkeleton({ rows = 5, columns = 5 }: { rows?: number; column
   );
 }
 
-export function ChartSkeleton({ height = 300 }: { height?: number }) {
+function ChartSkeleton() {
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <LoadingSkeleton className="h-4 w-32 mb-1" />
       <LoadingSkeleton className="h-3 w-48 mb-4" />
-      <LoadingSkeleton className="w-full" style={{ height }} />
+      <LoadingSkeleton className="w-full" style={{ height: 300 }} />
     </div>
   );
 }

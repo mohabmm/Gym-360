@@ -10,6 +10,7 @@ import '../../../../core/error_text.dart';
 import '../../../../core/coach_lists.dart';
 import '../../../../core/number_inputs.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/session_providers.dart';
 
@@ -32,7 +33,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   // of pretending the session is running.
   bool _isStarting = true;
   String? _startError;
-  final List<_LiveSetLog> _sets = [];
+  final List<LiveSetEntry> _sets = [];
   final _notesController = TextEditingController();
   bool _isCompleting = false;
 
@@ -147,10 +148,6 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     return '$h:$m:$s';
   }
 
-  List<Map<String, dynamic>> _exerciseLogItems() => liveExerciseLogItems(
-        _sets.map((s) => (name: s.exerciseName, setNumber: s.setNumber, reps: s.reps, weight: s.weight)),
-      );
-
   static void _tellSetsNotSaved(ScaffoldMessengerState messenger, bool isArabic) => messenger.showSnackBar(SnackBar(
         content: Text(isArabic
             ? 'الجلسة تمت، بس تمارينها ما اتحفظتش. ضيفها هنا.'
@@ -197,7 +194,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       );
 
       // One exercise log per exercise, each set as done (reps + kg per set).
-      final items = _exerciseLogItems();
+      final items = liveExerciseLogItems(_sets);
       if (items.isNotEmpty) {
         try {
           await apiClient.postVoid(
@@ -232,10 +229,6 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
-    final sessionAsync =
-        ref.watch(sessionDetailProvider(widget.sessionId));
-
     final startError = _startError;
     if (startError != null) {
       return Scaffold(
@@ -249,6 +242,19 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       );
     }
 
+    return UnsavedGuard(
+      hasUnsaved: _sets.isNotEmpty,
+      isArabic: isArabic,
+      body: isArabic
+          ? 'المجموعات اللي كتبتها هنا مش هتتحفظ غير لما تتمم الجلسة.'
+          : 'The sets you wrote here are only saved when you complete the session.',
+      child: _running(context, isArabic: isArabic),
+    );
+  }
+
+  Widget _running(BuildContext context, {required bool isArabic}) {
+    final theme = Theme.of(context);
+    final sessionAsync = ref.watch(sessionDetailProvider(widget.sessionId));
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'جلسة نشطة' : 'Live Session'),
@@ -370,9 +376,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
-                        title: Text(s.exerciseName),
+                        title: Text(s.name),
                         subtitle: Text(
-                          '${s.reps} reps${s.weight != null ? ' • ${s.weight}kg' : ''}',
+                          _setText(s, isArabic),
                         ),
                       ),
                     )),
@@ -404,85 +410,120 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     );
   }
 
-  void _showAddSetDialog(BuildContext context, bool isArabic) {
-    final exerciseController = TextEditingController();
-    final repsController = TextEditingController(text: '12');
-    final weightController = TextEditingController();
-    final setNumber = _sets.length + 1;
+  static String _setText(LiveSetEntry s, bool isArabic) {
+    final reps = isArabic ? '${s.reps} عدة' : '${s.reps} reps';
+    final weight = s.weight?.toString().replaceFirst(RegExp(r'\.0$'), '');
+    if (weight == null) return reps;
+    return isArabic ? '$reps • $weight كج' : '$reps • $weight kg';
+  }
 
-    showDialog(
+  Future<void> _showAddSetDialog(BuildContext context, bool isArabic) async {
+    final entry = await showDialog<LiveSetEntry>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'تسجيل مجموعة' : 'Log Set'),
+      builder: (_) => _AddSetDialog(setNumber: _sets.length + 1, isArabic: isArabic),
+    );
+    if (entry == null || !mounted) return;
+    setState(() => _sets.add(entry));
+  }
+}
+
+/// Asks for one set; pops the set, only once it can be saved: a set with no exercise or no reps was
+/// listed on the screen and then left out of what was sent, without a word.
+class _AddSetDialog extends StatefulWidget {
+  final int setNumber;
+  final bool isArabic;
+
+  const _AddSetDialog({required this.setNumber, required this.isArabic});
+
+  @override
+  State<_AddSetDialog> createState() => _AddSetDialogState();
+}
+
+class _AddSetDialogState extends State<_AddSetDialog> {
+  final _exercise = TextEditingController();
+  final _reps = TextEditingController(text: '12');
+  final _weight = TextEditingController();
+  bool _isIncomplete = false;
+
+  @override
+  void dispose() {
+    _exercise.dispose();
+    _reps.dispose();
+    _weight.dispose();
+    super.dispose();
+  }
+
+  String _t(String ar, String en) => widget.isArabic ? ar : en;
+
+  void _log() {
+    final name = _exercise.text.trim();
+    final reps = parseWholeNumber(_reps.text) ?? 0;
+    if (name.isEmpty || reps < 1) {
+      setState(() => _isIncomplete = true);
+      return;
+    }
+    Navigator.pop<LiveSetEntry>(
+      context,
+      (name: name, setNumber: widget.setNumber, reps: reps, weight: parseDecimalNumber(_weight.text)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(_t('تسجيل مجموعة', 'Log Set')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppTextField(
-              label: isArabic ? 'التمرين' : 'Exercise',
-              controller: exerciseController,
-            ),
+            AppTextField(label: _t('التمرين', 'Exercise'), controller: _exercise),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: AppTextField(
-                    label: isArabic ? 'تكرار' : 'Reps',
-                    controller: repsController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: const [NumberInputFormatter()],
-                  ),
+            _numbers(),
+            if (_isIncomplete)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _t('اكتب اسم التمرين وعدد التكرارات.', 'Write the exercise and how many reps.'),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: AppTextField(
-                    label: isArabic ? 'وزن (كج)' : 'Weight (kg)',
-                    controller: weightController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: const [NumberInputFormatter(decimals: 2)],
-                  ),
-                ),
-              ],
-            ),
+              ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('إلغاء', 'Cancel'))),
+          ElevatedButton(onPressed: _log, child: Text(_t('تسجيل', 'Log'))),
+        ],
+      );
+
+  Widget _numbers() => Row(
+        children: [
+          Expanded(
+            child: AppTextField(
+              label: _t('تكرار', 'Reps'),
+              controller: _reps,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [NumberInputFormatter()],
+            ),
           ),
-          ElevatedButton(
-            onPressed: () {
-              final reps = parseWholeNumber(repsController.text) ?? 0;
-              final weight = parseDecimalNumber(weightController.text);
-              setState(() {
-                _sets.add(_LiveSetLog(
-                  exerciseId: exerciseController.text,
-                  exerciseName: exerciseController.text,
-                  setNumber: setNumber,
-                  reps: reps,
-                  weight: weight,
-                ));
-              });
-              Navigator.pop(ctx);
-            },
-            child: Text(isArabic ? 'تسجيل' : 'Log'),
+          const SizedBox(width: 8),
+          Expanded(
+            child: AppTextField(
+              label: _t('وزن (كج)', 'Weight (kg)'),
+              controller: _weight,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: const [NumberInputFormatter(decimals: 2)],
+            ),
           ),
         ],
-      ),
-    );
-  }
+      );
 }
 
 typedef LiveSetEntry = ({String name, int setNumber, int reps, double? weight});
 
-/// Groups the live sets by exercise into the API's per-set exercise logs; sets without reps are
-/// left out (the API rejects them) and at most 10 sets are sent per exercise.
+/// Groups the live sets by exercise into the API's per-set exercise logs, at most 10 sets per
+/// exercise (the API rejects more).
 List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
   final byExercise = <String, List<LiveSetEntry>>{};
   for (final s in sets) {
-    final key = s.name.trim();
-    if (key.isEmpty || s.reps < 1) continue;
-    byExercise.putIfAbsent(key, () => []).add(s);
+    byExercise.putIfAbsent(s.name, () => []).add(s);
   }
   return [
     for (final (i, entry) in byExercise.entries.indexed)
@@ -496,23 +537,6 @@ List<Map<String, dynamic>> liveExerciseLogItems(Iterable<LiveSetEntry> sets) {
         ],
       },
   ];
-}
-
-class _LiveSetLog {
-  final String exerciseId;
-  final String exerciseName;
-  final int setNumber;
-  final int reps;
-  final double? weight;
-  final String? notes;
-
-  const _LiveSetLog({
-    required this.exerciseId,
-    required this.exerciseName,
-    required this.setNumber,
-    required this.reps,
-    this.weight,
-  }) : notes = null;
 }
 
 /// The gym sets how early a session may start; the backend's message carries

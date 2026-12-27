@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
-import { button, box, card, dialog } from '../support/page';
+import { button, box, card } from '../support/page';
 import { accessToken, type Room } from '../support/room';
 
 async function signIn(page: Page, room: Room) {
@@ -68,16 +68,4 @@ test('the dashboard shows the real totals and who needs attention', async ({ pag
   await expect(page.getByText('1 gym with payment issues')).toBeVisible();
   await expect(box(page, 'At-Risk Gyms')).toContainText('No visits for 10 days');
   await expect(box(page, 'Recent Registrations')).toContainText('Silver House');
-});
-
-test('suspending every overdue gym asks first, and only touches active overdue ones', async ({ page, room, enter }) => {
-  await room.answers({ 'POST /admin/gyms/g1/suspend': {} });
-  await enter('/');
-  await button(page, /Bulk Suspend Overdue \(1\)/).click();
-  const window = dialog(page, 'Bulk Suspend Overdue Gyms');
-  await expect(window).toContainText('They will lose access immediately');
-  expect(await room.calls('POST /admin/gyms/g1/suspend')).toEqual([]);
-  await button(window, 'Suspend all overdue').click();
-  await expect(page.getByText('Suspended 1 overdue gym.')).toBeVisible();
-  expect(await room.bodySent('POST /admin/gyms/g1/suspend')).toEqual({ reason: 'Bulk suspend — payment overdue' });
 });

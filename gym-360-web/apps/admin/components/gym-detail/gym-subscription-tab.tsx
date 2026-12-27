@@ -2,7 +2,6 @@
 
 import { StatusBadge, formatCurrency, type Gym, type SubscriptionPlan } from '@gym360/ui';
 import {
-  gymStaffCount,
   planDefaultFor,
   pluralSuffix,
   usagePercent,
@@ -22,18 +21,17 @@ interface FeatureRef {
 interface GymOverrideRef {
   id: string;
   featureId: string;
-  overrideValue: string;
+  overrideValue: boolean;
 }
 
 interface UsageBarProps {
   label: string;
   used: number;
-  display: number | string;
   limit: number;
   barClass: string;
 }
 
-function UsageBar({ label, used, display, limit, barClass }: UsageBarProps) {
+function UsageBar({ label, used, limit, barClass }: UsageBarProps) {
   return (
     <div>
       <p className="text-xs text-muted-foreground mb-1">{label}</p>
@@ -41,19 +39,21 @@ function UsageBar({ label, used, display, limit, barClass }: UsageBarProps) {
         <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
           <div className={`h-full ${barClass} rounded-full`} style={{ width: `${usagePercent(used, limit)}%` }} />
         </div>
-        <span className="text-xs font-medium">{display}/{limit}</span>
+        <span className="text-xs font-medium">{used}/{limit}</span>
       </div>
     </div>
   );
 }
 
 function PlanUsageGrid({ gym, plan }: { gym: Gym; plan: SubscriptionPlan }) {
-  const staffCount = gymStaffCount(gym);
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <UsageBar label="Members" used={gym.activeMemberCount} display={gym.activeMemberCount} limit={plan.memberLimit} barClass="bg-emerald-500" />
-      <UsageBar label="Trainers" used={gym.activeTrainerCount} display={gym.activeTrainerCount} limit={plan.trainerLimit} barClass="bg-blue-500" />
-      <UsageBar label="Staff" used={staffCount ?? 0} display={staffCount ?? '—'} limit={plan.staffLimit} barClass="bg-amber-500" />
+      <UsageBar label="Members" used={gym.activeMemberCount} limit={plan.memberLimit} barClass="bg-emerald-500" />
+      <UsageBar label="Trainers" used={gym.activeTrainerCount} limit={plan.trainerLimit} barClass="bg-blue-500" />
+      <div>
+        <p className="text-xs text-muted-foreground mb-1">Staff Limit</p>
+        <span className="text-xs font-medium">{plan.staffLimit}</span>
+      </div>
       <div>
         <p className="text-xs text-muted-foreground mb-1">Plan Tier</p>
         <div className="flex items-center gap-2">
@@ -80,18 +80,17 @@ function CurrentPlanCard({ gym, summary, onChangePlan }: { gym: Gym; summary: Gy
         </ChangesOnly>
       </div>
       <div className="flex items-center gap-4 mb-4">
-        <StatusBadge variant={planNameLower || 'inactive'} label={planLabel} className="text-base px-4 py-1" />
-        <span className="text-lg font-bold">{formatCurrency(plan?.monthlyPriceEgp ?? 0)}/mo</span>
+        <StatusBadge variant={planNameLower} label={planLabel} className="text-base px-4 py-1" />
+        {plan && <span className="text-lg font-bold">{formatCurrency(plan.monthlyPriceEgp)}/mo</span>}
       </div>
       {plan && <PlanUsageGrid gym={gym} plan={plan} />}
     </div>
   );
 }
 
-function OverrideCell({ overrideValue }: { overrideValue: string | undefined }) {
-  if (!overrideValue) return <span className="text-xs text-muted-foreground">Plan Default</span>;
-  const forcedOn = overrideValue === 'force_on';
-  return <StatusBadge variant={forcedOn ? 'active' : 'suspended'} label={forcedOn ? 'Force ON' : 'Force OFF'} />;
+function OverrideCell({ override }: { override: GymOverrideRef | undefined }) {
+  if (!override) return <span className="text-xs text-muted-foreground">Plan Default</span>;
+  return <StatusBadge variant={override.overrideValue ? 'active' : 'suspended'} label={override.overrideValue ? 'Force ON' : 'Force OFF'} />;
 }
 
 function overrideActionLabel(isBusy: boolean, hasOverride: boolean): string {
@@ -141,7 +140,7 @@ function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrid
                     <StatusBadge variant={planDefault ? 'active' : 'inactive'} label={planDefault ? 'ON' : 'OFF'} />
                   </td>
                   <td className="py-2 px-3">
-                    <OverrideCell overrideValue={override?.overrideValue} />
+                    <OverrideCell override={override} />
                   </td>
                   <td className="py-2 px-3">
                     <ChangesOnly>

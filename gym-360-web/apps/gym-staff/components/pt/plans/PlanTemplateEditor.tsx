@@ -10,6 +10,7 @@ import {
 } from '@/lib/plan-draft';
 import { usePlanText, type PlanText } from '@/lib/plan-text';
 import { useSavePlanTemplate } from '@/lib/hooks/usePlanTemplates';
+import { NumberInput } from './NumberInput';
 import { PlanDayEditor } from './PlanDayEditor';
 
 const INPUT = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
@@ -100,8 +101,8 @@ function WeekControls({ draft, t, week, onWeek, onChange }: {
     <section className="rounded-xl border bg-card p-4 space-y-3">
       <div className="flex flex-wrap items-center gap-4">
         <label className="text-sm flex items-center gap-2"><span>{t.duration}</span>
-          <input type="number" min={1} max={52} className="w-20 rounded-md border bg-background px-2 py-1.5 text-sm"
-            value={draft.durationWeeks} onChange={(e) => onChange(setDurationWeeks(draft, Number(e.target.value)))} />
+          <NumberInput min={1} max={52} whenDone className="w-20 rounded-md border bg-background px-2 py-1.5 text-sm"
+            value={draft.durationWeeks} onValue={(weeks) => onChange(setDurationWeeks(draft, weeks))} />
         </label>
         <label className="text-sm flex items-center gap-2">
           <input type="checkbox" checked={draft.sameEveryWeek}

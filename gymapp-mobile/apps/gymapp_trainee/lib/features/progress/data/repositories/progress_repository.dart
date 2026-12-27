@@ -15,9 +15,6 @@ class ProgressRepository {
   }) =>
       _remoteDataSource.getDashboard(userId: userId, gymId: gymId);
 
-  Future<List<BodyMetricEntryModel>> getBodyMetrics(BodyMetricsQuery query) =>
-      _remoteDataSource.getBodyMetrics(query);
-
   /// Returns the metric ID (Guid string).
   Future<String> logBodyMetric(Map<String, dynamic> body) =>
       _remoteDataSource.logBodyMetric(body);
@@ -27,10 +24,6 @@ class ProgressRepository {
     required String gymId,
   }) =>
       _remoteDataSource.getProgressPhotos(userId: userId, gymId: gymId);
-
-  /// Returns the photo ID (Guid string).
-  Future<String> uploadProgressPhoto(Map<String, dynamic> body) =>
-      _remoteDataSource.uploadProgressPhoto(body);
 
   Future<void> deleteProgressPhoto(
     String id, {

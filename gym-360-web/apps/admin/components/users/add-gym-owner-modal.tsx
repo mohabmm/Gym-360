@@ -57,7 +57,7 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={handleCloseOwnerModal}
       title="Add Gym Owner"
-      description="Creates a User (role=GymOwner, activated), an Owner record, and a Contract row. The owner can sign in immediately. Gyms are added afterwards from the Gyms page."
+      description="Creates a User (role=GymOwner, activated), an Owner record, and a Contract row. The owner can sign in immediately. Their first gym opens by itself with the company's name; add more from the Gyms page only if they have more than one."
       size="lg"
       footer={
         <>

@@ -26,6 +26,7 @@ class FCMService {
 
   /// Set once the listeners are attached so re-login doesn't double-subscribe.
   bool _listening = false;
+  final _listeners = <StreamSubscription<Object?>>[];
 
   /// Nobody is signed in on this phone since [unregister].
   bool _signedOut = false;
@@ -255,7 +256,7 @@ class FCMService {
     if (_listening) return;
     _listening = true;
 
-    messaging.onTokenRefresh.listen(_saveToken);
+    _listeners.add(messaging.onTokenRefresh.listen(_saveToken));
 
     // iOS: let the OS draw the banner while the app is open.
     messaging.setForegroundNotificationPresentationOptions(
@@ -269,13 +270,13 @@ class FCMService {
     );
 
     // Foreground messages
-    FirebaseMessaging.onMessage.listen(_handleMessage);
+    _listeners.add(FirebaseMessaging.onMessage.listen(_handleMessage));
 
     // Background/terminated messages
     FirebaseMessaging.onBackgroundMessage(_backgroundMessageHandler);
 
     // When user taps notification and app opens
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap);
+    _listeners.add(FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap));
 
     // Check if app was opened from a notification
     messaging.getInitialMessage().then((message) {
@@ -330,6 +331,9 @@ class FCMService {
   }
 
   void dispose() {
+    for (final listener in _listeners) {
+      listener.cancel();
+    }
     _messageController.close();
     _gymSuspensionController.close();
     _configRefreshController.close();

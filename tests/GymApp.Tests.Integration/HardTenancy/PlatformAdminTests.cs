@@ -54,6 +54,10 @@ public sealed class PlatformAdminTests : HardTenancyTest
         analytics.GetProperty("cityRevenue").EnumerateArray()
             .Where(c => c.GetProperty("city").GetString() == city).Sum(c => c.GetProperty("gymCount").GetInt32());
 
+    private static decimal PaidIn(JsonElement analytics, string city) =>
+        analytics.GetProperty("cityRevenue").EnumerateArray()
+            .Where(c => c.GetProperty("city").GetString() == city).Sum(c => c.GetProperty("revenue").GetDecimal());
+
     private static int Kpi(JsonElement analytics, string name) => analytics.GetProperty("kpis").GetProperty(name).GetInt32();
 
     [Fact]
@@ -75,9 +79,29 @@ public sealed class PlatformAdminTests : HardTenancyTest
         after.GetProperty("gymGrowth").EnumerateArray().Last().GetProperty("value").GetDecimal()
             .Should().Be(Kpi(after, "totalGyms"), "every gym here joined this month");
         (GymsIn(after, "New Cairo") - GymsIn(before, "New Cairo")).Should().Be(2);
+        (PaidIn(after, "New Cairo") - PaidIn(before, "New Cairo")).Should().Be(2 * proPrice, "a city shows what its gyms pay");
         var plans = after.GetProperty("planDistribution").EnumerateArray().ToList();
         plans.Sum(p => p.GetProperty("percentage").GetDecimal()).Should().BeApproximately(100m, 0.05m);
         plans.Select(p => p.GetProperty("plan").GetString()).Should().OnlyHaveUniqueItems();
+    }
+
+    // The gym lists of the super admin site show these: before, every gym was "No plan" at EGP 0.
+    [Fact]
+    public async Task Each_gym_is_listed_with_its_own_plan_and_price_until_its_subscription_ends()
+    {
+        async Task<List<JsonElement>> PlansOfAsync(Guid gymId) => (await GetDataAsync(AdminClient(), "api/v1/admin/gyms/plans"))
+            .EnumerateArray().Where(p => p.GetProperty("gymId").GetGuid() == gymId).ToList();
+        var gym = await OpenSubscribedGymAsync();
+        var pro = await PlanAsync("pro");
+
+        var listed = (await PlansOfAsync(gym.GymId)).Should().ContainSingle().Subject;
+        listed.GetProperty("planName").GetString().Should().Be(pro.GetProperty("name").GetString());
+        listed.GetProperty("monthlyPriceEgp").GetDecimal().Should().Be(pro.GetProperty("monthlyPriceEgp").GetDecimal()).And.BePositive();
+
+        await SqlAsync($"UPDATE {gym.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
+        var afterItEnded = await PlansOfAsync(gym.GymId);
+        await SqlAsync($"UPDATE {gym.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
+        afterItEnded.Should().BeEmpty();
     }
 
     [Fact]
@@ -89,9 +113,9 @@ public sealed class PlatformAdminTests : HardTenancyTest
         (await ChurnAsync()).Should().Be(0m);
         var gyms = await SubscribedGymsAsync();
 
-        await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
+        await SqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
         var churn = await ChurnAsync();
-        await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
+        await SqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
 
         churn.Should().Be(Math.Round(100m / gyms, 2));
     }

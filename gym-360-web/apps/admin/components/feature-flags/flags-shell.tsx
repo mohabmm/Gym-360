@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Clock } from 'lucide-react';
 import { ConfirmModal, PageHeader, cn } from '@gym360/ui';
+import { errorMessage } from '@/lib/gym-detail';
 import { useFlagsText } from '@/lib/feature-flags-text';
 
 export const FLAGS_BASE = '/feature-flags';
@@ -104,8 +105,8 @@ export function useConfirmedAction() {
     try {
       await pending.run();
       flash(t.savedPropagation);
-    } catch {
-      flash(t.error, true);
+    } catch (err) {
+      flash(errorMessage(err, t.error), true);
     } finally {
       setBusy(false);
       setPending(null);

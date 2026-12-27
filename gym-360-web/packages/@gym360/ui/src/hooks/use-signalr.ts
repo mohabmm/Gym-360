@@ -1,115 +1,90 @@
 'use client';
 
-import { useEffect, useRef, useCallback, useState } from 'react';
-import { HubConnectionBuilder, HubConnection, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr';
 
 interface UseSignalROptions {
   hubUrl: string;
+  /** Nothing connects before the session gives its token: the hub would answer 401. */
   accessToken?: string | null;
-  autoReconnect?: boolean;
-  onConnected?: () => void;
-  onDisconnected?: () => void;
-  onReconnecting?: () => void;
+  /** The gym whose changes to hear. The server tells a gym's changes only to those who asked for that gym. */
+  gymId?: string | null;
 }
+
+type Listener = (...args: unknown[]) => void;
 
 interface UseSignalRResult {
   connection: HubConnection | null;
   connectionState: HubConnectionState;
-  on: (event: string, callback: (...args: unknown[]) => void) => void;
-  off: (event: string, callback: (...args: unknown[]) => void) => void;
+  on: (event: string, listener: Listener) => void;
+  off: (event: string, listener: Listener) => void;
+  /** Does nothing while there is no connection. */
   invoke: (method: string, ...args: unknown[]) => Promise<void>;
 }
 
 const RECONNECT_DELAYS_MS = [0, 2000, 5000, 10000, 30000];
 
-function buildConnection(hubUrl: string, accessToken: string, autoReconnect: boolean): HubConnection {
-  const builder = new HubConnectionBuilder()
-    .withUrl(hubUrl, {
-      accessTokenFactory: () => accessToken,
-    })
-    .configureLogging(LogLevel.Warning);
+const buildConnection = (hubUrl: string, accessToken: string): HubConnection =>
+  new HubConnectionBuilder()
+    .withUrl(hubUrl, { accessTokenFactory: () => accessToken })
+    .configureLogging(LogLevel.Warning)
+    .withAutomaticReconnect(RECONNECT_DELAYS_MS)
+    .build();
 
-  if (autoReconnect) {
-    builder.withAutomaticReconnect(RECONNECT_DELAYS_MS);
-  }
-  return builder.build();
+export type LiveHub = Pick<HubConnection, 'start' | 'invoke' | 'onclose' | 'onreconnecting' | 'onreconnected'>;
+
+interface GoLiveOptions {
+  gymId?: string | null;
+  onState: (state: HubConnectionState) => void;
 }
 
-type LifecycleCallbacks = Pick<UseSignalROptions, 'onConnected' | 'onDisconnected' | 'onReconnecting'>;
-
-/** Mirrors hub lifecycle events into React state and the caller's callbacks. */
-function wireLifecycle(
-  connection: HubConnection,
-  setConnectionState: (state: HubConnectionState) => void,
-  { onConnected, onDisconnected, onReconnecting }: LifecycleCallbacks,
-) {
-  connection.onclose(() => {
-    setConnectionState(HubConnectionState.Disconnected);
-    onDisconnected?.();
-  });
-
-  connection.onreconnecting(() => {
-    setConnectionState(HubConnectionState.Reconnecting);
-    onReconnecting?.();
-  });
-
-  connection.onreconnected(() => {
-    setConnectionState(HubConnectionState.Connected);
-    onConnected?.();
-  });
+/** Connects and asks for the gym's changes; asks again after every reconnection, which the server sees as a new caller. */
+export async function goLive(hub: LiveHub, { gymId, onState }: GoLiveOptions): Promise<void> {
+  const connected = async () => {
+    onState(HubConnectionState.Connected);
+    if (gymId) await hub.invoke('SubscribeToGym', gymId);
+  };
+  // Without live news the pages still refresh as they are opened.
+  const quietly = () => undefined;
+  hub.onclose(() => onState(HubConnectionState.Disconnected));
+  hub.onreconnecting(() => onState(HubConnectionState.Reconnecting));
+  hub.onreconnected(() => void connected().catch(quietly));
+  await hub.start().then(connected).catch(quietly);
 }
 
-export function useSignalR(options: UseSignalROptions): UseSignalRResult {
-  const { hubUrl, accessToken, autoReconnect = true, onConnected, onDisconnected, onReconnecting } = options;
-  const connectionRef = useRef<HubConnection | null>(null);
+/** Live news from the server. Listeners stay when the token is renewed and the connection is replaced. */
+export function useSignalR({ hubUrl, accessToken, gymId }: UseSignalROptions): UseSignalRResult {
+  const hub = useRef<HubConnection | null>(null);
+  const listeners = useRef<[string, Listener][]>([]);
   const [connectionState, setConnectionState] = useState<HubConnectionState>(HubConnectionState.Disconnected);
 
   useEffect(() => {
-    // Skip the connection while NextAuth (or any other auth source) is still
-    // hydrating, OR when caller explicitly passes a falsy token. Without this
-    // SignalR negotiates without a token and the server returns 401 in a tight
-    // loop until session.update fires.
-    if (!accessToken) {
-      return;
-    }
-    const connection = buildConnection(hubUrl, accessToken, autoReconnect);
-    connectionRef.current = connection;
-    wireLifecycle(connection, setConnectionState, { onConnected, onDisconnected, onReconnecting });
-
-    void connection.start()
-      .then(() => {
-        setConnectionState(HubConnectionState.Connected);
-        onConnected?.();
-      })
-      .catch(() => {
-        // Initial connection failed (e.g., hub not yet authenticated); reconnect handles retry
-      });
-
+    if (!accessToken) return;
+    const connection = buildConnection(hubUrl, accessToken);
+    listeners.current.forEach(([event, listener]) => connection.on(event, listener));
+    hub.current = connection;
+    let current = true;
+    void goLive(connection, { gymId, onState: (state) => { if (current) setConnectionState(state); } });
     return () => {
+      current = false;
+      setConnectionState(HubConnectionState.Disconnected);
       void connection.stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hubUrl, accessToken]);
+  }, [hubUrl, accessToken, gymId]);
 
-  const on = useCallback((event: string, callback: (...args: unknown[]) => void) => {
-    connectionRef.current?.on(event, callback);
+  const on = useCallback((event: string, listener: Listener) => {
+    listeners.current.push([event, listener]);
+    hub.current?.on(event, listener);
   }, []);
 
-  const off = useCallback((event: string, callback: (...args: unknown[]) => void) => {
-    connectionRef.current?.off(event, callback);
+  const off = useCallback((event: string, listener: Listener) => {
+    listeners.current = listeners.current.filter(([e, l]) => e !== event || l !== listener);
+    hub.current?.off(event, listener);
   }, []);
 
   const invoke = useCallback(async (method: string, ...args: unknown[]) => {
-    if (connectionRef.current?.state === HubConnectionState.Connected) {
-      await connectionRef.current.invoke(method, ...args);
-    }
+    if (hub.current?.state === HubConnectionState.Connected) await hub.current.invoke(method, ...args);
   }, []);
 
-  return {
-    connection: connectionRef.current,
-    connectionState,
-    on,
-    off,
-    invoke,
-  };
+  return { connection: hub.current, connectionState, on, off, invoke };
 }

@@ -35,6 +35,13 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
 });
 
+test('the desk is not offered the import page, which only the manager can open', async ({ page, enter }) => {
+  await enter('receptionist', '/members');
+  await expect(row(page, 'Ali Hassan')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Bulk Import/ })).toHaveCount(0);
+  await expect(page.getByText('Never')).toHaveCount(0);
+});
+
 test('"Bulk Import" opens the real import page', async ({ page, room, enter }) => {
   await room.answers({ [`GET ${GYM}/imports`]: [] });
   await enter('owner', '/members');

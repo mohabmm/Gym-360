@@ -24,7 +24,10 @@ internal sealed class WaterLogConfiguration : IEntityTypeConfiguration<WaterLog>
         builder.Property(e => e.Date)
             .IsRequired();
 
+        // Two glasses tapped together each read the same total: the second save is refused and tried
+        // again on the new total, instead of writing over the first glass.
         builder.Property(e => e.TotalMl)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(e => e.TargetMl)

@@ -89,7 +89,7 @@ class _Draft {
         'sessionCount': sessionCount,
         'pricePerSession': totalPrice / sessionCount,
         'totalPrice': totalPrice,
-        if (validityDays case final d? when d > 0) 'validityDays': d,
+        if (validityDays case final days?) 'validityDays': days,
       };
 
   void dispose() {
@@ -142,12 +142,18 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   List<_Draft> get _chosen => (_drafts ?? const <_Draft>[]).where((d) => d.include).toList();
 
+  /// What is wrong with the ticked rows; null when they can be added.
+  String? _wrong(List<_Draft> chosen) {
+    if (chosen.any((d) => !d.isComplete)) {
+      return _t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages');
+    }
+    return chosen.every((d) => isValidity(d.days.text)) ? null : validityRule(_ar(context));
+  }
+
   Future<void> _save() async {
     final chosen = _chosen;
-    if (chosen.any((d) => !d.isComplete)) {
-      _snack(_t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages'));
-      return;
-    }
+    final wrong = _wrong(chosen);
+    if (wrong != null) return _snack(wrong);
     setState(() => _saving = true);
     final gymId = ref.read(currentGymIdProvider);
     final api = ref.read(apiClientProvider);
@@ -175,7 +181,10 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_saving, child: _screen(context));
+
+  /// Back stays shut while the rows are being added: leaving hid which of them were.
+  Widget _screen(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_t(context, 'الباقات من ورقة الأسعار', 'Packages from the price sheet'))),
       body: TabletBody(child: _body(context)),

@@ -48,8 +48,7 @@ function parsePrice(raw: string): number | undefined {
 const isInvalidPrice = (price: number | undefined) =>
   price !== undefined && (Number.isNaN(price) || price < 0);
 
-const isAssignable = (t: TrainerListItem) =>
-  (t.status as string) !== 'pending_approval' && (t.status as string) !== 'rejected';
+const isAssignable = (t: TrainerListItem) => t.status === 'active';
 
 function trainerOptionLabel(t: TrainerListItem) {
   return t.specializations?.length ? ` — ${t.specializations.join(', ')}` : '';

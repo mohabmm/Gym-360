@@ -13,21 +13,21 @@ namespace GymApp.Modules.Gyms.Application.Commands.RecordCheckIn;
 internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckInCommand, CheckInResultDto>
 {
     private readonly IGymRepository _gymRepository;
-    private readonly ICheckInRepository _checkInRepository;
     private readonly CheckInEligibilityChecker _eligibilityChecker;
+    private readonly CheckInRecorder _recorder;
     private readonly IUserProfileLookup _userProfileLookup;
     private readonly IGymsUnitOfWork _unitOfWork;
 
     public RecordCheckInCommandHandler(
         IGymRepository gymRepository,
-        ICheckInRepository checkInRepository,
         CheckInEligibilityChecker eligibilityChecker,
+        CheckInRecorder recorder,
         IUserProfileLookup userProfileLookup,
         IGymsUnitOfWork unitOfWork)
     {
         _gymRepository = gymRepository;
-        _checkInRepository = checkInRepository;
         _eligibilityChecker = eligibilityChecker;
+        _recorder = recorder;
         _userProfileLookup = userProfileLookup;
         _unitOfWork = unitOfWork;
     }
@@ -48,7 +48,7 @@ internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckI
         var memberId = eligibleMember.Value;
         var checkIn = CheckIn.Create(request.GymId, memberId, method, request.StaffId);
 
-        await _checkInRepository.AddAsync(checkIn, cancellationToken);
+        await _recorder.AddAsync(checkIn, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var profile = await _userProfileLookup.GetProfileAsync(memberId, cancellationToken);

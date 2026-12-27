@@ -1,6 +1,7 @@
 import '../utils/arabic_counts.dart';
 import '../utils/arabic_days.dart';
 import 'exercise_progress_strings.dart';
+import 'progress_amounts.dart';
 import 'progress_stats.dart';
 
 /// Who is reading the board: the member (their own) or the coach (a client's).
@@ -65,32 +66,9 @@ extension ProgressStrings on ExerciseProgressStrings {
   String? volumeVs(MonthlyRecap r) {
     final pct = r.volumeChangePercent;
     if (pct == null) return null;
-    return '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${_p('عن ${monthName(r.month.previous)}', 'vs ${monthName(r.month.previous)}')}';
+    final prev = monthName(r.month.previous);
+    return pct.round() == 0 ? _p('نفس $prev', 'Same as $prev') : '${percentChange(pct)} ${_p('عن $prev', 'vs $prev')}';
   }
-
-  /// "18,420"
-  String thousands(double v) {
-    final s = v.round().toString();
-    final out = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
-      out.write(s[i]);
-    }
-    return out.toString();
-  }
-
-  /// "11h 40m" / "11 س 40 د"
-  String hoursMinutes(int minutes) {
-    final h = minutes ~/ 60;
-    final m = minutes % 60;
-    if (h == 0) return _p('$m د', '${m}m');
-    return _p('$h س $m د', '${h}h ${m}m');
-  }
-
-  String minutesShort(int minutes) => _p('$minutes دقيقة', '$minutes min');
-
-  String averagePerSession(int minutes, int sessions) =>
-      _p('متوسط ${(minutes / sessions).round()} دقيقة للحصة', 'Avg ${(minutes / sessions).round()} min / session');
 
   String carsLine(int cars, ProgressAudience a) => a == ProgressAudience.member
       ? _p('رفعت ما يعادل ${ArabicNoun.cars.of(cars)} الشهر ده!', "That's $cars ${cars == 1 ? 'car' : 'cars'} lifted this month!")
@@ -176,23 +154,12 @@ extension ProgressStrings on ExerciseProgressStrings {
   /// "▲ 8% vs last Push Day"
   String vsLastDay(double pct, String? label) {
     final day = dayLabel(label);
-    return '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${_p('عن آخر $day', 'vs last $day')}';
+    return pct.round() == 0 ? _p('زي آخر $day', 'Same as last $day') : '${percentChange(pct)} ${_p('عن آخر $day', 'vs last $day')}';
   }
-
-  /// "80 × 6": weight first, then reps. On an Arabic screen two bare numbers around a "×" swap
-  /// places ("6 × 80"), so the pair is kept together left to right there.
-  String topSetValue(double weight, int? reps) {
-    if (reps == null) return kg(weight);
-    final pair = '${number(weight)} × $reps';
-    return isArabic ? '\u2066$pair\u2069' : pair;
-  }
-
-  /// "80 kg × 6" / "80 كجم × 6": the same with its unit, for a line that stands on its own.
-  String topSetWithUnit(double weight, int? reps) => reps == null ? kg(weight) : '${kg(weight)} × $reps';
 
   // Session recap (detail).
   String get setColumn => _p('جولة', 'SET');
-  String get todayColumn => _p('النهارده', 'TODAY');
+  String get thisTimeColumn => _p('الحصة دي', 'THIS TIME');
   String get lastTimeColumn => _p('المرة اللي فاتت', 'LAST TIME');
   String get newPersonalRecord => _p('رقم قياسي جديد', 'NEW PERSONAL RECORD');
   String previousBest(String value) => _p('أفضل رقم سابق: $value', 'Previous best: $value');

@@ -7,8 +7,10 @@ namespace GymApp.Modules.Training.Application.TrainingPlans;
 
 internal static class PlanContentFactory
 {
-    public static Result<PlanContent> From(PlanContentInput input)
+    public static Result<PlanContent> From(PlanContentInput? input)
     {
+        if (input is null)
+            return Result.Failure<PlanContent>(TrainingPlanErrors.InvalidDocument("The plan is empty."));
         if (!Enum.TryParse<PlanGoal>(input.Goal, ignoreCase: true, out var goal) || !Enum.IsDefined(goal))
             return Result.Failure<PlanContent>(TrainingPlanErrors.InvalidDocument("Unknown goal."));
         if (input.Document?.Weeks is null)

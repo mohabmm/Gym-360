@@ -109,14 +109,14 @@ public sealed class GymsKeptApartTests : HardTenancyTest
         await OpenGymAsync();
         var gym = await OpenGymAsync();
         if (codeOnlyInItsOwnTables)
-            await ExecuteSqlAsync($"UPDATE gyms_registry.gyms SET GymCode = NULL WHERE GymId = '{gym.GymId}'");
+            await SqlAsync($"UPDATE gyms_registry.gyms SET GymCode = NULL WHERE GymId = '{gym.GymId}'");
         using var scope = Factory.Services.CreateScope();
         var registry = scope.ServiceProvider.GetRequiredService<IGymRegistry>();
 
         (await registry.FindByCodeAsync($" {gym.GymCode!.ToLowerInvariant()} "))!.GymId.Should().Be(gym.GymId);
         (await registry.FindByCodeAsync("??????")).Should().BeNull();
         (await registry.FindByCodeAsync(" ")).Should().BeNull();
-        await ExecuteSqlAsync($"UPDATE gyms_registry.gyms SET Status = 'Suspended' WHERE GymId = '{gym.GymId}'");
+        await SqlAsync($"UPDATE gyms_registry.gyms SET Status = 'Suspended' WHERE GymId = '{gym.GymId}'");
         (await registry.FindByCodeAsync(gym.GymCode)).Should().BeNull("a closed gym takes no new members");
     }
 }

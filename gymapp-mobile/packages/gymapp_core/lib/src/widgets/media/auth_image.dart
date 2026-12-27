@@ -22,7 +22,7 @@ class AuthImage extends StatefulWidget {
   static final Map<String, Uint8List> _cache = {};
   static const int _maxCached = 60;
 
-  /// Forgets cached bytes (after sign-out).
+  /// Forgets every photo kept in memory, for the next person who signs in on the same phone.
   static void clearCache() => _cache.clear();
 
   @override

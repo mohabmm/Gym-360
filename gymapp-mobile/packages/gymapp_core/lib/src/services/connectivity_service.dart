@@ -8,6 +8,7 @@ class ConnectivityService {
   final StreamController<bool> _connectionController =
       StreamController<bool>.broadcast();
 
+  StreamSubscription<ConnectivityResult>? _changes;
   bool _isConnected = true;
 
   ConnectivityService({Connectivity? connectivity})
@@ -22,10 +23,11 @@ class ConnectivityService {
   /// Initialize and start monitoring.
   Future<void> initialize() async {
     final result = await _connectivity.checkConnectivity();
+    if (_connectionController.isClosed) return; // the screen closed meanwhile
     _isConnected = _hasConnection(result);
     _connectionController.add(_isConnected);
 
-    _connectivity.onConnectivityChanged.listen((result) {
+    _changes = _connectivity.onConnectivityChanged.listen((result) {
       final connected = _hasConnection(result);
       if (connected != _isConnected) {
         _isConnected = connected;
@@ -34,13 +36,11 @@ class ConnectivityService {
     });
   }
 
-  bool _hasConnection(ConnectivityResult result) {
-    return result == ConnectivityResult.mobile ||
-        result == ConnectivityResult.wifi ||
-        result == ConnectivityResult.ethernet;
-  }
+  /// Everything but "none" may reach the server: a VPN or an iPhone's "other" network does too.
+  bool _hasConnection(ConnectivityResult result) => result != ConnectivityResult.none;
 
   void dispose() {
+    unawaited(_changes?.cancel());
     _connectionController.close();
   }
 }

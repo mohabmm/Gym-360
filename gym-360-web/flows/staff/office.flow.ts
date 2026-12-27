@@ -72,6 +72,15 @@ test('opening hours and amenities are kept after "save"', async ({ page, room, e
   await expect(field(box(page, 'Gym Profile'), 'Phone')).toHaveValue('0228888888');
 });
 
+test('details that could not be loaded cannot be saved over with empty boxes', async ({ page, room, enter }) => {
+  await room.refuses(`GET ${GYM}`, 'Down', 500);
+  await enter('owner', '/settings');
+  await expect(page.getByText(/Some information could not be loaded/)).toBeVisible();
+  await expect(field(box(page, 'Gym Profile'), 'Gym Name')).toHaveValue('');
+  await expect(button(page, /Save Changes/)).toBeDisabled();
+  await expect(page.getByText(/click to upload/)).toHaveCount(0);
+});
+
 test('new colours keep the logo; a plan without colours says so', async ({ page, room, enter }) => {
   await room.answers({ [`GET ${GYM}`]: PROFILE, [`PUT ${GYM}`]: {} });
   await room.refuses(`PUT ${GYM}/branding`, 'Colours need the Pro plan');
@@ -170,4 +179,17 @@ test('a review is approved, or rejected after a question', async ({ page, room, 
   await button(page, 'Reject').click();
   await button(dialog(page, 'Reject Testimonial'), 'Reject').click();
   await expect.poll(() => room.bodySent('PUT /gamification/testimonials/r1/moderate')).toEqual({ status: 'rejected' });
+});
+
+test('a review that could not be approved says so and stays in the list', async ({ page, room, enter }) => {
+  await room.answers({
+    'GET /gamification/leaderboards/Attendance': { entries: [] },
+    'GET /gamification/testimonials/pending': [{ id: 'r1', trainerId: 't1', gymId: 'gym-1', commentText: 'Great coach', createdAt: '2026-12-20T10:00:00Z' }],
+  });
+  await room.refuses('PUT /gamification/testimonials/r1/moderate', 'Already decided', 409);
+  await enter('manager', '/gamification');
+  await button(page, 'Testimonials').click();
+  await button(page, 'Approve').click();
+  await expect(page.getByText('Already decided')).toBeVisible();
+  await expect(page.getByText('"Great coach"')).toBeVisible();
 });

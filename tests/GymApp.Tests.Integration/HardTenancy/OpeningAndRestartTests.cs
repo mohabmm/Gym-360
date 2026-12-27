@@ -24,7 +24,7 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         await HardTenancyWebAppFactory.PauseSchedulerAsync(restarted.Services);
     }
 
-    private async Task<int> CountAsync(string sql) => Convert.ToInt32(await ScalarAsync(sql));
+    private async Task<int> CountAsync(string sql) => Convert.ToInt32(await SqlAsync(sql));
 
     private Task<int> TablesOfAsync(GymRegistration gym) => CountAsync(
         $"SELECT COUNT(*) FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE s.name LIKE '{gym.SchemaPrefix}[_]%'");
@@ -65,7 +65,7 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         await OpenGymAsync();
         var before = await CountAsync(gymsAndSchemas);
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, "billing", "plan_features"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, "billing", "plan_features"))
             await FluentActions.Awaiting(() => OpenGymAsync()).Should().ThrowAsync<Exception>();
 
         (await CountAsync(gymsAndSchemas)).Should().Be(before);
@@ -78,7 +78,7 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         var gym = await OpenGymAsync();
         var g = gym.SchemaPrefix;
         await Factory.SaveAsync(gym, BillingRecords.Payment(gym, 700m));
-        await ExecuteSqlAsync($@"
+        await SqlAsync($@"
             DROP TABLE {g}_scheduling.session_voice_notes;
             DROP TABLE {g}_progress.progress_goals;
             DROP TABLE {g}_outbox.outbox_message_consumers;
@@ -88,10 +88,10 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         await RestartAsync();
 
         foreach (var table in new[] { "scheduling.session_voice_notes", "progress.progress_goals", "outbox.outbox_message_consumers" })
-            (await ScalarAsync($"SELECT OBJECT_ID('{g}_{table}', 'U')")).Should().NotBe(DBNull.Value, table);
+            (await SqlAsync($"SELECT OBJECT_ID('{g}_{table}', 'U')")).Should().NotBe(DBNull.Value, table);
         foreach (var column in new[] { "DisputeReason", "DayLabel" })
-            (await ScalarAsync($"SELECT COL_LENGTH('{g}_scheduling.sessions', '{column}')")).Should().NotBe(DBNull.Value, column);
-        (await ScalarAsync($"SELECT GymCode FROM gyms_registry.gyms WHERE GymId = '{gym.GymId}'")).Should().Be(gym.GymCode);
+            (await SqlAsync($"SELECT COL_LENGTH('{g}_scheduling.sessions', '{column}')")).Should().NotBe(DBNull.Value, column);
+        (await SqlAsync($"SELECT GymCode FROM gyms_registry.gyms WHERE GymId = '{gym.GymId}'")).Should().Be(gym.GymCode);
         (await CountAsync($"SELECT COUNT(*) FROM {g}_billing.payments")).Should().Be(1);
     }
 
@@ -102,12 +102,12 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         var gym = await OpenGymAsync();
         await RunJobAsync("ProcessOutboxMessagesJob");
         var subscriptions = $"{gym.SchemaPrefix}_billing.gym_subscriptions";
-        var plan = await ScalarAsync($"SELECT PlanId FROM {subscriptions}");
-        await ExecuteSqlAsync($"UPDATE {subscriptions} SET ExpiresAt = DATEADD(DAY, -1, SYSUTCDATETIME())");
+        var plan = await SqlAsync($"SELECT PlanId FROM {subscriptions}");
+        await SqlAsync($"UPDATE {subscriptions} SET ExpiresAt = DATEADD(DAY, -1, SYSUTCDATETIME())");
 
         await RestartAsync();
 
-        (await ScalarAsync($"SELECT PlanId FROM {subscriptions} WHERE IsActive = 1 AND ExpiresAt > SYSUTCDATETIME()")).Should().Be(plan);
+        (await SqlAsync($"SELECT PlanId FROM {subscriptions} WHERE IsActive = 1 AND ExpiresAt > SYSUTCDATETIME()")).Should().Be(plan);
     }
 
     // Every start put the built-in switches of each plan back.
@@ -126,7 +126,7 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         await RestartAsync();
 
         foreach (var billing in new[] { "billing", $"{gym.SchemaPrefix}_billing" })
-            (await ScalarAsync($"SELECT IsEnabled FROM {billing}.plan_features WHERE PlanId = '{plan}' AND FeatureId = '{feature}'"))
+            (await SqlAsync($"SELECT IsEnabled FROM {billing}.plan_features WHERE PlanId = '{plan}' AND FeatureId = '{feature}'"))
                 .Should().Be(false, billing);
         await SwitchAsync(true);
     }
@@ -159,19 +159,19 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
     [Fact]
     public async Task The_server_refuses_to_start_over_a_database_where_gyms_still_share_tables()
     {
-        await ExecuteSqlAsync("CREATE DATABASE old_shared");
-        await ExecuteSqlAsync("EXEC old_shared..sp_executesql N'CREATE SCHEMA training'");
-        await ExecuteSqlAsync("CREATE TABLE old_shared.training.workouts (Id int)");
+        await SqlAsync("CREATE DATABASE old_shared");
+        await SqlAsync("EXEC old_shared..sp_executesql N'CREATE SCHEMA training'");
+        await SqlAsync("CREATE TABLE old_shared.training.workouts (Id int)");
         await using var server = ServerOn("old_shared", setsUpItself: true);
 
         FluentActions.Invoking(() => server.Services).Should().Throw<InvalidOperationException>().WithMessage("*legacy soft-tenancy data*");
-        (await ScalarAsync("SELECT OBJECT_ID('old_shared.dbo.__tenancy_version', 'U')")).Should().Be(DBNull.Value);
+        (await SqlAsync("SELECT OBJECT_ID('old_shared.dbo.__tenancy_version', 'U')")).Should().Be(DBNull.Value);
     }
 
     [Fact]
     public async Task An_empty_database_is_only_set_up_when_the_server_is_told_to()
     {
-        await ExecuteSqlAsync("CREATE DATABASE empty_one");
+        await SqlAsync("CREATE DATABASE empty_one");
         await using var server = ServerOn("empty_one", setsUpItself: false);
 
         FluentActions.Invoking(() => server.Services).Should().Throw<InvalidOperationException>().WithMessage("*Database:AutoMigrate*");
