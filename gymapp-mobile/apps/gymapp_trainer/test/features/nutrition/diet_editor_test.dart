@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/features/nutrition/diet/diet_draft.dart';
 import 'package:gymapp_trainer/features/nutrition/diet/diet_editor_screen.dart';
 
