@@ -151,6 +151,12 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         _sets.map((s) => (name: s.exerciseName, setNumber: s.setNumber, reps: s.reps, weight: s.weight)),
       );
 
+  static void _tellSetsNotSaved(ScaffoldMessengerState messenger, bool isArabic) => messenger.showSnackBar(SnackBar(
+        content: Text(isArabic
+            ? 'الجلسة تمت، بس تمارينها ما اتحفظتش. ضيفها هنا.'
+            : 'The session is done, but its exercises were not saved. Add them here.'),
+      ));
+
   Future<void> _completeSession() async {
     final isArabic =
         Localizations.localeOf(context).languageCode == 'ar';
@@ -175,8 +181,9 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _isCompleting = true);
     try {
       final apiClient = ref.read(apiClientProvider);
@@ -198,7 +205,8 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
             data: {'items': items},
           );
         } catch (_) {
-          // Non-fatal — trainer can re-enter on the post-session screen.
+          // The session is done; only its sets were lost. The coach adds them on the next screen.
+          _tellSetsNotSaved(messenger, isArabic);
         }
       }
 

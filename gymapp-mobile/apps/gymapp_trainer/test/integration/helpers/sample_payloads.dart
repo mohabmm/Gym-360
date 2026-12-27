@@ -268,7 +268,8 @@ class Samples {
         ],
       };
 
-  static Map<String, dynamic> planFeatures() => {
+  /// `PlanFeaturesResponse`: the gym's plan, with the coach's own exercises in it or not.
+  static Map<String, dynamic> planFeatures({required bool ownExercises}) => {
         'gymId': 'gym-1',
         'planCode': 'pro',
         'planName': 'Pro',
@@ -277,23 +278,9 @@ class Samples {
         'staffLimit': 5,
         'features': [
           {
-            'featureCode': 'remote_workouts',
-            'featureName': 'Remote workouts',
-            'isEnabled': true,
-            'limitValue': null,
-            'isOverridden': false,
-          },
-          {
-            'featureCode': 'meal_plans',
-            'featureName': 'Meal plans',
-            'isEnabled': true,
-            'limitValue': null,
-            'isOverridden': false,
-          },
-          {
-            'featureCode': 'broadcasts',
-            'featureName': 'Broadcasts',
-            'isEnabled': true,
+            'featureCode': 'custom_exercise_library',
+            'featureName': 'Custom exercises',
+            'isEnabled': ownExercises,
             'limitValue': null,
             'isOverridden': false,
           },

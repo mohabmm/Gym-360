@@ -430,17 +430,13 @@ final trainerPlanFeaturesProvider =
     );
   }
 
-  final features = await apiClient.get<PlanFeaturesModel>(
+  // Not kept on the phone: nothing read the copy, and storing it failed (the box cannot hold the
+  // feature objects), so the app never knew what the gym's plan has.
+  return apiClient.get<PlanFeaturesModel>(
     ApiEndpoints.planFeatures,
     parser: (data) =>
         PlanFeaturesModel.fromJson(data as Map<String, dynamic>),
   );
-
-  // Cache in Hive
-  final box = Hive.box(StorageKeys.planFeaturesBox);
-  await box.put(StorageKeys.cachedPlanFeatures, features.toJson());
-
-  return features;
 });
 
 // ---------------------------------------------------------------------------
