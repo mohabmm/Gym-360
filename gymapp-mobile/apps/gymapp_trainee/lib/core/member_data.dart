@@ -16,7 +16,6 @@ import '../features/progress/presentation/providers/progress_providers.dart';
 import '../features/progress/presentation/providers/success_story_providers.dart';
 import '../features/scheduling/presentation/providers/scheduling_providers.dart';
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
-import '../features/settings/presentation/providers/settings_providers.dart';
 import '../features/workouts/presentation/providers/workouts_providers.dart';
 import 'last_data.dart';
 import 'providers.dart';
@@ -68,7 +67,6 @@ final List<ProviderOrFamily> memberScopedProviders = [
   workoutDetailProvider,
   workoutLogsProvider,
   leaderboardProvider,
-  consentsProvider,
 ];
 
 /// Reloads what the coach or the desk may have changed, at most once every [minGap] (a push tap

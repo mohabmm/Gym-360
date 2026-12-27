@@ -13,6 +13,7 @@ import 'package:gymapp_trainee/main.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:meta/meta.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../integration/helpers/fake_secure_storage.dart';
 import 'gym_server.dart';
@@ -54,6 +55,17 @@ class PhonePushes extends Fake implements FCMService {
   Future<void> subscribeToGym(String gymId) async {}
 }
 
+/// The phone's share sheet, keeping what the app handed to it.
+class PhoneShareSheet extends SharePlatform {
+  final shared = <ShareParams>[];
+
+  @override
+  Future<ShareResult> share(ShareParams params) async {
+    shared.add(params);
+    return const ShareResult('', ShareResultStatus.success);
+  }
+}
+
 const _boxes = [
   StorageKeys.userBox,
   StorageKeys.gymBox,
@@ -86,6 +98,7 @@ void memberTest(String description, Future<void> Function(WidgetTester tester, M
 class MemberApp {
   final GymServer server = GymServer();
   final PhonePushes pushes = PhonePushes();
+  final PhoneShareSheet shareSheet = PhoneShareSheet();
   final FakeSecureStorage storage = FakeSecureStorage();
   ProviderContainer? _container;
   ProviderContainer get container => _container!;
@@ -131,6 +144,7 @@ class MemberApp {
   }
 
   Future<void> _start(WidgetTester tester) async {
+    SharePlatform.instance = shareSheet;
     final container = _container = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(storage),
       telemetryServiceProvider.overrideWithValue(
@@ -171,6 +185,9 @@ class MemberApp {
     }
     await settle(tester);
   }
+
+  /// The language the app is in now.
+  bool get isArabic => container.read(localeProvider).languageCode == 'ar';
 
   /// The address of the screen the member is on.
   String get at => container.read(routerProvider).routerDelegate.currentConfiguration.last.matchedLocation;
