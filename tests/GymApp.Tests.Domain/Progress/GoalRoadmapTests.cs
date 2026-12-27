@@ -32,6 +32,19 @@ public sealed class GoalRoadmapTests
             .Error.Should().Be(ProgressErrors.InvalidGoalEventDate);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(GoalEvent.MaxDaysAhead)]
+    public void Tomorrow_and_exactly_two_years_ahead_are_fine(int daysAhead) =>
+        GoalEvent.Create(GoalEventType.Summer, Today.AddDays(daysAhead), new string('x', GoalEvent.MaxLabelLength), Today)
+            .IsSuccess.Should().BeTrue();
+
+    [Theory]
+    [InlineData(5, 5)]
+    [InlineData(0.5, 50)]
+    public void An_exact_number_or_the_full_50_kg_can_be_expected(decimal min, decimal max) =>
+        ExpectedChange.Create(min, max).IsSuccess.Should().BeTrue();
+
     [Fact]
     public void A_long_label_or_unknown_type_is_refused()
     {

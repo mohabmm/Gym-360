@@ -1,6 +1,7 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Training.Application.Commands.AssignWorkout;
 using GymApp.Modules.Training.Domain.Entities;
+using GymApp.Modules.Training.Domain.Enums;
 using GymApp.Modules.Training.Domain.Errors;
 using GymApp.Modules.Training.Domain.Repositories;
 using GymApp.Modules.Training.Domain.ValueObjects;
@@ -44,7 +45,10 @@ public class AssignWorkoutCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeEmpty();
-        await _assignmentRepository.Received(1).AddAsync(Arg.Any<WorkoutAssignment>(), Arg.Any<CancellationToken>());
+        await _assignmentRepository.Received(1).AddAsync(
+            Arg.Is<WorkoutAssignment>(a => a.ClientId == command.ClientId && a.WorkoutId == workoutId && a.Status == AssignmentStatus.Active),
+            Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

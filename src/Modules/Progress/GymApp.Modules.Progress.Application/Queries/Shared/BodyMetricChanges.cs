@@ -1,24 +1,24 @@
 using GymApp.Modules.Progress.Domain.Entities;
+using GymApp.Modules.Progress.Domain.Enums;
 
 namespace GymApp.Modules.Progress.Application.Queries.Shared;
 
-/// <summary>Change in weight and body fat between a user's first and latest body-metric entries.</summary>
+/// <summary>
+/// Change in weight (kg, whatever unit each was logged in) and body fat between the first and the
+/// latest time each was measured: a tape-only entry has neither and is passed over.
+/// </summary>
 internal sealed record BodyMetricChanges(decimal? WeightChange, decimal? BodyFatChange)
 {
-    private static readonly BodyMetricChanges None = new(null, null);
-
     /// <param name="entriesOldestFirst">Entries ordered by date ascending.</param>
-    public static BodyMetricChanges Between(IReadOnlyList<BodyMetricEntry> entriesOldestFirst)
+    public static BodyMetricChanges Between(IReadOnlyList<BodyMetricEntry> entriesOldestFirst) =>
+        new(
+            Change(entriesOldestFirst.Select(e => e.WeightUnit.ToKg(e.Weight))),
+            Change(entriesOldestFirst.Select(e => e.BodyFatPercentage)));
+
+    /// <summary>Latest minus first, to one decimal; null until it was measured twice.</summary>
+    private static decimal? Change(IEnumerable<decimal?> values)
     {
-        if (entriesOldestFirst.Count < 2)
-            return None;
-
-        var first = entriesOldestFirst[0];
-        var last = entriesOldestFirst[^1];
-
-        // Lifted nullable arithmetic: null unless both sides have a value.
-        return new BodyMetricChanges(
-            last.Weight - first.Weight,
-            last.BodyFatPercentage - first.BodyFatPercentage);
+        var measured = values.OfType<decimal>().ToList();
+        return measured.Count < 2 ? null : Math.Round(measured[^1] - measured[0], 1, MidpointRounding.AwayFromZero);
     }
 }

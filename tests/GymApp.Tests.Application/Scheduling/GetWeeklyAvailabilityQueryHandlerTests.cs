@@ -167,6 +167,28 @@ public class GetWeeklyAvailabilityQueryHandlerTests
         day.Slots.First().Status.Should().Be("Available");
     }
 
+    // The member's booking screen steps by the coach's own session length and break.
+    [Fact]
+    public async Task Handle_ReturnsTheCoachsOwnSessionLengthAndBreak()
+    {
+        Given(TrainerAvailability.Create(_trainerId, _gymId, 45, 10));
+
+        var week = (await Handle(Monday, Monday)).Value;
+
+        week.SessionDurationMinutes.Should().Be(45);
+        week.BufferMinutes.Should().Be(10);
+    }
+
+    [Theory]
+    [InlineData(30, true)]
+    [InlineData(31, false)]
+    public async Task Handle_AtMostThirtyOneDaysAtOnce(int daysLater, bool allowed)
+    {
+        Given(null);
+
+        (await Handle(Monday, Monday.AddDays(daysLater))).IsSuccess.Should().Be(allowed);
+    }
+
     [Fact]
     public async Task Handle_EndBeforeStart_ReturnsFailure()
     {

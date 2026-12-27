@@ -176,7 +176,7 @@ final _others = <String, _Fed>{
   'the plan on home': _fed(_onHome(const PlanTodayCard()), 'سكوات'),
   'the challenge on home': _fed(_onHome(const ChallengeCard()), '8 / 12'),
   "today's meals on home": _fed(_onHome(const TodayMealsCard()), 'Koshary'),
-  'the week chart on home': _fed(_onHome(const WeeklyActivityChart()), 'خ'),
+  'the week chart on home': _fed(_onHome(WeeklyActivityChart(now: DateTime(2026, 11, 4))), 'خ'),
   'the streak on home': _fed(const HomeScreen(), '77'),
   'the water on home': _fed(const HomeScreen(), '1.5L'),
   'the change since day one on home': _fed(const HomeScreen(), '91'),

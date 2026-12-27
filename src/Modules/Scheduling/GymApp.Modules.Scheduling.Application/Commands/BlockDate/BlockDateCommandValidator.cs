@@ -16,5 +16,8 @@ internal sealed class BlockDateCommandValidator : AbstractValidator<BlockDateCom
         RuleFor(x => x.Date)
             .Must(d => d >= GymLocalTime.Today())
             .WithMessage("Cannot block a date in the past.");
+
+        RuleFor(x => x.Reason)
+            .MaximumLength(500).WithMessage("Reason cannot exceed 500 characters.");
     }
 }

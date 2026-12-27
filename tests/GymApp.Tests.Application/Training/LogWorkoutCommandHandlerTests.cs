@@ -59,7 +59,10 @@ public class LogWorkoutCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeEmpty();
-        await _workoutLogRepository.Received(1).AddAsync(Arg.Any<WorkoutLog>(), Arg.Any<CancellationToken>());
+        await _workoutLogRepository.Received(1).AddAsync(
+            Arg.Is<WorkoutLog>(l => l.UserId == command.UserId && l.LogSets.Single().Weight == 60m && l.DurationMinutes == 60),
+            Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

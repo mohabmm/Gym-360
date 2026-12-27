@@ -20,10 +20,10 @@ public sealed class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        var context = new ValidationContext<TRequest>(request);
-
         var validationFailures = await Task.WhenAll(
-            _validators.Select(v => v.ValidateAsync(context, cancellationToken)));
+            // A context each: a shared one collects every validator's errors, so with two validators
+            // each error came back twice.
+            _validators.Select(v => v.ValidateAsync(new ValidationContext<TRequest>(request), cancellationToken)));
 
         // Per docs/PRD_TRAINEE_ME_ENDPOINTS.md, the canonical code for validation failures is
         // "VALIDATION_ERROR". Field name lives in Meta so clients can still do per-field UI.

@@ -38,6 +38,7 @@ public class FirstMonthChallengeTests
     [InlineData(0, 30)]
     [InlineData(29, 1)]
     [InlineData(30, 0)]
+    [InlineData(45, 0)]
     public void Days_left_include_today_and_reach_zero_after_the_window(int dayOffset, int daysLeft)
     {
         var window = ChallengeWindow.Of(Joined, 30);
@@ -68,6 +69,19 @@ public class FirstMonthChallengeTests
 
         settings.SetChallenge(new ChallengeSettings(target, windowDays, null, null), Guid.NewGuid()).IsFailure.Should().BeTrue();
         settings.ChallengeTarget.Should().Be(12);
+    }
+
+    [Theory]
+    [InlineData(1, 7)]
+    [InlineData(60, 90)]
+    public void The_edges_of_the_challenge_settings_are_accepted(int target, int windowDays)
+    {
+        var settings = TrainingPlanSettings.ForGym(Guid.NewGuid());
+
+        settings.SetChallenge(new ChallengeSettings(target, windowDays, new string('x', 300), "A free month"), Guid.NewGuid()).IsSuccess.Should().BeTrue();
+
+        (settings.ChallengeTarget, settings.ChallengeWindowDays).Should().Be((target, windowDays));
+        settings.EffectiveRewardTextEn.Should().Be("A free month", "the gym's own English wins over its Arabic");
     }
 
     [Fact]

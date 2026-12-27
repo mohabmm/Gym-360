@@ -55,6 +55,28 @@ public sealed class BodyCompositionTests
         result.Error.Should().Be(ProgressErrors.InvalidHeight);
     }
 
+    [Fact]
+    public void The_edges_of_what_a_person_can_measure_are_accepted()
+    {
+        Create(Reading(composition: Composition(height: 50m))).IsSuccess.Should().BeTrue();
+        Create(Reading(composition: Composition(height: 250m))).IsSuccess.Should().BeTrue();
+    }
+
+    // A sheet often shows only one of the three; that one must not be thrown away as "empty".
+    [Fact]
+    public void One_value_alone_is_kept()
+    {
+        foreach (var one in new[] { Composition(178m, null, null), Composition(null, 35m, null), Composition(null, null, 45m) })
+            Create(Reading(composition: one)).Value.Composition.Should().Be(one);
+    }
+
+    [Theory]
+    [InlineData(0, 20, "Progress.InvalidWeight")]
+    [InlineData(80, -0.1, "Progress.InvalidBodyFatPercentage")]
+    [InlineData(80, 100.1, "Progress.InvalidBodyFatPercentage")]
+    public void Impossible_weight_or_body_fat_is_refused(decimal weight, decimal bodyFat, string code) =>
+        Create(Reading(weight: weight) with { BodyFatPercentage = bodyFat }).Error.Code.Should().Be(code);
+
     [Theory]
     [InlineData(0, 45)]
     [InlineData(80, 45)]
@@ -100,7 +122,7 @@ public sealed class BodyCompositionTests
     public void InBody_scan_on_a_logged_day_replaces_values_and_keeps_tape_measurements()
     {
         var tape = new BodyMeasurements { Waist = 90m, MeasurementUnit = MeasurementUnit.Cm };
-        var entry = Create(Reading(weight: 82m, measurements: tape), MetricSource.SelfReported).Value;
+        var entry = Create(Reading(weight: 82m, measurements: tape) with { Notes = "After breakfast" }, MetricSource.SelfReported).Value;
         var scanner = Guid.NewGuid();
 
         var result = entry.RecordInBodyScan(Reading(weight: 80m, composition: Composition()), scanner);
@@ -109,8 +131,21 @@ public sealed class BodyCompositionTests
         entry.Weight.Should().Be(80m);
         entry.Composition.Should().Be(Composition());
         entry.Measurements.Should().Be(tape);
+        entry.Notes.Should().Be("After breakfast");
         entry.Source.Should().Be(MetricSource.InBodyScan);
         entry.LoggedBy.Should().Be(scanner);
+    }
+
+    [Fact]
+    public void Tape_and_note_that_come_with_the_scan_win_over_the_old_ones()
+    {
+        var old = new BodyMeasurements { Waist = 90m, MeasurementUnit = MeasurementUnit.Cm };
+        var entry = Create(Reading(measurements: old) with { Notes = "old" }).Value;
+
+        entry.RecordInBodyScan(Reading(measurements: old with { Waist = 88m }) with { Notes = "new" }, Member);
+
+        entry.Measurements!.Waist.Should().Be(88m);
+        entry.Notes.Should().Be("new");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Shared;
@@ -17,17 +18,20 @@ internal sealed class GetClientProgressQueryHandler : IQueryHandler<GetClientPro
     private readonly IProgressPhotoRepository _photoRepository;
     private readonly IStreakRepository _streakRepository;
     private readonly ITrainerAssignmentLookup _assignments;
+    private readonly IDateTimeProvider _clock;
 
     public GetClientProgressQueryHandler(
         IBodyMetricEntryRepository metricRepository,
         IProgressPhotoRepository photoRepository,
         IStreakRepository streakRepository,
-        ITrainerAssignmentLookup assignments)
+        ITrainerAssignmentLookup assignments,
+        IDateTimeProvider clock)
     {
         _metricRepository = metricRepository;
         _photoRepository = photoRepository;
         _streakRepository = streakRepository;
         _assignments = assignments;
+        _clock = clock;
     }
 
     public async Task<Result<ClientProgressResponse>> Handle(
@@ -62,12 +66,13 @@ internal sealed class GetClientProgressQueryHandler : IQueryHandler<GetClientPro
         var workoutStreak = await _streakRepository.GetByUserAndTypeAsync(
             request.ClientId, request.GymId, StreakType.DailyWorkout, cancellationToken);
 
+        var today = ProgressCalendar.DateOf(_clock.UtcNow);
         var response = new ClientProgressResponse(
             request.ClientId,
             latestDto,
             recentMetrics,
             photoCount,
-            workoutStreak?.CurrentStreak ?? 0,
+            workoutStreak?.CurrentOn(today) ?? 0,
             workoutStreak?.LongestStreak ?? 0,
             changes.WeightChange,
             changes.BodyFatChange);

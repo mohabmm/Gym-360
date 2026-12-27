@@ -1,4 +1,5 @@
 using GymApp.Modules.Identity.Shared;
+using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Progress.Application.Abstractions;
 using GymApp.Modules.Progress.Domain.Entities;
@@ -40,41 +41,61 @@ internal sealed class DataImportInBodyIntegrationEventHandler : INotificationHan
             return;
         }
 
-        var notes = BuildNotes(n);
-
-        var result = BodyMetricEntry.Create(new BodyMetricEntryDetails
-        {
-            UserId = memberId.Value,
-            GymId = n.GymId,
-            Date = DateOnly.FromDateTime(n.MeasuredAt),
-            Source = MetricSource.InBodyScan,
-            LoggedBy = memberId.Value,
-            Reading = new BodyMetricReading
-            {
-                Weight = n.WeightKg,
-                WeightUnit = WeightUnit.Kg,
-                BodyFatPercentage = n.BodyFatPercentage,
-                Measurements = null,
-                Composition = new BodyComposition
-                {
-                    SkeletalMuscleMassKg = n.SkeletalMuscleMassKg,
-                    BodyWaterKg = n.BodyWaterKg
-                },
-                Notes = notes
-            }
-        });
-
-        if (result.IsFailure)
+        var saved = await SaveScanAsync(n, memberId.Value, ct);
+        if (saved.IsFailure)
         {
             _logger.LogWarning(
                 "DataImport job {JobId} row {Row}: InBody create failed: {Error}",
-                n.ImportJobId, n.RowNumber, result.Error);
+                n.ImportJobId, n.RowNumber, saved.Error);
             return;
         }
 
-        await _repository.AddAsync(result.Value, ct);
         await _unitOfWork.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// One entry per member per day: a day already logged (or a sheet imported twice) takes the
+    /// scan's values and keeps the tape, the same as a scan from the app.
+    /// </summary>
+    private async Task<Result> SaveScanAsync(DataImportInBodyIntegrationEvent n, Guid memberId, CancellationToken ct)
+    {
+        var date = DateOnly.FromDateTime(n.MeasuredAt);
+        var existing = await _repository.GetByUserAndDateAsync(memberId, n.GymId, date, ct);
+        if (existing is not null)
+        {
+            var merged = existing.RecordInBodyScan(ReadingOf(n), memberId);
+            if (merged.IsSuccess)
+                _repository.Update(existing);
+            return merged;
+        }
+
+        var created = BodyMetricEntry.Create(new BodyMetricEntryDetails
+        {
+            UserId = memberId,
+            GymId = n.GymId,
+            Date = date,
+            Source = MetricSource.InBodyScan,
+            LoggedBy = memberId,
+            Reading = ReadingOf(n)
+        });
+        if (created.IsSuccess)
+            await _repository.AddAsync(created.Value, ct);
+        return created;
+    }
+
+    private static BodyMetricReading ReadingOf(DataImportInBodyIntegrationEvent n) => new()
+    {
+        Weight = n.WeightKg,
+        WeightUnit = WeightUnit.Kg,
+        BodyFatPercentage = n.BodyFatPercentage,
+        Measurements = null,
+        Composition = new BodyComposition
+        {
+            SkeletalMuscleMassKg = n.SkeletalMuscleMassKg,
+            BodyWaterKg = n.BodyWaterKg
+        },
+        Notes = BuildNotes(n)
+    };
 
     private static string? BuildNotes(DataImportInBodyIntegrationEvent n)
     {

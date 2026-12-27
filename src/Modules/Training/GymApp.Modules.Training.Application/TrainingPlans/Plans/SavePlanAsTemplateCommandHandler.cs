@@ -40,7 +40,9 @@ internal sealed class SavePlanAsTemplateCommandHandler : ICommandHandler<SavePla
             return PlanAccess.Forbidden<PlanTemplateDto>();
 
         var content = PlanContentFactory.Renamed(plan.Content, request.Name, request.NameAr);
-        var template = CreatePlanTemplateCommandHandler.NewTemplate(request.Actor, request.AsGymTemplate, content);
+        if (content.IsFailure)
+            return Result.Failure<PlanTemplateDto>(content.Error);
+        var template = CreatePlanTemplateCommandHandler.NewTemplate(request.Actor, request.AsGymTemplate, content.Value);
         await _templates.AddAsync(template, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(template.ToDto(canEdit: true));

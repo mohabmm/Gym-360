@@ -89,7 +89,7 @@ public sealed class SessionVoiceNoteTests
     public void Recording_again_replaces_the_audio_clears_the_text_and_returns_the_old_key()
     {
         var note = SessionVoiceNote.Create(NewSession(), Recording("old.m4a"));
-        note.SetTranscribed("old text");
+        note.EditTranscript("old text, corrected by the coach");
 
         var old = note.Replace(Recording("new.m4a", seconds: 5000));
 
@@ -97,6 +97,7 @@ public sealed class SessionVoiceNoteTests
         note.StorageKey.Should().Be("new.m4a");
         note.DurationSeconds.Should().Be(SessionVoiceNote.MaxDurationSeconds);
         note.Transcript.Should().BeNull();
+        note.TranscriptEdited.Should().BeFalse("the new recording's text is not the coach's edit");
         note.TranscriptStatus.Should().Be(VoiceTranscriptStatus.Pending);
     }
 }

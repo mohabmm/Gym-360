@@ -6,6 +6,7 @@ using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.Repositories;
 using GymApp.Modules.Progress.Application.Abstractions;
+using GymApp.Modules.Progress.Application.Commands.Shared;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.UploadProgressPhoto;
@@ -32,8 +33,8 @@ internal sealed class UploadProgressPhotoCommandHandler : ICommandHandler<Upload
         if (denied != Error.None)
             return Result.Failure<Guid>(denied);
 
-        if (!Enum.TryParse<PhotoAngle>(request.Angle, true, out var angle))
-            angle = PhotoAngle.Front;
+        if (ProgressNames.Read<PhotoAngle>(request.Angle) is not { } angle)
+            return Result.Failure<Guid>(ProgressErrors.InvalidPhotoAngle);
 
         var result = ProgressPhoto.Create(
             request.UserId,

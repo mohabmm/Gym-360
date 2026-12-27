@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Progress.Application.DTOs;
@@ -14,15 +15,18 @@ internal sealed class GetProgressDashboardQueryHandler : IQueryHandler<GetProgre
     private readonly IBodyMetricEntryRepository _metricRepository;
     private readonly IProgressPhotoRepository _photoRepository;
     private readonly IStreakRepository _streakRepository;
+    private readonly IDateTimeProvider _clock;
 
     public GetProgressDashboardQueryHandler(
         IBodyMetricEntryRepository metricRepository,
         IProgressPhotoRepository photoRepository,
-        IStreakRepository streakRepository)
+        IStreakRepository streakRepository,
+        IDateTimeProvider clock)
     {
         _metricRepository = metricRepository;
         _photoRepository = photoRepository;
         _streakRepository = streakRepository;
+        _clock = clock;
     }
 
     public async Task<Result<ProgressDashboardResponse>> Handle(
@@ -49,14 +53,15 @@ internal sealed class GetProgressDashboardQueryHandler : IQueryHandler<GetProgre
         var checkInStreak = await _streakRepository.GetByUserAndTypeAsync(
             request.UserId, request.GymId, StreakType.DailyCheckIn, cancellationToken);
 
+        var today = ProgressCalendar.DateOf(_clock.UtcNow);
         var response = new ProgressDashboardResponse(
             latestDto,
             changes.WeightChange,
             changes.BodyFatChange,
             photoCount,
-            workoutStreak?.CurrentStreak ?? 0,
+            workoutStreak?.CurrentOn(today) ?? 0,
             workoutStreak?.LongestStreak ?? 0,
-            checkInStreak?.CurrentStreak ?? 0,
+            checkInStreak?.CurrentOn(today) ?? 0,
             checkInStreak?.LongestStreak ?? 0);
 
         return Result.Success(response);

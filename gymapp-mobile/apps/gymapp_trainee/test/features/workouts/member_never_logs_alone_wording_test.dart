@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:gymapp_trainee/features/home/presentation/providers/home_providers.dart';
 import 'package:gymapp_trainee/features/home/presentation/widgets/weekly_activity_chart.dart';
 import 'package:gymapp_trainee/features/plan/presentation/trainee_plan_strings.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/providers/scheduling_providers.dart';
 import 'package:gymapp_trainee/features/workouts/presentation/providers/workouts_providers.dart';
 import 'package:gymapp_trainee/features/workouts/presentation/screens/exercise_library_screen.dart';
 import 'package:gymapp_trainee/features/workouts/presentation/screens/workout_history_screen.dart';
@@ -30,7 +30,7 @@ void main() {
           workoutLogsProvider.overrideWith((ref) async => const <WorkoutLogModel>[]),
           workoutAssignmentsProvider.overrideWith((ref) async => const []),
           exerciseLibraryProvider.overrideWith((ref) async => const []),
-          progressDashboardProvider.overrideWith((ref) async => const ProgressDashboardModel()),
+          mySessionsAllProvider.overrideWith((ref) async => const <SessionModel>[]),
         ]).show(tester, const Phone('tall', Size(800, 2000)));
 
         expect(find.text(says), findsOneWidget);

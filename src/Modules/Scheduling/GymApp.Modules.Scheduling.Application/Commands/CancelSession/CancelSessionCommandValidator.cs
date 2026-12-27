@@ -11,5 +11,8 @@ internal sealed class CancelSessionCommandValidator : AbstractValidator<CancelSe
 
         RuleFor(x => x.CancelledBy)
             .NotEmpty().WithMessage("Canceller ID is required.");
+
+        RuleFor(x => x.Reason)
+            .MaximumLength(500).WithMessage("Reason cannot exceed 500 characters.");
     }
 }

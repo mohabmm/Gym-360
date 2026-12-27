@@ -49,6 +49,52 @@ public class GetAvailableSlotsQueryHandlerTests
         result.Value.Should().AllSatisfy(s => s.IsAvailable.Should().BeTrue());
     }
 
+    [Fact]
+    public async Task Handle_CoachWithNoHoursOrABlockedDay_HasNoSlots()
+    {
+        (await _sut.Handle(new GetAvailableSlotsQuery(_trainerId, _gymId, Monday), CancellationToken.None)).Value.Should().BeEmpty();
+
+        var blocked = TrainerAvailability.Create(_trainerId, _gymId);
+        blocked.AddSlot(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(12, 0));
+        blocked.BlockDate(Monday, "Travel");
+        Arrange(blocked);
+
+        (await _sut.Handle(new GetAvailableSlotsQuery(_trainerId, _gymId, Monday), CancellationToken.None)).Value.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_HoursThatFitExactlyOneSession_OfferIt()
+    {
+        var availability = TrainerAvailability.Create(_trainerId, _gymId);
+        availability.AddSlot(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(10, 0));
+        Arrange(availability);
+
+        var result = await _sut.Handle(new GetAvailableSlotsQuery(_trainerId, _gymId, Monday), CancellationToken.None);
+
+        result.Value.Single().StartTime.Should().Be(new TimeOnly(9, 0));
+    }
+
+    // Slots are 09:00 and 10:15. The slot list and the booking must agree on the 15-minute break:
+    // the 10:15 slot needs the coach free from the end of the last session's break until 11:30.
+    [Theory]
+    [InlineData("11:29", 60, true)]
+    [InlineData("11:30", 60, false)]
+    [InlineData("09:00", 61, true)]
+    [InlineData("09:00", 60, false)]
+    public async Task Handle_TheBreakCountsOnBothSidesOfASlot(string start, int minutes, bool tenFifteenTaken)
+    {
+        var availability = TrainerAvailability.Create(_trainerId, _gymId);
+        availability.AddSlot(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(12, 0));
+        Arrange(availability, Session.Create(
+            new SessionParticipants(_gymId, _trainerId, Guid.NewGuid()),
+            new SessionSchedule(Monday, TimeOnly.Parse(start), minutes),
+            SessionType.PersonalTraining));
+
+        var result = await _sut.Handle(new GetAvailableSlotsQuery(_trainerId, _gymId, Monday), CancellationToken.None);
+
+        result.Value.Single(s => s.StartTime == new TimeOnly(10, 15)).IsAvailable.Should().Be(!tenFifteenTaken);
+    }
+
     // Regression: TimeOnly.AddMinutes wraps past midnight, so a window ending late in
     // the evening made the slot loop spin forever (request hung, memory grew unbounded).
     [Theory]

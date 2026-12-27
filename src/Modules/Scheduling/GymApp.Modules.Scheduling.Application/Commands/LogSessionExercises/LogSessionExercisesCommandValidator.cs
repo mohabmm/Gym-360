@@ -13,7 +13,7 @@ internal sealed class LogSessionExercisesCommandValidator : AbstractValidator<Lo
         RuleFor(x => x.DayLabel).MaximumLength(Session.MaxDayLabelLength);
         RuleFor(x => x.Items)
             .NotNull()
-            .Must(i => i.Count > 0).WithMessage("At least one exercise log item is required.");
+            .Must(i => i is { Count: > 0 }).WithMessage("At least one exercise log item is required.");
 
         RuleForEach(x => x.Items).ChildRules(item =>
         {
