@@ -131,6 +131,19 @@ public sealed class SuccessStoryCommandTests
         (await Share()).Value.WeightChangeKg.Should().BeNull();
     }
 
+    // A phone that dates every photo with the day it was sent, or a wrong day: no made-up result.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public async Task Photos_of_one_day_or_in_the_wrong_order_make_a_story_without_a_weight_change(int daysAfterBefore)
+    {
+        Weighed((Before.AddDays(-10), 95m), (Before, 92.5m));
+
+        var story = await Share(after: PhotoOf(Before.AddDays(daysAfterBefore)));
+
+        (story.Value.Status, story.Value.Weeks, story.Value.WeightChangeKg).Should().Be(("Pending", 0, null));
+    }
+
     [Fact]
     public async Task One_story_at_a_time_and_another_after_it_is_taken_back()
     {

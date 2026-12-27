@@ -11,7 +11,6 @@ namespace GymApp.Modules.Progress.Domain.Entities;
 /// </summary>
 public sealed class SuccessStory : Entity
 {
-    public const int MinWeeksApart = 4;
     public const int MaxConsentLength = 1000;
     public const int MaxNameLength = 40;
 
@@ -58,7 +57,7 @@ public sealed class SuccessStory : Entity
             Goal = s.Goal,
             BeforePhotoId = s.Before.Id,
             AfterPhotoId = s.After.Id,
-            Weeks = (s.After.Date.DayNumber - s.Before.Date.DayNumber) / 7,
+            Weeks = WeeksBetween(s.Before, s.After),
             WeightChangeKg = s.WeightChangeKg,
             DisplayName = Shorten(s.DisplayName),
             ConsentText = consent,
@@ -100,10 +99,15 @@ public sealed class SuccessStory : Entity
         if (!ownStoredPhotos)
             return Result.Failure(ProgressErrors.StoryPhotoNotFound);
 
-        return s.After.Date.DayNumber - s.Before.Date.DayNumber >= MinWeeksApart * 7
-            ? Result.Success()
-            : Result.Failure(ProgressErrors.StoryPhotosTooClose);
+        return Result.Success();
     }
+
+    /// <summary>
+    /// Whole weeks from the before photo to the after one. The member says which is which, so
+    /// photos of one day, or with days the wrong way round, count none and the story shows none.
+    /// </summary>
+    private static int WeeksBetween(StoryPhoto before, StoryPhoto after) =>
+        Math.Max(0, after.Date.DayNumber - before.Date.DayNumber) / 7;
 
     private static string? Shorten(string? name)
     {

@@ -92,9 +92,15 @@ internal sealed class StoryFactsReader
         return names.TryGetValue(userId, out var user) ? StoryFacts.ShortName(user.FullName) : null;
     }
 
-    /// <summary>Weight (kg) logged nearest each photo date, within two weeks of it; null when either is missing.</summary>
+    /// <summary>
+    /// Weight (kg) logged nearest each photo date, within two weeks of it; null when either is
+    /// missing, or when the after photo is not dated after the before one.
+    /// </summary>
     public async Task<decimal?> WeightChangeAsync(StorySpan span, CancellationToken cancellationToken)
     {
+        if (span.After.Date <= span.Before.Date)
+            return null;
+
         var range = new DateRange(span.Before.Date.AddDays(-StoryFacts.NearbyDays), span.After.Date.AddDays(StoryFacts.NearbyDays));
         var weighed = (await _metrics.GetByUserAsync(span.Before.UserId, span.GymId, range, cancellationToken))
             .Where(e => e.Weight is not null)

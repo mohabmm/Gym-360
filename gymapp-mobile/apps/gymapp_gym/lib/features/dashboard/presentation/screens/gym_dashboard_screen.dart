@@ -187,7 +187,7 @@ class _KpiRow extends StatelessWidget {
           StatCard.gradient(
             label: isArabic ? 'ايراد الشهر' : 'Revenue this month',
             value: NumberFormatter.formatCurrency(Egp(data.revenueThisMonth)),
-            icon: Icons.trending_up_rounded,
+            icon: TrendIcons.upRounded,
             trend: data.revenueTrend,
             trendUp: true,
           ),

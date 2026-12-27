@@ -668,7 +668,7 @@ class LatestSessionCard extends ConsumerWidget {
                 if (recap.personalBests > 0)
                   _Pill(icon: Icons.emoji_events_rounded, text: s.records(recap), color: AppColors.accentGold)
                 else if (recap.improved > 0)
-                  _Pill(icon: Icons.trending_up_rounded, text: s.improved(recap), color: AppColors.success),
+                  _Pill(icon: TrendIcons.upRounded, text: s.improved(recap), color: AppColors.success),
                 if (topSet != null) _Pill(icon: Icons.fitness_center_rounded, text: topSet, color: context.chipText),
               ],
             ),

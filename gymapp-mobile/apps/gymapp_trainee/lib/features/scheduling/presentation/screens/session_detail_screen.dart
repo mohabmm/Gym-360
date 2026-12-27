@@ -149,7 +149,7 @@ class _Body extends ConsumerWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 onPressed: () => context.push(AppRoutes.exerciseProgress),
-                icon: const Icon(Icons.trending_up, size: 18),
+                icon: const Icon(TrendIcons.up, size: 18),
                 label: Text(isArabic ? 'شاهد تقدمك في كل تمرين' : 'See your progress on every exercise'),
               ),
             ),

@@ -1,13 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/log_weight_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/progress_photos_screen.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../helpers/member_screen.dart';
+import 'progress_photo_fixtures.dart';
 
 void main() {
   group('logging a weight', _weightTests);
@@ -59,78 +57,74 @@ void _weightTests() {
 
 // ── Progress photos ─────────────────────────────────────────────────────────────────────────
 
-/// ProgressPhotoDto: the server lists single photos, each with its angle and day.
-Map<String, dynamic> _photo(String id, String angle, String date) => {
-      'id': id,
-      'userId': 'm1',
-      'gymId': 'g1',
-      'photoUrl': 'api/v1/progress/photos/$id/file',
-      'thumbnailUrl': 'api/v1/progress/photos/$id/file',
-      'angle': angle,
-      'date': date,
-      'isSharedWithTrainer': false,
-      'notes': null,
-      'createdAt': '${date}T10:00:00Z',
-    };
-
-Future<MemberScreen> _openPhotos(WidgetTester tester, List<Map<String, dynamic>> photos, {bool refuses = false}) async {
-  final app = MemberScreen();
-  app.server
-    ..onGet(ApiEndpoints.progressPhotos,
-        respond: (_) => app.server.ok({'items': photos, 'page': 1, 'pageSize': 100, 'totalCount': photos.length, 'totalPages': 1}))
-    ..onPost(ApiEndpoints.progressPhotoUpload,
-        respond: (_) => refuses ? app.server.error(500) : app.server.created(_photo('new', 'Side', _today())));
-  final picked = XFile.fromData(Uint8List.fromList('jpeg-bytes'.codeUnits), name: 'me.jpg');
-  await app.open(tester, const ProgressPhotosScreen(),
-      overrides: [progressPhotoPickerProvider.overrideWithValue(() async => picked)]);
-  return app;
+Future<PhotoServer> _openPhotos(WidgetTester tester, [List<Map<String, dynamic>> photos = const []]) async {
+  final server = PhotoServer(photos);
+  await server.app.open(tester, const ProgressPhotosScreen(), overrides: [picksAPhoto()]);
+  return server;
 }
+
+/// The address of every picture on the screen.
+Set<String> _pictures(WidgetTester tester) =>
+    {for (final image in tester.widgetList<AuthImage>(find.byType(AuthImage))) image.url};
 
 void _photoTests() {
   testWidgets('shows one tile for each day, and that day\'s angles when it is opened', (tester) async {
     await _openPhotos(tester, [
-      _photo('p3', 'Front', '2026-12-20'),
-      _photo('p2', 'Back', '2026-12-20'),
-      _photo('p1', 'Side', '2026-11-01'),
+      photoDto('p3', 'Front', '2026-12-20'),
+      photoDto('p2', 'Back', '2026-12-20'),
+      photoDto('p1', 'Side', '2026-11-01'),
     ]);
 
     expect(find.text('20/12'), findsOneWidget);
     expect(find.text('01/11'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('20/12'));
-    final shown = {for (final image in tester.widgetList<AuthImage>(find.byType(AuthImage))) image.url};
-    expect(shown, containsAll([for (final id in ['p3', 'p2']) 'api/v1/progress/photos/$id/file']));
+    expect(find.text('20 ديسمبر 2026'), findsOneWidget, reason: 'the day is in Arabic too');
+    expect(_pictures(tester), containsAll([for (final id in ['p3', 'p2']) 'api/v1/progress/photos/$id/file']));
     expect((find.text('أمامية').evaluate().length, find.text('خلفية').evaluate().length), (1, 1));
     expect(find.text('جانبية'), findsNothing);
   });
 
   testWidgets('a second photo of the same side on the same day is not hidden behind the first', (tester) async {
-    await _openPhotos(tester, [_photo('p2', 'Front', '2026-12-20'), _photo('p1', 'Front', '2026-12-20')]);
+    await _openPhotos(tester, [photoDto('p2', 'Front', '2026-12-20'), photoDto('p1', 'Front', '2026-12-20')]);
 
     expect(find.text('20/12'), findsNWidgets(2));
   });
 
-  /// Picks a photo and says it is from the side.
-  Future<void> addSidePhoto(WidgetTester tester) async {
+  testWidgets('a new photo is sent as a file with its side and day, then shows', (tester) async {
+    final server = await _openPhotos(tester);
     await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
     await tapAndSettle(tester, find.text('جانبية'));
-  }
 
-  testWidgets('a new photo is sent as a file with its side and day, then the photos are read again', (tester) async {
-    final app = await _openPhotos(tester, []);
-    await addSidePhoto(tester);
+    expect(server.uploads.single, stringContainsInOrder(['name="angle"', 'side', 'name="date"', _today()]));
+    expect(server.uploads.single, stringContainsInOrder(['name="file"', 'jpeg-bytes']));
+    expect(find.byType(AuthImage), findsOneWidget);
+    expect(find.text('الصورة اتحفظت'), findsOneWidget);
+  });
 
-    final form = app.sent('POST', ApiEndpoints.progressPhotoUpload).single as String;
-    expect(form, stringContainsInOrder(['name="angle"', 'side', 'name="date"', _today()]));
-    expect(form, stringContainsInOrder(['name="file"', 'jpeg-bytes']));
-    expect(app.sent('GET', ApiEndpoints.progressPhotos), hasLength(2));
+  testWidgets('with no photos yet, the page itself has the button that adds the first one', (tester) async {
+    final server = await _openPhotos(tester);
+    await tapAndSettle(tester, find.text('ضيف أول صورة'));
+    await tapAndSettle(tester, find.text('أمامية'));
+
+    expect(server.uploads, hasLength(1));
+    expect(find.text('ضيف أول صورة'), findsNothing);
   });
 
   testWidgets('a photo the server did not keep says so', (tester) async {
-    await _openPhotos(tester, [], refuses: true);
-    await addSidePhoto(tester);
+    final server = await _openPhotos(tester);
+    server.refuses = true;
+    await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
+    await tapAndSettle(tester, find.text('خلفية'));
 
     expect(find.text(failedAr), findsOneWidget);
     expect(find.text('لا توجد صور بعد'), findsOneWidget);
+  });
+
+  testWidgets('a phone that does not hand over its photos says so instead of doing nothing', (tester) async {
+    await PhotoServer().app.open(tester, const ProgressPhotosScreen(), overrides: [galleryRefuses()]);
+    await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
+
+    expect(find.text(failedAr), findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import '../progress_journey/progress_journey_model.dart';
+import '../utils/arabic_counts.dart';
 import 'success_story.dart';
 
 /// pt.success_stories wording, Egyptian Arabic first with the English counterpart.
@@ -16,13 +17,22 @@ class SuccessStoryStrings {
   String get anonymousMember => _t('عضو في الجيم', 'A gym member');
 
   String get shareTitle => _t('شارك قصتك', 'Share your story');
-  String get shareIntro => _t('اختار صورة "قبل" وصورة "بعد" (بينهم 4 أسابيع على الأقل). الجيم هيراجعها قبل ما تظهر لأعضاء تانيين.',
-      'Pick a "before" and an "after" photo (at least 4 weeks apart). The gym reviews it before other members see it.');
+  String get shareIntro => _t('اختار صورة «قبل» وصورة «بعد». الجيم هيراجعهم قبل ما يظهروا لأعضاء تانيين.',
+      'Pick a "before" and an "after" photo. The gym reviews them before other members see them.');
   String get pickBefore => _t('اختار صورة قبل', 'Pick the before photo');
   String get pickAfter => _t('اختار صورة بعد', 'Pick the after photo');
-  String get notEnoughPhotos => _t('محتاج صورتين على الأقل بينهم 4 أسابيع. ارفع صور من صفحة الصور.',
-      'You need two photos at least 4 weeks apart. Add photos on the Photos page.');
-  String get tooClose => _t('الصورتين لازم يكون بينهم 4 أسابيع على الأقل', 'The photos must be at least 4 weeks apart');
+
+  /// How many of the two photos are still missing.
+  String photosToGo(int count) => count == 1
+      ? _t('فاضل صورة واحدة', 'One photo to go')
+      : _t('محتاج صورتين: «قبل» و«بعد»', 'You need two photos: before and after');
+  String get addBefore => _t('ضيف صورة «قبل»', 'Add the before photo');
+  String get addAfter => _t('ضيف صورة «بعد»', 'Add the after photo');
+  String get addHint => _t('ينفع صورة قديمة من موبايلك.', 'An old photo from your phone is fine.');
+  String get onlyYou => _t('إنت بس اللي شايف صورك، ومفيش حاجة بتظهر لحد غير لما تبعتها بنفسك والجيم يوافق.',
+      'Only you see your photos. Nothing shows to anyone until you send it and the gym approves.');
+  String get lastRejected => _t('الجيم ماوافقش على قصتك اللي فاتت. تقدر تبعت غيرها.',
+      "The gym didn't approve your last story. You can send another one.");
   String get anonymous => _t('من غير اسمي', 'Hide my name');
   String get anonymousHint => _t('هيظهر "عضو في الجيم" بدل اسمك', 'Shows "A gym member" instead of your name');
   String get consent => _t(
@@ -52,14 +62,19 @@ class SuccessStoryStrings {
   String get reviewHint => _t('اتأكد إن الصور لائقة ومفيهاش حد تاني قبل الموافقة.',
       'Check the photos are appropriate and show only the member before approving.');
 
-  /// "−9 كجم في 12 أسبوع" / "−9 kg in 12 weeks"; without a weigh-in, just the weeks.
+  /// "−9 كجم في 12 أسبوع" / "−9 kg in 12 weeks"; just the weight or just the weeks when only one
+  /// is known. Photos less than a week apart have no weeks to show.
   String result(SuccessStoryModel story) {
-    final kg = story.weightChangeKg;
-    final weeks = story.weeks;
-    if (kg == null || kg == 0) return _t('$weeks أسبوع تمرين', '$weeks weeks of training');
-    final sign = kg < 0 ? '−' : '+';
+    final weight = _weight(story.weightChangeKg);
+    if (story.weeks <= 0) return weight;
+    final weeks = _t(ArabicNoun.weeks.of(story.weeks), story.weeks == 1 ? '1 week' : '${story.weeks} weeks');
+    return weight.isEmpty ? _t('$weeks تمرين', '$weeks of training') : _t('$weight في $weeks', '$weight in $weeks');
+  }
+
+  String _weight(double? kg) {
+    if (kg == null || kg == 0) return '';
     final value = kg.abs() == kg.abs().roundToDouble() ? kg.abs().toStringAsFixed(0) : kg.abs().toStringAsFixed(1);
-    return _t('$sign$value كجم في $weeks أسبوع', '$sign$value kg in $weeks weeks');
+    return _t('${kg < 0 ? '−' : '+'}$value كجم', '${kg < 0 ? '−' : '+'}$value kg');
   }
 
   String goal(ProgressGoalType? goal) => switch (goal) {

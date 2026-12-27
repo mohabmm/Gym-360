@@ -93,6 +93,12 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         (await ListAsync(viewer, "api/v1/progress/stories")).Should().BeEmpty();
         (await viewer.GetAsync($"api/v1/progress/stories/{storyId}/after")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await ListAsync(author, "api/v1/progress/stories/mine"))[0].GetProperty("status").GetString().Should().Be("Withdrawn");
+
+        // Two photos of one day are a story too; it just has no weeks to show.
+        var sameDay = await UploadAsync(author, Jpeg, daysAgo: 6);
+        var again = await author.PostAsJsonAsync("api/v1/progress/stories", new { beforePhotoId = after, afterPhotoId = sameDay, anonymous = false, consentText = "أوافق" });
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await DataOf(again)).GetProperty("weeks").GetInt32().Should().Be(0);
     }
 
     [Fact]

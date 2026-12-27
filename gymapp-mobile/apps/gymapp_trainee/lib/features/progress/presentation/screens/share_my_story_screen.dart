@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../../../../core/providers.dart';
 import '../providers/progress_providers.dart';
 import '../providers/success_story_providers.dart';
+import '../widgets/add_progress_photo.dart';
 
-/// pt.success_stories: the member picks a before and an after photo, agrees to the consent and
-/// sends it for staff review. Shows their current story (with withdraw) when they have one.
+/// pt.success_stories: the member adds the photos they still miss, picks which is before and which
+/// is after, agrees to the consent and sends it for staff review. Shows their current story (with withdraw) when they have one.
 class ShareMyStoryScreen extends ConsumerStatefulWidget {
   const ShareMyStoryScreen({super.key});
 
@@ -24,7 +26,18 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
 
   SuccessStoryStrings get _s => SuccessStoryStrings(Localizations.localeOf(context).languageCode == 'ar');
 
-  bool get _ready => _before != null && _after != null && _agreed && !_busy && storyPhotosFarEnough(_before!, _after!);
+  bool get _ready => _before != null && _after != null && _agreed && !_busy;
+
+  // One photo can't be both: picked on the other side, it moves there.
+  void _pickBefore(StoryPhotoChoice photo) => setState(() {
+        _before = photo;
+        if (_after?.id == photo.id) _after = null;
+      });
+
+  void _pickAfter(StoryPhotoChoice photo) => setState(() {
+        _after = photo;
+        if (_before?.id == photo.id) _before = null;
+      });
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -80,32 +93,39 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
             ])
           : ref.watch(progressPhotosProvider).when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, __) => Center(child: Text(s.failed)),
-                data: (sets) => _form(storyPhotoChoices(sets)),
+                error: (error, _) => AppErrorWidget(
+                  message: friendlyError(error, isArabic: s.isArabic),
+                  onRetry: () => ref.invalidate(progressPhotosProvider),
+                ),
+                data: (sets) => _photosPart(storyPhotoChoices(sets), rejected: mine.firstOrNull?.status == SuccessStoryStatus.rejected),
               )),
     );
   }
 
-  Widget _form(List<StoryPhotoChoice> photos) {
+  /// The photos the story still misses, or the story to fill in.
+  Widget _photosPart(List<StoryPhotoChoice> photos, {required bool rejected}) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (rejected) ...[_Note(icon: Icons.info_outline, text: _s.lastRejected), const SizedBox(height: 12)],
+          if (photos.length < 2)
+            _PhotosToGo(missing: 2 - photos.length, strings: _s, onAdd: () => addProgressPhoto(context, ref))
+          else
+            ..._form(photos),
+          const SizedBox(height: 16),
+          _Note(icon: Icons.lock_outline, text: _s.onlyYou),
+        ],
+      );
+
+  List<Widget> _form(List<StoryPhotoChoice> photos) {
     final s = _s;
-    final hasPair = photos.length >= 2 && storyPhotosFarEnough(photos.first, photos.last);
-    if (!hasPair) {
-      return EmptyState(icon: Icons.photo_library_outlined, title: s.shareTitle, subtitle: s.notEnoughPhotos);
-    }
-    final tooClose = _before != null && _after != null && !storyPhotosFarEnough(_before!, _after!);
-    return ListView(padding: const EdgeInsets.all(16), children: [
+    return [
       Text(s.shareIntro),
       const SizedBox(height: 16),
       Text(s.pickBefore, style: Theme.of(context).textTheme.titleSmall),
-      _PhotoStrip(photos: photos, selected: _before, onPick: (p) => setState(() => _before = p)),
+      _PhotoStrip(key: const Key('before_photos'), photos: photos, selected: _before, onPick: _pickBefore),
       const SizedBox(height: 12),
       Text(s.pickAfter, style: Theme.of(context).textTheme.titleSmall),
-      _PhotoStrip(photos: photos, selected: _after, onPick: (p) => setState(() => _after = p)),
-      if (tooClose)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(s.tooClose, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ),
+      _PhotoStrip(key: const Key('after_photos'), photos: photos, selected: _after, onPick: _pickAfter),
       const SizedBox(height: 12),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -130,8 +150,41 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
             : Text(s.submit),
       ),
-    ]);
+    ];
   }
+}
+
+/// Fewer than two photos: how many are missing, and the button that adds the next one.
+class _PhotosToGo extends StatelessWidget {
+  final int missing;
+  final SuccessStoryStrings strings;
+  final VoidCallback onAdd;
+
+  const _PhotosToGo({required this.missing, required this.strings, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+        icon: Icons.photo_library_outlined,
+        title: strings.photosToGo(missing),
+        subtitle: strings.addHint,
+        actionLabel: missing == 2 ? strings.addBefore : strings.addAfter,
+        onAction: onAdd,
+      );
+}
+
+/// A quiet line with an icon: who sees the photos, what became of the last story.
+class _Note extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _Note({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 18, color: context.mutedText),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: context.mutedText))),
+      ]);
 }
 
 class _PhotoStrip extends ConsumerWidget {
@@ -139,7 +192,7 @@ class _PhotoStrip extends ConsumerWidget {
   final StoryPhotoChoice? selected;
   final ValueChanged<StoryPhotoChoice> onPick;
 
-  const _PhotoStrip({required this.photos, required this.selected, required this.onPick});
+  const _PhotoStrip({super.key, required this.photos, required this.selected, required this.onPick});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
