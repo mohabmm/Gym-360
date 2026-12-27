@@ -11,6 +11,7 @@ void main() {
   MemberApp.setUpPhone();
   group('the list of chats', _listTests);
   group('a chat with the coach', _chatTests);
+  group('starting a chat', _startTests);
   group('writing to the coach', _writingTests);
   group('the bell', _bellTests);
   group('the notices', _inboxTests);
@@ -164,6 +165,48 @@ void _chatTests() {
     await _openChat(tester, app);
     expectOneLanguage(tester, app);
   });
+}
+
+void _startTests() {
+  final button = find.byIcon(Icons.chat_bubble_outline);
+  for (final (where, address, path) in const [
+    ('the coach\'s page', '/more/trainer/trainer-1', 'conv-1'),
+    ('the next session on home', AppRoutes.home, 'conv-1'),
+  ]) {
+    memberTest('from $where opens the talk with that coach', (tester, app) async {
+      app.server.replies['POST ${ApiEndpoints.conversations}'] = path;
+      await app.open(tester);
+      await app.go(tester, address);
+
+      await app.tap(tester, button);
+
+      expect(app.server.sent('POST', ApiEndpoints.conversations), [
+        {'gymId': 'gym-1', 'participant2': 'trainer-1'},
+      ]);
+      expect((app.at, find.text('Great session today!').evaluate().length), (AppRoutes.chat, 1));
+    });
+
+    memberTest('from $where that did not work says so and stays there', (tester, app) async {
+      await app.open(tester);
+      await app.go(tester, address);
+      app.server.refuse(ApiEndpoints.conversations, 500);
+
+      await app.tap(tester, button);
+
+      expect(find.text('تعذر بدء المحادثة. حاول مرة أخرى.'), findsOneWidget);
+      expect(app.at, address);
+    });
+
+    // It was there, and could only answer "could not start the chat".
+    memberTest('is not offered on $where in a gym without chat', (tester, app) async {
+      app.server.answers[ApiEndpoints.featureFlagsMe] =
+          flags({for (final key in everyFlag) key: key != FeatureFlagKeys.communicationChat});
+      await app.open(tester);
+      await app.go(tester, address);
+
+      expect(button, findsNothing);
+    });
+  }
 }
 
 void _writingTests() {
