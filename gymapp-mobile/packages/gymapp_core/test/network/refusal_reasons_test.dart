@@ -79,4 +79,16 @@ void main() {
 
     expect((error.message, error.statusCode, error.errorCode), ('الباقة اتباعت قبل كده', 409, 'Billing.Duplicate'));
   });
+
+  // Every 400 used to arrive as "VALIDATION_ERROR": a coach whose client had no sessions left
+  // was told only that saving failed, and the desk never read "the phone number is not valid".
+  test('a refusal keeps its reason: no sessions left, too early to start, wrong phone number', () {
+    ApiException refused(String code) => _refusal(400, _errors([{'code': code, 'message': 'in English'}]));
+
+    for (final code in ['Scheduling.NoSessionsRemaining', 'Scheduling.SessionTooEarly', 'User.InvalidPhoneNumber']) {
+      expect(refused(code).errorCode, code);
+      expect(refused(code), isA<ValidationException>());
+    }
+    expect(_refusal(400, _errors(const [])).errorCode, 'VALIDATION_ERROR');
+  });
 }

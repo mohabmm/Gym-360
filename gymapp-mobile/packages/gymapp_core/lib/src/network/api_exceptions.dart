@@ -67,6 +67,8 @@ class NotFoundException extends ApiException {
   }) : super(message: message, statusCode: 404, errorCode: 'NOT_FOUND');
 }
 
+/// A 400: something in the request was refused. [code] keeps the server's reason (e.g.
+/// `Scheduling.NoSessionsRemaining`) so a screen can say it; without one it is `VALIDATION_ERROR`.
 class ValidationException extends ApiException {
   final Map<String, String> fieldErrors;
 
@@ -74,10 +76,11 @@ class ValidationException extends ApiException {
     String message = 'Validation error',
     this.fieldErrors = const {},
     List<String> errors = const [],
+    String? code,
   }) : super(
           message: message,
           statusCode: 400,
-          errorCode: 'VALIDATION_ERROR',
+          errorCode: code ?? 'VALIDATION_ERROR',
           errors: errors,
         );
 }
