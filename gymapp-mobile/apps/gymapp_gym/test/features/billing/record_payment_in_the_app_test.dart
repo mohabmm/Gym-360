@@ -109,6 +109,23 @@ void _existingPackageTests() {
     });
     await app.close();
   });
+
+  testWidgets('a package used up before it was paid can still be paid, and free sessions are not offered', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [
+      {...packageJson(app.words, id: 'pkg-done', left: 0), 'status': 'Exhausted'},
+      {...packageJson(app.words, id: 'pkg-free'), 'totalPrice': 0},
+    ]);
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '900');
+    await app.tapText('باقة حصص');
+    expect(find.byType(ChoiceChip), findsNWidgets(4 + 3 + 2), reason: 'ways to pay, kinds, then this package or a new one');
+    await app.tap(find.textContaining('خلصت'));
+    await app.save();
+
+    expect((app.paymentsSent.single! as Map)['referenceId'], 'pkg-done');
+    await app.close();
+  });
 }
 
 void _notSentTests() {

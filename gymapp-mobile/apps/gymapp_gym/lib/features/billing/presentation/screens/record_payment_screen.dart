@@ -66,14 +66,14 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
 
   bool get _isPackage => _purpose == 'SessionPackage';
 
-  /// The packages the member still has sessions on; none until they load.
-  List<SessionPackageModel> get _running {
+  /// The packages sold to the member, used up ones too (some pay at the end); none until they load.
+  List<SessionPackageModel> get _bought {
     final id = _member?.id;
-    final packages = id == null || !_isPackage ? null : ref.watch(memberPackagesProvider(id)).valueOrNull;
-    return [...?packages?.where((p) => isRunningPackage(p, DateTime.now()))];
+    final packages = id == null || !_isPackage ? null : ref.watch(memberBoughtPackagesProvider(id)).valueOrNull;
+    return packages ?? const [];
   }
 
-  bool get _isNewPackage => _isPackage && (_paidFor == _newPackage || _running.isEmpty);
+  bool get _isNewPackage => _isPackage && (_paidFor == _newPackage || _bought.isEmpty);
 
   void _tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -138,11 +138,15 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             : 'The first try was already recorded. It was not recorded again.',
       };
 
-  /// "The one he has (12 sessions, 5 left)" or a new package.
-  Widget _paidForChoice(List<SessionPackageModel> running, bool isArabic) {
-    String label(SessionPackageModel p) => isArabic
-        ? '${packageDisplayName(p.name, true)} (باقي ${sessionsAr(p.remainingSessions)})'
-        : '${p.name} (${p.remainingSessions} left)';
+  /// "The one they have (12 sessions, 5 left)" or a new package.
+  Widget _paidForChoice(List<SessionPackageModel> bought, bool isArabic) {
+    String left(SessionPackageModel p) => switch ((p.remainingSessions, isArabic)) {
+          (0, true) => 'خلصت',
+          (0, false) => 'used up',
+          (final n, true) => 'باقي ${sessionsAr(n)}',
+          (final n, false) => '$n left',
+        };
+    String label(SessionPackageModel p) => '${packageDisplayName(p.name, isArabic)} (${left(p)})';
     ChoiceChip chip(String id, String text) => ChoiceChip(
           label: Text(text),
           selected: _paidFor == id,
@@ -155,7 +159,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, children: [
-          for (final p in running) chip(p.id, label(p)),
+          for (final p in bought) chip(p.id, label(p)),
           chip(_newPackage, isArabic ? 'باقة جديدة' : 'A new package'),
         ]),
       ]),
@@ -166,7 +170,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
-    final running = _running;
+    final bought = _bought;
     final trainers = (ref.watch(trainersProvider).valueOrNull ?? const [])
         .where((t) => (t.status ?? '').toLowerCase() == 'approved')
         .toList();
@@ -236,7 +240,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       );
                     }).toList(),
                   ),
-                  if (_isPackage && running.isNotEmpty) _paidForChoice(running, isArabic),
+                  if (_isPackage && bought.isNotEmpty) _paidForChoice(bought, isArabic),
                   if (_isNewPackage) ...[
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
