@@ -130,6 +130,10 @@ public class NoticesReachTheRightPeopleTests
         {
             (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
         });
+        // Eight sessions a day gave eight identical rows that opened nothing.
+        var coachRow = _received.Single(n => n.UserId == Coach);
+        coachRow.Body.Should().Contain("Ahmed Ali");
+        coachRow.Data["memberId"].Should().Be(Member.ToString(), "the tap opens this client");
         _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
         await _push.ReceivedWithAnyArgs(memberConfirms ? 1 : 0).SendAsync(default, default!, default);
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
