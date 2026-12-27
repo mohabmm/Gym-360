@@ -5,16 +5,13 @@ import '../../../../core/providers.dart';
 import '../../../sessions/presentation/pt/record_session/recorded_balances.dart';
 import '../../data/client_sessions.dart';
 import '../../data/coach_package.dart';
+import '../../data/intake_form.dart';
 
 /// Client summary for roster listing.
 class ClientSummary {
   final UserModel user;
-  final List<String> goalTags;
 
-  const ClientSummary({
-    required this.user,
-    this.goalTags = const [],
-  });
+  const ClientSummary({required this.user});
 }
 
 /// Everything the client's page shows.
@@ -32,11 +29,15 @@ class ClientDetailData {
   final int runningPackages;
   final List<ClientNote> notes;
 
+  /// Null when none has been filled in, or the gym does not keep them.
+  final IntakeForm? intake;
+
   /// What could not be loaded: an empty list, or no package, then means nothing.
   final bool sessionsFailed;
   final bool workoutsFailed;
   final bool packageFailed;
   final bool notesFailed;
+  final bool intakeFailed;
 
   const ClientDetailData({
     required this.user,
@@ -46,10 +47,12 @@ class ClientDetailData {
     this.activePackage,
     this.runningPackages = 1,
     this.notes = const [],
+    this.intake,
     this.sessionsFailed = false,
     this.workoutsFailed = false,
     this.packageFailed = false,
     this.notesFailed = false,
+    this.intakeFailed = false,
   });
 }
 
@@ -124,7 +127,6 @@ final clientRosterProvider =
   return members.map((user) {
     return ClientSummary(
       user: user,
-      goalTags: user.goals ?? [],
     );
   }).toList();
 });
@@ -240,6 +242,16 @@ final clientDetailProvider =
       }
     }
 
+    IntakeForm? intake;
+    var intakeFailed = false;
+    if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords)) {
+      try {
+        intake = await IntakeForm.load(apiClient, gymId: gymId, clientId: clientId);
+      } catch (_) {
+        intakeFailed = true;
+      }
+    }
+
     return ClientDetailData(
       user: user,
       sessions: sessions,
@@ -247,10 +259,12 @@ final clientDetailProvider =
       activePackage: running?.package,
       runningPackages: running?.count ?? 1,
       notes: notes,
+      intake: intake,
       sessionsFailed: sessionsFailed,
       workoutsFailed: workoutsFailed,
       packageFailed: packageFailed,
       notesFailed: notesFailed,
+      intakeFailed: intakeFailed,
     );
   },
 );

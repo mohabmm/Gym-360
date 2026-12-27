@@ -343,12 +343,42 @@ void _progressTests() {
 }
 
 void _overviewTests() {
-  testWidgets('what the client told the gym about their health is on the page', (tester) async {
-    t.adapter.onGet(ApiEndpoints.gymMemberById(kGym, kClientMember),
-        respond: (_) => t.adapter.ok({...Samples.clientUser(), 'healthConditions': ['Asthma']}));
+  final intake = ApiEndpoints.gymMemberOnboarding(kGym, kClientMember);
+  const records = {FeatureFlagKeys.gymMemberRecords};
+  final form = {
+    'id': 'intake-1',
+    'memberId': kClientId,
+    'fitnessLevel': 'beginner',
+    'injuries': 'Bad left knee',
+    'medicalHistory': 'Asthma',
+    'medications': '',
+    'fitnessGoals': 'Lose 5 kg before summer',
+  };
+
+  testWidgets('what the client told the gym about their body is on their page', (tester) async {
+    t.adapter.onGet(intake, respond: (_) => t.adapter.ok(form));
+    await _open(tester, features: records);
+    for (final told in ['Beginner', 'Bad left knee', 'Asthma', 'Lose 5 kg before summer']) {
+      expect(find.text(told), findsOneWidget);
+    }
+    expect(find.text('Medications'), findsNothing, reason: 'nothing was written there');
+  });
+
+  testWidgets('injuries that cannot load are never shown as none', (tester) async {
+    var broken = true;
+    t.adapter.onGet(intake, respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok(form));
+    await _open(tester, features: records);
+    expect(find.text("Couldn't load the client's injuries and health notes. Try again."), findsOneWidget);
+
+    broken = false;
+    await tapAndSettle(tester, find.text('Retry'));
+    expect(find.text('Bad left knee'), findsOneWidget);
+  });
+
+  testWidgets('a gym that keeps no member records is not asked for them', (tester) async {
     await _open(tester);
-    expect(find.text('Health Conditions'), findsOneWidget);
-    expect(find.text('Asthma'), findsOneWidget);
+    expect(t.sent('GET', intake), isEmpty);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('a package that cannot load is never shown as no package', (tester) async {
@@ -464,9 +494,14 @@ void _intakeTests() {
 
   testWidgets('saving says so and goes back; what the server refused stays on the screen', (tester) async {
     var refused = true;
+    Map<String, dynamic>? saved;
     t.adapter
-      ..onGet(path, respond: (_) => t.adapter.ok(null))
-      ..onPost(path, respond: (_) => refused ? t.adapter.error(500) : t.adapter.ok(null));
+      ..onGet(path, respond: (_) => t.adapter.ok(saved))
+      ..onPost(path, respond: (r) {
+        if (refused) return t.adapter.error(500);
+        saved = {...r.bodyAsMap!, 'memberId': kClientId};
+        return t.adapter.ok(null);
+      });
     final app = await _open(tester, features: {FeatureFlagKeys.gymMemberRecords});
     await app.go('$_page/onboarding');
     await tapAndSettle(tester, find.byType(DropdownButtonFormField<String>));
@@ -485,5 +520,6 @@ void _intakeTests() {
     expect(app.at, _page);
     final sent = app.sent('POST', path).last!;
     expect((sent['fitnessLevel'], sent['injuries']), ('advanced', 'Left knee'));
+    expect(find.text('Left knee'), findsOneWidget, reason: "on the client's page at once");
   });
 }

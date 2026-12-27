@@ -78,13 +78,14 @@ void _hoursTests() {
     await tester.pumpAndSettle();
     await addOnSunday(tester, ('9', '30'), ('9', '30'));
     expect(find.text('End time must be after start time'), findsOneWidget);
-    // Right up to the next one is not an overlap.
+    // Right after one and right up to the next is not an overlap.
+    await addOnSunday(tester, ('8', '00'), ('9', '05'));
     await addOnSunday(tester, ('9', '05'), ('10', '00'));
     await tapAndSettle(tester, find.text('Save Availability'));
 
     final sent = app.sent('PUT', ApiEndpoints.trainerAvailability).single!;
     final sunday = [for (final s in sent['weeklySlots'] as List) if ((s as Map)['dayOfWeek'] == 0) (s['startTime'], s['endTime'])];
-    expect(sunday, [('10:00:00', '12:00:00'), ('09:05:00', '10:00:00')]);
+    expect(sunday, [('10:00:00', '12:00:00'), ('08:00:00', '09:05:00'), ('09:05:00', '10:00:00')]);
     expect(sent['sessionDurationMinutes'], 45, reason: 'the nearest length the coach can pick');
     expect(app.at, AppRoutes.schedule);
   });

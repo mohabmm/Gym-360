@@ -168,6 +168,8 @@ void _answerTheRest(TestApiClient t, Set<String> features) {
   });
   answer(ApiEndpoints.gymMembers(kGym), {'items': [Samples.clientUser()], 'totalCount': 1});
   answer(ApiEndpoints.gymMemberById(kGym, kClientMember), Samples.clientUser());
+  answer(ApiEndpoints.gymMemberOnboarding(kGym, kClientMember), null);
+  answer(ApiEndpoints.gymMemberNotes(kGym, kClientMember), <Object>[]);
   answer(ApiEndpoints.sessionPackages, [Samples.sessionPackage()]);
   answer(ApiEndpoints.myClientPackages, [Samples.sessionPackage()]);
   answer(ApiEndpoints.sessions, {'items': <Object>[], 'totalCount': 0});

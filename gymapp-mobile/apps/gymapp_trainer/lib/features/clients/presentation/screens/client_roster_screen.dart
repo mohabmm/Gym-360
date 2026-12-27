@@ -101,7 +101,6 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
                           name: '${client.user.firstName} ${client.user.lastName}'.trim(),
                           photoUrl: client.user.photoUrl,
                           package: packagesByMember[client.user.id],
-                          goalTags: client.goalTags,
                         ),
                       );
                     },
