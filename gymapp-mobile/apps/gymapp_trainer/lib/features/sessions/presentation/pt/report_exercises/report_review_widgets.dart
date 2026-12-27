@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../domain/voice_report/arabic_words.dart';
 import '../../../domain/voice_report/exercise_matcher.dart';
 import '../../../domain/voice_report/report_exercises.dart';
 import 'report_review_form.dart';
@@ -263,8 +264,9 @@ class _LibrarySheet extends StatefulWidget {
 class _LibrarySheetState extends State<_LibrarySheet> {
   String _query = '';
 
+  /// Finds "العقلة" when "عقله" is typed: letters people write in more than one way count as one.
   bool _matches(LibraryName e) =>
-      e.name.toLowerCase().contains(_query) || (e.nameAr?.toLowerCase().contains(_query) ?? false);
+      [e.name, e.nameAr ?? ''].any((name) => ArabicWords.normalize(name).contains(_query));
 
   @override
   Widget build(BuildContext context) {
@@ -277,11 +279,11 @@ class _LibrarySheetState extends State<_LibrarySheet> {
           child: TextField(
             autofocus: true,
             decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: widget.strings.search),
-            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            onChanged: (v) => setState(() => _query = ArabicWords.normalize(v.trim())),
           ),
         ),
         Expanded(
-          child: ListView.builder(
+          child: found.isEmpty ? Center(child: Text(widget.strings.noneFound)) : ListView.builder(
             itemCount: found.length,
             itemBuilder: (_, i) => ListTile(
               title: Text(found[i].display(isArabic)),
