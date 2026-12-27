@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.DTOs;
 using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Modules.Scheduling.Application.Queries.GetExerciseProgress;
 
@@ -60,9 +61,14 @@ internal static class ExerciseProgressCalculator
             latest.ExerciseNameAr,
             entries,
             ExerciseTrendCalculator.Calculate(entries),
-            entries[^1].Target,
+            NextTarget(entries),
             MusclesOf(rows, muscleGroups));
     }
+
+    // Set on any of the exercise's rows in the last session: the warm-up's has none.
+    private static ExerciseTarget? NextTarget(IReadOnlyList<ExerciseEntryDto> entries) =>
+        entries.Where(e => e.SessionId == entries[^1].SessionId).Select(e => e.Target).LastOrDefault(t => t is { IsEmpty: false })
+        ?? entries[^1].Target;
 
     // The latest log that points at the library decides; free-text exercises have none.
     private static IReadOnlyList<string> MusclesOf(
