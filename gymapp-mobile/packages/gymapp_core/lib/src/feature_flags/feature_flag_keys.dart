@@ -31,8 +31,9 @@ abstract final class FeatureFlagKeys {
   static const ptCoachRatings = 'pt.coach_ratings';
   static const ptCoachPerformance = 'pt.coach_performance';
 
-  // Setting.
+  // Settings.
   static const ptAutoExpiry = 'pt.auto_expiry';
+  static const ptLateCancelPaysCoach = 'pt.late_cancel_pays_coach';
 
   // Every other module — OFF in pt_module.
   static const gymMemberships = 'gym.memberships';

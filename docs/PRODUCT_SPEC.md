@@ -611,7 +611,7 @@ Payment → admin Reactivate → Status=Active → FCM gym_reactivated.
 
 ### 6.5 Late cancel (RESOLVED — configurable policy per gym)
 - **Scenario**: Member cancels within the gym's cancellation window (configurable, default 24h).
-- **Decision (Founder Q5)**: The cancellation time window is **configurable by the gym** from Gym Staff app → Settings → Session Policies (`GymSessionPolicy.cancellation_window_hours`, default 24). If the member cancels **within** the window (late cancel): `Session.Status=CancelledByMember, IsLateCancel=true`, **the session IS deducted from the package** (trainer blocked their schedule and should be paid), trainer is notified. No additional fee. No-show/late-cancel suspension threshold is **also configurable** from Staff app → Settings: "After X no-shows/late-cancels in Y days → action" (default: 3 in 30d → flag + notify trainer). New entity: `gyms.gym_session_policies`.
+- **Decision (Founder Q5)**: The cancellation time window is **configurable by the gym** from Gym Staff app → Settings → Session Policies (`GymSessionPolicy.cancellation_window_hours`, default 24). If the member cancels **within** the window (late cancel): `Session.Status=CancelledByMember, IsLateCancel=true`, **the session IS deducted from the package**, trainer is notified. The trainer earns nothing for it, unless the gym has the setting `pt.late_cancel_pays_coach` on (off by default; founder, 27 December 2026). No additional fee. No-show/late-cancel suspension threshold is **also configurable** from Staff app → Settings: "After X no-shows/late-cancels in Y days → action" (default: 3 in 30d → flag + notify trainer). New entity: `gyms.gym_session_policies`.
 
 ### 6.6 Remote Workout Mode is OFF by default
 - **Scenario**: New trainer-client pair.

@@ -102,14 +102,27 @@ public class SessionLateCancelledIntegrationEventHandlerTests
     private void GymPaysLateCancels() =>
         _settings.IsEnabledAsync(Gym, FeatureKeys.PtLateCancelPaysCoach, Arg.Any<CancellationToken>()).Returns(true);
 
+    // The coach is paid out of the session the member lost. No package: no session was lost.
     [Fact]
-    public async Task A_member_with_no_package_has_nothing_taken_and_a_coach_without_a_rate_earns_nothing()
+    public async Task Even_a_gym_that_pays_late_cancels_pays_nothing_when_the_member_had_no_session_to_lose()
     {
         GymPaysLateCancels();
+        CoachRateIs(150m);
 
         await LateCancelAsync();
 
         _packages.DidNotReceiveWithAnyArgs().Update(default!);
+        await _earnings.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task A_coach_without_a_rate_earns_nothing_for_a_late_cancel()
+    {
+        GymPaysLateCancels();
+        CurrentPackage(sessions: 4);
+
+        await LateCancelAsync();
+
         await _earnings.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 }

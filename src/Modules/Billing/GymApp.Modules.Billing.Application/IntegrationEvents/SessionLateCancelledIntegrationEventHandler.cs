@@ -37,14 +37,17 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
         if (await IsAlreadyCountedAsync(notification, cancellationToken))
             return;
 
-        await DeductFromPackageAsync(notification, cancellationToken);
+        // The coach is paid out of the session the member lost: nothing lost, nothing to pay.
+        if (!await DeductFromPackageAsync(notification, cancellationToken))
+            return;
+
         await PayCoachIfGymDoesAsync(notification, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
     /// Founder decision Q5 (as changed on 27 December 2026): the coach earns nothing for a late
-    /// cancel, unless the gym has pt.late_cancel_pays_coach on.
+    /// cancel, unless the gym has pt.late_cancel_pays_coach on and the member lost a session for it.
     /// </summary>
     private async Task PayCoachIfGymDoesAsync(
         SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
@@ -57,7 +60,8 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
             cancellationToken);
     }
 
-    private async Task DeductFromPackageAsync(
+    /// <summary>False when the member has no active package with this coach to take a session from.</summary>
+    private async Task<bool> DeductFromPackageAsync(
         SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
     {
         var package = await _packageRepository.GetActiveByMemberAndTrainerAsync(
@@ -65,11 +69,12 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
             cancellationToken);
 
         if (package is not { Status: PackageStatus.Active })
-            return;
+            return false;
 
         package.RecordLateCancelUsage(notification.SessionId);
         _packageRepository.Update(package);
         PackageMilestonePublisher.Enqueue(_integrationEvents, package);
+        return true;
     }
 
     /// <summary>

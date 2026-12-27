@@ -28,8 +28,9 @@ export const FEATURE_FLAG_KEYS = {
   PT_MONTHLY_REPORT: 'pt.monthly_report',
   PT_COACH_RATINGS: 'pt.coach_ratings',
   PT_COACH_PERFORMANCE: 'pt.coach_performance',
-  // Setting.
+  // Settings.
   PT_AUTO_EXPIRY: 'pt.auto_expiry',
+  PT_LATE_CANCEL_PAYS_COACH: 'pt.late_cancel_pays_coach',
   // Every other module — OFF in pt_module.
   GYM_MEMBERSHIPS: 'gym.memberships',
   GYM_ATTENDANCE: 'gym.attendance',
