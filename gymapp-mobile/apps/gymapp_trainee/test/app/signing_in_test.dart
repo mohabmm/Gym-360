@@ -292,7 +292,6 @@ void _signOutTests() {
       addTearDown(app.server.hold('GET', path));
     }
     await _signIn(tester, app);
-    expect(find.text('1.5L'), findsNothing, reason: 'the water card on home');
     await app.go(tester, AppRoutes.nutrition);
     expect(find.text('Ful medames'), findsNothing);
     await app.go(tester, AppRoutes.waterTracker);

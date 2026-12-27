@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
@@ -30,7 +31,7 @@ class WaterTrackerScreen extends ConsumerWidget {
           title: Text(isArabic ? 'متابعة الماء' : 'Water Tracker'),
         ),
         body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(waterLogProvider),
+        onRefresh: () => awaitReloads([ref.refresh(waterLogProvider.future)]),
         child: waterAsync.when(
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -65,6 +66,8 @@ class _WaterTrackerContent extends ConsumerWidget {
         .clamp(0.0, 1.0);
 
     return SingleChildScrollView(
+      // Always pullable: a day with few glasses does not fill the screen.
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(24),
       child: Column(
         children: [
