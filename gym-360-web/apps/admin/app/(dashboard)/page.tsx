@@ -83,28 +83,24 @@ function DashboardKpis({ gyms, kpis }: { gyms: GymListItem[]; kpis?: PlatformKpi
       <KpiCard
         value={totalGyms.toString()}
         label="Total Gyms"
-        change={kpis?.activeGymsChange}
         icon={<Building2 className="h-5 w-5" />}
         variant="info"
       />
       <KpiCard
         value={formatNumber(totalMembers)}
         label="Total Members"
-        change={kpis?.memberGrowthRate}
         icon={<Users className="h-5 w-5" />}
         variant="success"
       />
       <KpiCard
         value={formatCurrency(mrr)}
-        label="Monthly Revenue"
-        change={kpis?.mrrChange}
+        label="Plan Prices per Month"
         icon={<DollarSign className="h-5 w-5" />}
         variant="default"
       />
       <KpiCard
         value={totalTrainers.toString()}
         label="Total Trainers"
-        change={kpis?.trainerGrowthRate}
         icon={<Dumbbell className="h-5 w-5" />}
         variant="default"
       />

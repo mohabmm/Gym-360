@@ -45,10 +45,10 @@ function AnalyticsKpis({ kpis }: { kpis?: PlatformKpis }) {
   const values = kpiValues(kpis);
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <KpiCard value={values.gyms} label="Total Gyms" change={kpis?.activeGymsChange} icon={<Building2 className="h-5 w-5" />} variant="info" />
-      <KpiCard value={values.members} label="Total Members" change={kpis?.memberGrowthRate} icon={<Users className="h-5 w-5" />} variant="success" />
-      <KpiCard value={values.trainers} label="Total Trainers" change={kpis?.trainerGrowthRate} icon={<Dumbbell className="h-5 w-5" />} />
-      <KpiCard value={values.mrr} label="MRR" change={kpis?.mrrChange} icon={<DollarSign className="h-5 w-5" />} />
+      <KpiCard value={values.gyms} label="Total Gyms" icon={<Building2 className="h-5 w-5" />} variant="info" />
+      <KpiCard value={values.members} label="Total Members" icon={<Users className="h-5 w-5" />} variant="success" />
+      <KpiCard value={values.trainers} label="Total Trainers" icon={<Dumbbell className="h-5 w-5" />} />
+      <KpiCard value={values.mrr} label="Plan Prices per Month" icon={<DollarSign className="h-5 w-5" />} />
     </div>
   );
 }

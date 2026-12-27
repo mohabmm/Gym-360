@@ -82,24 +82,22 @@ function ChurnKpis({ metrics }: { metrics: ChurnMetrics | undefined }) {
       <KpiCard
         value={metrics ? `${metrics.churnRate}%` : '—'}
         label="Monthly Churn Rate"
-        change={metrics?.churnRateChange}
         icon={<TrendingDown className="h-5 w-5" />}
         variant="danger"
       />
-      <KpiCard
-        value={metrics?.atRiskCount.toString() ?? '—'}
+      {/* The server does not work these two out yet: a 0 would read as "nobody is at risk". */}
+      {!!metrics?.atRiskCount && <KpiCard
+        value={metrics.atRiskCount.toString()}
         label="At-Risk Gyms"
-        change={metrics?.atRiskChange}
         icon={<AlertTriangle className="h-5 w-5" />}
         variant="warning"
-      />
-      <KpiCard
-        value={metrics ? formatCurrency(metrics.avgLifetimeValue) : '—'}
+      />}
+      {!!metrics?.avgLifetimeValue && <KpiCard
+        value={formatCurrency(metrics.avgLifetimeValue)}
         label="Avg. Lifetime Value"
-        change={metrics?.lifetimeValueChange}
         icon={<DollarSign className="h-5 w-5" />}
         variant="success"
-      />
+      />}
     </div>
   );
 }
@@ -144,7 +142,7 @@ export default function ChurnAnalyticsPage() {
       )}
 
       {/* At-Risk Table */}
-      <div>
+      {atRiskGyms.length > 0 && <div>
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <AlertTriangle className="h-5 w-5 text-amber-500" />
           At-Risk Gyms
@@ -155,7 +153,7 @@ export default function ChurnAnalyticsPage() {
           searchPlaceholder="Search at-risk gyms..."
           searchColumn="name"
         />
-      </div>
+      </div>}
     </div>
   );
 }

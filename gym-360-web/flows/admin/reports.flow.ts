@@ -6,7 +6,7 @@ import { button, card, row } from '../support/page';
 test('platform numbers come from the server; a failed load does not look like zeros', async ({ page, room, enter }) => {
   await enter('/analytics');
   await expect(card(page, 'Total Members')).toContainText('252');
-  await expect(card(page, 'MRR')).toContainText('2,200');
+  await expect(card(page, 'Plan Prices per Month')).toContainText('2,200');
   await room.refuses('GET /admin/analytics', 'Down', 500);
   await page.reload();
   await expect(page.getByText('Failed to load analytics. Please refresh the page.')).toBeVisible();
