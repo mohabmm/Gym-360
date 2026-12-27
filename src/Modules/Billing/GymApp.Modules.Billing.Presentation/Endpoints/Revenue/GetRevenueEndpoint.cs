@@ -35,12 +35,14 @@ internal sealed class GetRevenueEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_staff")
+        // The gym's income is for the owner and the manager, not the desk (docs/01, "Staff Roles & Permissions").
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Get gym revenue summary")
         .WithDescription("Returns total revenue and a breakdown by payment type for a gym over a specified date range.")
         .WithTags("Billing")
         .Produces<ApiResponse<RevenueResponse>>(200)
         .Produces<ApiResponse<object>>(400)
-        .Produces<ApiResponse<object>>(401);
+        .Produces<ApiResponse<object>>(401)
+        .Produces<ApiResponse<object>>(403);
     }
 }

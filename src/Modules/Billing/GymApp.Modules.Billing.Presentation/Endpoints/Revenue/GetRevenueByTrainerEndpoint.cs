@@ -35,12 +35,14 @@ internal sealed class GetRevenueByTrainerEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_staff")
+        // The gym's income is for the owner and the manager, not the desk (docs/01, "Staff Roles & Permissions").
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Get revenue breakdown by trainer")
         .WithDescription("Returns per-trainer revenue and session counts for a gym over a specified date range.")
         .WithTags("Billing")
         .Produces<ApiResponse<List<TrainerRevenueDto>>>(200)
         .Produces<ApiResponse<object>>(400)
-        .Produces<ApiResponse<object>>(401);
+        .Produces<ApiResponse<object>>(401)
+        .Produces<ApiResponse<object>>(403);
     }
 }

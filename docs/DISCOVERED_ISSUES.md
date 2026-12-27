@@ -147,7 +147,7 @@ End-to-end run of `gymapp_gym` on the iOS simulator through MobAI against the re
 
 | # | Issue | Notes |
 |---|---|---|
-| S22 | **Staff sub-role is not enforced server-side.** A receptionist token gets 200 on `/billing/revenue`, `/gyms/{id}/staff`, `/gyms/{id}/analytics` and passes authorization on `POST` package-templates / classes / announcements and `PUT` session-policy; `PUT /gyms/{id}/sections` only requires authentication | The app now hides these, but the API must apply `gym_owner_or_manager` to the manager-only rows of the docs/01 matrix |
+| S22 | **Staff sub-role is not enforced server-side.** A receptionist token gets 200 on `/billing/revenue`, `/gyms/{id}/staff`, `/gyms/{id}/analytics` and passes authorization on `POST` package-templates / classes / announcements and `PUT` session-policy; `PUT /gyms/{id}/sections` only requires authentication | The app now hides these, but the API must apply `gym_owner_or_manager` to the manager-only rows of the docs/01 matrix. Done 2026-12-27 for `/billing/revenue` and `/billing/revenue/by-trainer`: 403 for the desk |
 | S23 | A staff or owner token with no gym can list other owners' gyms (including contact email) via `GET /gyms` | Tenant isolation |
 | S24 | ~~Creating an owner through `POST /admin/owners` did not auto-provision a gym (#101)~~ **Fixed 2026-12-27**: account events were written to `identity.outbox_messages`, which the outbox job never read | `PeopleJoiningGymsTests` |
 | S25 | Staging demo accounts are unusable: `staff@demo.local` and `owner@demo.local` have no gym, `receptionist@demo.local` is rejected | Re-seed or document |

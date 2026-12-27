@@ -134,6 +134,21 @@ public sealed class RoleGapsAuthorizationIntegrationTests : BaseIntegrationTest
         (await Status(Post(Receptionist, "api/v1/billing/payments"))).Should().NotBe(HttpStatusCode.Forbidden);
     }
 
+    /// <summary>docs/01 "Staff Roles &amp; Permissions": the desk takes payments, and does not see what the gym earns.</summary>
+    [Theory]
+    [InlineData("revenue")]
+    [InlineData("revenue/by-trainer")]
+    public async Task GymIncome_ForTheOwnerAndTheManager_NotTheDesk(string page)
+    {
+        var url = $"api/v1/billing/{page}?gymId={_gymId}";
+
+        (await Status(Receptionist.GetAsync(url))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(Coach.GetAsync(url))).Should().Be(HttpStatusCode.Forbidden);
+        (await Status(Manager.GetAsync(url))).Should().Be(HttpStatusCode.OK);
+        (await Status(Owner.GetAsync(url))).Should().Be(HttpStatusCode.OK);
+        (await Status(Receptionist.GetAsync($"api/v1/billing/members/{Guid.NewGuid()}/payments?gymId={_gymId}"))).Should().Be(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task TrainerEarnings_OwnOrStaffOnly()
     {
