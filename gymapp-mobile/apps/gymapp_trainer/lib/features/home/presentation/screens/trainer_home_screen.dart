@@ -350,6 +350,8 @@ class _StatsRow extends StatelessWidget {
   }
 }
 
+bool _isWaiting(String status) => !{'inprogress', 'in_progress'}.contains(status.toLowerCase());
+
 class _SessionCard extends ConsumerWidget {
   final SessionModel session;
   final bool isArabic;
@@ -381,7 +383,8 @@ class _SessionCard extends ConsumerWidget {
     ref.watch(serverTestingModeProvider);
     final testMode = ref.watch(testModeProvider);
     final canStart = _canStartSession(session.status, testMode: testMode);
-    final isNext = session.scheduledAt.isAfter(DateTime.now()) && canStart;
+    // A session the coach began early is under way, not next.
+    final isNext = _isWaiting(session.status) && session.scheduledAt.isAfter(DateTime.now()) && canStart;
 
     return AppCard(
       onTap:

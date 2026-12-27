@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using GymApp.Common.Application.Time;
 
 namespace GymApp.Tests.Architecture.Forms;
 
@@ -89,7 +90,7 @@ internal static class FormSamples
         [typeof(Guid)] = _ => JsonValue.Create(new Guid("11111111-1111-1111-1111-111111111111")),
         [typeof(bool)] = _ => JsonValue.Create(false),
         [typeof(DateTime)] = _ => JsonValue.Create(DateTime.UtcNow),
-        [typeof(DateOnly)] = _ => JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow)),
+        [typeof(DateOnly)] = _ => JsonValue.Create(GymCalendar.LocalDate(DateTime.UtcNow)),
         [typeof(TimeOnly)] = TimeOfDay,
         [typeof(TimeSpan)] = TimeOfDay,
         [typeof(byte[])] = _ => JsonValue.Create("AAAA"),

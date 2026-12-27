@@ -38,7 +38,7 @@ test('a chat reads downwards, and a new message shows up by itself, also after t
   const line = await liveLine(page, 'chat');
   await twoTalks(room);
   await enter('manager', '/messages');
-  await expect(page.locator('main')).toContainText(/Is the pool open\?.*And on Friday\?/s);
+  await expect(page.locator('main')).toContainText(/Is the pool open\?[\s\S]*And on Friday\?/);
   await expect.poll(line.asked).toEqual(['JoinConversation c1']);
   await line.drop();
   await expect.poll(line.asked).toEqual(['JoinConversation c1', 'JoinConversation c1']);

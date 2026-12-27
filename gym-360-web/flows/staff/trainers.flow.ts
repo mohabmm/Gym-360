@@ -130,7 +130,7 @@ test('what members said about a coach is shown, the newest first', async ({ page
   await enter('manager', '/trainers/t1');
   await button(page, 'Ratings').click();
   const ratings = box(page, 'Client Ratings');
-  await expect(ratings).toContainText(/A former member.*5\/5.*Words of r2.*Ali Hassan.*2\/5.*Words of r1/s);
+  await expect(ratings).toContainText(/A former member[\s\S]*5\/5[\s\S]*Words of r2[\s\S]*Ali Hassan[\s\S]*2\/5[\s\S]*Words of r1/);
   await expect(page.getByText('No ratings submitted yet.')).toHaveCount(0);
 });
 
