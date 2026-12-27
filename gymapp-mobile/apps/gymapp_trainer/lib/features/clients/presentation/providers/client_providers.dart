@@ -19,7 +19,6 @@ class ClientDetailData {
   final UserModel user;
   final List<SessionModel> sessions;
   final List<WorkoutAssignmentModel> workoutAssignments;
-  final List<ProgressPhotoModel> progressPhotos;
 
   /// What this coach is running with the client: their own package with sessions left (several
   /// added up), never another coach's. Null when the coach has none running.
@@ -43,7 +42,6 @@ class ClientDetailData {
     required this.user,
     this.sessions = const [],
     this.workoutAssignments = const [],
-    this.progressPhotos = const [],
     this.activePackage,
     this.runningPackages = 1,
     this.notes = const [],
@@ -131,143 +129,103 @@ final clientRosterProvider =
   }).toList();
 });
 
-/// Detailed client data by ID.
-final clientDetailProvider =
-    FutureProvider.autoDispose.family<ClientDetailData, String>(
-  (ref, clientId) async {
-    // Skip modules that are off for this gym (no 403 round-trips, no hidden data).
-    final flags = ref.read(featureFlagsProvider);
-    final apiClient = ref.watch(apiClientProvider);
-    final gymId = ref.watch(activeGymIdProvider);
-    if (gymId == null) {
-      throw ApiException(
-        message: 'No active gym selected.',
-        errorCode: 'NO_ACTIVE_GYM',
-      );
-    }
+/// One part of the client's page. When it could not be loaded it is null and [failed], so the page
+/// never shows an empty list in its place.
+typedef _Part<T> = ({T? value, bool failed});
 
-    // Fetch user (gym-scoped). BE MemberDto carries `memberId` (user id) plus
-    // enriched identity fields — alias to `id` before parsing UserModel.
-    final user = await apiClient.get<UserModel>(
-      ApiEndpoints.gymMemberById(GymId(gymId), MemberId(clientId)),
-      parser: (data) {
-        final json = Map<String, dynamic>.from(data as Map);
-        json['id'] ??= json['memberId'];
-        json['phone'] ??= json['phoneNumber'];
-        return UserModel.fromJson(json);
-      },
-    );
+Future<_Part<T>> _part<T>(Future<T> Function() load, {bool isOn = true}) async {
+  // Skip modules that are off for this gym (no 403 round-trips, no hidden data).
+  if (!isOn) return (value: null, failed: false);
+  try {
+    return (value: await load(), failed: false);
+  } catch (_) {
+    return (value: null, failed: true);
+  }
+}
 
-    // Every session with this client, not only the server's default month.
-    List<SessionModel> sessions = <SessionModel>[];
-    var sessionsFailed = false;
-    try {
-      sessions = await ClientSessionsLoader(apiClient, gymId: gymId).load(clientId, today: ref.read(clockProvider)());
-    } catch (_) {
-      sessionsFailed = true;
-    }
+/// What the client's page asks the server for.
+class _ClientApi {
+  final ApiClient _api;
+  final String gymId;
+  final String clientId;
 
-    // Fetch workout assignments for this client.
-    List<WorkoutAssignmentModel> workouts = <WorkoutAssignmentModel>[];
-    var workoutsFailed = false;
-    if (flags.isEnabled(FeatureFlagKeys.trainingWorkouts)) {
-      try {
-        workouts = await apiClient.get<List<WorkoutAssignmentModel>>(
-          ApiEndpoints.workoutAssignments,
-          queryParameters: {'clientId': clientId, 'page': 1, 'pageSize': 50},
-          parser: (data) {
-            final List<dynamic> list;
-            if (data is List) {
-              list = data;
-            } else if (data is Map<String, dynamic> && data['items'] is List) {
-              list = data['items'] as List<dynamic>;
-            } else {
-              return <WorkoutAssignmentModel>[];
-            }
-            return list
-                .map((e) =>
-                    WorkoutAssignmentModel.fromJson(e as Map<String, dynamic>))
-                .toList();
-          },
-        );
-      } catch (_) {
-        workoutsFailed = true;
-      }
-    }
+  const _ClientApi(this._api, {required this.gymId, required this.clientId});
 
-    // The client's active packages; which of them is this coach's is worked out below.
-    List<SessionPackageModel> packages = <SessionPackageModel>[];
-    var packageFailed = false;
-    try {
-      packages = await apiClient.get<List<SessionPackageModel>>(
-        ApiEndpoints.sessionPackages,
-        queryParameters: {
-          'gymId': gymId,
-          'memberId': clientId,
-          'status': 'active',
-        },
+  /// The server answers with a list, or a page of one (`items`).
+  static List<T> Function(dynamic) _listOf<T>(T Function(Map<String, dynamic>) fromJson) => (data) {
+        final list = data is Map ? data['items'] : data;
+        return list is List ? [for (final e in list) fromJson(Map<String, dynamic>.from(e as Map))] : <T>[];
+      };
+
+  /// `MemberDto` carries `memberId` (the user id) and `phoneNumber`; [UserModel] reads `id` and `phone`.
+  Future<UserModel> user() => _api.get<UserModel>(
+        ApiEndpoints.gymMemberById(GymId(gymId), MemberId(clientId)),
         parser: (data) {
-          if (data is List) {
-            return data
-                .map((e) =>
-                    SessionPackageModel.fromJson(e as Map<String, dynamic>))
-                .toList();
-          }
-          return <SessionPackageModel>[];
+          final json = Map<String, dynamic>.from(data as Map);
+          json['id'] ??= json['memberId'];
+          json['phone'] ??= json['phoneNumber'];
+          return UserModel.fromJson(json);
         },
       );
-    } catch (_) {
-      packageFailed = true;
-    }
-    final running = _runningWithCoach(ref, packages);
 
-    // Fetch member notes
-    List<ClientNote> notes = <ClientNote>[];
-    var notesFailed = false;
-    if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords)) {
-      try {
-        notes = await apiClient.get<List<ClientNote>>(
-          ApiEndpoints.gymMemberNotes(GymId(gymId), MemberId(clientId)),
-          parser: (data) {
-            if (data is List) {
-              return data
-                  .map((e) => ClientNote.fromJson(e as Map<String, dynamic>))
-                  .toList();
-            }
-            return <ClientNote>[];
-          },
-        );
-      } catch (_) {
-        notesFailed = true;
-      }
-    }
+  Future<List<WorkoutAssignmentModel>> workouts() => _api.get<List<WorkoutAssignmentModel>>(
+        ApiEndpoints.workoutAssignments,
+        queryParameters: {'clientId': clientId, 'page': 1, 'pageSize': 50},
+        parser: _listOf(WorkoutAssignmentModel.fromJson),
+      );
 
-    IntakeForm? intake;
-    var intakeFailed = false;
-    if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords)) {
-      try {
-        intake = await IntakeForm.load(apiClient, gymId: gymId, clientId: clientId);
-      } catch (_) {
-        intakeFailed = true;
-      }
-    }
+  /// The client's active packages, with any coach.
+  Future<List<SessionPackageModel>> packages() => _api.get<List<SessionPackageModel>>(
+        ApiEndpoints.sessionPackages,
+        queryParameters: {'gymId': gymId, 'memberId': clientId, 'status': 'active'},
+        parser: _listOf(SessionPackageModel.fromJson),
+      );
 
-    return ClientDetailData(
-      user: user,
-      sessions: sessions,
-      workoutAssignments: workouts,
-      activePackage: running?.package,
-      runningPackages: running?.count ?? 1,
-      notes: notes,
-      intake: intake,
-      sessionsFailed: sessionsFailed,
-      workoutsFailed: workoutsFailed,
-      packageFailed: packageFailed,
-      notesFailed: notesFailed,
-      intakeFailed: intakeFailed,
-    );
-  },
-);
+  Future<List<ClientNote>> notes() => _api.get<List<ClientNote>>(
+        ApiEndpoints.gymMemberNotes(GymId(gymId), MemberId(clientId)),
+        parser: _listOf(ClientNote.fromJson),
+      );
+
+  /// Every session with this client, not only the server's default month.
+  Future<List<SessionModel>> sessions(DateTime today) =>
+      ClientSessionsLoader(_api, gymId: gymId).load(clientId, today: today);
+
+  Future<IntakeForm?> intake() => IntakeForm.load(_api, gymId: gymId, clientId: clientId);
+}
+
+/// Detailed client data by ID.
+final clientDetailProvider = FutureProvider.autoDispose.family<ClientDetailData, String>((ref, clientId) async {
+  final flags = ref.read(featureFlagsProvider);
+  final apiClient = ref.watch(apiClientProvider);
+  final gymId = ref.watch(activeGymIdProvider);
+  if (gymId == null) throw const ApiException(message: 'No active gym selected.', errorCode: 'NO_ACTIVE_GYM');
+
+  final api = _ClientApi(apiClient, gymId: gymId, clientId: clientId);
+  final keepsRecords = flags.isEnabled(FeatureFlagKeys.gymMemberRecords);
+  final today = ref.read(clockProvider)();
+  final user = await api.user();
+  final sessions = await _part(() => api.sessions(today));
+  final workouts = await _part(api.workouts, isOn: flags.isEnabled(FeatureFlagKeys.trainingWorkouts));
+  final packages = await _part(api.packages);
+  final notes = await _part(api.notes, isOn: keepsRecords);
+  final intake = await _part(api.intake, isOn: keepsRecords);
+  final running = _runningWithCoach(ref, packages.value ?? const []);
+
+  return ClientDetailData(
+    user: user,
+    sessions: sessions.value ?? const [],
+    workoutAssignments: workouts.value ?? const [],
+    activePackage: running?.package,
+    runningPackages: running?.count ?? 1,
+    notes: notes.value ?? const [],
+    intake: intake.value,
+    sessionsFailed: sessions.failed,
+    workoutsFailed: workouts.failed,
+    packageFailed: packages.failed,
+    notesFailed: notes.failed,
+    intakeFailed: intake.failed,
+  );
+});
 
 /// pt.progress_measurements: the client's progress since day one + goal (own clients only;
 /// the API answers 403 otherwise).
