@@ -52,6 +52,21 @@ public sealed class ManyHandsAtOnceIntegrationTests : BaseIntegrationTest
         (await RosterAsync()).Should().BeEquivalentTo(added.Append(_firstMember));
     }
 
+    // The account was made, then "try again" came back: reception never saw the first password.
+    [Fact]
+    public async Task New_members_added_at_the_same_moment_all_get_their_first_password_and_a_number()
+    {
+        var desk = CreateStaffClient(gymId: _gymId);
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => desk.PostAsync("api/v1/identity/users/staff-create",
+            new { firstName = "Sara", lastName = "Adel", phone = AccountSeed.NewPhone(), email = $"{Guid.NewGuid():N}@test.local" })));
+
+        var added = await Task.WhenAll(answers.Select(a => a.DataAsync(HttpStatusCode.Created)));
+        added.Should().OnlyContain(m => m.GetProperty("initialPassword").GetString() == "12345678");
+        added.Select(m => m.GetProperty("memberNumber").GetString()).Should().OnlyHaveUniqueItems();
+        (await RosterAsync()).Should().BeEquivalentTo(added.Select(m => m.GetProperty("userId").GetGuid()).Append(_firstMember));
+    }
+
     [Fact]
     public async Task A_late_save_of_something_else_does_not_wipe_a_member_just_added()
     {
