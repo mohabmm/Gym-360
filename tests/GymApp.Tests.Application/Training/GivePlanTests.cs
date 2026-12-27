@@ -46,6 +46,20 @@ public sealed class GivePlanTests : CoachPlanFixture
     public async Task Someone_elses_client_gets_nothing() =>
         (await Give(AsOtherCoach, Weeks(1))).Error.Should().Be(TrainingPlanErrors.PlanForbidden);
 
+    [Fact]
+    public async Task A_plan_is_copied_from_a_template_the_coach_can_see()
+    {
+        Task<Result<TrainingPlanDto>> GiveFrom(PlanTemplate template)
+        {
+            Templates.GetByIdAsync(Gym, template.Id, Arg.Any<CancellationToken>()).Returns(template);
+            return new AssignTrainingPlanCommandHandler(Access, Templates, Plans, Events, UnitOfWork).Handle(
+                new AssignTrainingPlanCommand(AsCoach, Client, new DateOnly(2026, 12, 31), template.Id, Content: null), default);
+        }
+
+        (await GiveFrom(PlanTemplate.CreateForGym(AsManager.AsTemplateUser, Content()))).Value.Summary.Name.Should().Be("Full body");
+        (await GiveFrom(PlanTemplate.CreateForCoach(AsOtherCoach.AsTemplateUser, Content()))).Error.Should().Be(TrainingPlanErrors.TemplateNotFound);
+    }
+
     [Theory]
     [InlineData(FeatureKeys.PtTrainingPlan)]
     [InlineData(FeatureKeys.PtPlanAssignment)]

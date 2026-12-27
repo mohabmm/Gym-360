@@ -54,6 +54,15 @@ public class WrittenDietTests
     }
 
     [Fact]
+    public async Task The_coachs_target_is_kept_and_a_meal_without_swaps_offers_none()
+    {
+        var plan = await GivenAsync(Diet(Lunch(Rice(195))) with { Target = new DietTargetInput(1800, 150, 160, 60) });
+
+        (plan.DailyCalorieTarget, plan.MacroTargets, plan.IsTemplate).Should().Be((1800, new MacroTargets(150, 160, 60), false));
+        plan.Days.Should().OnlyContain(d => d.Alternatives.Count == 0);
+    }
+
+    [Fact]
     public async Task A_meal_without_a_swap_keeps_the_next_swap_in_its_place()
     {
         var withSwap = Lunch(Rice(195)) with { Swap = new WrittenSwapInput("مكرونة", null, new List<FoodItemDto> { Typed("مكرونة") }) };

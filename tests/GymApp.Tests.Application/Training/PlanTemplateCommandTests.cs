@@ -79,6 +79,8 @@ public sealed class PlanTemplateCommandTests : CoachPlanFixture
         await NothingSaved();
         (await SaveAsTemplate(plan, AsCoach, name: " My plan ")).Value.Summary.Name.Should().Be("My plan");
         (await SaveAsTemplate(plan, AsCoach)).Value.Summary.Name.Should().Be("Full body");
+        await Templates.Received(2).AddAsync(Arg.Any<PlanTemplate>(), Arg.Any<CancellationToken>());
+        await UnitOfWork.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -109,10 +111,25 @@ public sealed class PlanTemplateCommandTests : CoachPlanFixture
     {
         var template = GymTemplate();
         (await Editor.Handle(new ArchivePlanTemplateCommand(AsManager, template.Id), default)).IsSuccess.Should().BeTrue();
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 
         (await Copy(template, AsCoach)).Error.Should().Be(TrainingPlanErrors.TemplateNotFound);
         (await Copy(template, AsManager)).Error.Should().Be(TrainingPlanErrors.TemplateNotFound);
         (await Edit(template, AsManager)).Error.Should().Be(TrainingPlanErrors.TemplateNotFound);
+    }
+
+    [Fact]
+    public async Task A_template_for_the_whole_gym_is_made_by_a_manager_and_saved()
+    {
+        Task<Result<PlanTemplateDto>> Create(PlanActor by) =>
+            new CreatePlanTemplateCommandHandler(Access, Templates, UnitOfWork).Handle(new CreatePlanTemplateCommand(by, true, NewContent), default);
+
+        (await Create(AsCoach)).Error.Should().Be(TrainingPlanErrors.TemplateForbidden);
+        await NothingSaved();
+
+        (await Create(AsManager)).Value.Summary.Scope.Should().Be("Gym");
+        await Templates.Received(1).AddAsync(Arg.Any<PlanTemplate>(), Arg.Any<CancellationToken>());
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -69,6 +69,14 @@ public sealed class UpdateMealPlanCommandHandlerTests
     }
 
     [Fact]
+    public async Task Changing_only_the_name_is_kept()
+    {
+        await Update(_nothing with { Name = "Bulk" });
+
+        _plan.Name.Should().Be("Bulk");
+    }
+
+    [Fact]
     public async Task Changing_only_the_macros_is_kept()
     {
         await Update(_nothing with { MacroTargets = new MacroTargetsDto(180, 300, 80) });
