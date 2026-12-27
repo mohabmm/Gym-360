@@ -6,7 +6,6 @@ import 'package:gymapp_trainee/features/progress/data/inbody/inbody_sheet_parser
 import 'package:gymapp_trainee/features/progress/data/inbody/inbody_text_reader.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/inbody_scan_screen.dart';
 
-import '../helpers/member_screen.dart' show fillFields;
 import '../integration/helpers/sample_payloads.dart';
 import 'languages.dart';
 import 'member_app.dart';
@@ -15,7 +14,7 @@ void main() {
   MemberApp.setUpPhone();
   group('the body tab', _bodyTests);
   group('the member\'s goal', _goalTests);
-  group('logging a weight', _weightTests);
+  group('logging a measurement', _measuringTests);
   group('an InBody sheet', _inBodyTests);
   group('sharing a session', _shareTests);
 }
@@ -112,19 +111,36 @@ void _goalTests() {
   });
 }
 
-void _weightTests() {
-  for (final (status, ar, en) in const [
-    (409, 'لقد سجلت وزنك اليوم بالفعل', 'Weight already logged for today'),
-    (500, 'تعذر حفظ الوزن', 'Could not save weight'),
-  ]) {
-    memberTestInBothLanguages('refused with $status says why, and the weight is still in the field', (tester, app, isArabic) async {
-      app.server.refuse(ApiEndpoints.bodyMetrics, status);
-      await app.go(tester, AppRoutes.logWeight);
-      await fillFields(tester, {isArabic ? 'الوزن (كجم)' : 'Weight (kg)': '76'});
-      await app.tap(tester, find.byType(FilledButton));
+void _measuringTests() {
+  final weight = find.byKey(const ValueKey('metric-weight'));
+  final save = find.byKey(const ValueKey('save-measurements'));
 
-      expect(find.text(isArabic ? ar : en), findsOneWidget);
+  memberTest('is sent as the member\'s own, then the numbers are read again', (tester, app) async {
+    await app.open(tester);
+    await _openBody(tester, app);
+    await app.tap(tester, find.byIcon(Icons.add));
+    final before = app.server.reads(ApiEndpoints.progressJourney);
+    await tester.enterText(weight, '٧٦٫٥');
+    await tester.pump();
+    await app.tap(tester, save);
+
+    final sent = app.server.sent('POST', ApiEndpoints.bodyMetrics).single as Map;
+    expect((sent['weight'], sent['source'], sent['userId'], sent['gymId']), (76.5, 'SelfReported', 'user-1', 'gym-1'));
+    expect(app.server.reads(ApiEndpoints.progressJourney), before + 1);
+  });
+
+  for (final status in [409, 500]) {
+    memberTestInBothLanguages('refused with $status says why, and what was typed is still there', (tester, app, isArabic) async {
+      final says = MeasurementFormStrings(isArabic);
+      app.server.refuse(ApiEndpoints.bodyMetrics, status);
+      await app.go(tester, AppRoutes.logMeasurements);
+      await tester.enterText(weight, '76');
+      await tester.pump();
+      await app.tap(tester, save);
+
+      expect(find.text(status == 409 ? says.alreadyRecorded : says.saveFailed), findsOneWidget);
       expect(find.text('76'), findsOneWidget);
+      expectOneLanguage(tester, app);
     });
   }
 }
@@ -170,6 +186,7 @@ void _inBodyTests() {
   memberTest('where the photo cannot be read the member types the numbers, and they are saved', (tester, app) async {
     await photograph(tester, app);
     await tester.enterText(weight, '80.5');
+    await tester.pump();
     await app.tap(tester, save);
 
     final sent = app.server.sent('POST', ApiEndpoints.inBodyScan).single as Map;
@@ -196,6 +213,7 @@ void _inBodyTests() {
       app.server.refuse(ApiEndpoints.inBodyScan, status);
       await photograph(tester, app);
       await tester.enterText(weight, '805');
+      await tester.pump();
       await app.tap(tester, save);
 
       expect(find.text(says), findsOneWidget);

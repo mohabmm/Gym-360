@@ -36,7 +36,6 @@ void main() {
     for (final path in [
       AppRoutes.home,
       AppRoutes.progress,
-      AppRoutes.logWeight,
       AppRoutes.logMeasurements,
       AppRoutes.schedule,
       '/schedule/sessions/abc',

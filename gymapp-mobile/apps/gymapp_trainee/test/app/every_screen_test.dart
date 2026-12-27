@@ -19,7 +19,6 @@ const _screens = {
   AppRoutes.workoutHistory: 'سجل التمارين',
   '${AppRoutes.workoutPreview}?workoutId=workout-1': 'تمرين من المدرب',
   AppRoutes.progress: 'تقدمي',
-  AppRoutes.logWeight: 'تسجيل الوزن',
   AppRoutes.logMeasurements: 'قياسات الجسم',
   AppRoutes.inBodyScan: 'قراءة InBody',
   AppRoutes.trialComplete: 'جدّد باقتك',

@@ -32,7 +32,7 @@ void _bottomBarTests() {
     expect(_lit(tester), 'الرئيسية');
 
     for (final (tab, address, inside) in const [
-      ('التقدم', AppRoutes.progress, AppRoutes.logWeight),
+      ('التقدم', AppRoutes.progress, AppRoutes.logMeasurements),
       ('حصصي', AppRoutes.schedule, '/schedule/sessions/s3'),
       ('المزيد', AppRoutes.more, AppRoutes.settings),
       ('الرئيسية', AppRoutes.home, PlanRoutes.plan),

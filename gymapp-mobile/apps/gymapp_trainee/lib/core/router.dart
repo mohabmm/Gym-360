@@ -19,7 +19,6 @@ import '../features/workouts/presentation/screens/workout_history_screen.dart';
 import '../features/progress/presentation/screens/progress_dashboard_screen.dart';
 import '../features/progress/presentation/screens/exercise_progress_screen.dart';
 import '../features/progress/presentation/screens/session_progress_screen.dart';
-import '../features/progress/presentation/screens/log_weight_screen.dart';
 import '../features/progress/presentation/screens/log_measurements_screen.dart';
 import '../features/progress/presentation/screens/inbody_scan_screen.dart';
 import '../features/progress/presentation/screens/progress_photos_screen.dart';
@@ -67,7 +66,6 @@ class AppRoutes {
   static const String workoutHistory = '/workouts/history';
 
   static const String progress = '/progress';
-  static const String logWeight = '/progress/weight';
   static const String logMeasurements = '/progress/measurements';
   static const String progressPhotos = '/progress/photos';
   static const String inBodyScan = '/progress/inbody';
@@ -236,10 +234,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: ProgressDashboardScreen(),
             ),
             routes: [
-              GoRoute(
-                path: 'weight',
-                builder: (context, state) => const LogWeightScreen(),
-              ),
               GoRoute(
                 path: 'measurements',
                 builder: (context, state) => const LogMeasurementsScreen(),

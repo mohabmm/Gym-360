@@ -4,7 +4,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
-import '../helpers/member_screen.dart' show fillFields;
 import 'member_app.dart';
 
 /// On a slow line the member taps and goes to another screen before the answer comes. What they
@@ -91,12 +90,13 @@ void main() {
     expect(find.text('جاية'), findsOneWidget);
   });
 
-  memberTest('a weight saved on the way out is in the member\'s progress', (tester, app) async {
+  memberTest('a measurement saved on the way out is in the member\'s progress', (tester, app) async {
     await app.open(tester);
-    await app.go(tester, AppRoutes.logWeight);
+    await app.go(tester, AppRoutes.logMeasurements);
     final answer = app.server.hold('POST', ApiEndpoints.bodyMetrics);
-    await fillFields(tester, {'الوزن (كجم)': '76'});
-    await app.tap(tester, find.byType(FilledButton));
+    await tester.enterText(find.byKey(const ValueKey('metric-weight')), '76');
+    await tester.pump();
+    await app.tap(tester, find.byKey(const ValueKey('save-measurements')));
     await app.go(tester, AppRoutes.home);
     final before = app.server.reads(ApiEndpoints.progressJourney);
 
