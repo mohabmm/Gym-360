@@ -352,13 +352,13 @@ public sealed class Session : Entity
 
     private static Result ValidateMemberLog(MemberLogDetails details)
     {
-        if (!IsRating(details.Rating))
+        if (!IsRatingOrNotGiven(details.Rating))
             return Result.Failure(SchedulingErrors.InvalidRating);
 
         if (!IsExertion(details.PerceivedExertion))
             return Result.Failure(SchedulingErrors.InvalidExertion);
 
-        if (!IsRating(details.Satisfaction))
+        if (!IsRatingOrNotGiven(details.Satisfaction))
             return Result.Failure(SchedulingErrors.InvalidRating);
 
         return Result.Success();
@@ -366,6 +366,9 @@ public sealed class Session : Entity
 
     // 1–5 scale used for ratings, satisfaction and client effort.
     private static bool IsRating(int value) => value is >= 1 and <= 5;
+
+    // A member who only said how hard the session felt gave no rating, and none is made up for them.
+    private static bool IsRatingOrNotGiven(int? value) => value is null || IsRating(value.Value);
 
     // RPE: 1–10 scale.
     private static bool IsExertion(int value) => value is >= 1 and <= 10;

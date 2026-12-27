@@ -40,6 +40,7 @@ internal sealed class AnnouncementConfiguration : IEntityTypeConfiguration<Annou
 
         builder.Property(a => a.PublishedAt);
         builder.Property(a => a.ScheduledAt);
+        builder.Property(a => a.NotifiedAt);
         builder.Property(a => a.CreatedBy).IsRequired();
 
         builder.HasIndex(a => a.GymId);

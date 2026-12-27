@@ -20,4 +20,7 @@ public interface IGymMembershipChecker
     /// announcement → personal notifications) without reaching into the Gyms domain.
     /// </summary>
     Task<IReadOnlyList<Guid>> GetMemberIdsAsync(Guid gymId, CancellationToken cancellationToken = default);
+
+    /// <summary>The user ids of every coach currently working at the gym.</summary>
+    Task<IReadOnlyList<Guid>> GetTrainerIdsAsync(Guid gymId, CancellationToken cancellationToken = default);
 }

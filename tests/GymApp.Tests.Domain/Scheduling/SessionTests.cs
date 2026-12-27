@@ -443,6 +443,17 @@ public sealed class SessionTests
             .Which.Should().BeOfType<MemberLoggedSessionDomainEvent>();
     }
 
+    // One tap on "hard" used to be saved with a made-up 5 out of 5 the coach then read.
+    [Fact]
+    public void LogMemberSession_OnlyHowHardItFelt_KeepsNoRating()
+    {
+        var session = CreateCompletedSession();
+
+        session.LogMemberSession(new MemberLogDetails { PerceivedExertion = 9 }).IsSuccess.Should().BeTrue();
+
+        (session.MemberLog!.PerceivedExertion, session.MemberLog.Rating, session.MemberLog.Satisfaction).Should().Be((9, null, null));
+    }
+
     [Fact]
     public void LogMemberSession_DuplicateLog_ShouldFail()
     {

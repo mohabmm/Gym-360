@@ -19,6 +19,9 @@ public sealed class Announcement : Entity
     public TargetAudience TargetAudience { get; private set; }
     public DateTime? PublishedAt { get; private set; }
     public DateTime? ScheduledAt { get; private set; }
+
+    /// <summary>When people were told about it. Hiding it and showing it again does not tell them twice.</summary>
+    public DateTime? NotifiedAt { get; private set; }
     public Guid CreatedBy { get; private set; }
 
     public static Announcement Create(
@@ -44,6 +47,16 @@ public sealed class Announcement : Entity
     {
         PublishedAt = DateTime.UtcNow;
         RaiseDomainEvent(new AnnouncementPublishedDomainEvent(GymId, Id));
+    }
+
+    /// <summary>True the first time the announcement is out: that is when people are told.</summary>
+    public bool TryMarkNotified()
+    {
+        if (PublishedAt is null || NotifiedAt is not null)
+            return false;
+
+        NotifiedAt = PublishedAt;
+        return true;
     }
 
     public void Unpublish()

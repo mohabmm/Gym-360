@@ -103,7 +103,7 @@ public class CancelSessionCommandHandlerTests
         session.Status.Should().Be(SessionStatus.LateCancelled);
         session.CancellationReason.Should().Be("Traffic");
         _integrationEvents.Received(1).Enqueue(new SessionLateCancelledIntegrationEvent(
-            session.Id, session.TrainerId, session.MemberId, session.GymId, session.MemberId));
+            session.Id, session.TrainerId, session.MemberId, session.GymId, session.MemberId, session.ScheduledDate));
         _sessionRepository.Received(1).Update(session);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

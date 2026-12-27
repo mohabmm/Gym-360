@@ -36,6 +36,7 @@ internal sealed class FcmTokenStore : IFcmTokenStore
         if (existing is not null)
         {
             existing.RefreshLastSeen();
+            await _dbContext.SaveChangesAsync(ct);
             return;
         }
 

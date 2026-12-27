@@ -37,7 +37,8 @@ internal sealed class SessionCompletedIntegrationEventHandler : INotificationHan
         await DeductFromPackageAsync(notification, cancellationToken);
         // Even when no package counted the session (the member had none), the coach trained them.
         await _earningsRepository.RecordOnceAsync(
-            new EarnedSession(notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId),
+            new EarnedSession(
+                notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId, notification.TrainedOn),
             cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

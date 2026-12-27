@@ -10,4 +10,5 @@ public sealed record CreateAnnouncementCommand(
     string Category,
     string TargetAudience,
     DateTime? ScheduledAt,
-    Guid CreatedBy) : ICommand<Guid>;
+    Guid CreatedBy,
+    bool IsDraft = false) : ICommand<Guid>;

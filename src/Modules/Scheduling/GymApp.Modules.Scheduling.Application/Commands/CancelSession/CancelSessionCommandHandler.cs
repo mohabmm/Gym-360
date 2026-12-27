@@ -72,7 +72,8 @@ internal sealed class CancelSessionCommandHandler : ICommandHandler<CancelSessio
                     session.TrainerId,
                     session.MemberId,
                     session.GymId,
-                    request.CancelledBy));
+                    request.CancelledBy,
+                    session.ScheduledDate));
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

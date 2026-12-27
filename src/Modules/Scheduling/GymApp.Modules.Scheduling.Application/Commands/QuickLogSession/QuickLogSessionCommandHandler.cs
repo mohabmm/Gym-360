@@ -64,7 +64,7 @@ internal sealed class QuickLogSessionCommandHandler : ICommandHandler<QuickLogSe
         // 3/1-left and trial alerts), Communication asks the trainee to confirm, and Training
         // records the plan day when the coach picked one.
         _integrationEvents.Enqueue(new SessionCompletedIntegrationEvent(
-            session.Id, session.TrainerId, session.MemberId, session.GymId, PlanDayOf(request, schedule.Date)));
+            session.Id, session.TrainerId, session.MemberId, session.GymId, PlanDayOf(request, schedule.Date), schedule.Date));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

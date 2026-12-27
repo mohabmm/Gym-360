@@ -139,10 +139,10 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<int>("Rating")
+                    b.Property<int?>("Rating")
                         .HasColumnType("int");
 
-                    b.Property<int>("Satisfaction")
+                    b.Property<int?>("Satisfaction")
                         .HasColumnType("int");
 
                     b.Property<Guid>("SessionId")
@@ -288,9 +288,6 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("SetEntries")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<int>("Sets")
                         .HasColumnType("int");
 
@@ -312,6 +309,10 @@ namespace GymApp.Modules.Scheduling.Infrastructure.Persistence.Migrations
 
                     b.Property<decimal?>("Weight")
                         .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("_setEntries")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("SetEntries");
 
                     b.HasKey("Id");
 

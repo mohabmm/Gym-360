@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Time;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
@@ -5,7 +6,15 @@ using GymApp.Modules.Billing.Domain.ValueObjects;
 namespace GymApp.Modules.Billing.Application.IntegrationEvents;
 
 /// <summary>A session a coach earned: they trained the member, or the member cancelled too late.</summary>
-internal sealed record EarnedSession(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId);
+internal sealed record EarnedSession(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId, DateOnly? HeldOn = null)
+{
+    /// <summary>
+    /// The pay belongs to the day of the session, not to the day the coach wrote it down: one held
+    /// on the 31st and logged on the 1st is last month's pay. Null when the day is today or unknown.
+    /// </summary>
+    public DateTime? EarnedAt(DateTime utcNow) =>
+        HeldOn is { } day && day < GymCalendar.LocalDate(utcNow) ? GymCalendar.EndOfDayUtc(day) : null;
+}
 
 internal static class CoachSessionPay
 {
@@ -31,7 +40,8 @@ internal static class CoachSessionPay
             TrainerId = session.TrainerId,
             SessionId = session.SessionId,
             MemberId = session.MemberId,
-            RateApplied = rate.Value
+            RateApplied = rate.Value,
+            EarnedAt = session.EarnedAt(DateTime.UtcNow)
         }), cancellationToken);
     }
 }

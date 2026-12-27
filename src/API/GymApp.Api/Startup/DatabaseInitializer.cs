@@ -92,6 +92,7 @@ public static class DatabaseInitializer
 
             await PatchTrainingPlanTablesAsync();
             await PatchSessionVoiceNotesAsync();
+            await PatchNoticesAndFeelAsync();
 
             await SeedFeatureFlagsAsync();
 
@@ -286,6 +287,11 @@ IF LEN(@outboxUpgrade) > 0 EXEC sp_executesql @outboxUpgrade;");
         // the migrations (the legacy scheduling schema also gets it from its own idempotent migration).
         private Task PatchSessionVoiceNotesAsync() =>
             ApplySchemaPatchAsync("Session voice notes table", SessionVoiceNotesSchemaPatch.Sql, "voice session reports");
+
+        // Step 2c — announcements.NotifiedAt and a member log without a rating. Same reason as above.
+        // Runs after the migrations (the legacy schemas get the same from their own migrations).
+        private Task PatchNoticesAndFeelAsync() =>
+            ApplySchemaPatchAsync("Announcement notices and member log columns", NoticesAndFeelSchemaPatch.Sql, "announcements and session feedback");
 
         /// <summary>Runs one idempotent schema patch across existing schemas. Failure is logged, never fatal.</summary>
         private async Task ApplySchemaPatchAsync(string patch, string sql, string affected)

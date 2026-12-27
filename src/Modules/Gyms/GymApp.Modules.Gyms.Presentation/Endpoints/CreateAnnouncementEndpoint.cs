@@ -15,7 +15,8 @@ internal sealed class CreateAnnouncementEndpoint : IEndpoint
         string? ImageUrl,
         string Category,
         string TargetAudience,
-        DateTime? ScheduledAt);
+        DateTime? ScheduledAt,
+        bool IsDraft = false);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -36,7 +37,8 @@ internal sealed class CreateAnnouncementEndpoint : IEndpoint
                 request.Category,
                 request.TargetAudience,
                 request.ScheduledAt,
-                createdBy);
+                createdBy,
+                request.IsDraft);
 
             var result = await sender.Send(command);
 
@@ -46,7 +48,7 @@ internal sealed class CreateAnnouncementEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("Create a gym announcement")
-        .WithDescription("Creates a new announcement for the gym. Announcements can be scheduled for future publication and targeted to specific audience groups.")
+        .WithDescription("Creates a new announcement for the gym. It is published at once unless it is sent as a draft (isDraft) or scheduled, and is targeted to specific audience groups.")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)

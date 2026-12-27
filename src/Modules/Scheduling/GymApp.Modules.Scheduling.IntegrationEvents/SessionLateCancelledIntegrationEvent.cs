@@ -7,4 +7,5 @@ public sealed record SessionLateCancelledIntegrationEvent(
     Guid TrainerId,
     Guid MemberId,
     Guid GymId,
-    Guid CancelledBy) : IIntegrationEvent;
+    Guid CancelledBy,
+    DateOnly? BookedFor = null) : IIntegrationEvent;

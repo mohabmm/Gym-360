@@ -94,7 +94,7 @@ public sealed class SessionOutcomeCommandsTests
         (await Complete(session)).IsSuccess.Should().BeTrue();
 
         session.Status.Should().Be(SessionStatus.Completed);
-        _events.Received(1).Enqueue(new SessionCompletedIntegrationEvent(session.Id, Coach, Member, Gym));
+        _events.Received(1).Enqueue(new SessionCompletedIntegrationEvent(session.Id, Coach, Member, Gym, TrainedOn: session.ScheduledDate));
         await ShouldBeSaved(session);
     }
 

@@ -70,6 +70,16 @@ public class RecordPaymentCommandHandlerTests
     }
 
     [Fact]
+    public async Task The_member_is_told_how_much_the_gym_received()
+    {
+        var command = CreateValidCommand() with { Amount = 750m };
+
+        var payment = await RecordAsync(command);
+
+        _events.Received(1).Enqueue(new PaymentReceivedIntegrationEvent(payment!.Id, command.GymId, command.MemberId, 750m));
+    }
+
+    [Fact]
     public async Task Paying_for_a_package_the_member_already_has_does_not_create_a_second_one()
     {
         var existing = Guid.NewGuid();
