@@ -16,6 +16,7 @@ import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
 import '../widgets/client_profile_labels.dart';
 import '../widgets/client_whatsapp_button.dart';
+import '../widgets/client_workouts_tab.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
 import '../../../nutrition/diet/client_diet_tab.dart';
 
@@ -79,7 +80,9 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (
           'التمارين',
           'Workouts',
-          (d) => _WorkoutsTab(data: d, isArabic: isArabic)
+          (d) => d.workoutsFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : ClientWorkoutsTab(assignments: d.workoutAssignments, isArabic: isArabic)
         ),
       if (on(FeatureFlagKeys.gymMemberRecords))
         (
@@ -228,6 +231,24 @@ class _PartFailed extends ConsumerWidget {
       );
 }
 
+/// In place of the package card: with nothing there, the client would look like one with no package.
+class _PackageFailed extends ConsumerWidget {
+  final String clientId;
+
+  const _PackageFailed({required this.clientId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: AppErrorWidget(
+          compact: true,
+          message: "Couldn't load the package. Try again.",
+          messageAr: 'ماقدرناش نحمّل الباقة. جرّب تاني.',
+          onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
+        ),
+      );
+}
+
 class _OverviewTab extends StatelessWidget {
   final ClientDetailData data;
   final bool isArabic;
@@ -249,6 +270,7 @@ class _OverviewTab extends StatelessWidget {
             _ActivePackageCard(package: package, count: data.runningPackages, isArabic: isArabic),
             const SizedBox(height: 16),
           ],
+          if (data.packageFailed) _PackageFailed(clientId: data.user.id),
           if (data.user.goals case final goals? when goals.isNotEmpty) ...[
             _ChipSection(title: isArabic ? 'الأهداف' : 'Goals', labels: goals),
             const SizedBox(height: 16),
@@ -707,50 +729,6 @@ class _SessionRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WorkoutsTab extends StatelessWidget {
-  final ClientDetailData data;
-  final bool isArabic;
-
-  const _WorkoutsTab({required this.data, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (data.workoutAssignments.isEmpty) {
-      return EmptyState(
-        icon: Icons.fitness_center,
-        title: isArabic ? 'لا توجد تمارين معينة' : 'No workouts assigned',
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: data.workoutAssignments.length,
-      itemBuilder: (context, index) {
-        final assignment = data.workoutAssignments[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const CircleAvatar(
-              child: Icon(Icons.fitness_center),
-            ),
-            title: Text(
-              assignment.workout?.name ?? (isArabic ? 'تمرين' : 'Workout'),
-              style: theme.textTheme.titleSmall,
-            ),
-            subtitle: Text(
-              assignment.scheduledDate != null
-                  ? DateFormat('dd/MM/yyyy').format(assignment.scheduledDate!)
-                  : (assignment.status ?? ''),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-          ),
-        );
-      },
     );
   }
 }

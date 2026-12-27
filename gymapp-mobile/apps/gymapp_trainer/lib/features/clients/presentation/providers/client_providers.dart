@@ -9,25 +9,20 @@ import '../../data/coach_package.dart';
 /// Client summary for roster listing.
 class ClientSummary {
   final UserModel user;
-  final SessionModel? lastSession;
-  final SessionModel? nextSession;
   final List<String> goalTags;
 
   const ClientSummary({
     required this.user,
-    this.lastSession,
-    this.nextSession,
     this.goalTags = const [],
   });
 }
 
-/// Full client detail with 5 tabs of data.
+/// Everything the client's page shows.
 class ClientDetailData {
   final UserModel user;
   final List<SessionModel> sessions;
   final List<WorkoutAssignmentModel> workoutAssignments;
   final List<ProgressPhotoModel> progressPhotos;
-  final StreakModel? streak;
 
   /// What this coach is running with the client: their own package with sessions left (several
   /// added up), never another coach's. Null when the coach has none running.
@@ -37,8 +32,10 @@ class ClientDetailData {
   final int runningPackages;
   final List<ClientNote> notes;
 
-  /// The sessions, or the notes, could not be loaded: an empty list then means nothing.
+  /// What could not be loaded: an empty list, or no package, then means nothing.
   final bool sessionsFailed;
+  final bool workoutsFailed;
+  final bool packageFailed;
   final bool notesFailed;
 
   const ClientDetailData({
@@ -46,11 +43,12 @@ class ClientDetailData {
     this.sessions = const [],
     this.workoutAssignments = const [],
     this.progressPhotos = const [],
-    this.streak,
     this.activePackage,
     this.runningPackages = 1,
     this.notes = const [],
     this.sessionsFailed = false,
+    this.workoutsFailed = false,
+    this.packageFailed = false,
     this.notesFailed = false,
   });
 }
@@ -169,6 +167,7 @@ final clientDetailProvider =
 
     // Fetch workout assignments for this client.
     List<WorkoutAssignmentModel> workouts = <WorkoutAssignmentModel>[];
+    var workoutsFailed = false;
     if (flags.isEnabled(FeatureFlagKeys.trainingWorkouts)) {
       try {
         workouts = await apiClient.get<List<WorkoutAssignmentModel>>(
@@ -189,11 +188,14 @@ final clientDetailProvider =
                 .toList();
           },
         );
-      } catch (_) {}
+      } catch (_) {
+        workoutsFailed = true;
+      }
     }
 
     // The client's active packages; which of them is this coach's is worked out below.
     List<SessionPackageModel> packages = <SessionPackageModel>[];
+    var packageFailed = false;
     try {
       packages = await apiClient.get<List<SessionPackageModel>>(
         ApiEndpoints.sessionPackages,
@@ -212,7 +214,9 @@ final clientDetailProvider =
           return <SessionPackageModel>[];
         },
       );
-    } catch (_) {}
+    } catch (_) {
+      packageFailed = true;
+    }
     final running = _runningWithCoach(ref, packages);
 
     // Fetch member notes
@@ -244,6 +248,8 @@ final clientDetailProvider =
       runningPackages: running?.count ?? 1,
       notes: notes,
       sessionsFailed: sessionsFailed,
+      workoutsFailed: workoutsFailed,
+      packageFailed: packageFailed,
       notesFailed: notesFailed,
     );
   },

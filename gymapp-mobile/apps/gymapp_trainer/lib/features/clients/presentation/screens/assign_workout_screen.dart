@@ -6,6 +6,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../workouts/presentation/providers/workout_providers.dart';
+import '../../../workouts/presentation/workout_names.dart';
+import '../providers/client_providers.dart';
 
 class AssignWorkoutScreen extends ConsumerStatefulWidget {
   final String clientId;
@@ -21,6 +23,8 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
   String? _assigningId;
 
   Future<void> _assign(WorkoutModel workout) async {
+    // A second tap before the button is redrawn as busy must not give it twice.
+    if (_assigningId != null) return;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     setState(() => _assigningId = workout.id);
     try {
@@ -44,6 +48,8 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
           'startDate': startDate,
         },
       );
+      // The client's page behind this one lists it at once.
+      ref.invalidate(clientDetailProvider(widget.clientId));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(isArabic
@@ -74,8 +80,9 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
       ),
       body: TabletBody(child: workoutsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Text(failureOf(context, e)),
+        error: (e, _) => AppErrorWidget(
+          message: loadFailureText(e, isArabic: isArabic),
+          onRetry: () => ref.invalidate(trainerWorkoutsProvider),
         ),
         data: (workouts) {
           if (workouts.isEmpty) {
@@ -94,14 +101,8 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
               final isAssigning = _assigningId == w.id;
               return Card(
                 child: ListTile(
-                  title: Text(isArabic && w.nameAr != null && w.nameAr!.isNotEmpty
-                      ? w.nameAr!
-                      : w.name),
-                  subtitle: Text(
-                    isArabic
-                        ? ArabicNoun.exercises.of(w.exerciseCount ?? w.exercises.length)
-                        : '${w.exerciseCount ?? w.exercises.length} exercises',
-                  ),
+                  title: Text(w.shownName(isArabic: isArabic)),
+                  subtitle: Text(w.exercisesLabel(isArabic: isArabic)),
                   trailing: SizedBox(
                     width: 72,
                     child: isAssigning
