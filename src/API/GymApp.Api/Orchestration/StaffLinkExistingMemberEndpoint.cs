@@ -19,7 +19,8 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
 {
     internal sealed record Request(string? Phone, string? Section);
 
-    internal sealed record Response(Guid UserId, string MemberNumber);
+    /// <summary><c>Email</c> is what they sign in with: the lookup before it hides a stranger's.</summary>
+    internal sealed record Response(Guid UserId, string MemberNumber, string Email);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -60,7 +61,7 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         var joined = await desk.JoinAsync(new(gymId, userId, request.Section), ct);
         return joined.IsFailure
             ? ApiResults.Problem(joined.Error)
-            : ApiResults.Created(new Response(userId, joined.Value));
+            : ApiResults.Created(new Response(userId, joined.Value, lookup.Value.Email));
     }
 
     private static bool IsActiveElsewhere(Guid? activeGymId, Guid gymId) =>
