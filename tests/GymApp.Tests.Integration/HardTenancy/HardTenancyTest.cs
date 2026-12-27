@@ -90,15 +90,8 @@ public abstract class HardTenancyTest
 
     protected Task RunJobAsync(string jobName) => BackgroundJob.RunAsync(Factory.Services, jobName);
 
-    protected async Task ExecuteSqlAsync(string sql)
-    {
-        await using var connection = new SqlConnection(Factory.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = new SqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
-    }
-
-    protected async Task<object?> ScalarAsync(string sql)
+    /// <summary>Runs the statement; a query answers its first value.</summary>
+    protected async Task<object?> SqlAsync(string sql)
     {
         await using var connection = new SqlConnection(Factory.ConnectionString);
         await connection.OpenAsync();

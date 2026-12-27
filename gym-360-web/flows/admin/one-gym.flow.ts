@@ -18,7 +18,7 @@ test('a gym shows its owner, its real plan and its payment state', async ({ page
 
 // The server refuses these to support, so the buttons could only fail.
 test('support reads a gym and is offered no change to it', async ({ page, room, enter }) => {
-  await room.answers({ 'GET /gyms/g1/staff': [] });
+  await room.answers({ ...settingsWith([]), 'GET /gyms/g1/staff': [] });
   await enter('/gyms/g1', 'support');
   await expect(page.getByText('Plan: Pro')).toBeVisible();
   for (const change of [/^Edit/, /Suspend/, /Delete/]) await expect(button(page, change)).toHaveCount(0);

@@ -89,9 +89,9 @@ public sealed class PlatformAdminTests : HardTenancyTest
         (await ChurnAsync()).Should().Be(0m);
         var gyms = await SubscribedGymsAsync();
 
-        await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
+        await SqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
         var churn = await ChurnAsync();
-        await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
+        await SqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
 
         churn.Should().Be(Math.Round(100m / gyms, 2));
     }

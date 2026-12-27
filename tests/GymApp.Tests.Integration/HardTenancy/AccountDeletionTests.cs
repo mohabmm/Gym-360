@@ -62,7 +62,7 @@ public sealed class AccountDeletionTests : HardTenancyTest
             [otherCoachs.Id] = SessionStatus.Pending,
             [trained.Id] = SessionStatus.Completed,
         });
-        (await ScalarAsync($"SELECT COUNT(*) FROM {gym.SchemaPrefix}_scheduling.trainer_availabilities")).Should().Be(0);
+        (await SqlAsync($"SELECT COUNT(*) FROM {gym.SchemaPrefix}_scheduling.trainer_availabilities")).Should().Be(0);
     }
 
     [Fact]

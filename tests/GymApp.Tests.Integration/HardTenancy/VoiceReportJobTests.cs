@@ -103,7 +103,7 @@ public sealed class VoiceReportJobTests : HardTenancyTest, IDisposable
         await ListenAsync();
 
         (await ReportAsync(gym, id)).TranscriptStatus.Should().Be(VoiceTranscriptStatus.Pending);
-        await ExecuteSqlAsync($"DELETE FROM {gym.SchemaPrefix}_scheduling.session_voice_notes");
+        await SqlAsync($"DELETE FROM {gym.SchemaPrefix}_scheduling.session_voice_notes");
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class VoiceReportJobTests : HardTenancyTest, IDisposable
         var id = await RecordAsync(healthy);
         ServerHears("ok");
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_scheduling", "session_voice_notes"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_scheduling", "session_voice_notes"))
             await ListenAsync();
 
         (await ReportAsync(healthy, id)).Transcript.Should().Be("ok");

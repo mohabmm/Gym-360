@@ -98,7 +98,7 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         var (broken, healthy) = (await OpenGymAsync("Broken", _owner), await OpenGymAsync("Healthy", _owner));
         await Factory.SaveAsync(healthy, BillingRecords.Payment(healthy, 700m));
 
-        await using (await BrokenTable.TakeAsync(ExecuteSqlAsync, $"{broken.SchemaPrefix}_billing", "payments"))
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{broken.SchemaPrefix}_billing", "payments"))
             (await DashboardAsync()).GetProperty("totalRevenueLast30Days").GetDecimal().Should().Be(700m);
         await Factory.SaveAsync(broken, BillingRecords.Payment(broken, 100m));
 

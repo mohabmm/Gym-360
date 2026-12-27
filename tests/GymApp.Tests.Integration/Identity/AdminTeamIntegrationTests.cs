@@ -17,8 +17,11 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     public AdminTeamIntegrationTests(IntegrationTestWebAppFactory factory)
         : base(factory) { }
 
-    private HttpClient TeamMember(string adminRole) =>
-        CreateAuthenticatedClient(new TestPrincipal("admin") { AdminRole = adminRole });
+    /// <summary>The team's roles as the panel and the token write them.</summary>
+    public enum TeamRole { super_admin, admin, support, analyst }
+
+    private HttpClient TeamMember(TeamRole role) =>
+        CreateAuthenticatedClient(new TestPrincipal("admin") { AdminRole = role.ToString() });
 
     /// <summary>The form the panel sends for a new team member.</summary>
     private sealed record NewAdmin(string AdminRole)
@@ -37,22 +40,22 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
             .EnumerateArray().Single(u => u.GetProperty("id").GetGuid() == userId);
 
     [Theory]
-    [InlineData("super_admin")]
-    [InlineData("admin")]
-    [InlineData("support")]
-    [InlineData("analyst")]
-    public async Task A_new_team_member_signs_in_with_the_role_they_were_given(string adminRole)
+    [InlineData(TeamRole.super_admin)]
+    [InlineData(TeamRole.admin)]
+    [InlineData(TeamRole.support)]
+    [InlineData(TeamRole.analyst)]
+    public async Task A_new_team_member_signs_in_with_the_role_they_were_given(TeamRole adminRole)
     {
-        var admin = new NewAdmin(adminRole);
+        var admin = new NewAdmin(adminRole.ToString());
 
         var id = await CreateAdminAsync(admin);
 
         var signIn = await (await HttpClient.PostAsync("api/v1/identity/login", new { admin.Email, admin.Password })).DataAsync();
         var claims = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
             .ReadJwtToken(signIn.GetProperty("accessToken").GetString()).Claims;
-        claims.Single(c => c.Type == "adminRole").Value.Should().Be(adminRole);
+        claims.Single(c => c.Type == "adminRole").Value.Should().Be(adminRole.ToString());
         var listed = await ListedAsync("platform_admin", id);
-        (listed.GetProperty("adminRole").GetString(), listed.GetProperty("status").GetString()).Should().Be((adminRole, "active"));
+        (listed.GetProperty("adminRole").GetString(), listed.GetProperty("status").GetString()).Should().Be((adminRole.ToString(), "active"));
     }
 
     [Fact]
@@ -73,10 +76,10 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     }
 
     [Theory]
-    [InlineData("admin")]
-    [InlineData("support")]
-    [InlineData("analyst")]
-    public async Task Only_the_super_admin_manages_the_team_and_the_settings(string adminRole)
+    [InlineData(TeamRole.admin)]
+    [InlineData(TeamRole.support)]
+    [InlineData(TeamRole.analyst)]
+    public async Task Only_the_super_admin_manages_the_team_and_the_settings(TeamRole adminRole)
     {
         var teamMember = TeamMember(adminRole);
         var superAdminId = await CreateAdminAsync(new("super_admin"));
@@ -92,10 +95,10 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     }
 
     [Theory]
-    [InlineData("admin", true)]
-    [InlineData("support", false)]
-    [InlineData("analyst", false)]
-    public async Task An_admin_changes_gyms_and_their_people_and_support_only_looks(string adminRole, bool mayChange)
+    [InlineData(TeamRole.admin, true)]
+    [InlineData(TeamRole.support, false)]
+    [InlineData(TeamRole.analyst, false)]
+    public async Task An_admin_changes_gyms_and_their_people_and_support_only_looks(TeamRole adminRole, bool mayChange)
     {
         var teamMember = TeamMember(adminRole);
         var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
