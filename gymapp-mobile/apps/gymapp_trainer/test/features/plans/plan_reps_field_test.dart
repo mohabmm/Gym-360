@@ -70,4 +70,34 @@ void main() {
 
     expect(saved?.seconds, 45);
   });
+
+  // One link without "https://", or a note too long, made the server refuse the whole plan with
+  // "Couldn't save. Try again." and nothing to say which exercise.
+  for (final (pasted, kept) in [
+    ('youtube.com/watch?v=abc', 'https://youtube.com/watch?v=abc'),
+    ('شوف دي https://youtu.be/abc?si=1 حلوة', 'https://youtu.be/abc?si=1'),
+    ('  ', null),
+  ]) {
+    testWidgets('a video pasted as "$pasted" is kept as a link the plan can save', (tester) async {
+      final saved = await saveTyped(tester, ExerciseDraft(name: 'Squat'), ('How-to video link (optional)', pasted));
+      expect(saved!.toModel().videoUrl, kept);
+    });
+  }
+
+  testWidgets('words in place of the video link are pointed out on the field', (tester) async {
+    final saved = await saveTyped(tester, ExerciseDraft(name: 'Squat'), ('How-to video link (optional)', 'later'));
+    expect(saved, isNull, reason: 'the sheet stays open');
+    expect(find.text('Paste a link, or leave it empty'), findsOneWidget);
+  });
+
+  testWidgets('a note stops at the length the server keeps', (tester) async {
+    final saved = await saveTyped(tester, ExerciseDraft(name: 'Squat'), ('Notes for the trainee', 'ن' * 600));
+    expect(saved!.notes, hasLength(500));
+  });
+
+  for (final time in ['0', '9999']) {
+    testWidgets('a time of $time seconds is not taken', (tester) async {
+      expect(await saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', time)), isNull);
+    });
+  }
 }
