@@ -240,6 +240,23 @@ void _writingTests() {
     expect(app.server.sent('POST', _messages), hasLength(1));
   });
 
+  memberTest('a long talk opens on its last message, and stays on it when one is sent', (tester, app) async {
+    final talk = [for (var i = 1; i <= 40; i++) _message('$i', 'رسالة رقم $i', minute: i)];
+    _omarWrote(app, talk.reversed.toList());
+    await app.open(tester);
+    tester.view.physicalSize = const Size(600, 900);
+    await _openChat(tester, app);
+    expect(find.text('رسالة رقم 40').hitTestable(), findsOneWidget);
+    expect(find.text('رسالة رقم 1'), findsNothing);
+
+    final mine = _message('41', 'جاية', from: 'user-1', minute: 50);
+    _omarWrote(app, [mine, ...talk.reversed]);
+    await write(tester, 'جاية');
+    await MemberApp.settle(tester);
+
+    expect(find.text('جاية').hitTestable(), findsOneWidget);
+  });
+
   memberTest('spaces alone are not a message', (tester, app) async {
     await app.open(tester);
     await _openChat(tester, app);
@@ -271,6 +288,7 @@ void _writingTests() {
     await MemberApp.settle(tester);
 
     expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.descendant(of: find.byType(ListView), matching: find.text('123')), findsNothing, reason: 'it did not go');
     app.server.recover(_messages);
     expectOneLanguage(tester, app);
   });

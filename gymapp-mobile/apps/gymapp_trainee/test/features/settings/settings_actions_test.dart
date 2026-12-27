@@ -202,5 +202,6 @@ void _consentTests() {
     await letNetworkAnswer(tester);
 
     expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
   });
 }
