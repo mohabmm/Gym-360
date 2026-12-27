@@ -38,7 +38,19 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _assignment = AssignTrainerDraft();
   bool _loading = false;
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  /// Kept from the open page: adding a member goes on after the page is closed, when the
+  /// page's own `ref` and `context` throw.
+  late ProviderContainer _desk;
+  late ScaffoldMessengerState _messenger;
+  late bool _isArabic;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _desk = ProviderScope.containerOf(context);
+    _messenger = ScaffoldMessenger.of(context);
+    _isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  }
 
   @override
   void dispose() {
@@ -51,18 +63,17 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     super.dispose();
   }
 
-  void _showError(Object e) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: _isArabic))));
-  }
+  void _showError(Object e) => _tell(staffErrorText(e, isArabic: _isArabic));
+
+  void _tell(String text) => _messenger.showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
+      final sell = quickAssignSale(ref, _assignment);
       final member = await _createOrLinkMember();
-      if (member != null) await _assignCoach(member);
+      if (member != null) await _assignCoach(member, sell);
     } catch (e) {
       _showError(e);
     } finally {
@@ -80,7 +91,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
   /// Creates the member (or re-links an existing one). Null when staff cancelled.
   Future<_AddedMember?> _createOrLinkMember() async {
-    final apiClient = ref.read(apiClientProvider);
+    final apiClient = _desk.read(apiClientProvider);
     final phone = _phoneController.text.trim();
     final Map<String, dynamic> created;
     try {
@@ -94,7 +105,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       // Offer to re-link them to this gym instead of creating a duplicate
       // (matches staff web). Other 409s (email taken, number reserved for
       // another role) can't be resolved by a phone lookup: show their message.
-      if (e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists') {
+      // With the page closed there is nobody to ask, so that message is shown too.
+      if (mounted && _phoneIsTaken(e)) {
         return _offerLinkExisting(phone);
       }
       rethrow;
@@ -105,7 +117,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     // the member number. Only link explicitly when it did not.
     if (created['memberNumber'] == null) {
       await apiClient.post<void>(
-        ApiEndpoints.gymMembers(GymId(ref.read(currentGymIdProvider))),
+        ApiEndpoints.gymMembers(GymId(_desk.read(currentGymIdProvider))),
         data: {'userId': userId},
         parser: (_) {},
       );
@@ -122,6 +134,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       ),
     );
   }
+
+  static bool _phoneIsTaken(ApiException e) => e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists';
 
   Map<String, dynamic> _newMemberBody(String phone) {
     final nationalId = _nationalIdController.text.trim();
@@ -140,23 +154,27 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   ///
   /// Either way the desk then sees the member was added, with their login details to
   /// copy or send on WhatsApp.
-  Future<void> _assignCoach(_AddedMember member) async {
+  ///
+  /// With the page closed the sale is still sent; a message says how it ended.
+  Future<void> _assignCoach(_AddedMember member, QuickAssignSale sell) async {
     final memberId = member.id;
-    refreshAfterPackageChange(ref, memberId);
+    refreshDeskNumbers(_desk, memberId);
     // One guard for the first try and the dialog after it: when the first try was saved
     // although its answer never came, the dialog must not sell the same sessions again.
-    final guard = memberSaleGuard(ref, memberId);
+    final guard = memberSaleGuard(_desk.read(apiClientProvider), memberId);
     var assignedAtOnce = true;
+    var assigned = true;
     try {
-      await guard.sell(() => submitQuickAssign(ref, memberId: memberId, draft: _assignment));
+      await guard.sell(() => sell(memberId));
     } catch (e) {
       assignedAtOnce = false;
-      _showError(e);
-      if (!mounted) return;
-      await showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
+      assigned = await _assignAgain(e, memberId, guard);
     }
-    if (!mounted) return;
-    refreshAfterPackageChange(ref, memberId);
+    refreshDeskNumbers(_desk, memberId);
+    if (!mounted) {
+      _tell(memberAddedText(member.login.name, withSessions: assigned, isArabic: _isArabic));
+      return;
+    }
     await showMemberAddedDialog(context, member.login);
     if (!mounted) return;
     if (assignedAtOnce) {
@@ -164,6 +182,13 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     } else {
       context.pushReplacement('/members/$memberId');
     }
+  }
+
+  /// The assign dialog after the first try failed with [error]. True when it sold the sessions.
+  Future<bool> _assignAgain(Object error, String memberId, PackageSaleGuard guard) async {
+    if (!mounted) return false;
+    _showError(error);
+    return showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
   }
 
   /// Resolves the existing trainee behind a duplicate phone, asks staff to confirm,
@@ -180,9 +205,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
     final name = '${match['firstName'] ?? ''} ${match['lastName'] ?? ''}'.trim();
     if (match['isAlreadyMemberOfThisGym'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_isArabic ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym'),
-      ));
+      _tell(_isArabic ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym');
       return null;
     }
 
@@ -231,8 +254,12 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     );
   }
 
+  /// Back stays shut while a member is being added: leaving hid their login details and
+  /// whether the coach and sessions were assigned.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = _isArabic;
     final trainersAsync = ref.watch(trainersProvider);
     final trainers = assignableTrainers(trainersAsync.valueOrNull ?? const <UserModel>[]);

@@ -9,6 +9,11 @@ import 'package:gymapp_trainee/core/member_data.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/core/push_tap_navigator.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/home/presentation/widgets/journey_cards.dart';
+import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
+import 'package:gymapp_trainee/features/nutrition/presentation/providers/nutrition_providers.dart';
+import 'package:gymapp_trainee/features/plan/data/plan_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/providers/scheduling_providers.dart';
 
 /// The push service as the app shell uses it: a stream of messages and the tap that woke the app.
@@ -103,6 +108,26 @@ void main() {
 
     expect(app.sessionLoads, 2);
   });
+
+  // Each of these used to stay as it was when first loaded, for as long as the app was in memory.
+  final kept = <String, ProviderOrFamily>{
+    'the sessions': mySessionsAllProvider,
+    "the coach's board, which a session recap is read from": myExerciseProgressProvider,
+    'the plan': myPlanProvider,
+    'the running packages': activePackagesProvider,
+    'all packages': allPackagesProvider,
+    'the journey numbers on home': journeySnapshotProvider,
+    "today's date, which the food and water logs follow": nutritionTodayProvider,
+  };
+  for (final MapEntry(key: what, value: provider) in kept.entries) {
+    test('$what: asked for again on a push or on coming back', () {
+      final reloaded = <ProviderOrFamily>[];
+
+      MemberDataRefresher(reloaded.add).refresh();
+
+      expect(reloaded, contains(provider));
+    });
+  }
 
   test('a tap that also resumes the app reloads once, and again after the gap', () {
     var now = DateTime(2026, 12, 26, 10);

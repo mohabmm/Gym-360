@@ -21,19 +21,21 @@ class Phone {
   static const all = [smallIphone, smallAndroid, iphone];
 }
 
-/// A screen as a member with large text sees it: Arabic by default, text 1.3 times the normal
-/// size, light or dark. The test font is wider than a real one, so a pass here is a safe pass.
+/// A screen as a member with large text sees it: Arabic by default, text [textScale] times the
+/// normal size, light or dark. The test font is wider than a real one, so a pass here is a safe pass.
 class PhoneScene {
   final Widget screen;
   final List<Override> overrides;
   final Locale locale;
   final Brightness brightness;
+  final double textScale;
 
   const PhoneScene(
     this.screen, {
     this.overrides = const [],
     this.locale = const Locale('ar'),
     this.brightness = Brightness.light,
+    this.textScale = 1.3,
   });
 
   /// Pumps the screen on [phone]. A layout overflow fails the test by itself.
@@ -51,7 +53,7 @@ class PhoneScene {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(useMaterial3: true, colorSchemeSeed: AppColors.primary, brightness: brightness),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: screen,

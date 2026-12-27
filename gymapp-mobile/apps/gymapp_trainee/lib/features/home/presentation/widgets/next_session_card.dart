@@ -78,55 +78,11 @@ class NextSessionCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isArabic ? 'الجلسة القادمة' : 'Next Session',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color:
-                                theme.colorScheme.onSurface.withOpacity(0.5),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          withTrainerLabel,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                    child: _WithWhomAndWhen(
+                      at: next.scheduledAt,
+                      withTrainer: withTrainerLabel,
+                      isArabic: isArabic,
                     ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        isToday
-                            ? (isArabic ? 'اليوم' : 'Today')
-                            : DateFormatter.formatLong(
-                                next.scheduledAt,
-                                locale: isArabic ? 'ar' : 'en',
-                              ),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: isToday
-                              ? theme.colorScheme.primary
-                              : null,
-                        ),
-                      ),
-                      Text(
-                        DateFormatter.formatTime(
-                          next.scheduledAt,
-                          locale: isArabic ? 'ar' : 'en',
-                        ),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
                   ),
                   const SizedBox(width: 4),
                   IconButton(
@@ -186,5 +142,72 @@ class NextSessionCard extends ConsumerWidget {
             : 'Could not start chat. Try again.'),
       ));
     }
+  }
+}
+
+/// Who the session is with, and its date and time beside that. With large text there is no
+/// room for both on a phone: the date and time go underneath.
+class _WithWhomAndWhen extends StatelessWidget {
+  final DateTime at;
+  final String withTrainer;
+  final bool isArabic;
+
+  const _WithWhomAndWhen({required this.at, required this.withTrainer, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1;
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [_withWhom(context, maxLines: 2), const SizedBox(height: 4), _when(context, CrossAxisAlignment.start)],
+      );
+    }
+    return Row(children: [
+      Expanded(child: _withWhom(context, maxLines: 1)),
+      _when(context, CrossAxisAlignment.end),
+    ]);
+  }
+
+  Widget _withWhom(BuildContext context, {required int maxLines}) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isArabic ? 'الجلسة القادمة' : 'Next Session',
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          withTrainer,
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  Widget _when(BuildContext context, CrossAxisAlignment side) {
+    final theme = Theme.of(context);
+    final locale = isArabic ? 'ar' : 'en';
+    final isToday = DateUtils.isSameDay(at, DateTime.now());
+    return Column(
+      crossAxisAlignment: side,
+      children: [
+        Text(
+          isToday ? (isArabic ? 'اليوم' : 'Today') : DateFormatter.formatLong(at, locale: locale),
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: isToday ? theme.colorScheme.primary : null,
+          ),
+        ),
+        Text(
+          DateFormatter.formatTime(at, locale: locale),
+          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
   }
 }

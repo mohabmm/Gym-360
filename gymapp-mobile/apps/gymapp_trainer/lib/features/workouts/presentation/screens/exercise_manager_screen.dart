@@ -429,7 +429,7 @@ class _AllExercisesTab extends ConsumerWidget {
             ),
       ),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(exerciseLibraryProvider),
       ),
     );
@@ -480,7 +480,7 @@ class _CustomExercisesTab extends ConsumerWidget {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(customExercisesProvider),
       ),
     );

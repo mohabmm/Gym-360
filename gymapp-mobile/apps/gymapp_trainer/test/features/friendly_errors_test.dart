@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/error_text.dart';
+import 'package:gymapp_trainer/core/providers.dart';
 import 'package:gymapp_trainer/features/auth/presentation/screens/register_screen.dart';
 import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_detail_screen.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_roster_screen.dart';
+import 'package:gymapp_trainer/features/home/presentation/providers/trainer_dashboard_provider.dart';
+import 'package:gymapp_trainer/features/home/presentation/screens/trainer_home_screen.dart';
 import 'package:gymapp_trainer/features/plans/data/plan_access.dart';
 import 'package:gymapp_trainer/features/plans/presentation/plan_flow.dart';
 
+import '../integration/helpers/coach_lists_server.dart';
 import '../phone/phone_harness.dart';
 
 const _crashed = ApiException(message: 'NullReferenceException at SessionsHandler', statusCode: 500);
@@ -40,6 +44,18 @@ void _loadFailureTests() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets("Home's schedule never shows the server crash text when it cannot load", (tester) async {
+    await pumpOnPhone(tester, const TrainerHomeScreen(), phone: const Phone(size: Size(1000, 2400), textScale: 1), overrides: [
+      ...CoachListsServer().lists,
+      featureFlagServiceProvider.overrideWithValue(BookingFlags()),
+      testModeProvider.overrideWith((ref) => false),
+      trainerDashboardProvider.overrideWith((ref) async => throw _crashed),
+    ]);
+
+    expect(find.text(_loadFailedAr), findsOneWidget);
+    expect(find.textContaining('NullReferenceException'), findsNothing);
+  });
 }
 
 /// Failures used to reach the coach as `e.toString()` ("ApiException(500): ...") or as an

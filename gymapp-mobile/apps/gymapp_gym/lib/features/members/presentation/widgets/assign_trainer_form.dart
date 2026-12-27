@@ -92,18 +92,24 @@ Map<String, dynamic> quickAssignPayload(QuickAssignTarget target, AssignTrainerD
       if (draft.isPaid) 'paymentMethod': draft.paymentMethod,
     };
 
-/// Creates the member's package with the chosen coach (the only way a member gets sessions).
-Future<void> submitQuickAssign(WidgetRef ref, {required String memberId, required AssignTrainerDraft draft}) async {
+/// Sells what the desk picked to the member with the given id.
+typedef QuickAssignSale = Future<void> Function(String memberId);
+
+/// The sale in [draft] (the only way a member gets sessions), read from the form now: Add
+/// Member sends it after the member is created, when the page may already be closed.
+QuickAssignSale quickAssignSale(WidgetRef ref, AssignTrainerDraft draft) {
   final assignedBy = ref.read(authProvider).valueOrNull?.user?.id;
   if (assignedBy == null) {
     throw const ApiException(message: 'No active session.', errorCode: 'NO_SESSION');
   }
-  await ref.read(apiClientProvider).post<void>(
+  final api = ref.read(apiClientProvider);
+  final picked = quickAssignPayload(
+    (gymId: ref.read(currentGymIdProvider), memberId: '', assignedBy: assignedBy),
+    draft,
+  );
+  return (memberId) => api.post<void>(
         ApiEndpoints.quickAssignPackage,
-        data: quickAssignPayload(
-          (gymId: ref.read(currentGymIdProvider), memberId: memberId, assignedBy: assignedBy),
-          draft,
-        ),
+        data: {...picked, 'memberId': memberId},
         parser: (_) {},
       );
 }
@@ -241,7 +247,7 @@ Future<bool> showAssignTrainerDialog(
     memberId: memberId,
     trainers: trainers,
     allowTrial: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions),
-    guard: guard ?? memberSaleGuard(ref, memberId),
+    guard: guard ?? memberSaleGuard(ref.read(apiClientProvider), memberId),
   );
   // The dialog answers with what to tell the desk; null when cancelled.
   final done = await showDialog<String>(context: context, builder: (_) => dialog);
@@ -299,7 +305,7 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
       _error = null;
     });
     try {
-      final outcome = await widget.guard.sell(() => submitQuickAssign(ref, memberId: widget.memberId, draft: _draft));
+      final outcome = await widget.guard.sell(() => quickAssignSale(ref, _draft)(widget.memberId));
       if (mounted) Navigator.of(context).pop(_assignedText(outcome, isTrial: _draft.isTrial, isArabic: isArabic));
     } catch (e) {
       if (mounted) setState(() => _error = staffErrorText(e, isArabic: isArabic));
