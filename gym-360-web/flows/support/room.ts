@@ -1,9 +1,9 @@
 import { expect } from '@playwright/test';
-import { answerDifferences, serverRoute } from '../../test-support/server-contract';
+import { type Address, answerDifferences, serverRoute } from '../../test-support/server-contract';
 import { API_URL } from './addresses';
 
 export interface Call {
-  key: string;
+  key: Address;
   query: Record<string, string>;
   body?: unknown;
   gym?: string;
@@ -11,7 +11,7 @@ export interface Call {
 }
 
 /** Stops a test that would show the page something the server never sends. */
-function honest(key: string, data: unknown) {
+function honest(key: Address, data: unknown) {
   const { status } = serverRoute(key);
   const invented = answerDifferences(key, data).filter((d) => d.endsWith('is not sent by the server') || d.includes(' must '));
   if (invented.length) throw new Error(`${key}: ${invented.join('; ')}`);
@@ -28,23 +28,23 @@ export class Room {
   }
 
   /** The address refuses, with the server's reason. */
-  refuses(key: string, message: string, status = 400, code = 'REFUSED') {
+  refuses(key: Address, message: string, status = 400, code = 'REFUSED') {
     serverRoute(key);
     return this.set({ [key]: { status, errors: [{ code, message }] } });
   }
 
-  async calls(key?: string): Promise<Call[]> {
+  async calls(key?: Address): Promise<Call[]> {
     const all = (await (await fetch(`${API_URL}/__test/${this.name}/calls`)).json()) as Call[];
     return key ? all.filter((c) => c.key === key) : all;
   }
 
   /** Waits until the site has sent `key` and returns the latest one. */
-  async sent(key: string): Promise<Call> {
+  async sent(key: Address): Promise<Call> {
     await expect.poll(async () => (await this.calls(key)).length, { message: `the site sends ${key}` }).toBeGreaterThan(0);
     return (await this.calls(key)).at(-1)!;
   }
 
-  async bodySent(key: string) {
+  async bodySent(key: Address) {
     return (await this.sent(key)).body;
   }
 

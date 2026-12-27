@@ -446,7 +446,7 @@ export default function BillingPage() {
                           <div className="h-1.5 w-20 rounded-full bg-muted overflow-hidden">
                             <div className="h-full bg-primary" style={{ width: `${(pk.remaining / pk.total) * 100}%` }} />
                           </div>
-                          <span className="text-xs text-muted-foreground">{pt.sessionsLeft(pk.remaining, pk.total)}</span>
+                          <span className="text-xs text-muted-foreground">{pt.sessionsLeft(pk)}</span>
                         </div>
                       </td>
                       <td className="py-2.5 px-4">{formatDate(pk.expiresAt)}</td>
