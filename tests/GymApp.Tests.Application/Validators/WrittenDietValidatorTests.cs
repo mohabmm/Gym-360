@@ -62,6 +62,7 @@ public sealed class WrittenDietValidatorTests
 
     public static TheoryData<WrittenDietInput> WrongFoods => new()
     {
+        Diet(Lunch with { MealType = "99" }),
         With(Rice with { Name = Text(201) }),
         With(Rice with { Unit = Text(51) }),
         With(Rice with { Quantity = 10_001 }),

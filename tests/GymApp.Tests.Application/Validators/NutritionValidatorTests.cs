@@ -62,7 +62,7 @@ public sealed class NutritionValidatorTests
     public static TheoryData<CreateMealPlanCommand, bool> Plans => new()
     {
         { Plan with { Name = new string('x', 200), Description = new string('x', 2000), DailyCalorieTarget = 1 }, true },
-        { Plan with { MacroTargets = new MacroTargetsDto(0, 0, 0), Days = [] }, true },
+        { Plan with { MacroTargets = new MacroTargetsDto(0, 0, 0), Days = [] }, true }, // the coach's app makes a calorie target first, with no days
         { PlanOf(Breakfast, swaps: [Breakfast with { MealType = "snack" }]), true },
         { Plan with { Name = "" }, false },
         { Plan with { Name = new string('x', 201) }, false },
@@ -83,9 +83,11 @@ public sealed class NutritionValidatorTests
     public static TheoryData<PlannedMealDto, List<PlannedMealDto>?> UnreadableMeals => new()
     {
         { Breakfast with { MealType = "Brunch" }, null },
+        { Breakfast with { MealType = "99" }, null },
         { Breakfast with { MealType = null! }, null },
         { Breakfast with { FoodItems = null! }, null },
         { Breakfast, [Breakfast with { MealType = "Brunch" }] },
+        { Breakfast, [Breakfast with { MealType = "99" }] },
     };
 
     [Theory]
@@ -98,6 +100,18 @@ public sealed class NutritionValidatorTests
         Check(new UpdateMealPlanCommandValidator(), Edit with { Days = plan.Days }, false);
     }
 
+    // The member is shown one Saturday: with two, the coach's second one would never be seen.
+    [Fact]
+    public void The_same_weekday_twice_in_one_plan_is_refused()
+    {
+        var saturday = Plan.Days.Single();
+        List<MealPlanDayDto> twoSaturdays = [saturday, saturday with { DayOfWeek = DayOfWeek.Sunday }, saturday];
+
+        Check(new CreateMealPlanCommandValidator(), Plan with { Days = twoSaturdays }, false);
+        Check(new UpdateMealPlanCommandValidator(), Edit with { Days = twoSaturdays }, false);
+        Check(new UpdateMealPlanCommandValidator(), Edit with { Days = twoSaturdays[..2] }, true);
+    }
+
     private static readonly UpdateMealPlanCommand Edit = new(Id, null, null, null, null, null);
 
     public static TheoryData<UpdateMealPlanCommand, bool> Edits => new()
@@ -107,6 +121,7 @@ public sealed class NutritionValidatorTests
         { Edit with { Name = new string('x', 201) }, false },
         { Edit with { Description = new string('x', 2001) }, false },
         { Edit with { DailyCalorieTarget = 0 }, false },
+        { Edit with { Days = [] }, false }, // it would wipe the client's plan; no days sent = days stay
     };
 
     [Theory]

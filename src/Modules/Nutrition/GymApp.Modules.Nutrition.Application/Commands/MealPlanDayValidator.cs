@@ -1,4 +1,5 @@
 using FluentValidation;
+using GymApp.Modules.Nutrition.Application.Diets;
 using GymApp.Modules.Nutrition.Application.DTOs;
 using GymApp.Modules.Nutrition.Domain.Enums;
 
@@ -10,6 +11,12 @@ namespace GymApp.Modules.Nutrition.Application.Commands;
 /// </summary>
 internal sealed class MealPlanDayValidator : AbstractValidator<MealPlanDayDto>
 {
+    public const string EachDayOnceMessage = "Each day of the week can be written once.";
+
+    /// <summary>The client is shown one Saturday: a second one in the same plan would never be seen.</summary>
+    public static bool EachDayOnce(List<MealPlanDayDto>? days) =>
+        days is null || days.Select(day => day.DayOfWeek).Distinct().Count() == days.Count;
+
     public MealPlanDayValidator()
     {
         RuleFor(x => x.PlannedMeals).NotNull();
@@ -21,7 +28,7 @@ internal sealed class MealPlanDayValidator : AbstractValidator<MealPlanDayDto>
     {
         public PlannedMealValidator()
         {
-            RuleFor(x => x.MealType).Must(type => Enum.TryParse<MealType>(type, ignoreCase: true, out _))
+            RuleFor(x => x.MealType).Must(type => DietCatalogQueryHandler.Parse<MealType>(type) is not null)
                 .WithMessage("The meal type is not recognised.");
             RuleFor(x => x.FoodItems).NotNull();
         }

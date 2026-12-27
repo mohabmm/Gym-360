@@ -20,7 +20,9 @@ internal sealed class CreateMealPlanCommandValidator : AbstractValidator<CreateM
         RuleFor(x => x.MacroTargets.FatGrams).GreaterThanOrEqualTo(0)
             .When(x => x.MacroTargets is not null);
 
+        // No days at all is fine here: the coach's app makes the calorie target first.
         RuleFor(x => x.Days).NotNull();
+        RuleFor(x => x.Days).Must(MealPlanDayValidator.EachDayOnce).WithMessage(MealPlanDayValidator.EachDayOnceMessage);
         RuleForEach(x => x.Days).SetValidator(new MealPlanDayValidator());
     }
 }

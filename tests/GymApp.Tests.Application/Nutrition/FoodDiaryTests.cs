@@ -58,6 +58,7 @@ public sealed class FoodDiaryTests
     public async Task An_unknown_meal_or_a_gym_without_nutrition_saves_nothing()
     {
         (await Log("Brunch", Eggs)).Error.Code.Should().Be("Nutrition.InvalidMealType");
+        (await Log("99", Eggs)).Error.Code.Should().Be("Nutrition.InvalidMealType");
         _plan.IsFeatureEnabledAsync(_gym, "nutrition_tracking", Arg.Any<CancellationToken>()).Returns(false);
         (await Log("Lunch", Eggs)).Error.Code.Should().Be("PLAN.FEATURE_NOT_AVAILABLE");
 
