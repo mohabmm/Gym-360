@@ -167,4 +167,18 @@ public sealed class DeskSaleMoneyIntegrationTests : BaseIntegrationTest
         (await PayAsync(SessionsPayment(_coach)).ErrorCodeAsync()).Should().Be("Billing.CoachNotInGym");
         (await IncomeAsync()).Should().Be(0m);
     }
+
+    [Fact]
+    public async Task The_payments_page_says_how_many_payments_there_are_not_how_many_it_shows()
+    {
+        foreach (var amount in new[] { 10m, 20m, 30m })
+            await _desk.CreateAsync("api/v1/billing/payments", new { gymId = _gym, memberId = _member, amount, paymentMethod = "Cash", purpose = "Product" });
+
+        var page = await _desk.ReadAsync("api/v1/billing/payments?page=1&pageSize=2");
+
+        page.GetProperty("items").GetArrayLength().Should().Be(2);
+        page.GetProperty("totalCount").GetInt32().Should().Be(3);
+        page.GetProperty("totalPages").GetInt32().Should().Be(2);
+        await _desk.GetAsync("api/v1/billing/payments?page=0&pageSize=0").ShouldBeAsync(HttpStatusCode.OK);
+    }
 }
