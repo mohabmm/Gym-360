@@ -50,6 +50,7 @@ void main() {
         'User.Phone.AlreadyExists': 'A member with this phone number is already registered. Use "Add existing member" to link them to your gym.',
         'User.InvalidPhoneNumber': 'The provided phone number is not valid.',
         'Billing.Trial.AlreadyExists': 'This trainee already had a free trial.',
+        'Billing.CoachNotInGym': 'This coach is not at the gym any more. Pick another coach.',
         'Billing.Coach.AlreadyExists': 'This member already has a coach with sessions left. Assign a new coach after those sessions are used.',
       };
 

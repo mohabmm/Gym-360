@@ -159,7 +159,7 @@ void _sellTests() {
 
     await app.tap(find.byKey(const ValueKey('assign-package')));
     await app.tapText('تأكيد');
-    expect(app.server.lastSent, {'gymId': kGymId, 'memberId': kMemberId, 'trainerId': kCoachId, 'templateId': 'tpl-8'});
+    expect(app.server.lastSent, {'gymId': kGymId, 'memberId': kMemberId, 'trainerId': kCoachId, 'templateId': 'tpl-8', 'paymentMethod': 'Cash'});
     expect(find.text('تم تعيين الباقة'), findsOneWidget);
     await app.close();
   });
