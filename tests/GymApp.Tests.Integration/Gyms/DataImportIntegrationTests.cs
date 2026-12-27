@@ -85,11 +85,11 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
             c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
         var saraPhone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
-            .Member("7824", "Sara", "0" + saraPhone[3..], "sara@example.com", new DateTime(2024, 3, 1))
-            .Member("7825", "Hoda", AccountSeed.NewPhone())
-            .Payment("7824", 1500, "05/12/2026")
-            .Sessions("7824", "0" + coach.PhoneNumber.Value[3..], total: 10, remaining: 4)
-            .InBody("7824", new DateTime(2026, 12, 1), 68.5);
+            .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com", new DateTime(2024, 3, 1)))
+            .Member(new("7825", "Hoda", AccountSeed.NewPhone()))
+            .Payment(new("7824", 1500, "05/12/2026"))
+            .Sessions(new("7824", "0" + coach.PhoneNumber.Value[3..], Total: 10, Remaining: 4))
+            .InBody(new("7824", new DateTime(2026, 12, 1), 68.5));
 
         var job = await ImportAsync(sheet.AsUpload());
 
@@ -123,15 +123,15 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
             m => m.LinkToGym(Guid.NewGuid(), UserRole.Trainee, null, "77"));
         var phone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
-            .Member("10", "Good", phone)
-            .Member("11", "No phone", "12")
-            .Member("0001", "Somebody else", AccountSeed.NewPhone())
-            .Member("12", "Other gym", elsewhere.PhoneNumber.Value)
-            .Member("13", "Same phone", phone)
-            .Payment("0001", 900)
-            .Payment("99", 100)
-            .Payment("10", 300, "last week")
-            .Sessions("10", "01000000000", 10, 10);
+            .Member(new("10", "Good", phone))
+            .Member(new("11", "No phone", "12"))
+            .Member(new("0001", "Somebody else", AccountSeed.NewPhone()))
+            .Member(new("12", "Other gym", elsewhere.PhoneNumber.Value))
+            .Member(new("13", "Same phone", phone))
+            .Payment(new("0001", 900))
+            .Payment(new("99", 100))
+            .Payment(new("10", 300, "last week"))
+            .Sessions(new("10", "01000000000", 10, 10));
 
         var job = await ImportAsync(sheet.AsUpload());
 
@@ -151,14 +151,74 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         (await _desk.GetDataAsync($"api/v1/billing/members/{taken.Id}/payments")).GetArrayLength().Should().Be(0);
     }
 
+    // A gym that corrects a few rows often uploads the whole sheet again: its money and its members'
+    // sessions were doubled.
+    [Fact]
+    public async Task A_sheet_uploaded_twice_adds_its_money_and_packages_once()
+    {
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer,
+            c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
+        var coachPhone = "0" + coach.PhoneNumber.Value[3..];
+        var saraPhone = AccountSeed.NewPhone();
+        ImportSheet Sheet() => new ImportSheet()
+            .Member(new("7824", "Sara", saraPhone))
+            .Payment(new("7824", 1500, "05/12/2026"))
+            .Payment(new("7824", 300))
+            .Payment(new("7824", 1500, "05/11/2026", Receipt: $"R-{_gymId:N}"[..20]))
+            .Sessions(new("7824", coachPhone, Total: 10, Remaining: 4))
+            .Sessions(new("7824", coachPhone, Total: 10, Remaining: 10, new DateTime(2026, 6, 1)));
+        Outcome(await ImportAsync(Sheet().AsUpload())).Should().Be(("Completed", 6, 0));
+        var sara = (await RosterOfAsync(1))["7824"].GetProperty("memberId").GetGuid();
+        await EventuallyListAsync($"api/v1/billing/members/{sara}/payments", 3);
+        await EventuallyListAsync($"api/v1/billing/packages?memberId={sara}", 2);
+
+        var again = await ImportAsync(Sheet().Payment(new("7824", 250, "06/12/2026")).AsUpload());
+
+        Outcome(again).Should().Be(("CompletedWithErrors", 2, 5), "the member is known, and one payment is new");
+        (await ErrorLinesAsync(again)).Should().HaveCount(5).And.OnlyContain(e => e.Contains("already imported"));
+        (await EventuallyListAsync($"api/v1/billing/members/{sara}/payments", 4))
+            .Select(p => p.GetProperty("amount").GetDecimal()).Should().BeEquivalentTo(new[] { 1500m, 300m, 1500m, 250m });
+        (await EventuallyListAsync($"api/v1/billing/packages?memberId={sara}", 2)).Should().HaveCount(2);
+    }
+
+    // A receipt number belongs to one payment. The second one was dropped after the import had said "Completed".
+    [Fact]
+    public async Task A_receipt_number_used_twice_is_in_the_error_file()
+    {
+        var (used, once) = ($"A-{_gymId:N}"[..20], $"B-{_gymId:N}"[..20]);
+        var phone = AccountSeed.NewPhone();
+        await ImportAsync(new ImportSheet().Member(new("1", "Sara", phone)).Payment(new("1", 700, "01/12/2026", used)).AsUpload());
+        var sara = (await RosterOfAsync(1))["1"].GetProperty("memberId").GetGuid();
+        await EventuallyListAsync($"api/v1/billing/members/{sara}/payments", 1);
+
+        var job = await ImportAsync(new ImportSheet()
+            .Payment(new("1", 800, "02/12/2026", used.ToLowerInvariant()))
+            .Payment(new("1", 100, "03/12/2026", once))
+            .Payment(new("1", 200, "04/12/2026", once))
+            .Payment(new("1", 50, "05/12/2026"))
+            .Payment(new("1", 50, "05/12/2026"))
+            .Payment(new("1", 60, "05/12/2026", new string('9', 51)))
+            .AsUpload());
+
+        Outcome(job).Should().Be(("CompletedWithErrors", 2, 4));
+        var errors = await ErrorLinesAsync(job);
+        errors.Should().OnlyContain(e => e.Contains("\"ReceiptNumber\""));
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",2,") && e.Contains("already belongs to another payment"));
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",4,") && e.Contains("is already on row 3"));
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",6,") && e.Contains("the same as row 5"));
+        errors.Should().Contain(e => e.StartsWith("\"Payments\",7,") && e.Contains("at most 50"));
+        (await EventuallyListAsync($"api/v1/billing/members/{sara}/payments", 3))
+            .Select(p => p.GetProperty("amount").GetDecimal()).Should().BeEquivalentTo(new[] { 700m, 100m, 50m });
+    }
+
     [Fact]
     public async Task Two_members_with_one_family_email_both_arrive()
     {
         var email = $"family-{Guid.NewGuid():N}@example.com";
 
         await ImportAsync(new ImportSheet()
-            .Member("1", "Sara", AccountSeed.NewPhone(), email)
-            .Member("2", "Hoda", AccountSeed.NewPhone(), email)
+            .Member(new("1", "Sara", AccountSeed.NewPhone(), email))
+            .Member(new("2", "Hoda", AccountSeed.NewPhone(), email))
             .AsUpload("Odoo"));
 
         var roster = await RosterOfAsync(2);
@@ -181,7 +241,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Another_gym_can_not_read_the_import_or_its_error_file()
     {
-        var job = await ImportAsync(new ImportSheet().Payment("404", 10).AsUpload());
+        var job = await ImportAsync(new ImportSheet().Payment(new("404", 10)).AsUpload());
         var jobId = job.GetProperty("id").GetGuid();
         var otherGym = (await GymSeed.ActiveGymAsync(Factory.Services)).Id;
         var otherDesk = CreateStaffClient(gymId: otherGym);

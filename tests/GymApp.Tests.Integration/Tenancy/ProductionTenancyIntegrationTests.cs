@@ -137,7 +137,7 @@ public sealed class ProductionTenancyIntegrationTests : HardTenancyTest
     {
         var gym = await OpenGymAsync("Import Gym");
         var desk = await SignedInAsync(await AccountAtAsync(gym, UserRole.GymStaff));
-        var sheet = new ImportSheet().Member("7824", "Sara", AccountSeed.NewPhone()).Payment("7824", 700);
+        var sheet = new ImportSheet().Member(new("7824", "Sara", AccountSeed.NewPhone())).Payment(new("7824", 700));
 
         var jobId = (await (await desk.PostAsync($"api/v1/gyms/{gym.GymId}/imports", sheet.AsUpload())).DataAsync(HttpStatusCode.Created)).GetGuid();
 

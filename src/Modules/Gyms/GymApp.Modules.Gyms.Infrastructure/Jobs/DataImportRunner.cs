@@ -16,7 +16,6 @@ internal sealed class DataImportRunner
 
     private readonly IDataImportJobRepository _jobRepository;
     private readonly DataImportFileProcessor _fileProcessor;
-    private readonly DataImportRowCheck _rowCheck;
     private readonly IIntegrationEventPublisher _integrationEvents;
     private readonly IGymsUnitOfWork _unitOfWork;
     private readonly ILogger<DataImportRunner> _logger;
@@ -24,14 +23,12 @@ internal sealed class DataImportRunner
     public DataImportRunner(
         IDataImportJobRepository jobRepository,
         DataImportFileProcessor fileProcessor,
-        DataImportRowCheck rowCheck,
         IIntegrationEventPublisher integrationEvents,
         IGymsUnitOfWork unitOfWork,
         ILogger<DataImportRunner> logger)
     {
         _jobRepository = jobRepository;
         _fileProcessor = fileProcessor;
-        _rowCheck = rowCheck;
         _integrationEvents = integrationEvents;
         _unitOfWork = unitOfWork;
         _logger = logger;
@@ -77,7 +74,7 @@ internal sealed class DataImportRunner
 
     private async Task ImportAsync(DataImportJob job, CancellationToken ct)
     {
-        var parsed = await _rowCheck.SetAsideUnusableRowsAsync(await _fileProcessor.ParseAsync(job, ct), job.GymId, ct);
+        var parsed = await _fileProcessor.ReadUsableRowsAsync(job, ct);
         var errorReportPath = await _fileProcessor.SaveErrorReportAsync(job.Id, parsed.Errors, ct);
 
         var successCount = parsed.Members.Count + parsed.Payments.Count

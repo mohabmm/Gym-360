@@ -2,6 +2,7 @@ using GymApp.Common.Domain;
 
 namespace GymApp.Modules.Gyms.IntegrationEvents;
 
+/// <param name="PackageId">The same for the same row of the sheet, however often it is uploaded.</param>
 public sealed record DataImportSessionPackageIntegrationEvent(
     Guid ImportJobId,
     int RowNumber,
@@ -14,4 +15,5 @@ public sealed record DataImportSessionPackageIntegrationEvent(
     decimal TotalPrice,
     string Currency,
     DateTime PurchasedAt,
-    DateTime? ExpiresAt) : IIntegrationEvent;
+    DateTime? ExpiresAt,
+    Guid? PackageId = null) : IIntegrationEvent;

@@ -14,19 +14,28 @@ internal sealed class ImportSheet
             _workbook.Worksheets.Add(name).Cell(1, 1).Value = "MemberNumber";
     }
 
-    public ImportSheet Member(string number, string firstName, string phone, string? email = null, object? joinedAt = null) =>
-        Row("Members", number, firstName, "Adel", email, phone, null, "Female", joinedAt, "Ladies");
+    public sealed record MemberRow(string Number, string FirstName, string Phone, string? Email = null, DateTime? JoinedAt = null);
 
-    public ImportSheet Payment(string number, object amount, object? paidAt = null) =>
-        Row("Payments", number, amount, "EGP", "Cash", "Membership", null, paidAt);
+    /// <summary>A day is text here, because that is how gyms often type it.</summary>
+    public sealed record PaymentRow(string Number, decimal Amount, string? PaidAt = null, string? Receipt = null);
 
-    public ImportSheet Sessions(string number, string? coachPhone, int total, int remaining) =>
-        Row("Sessions", number, coachPhone, "10 private sessions", total, remaining, 5000, "EGP", null, null);
+    public sealed record SessionsRow(string Number, string? CoachPhone, int Total, int Remaining, DateTime? SoldAt = null);
 
-    public ImportSheet InBody(string number, object measuredAt, object weight) =>
-        Row("InBody", number, measuredAt, weight, 24.5, "31.2");
+    public sealed record InBodyRow(string Number, DateTime MeasuredAt, double Weight);
 
-    public ImportSheet Row(string sheet, params object?[] cells)
+    public ImportSheet Member(MemberRow m) =>
+        Row("Members", m.Number, m.FirstName, "Adel", m.Email, m.Phone, null, "Female", m.JoinedAt, "Ladies");
+
+    public ImportSheet Payment(PaymentRow p) =>
+        Row("Payments", p.Number, p.Amount, "EGP", "Cash", "Membership", p.Receipt, p.PaidAt);
+
+    public ImportSheet Sessions(SessionsRow s) =>
+        Row("Sessions", s.Number, s.CoachPhone, "10 private sessions", s.Total, s.Remaining, 5000, "EGP", s.SoldAt, null);
+
+    public ImportSheet InBody(InBodyRow r) =>
+        Row("InBody", r.Number, r.MeasuredAt, r.Weight, 24.5, "31.2");
+
+    private ImportSheet Row(string sheet, params object?[] cells)
     {
         var worksheet = _workbook.Worksheet(sheet);
         var row = worksheet.LastRowUsed()!.RowNumber() + 1;

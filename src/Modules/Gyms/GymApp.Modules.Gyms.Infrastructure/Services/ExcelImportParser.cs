@@ -7,6 +7,9 @@ namespace GymApp.Modules.Gyms.Infrastructure.Services;
 
 internal sealed class ExcelImportParser : IImportParser
 {
+    /// <summary>Starts the receipt number of a payment the gym wrote without one.</summary>
+    internal const string ImportedReceiptPrefix = "IMP-";
+
     public bool CanHandle(DataImportSource source) =>
         source is DataImportSource.Excel or DataImportSource.Odoo or DataImportSource.Daftra;
 
@@ -98,19 +101,18 @@ internal sealed class ExcelImportParser : IImportParser
         var method = row.Cell(4).StringOr("Cash");
         var purpose = row.Cell(5).StringOr("MembershipRenewal");
         var receipt = row.Cell(6).OptionalString();
-        var paidAt = row.OptionalDate(7, "PaidAt") ?? DateTime.UtcNow;
+        var paidAt = row.OptionalDate(7, "PaidAt");
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
         if (amount <= 0)
         { row.AddError("Amount", "must be > 0"); return null; }
 
-        var jobId = row.Context.JobId;
         return new DataImportPaymentIntegrationEvent(
-            jobId, row.Number, row.Context.GymId, memberNumber, (decimal)amount,
+            row.Context.JobId, row.Number, row.Context.GymId, memberNumber, (decimal)amount,
             currency, method, purpose,
-            receipt ?? $"IMP-{jobId:N}-{row.Number}",
-            paidAt);
+            receipt ?? $"{ImportedReceiptPrefix}{RowFingerprint.Of(row.Context, memberNumber, amount, currency, purpose, paidAt):N}",
+            paidAt ?? DateTime.UtcNow);
     }
 
     private static DataImportSessionPackageIntegrationEvent? ParseSessionPackage(ImportRow row)
@@ -122,7 +124,7 @@ internal sealed class ExcelImportParser : IImportParser
         var remaining = (int)row.Cell(5).GetDouble();
         var price = (decimal)row.Cell(6).GetDouble();
         var currency = row.Cell(7).StringOr("EGP");
-        var purchasedAt = row.Cell(8).DateTimeOrNull() ?? DateTime.UtcNow;
+        var purchasedAt = row.Cell(8).DateTimeOrNull();
         var expiresAt = row.OptionalDate(9, "ExpiresAt");
 
         if (string.IsNullOrWhiteSpace(memberNumber))
@@ -133,7 +135,8 @@ internal sealed class ExcelImportParser : IImportParser
         return new DataImportSessionPackageIntegrationEvent(
             row.Context.JobId, row.Number, row.Context.GymId, memberNumber, trainerNumber,
             name, total, Math.Clamp(remaining, 0, total),
-            price, currency, purchasedAt, expiresAt);
+            price, currency, purchasedAt ?? DateTime.UtcNow, expiresAt,
+            RowFingerprint.Of(row.Context, memberNumber, trainerNumber, name, total, price, purchasedAt, expiresAt));
     }
 
     private static DataImportInBodyIntegrationEvent? ParseInBody(ImportRow row)

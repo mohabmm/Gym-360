@@ -50,6 +50,7 @@ public static class GymsModuleRegistration
         services.AddSingleton<IImportFileStorage, LocalImportFileStorage>();
         services.AddScoped<IImportParser, ExcelImportParser>();
         services.AddScoped<DataImportFileProcessor>();
+        services.AddScoped<ImportedMoneyRows>();
         services.AddScoped<DataImportRowCheck>();
         services.AddScoped<DataImportRunner>();
         services.AddScoped<IImportJobScheduler, QuartzImportJobScheduler>();

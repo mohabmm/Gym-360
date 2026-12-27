@@ -60,6 +60,7 @@ public static class BillingModuleRegistration
         services.AddScoped<IPlatformAnalyticsReader, PlatformAnalyticsReader>();
         services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
         services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();
+        services.AddScoped<IImportedMoneyCheck, ImportedMoneyCheck>();
 
         services.AddMediatR(cfg =>
         {
