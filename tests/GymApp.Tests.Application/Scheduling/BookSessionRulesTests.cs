@@ -95,6 +95,19 @@ public sealed class BookSessionRulesTests
         await ShouldBeRefused(Book("18:00", unknown), "SESSION_PACKAGE.NOT_FOUND");
     }
 
+    // Packages are marked expired by a daily job; until it runs, the date itself decides.
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    public async Task A_package_past_its_date_books_nothing_even_before_it_is_marked_expired(int daysLeft, bool books)
+    {
+        var package = Guid.NewGuid();
+        _packages.GetPackageStatusAsync(package, Arg.Any<CancellationToken>())
+            .Returns(new SessionPackageStatusDto(package, Member, "Active", DateTime.UtcNow.AddDays(daysLeft)));
+
+        (await Book("18:00", package)).IsSuccess.Should().Be(books);
+    }
+
     // 18:00 to 19:00, then the coach's 15-minute break: free again at 19:15, and the last start
     // that still leaves the break before 18:00 is 16:45.
     [Theory]
