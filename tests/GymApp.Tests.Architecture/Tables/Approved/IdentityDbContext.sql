@@ -16,6 +16,14 @@ CREATE TABLE [identity].[otp_codes] (
 GO
 
 
+CREATE TABLE [identity].[outbox_message_consumers] (
+    [OutboxMessageId] uniqueidentifier NOT NULL,
+    [Name] nvarchar(200) NOT NULL,
+    CONSTRAINT [PK_outbox_message_consumers] PRIMARY KEY ([OutboxMessageId], [Name])
+);
+GO
+
+
 CREATE TABLE [identity].[outbox_messages] (
     [Id] uniqueidentifier NOT NULL,
     [OccurredOnUtc] datetime2 NOT NULL,

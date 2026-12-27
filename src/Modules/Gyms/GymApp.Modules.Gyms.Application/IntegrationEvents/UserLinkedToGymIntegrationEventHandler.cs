@@ -7,11 +7,8 @@ using GymApp.Modules.Gyms.Domain.ValueObjects;
 
 namespace GymApp.Modules.Gyms.Application.IntegrationEvents;
 
-// Keeps the Gym aggregate's TrainerIds in sync when a trainer is linked to a
-// gym via an Identity-side path (self-serve LinkToGym, staff-create-trainer).
-// Without this, GetTrainersAsync (which reads gym.TrainerIds) returned empty
-// for those trainers, so they were invisible to staff (no Trainers list,
-// empty class-create / assign-package dropdowns, empty coach leaderboard).
+// A coach who joined with the gym's code is put on the gym's own list of coaches; without this
+// they are linked and still invisible to the desk (no Trainers list, empty coach pickers).
 //
 // This calls gym.AddTrainer directly (not the AddTrainer command), so it does
 // not re-publish to Identity — no event loop. It is idempotent: AddTrainer
