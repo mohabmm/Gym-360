@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -18,8 +20,9 @@ class ShareMyStoryScreen extends ConsumerStatefulWidget {
 }
 
 class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
-  StoryPhotoChoice? _before;
-  StoryPhotoChoice? _after;
+  /// The ids of the photos picked so far.
+  String? _before;
+  String? _after;
   bool _anonymous = false;
   bool _agreed = false;
   bool _busy = false;
@@ -29,30 +32,40 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   bool get _ready => _before != null && _after != null && _agreed && !_busy;
 
   // One photo can't be both: picked on the other side, it moves there.
-  void _pickBefore(StoryPhotoChoice photo) => setState(() {
-        _before = photo;
-        if (_after?.id == photo.id) _after = null;
+  void _pickBefore(String id) => setState(() {
+        _before = id;
+        if (_after == id) _after = null;
       });
 
-  void _pickAfter(StoryPhotoChoice photo) => setState(() {
-        _after = photo;
-        if (_before?.id == photo.id) _before = null;
+  void _pickAfter(String id) => setState(() {
+        _after = id;
+        if (_before == id) _before = null;
       });
+
+  /// Adds the photo the button named, and picks it as that: the first is before, the next after.
+  Future<void> _addMissing(List<StoryPhotoChoice> photos) async {
+    final id = await addProgressPhoto(context);
+    if (id == null || !mounted) return;
+    if (photos.isEmpty) return _pickBefore(id);
+    _pickBefore(photos.first.id);
+    _pickAfter(id);
+  }
 
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
+    final s = _s;
     setState(() => _busy = true);
     try {
       await ref.read(successStoryApiProvider).submit(
-            beforePhotoId: _before!.id,
-            afterPhotoId: _after!.id,
+            beforePhotoId: _before!,
+            afterPhotoId: _after!,
             anonymous: _anonymous,
-            consentText: _s.consent,
+            consentText: s.consent,
           );
-      ref.invalidate(mySuccessStoriesProvider);
-      messenger.showSnackBar(SnackBar(content: Text(_s.submitted)));
+      messenger.showSnackBar(SnackBar(content: Text(s.submitted)));
+      if (mounted) ref.invalidate(mySuccessStoriesProvider);
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(_s.failed)));
+      messenger.showSnackBar(SnackBar(content: Text(s.failed)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -71,36 +84,42 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = _s;
-    final mine = ref.watch(mySuccessStoriesProvider).valueOrNull ?? const <SuccessStoryModel>[];
-    final live = mine.where((x) => x.isLive).firstOrNull;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.shareTitle)),
-      body: TabletBody(child: live != null
-          ? ListView(padding: const EdgeInsets.all(16), children: [
-              Text(s.myStory, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              BeforeAfterTile(
-                story: live,
-                client: ref.read(apiClientProvider),
-                strings: s,
-                footer: Row(children: [
-                  Expanded(child: Text(s.status(live.status), key: const Key('my_story_status'))),
-                  TextButton(onPressed: () => _withdraw(live), child: Text(s.withdraw)),
-                ]),
-              ),
-            ])
-          : ref.watch(progressPhotosProvider).when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => AppErrorWidget(
-                  message: friendlyError(error, isArabic: s.isArabic),
-                  onRetry: () => ref.invalidate(progressPhotosProvider),
-                ),
-                data: (sets) => _photosPart(storyPhotoChoices(sets), rejected: mine.firstOrNull?.status == SuccessStoryStatus.rejected),
-              )),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(_s.shareTitle)),
+        body: TabletBody(
+          child: _whenRead(mySuccessStoriesProvider, (List<SuccessStoryModel> mine) {
+            final live = mine.where((x) => x.isLive).firstOrNull;
+            if (live != null) return _liveStory(live);
+            final rejected = mine.firstOrNull?.status == SuccessStoryStatus.rejected;
+            return _whenRead(
+                progressPhotosProvider, (List<ProgressPhotoSetModel> sets) => _photosPart(storyPhotoChoices(sets), rejected: rejected));
+          }),
+        ),
+      );
+
+  /// [show] once [source] is read; until then a spinner, or what went wrong with another try.
+  Widget _whenRead<T>(ProviderBase<AsyncValue<T>> source, Widget Function(T) show) => ref.watch(source).when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => AppErrorWidget(
+          message: friendlyError(error, isArabic: _s.isArabic),
+          onRetry: () => ref.invalidate(source),
+        ),
+        data: show,
+      );
+
+  Widget _liveStory(SuccessStoryModel live) => ListView(padding: const EdgeInsets.all(16), children: [
+        Text(_s.myStory, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        BeforeAfterTile(
+          story: live,
+          client: ref.read(apiClientProvider),
+          strings: _s,
+          footer: Row(children: [
+            Expanded(child: Text(_s.status(live.status), key: const Key('my_story_status'))),
+            TextButton(onPressed: () => _withdraw(live), child: Text(_s.withdraw)),
+          ]),
+        ),
+      ]);
 
   /// The photos the story still misses, or the story to fill in.
   Widget _photosPart(List<StoryPhotoChoice> photos, {required bool rejected}) => ListView(
@@ -108,11 +127,11 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
         children: [
           if (rejected) ...[_Note(icon: Icons.info_outline, text: _s.lastRejected), const SizedBox(height: 12)],
           if (photos.length < 2)
-            _PhotosToGo(missing: 2 - photos.length, strings: _s, onAdd: () => addProgressPhoto(context, ref))
+            _PhotosToGo(missing: 2 - photos.length, strings: _s, onAdd: () => _addMissing(photos))
           else
             ..._form(photos),
           const SizedBox(height: 16),
-          _Note(icon: Icons.lock_outline, text: _s.onlyYou),
+          _Note(icon: Icons.lock_outline, text: _s.whoSees),
         ],
       );
 
@@ -126,6 +145,14 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
       const SizedBox(height: 12),
       Text(s.pickAfter, style: Theme.of(context).textTheme.titleSmall),
       _PhotoStrip(key: const Key('after_photos'), photos: photos, selected: _after, onPick: _pickAfter),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: () => addProgressPhoto(context),
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(s.addAnother),
+        ),
+      ),
       const SizedBox(height: 12),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -187,48 +214,65 @@ class _Note extends StatelessWidget {
       ]);
 }
 
-class _PhotoStrip extends ConsumerWidget {
+class _PhotoStrip extends StatelessWidget {
   final List<StoryPhotoChoice> photos;
-  final StoryPhotoChoice? selected;
-  final ValueChanged<StoryPhotoChoice> onPick;
+  final String? selected;
+  final ValueChanged<String> onPick;
 
   const _PhotoStrip({super.key, required this.photos, required this.selected, required this.onPick});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final locale = Localizations.localeOf(context).languageCode;
+  Widget build(BuildContext context) {
     return SizedBox(
       height: 132,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: photos.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final p = photos[i];
-          final isSelected = selected?.id == p.id;
-          return GestureDetector(
-            onTap: () => onPick(p),
-            child: Column(children: [
-              Container(
-                width: 84,
-                height: 92,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: isSelected ? primary : Colors.transparent, width: 3),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: AuthImage(client: ref.read(apiClientProvider), url: p.url),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(MaterialLocalizations.of(context).formatShortMonthDay(p.date),
-                  style: Theme.of(context).textTheme.labelSmall, locale: Locale(locale)),
-            ]),
-          );
-        },
+      // On the web build a mouse drags the row too, as a finger does.
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: photos.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, i) => _Thumb(photo: photos[i], isSelected: selected == photos[i].id, onPick: onPick),
+        ),
+      ),
+    );
+  }
+}
+
+/// One photo to pick, with its day; framed when it is the one picked.
+class _Thumb extends ConsumerWidget {
+  final StoryPhotoChoice photo;
+  final bool isSelected;
+  final ValueChanged<String> onPick;
+
+  const _Thumb({required this.photo, required this.isSelected, required this.onPick});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: () => onPick(photo.id),
+        child: Column(children: [
+          Container(
+            width: 84,
+            height: 92,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: isSelected ? primary : Colors.transparent, width: 3),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: AuthImage(client: ref.read(apiClientProvider), url: photo.url),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(MaterialLocalizations.of(context).formatShortMonthDay(photo.date),
+              style: Theme.of(context).textTheme.labelSmall),
+        ]),
       ),
     );
   }

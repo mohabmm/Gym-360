@@ -19,6 +19,7 @@ class BeforeAfterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final primary = Theme.of(context).colorScheme.primary;
+    final result = strings.result(story);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -37,9 +38,9 @@ class BeforeAfterTile extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            if (result.isNotEmpty || story.isSameCoach) Row(children: [
               Expanded(
-                child: Text(strings.result(story),
+                child: Text(result,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: primary)),

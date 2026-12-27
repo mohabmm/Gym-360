@@ -29,12 +29,14 @@ class SuccessStoryStrings {
   String get addBefore => _t('ضيف صورة «قبل»', 'Add the before photo');
   String get addAfter => _t('ضيف صورة «بعد»', 'Add the after photo');
   String get addHint => _t('ينفع صورة قديمة من موبايلك.', 'An old photo from your phone is fine.');
-  String get onlyYou => _t('إنت بس اللي شايف صورك، ومفيش حاجة بتظهر لحد غير لما تبعتها بنفسك والجيم يوافق.',
-      'Only you see your photos. Nothing shows to anyone until you send it and the gym approves.');
+  String get addAnother => _t('ضيف صورة تانية', 'Add another photo');
+  String get whoSees => _t('محدش بيشوف صورك غير لما تبعتها. إدارة الجيم بتراجعها الأول، وبعد الموافقة تظهر للأعضاء.',
+      'Nobody sees your photos until you send them. The gym reviews them first, then members see them.');
   String get lastRejected => _t('الجيم ماوافقش على قصتك اللي فاتت. تقدر تبعت غيرها.',
       "The gym didn't approve your last story. You can send another one.");
   String get anonymous => _t('من غير اسمي', 'Hide my name');
-  String get anonymousHint => _t('هيظهر "عضو في الجيم" بدل اسمك', 'Shows "A gym member" instead of your name');
+  String get anonymousHint => _t('الأعضاء هيشوفوا "عضو في الجيم" بدل اسمك. إدارة الجيم بس اللي عارفة إنها قصتك.',
+      'Members see "A gym member" instead of your name. Only the gym knows it is you.');
   String get consent => _t(
       'أوافق إن الجيم يعرض الصورتين ونتيجتي لأعضاء الجيم داخل التطبيق بس. أقدر أسحبها في أي وقت.',
       'I agree the gym may show these two photos and my result to its members inside the app only. I can withdraw at any time.');

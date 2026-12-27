@@ -22,37 +22,66 @@ Finder _photo(int row, int i) => find
     .at(i);
 
 void main() {
-  testWidgets('from no photos to a sent story without leaving the page, both photos of today', (tester) async {
+  testWidgets('from no photos to a sent story without leaving the page: each photo is what its button said', (tester) async {
     final server = await _openStory(tester);
     for (final add in ['ضيف صورة «قبل»', 'ضيف صورة «بعد»']) {
       expect(_form, findsNothing);
       await tapAndSettle(tester, find.text(add));
-      await tapAndSettle(tester, find.text('أمامية'));
+      await tapAndSettle(tester, find.text('من قدام'));
     }
-
-    await tapAndSettle(tester, _photo(0, 0));
-    await tapAndSettle(tester, _photo(1, 1));
     await tapAndSettle(tester, find.byKey(const Key('story_consent')));
     await tapAndSettle(tester, _form);
 
     final sent = server.app.sent('POST', ApiEndpoints.successStories).single as Map<String, dynamic>;
-    expect({sent['beforePhotoId'], sent['afterPhotoId']}, {'new0', 'new1'});
+    expect((sent['beforePhotoId'], sent['afterPhotoId']), ('new0', 'new1'));
   });
 
-  testWidgets('one photo cannot be both before and after: picking it again moves it', (tester) async {
-    await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
-    await tapAndSettle(tester, find.byKey(const Key('story_consent')));
-    await tapAndSettle(tester, _photo(0, 0));
-    await tapAndSettle(tester, _photo(1, 1));
-    expect(tester.widget<FilledButton>(_form).onPressed, isNotNull);
+  for (final (first, then, moved) in [(0, 1, 'after'), (1, 0, 'before')]) {
+    testWidgets('one photo cannot be both: picked again as $moved, it moves there', (tester) async {
+      await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
+      await tapAndSettle(tester, find.byKey(const Key('story_consent')));
+      await tapAndSettle(tester, _photo(first, 0));
+      await tapAndSettle(tester, _photo(then, 1));
+      expect(tester.widget<FilledButton>(_form).onPressed, isNotNull);
 
-    await tapAndSettle(tester, _photo(1, 0));
-    expect(tester.widget<FilledButton>(_form).onPressed, isNull, reason: 'its before photo is now the after photo');
+      await tapAndSettle(tester, _photo(then, 0));
+      expect(tester.widget<FilledButton>(_form).onPressed, isNull);
+    });
+  }
+
+  testWidgets('with two photos already, another one can be added from here', (tester) async {
+    final server = await _openStory(tester, [photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')]);
+    await tapAndSettle(tester, find.text('ضيف صورة تانية'));
+    await tapAndSettle(tester, find.text('من قدام'));
+
+    expect(server.photos, hasLength(3));
+    expect(_photo(0, 2), findsOneWidget);
   });
 
-  testWidgets('says that nobody sees the photos before the member sends the story', (tester) async {
+  testWidgets('a photo the server refused says so, and the page still asks for it', (tester) async {
+    final server = await _openStory(tester);
+    server.refuses = true;
+    await tapAndSettle(tester, find.text('ضيف صورة «قبل»'));
+    await tapAndSettle(tester, find.text('من قدام'));
+
+    expect(find.text(failedAr), findsOneWidget);
+    expect(find.text('ضيف صورة «قبل»'), findsOneWidget);
+  });
+
+  testWidgets('stories that could not be read offer another try, not a second story', (tester) async {
+    final server = PhotoServer([photoDto('p2', 'Front', '2026-12-27'), photoDto('p1', 'Front', '2026-12-27')])
+      ..storiesUnreachable = true;
+    await server.app.open(tester, const ShareMyStoryScreen(), overrides: <Override>[picksAPhoto()]);
+    expect(_form, findsNothing);
+
+    server.storiesUnreachable = false;
+    await tapAndSettle(tester, find.text('إعادة المحاولة'));
+    expect(_form, findsOneWidget);
+  });
+
+  testWidgets('says who sees the photos, and when', (tester) async {
     await _openStory(tester);
-    expect(find.textContaining('إنت بس اللي شايف صورك'), findsOneWidget);
+    expect(find.text('محدش بيشوف صورك غير لما تبعتها. إدارة الجيم بتراجعها الأول، وبعد الموافقة تظهر للأعضاء.'), findsOneWidget);
   });
 
   testWidgets('photos that could not be read offer another try, not "could not send"', (tester) async {

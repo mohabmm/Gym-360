@@ -32,7 +32,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.add_a_photo),
             tooltip: isArabic ? 'ضيف صورة' : 'Add a photo',
-            onPressed: () => addProgressPhoto(context, ref),
+            onPressed: () => addProgressPhoto(context),
           ),
         ],
       ),
@@ -48,7 +48,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
                     ? 'ارفع صورتك الأولى لمتابعة تقدمك'
                     : 'Upload your first photo to track your progress',
                 actionLabel: isArabic ? 'ضيف أول صورة' : 'Add the first photo',
-                onAction: () => addProgressPhoto(context, ref),
+                onAction: () => addProgressPhoto(context),
               );
             }
             return GridView.builder(
@@ -162,21 +162,9 @@ class _PhotoDetailSheet extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    if (set.front != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.front!,
-                              label: isArabic ? 'أمامية' : 'Front')),
-                    if (set.side != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.side!,
-                              label: isArabic ? 'جانبية' : 'Side')),
-                    if (set.back != null)
-                      Expanded(
-                          child: _PhotoView(
-                              photo: set.back!,
-                              label: isArabic ? 'خلفية' : 'Back')),
+                    for (final (angle, ar, en) in photoAngles)
+                      if (switch (angle) { 'side' => set.side, 'back' => set.back, _ => set.front } case final photo?)
+                        Expanded(child: _PhotoView(photo: photo, label: isArabic ? ar : en, isArabic: isArabic)),
                   ],
                 ),
               ),
@@ -191,8 +179,14 @@ class _PhotoDetailSheet extends StatelessWidget {
 class _PhotoView extends ConsumerWidget {
   final ProgressPhotoModel photo;
   final String label;
+  final bool isArabic;
 
-  const _PhotoView({required this.photo, required this.label});
+  const _PhotoView({required this.photo, required this.label, required this.isArabic});
+
+  Future<void> _delete(BuildContext context) async {
+    final gone = await deleteProgressPhoto(context, photo);
+    if (gone && context.mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -212,6 +206,11 @@ class _PhotoView extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
+          IconButton(
+            tooltip: isArabic ? 'امسح الصورة' : 'Delete the photo',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _delete(context),
+          ),
         ],
       ),
     );

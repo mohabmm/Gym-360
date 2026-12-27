@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+
+class _NoNetwork extends Fake implements ApiClient {}
 
 /// The line under a story's photos: the weight, the weeks, whichever there is.
 void main() {
@@ -21,5 +24,15 @@ void main() {
 
   test('English counts one week as one', () {
     expect((result(1, -1, arabic: false), result(1, null, arabic: false)), ('−1 kg in 1 week', '1 week of training'));
+  });
+
+  testWidgets('a story with neither has no empty line above the name', (tester) async {
+    const story = SuccessStoryModel(id: 's', status: SuccessStoryStatus.pending, weeks: 0, beforePhotoUrl: '', afterPhotoUrl: '');
+    await tester.pumpWidget(MaterialApp(
+      home: BeforeAfterTile(story: story, client: _NoNetwork(), strings: const SuccessStoryStrings(true)),
+    ));
+
+    expect(find.text(''), findsNothing);
+    expect(find.text('عضو في الجيم'), findsOneWidget);
   });
 }

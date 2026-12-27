@@ -144,6 +144,23 @@ public sealed class SuccessStoryCommandTests
         (story.Value.Status, story.Value.Weeks, story.Value.WeightChangeKg).Should().Be(("Pending", 0, null));
     }
 
+    // Between photos a week apart, a weigh-in two weeks away says nothing about that week.
+    [Fact]
+    public async Task Close_photos_only_count_the_weigh_ins_beside_them()
+    {
+        var weekLater = PhotoOf(Before.AddDays(7));
+        Weighed((Before.AddDays(-4), 95m), (Before.AddDays(11), 90m));
+        (await Share(after: weekLater)).Value.WeightChangeKg.Should().BeNull();
+        _saved.Clear();
+
+        Weighed((Before.AddDays(-3), 92m), (Before.AddDays(10), 91m));
+        (await Share(after: weekLater)).Value.WeightChangeKg.Should().Be(-1m);
+        _saved.Clear();
+
+        Weighed((Before.AddDays(-1), 92m), (Before, 91.8m), (Before.AddDays(1), 91.5m), (Before.AddDays(2), 90m));
+        (await Share(after: PhotoOf(Before.AddDays(1)))).Value.WeightChangeKg.Should().Be(-0.3m);
+    }
+
     [Fact]
     public async Task One_story_at_a_time_and_another_after_it_is_taken_back()
     {

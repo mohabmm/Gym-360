@@ -25,8 +25,14 @@ class PhotoServer {
   final MemberScreen app = MemberScreen();
   final List<Map<String, dynamic>> photos;
 
-  /// The next uploads are refused.
+  /// The next uploads and deletes are refused.
   bool refuses = false;
+
+  /// The member has all the photos the gym's plan allows.
+  bool atLimit = false;
+
+  /// The member's stories can't be read.
+  bool storiesUnreachable = false;
 
   /// The list of photos can't be read.
   bool unreachable = false;
@@ -37,10 +43,20 @@ class PhotoServer {
           respond: (_) => unreachable
               ? app.server.error(500)
               : app.server.ok({'items': [...this.photos], 'page': 1, 'pageSize': 100, 'totalCount': this.photos.length, 'totalPages': 1}))
-      ..onGet(ApiEndpoints.mySuccessStories, respond: (_) => app.server.ok(<Object>[]))
+      ..onGet(ApiEndpoints.mySuccessStories, 
+          respond: (_) => storiesUnreachable ? app.server.error(500) : app.server.ok(<Object>[]))
       ..onPost(ApiEndpoints.successStories, respond: (_) => app.server.ok({'id': 'st1', 'status': 'Pending', 'weeks': 0}))
-      ..onPost(ApiEndpoints.progressPhotoUpload, 
-          respond: (request) => refuses ? app.server.error(500) : app.server.created(_keep(request.body as String)));
+      ..onPost(ApiEndpoints.progressPhotoUpload, respond: (request) {
+        if (atLimit) return app.server.error(400, code: 'Progress.PhotoLimitReached');
+        return refuses ? app.server.error(500) : app.server.created(_keep(request.body as String));
+      });
+    for (final id in [for (final photo in photos) photo['id'] as String]) {
+      app.server.onDelete(ApiEndpoints.progressPhotoById(ProgressPhotoId(id)), respond: (_) {
+        if (refuses) return app.server.error(500);
+        this.photos.removeWhere((photo) => photo['id'] == id);
+        return app.server.noContent();
+      });
+    }
   }
 
   Map<String, dynamic> _keep(String form) {
