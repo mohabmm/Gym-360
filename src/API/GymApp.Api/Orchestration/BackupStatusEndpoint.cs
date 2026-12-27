@@ -20,7 +20,7 @@ internal sealed class BackupStatusEndpoint : IEndpoint
         // For an outside watcher: one word, 200 when all is well and 503 when not. No time, no path.
         app.MapGet("health/backup", async (IConfiguration configuration, DailyBackupRunner runner, CancellationToken ct) =>
         {
-            var state = await StateAsync(configuration, runner, ct);
+            var state = Word(configuration, await runner.StatusAsync(ct));
             return Results.Text(state, statusCode: state == Ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
         })
         .ExcludeFromDescription()
@@ -28,22 +28,24 @@ internal sealed class BackupStatusEndpoint : IEndpoint
         // Platform upkeep, not a gym feature.
         .AlwaysOn();
 
-        app.MapGet("api/v1/admin/backup-status", async (
-            IConfiguration configuration, DailyBackupRunner runner, IDatabaseBackup backup, CancellationToken ct) =>
-            Results.Ok(new ApiResponse<object>(new
+        app.MapGet("api/v1/admin/backup-status", async (IConfiguration configuration, DailyBackupRunner runner, CancellationToken ct) =>
+        {
+            var status = await runner.StatusAsync(ct);
+            return Results.Ok(new ApiResponse<object>(new
             {
-                state = await StateAsync(configuration, runner, ct),
-                lastGoodCopyAt = await backup.LastGoodCopyUtcAsync(ct),
-            })))
+                state = Word(configuration, status),
+                lastGoodCopyAt = status.LastGoodCopyAtUtc,
+            }));
+        })
         .WithTags("Admin", "Settings")
         .WithSummary("State of the daily database copy: ok, late or off")
         .RequireAuthorization("platform_admin");
     }
 
-    private static async Task<string> StateAsync(IConfiguration configuration, DailyBackupRunner runner, CancellationToken ct)
+    private static string Word(IConfiguration configuration, BackupStatus status)
     {
         if (!BackupExtensions.IsOn(configuration))
             return Off;
-        return await runner.StateAsync(ct) == BackupState.Ok ? Ok : Late;
+        return status.State == BackupState.Ok ? Ok : Late;
     }
 }

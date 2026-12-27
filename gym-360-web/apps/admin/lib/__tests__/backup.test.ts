@@ -6,7 +6,7 @@ import { useBackupStatus } from '../hooks/use-backup-status';
 
 const TAKEN = '2027-01-08T01:30:00Z';
 
-test('a good day, and a server that has not answered, warn about nothing', () => {
+test('a good day, and an answer still on its way, warn about nothing', () => {
   expect([backupWarning({ state: 'ok', lastGoodCopyAt: TAKEN }, 'ar'), backupWarning(undefined, 'ar')]).toEqual([null, null]);
 });
 
@@ -19,6 +19,10 @@ test('a missing copy says so with the time of the last good one, in Cairo', () =
 
 test('copies that are switched off, or were never taken, are told apart from a late one', () => {
   expect(backupWarning({ state: 'off', lastGoodCopyAt: null }, 'en')).toEqual({ title: 'The daily copy of the database is switched off', detail: 'There is no copy yet.' });
+});
+
+test('a state that cannot be read is not taken for a good day', () => {
+  expect(backupWarning('unreadable', 'en')!.title).toBe('The state of the daily database copy could not be read');
 });
 
 test('the state is read from the server', async () => {

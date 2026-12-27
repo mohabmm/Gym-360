@@ -16,19 +16,17 @@ public sealed class DailyBackupTests
     public void The_copy_is_due_at_half_past_three_in_cairo(string now, string due) =>
         DailyBackup.LatestDueUtc(Utc(now)).Should().Be(Utc(due));
 
+    private static GoodCopy Copy(string takenAt, int slot = 3) => new(Utc(takenAt), slot);
+
     [Fact]
-    public void Seven_days_have_seven_files_and_the_eighth_day_reuses_the_first()
+    public void Eight_files_take_turns_so_the_last_seven_copies_are_always_there()
     {
-        var names = Enumerable.Range(0, 8).Select(day => DailyBackup.FileName(Utc("2027-01-09 01:30").AddDays(day))).ToList();
+        var slots = new List<int>();
+        for (GoodCopy? last = null; slots.Count < 10; last = new GoodCopy(default, slots[^1]))
+            slots.Add(DailyBackup.NextSlot(last));
 
-        names.Take(7).Should().OnlyHaveUniqueItems();
-        names[7].Should().Be(names[0]);
-        names[0].Should().Be("daily-saturday.bak");
+        slots.Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 1, 2);
     }
-
-    [Fact]
-    public void The_file_is_named_after_the_day_in_cairo_not_in_utc() =>
-        DailyBackup.FileName(Utc("2027-01-08 23:00")).Should().Be("daily-saturday.bak");
 
     [Theory]
     [InlineData(null, "2027-01-09 12:00", BackupState.Late)] // never taken
@@ -36,17 +34,17 @@ public sealed class DailyBackupTests
     [InlineData("2027-01-08 01:30", "2027-01-09 03:29", BackupState.Ok)] // today's may still be running
     [InlineData("2027-01-08 01:30", "2027-01-09 03:30", BackupState.Late)] // two hours past and no copy
     public void A_missing_copy_shows_as_late_two_hours_after_its_time(string? last, string now, BackupState expected) =>
-        DailyBackup.StateAt(last is null ? null : Utc(last), Utc(now)).Should().Be(expected);
+        DailyBackup.StateAt(last is null ? null : Copy(last), Utc(now)).Should().Be(expected);
 
     private sealed class Clock(DateTime now) : IDateTimeProvider
     {
         public DateTime UtcNow => now;
     }
 
-    private static async Task<IDatabaseBackup> RunAsync(DateTime? last, string now)
+    private static async Task<IDatabaseBackup> RunAsync(GoodCopy? last, string now)
     {
         var backup = Substitute.For<IDatabaseBackup>();
-        backup.LastGoodCopyUtcAsync(default).ReturnsForAnyArgs(last);
+        backup.LastGoodCopyAsync(default).ReturnsForAnyArgs(last);
         await new DailyBackupRunner(backup, new Clock(Utc(now))).RunIfDueAsync(default);
         return backup;
     }
@@ -54,17 +52,17 @@ public sealed class DailyBackupTests
     [Fact]
     public async Task A_day_without_a_copy_gets_one_even_when_the_server_was_off_at_half_past_three()
     {
-        var backup = await RunAsync(Utc("2027-01-08 01:30"), "2027-01-09 09:00");
+        var backup = await RunAsync(Copy("2027-01-08 01:30"), "2027-01-09 09:00");
 
-        await backup.Received(1).TakeAsync("daily-saturday.bak", Utc("2027-01-09 09:00"), Arg.Any<CancellationToken>());
+        await backup.Received(1).TakeAsync(Copy("2027-01-09 09:00", slot: 4), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task A_day_that_has_its_copy_does_not_get_a_second_one()
     {
-        var backup = await RunAsync(Utc("2027-01-09 01:30"), "2027-01-09 02:00");
+        var backup = await RunAsync(Copy("2027-01-09 01:30"), "2027-01-09 02:00");
 
-        await backup.DidNotReceiveWithAnyArgs().TakeAsync(default!, default, default);
+        await backup.DidNotReceiveWithAnyArgs().TakeAsync(default!, default);
     }
 
     [Fact]
@@ -72,6 +70,17 @@ public sealed class DailyBackupTests
     {
         var backup = await RunAsync(null, "2026-12-27 18:00");
 
-        await backup.ReceivedWithAnyArgs(1).TakeAsync(default!, default, default);
+        await backup.Received(1).TakeAsync(Copy("2026-12-27 18:00", slot: 1), Arg.Any<CancellationToken>());
+    }
+
+    // Day after day of failures must not eat the good copies one by one.
+    [Fact]
+    public async Task Tries_that_keep_failing_all_go_to_the_same_file()
+    {
+        foreach (var day in new[] { "2027-01-09", "2027-01-10", "2027-01-11" })
+        {
+            var backup = await RunAsync(Copy("2027-01-08 01:30"), $"{day} 01:30");
+            await backup.Received(1).TakeAsync(Copy($"{day} 01:30", slot: 4), Arg.Any<CancellationToken>());
+        }
     }
 }

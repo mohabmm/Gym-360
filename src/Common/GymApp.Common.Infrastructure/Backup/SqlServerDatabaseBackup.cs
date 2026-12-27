@@ -12,10 +12,11 @@ namespace GymApp.Common.Infrastructure.Backup;
 /// </summary>
 public sealed class SqlServerDatabaseBackup : IDatabaseBackup
 {
-    /// <summary>Kept on the database itself, so it goes away with the data it speaks of.</summary>
-    private const string LastGoodCopyProperty = "Gym360.LastGoodCopyUtc";
+    /// <summary>"time|slot", kept on the database itself, so it goes away with the data it speaks of.</summary>
+    private const string LastGoodCopyProperty = "Gym360.LastGoodCopy";
 
-    private const int TimeoutSeconds = 30 * 60;
+    private const int CopyTimeoutSeconds = 30 * 60;
+    private const int QuestionTimeoutSeconds = 10;
 
     // COPY_ONLY: an ordinary full backup starts a log chain, and with no log backups the
     // transaction log would then grow until the disk is full.
@@ -31,6 +32,11 @@ public sealed class SqlServerDatabaseBackup : IDatabaseBackup
             EXEC sys.sp_addextendedproperty @name = @name, @value = @value;
         """;
 
+    // A new value after every restore, and for a database made from nothing. Each of those starts a
+    // folder of its own, so the copies from before the trouble are never written over.
+    private const string Lineage =
+        "SELECT LEFT(CONVERT(nvarchar(36), recovery_fork_guid), 8) FROM sys.database_recovery_status WHERE database_id = DB_ID();";
+
     private const string LastCopy =
         "SELECT CAST(value AS nvarchar(40)) FROM sys.extended_properties WHERE class = 0 AND name = @name;";
 
@@ -44,27 +50,31 @@ public sealed class SqlServerDatabaseBackup : IDatabaseBackup
         _folder = (configuration["Backup:Folder"] ?? "/var/opt/mssql/backup").TrimEnd('/');
     }
 
-    public async Task<DateTime?> LastGoodCopyUtcAsync(CancellationToken cancellationToken)
+    public async Task<GoodCopy?> LastGoodCopyAsync(CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        await using var command = Command(connection, LastCopy, ("@name", LastGoodCopyProperty));
+        var value = await AskAsync(connection, LastCopy, cancellationToken, ("@name", LastGoodCopyProperty));
+        if (value is null)
+            return null;
 
-        return await command.ExecuteScalarAsync(cancellationToken) is string value
-            ? DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
-            : null;
+        var parts = value.Split('|');
+        return new GoodCopy(
+            DateTime.Parse(parts[0], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+            int.Parse(parts[1], CultureInfo.InvariantCulture));
     }
 
-    public async Task TakeAsync(string fileName, DateTime startedAtUtc, CancellationToken cancellationToken)
+    public async Task TakeAsync(GoodCopy copy, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
-        var file = ("@file", $"{_folder}/{fileName}");
+        var folder = $"{_folder}/{await AskAsync(connection, Lineage, cancellationToken)}";
+        var file = ("@file", $"{folder}/copy-{copy.Slot}.bak");
 
-        await RunAsync(connection, "EXEC master.dbo.xp_create_subdir @folder;", cancellationToken, ("@folder", _folder));
+        await RunAsync(connection, "EXEC master.dbo.xp_create_subdir @folder;", cancellationToken, ("@folder", folder));
         await RunAsync(connection, WriteCopy, cancellationToken, ("@database", connection.Database), file);
         await RunAsync(connection, ReadCopyBack, cancellationToken, file);
         await RunAsync(connection, RememberCopy, cancellationToken,
             ("@name", LastGoodCopyProperty),
-            ("@value", startedAtUtc.ToString("O", CultureInfo.InvariantCulture)));
+            ("@value", string.Create(CultureInfo.InvariantCulture, $"{copy.TakenAtUtc:O}|{copy.Slot}")));
     }
 
     private async Task<SqlConnection> OpenAsync(CancellationToken cancellationToken)
@@ -74,16 +84,25 @@ public sealed class SqlServerDatabaseBackup : IDatabaseBackup
         return connection;
     }
 
+    private static async Task<string?> AskAsync(
+        SqlConnection connection, string sql, CancellationToken cancellationToken, params (string Name, string Value)[] values)
+    {
+        await using var command = Command(connection, sql, values);
+        command.CommandTimeout = QuestionTimeoutSeconds;
+        return await command.ExecuteScalarAsync(cancellationToken) as string;
+    }
+
     private static async Task RunAsync(
         SqlConnection connection, string sql, CancellationToken cancellationToken, params (string Name, string Value)[] values)
     {
         await using var command = Command(connection, sql, values);
+        command.CommandTimeout = CopyTimeoutSeconds;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static SqlCommand Command(SqlConnection connection, string sql, params (string Name, string Value)[] values)
+    private static SqlCommand Command(SqlConnection connection, string sql, (string Name, string Value)[] values)
     {
-        var command = new SqlCommand(sql, connection) { CommandTimeout = TimeoutSeconds };
+        var command = new SqlCommand(sql, connection);
         foreach (var (name, value) in values)
             command.Parameters.AddWithValue(name, value);
         return command;

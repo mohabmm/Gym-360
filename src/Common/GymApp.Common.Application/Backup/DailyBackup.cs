@@ -11,12 +11,18 @@ public enum BackupState
     Late,
 }
 
+/// <summary>A copy that was written and read back: when it was started and which of the files holds it.</summary>
+public sealed record GoodCopy(DateTime TakenAtUtc, int Slot);
+
 /// <summary>
-/// When the database copy is due and which file it goes to: every day at 03:30 in Cairo, one file
-/// per weekday, so a week is kept and nothing ever has to be deleted.
+/// When the database copy is due and which file it goes to: every day at 03:30 in Cairo, into the
+/// oldest of eight files. A copy that fails can only ruin the file it was writing, so the last seven
+/// good ones stay however long the trouble lasts, and nothing ever has to be deleted.
 /// </summary>
 public static class DailyBackup
 {
+    public const int Slots = 8;
+
     private static readonly TimeOnly DueAt = new(3, 30);
 
     /// <summary>How long a copy may take, tries included, before it counts as missing.</summary>
@@ -30,12 +36,12 @@ public static class DailyBackup
         return dueToday <= utcNow ? dueToday : GymCalendar.AtUtc(today.AddDays(-1), DueAt);
     }
 
-    public static bool IsDue(DateTime? lastGoodCopyUtc, DateTime utcNow) =>
-        lastGoodCopyUtc is null || lastGoodCopyUtc < LatestDueUtc(utcNow);
+    public static bool IsDue(GoodCopy? last, DateTime utcNow) =>
+        last is null || last.TakenAtUtc < LatestDueUtc(utcNow);
 
-    public static BackupState StateAt(DateTime? lastGoodCopyUtc, DateTime utcNow) =>
-        IsDue(lastGoodCopyUtc, utcNow - Grace) ? BackupState.Late : BackupState.Ok;
+    public static BackupState StateAt(GoodCopy? last, DateTime utcNow) =>
+        IsDue(last, utcNow - Grace) ? BackupState.Late : BackupState.Ok;
 
-    public static string FileName(DateTime utcNow) =>
-        $"daily-{GymCalendar.LocalDate(utcNow).DayOfWeek.ToString().ToLowerInvariant()}.bak";
+    /// <summary>The file after the last GOOD copy: every new try after a failure goes to that same file.</summary>
+    public static int NextSlot(GoodCopy? last) => last is null ? 1 : last.Slot % Slots + 1;
 }

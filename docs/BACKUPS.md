@@ -1,8 +1,10 @@
 # Database copies
 
 - **What:** a full copy of the database every day at 03:30 Cairo, taken by the API (`DailyBackupJob`) and read back right after (`RESTORE VERIFYONLY`).
-- **Where:** `/var/opt/mssql/backup/daily-<weekday>.bak` on the `gymapp-db-data` volume. One file per weekday: a week is kept, nothing is deleted. The volume outlives a deploy and no web app is connected to it.
-- **When one fails:** it is tried again every half hour and logged as an error. Two hours late, the super admin site shows a red banner on every page and `GET /health/backup` answers 503.
+- **Where:** `/var/opt/mssql/backup/<folder>/copy-1.bak` to `copy-8.bak`, on the `gymapp-db-data` volume. The volume outlives a deploy, and no web app is connected to it.
+- **How many:** each copy goes over the oldest of the eight files, and only moves on after a good one. So the last seven good copies are always there, even when new ones keep failing.
+- **The folder** is new after every restore and for a new database, so the copies from before the trouble are never written over. Old folders are not deleted by themselves.
+- **When one fails:** it is tried again every half hour and logged as an error. Two hours late, the super admin site shows a red banner on every page and `GET /health/backup` answers 503. (`ok` there means the last copy was good when it was taken, not that nobody deleted the file since.)
 - **Switch:** `BACKUP_ENABLED` (on by default in docker-compose).
 
 ## Not covered
@@ -12,23 +14,32 @@
 
 ## Restore
 
-Always restore **next to** the live database first, look at it, and only then decide. On the server:
+Always restore **next to** the live database first and look at it. On the server:
 
 ```bash
+docker exec gymapp-db bash -c 'ls -lt /var/opt/mssql/backup/*/'   # newest first
 docker exec -it gymapp-db bash -c '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C'
 ```
 
 ```sql
--- which day is in the file
-RESTORE HEADERONLY FROM DISK = '/var/opt/mssql/backup/daily-saturday.bak';
 -- the two names to put after MOVE
-RESTORE FILELISTONLY FROM DISK = '/var/opt/mssql/backup/daily-saturday.bak';
+RESTORE FILELISTONLY FROM DISK = '/var/opt/mssql/backup/<folder>/copy-3.bak';
 
-RESTORE DATABASE GymApp_restored FROM DISK = '/var/opt/mssql/backup/daily-saturday.bak'
+RESTORE DATABASE GymApp_restored FROM DISK = '/var/opt/mssql/backup/<folder>/copy-3.bak'
 WITH CHECKSUM,
      MOVE 'GymApp'     TO '/var/opt/mssql/data/GymApp_restored.mdf',
      MOVE 'GymApp_log' TO '/var/opt/mssql/data/GymApp_restored_log.ldf';
+-- without this the log of a restored database grows until the disk is full
+ALTER DATABASE GymApp_restored SET RECOVERY SIMPLE;
 DBCC CHECKDB (GymApp_restored) WITH NO_INFOMSGS;
+GO
+```
+
+To make it the live one, stop the API (`docker stop gymapp-api`), swap the names, and start it again (`docker start gymapp-api`). The old database stays as `GymApp_old`:
+
+```sql
+ALTER DATABASE GymApp MODIFY NAME = GymApp_old;
+ALTER DATABASE GymApp_restored MODIFY NAME = GymApp;
 GO
 ```
 

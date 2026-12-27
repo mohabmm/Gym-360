@@ -42,8 +42,9 @@ public sealed class WholeDatabaseRestoreTests(HardTenancyWebAppFactory factory) 
             contact = new { email = "gym@test.com", phone = "+201234567890" },
         })).EnsureSuccessStatusCode();
 
-        await server.Services.GetRequiredService<IDatabaseBackup>().TakeAsync("whole.bak", DateTime.UtcNow, default);
-        await SqlAsync(RestoredCopy.Sql("/var/opt/mssql/backup/whole.bak", "whole_gym", "whole_gym_restored"));
+        await server.Services.GetRequiredService<IDatabaseBackup>().TakeAsync(new GoodCopy(DateTime.UtcNow, 1), default);
+        var file = await InAsync("whole_gym", "SELECT '/var/opt/mssql/backup/' + LEFT(CONVERT(nvarchar(36), recovery_fork_guid), 8) + '/copy-1.bak' FROM sys.database_recovery_status WHERE database_id = DB_ID()");
+        await SqlAsync(RestoredCopy.Sql((string)file!, "whole_gym", "whole_gym_restored"));
 
         await SqlAsync("DBCC CHECKDB (whole_gym_restored) WITH NO_INFOMSGS"); // throws when anything is damaged
         var restored = (string)(await InAsync("whole_gym_restored", RowsOfEveryTable))!;

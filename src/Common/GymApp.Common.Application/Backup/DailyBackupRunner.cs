@@ -12,13 +12,19 @@ public sealed class DailyBackupRunner(IDatabaseBackup backup, IDateTimeProvider 
     public async Task<bool> RunIfDueAsync(CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        if (!DailyBackup.IsDue(await backup.LastGoodCopyUtcAsync(cancellationToken), now))
+        var last = await backup.LastGoodCopyAsync(cancellationToken);
+        if (!DailyBackup.IsDue(last, now))
             return false;
 
-        await backup.TakeAsync(DailyBackup.FileName(now), now, cancellationToken);
+        await backup.TakeAsync(new GoodCopy(now, DailyBackup.NextSlot(last)), cancellationToken);
         return true;
     }
 
-    public async Task<BackupState> StateAsync(CancellationToken cancellationToken) =>
-        DailyBackup.StateAt(await backup.LastGoodCopyUtcAsync(cancellationToken), clock.UtcNow);
+    public async Task<BackupStatus> StatusAsync(CancellationToken cancellationToken)
+    {
+        var last = await backup.LastGoodCopyAsync(cancellationToken);
+        return new BackupStatus(DailyBackup.StateAt(last, clock.UtcNow), last?.TakenAtUtc);
+    }
 }
+
+public sealed record BackupStatus(BackupState State, DateTime? LastGoodCopyAtUtc);

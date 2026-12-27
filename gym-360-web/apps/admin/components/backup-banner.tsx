@@ -7,8 +7,8 @@ import { useBackupStatus } from '@/lib/hooks';
 
 /** On every page of the super admin while a daily database copy is missing; nothing on a good day. */
 export function BackupBanner() {
-  const { data } = useBackupStatus();
-  const warning = backupWarning(data?.data, useDocumentLocale());
+  const { data, isError } = useBackupStatus();
+  const warning = backupWarning(isError ? 'unreadable' : data?.data, useDocumentLocale());
   if (!warning) return null;
 
   return (
