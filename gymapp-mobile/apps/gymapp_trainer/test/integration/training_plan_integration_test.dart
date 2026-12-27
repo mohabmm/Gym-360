@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('diet-onboarding-offer')), findsOneWidget);
-    expect(find.text("Complete the client's onboarding"), findsOneWidget);
+    expect(find.text("Add a diet plan too?"), findsOneWidget);
     await tester.tap(find.text('Later'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('diet-onboarding-offer')), findsNothing);

@@ -39,7 +39,7 @@ import '../features/communication/presentation/screens/chat_screen.dart';
 import '../features/communication/presentation/screens/notifications_screen.dart';
 import '../features/communication/presentation/screens/broadcast_screen.dart';
 import '../features/communication/presentation/screens/form_check_screen.dart';
-import '../features/nutrition/presentation/screens/meal_plan_builder_screen.dart';
+import '../features/nutrition/templates/diet_templates_screen.dart';
 import '../features/nutrition/presentation/screens/client_nutrition_view_screen.dart';
 import '../features/revenue/presentation/screens/client_packages_screen.dart';
 import '../features/revenue/presentation/screens/earnings_dashboard_screen.dart';
@@ -98,7 +98,7 @@ class AppRoutes {
   static const String notifications = '/more/notifications';
   static const String broadcast = '/more/broadcast';
   static const String formCheck = '/more/form-check';
-  static const String mealPlanBuilder = '/more/nutrition/meal-plan-builder';
+  static const String dietTemplates = '/more/nutrition/diet-templates';
   static const String clientNutrition = '/more/nutrition/client/:clientId';
   static const String clientPackages = '/more/packages';
   static const String planTemplates = '/plans';
@@ -366,8 +366,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const FormCheckScreen(),
       ),
       GoRoute(
-        path: AppRoutes.mealPlanBuilder,
-        builder: (context, state) => const MealPlanBuilderScreen(),
+        path: AppRoutes.dietTemplates,
+        builder: (context, state) => const DietTemplatesScreen(),
       ),
       GoRoute(
         path: AppRoutes.clientNutrition,
@@ -436,8 +436,8 @@ List<(IconData, String, String, String, String?)> _moreItems(bool ar) => [
           AppRoutes.chatList, FeatureFlagKeys.communicationChat),
       (Icons.star_outline, ar ? 'تقييمي' : 'My Ratings', ar ? 'التقييمات والشارات' : 'Ratings & badges',
           AppRoutes.myRatings, FeatureFlagKeys.ptCoachRatings),
-      (Icons.restaurant_outlined, ar ? 'خطط التغذية' : 'Meal Plans', ar ? 'بناء خطط تغذية للعملاء' : 'Build client meal plans',
-          AppRoutes.mealPlanBuilder, FeatureFlagKeys.nutrition),
+      (Icons.restaurant_outlined, ar ? 'خطط الأكل' : 'Diet plans', ar ? 'قوالبك، وابعتها لعملائك' : 'Your templates, ready to give',
+          AppRoutes.dietTemplates, FeatureFlagKeys.nutrition),
       (Icons.campaign_outlined, ar ? 'رسالة جماعية' : 'Broadcast', ar ? 'إرسال رسالة لجميع العملاء' : 'Message all clients',
           AppRoutes.broadcast, FeatureFlagKeys.communicationAnnouncements),
       (Icons.notifications_outlined, ar ? 'الإشعارات' : 'Notifications', ar ? 'تنبيهات العملاء والباقات' : 'Client and package alerts',

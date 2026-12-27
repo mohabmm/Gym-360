@@ -20,7 +20,8 @@ internal sealed class GetMealPlansQueryHandler : IQueryHandler<GetMealPlansQuery
         var plans = await _mealPlanRepository.GetByTrainerAsync(
             request.TrainerId, request.GymId, cancellationToken);
 
-        var dtos = plans.Select(NutritionMapper.ToMealPlanDto).ToList();
+        // A coach's templates are private to them.
+        var dtos = plans.Where(p => !p.IsTemplate || p.TrainerId == request.CallerId).Select(NutritionMapper.ToMealPlanDto).ToList();
 
         return Result.Success(dtos);
     }

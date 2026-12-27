@@ -13,7 +13,7 @@ internal static class MealPlanTexts
     private static NotificationText Assigned(string coachName, string planName, int calories)
     {
         var (ar, en) = calories > 0
-            ? ($" على قد احتياجك: {calories} سعرة في اليوم", $" for your needs: {calories} kcal a day")
+            ? ($" ({calories} سعرة في اليوم)", $" ({calories} kcal a day)")
             : (string.Empty, string.Empty);
         return new NotificationText(
             "خطة أكلك جاهزة 🍽",

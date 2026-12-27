@@ -54,18 +54,14 @@ internal sealed record ReadyDiet(string Key, DietText Text, DietGoal? Goal, IRea
 
     private static PlannedMeal ScaleMeal(DietMeal meal, decimal factor)
     {
-        var items = meal.Portions.Select(p => ToItem(p, factor)).ToList();
-        return new PlannedMeal
+        var written = new PlannedMeal
         {
             MealType = meal.Type,
             Name = meal.TitleAr,
             Description = meal.TitleEn,
-            FoodItems = items,
-            TotalCalories = items.Sum(i => i.Calories),
-            TotalProtein = items.Sum(i => i.Protein),
-            TotalCarbs = items.Sum(i => i.Carbs),
-            TotalFat = items.Sum(i => i.Fat)
+            FoodItems = meal.Portions.Select(p => new FoodItem { Quantity = p.Amount }).ToList()
         };
+        return DietPortions.Refill(written, meal.Portions.Select(p => ToItem(p, factor)).ToList());
     }
 
     private static FoodItem ToItem(DietPortion portion, decimal factor)

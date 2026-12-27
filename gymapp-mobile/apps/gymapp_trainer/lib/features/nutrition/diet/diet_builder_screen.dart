@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../core/error_text.dart';
 import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
+import 'diet_day_preview.dart';
 import 'diet_draft.dart';
 import 'diet_flow.dart';
 import 'diet_load_failed.dart';
@@ -26,7 +27,12 @@ class DietBuilderScreen extends ConsumerStatefulWidget {
   final String clientId;
   final DietPrefill prefill;
 
-  const DietBuilderScreen({super.key, required this.clientId, required this.prefill});
+  /// Only works out the client's daily calories and answers with them: the diet is chosen already.
+  final bool onlyCalories;
+
+  const DietBuilderScreen({super.key, required this.clientId, required this.prefill}) : onlyCalories = false;
+
+  const DietBuilderScreen.calories({super.key, required this.clientId, required this.prefill}) : onlyCalories = true;
 
   @override
   ConsumerState<DietBuilderScreen> createState() => _DietBuilderScreenState();
@@ -124,7 +130,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final target = _target;
     return RtlScaffold(
       isArabic: s.isArabic,
-      appBar: AppBar(title: Text(s.giveDiet)),
+      appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -153,36 +159,52 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
             const SizedBox(height: 12),
             _TargetCard(target: target, s: s),
             const SizedBox(height: 12),
-            _DietPicker(goal: _goal, selected: _dietKey, s: s, onPick: (key) => setState(() => _dietKey = key)),
+            if (!widget.onlyCalories)
+              _DietPicker(goal: _goal, selected: _dietKey, s: s, onPick: (key) => setState(() => _dietKey = key)),
             if (_dietKey != null) _DayPreview(dietKey: _dietKey!, calories: target.calories, s: s),
           ],
         ],
       ),
-      bottomNavigationBar: target == null || _dietKey == null
-          ? null
-          // As wide as the page above it on a tablet, not across the whole iPad.
-          : TabletBar(
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    TextButton.icon(
-                      key: const Key('diet-edit-first'),
-                      onPressed: _busy ? null : _editFirst,
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: Text(s.editFirst),
-                    ),
-                    FilledButton(
-                      key: const Key('diet-give'),
-                      onPressed: _busy ? null : _give,
-                      child: Text(s.give(target.calories)),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
+      bottomNavigationBar: target == null ? null : _bar(s, target),
     );
   }
+
+  /// What the coach can do once there is a target; null until a diet is picked for it.
+  /// As wide as the page above it on a tablet, not across the whole iPad.
+  Widget? _bar(DietEditorStrings s, DailyTargetModel target) {
+    final buttons = widget.onlyCalories ? [_useButton(s, target)] : _giveButtons(s, target);
+    if (buttons.isEmpty) return null;
+    return TabletBar(
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: buttons),
+        ),
+      ),
+    );
+  }
+
+  Widget _useButton(DietEditorStrings s, DailyTargetModel target) => FilledButton(
+        key: const Key('diet-use-target'),
+        onPressed: () => Navigator.pop(context, target.calories),
+        child: Text(s.use(target.calories)),
+      );
+
+  List<Widget> _giveButtons(DietEditorStrings s, DailyTargetModel target) => [
+        if (_dietKey != null) ...[
+          TextButton.icon(
+            key: const Key('diet-edit-first'),
+            onPressed: _busy ? null : _editFirst,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(s.editFirst),
+          ),
+          FilledButton(
+            key: const Key('diet-give'),
+            onPressed: _busy ? null : _give,
+            child: Text(s.give(target.calories)),
+          ),
+        ],
+      ];
 }
 
 class _BodyForm extends StatelessWidget {
@@ -320,21 +342,7 @@ class _DayPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = readyDietPreviewProvider((key: dietKey, calories: calories));
     return ref.watch(day).when(
-      data: (p) {
-        if (p.days.isEmpty) return const SizedBox.shrink();
-        final first = p.days.first;
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const SizedBox(height: 12),
-          Text('${s.preview} · ${s.kcal(first.calories)}', style: Theme.of(context).textTheme.titleSmall),
-          for (final meal in first.meals)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text('${meal.displayName(s.isArabic)} · ${s.kcal(meal.calories)}'),
-              subtitle: Text([for (final f in meal.foods) s.food(f)].join(' · ')),
-            ),
-        ]);
-      },
+      data: (p) => p.days.isEmpty ? const SizedBox.shrink() : DietDayPreview(day: p.days.first, s: s),
       loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
       error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(day)),
     );

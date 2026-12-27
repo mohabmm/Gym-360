@@ -29,13 +29,34 @@ internal sealed class DietGiver
 
     public async Task<Result<MealPlanDetailDto>> GiveAsync(MealPlan plan, Guid clientId, bool isEdit, CancellationToken cancellationToken)
     {
+        var added = await AddAsync(plan, clientId, isEdit, cancellationToken);
+        if (added.IsFailure)
+            return Result.Failure<MealPlanDetailDto>(added.Error);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success(NutritionMapper.ToMealPlanDetailDto(plan));
+    }
+
+    /// <summary>Gives several clients a plan of their own, saved together: all of them or none.</summary>
+    public async Task<Result> GiveAllAsync(IReadOnlyDictionary<Guid, MealPlan> planOf, CancellationToken cancellationToken)
+    {
+        foreach (var (clientId, plan) in planOf)
+        {
+            var added = await AddAsync(plan, clientId, isEdit: false, cancellationToken);
+            if (added.IsFailure)
+                return added;
+        }
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    private async Task<Result> AddAsync(MealPlan plan, Guid clientId, bool isEdit, CancellationToken cancellationToken)
+    {
         var assigned = plan.AssignToClient(clientId);
         if (assigned.IsFailure)
-            return Result.Failure<MealPlanDetailDto>(assigned.Error);
+            return assigned;
         await _plans.AddAsync(plan, cancellationToken);
         _events.Enqueue(new MealPlanAssignedIntegrationEvent(
             plan.Id, plan.GymId, plan.TrainerId, clientId, plan.Name, (int)plan.DailyCalorieTarget, isEdit));
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success(NutritionMapper.ToMealPlanDetailDto(plan));
+        return Result.Success();
     }
 }

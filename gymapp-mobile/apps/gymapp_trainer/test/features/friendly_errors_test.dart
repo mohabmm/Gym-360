@@ -90,7 +90,7 @@ void main() {
       Scaffold(
         body: Consumer(
           builder: (context, ref, _) =>
-              TextButton(onPressed: () => startPlanForClient(context, ref, 'c1'), child: const Text('give')),
+              TextButton(onPressed: () => startPlanForClient(context, 'c1'), child: const Text('give')),
         ),
       ),
       overrides: [coachPlanAccessProvider('c1').overrideWith((ref) async => throw offline)],
