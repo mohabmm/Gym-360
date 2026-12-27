@@ -78,6 +78,24 @@ test('a gym that cannot be opened tells the owner, and lets them try again', asy
   await expect(button(page, /Silver House/)).toBeEnabled();
 });
 
+test('the switcher at the top opens the other gym on its home page, and says when it cannot', async ({ page, room }) => {
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await opens(room, GOLD_HOUSE);
+  await signIn(page, room);
+  await button(page, /Gold House/).click();
+  await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
+
+  await room.refuses('POST /identity/select-gym', 'You do not own this gym.', 403);
+  await button(page, /Gold House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'You do not own this gym.' })).toHaveText('You do not own this gym.');
+
+  await opens(room, SECOND);
+  await button(page, /Gold House/).click();
+  await page.getByRole('option', { name: /Silver House/ }).click();
+  await expect(page.getByText('Here is what is happening at Silver House today.')).toBeVisible();
+});
+
 test('signing out closes the session', async ({ page, enter }) => {
   await enter('manager', '/');
   await page.locator('aside').getByRole('button').last().click();

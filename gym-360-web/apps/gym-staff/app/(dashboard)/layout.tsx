@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession, signOut, useSession } from 'next-auth/react';
 import { signOutFully } from '@/lib/sign-out';
@@ -9,6 +9,7 @@ import { staffNavSections } from '@/components/StaffNav';
 import { FeatureRouteGuard } from '@/components/FeatureRouteGuard';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { usePtText } from '@/lib/pt-text';
+import { openGym } from '@/lib/select-gym';
 
 function logoWords(gymName: string): { top: string; bottom: string } {
   const words = (gymName || 'Gym').trim().split(/\s+/).filter(Boolean);
@@ -81,26 +82,21 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     ? [{ id: activeGymId, name: session?.user?.gymName ?? '', nameAr: session?.user?.gymName ?? '', role: 'Staff', city: '' }]
     : [];
 
+  const [switchError, setSwitchError] = useState<string | null>(null);
+
   const handleSwitchGym = async (gymId: string) => {
     if (!isOwner) return;
 
+    setSwitchError(null);
     try {
-      const res = await fetch('/api/select-gym', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ gymId }),
-      });
-      if (!res.ok) throw new Error('Switch failed');
-
-      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await res.json();
-      await update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix });
-
-      if (typeof document !== 'undefined') {
-        document.cookie = `x-gym-id=${newGymId}; path=/; SameSite=Lax`;
-      }
+      const opened = await openGym(gymId);
+      await update({ ...opened });
+      document.cookie = `x-gym-id=${opened.gymId}; path=/; SameSite=Lax`;
+      // The page on screen may be about a member or coach of the gym just left.
+      router.push('/');
       router.refresh();
     } catch (e) {
-      console.error('Failed to switch gym', e);
+      setSwitchError((e as Error).message);
     }
   };
 
@@ -135,6 +131,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </div>
         <div className="p-6 max-w-[1400px] mx-auto">
+          {switchError && (
+            <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/20 dark:text-red-400">{switchError}</p>
+          )}
           <FeatureRouteGuard>{children}</FeatureRouteGuard>
         </div>
       </main>

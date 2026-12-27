@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { refusalText } from '@/lib/select-gym';
 
 /**
  * Proxy for the Owner gym chooser flow. Re-exchanges the Owner-scope token
@@ -60,8 +61,7 @@ export async function POST(request: Request) {
 
   const res = await exchangeGymToken(session.accessToken, gymId);
   if (!res.ok) {
-    const text = await res.text();
-    return jsonError(text || 'select-gym failed', res.status);
+    return jsonError(refusalText(await res.text()), res.status);
   }
 
   return toSessionUpdate(await res.json(), gymId);
