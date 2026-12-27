@@ -118,5 +118,6 @@ test('a message that did not go out is not lost', async ({ page, room, enter }) 
   await page.getByPlaceholder('Type a message...').fill('Yes, until 10 pm');
   await button(page, 'Send').click();
   await room.sent(`POST ${MESSAGES}`);
+  await expect(page.getByText('Service unavailable')).toBeVisible();
   await expect(page.getByPlaceholder('Type a message...')).toHaveValue('Yes, until 10 pm');
 });

@@ -1,5 +1,6 @@
 import { answerBox, button, card, dialog, field, row } from '../support/page';
 import { page as listPage } from '../support/pages';
+import { PLAN_SETTINGS as SETTINGS, SUMMARY, TEMPLATES, week } from '../support/plan-data';
 import { expect, test } from '../support/staff';
 
 const LEAD = {
@@ -83,12 +84,6 @@ test('a first-month reward is ticked once it is handed over', async ({ page, roo
   await page.getByRole('tab', { name: 'Delivered' }).click();
   await expect.poll(async () => (await room.sent('GET /training/challenge/awards')).query.delivered).toBe('true');
 });
-
-const SUMMARY = { id: 'g1', scope: 'Gym', name: 'Beginner', nameAr: 'مبتدئ', goal: 'FatLoss', goalText: null, durationWeeks: 2, daysPerWeek: 1, isSample: false, canEdit: true, updatedAt: '' };
-const squat = (restSeconds: number) => ({ name: 'Squat', nameAr: null, exerciseId: 'e1', sets: 3, reps: '10', seconds: null, restSeconds, targetWeightKg: null, rpe: null, notes: null, videoUrl: null });
-const week = (n: number, rest: number) => ({ week: n, days: [{ title: 'Legs', titleAr: null, exercises: [squat(rest)] }] });
-const SETTINGS = { inactiveDays: 5, minInactiveDays: 2, maxInactiveDays: 30, challenge: null };
-const TEMPLATES = '/training/plan-templates';
 
 test('plan templates are listed; copying and archiving work on the right one', async ({ page, room, enter }) => {
   await room.answers({ [`GET ${TEMPLATES}`]: [SUMMARY, { ...SUMMARY, id: 'c1', scope: 'Coach', name: 'Private' }], 'GET /training/plan-settings': SETTINGS, [`POST ${TEMPLATES}/g1/duplicate`]: {}, [`DELETE ${TEMPLATES}/g1`]: {} });
