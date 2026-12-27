@@ -112,7 +112,7 @@ test.describe('the page of one coach', () => {
     await button(page, 'Members').click();
     await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
     await button(page, 'Sessions').click();
-    await expect(page.getByText('Completed')).toBeVisible();
+    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
     expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
   });
 });
