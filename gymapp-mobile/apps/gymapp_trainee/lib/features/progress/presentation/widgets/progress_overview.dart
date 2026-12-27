@@ -13,6 +13,7 @@ import '../providers/progress_providers.dart';
 import 'overview_totals.dart';
 import 'progress_pilot_cards.dart';
 import '../../../../core/last_data.dart';
+import '../../../../core/reloads.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
@@ -52,7 +53,11 @@ class ProgressOverview extends ConsumerWidget {
             // The same count "My sessions" lists: every session logged as done, with or without exercises.
             final attended = SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]);
             return RefreshIndicator(
-              onRefresh: () => ref.refresh(myExerciseProgressProvider.future),
+              onRefresh: () => reloadOrSay(context, [
+                ref.refresh(myExerciseProgressProvider.future),
+                ref.refresh(mySessionsAllProvider.future),
+                ref.refresh(progressJourneyProvider.future),
+              ]),
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
