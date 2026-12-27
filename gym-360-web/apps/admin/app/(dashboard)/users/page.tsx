@@ -7,6 +7,7 @@ import { useAdminUsers } from '@/lib/hooks';
 import { useUserActions } from '@/components/users/use-user-actions';
 import { UserActionModals } from '@/components/users/user-action-modals';
 import { AddGymOwnerModal } from '@/components/users/add-gym-owner-modal';
+import { ChangesOnly } from '@/components/changes-only';
 import { buildUserColumns } from '@/components/users/user-columns';
 import { TableSkeleton } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
@@ -33,13 +34,15 @@ export default function UsersPage() {
         title="Users"
         description={isLoading ? 'Loading...' : `${allUsers.length} users across all roles`}
         actions={
-          <button
-            onClick={() => setShowOwnerModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <UserPlus className="h-4 w-4" />
-            Add Gym Owner
-          </button>
+          <ChangesOnly>
+            <button
+              onClick={() => setShowOwnerModal(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <UserPlus className="h-4 w-4" />
+              Add Gym Owner
+            </button>
+          </ChangesOnly>
         }
       />
 

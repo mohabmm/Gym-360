@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { StatusBadge, formatCurrency, type AtRiskGym, type GymListItem } from '@gym360/ui';
 import { AlertTriangle, TrendingDown, Pause } from 'lucide-react';
+import { useMayChange } from '@/components/changes-only';
 
 /** "1 gym" / "3 gyms". */
 export const gyms = (count: number) => `${count} gym${count === 1 ? '' : 's'}`;
@@ -13,6 +14,7 @@ interface PaymentAlertsBarProps {
 }
 
 export function PaymentAlertsBar({ overdueCount, warningCount, suspendableCount, onBulkSuspend }: PaymentAlertsBarProps) {
+  const mayChange = useMayChange();
   const total = overdueCount + warningCount;
   if (total === 0) return null;
 
@@ -33,7 +35,7 @@ export function PaymentAlertsBar({ overdueCount, warningCount, suspendableCount,
         )}
       </p>
       <div className="ml-auto flex items-center gap-2">
-        {suspendableCount > 0 && (
+        {suspendableCount > 0 && mayChange && (
           <button
             onClick={onBulkSuspend}
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:bg-amber-900/20"
