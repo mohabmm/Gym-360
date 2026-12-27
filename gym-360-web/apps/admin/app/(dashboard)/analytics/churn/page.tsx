@@ -77,7 +77,8 @@ type ChurnAnalytics = NonNullable<ReturnType<typeof useChurnAnalytics>['data']>[
 /** Live churn-by-plan bars coloured by position; sample data when analytics are unavailable. */
 function churnByPlanSeries(analytics: ChurnAnalytics | undefined) {
   return analytics?.churnByPlan?.map((c, i) => ({
-    ...c,
+    plan: c.plan,
+    churnRate: c.rate,
     color: FALLBACK_CHURN_BY_PLAN[i]?.color ?? '#94A3B8',
   })) ?? FALLBACK_CHURN_BY_PLAN;
 }

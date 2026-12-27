@@ -28,6 +28,7 @@ import {
   type TrainerTab,
 } from '@/components/trainers/TrainerDetailTabs';
 import { TrainerEarningsTab } from '@/components/trainers/TrainerEarningsTab';
+import { apiErrorMessage } from '@/lib/api-error';
 
 // `t1`, `t2`, … are positional aliases into the trainer list; anything else is a real id.
 function useResolvedTrainer(trainerId: string) {
@@ -43,9 +44,6 @@ function useResolvedTrainer(trainerId: string) {
 
 // Tab-scoped queries only fire while their tab is open (empty id disables them).
 const idWhenTab = (active: TrainerTab, tab: TrainerTab, id: string) => (active === tab ? id : '');
-
-const profileErrorMessage = (e: unknown) =>
-  (e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message;
 
 /** Tabs whose feature is on; a tab whose feature was just turned off falls back to Profile. */
 function useTrainerTabs(isEnabled: (key: string) => boolean) {
@@ -112,7 +110,7 @@ export default function TrainerDetailPage() {
       toast.success('Profile saved.');
       setEditProfileOpen(false);
     } catch (e) {
-      toast.error(profileErrorMessage(e) ?? 'Failed to save profile.');
+      toast.error(apiErrorMessage(e, 'Failed to save profile.'));
     }
   };
 

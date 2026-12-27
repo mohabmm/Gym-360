@@ -1,4 +1,5 @@
 import type { PlanFeature, SubscriptionPlan } from '@gym360/ui';
+import { errorMessage } from './gym-detail';
 
 export type PlanFormState = {
   code: string;
@@ -101,10 +102,18 @@ export function matrixCellKey(planId: string, featureId: string): string {
   return `${planId}:${featureId}`;
 }
 
-export async function withBusy(setBusy: (busy: boolean) => void, work: () => Promise<void>): Promise<void> {
+/** Runs a save: busy while it lasts, and the server's reason in `setError` when it is refused. */
+export async function withBusy(
+  setBusy: (busy: boolean) => void,
+  work: () => Promise<void>,
+  setError: (message: string | null) => void,
+): Promise<void> {
   setBusy(true);
+  setError(null);
   try {
     await work();
+  } catch (err: unknown) {
+    setError(errorMessage(err, 'Could not save. Try again.'));
   } finally {
     setBusy(false);
   }

@@ -39,7 +39,7 @@ async function testimonialsPending({ page }: PageFixtures) {
 async function rejectUsesConfirmModal({ page }: PageFixtures) {
   await openTab(page, 'Testimonials');
   const rejectBtn = page.locator('button:has-text("Reject")').first();
-  if (!(await rejectBtn.isVisible())) return;
+  test.skip(!(await rejectBtn.isVisible()), 'Not on the page: nothing was checked');
   const nativeConfirm = watchDialog(page);
   await rejectBtn.click();
   await page.waitForTimeout(400);

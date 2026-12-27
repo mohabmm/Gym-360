@@ -6,6 +6,7 @@ import { PageHeader, ConfirmModal } from '@gym360/ui';
 import { Lock, AlertTriangle, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
+import { apiErrorMessage } from '@/lib/api-error';
 
 type KioskPinInfo = { isSet: boolean; hash: string | null };
 
@@ -40,8 +41,8 @@ export default function KioskPinPage() {
         const res = await apiClient.get(`/gyms/${gymId}/kiosk-pin`);
         const info = (res.data?.data ?? res.data) as KioskPinInfo;
         setIsSet(info.isSet);
-      } catch (e: any) {
-        toast.error(e.response?.data?.error?.message ?? 'Failed to load kiosk PIN');
+      } catch (e: unknown) {
+        toast.error(apiErrorMessage(e, 'Failed to load kiosk PIN'));
       } finally {
         setLoading(false);
       }
@@ -68,8 +69,8 @@ export default function KioskPinPage() {
       setIsSet(true);
       resetForm();
       toast.success('Kiosk PIN saved');
-    } catch (e: any) {
-      setError(e.response?.data?.error?.message ?? 'Failed to save PIN');
+    } catch (e: unknown) {
+      setError(apiErrorMessage(e, 'Failed to save PIN'));
     } finally {
       setSaving(false);
     }
@@ -94,8 +95,8 @@ export default function KioskPinPage() {
       setIsSet(false);
       resetForm();
       toast.success('Kiosk PIN removed');
-    } catch (e: any) {
-      setError(e.response?.data?.error?.message ?? 'Failed to remove PIN');
+    } catch (e: unknown) {
+      setError(apiErrorMessage(e, 'Failed to remove PIN'));
     } finally {
       setRemoving(false);
     }

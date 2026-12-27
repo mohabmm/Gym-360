@@ -40,6 +40,13 @@ export function useAnnouncements() {
   });
 }
 
+/** The announcement was meant to stay a draft, but it is out and people can read it. */
+export class DraftWentOutError extends Error {
+  constructor(title: string, audience: string) {
+    super(`“${title}” was sent to ${audience === 'all' ? 'everyone' : audience}: it could not be kept as a draft. Unpublish or delete it from the list.`);
+  }
+}
+
 export function useCreateAnnouncement() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
@@ -55,12 +62,17 @@ export function useCreateAnnouncement() {
         content: data.body,
         category: 'general',
         targetAudience: data.targetAudience,
-        scheduledAt: data.isActive ? null : data.expiresAt,
+        scheduledAt: null,
         createdBy: userId,
       });
+      // The API publishes on create and has no draft option, so a draft is taken down at once.
+      if (!data.isActive) {
+        await apiClient.put(`/gyms/${gymId}/announcements/${res.data.data}`, { isActive: false })
+          .catch(() => { throw new DraftWentOutError(data.title, data.targetAudience); });
+      }
       return res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements', gymId] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['announcements', gymId] }),
   });
 }
 

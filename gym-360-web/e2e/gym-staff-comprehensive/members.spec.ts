@@ -32,7 +32,7 @@ async function tableColumnsVisible({ page }: PageFixtures) {
 async function searchFilters({ page }: PageFixtures) {
   await page.waitForSelector('tbody tr', { timeout: 15000 });
   const searchInput = page.locator('input[placeholder*="earch"]').first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   const before = await page.locator('tbody tr').count();
   await searchInput.fill('zz_nonexistent_member');
   await page.waitForTimeout(600);
@@ -43,7 +43,7 @@ async function searchFilters({ page }: PageFixtures) {
 async function statusFilterFilters({ page }: PageFixtures) {
   await page.waitForSelector('select', { timeout: 10000 });
   const selects = page.locator('select');
-  if (!(await selects.first().isVisible())) return;
+  test.skip(!(await selects.first().isVisible()), 'Not on the page: nothing was checked');
   await selects.first().selectOption('active');
   await page.waitForTimeout(500);
   await selects.first().selectOption('all');
@@ -136,7 +136,7 @@ async function editOpensModal({ page }: PageFixtures) {
 
 async function clickSaveChanges(page: Page, apiCall: RequestWatch) {
   const saveBtn = page.locator('button:has-text("Save Changes")').first();
-  if (!(await saveBtn.isVisible())) return;
+  test.skip(!(await saveBtn.isVisible()), 'Not on the page: nothing was checked');
   await saveBtn.click();
   await page.waitForTimeout(1000);
   if (!apiCall.seen) {
@@ -152,7 +152,7 @@ async function clickSaveChanges(page: Page, apiCall: RequestWatch) {
  */
 async function saveChangesCallsApi({ page }: PageFixtures) {
   const editBtn = page.locator('button:has-text("Edit")').first();
-  if (!(await editBtn.isVisible())) return;
+  test.skip(!(await editBtn.isVisible()), 'Not on the page: nothing was checked');
   await editBtn.click();
   await page.waitForTimeout(400);
   const apiCall = watchRequest(page, (req) => isMutation(req, ['PUT', 'PATCH'], '/members/'));

@@ -1,0 +1,126 @@
+import { box, button, card, dialog, field } from '../support/page';
+import { expect, test } from '../support/staff';
+import { page as listPage } from '../support/pages';
+import { GYM, OMAR } from '../support/staff-data';
+
+const CREATE = 'POST /identity/users/staff-create-trainer';
+const T1 = `${GYM}/trainers/t1`;
+
+test('coaches of the gym are shown; new ones wait for a decision', async ({ page, enter }) => {
+  await enter('manager', '/trainers');
+  await expect(page.getByText('2 trainers at Gold House')).toBeVisible();
+  await expect(page.locator('a[href="/trainers/t1"]')).toContainText('Omar Fathy');
+  await expect(page.getByRole('heading', { name: 'Pending Approval (1)' })).toBeVisible();
+});
+
+test('approving a coach tells the server and moves them to the active ones', async ({ page, room, enter }) => {
+  await room.answers({ [`POST ${GYM}/trainers/t2/approve`]: {} });
+  await enter('manager', '/trainers');
+  await button(page, 'Approve').click();
+  await expect(page.getByText('Karim Sami approved.')).toBeVisible();
+  await expect(page.locator('a[href="/trainers/t2"]')).toBeVisible();
+  await room.sent(`POST ${GYM}/trainers/t2/approve`);
+});
+
+test("a refused approval shows the server's reason and puts the coach back in the waiting list", async ({ page, room, enter }) => {
+  await room.refuses(`POST ${GYM}/trainers/t2/approve`, 'The trainer request has already been rejected.', 400, 'Gyms.TrainerAlreadyRejected');
+  await enter('manager', '/trainers');
+  await button(page, 'Approve').click();
+  await expect(page.getByText('The trainer request has already been rejected.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pending Approval (1)' })).toBeVisible();
+});
+
+test('rejecting a coach asks first', async ({ page, room, enter }) => {
+  await room.answers({ [`POST ${GYM}/trainers/t2/reject`]: {} });
+  await enter('manager', '/trainers');
+  await button(page, 'Reject').click();
+  await expect(dialog(page, 'Reject Trainer')).toContainText('Reject Karim Sami?');
+  await button(dialog(page, 'Reject Trainer'), 'Reject').click();
+  await expect(page.getByText('Karim Sami rejected.')).toBeVisible();
+  expect(await room.bodySent(`POST ${GYM}/trainers/t2/reject`)).toEqual({ reason: 'Rejected by manager' });
+});
+
+test('a coach is added in two steps: an account, then a place in this gym', async ({ page, room, enter }) => {
+  await room.answers({ [CREATE]: { userId: 'u5', initialPassword: 'first-pass' }, [`POST ${GYM}/trainers`]: {} });
+  await enter('receptionist', '/trainers');
+  await button(page, /Add Trainer/).click();
+  const window = dialog(page, 'Add Trainer');
+  for (const [label, value] of [['Name (English)', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  await button(window, 'Add Trainer').click();
+  await expect(page.getByText('Hany Salah added.')).toBeVisible();
+  await expect(page.getByText('Login: hany@x.com / password first-pass')).toBeVisible();
+  expect(await room.bodySent(CREATE)).toMatchObject({ firstName: 'Hany', lastName: 'Salah', email: 'hany@x.com', phone: '01000000001' });
+  expect(await room.bodySent(`POST ${GYM}/trainers`)).toEqual({ trainerId: 'u5' });
+});
+
+test('the desk sees coaches but cannot approve them or open their pages', async ({ page, enter }) => {
+  await enter('receptionist', '/trainers');
+  await expect(page.getByRole('heading', { name: 'Omar Fathy' })).toBeVisible();
+  await expect(page.locator('a[href="/trainers/t1"]')).toHaveCount(0);
+  await expect(button(page, 'Approve')).toHaveCount(0);
+});
+
+test.describe('the page of one coach', () => {
+  test.beforeEach(({ room }) =>
+    room.answers({
+      [`GET ${T1}`]: OMAR,
+      [`GET ${T1}/rate`]: { ratePerSession: 150, effectiveFrom: '2026-12-01T00:00:00Z' },
+      'GET /billing/trainers/t1/earnings': { totalSessions: 14, totalEarningsEgp: 2100, records: [{ sessionId: 'abcdefgh-1', earnedAt: '2026-12-10T10:00:00Z', rateApplied: 150 }] },
+    }).then(() => undefined));
+
+  test('what the coach earned this month, from the first of the month', async ({ page, room, enter }) => {
+    await enter('owner', '/trainers/t1');
+    await expect(card(page, 'Session Rate')).toContainText('150 EGP');
+    await button(page, 'Earnings').click();
+    await expect(box(page, 'Earnings This Month')).toContainText('2,100 EGP');
+    await expect(box(page, 'Earnings This Month')).toContainText('14');
+    expect((await room.sent('GET /billing/trainers/t1/earnings')).query.from).toMatch(/-01/);
+  });
+
+  test('changing the rate per session; more than 10,000 is stopped', async ({ page, room, enter }) => {
+    await room.answers({ [`PUT ${T1}/rate`]: {} });
+    await enter('owner', '/trainers/t1');
+    await button(page, 'Earnings').click();
+    await button(page, /Edit Rate/).click();
+    const window = dialog(page, 'Edit Session Rate');
+    await window.getByRole('spinbutton').fill('15000');
+    await expect(window).toContainText('Rate must be between 0 and 10,000 EGP.');
+    await expect(button(window, 'Save Rate')).toBeDisabled();
+    await window.getByRole('spinbutton').fill('200');
+    await button(window, 'Save Rate').click();
+    await expect(window).toHaveCount(0);
+    expect(await room.bodySent(`PUT ${T1}/rate`)).toMatchObject({ ratePerSession: 200 });
+  });
+
+  test('editing the profile saves the skills as a list; a refusal keeps the form', async ({ page, room, enter }) => {
+    await room.refuses(`PUT ${T1}/profile`, 'Bio is too long');
+    await enter('manager', '/trainers/t1');
+    await button(page, /Edit Profile/).click();
+    const window = dialog(page, 'Edit Trainer Profile');
+    await field(window, 'Specializations').fill('Strength, Boxing ,');
+    await button(window, 'Save Changes').click();
+    await expect(page.getByText('Bio is too long')).toBeVisible();
+    await expect(window).toBeVisible();
+    expect(await room.bodySent(`PUT ${T1}/profile`)).toEqual({ bio: 'Ten years', specializations: ['Strength', 'Boxing'] });
+  });
+
+  test('his clients and his sessions', async ({ page, room, enter }) => {
+    await room.answers({
+      [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
+      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1234567890', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
+    });
+    await enter('manager', '/trainers/t1');
+    await button(page, 'Members').click();
+    await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
+    await button(page, 'Sessions').click();
+    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+    expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
+  });
+});
+
+test('a coach who does not exist says so', async ({ page, room, enter }) => {
+  await room.refuses(`GET ${GYM}/trainers/zz`, 'The trainer was not found in this gym.', 404, 'Gyms.TrainerNotFound');
+  await room.refuses(`GET ${GYM}/trainers/zz/rate`, 'No rate has been configured for this trainer at this gym.', 404, 'Gyms.TrainerRateNotFound');
+  await enter('manager', '/trainers/zz');
+  await expect(page.getByRole('heading', { name: 'Trainer not found' })).toBeVisible();
+});

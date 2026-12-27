@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
+import { SALE_PAYMENT_METHODS } from '@/lib/assign-package';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { usePtText, type PtText } from '@/lib/pt-text';
 import type { TrainerListItem } from '@gym360/ui';
@@ -191,10 +192,7 @@ export function AssignTrainerModal({ open, onClose, memberId, trainers }: Props)
               disabled={!form.totalPrice || Number(form.totalPrice) === 0}
               className={`${INPUT_CLASS} disabled:opacity-50`}
             >
-              <option value="Cash">Cash</option>
-              <option value="Card">Card</option>
-              <option value="BankTransfer">Bank Transfer</option>
-              <option value="MobileWallet">Mobile Wallet</option>
+              {SALE_PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
           </div>
         </div>

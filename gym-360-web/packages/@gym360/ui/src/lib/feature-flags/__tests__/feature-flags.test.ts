@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test, expect } from '@playwright/test';
 import { PT_MODULE_DEFAULTS, FEATURE_FLAG_KEYS as K } from '../keys';
 import { ApiFeatureFlagService, defaultsSnapshot, type FlagStorage } from '../service';
@@ -23,11 +25,24 @@ const response = (enabled: string[], gymId = 'g1'): MyFeatureFlags => ({
   resolvedAtUtc: new Date().toISOString(),
 });
 
+const serverFile = (name: string) =>
+  readFileSync(resolve(__dirname, '../../../../../../../../src/Common/GymApp.Common.Application/FeatureFlags', name), 'utf8');
+
+/** The server's `FeatureKeys`: constant name → key. */
+const serverKeys = () =>
+  Object.fromEntries([...serverFile('FeatureKeys.cs').matchAll(/public const string (\w+) = "([^"]+)";/g)].map((m) => [m[1], m[2]]));
+
+/** The keys the server's registry turns on in the pt_module preset (its `Pt(K.…)` entries). */
+const serverPresetKeys = () => {
+  const keys = serverKeys();
+  return [...serverFile('FeatureRegistry.cs').matchAll(/\bPt\(K\.(\w+),/g)].map((m) => keys[m[1]]).sort();
+};
+
 test.describe('fail-safe defaults', () => {
-  test('defaults are exactly the 12 PT features of the pt_module preset, never all on', () => {
+  test('defaults are exactly the PT features the server puts in the pt_module preset, never all on', () => {
     const snap = defaultsSnapshot('g1');
     expect([...snap.enabled].sort()).toEqual([...PT_MODULE_DEFAULTS].sort());
-    expect(snap.enabled.size).toBe(12);
+    expect([...snap.enabled].sort()).toEqual(serverPresetKeys());
     expect(snap.enabled.has(K.PT_TRAINING_PLAN)).toBe(true);
     expect(snap.enabled.has(K.MEM_FIRST_MONTH_CHALLENGE)).toBe(false);
     expect(snap.enabled.has(K.PT_PACKAGE_INTEREST)).toBe(true);
@@ -117,13 +132,6 @@ test.describe('route guard', () => {
   });
 });
 
-test('keys mirror the backend FeatureKeys (no drift)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const { resolve } = await import('node:path');
-  const cs = readFileSync(
-    resolve(__dirname, '../../../../../../../../src/Common/GymApp.Common.Application/FeatureFlags/FeatureKeys.cs'),
-    'utf8',
-  );
-  const backend = [...cs.matchAll(/public const string \w+ = "([^"]+)";/g)].map((m) => m[1]).sort();
-  expect(Object.values(K).sort()).toEqual(backend);
+test('keys mirror the backend FeatureKeys (no drift)', () => {
+  expect(Object.values(K).sort()).toEqual(Object.values(serverKeys()).sort());
 });

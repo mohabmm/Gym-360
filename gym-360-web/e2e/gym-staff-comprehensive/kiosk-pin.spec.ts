@@ -53,7 +53,7 @@ async function pinInputsPresent({ page }: PageFixtures) {
 async function saveDisabledWhenEmpty({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   const saveBtn = page.locator('button:has-text("Save")').first();
-  if (!(await saveBtn.isVisible())) return;
+  test.skip(!(await saveBtn.isVisible()), 'Not on the page: nothing was checked');
   const isDisabled = await saveBtn.isDisabled();
   expect(isDisabled).toBe(true);
 }

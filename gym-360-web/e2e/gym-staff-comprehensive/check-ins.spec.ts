@@ -43,7 +43,7 @@ async function numpadChecksIn({ page }: PageFixtures) {
   await clickMethodButton(page, /Numpad/i, 300);
   // Type "1" (first digit) — if member found, check-in happens
   const btn1 = page.locator('button:has-text("1")').first();
-  if (!(await btn1.isVisible())) return;
+  test.skip(!(await btn1.isVisible()), 'Not on the page: nothing was checked');
   await btn1.click();
   await page.locator('button:has-text("Check In")').last().click();
   await page.waitForTimeout(700);
@@ -53,7 +53,7 @@ async function numpadChecksIn({ page }: PageFixtures) {
 
 async function checkInFirstLoggedMember(page: Page) {
   const searchInput = page.locator('input[placeholder*="Name, member"]').first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   // Find an actual member name from the log
   const firstLog = await page.locator('p.text-sm.font-medium').first().textContent();
   if (!firstLog) return;

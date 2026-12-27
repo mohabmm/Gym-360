@@ -6,8 +6,10 @@ import { Plus } from 'lucide-react';
 import { useStaff } from '@/lib/hooks/useStaff';
 import { StaffTable, PermissionMatrix } from '@/components/staff/StaffSections';
 import { AddStaffModal } from '@/components/staff/AddStaffModal';
+import { useGymName } from '@/lib/hooks/query-helpers';
 
 export default function StaffPage() {
+  const gymName = useGymName();
   const { data: gymStaff = [], isLoading } = useStaff();
   const [showAddStaff, setShowAddStaff] = useState(false);
 
@@ -15,7 +17,7 @@ export default function StaffPage() {
     <div className="space-y-6">
       <PageHeader
         title="Staff"
-        description={`${gymStaff.length} staff members at First Gym`}
+        description={`${gymStaff.length} staff members at ${gymName}`}
         actions={
           <button onClick={() => setShowAddStaff(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
             <Plus className="h-4 w-4" /> Add Staff

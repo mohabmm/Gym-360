@@ -113,3 +113,55 @@ jobs:
           name: integration-test-results
           path: TestResults/
           retention-days: 30
+
+  web-tests:
+    name: Web tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: gym-360-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gym-360-web/package-lock.json
+
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Type-check both sites and the tests
+        run: |
+          npx tsc --noEmit -p apps/admin
+          npx tsc --noEmit -p apps/gym-staff
+          npx tsc --noEmit -p tsconfig.tests.json
+
+      # The gym is in Egypt and the server clock is UTC: day and month rules must hold on both.
+      - name: Unit tests (Cairo time)
+        env:
+          TZ: Africa/Cairo
+        run: npm run test:unit
+
+      - name: Unit tests (UTC)
+        env:
+          TZ: UTC
+        run: npm run test:unit
+
+      # Both real sites in Google Chrome (already on the runner) against a small pretend API.
+      - name: Flow tests
+        run: npm run test:flows
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-test-results
+          path: gym-360-web/test-results/
+          retention-days: 7

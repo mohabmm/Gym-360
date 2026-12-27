@@ -49,7 +49,7 @@ async function testimonialsRender({ page }: PageFixtures) {
 async function approveMarksApproved({ page }: PageFixtures) {
   await openTab(page, 'Testimonials');
   const approveBtn = page.locator('button:has-text("Approve")').first();
-  if (!(await approveBtn.isVisible())) return;
+  test.skip(!(await approveBtn.isVisible()), 'Not on the page: nothing was checked');
   await approveBtn.click();
   await page.waitForTimeout(500);
   // Approved testimonial should show approved badge (use .first() to avoid strict mode)
@@ -60,7 +60,7 @@ async function approveMarksApproved({ page }: PageFixtures) {
 async function rejectUsesNoConfirm({ page }: PageFixtures) {
   await openTab(page, 'Testimonials');
   const rejectBtn = page.locator('button:has-text("Reject")').first();
-  if (!(await rejectBtn.isVisible())) return;
+  test.skip(!(await rejectBtn.isVisible()), 'Not on the page: nothing was checked');
   // Will FAIL confirming bug
   await expectClickWithoutDialog(page, {
     target: rejectBtn,

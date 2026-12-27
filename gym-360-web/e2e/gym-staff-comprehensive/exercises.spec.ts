@@ -27,7 +27,7 @@ async function muscleFilterWorks({ page }: PageFixtures) {
 async function searchFilters({ page }: PageFixtures) {
   await page.waitForSelector('tbody tr', { timeout: 10000 });
   const searchInput = page.locator('input[placeholder*="earch"]').first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   const before = await page.locator('tbody tr').count();
   await searchInput.fill('squat');
   await page.waitForTimeout(600);
@@ -42,7 +42,7 @@ async function searchFilters({ page }: PageFixtures) {
  */
 async function addCustomNoAlert({ page }: PageFixtures) {
   const addBtn = page.locator('button:has-text("Add Custom Exercise")');
-  if (!(await isShown(addBtn, 3000))) return;
+  test.skip(!(await isShown(addBtn, 3000)), 'Not on the page: nothing was checked');
   await addBtn.click();
   await page.waitForTimeout(300);
 

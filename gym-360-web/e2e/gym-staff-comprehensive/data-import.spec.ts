@@ -29,7 +29,7 @@ async function downloadTemplatePresent({ page }: PageFixtures) {
 async function sourceSelectorOptions({ page }: PageFixtures) {
   await page.waitForTimeout(4000);
   const sourceSelect = page.locator('select').first();
-  if (!(await sourceSelect.isVisible())) return;
+  test.skip(!(await sourceSelect.isVisible()), 'Not on the page: nothing was checked');
   const options = await sourceSelect.locator('option').allTextContents();
   for (const source of ['Excel', 'Odoo', 'Daftra']) {
     expect(options.some((o) => o.includes(source))).toBe(true);

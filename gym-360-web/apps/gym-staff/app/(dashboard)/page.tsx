@@ -10,7 +10,7 @@ import { useClasses } from '@/lib/hooks/useClasses';
 import { useCheckIns } from '@/lib/hooks/useCheckIns';
 import { useRevenue } from '@/lib/hooks/useRevenue';
 import { useTrainerRankings } from '@/lib/hooks/useGamification';
-import { greetingFor, memberGrowth, checkInStats, revenueStats, attentionItems } from '@/lib/dashboard-stats';
+import { classesToday, greetingFor, memberGrowth, checkInStats, revenueStats, attentionItems } from '@/lib/dashboard-stats';
 import { STAFF_ROUTE_FLAGS, useStaffFlags } from '@/lib/feature-flags';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
 import { PtDeskSection } from '@/components/dashboard/PtDeskSection';
@@ -57,7 +57,7 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
   const { data: members = [] } = useMembers();
   const { data: trainers = [] } = useTrainers();
   const { data: classes = [] } = useClasses(on.classes);
-  const { data: checkIns = [] } = useCheckIns(on.attendance);
+  const { data: checkIns = [] } = useCheckIns(on.attendance, 1);
   const { data: revenueData } = useRevenue(on.finance);
   const { data: trainerRankings = [] } = useTrainerRankings(on.coachBoard);
   return {
@@ -109,7 +109,7 @@ export default function DashboardPage() {
         cols={PAIR_COLS}
         cells={[
           finance && <RevenueTrendChart key="rev" data={monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
-          classesOn && <TodaySchedule key="sch" classes={classes.slice(0, 4)} />,
+          classesOn && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
         ]}
       />
 

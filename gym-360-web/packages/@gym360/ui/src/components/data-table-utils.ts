@@ -1,4 +1,5 @@
 import type { ColumnFiltersState, Row, Table } from '@tanstack/react-table';
+import { downloadCsv } from '../lib/csv';
 
 /** Downloads the given rows' visible-column values as `export.csv`. */
 export function exportRowsToCsv<TData>(table: Table<TData>, rows: Row<TData>[]) {
@@ -9,14 +10,7 @@ export function exportRowsToCsv<TData>(table: Table<TData>, rows: Row<TData>[]) 
       return cell ? String(cell.getValue() ?? '') : '';
     })
   );
-  const csv = [headers.join(','), ...csvRows.map((r) => r.join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'export.csv';
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadCsv('export.csv', [headers, ...csvRows]);
 }
 
 export interface SearchBindingOptions {

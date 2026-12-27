@@ -88,13 +88,13 @@ export interface BrandingUpdate {
 export function useGym() {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
-  return useQuery<GymProfile | undefined>({
+  return useQuery<GymProfile | null>({
     queryKey: ['gym', gymId],
     enabled: !!gymId,
     queryFn: async () => {
       const res = await apiClient.get(`/gyms/${gymId}`);
       const g = res.data?.data;
-      return g ? normaliseGym(g) : undefined;
+      return g ? normaliseGym(g) : null;
     },
   });
 }

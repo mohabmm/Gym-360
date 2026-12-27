@@ -18,7 +18,7 @@ async function pinInputsVisible({ page }: PageFixtures) {
 
 async function rejectsInvalidInput({ page }: PageFixtures) {
   const pinInput = page.locator('input').first();
-  if (!(await pinInput.isVisible())) return;
+  test.skip(!(await pinInput.isVisible()), 'Not on the page: nothing was checked');
   await pinInput.fill('abc');
   await page.waitForTimeout(300);
   // Error or save button disabled
