@@ -64,6 +64,8 @@ internal sealed class SessionRepository : ISessionRepository
                 .Where(s => s.MemberId == member.MemberId
                     && s.GymId == member.GymId
                     && s.Status == SessionStatus.Completed
+                    // A session the desk reversed did not happen: neither did its weights.
+                    && s.MemberConfirmation != MemberConfirmationStatus.Reversed
                     && s.ExerciseLogs.Any()))
             .ToListAsync(cancellationToken);
     }
