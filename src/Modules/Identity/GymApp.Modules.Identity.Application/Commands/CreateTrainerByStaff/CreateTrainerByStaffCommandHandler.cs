@@ -14,9 +14,8 @@ namespace GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 
 internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<CreateTrainerByStaffCommand, CreateTrainerByStaffResult>
 {
-    // New staff-created trainers log in with StaffCreatedAccount.DefaultPassword.
-    // Existing trainers are never reset to it: anyone who knows it could take over
-    // the account of a coach from another gym just by entering their phone.
+    // Only a new account gets a first password. An existing trainer's is never reset here:
+    // any gym could take over a coach of another gym just by entering their phone.
 
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
@@ -61,14 +60,14 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         if (existingByEmail is not null)
             return await ReuseExistingAsync(existingByEmail, UserErrors.EmailReservedForOtherRole, request.GymId, cancellationToken);
 
-        var passwordHash = _passwordHasher.Hash(StaffCreatedAccount.DefaultPassword);
+        var firstPassword = FirstPassword.New();
 
         var user = DomainEntities.User.Create(
             new NewUserDetails
             {
                 Email = emailResult.Value,
                 PhoneNumber = phoneResult.Value,
-                PasswordHash = passwordHash,
+                PasswordHash = _passwordHasher.Hash(firstPassword),
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
                 Gender = Gender.Male
@@ -85,7 +84,7 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         EnqueueTrainerLinked(user.Id, request.GymId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(new CreateTrainerByStaffResult(user.Id, StaffCreatedAccount.DefaultPassword));
+        return Result.Success(new CreateTrainerByStaffResult(user.Id, firstPassword));
     }
 
     private async Task<Result<CreateTrainerByStaffResult>> ReuseExistingAsync(

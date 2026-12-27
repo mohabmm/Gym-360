@@ -139,6 +139,24 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// The desk gave the person a new first password: the old one, and every phone signed in with
+    /// it, stop working.
+    /// </summary>
+    public void GiveFirstPassword(string passwordHash, Guid gymId, Guid givenBy)
+    {
+        UpdatePasswordHash(passwordHash);
+        RevokeAllRefreshTokens();
+        RaiseDomainEvent(new FirstPasswordGivenDomainEvent(Id, gymId, givenBy));
+    }
+
+    /// <summary>For an account whose email was made up: the real one its person signs in with.</summary>
+    public void SetSignInEmail(Email email)
+    {
+        Email = email;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
     {
         var allowed = MayJoin(gymId, role);

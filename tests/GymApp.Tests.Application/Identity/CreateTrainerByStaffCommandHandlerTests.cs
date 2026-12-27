@@ -69,32 +69,45 @@ public class CreateTrainerByStaffCommandHandlerTests
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Handle_NewTrainer_CreatesWithDefaultPasswordAndReturnsIt()
+    private async Task<(CreateTrainerByStaffResult Told, User Saved)> AddNewCoachAsync()
     {
         PhoneBelongsTo(null);
-        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>()).Returns((User?)null);
         User? added = null;
         await _userRepository.AddAsync(Arg.Do<User>(u => added = u), Arg.Any<CancellationToken>());
 
         var result = await _sut.Handle(Command(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.InitialPassword.Should().Be("12345678");
-        added.Should().NotBeNull();
-        added!.PasswordHash.Should().Be("hashed:12345678");
-        added.Status.Should().Be(UserStatus.Active);
-        added.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
-        TheGymIsToldAbout(added.Id);
-        result.Value.UserId.Should().Be(added.Id);
+        return (result.Value, added!);
+    }
+
+    [Fact]
+    public async Task A_new_coach_signs_in_with_the_password_the_desk_was_told()
+    {
+        var (told, coach) = await AddNewCoachAsync();
+
+        coach.PasswordHash.Should().Be($"hashed:{told.InitialPassword}");
+        coach.Status.Should().Be(UserStatus.Active);
+        coach.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
+        TheGymIsToldAbout(coach.Id);
+        told.UserId.Should().Be(coach.Id);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Two_new_coaches_never_get_the_same_password()
+    {
+        var first = (await AddNewCoachAsync()).Told.InitialPassword;
+        var second = (await AddNewCoachAsync()).Told.InitialPassword;
+
+        second.Should().NotBe(first);
     }
 
     [Fact]
     public async Task Handle_ExistingTrainerFromAnotherGym_LinksWithoutChangingPassword()
     {
-        // Security: re-adding a coach by phone must never reset their password to the
-        // well-known default, or any gym could log in as another gym's coach.
+        // Security: re-adding a coach by phone must never reset their password, or any gym
+        // could log in as another gym's coach.
         var trainer = ExistingUser(UserRole.Trainer);
         PhoneBelongsTo(trainer);
 

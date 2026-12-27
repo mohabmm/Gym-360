@@ -22,6 +22,7 @@ public static class UserErrors
     public static readonly Error RefreshTokenRevoked = new("User.RefreshTokenRevoked", "The refresh token has been revoked.");
     public static readonly Error WeakPassword = new("User.WeakPassword", "The password does not meet minimum strength requirements.");
     public static readonly Error InvalidEmail = new("User.InvalidEmail", "The provided email address is not valid.");
+    public static readonly Error SignInEmailMissing = new("User.SignInEmailMissing", "This person has no email to sign in with yet. Send their email with the request.");
     public static readonly Error InvalidPhoneNumber = new("User.InvalidPhoneNumber", "The provided phone number is not valid.");
     public static readonly Error UnderMinimumAge = new("User.UnderMinimumAge", "User does not meet the minimum age requirement.");
     public static readonly Error AlreadyLinkedToGym = new("User.AlreadyLinkedToGym", "User is already linked to this gym with the specified role.");

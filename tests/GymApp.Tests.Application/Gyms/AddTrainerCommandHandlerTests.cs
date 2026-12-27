@@ -5,6 +5,7 @@ using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
+using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Common.Application.Messaging;
@@ -190,5 +191,32 @@ public class AddTrainerCommandHandlerTests
         existing.Bio.Should().Be(withProfile ? "Back again." : null);
         _trainerRequestRepository.Received(1).Update(existing);
         await _trainerRequestRepository.DidNotReceive().AddAsync(Arg.Any<GymTrainerRequest>(), Arg.Any<CancellationToken>());
+    }
+
+    // A coach's new account puts them on the gym's list by itself within seconds. When that came
+    // first, the desk's own "add" said "already added" and hid the coach's first password.
+    [Fact]
+    public async Task A_new_coach_already_put_on_the_list_by_their_account_is_added_without_an_error()
+    {
+        var (gym, coach) = (CreateActiveGym(Guid.NewGuid()), Guid.NewGuid());
+        gym.AddTrainer(new TrainerId(coach));
+        _gymRepository.GetByIdAsync(gym.Id, Arg.Any<CancellationToken>()).Returns(gym);
+
+        (await _sut.Handle(new AddTrainerCommand(gym.Id, coach), CancellationToken.None)).IsSuccess.Should().BeTrue();
+
+        await _trainerRequestRepository.Received(1).AddAsync(
+            Arg.Is<GymTrainerRequest>(r => r.TrainerId == coach && r.Status == TrainerRequestStatus.Approved), Arg.Any<CancellationToken>());
+        gym.TrainerIds.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_coach_the_gym_already_added_is_still_said_to_be_there()
+    {
+        var (gym, coach) = (CreateActiveGym(Guid.NewGuid()), Guid.NewGuid());
+        gym.AddTrainer(new TrainerId(coach));
+        _gymRepository.GetByIdAsync(gym.Id, Arg.Any<CancellationToken>()).Returns(gym);
+        _trainerRequestRepository.GetAsync(gym.Id, coach, Arg.Any<CancellationToken>()).Returns(GymTrainerRequest.CreateApproved(gym.Id, coach));
+
+        (await _sut.Handle(new AddTrainerCommand(gym.Id, coach), CancellationToken.None)).Error.Should().Be(GymErrors.TrainerAlreadyAdded);
     }
 }
