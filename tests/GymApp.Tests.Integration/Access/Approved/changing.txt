@@ -83,7 +83,7 @@ PUT /api/v1/gyms/{gymId:guid}/session-policy: 401 403 403 403 403 403 403 403 40
 POST /api/v1/gyms/{gymId:guid}/settings/testing-mode: 401 403 403 403 403 403 403 403 403 403 204 204 403 403 403
 POST /api/v1/gyms/{gymId:guid}/staff: 401 403 403 403 403 403 403 403 403 403 400 400 403 403 400
 POST /api/v1/gyms/{gymId:guid}/staff/create: 401 403 403 403 403 403 403 403 403 403 403 400 403 403 400
-POST /api/v1/gyms/{gymId:guid}/trainers: 401 403 403 403 403 403 403 403 403 400 400 400 403 403 400
+POST /api/v1/gyms/{gymId:guid}/trainers: 401 403 403 403 403 403 403 403 403 200 400 400 403 403 400
 POST /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/approve: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
 PUT /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/profile: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
 PUT /api/v1/gyms/{gymId:guid}/trainers/{trainerId:guid}/rate: 401 403 403 403 403 403 403 403 403 403 200 200 403 403 200
@@ -102,6 +102,7 @@ POST /api/v1/identity/send-otp: 401 400 400 400 400 400 400 400 400 400 400 400 
 POST /api/v1/identity/users/staff-create: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-create-trainer: 401 403 403 403 403 403 403 400 400 400 400 400 403 403 403
 POST /api/v1/identity/users/staff-link-existing: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
+POST /api/v1/identity/users/{userId:guid}/first-password: 401 403 403 403 403 403 403 404 404 404 404 404 403 403 403
 POST /api/v1/identity/verify-otp: 400 400 400 400 400 400 400 400 400 400 400 400 400 400 400
 DELETE /api/v1/notifications/device-tokens: 401 204 204 204 204 204 204 204 204 204 204 204 204 204 204
 POST /api/v1/notifications/device-tokens: 401 400 400 400 400 400 400 400 400 400 400 400 400 400 400
