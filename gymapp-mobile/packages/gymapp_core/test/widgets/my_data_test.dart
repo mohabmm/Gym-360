@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
@@ -10,18 +11,22 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 /// Answers with [status] and the person's data.
 class _Server implements HttpClientAdapter {
   final int status;
+  final asked = <String>[];
 
   _Server(this.status);
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancelled) async =>
-      ResponseBody.fromString(
-        jsonEncode({'data': status == 200 ? {'name': 'Mona'} : null}),
-        status,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        },
-      );
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancelled) async {
+    asked.add('${options.method} ${options.path}');
+    if (status == 0) throw DioException.connectionError(requestOptions: options, reason: 'https://api.test refused');
+    return ResponseBody.fromString(
+      jsonEncode({'data': status == 200 ? {'name': 'Mona'} : null}),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
 
   @override
   void close({bool force = false}) {}
@@ -57,6 +62,30 @@ Future<_ShareSheet> _askForMyData(WidgetTester tester, {required int serverAnswe
   return sheet;
 }
 
+/// Opens "Delete my account" and types [word]. Returns the server and how often the app was told to sign out.
+Future<(_Server, List<void>)> _deleteMyAccount(WidgetTester tester,
+    {required int serverAnswers, String locale = 'en', String? word}) async {
+  final server = _Server(serverAnswers);
+  final signedOut = <void>[];
+  final api = ApiClient(baseUrl: 'https://api.test', storage: _Storage(), enableLogging: false)..dio.httpClientAdapter = server;
+  final arabic = locale == 'ar';
+  await tester.pumpWidget(MaterialApp(
+    locale: Locale(locale),
+    supportedLocales: const [Locale('en'), Locale('ar')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: Scaffold(body: PdplSettingsSection(apiClient: api, onAfterDeletion: () async => signedOut.add(null))),
+  ));
+  await tester.tap(find.text(arabic ? 'حذف الحساب' : 'Delete my account'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), word ?? (arabic ? 'حذف' : 'delete '));
+  await tester.pump();
+  await tester.tap(find.text(arabic ? 'حذف نهائيا' : 'Delete forever'));
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
+  return (server, signedOut);
+}
+
 void main() {
   // It used to be written into the app's own folder, where nobody can find it.
   testWidgets('the copy of my data opens the share sheet, to save or send it', (tester) async {
@@ -73,5 +102,43 @@ void main() {
     expect(sheet.shared, isEmpty);
     expect(find.textContaining("couldn't prepare your data"), findsOneWidget);
     expect(find.byType(PdplSettingsSection), findsOneWidget);
+  });
+
+  group('deleting my account', () {
+    testWidgets('goes to the server once the word is typed, says so and signs out', (tester) async {
+      final (server, signedOut) = await _deleteMyAccount(tester, serverAnswers: 204);
+
+      expect(server.asked, ['DELETE ${ApiEndpoints.deleteAccount}']);
+      expect(signedOut, hasLength(1));
+      expect(find.text('Your account has been deleted.'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('an Arabic keyboard is enough to confirm', (tester) async {
+      final (server, _) = await _deleteMyAccount(tester, serverAnswers: 204, locale: 'ar');
+
+      expect(server.asked, hasLength(1));
+      expect(find.text('تم حذف حسابك.'), findsOneWidget);
+    });
+
+    testWidgets('any other word deletes nothing', (tester) async {
+      final (server, signedOut) = await _deleteMyAccount(tester, serverAnswers: 204, word: 'delet');
+
+      expect(server.asked, isEmpty);
+      expect(signedOut, isEmpty);
+    });
+
+    // The page showed the raw error of the network library, address and all.
+    for (final (status, says) in [(500, "wasn't deleted"), (0, 'Could not reach the server')]) {
+      testWidgets('answered $status, the person reads why and is not signed out', (tester) async {
+        final (_, signedOut) = await _deleteMyAccount(tester, serverAnswers: status);
+
+        expect(find.textContaining(says), findsOneWidget);
+        expect(find.textContaining('Exception'), findsNothing);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(PdplSettingsSection), findsOneWidget);
+        expect(signedOut, isEmpty);
+      });
+    }
   });
 }

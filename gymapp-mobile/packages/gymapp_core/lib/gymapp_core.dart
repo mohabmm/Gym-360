@@ -16,9 +16,6 @@ export 'src/types/auth_tokens.dart';
 export 'src/types/entity_ids.dart';
 export 'src/types/measurements.dart';
 
-// Errors
-export 'src/errors/failure.dart';
-
 // Models
 export 'src/models/user_model.dart';
 export 'src/models/gym_model.dart';
@@ -183,7 +180,6 @@ export 'src/widgets/phone_text.dart';
 export 'src/widgets/feature_gate.dart';
 export 'src/widgets/gym_suspension_overlay.dart';
 export 'src/widgets/upgrade_prompt.dart';
-export 'src/widgets/consent_dialog.dart';
 export 'src/widgets/rtl_scaffold.dart';
 export 'src/widgets/tablet_width.dart';
 export 'src/widgets/pdpl_settings_section.dart';
