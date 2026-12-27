@@ -34,7 +34,7 @@ internal sealed class SetAdminUserStatusEndpoint : IEndpoint
             .Produces<ApiResponse<object>>(403)
             .Produces<ApiResponse<object>>(404)
             .Produces<ApiResponse<object>>(409)
-            .RequireAuthorization(AdminUserAccess.AdminOrAbove)
+            .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .RequireSuperAdminForAdminAccounts();
     }
 }

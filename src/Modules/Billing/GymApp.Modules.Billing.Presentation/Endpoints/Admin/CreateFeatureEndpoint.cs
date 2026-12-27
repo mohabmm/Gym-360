@@ -33,10 +33,10 @@ internal sealed class CreateFeatureEndpoint : IEndpoint
                 ? ApiResults.Created(result.Value, $"api/v1/admin/features/{result.Value}")
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .ChangesPlanCatalog()
         .WithSummary("Create a platform feature")
-        .WithDescription("Creates a new feature code that can be assigned to subscription plans. Requires platform_admin role.")
+        .WithDescription("Creates a new feature code that can be assigned to subscription plans. Requires an admin or the super admin.")
         .WithTags("Billing")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)

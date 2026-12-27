@@ -46,9 +46,9 @@ internal sealed class ChangeGymPlanEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .WithSummary("Change gym subscription plan")
-        .WithDescription("Switches a gym to a different subscription plan and records the change reason. Requires platform_admin role.")
+        .WithDescription("Switches a gym to a different subscription plan and records the change reason. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)

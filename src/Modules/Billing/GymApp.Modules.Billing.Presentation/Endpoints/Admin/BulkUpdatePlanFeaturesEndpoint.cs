@@ -26,10 +26,10 @@ internal sealed class BulkUpdatePlanFeaturesEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .ChangesPlanCatalog()
         .WithSummary("Bulk update plan features")
-        .WithDescription("Replaces all feature toggles for a subscription plan in one call. Requires platform_admin role.")
+        .WithDescription("Replaces all feature toggles for a subscription plan in one call. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)

@@ -63,11 +63,11 @@ internal sealed class ReleaseSettingsEndpoint : IEndpoint
         })
         .WithTags("Admin", "Settings")
         .WithSummary("Update release automation settings")
-        .WithDescription("Turns automatic Android uploads to the Google Play Internal testing track on or off. Requires platform_admin.")
+        .WithDescription("Turns automatic Android uploads to the Google Play Internal testing track on or off. Requires the super admin.")
         .Produces(204)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization("super_admin");
 
         app.MapGet("api/v1/ci/release-settings", async (IPlatformSettingsRepository repo, CancellationToken ct) =>
         {

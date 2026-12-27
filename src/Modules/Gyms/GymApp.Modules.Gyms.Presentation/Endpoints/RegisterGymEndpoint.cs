@@ -42,6 +42,6 @@ internal sealed class RegisterGymEndpoint : IEndpoint
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
-        .RequireAuthorization(GymAdminAccess.AdminOrAbove);
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove);
     }
 }

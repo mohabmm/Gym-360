@@ -20,10 +20,10 @@ internal sealed class DeletePlanEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .ChangesPlanCatalog()
         .WithSummary("Delete (deactivate) a plan")
-        .WithDescription("Soft-deletes the plan by setting IsActive=false. Existing gym subscriptions referencing this plan are preserved. Requires platform_admin role.")
+        .WithDescription("Soft-deletes the plan by setting IsActive=false. Existing gym subscriptions referencing this plan are preserved. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(401)

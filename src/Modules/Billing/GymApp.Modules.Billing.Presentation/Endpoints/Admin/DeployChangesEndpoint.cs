@@ -36,10 +36,10 @@ internal sealed class DeployChangesEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .UsesSharedCatalog()
         .WithSummary("Deploy plan changes")
-        .WithDescription("Triggers FCM push and SignalR config_updated events to propagate plan or feature changes to gyms. Requires platform_admin role. The deployer is derived from the JWT.")
+        .WithDescription("Triggers FCM push and SignalR config_updated events to propagate plan or feature changes to gyms. Requires an admin or the super admin. The deployer is derived from the JWT.")
         .WithTags("Billing")
         .Produces<ApiResponse<DeployResult>>(200)
         .Produces<ApiResponse<object>>(400)

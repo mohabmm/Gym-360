@@ -33,10 +33,10 @@ internal sealed class TogglePlanFeatureEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .ChangesPlanCatalog()
         .WithSummary("Toggle a feature on a plan")
-        .WithDescription("Enables or disables a single feature for a subscription plan, with an optional limit value. Requires platform_admin role.")
+        .WithDescription("Enables or disables a single feature for a subscription plan, with an optional limit value. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)

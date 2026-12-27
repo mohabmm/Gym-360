@@ -52,9 +52,9 @@ internal sealed class SetGymFeatureOverrideEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .WithSummary("Set gym feature override")
-        .WithDescription("Creates or updates a per-gym feature override, enabling or disabling a feature regardless of the plan. Requires platform_admin role.")
+        .WithDescription("Creates or updates a per-gym feature override, enabling or disabling a feature regardless of the plan. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)
