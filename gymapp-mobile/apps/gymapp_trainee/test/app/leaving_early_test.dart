@@ -11,6 +11,13 @@ import 'member_app.dart';
 /// to come back to a screen that did not have it.
 void main() {
   MemberApp.setUpPhone();
+  group('leaving before the answer comes', () {
+    _requestTests();
+    _savedTests();
+  });
+}
+
+void _requestTests() {
   const failed = 'تعذّر الإرسال، حاول مرة أخرى';
 
   for (final (what, from, press, path, reloads, says) in <(String, String, Finder Function(), String, String, String?)>[
@@ -66,7 +73,9 @@ void main() {
       expect(app.server.reads(reloads), greaterThan(before));
     });
   }
+}
 
+void _savedTests() {
   memberTest('a message sent on the way out of the chat is there when the member comes back', (tester, app) async {
     final messages = ApiEndpoints.messages(const ConversationId('conv-1'));
     await app.open(tester);

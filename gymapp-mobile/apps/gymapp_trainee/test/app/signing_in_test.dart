@@ -11,6 +11,7 @@ void main() {
   MemberApp.setUpPhone();
   group('with nobody signed in', _signedOutTests);
   group('signing in', _signInTests);
+  group('signing in', _refusedTests);
   group('a forgotten password', _forgottenPasswordTests);
   group('signing out', _signOutTests);
 }
@@ -82,7 +83,9 @@ void _signInTests() {
     expect(await app.storage.getAccessToken(), isNull);
     expect(find.text('الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.'), findsOneWidget);
   });
+}
 
+void _refusedTests() {
   for (final (what, email, password, says) in const [
     ('nothing typed', '', '', ['البريد الإلكتروني مطلوب', 'كلمة المرور مطلوبة']),
     ('an address that is not one', 'mona', 'x', ['بريد إلكتروني غير صالح']),

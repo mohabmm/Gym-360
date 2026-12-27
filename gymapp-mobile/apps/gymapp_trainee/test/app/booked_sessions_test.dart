@@ -12,6 +12,7 @@ void main() {
   group('my sessions, in a gym with booking', _listTests);
   group('one session', _detailTests);
   group('cancelling', _cancelTests);
+  group('cancelling', _refusedCancelTests);
   group('booking', _bookingTests);
 }
 
@@ -66,43 +67,44 @@ void _listTests() {
   });
 }
 
-void _detailTests() {
-  final done = {
-    ...sessionDetailJson('x4'),
-    'exerciseLogs': [
-      {'id': 'e2', 'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00', 'exerciseName': 'سكوات', 'orderIndex': 1, 'sets': 3, 'reps': '10,8,8', 'weight': 62.5},
-      {
-        'id': 'e1',
-        'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00',
-        'exerciseName': 'بلانك',
-        'orderIndex': 0,
-        'sets': 2,
-        'reps': '1',
-        'measure': 'time',
-        'setEntries': [
-          {'seconds': 45},
-          {'seconds': 90, 'weight': 5, 'note': 'ظهرك مفرود'},
-        ],
-      },
-      {
-        'id': 'e3',
-        'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00',
-        'exerciseName': 'بنش',
-        'orderIndex': 2,
-        'sets': 1,
-        'reps': '12',
-        'notes': '7',
-        'setEntries': [
-          {'reps': 12, 'weight': 40},
-        ],
-      },
-    ],
-    'trainerLog': {'id': 'l1', 'feedback': '1', 'actualVsPlanned': '2', 'exercisesPerformed': '3', 'techniqueNotes': '4', 'areasToImprove': '5', 'nextSessionFocus': '6', 'clientEffortRating': 4},
-  };
+/// A done session with all the coach may write.
+final _done = {
+  ...sessionDetailJson('x4'),
+  'exerciseLogs': [
+    {'id': 'e2', 'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00', 'exerciseName': 'سكوات', 'orderIndex': 1, 'sets': 3, 'reps': '10,8,8', 'weight': 62.5},
+    {
+      'id': 'e1',
+      'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00',
+      'exerciseName': 'بلانك',
+      'orderIndex': 0,
+      'sets': 2,
+      'reps': '1',
+      'measure': 'time',
+      'setEntries': [
+        {'seconds': 45},
+        {'seconds': 90, 'weight': 5, 'note': 'ظهرك مفرود'},
+      ],
+    },
+    {
+      'id': 'e3',
+      'sessionId': 'x4', 'createdAt': '2026-11-08T18:30:00',
+      'exerciseName': 'بنش',
+      'orderIndex': 2,
+      'sets': 1,
+      'reps': '12',
+      'notes': '7',
+      'setEntries': [
+        {'reps': 12, 'weight': 40},
+      ],
+    },
+  ],
+  'trainerLog': {'id': 'l1', 'feedback': '1', 'actualVsPlanned': '2', 'exercisesPerformed': '3', 'techniqueNotes': '4', 'areasToImprove': '5', 'nextSessionFocus': '6', 'clientEffortRating': 4},
+};
 
+void _detailTests() {
   for (final (what, detail) in [
-    ('with all the coach wrote', done),
-    ('with no notes from the coach', {...done, 'trainerLog': {'id': 'l1'}}),
+    ('with all the coach wrote', _done),
+    ('with no notes from the coach', {..._done, 'trainerLog': {'id': 'l1'}}),
     ('with nothing recorded', sessionDetailJson('x4')),
     ('already rated', {...sessionDetailJson('x4'), 'memberLog': {'id': 'm1', 'rating': 4}}),
     ('that can still be cancelled', sessionDetailJson('x4', status: 'Confirmed', at: _now.add(const Duration(days: 3)))),
@@ -118,7 +120,7 @@ void _detailTests() {
 
   memberTest('leads to the member\'s progress and to rating it', (tester, app) async {
     await app.open(tester);
-    await _openSession(tester, app, done);
+    await _openSession(tester, app, _done);
 
     await app.tap(tester, find.text('شاهد تقدمك في كل تمرين'));
     expect(app.at, AppRoutes.exerciseProgress);
@@ -130,7 +132,7 @@ void _detailTests() {
 
   memberTest('that did not load can be asked for again', (tester, app) async {
     await app.open(tester);
-    app.server.answers[ApiEndpoints.sessionById(const SessionId('x4'))] = done;
+    app.server.answers[ApiEndpoints.sessionById(const SessionId('x4'))] = _done;
     app.server.refuse(ApiEndpoints.sessionById(const SessionId('x4')), 500);
     await app.go(tester, '/schedule/sessions/x4');
     expect(find.text('تعذر تحميل الحصة'), findsOneWidget);
@@ -142,11 +144,11 @@ void _detailTests() {
   });
 }
 
-void _cancelTests() {
-  final cancel = '${ApiEndpoints.sessionById(const SessionId('b1'))}/cancel';
-  final button = find.text('إلغاء الحجز');
-  final yes = find.widgetWithText(FilledButton, 'إلغاء الحجز');
+final _cancel = '${ApiEndpoints.sessionById(const SessionId('b1'))}/cancel';
+final _cancelButton = find.text('إلغاء الحجز');
+final _yes = find.widgetWithText(FilledButton, 'إلغاء الحجز');
 
+void _cancelTests() {
   // The gym's own rule: at least 6 hours before.
   for (final (hours, allowed) in const [(5, false), (7, true)]) {
     memberTest('$hours hours before the session is ${allowed ? 'offered' : 'not offered'}, on the list and in the session',
@@ -155,10 +157,10 @@ void _cancelTests() {
       await app.open(tester);
 
       await app.go(tester, AppRoutes.schedule);
-      expect(button, allowed ? findsOneWidget : findsNothing);
+      expect(_cancelButton, allowed ? findsOneWidget : findsNothing);
 
       await _openSession(tester, app, sessionDetailJson('b1', status: 'Confirmed', at: _now.add(Duration(hours: hours))));
-      expect(button, allowed ? findsOneWidget : findsNothing);
+      expect(_cancelButton, allowed ? findsOneWidget : findsNothing);
       expect(find.text('لا يمكن إلغاء الحصة إلا قبل 6 ساعة من موعدها'), allowed ? findsNothing : findsOneWidget);
     });
   }
@@ -168,12 +170,12 @@ void _cancelTests() {
     _bookedAllSeven(app);
     await app.open(tester);
     await app.go(tester, AppRoutes.schedule);
-    await app.tap(tester, button.first);
+    await app.tap(tester, _cancelButton.first);
     _hasBooked(app, [for (var i = 2; i <= 7; i++) _booked('b$i', Duration(days: i))]);
 
-    await app.tap(tester, yes);
+    await app.tap(tester, _yes);
 
-    expect((app.server.sent('POST', cancel).single as Map)['cancelledBy'], 'user-1');
+    expect((app.server.sent('POST', _cancel).single as Map)['cancelledBy'], 'user-1');
     expect(find.text('تم إلغاء الحجز'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'احجز جلسة')).onPressed, isNotNull);
   });
@@ -182,27 +184,29 @@ void _cancelTests() {
     _hasBooked(app, [_booked('b1', const Duration(days: 3))]);
     await app.open(tester);
     await _openSession(tester, app, sessionDetailJson('b1', status: 'Confirmed', at: _now.add(const Duration(days: 3))));
-    await app.tap(tester, button);
+    await app.tap(tester, _cancelButton);
     _hasBooked(app, []);
 
-    await app.tap(tester, yes);
+    await app.tap(tester, _yes);
 
-    expect(app.server.sent('POST', cancel), hasLength(1));
+    expect(app.server.sent('POST', _cancel), hasLength(1));
     expect(app.at, AppRoutes.schedule);
     expect(find.text('لا توجد جلسات قادمة'), findsOneWidget);
   });
+}
 
+void _refusedCancelTests() {
   memberTest('is asked about first: "keep it" sends nothing', (tester, app) async {
     _hasBooked(app, [_booked('b1', const Duration(days: 3))]);
     await app.open(tester);
     await app.go(tester, AppRoutes.schedule);
-    await app.tap(tester, button);
+    await app.tap(tester, _cancelButton);
     await app.tap(tester, find.text('تراجع'));
     await _openSession(tester, app, sessionDetailJson('b1', status: 'Confirmed', at: _now.add(const Duration(days: 3))));
-    await app.tap(tester, button);
+    await app.tap(tester, _cancelButton);
     await app.tap(tester, find.text('تراجع'));
 
-    expect(app.server.sent('POST', cancel), isEmpty);
+    expect(app.server.sent('POST', _cancel), isEmpty);
   });
 
   // A session the coach had already changed read "try again", which could never work.
@@ -212,17 +216,17 @@ void _cancelTests() {
   ]) {
     memberTest('refused because $why says so', (tester, app) async {
       _hasBooked(app, [_booked('b1', const Duration(days: 3))]);
-      app.server.refuse(cancel, 400, code);
+      app.server.refuse(_cancel, 400, code);
       await app.open(tester);
       await app.go(tester, AppRoutes.schedule);
-      await app.tap(tester, button);
-      await app.tap(tester, yes);
+      await app.tap(tester, _cancelButton);
+      await app.tap(tester, _yes);
       expect(find.text(says), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
 
       await _openSession(tester, app, sessionDetailJson('b1', status: 'Confirmed', at: _now.add(const Duration(days: 3))));
-      await app.tap(tester, button);
-      await app.tap(tester, yes);
+      await app.tap(tester, _cancelButton);
+      await app.tap(tester, _yes);
       expect(find.text(says), findsOneWidget);
     });
   }

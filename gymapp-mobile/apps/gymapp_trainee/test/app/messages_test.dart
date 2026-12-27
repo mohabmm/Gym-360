@@ -11,6 +11,7 @@ void main() {
   MemberApp.setUpPhone();
   group('the list of chats', _listTests);
   group('a chat with the coach', _chatTests);
+  group('an open chat', _liveChatTests);
   group('starting a chat', _startTests);
   group('writing to the coach', _writingTests);
   group('the bell', _bellTests);
@@ -116,7 +117,9 @@ void _chatTests() {
       expect(app.liveChat.joined, isEmpty);
     });
   }
+}
 
+void _liveChatTests() {
   memberTest('a message that comes in is there at once and marked read; one for another chat reloads nothing',
       (tester, app) async {
     await app.open(tester);

@@ -14,6 +14,8 @@ void main() {
   group('what the gym announced', _announcementTests);
   group('the next booked session', _nextSessionTests);
   group('asking for a package', _packageTests);
+  group('the package asked for', _changePackageTests);
+  group('asking to renew', _renewedTests);
 }
 
 void _homeTests() {
@@ -106,24 +108,25 @@ void _nextSessionTests() {
   }
 }
 
-void _packageTests() {
-  const sent = Key('interest_request_sent');
-  Map<String, dynamic> running(int left) => {
-        'items': [
-          {...runningPackageJson(), 'remainingSessions': left},
-          ...finishedPackagesJson(),
-        ],
-      };
-  Map<String, dynamic> pending(String? package, {int? sessions}) =>
-      {'pending': true, 'createdAt': '2026-12-20T10:00:00Z', 'requestedPackageName': package, 'requestedSessions': sessions};
+const _sent = Key('interest_request_sent');
 
+Map<String, dynamic> _running(int left) => {
+      'items': [
+        {...runningPackageJson(), 'remainingSessions': left},
+        ...finishedPackagesJson(),
+      ],
+    };
+Map<String, dynamic> _pending(String? package, {int? sessions}) =>
+    {'pending': true, 'createdAt': '2026-12-20T10:00:00Z', 'requestedPackageName': package, 'requestedSessions': sessions};
+
+void _packageTests() {
   memberTest('with 2 left the member picks one, the desk gets it, and every renew button says it was sent', (tester, app) async {
-    app.server.answers[ApiEndpoints.myPackages] = running(2);
+    app.server.answers[ApiEndpoints.myPackages] = _running(2);
     await app.open(tester);
 
     await app.tap(tester, find.byType(InterestButton).first);
     await app.tap(tester, find.byKey(const Key('interest_package_t20')));
-    app.server.answers[ApiEndpoints.packageInterestMine] = pending('20 Sessions');
+    app.server.answers[ApiEndpoints.packageInterestMine] = _pending('20 Sessions');
     await app.tap(tester, find.byKey(const Key('interest_send_package')));
 
     expect(app.server.sent('POST', ApiEndpoints.packageInterest), [
@@ -132,30 +135,32 @@ void _packageTests() {
     expect(find.text('تم! سيتواصل معك الاستقبال قريبًا'), findsOneWidget);
     for (final path in [AppRoutes.home, AppRoutes.membership]) {
       await app.go(tester, path);
-      expect(find.byKey(sent), findsWidgets, reason: path);
+      expect(find.byKey(_sent), findsWidgets, reason: path);
       expect(find.descendant(of: find.byType(InterestButton), matching: find.byType(FilledButton)), findsNothing, reason: path);
     }
   });
 
   memberTestInBothLanguages('that did not go says so, and the button is still there', given: (app) {
-    app.server.answers[ApiEndpoints.myPackages] = running(1);
+    app.server.answers[ApiEndpoints.myPackages] = _running(1);
     app.server.answers[ApiEndpoints.packageTemplates] = <dynamic>[];
     app.server.refuse(ApiEndpoints.packageInterest, 500);
   }, (tester, app, isArabic) async {
     await app.tap(tester, find.byType(InterestButton).first);
 
     expect(find.text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'), findsOneWidget);
-    expect(find.byKey(sent), findsNothing);
+    expect(find.byKey(_sent), findsNothing);
     expectOneLanguage(tester, app);
   });
+}
 
+void _changePackageTests() {
   for (final (what, mine) in [
-    ('by its name', pending('20 Sessions', sessions: 10)),
-    ('by its size when the gym renamed it', pending('العرض القديم', sessions: 20)),
+    ('by its name', _pending('20 Sessions', sessions: 10)),
+    ('by its size when the gym renamed it', _pending('العرض القديم', sessions: 20)),
   ]) {
     memberTest('the one asked for is found $what, and can be changed', (tester, app) async {
       app.server.answers
-        ..[ApiEndpoints.myPackages] = running(1)
+        ..[ApiEndpoints.myPackages] = _running(1)
         ..[ApiEndpoints.packageInterestMine] = mine;
       await app.open(tester);
 
@@ -172,14 +177,16 @@ void _packageTests() {
 
   memberTestInBothLanguages('the list and the request are in the member\'s language', given: (app) {
     app.server.answers
-      ..[ApiEndpoints.myPackages] = running(1)
-      ..[ApiEndpoints.packageInterestMine] = pending(null, sessions: 12);
+      ..[ApiEndpoints.myPackages] = _running(1)
+      ..[ApiEndpoints.packageInterestMine] = _pending(null, sessions: 12);
   }, (tester, app, isArabic) async {
     expectOneLanguage(tester, app);
     await app.tap(tester, find.byKey(const Key('interest_change_package')).first);
     expectOneLanguage(tester, app);
   });
+}
 
+void _renewedTests() {
   // The old package's last session went on asking for a renewal the member had already paid for.
   memberTest('is not offered to a member who already renewed', (tester, app) async {
     app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
