@@ -107,6 +107,13 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
           Expanded(
             child: clientAsync.when(
               data: (data) {
+                if (data.notesFailed) {
+                  return AppErrorWidget(
+                    message: "Couldn't load the notes. Try again.",
+                    messageAr: 'ماقدرناش نحمّل الملاحظات. جرّب تاني.',
+                    onRetry: () => ref.invalidate(clientDetailProvider(widget.clientId)),
+                  );
+                }
                 if (data.notes.isEmpty) {
                   return EmptyState(
                     icon: Icons.note_outlined,

@@ -37,6 +37,10 @@ class ClientDetailData {
   final int runningPackages;
   final List<ClientNote> notes;
 
+  /// The sessions, or the notes, could not be loaded: an empty list then means nothing.
+  final bool sessionsFailed;
+  final bool notesFailed;
+
   const ClientDetailData({
     required this.user,
     this.sessions = const [],
@@ -46,6 +50,8 @@ class ClientDetailData {
     this.activePackage,
     this.runningPackages = 1,
     this.notes = const [],
+    this.sessionsFailed = false,
+    this.notesFailed = false,
   });
 }
 
@@ -154,9 +160,12 @@ final clientDetailProvider =
 
     // Every session with this client, not only the server's default month.
     List<SessionModel> sessions = <SessionModel>[];
+    var sessionsFailed = false;
     try {
       sessions = await ClientSessionsLoader(apiClient, gymId: gymId).load(clientId, today: ref.read(clockProvider)());
-    } catch (_) {}
+    } catch (_) {
+      sessionsFailed = true;
+    }
 
     // Fetch workout assignments for this client.
     List<WorkoutAssignmentModel> workouts = <WorkoutAssignmentModel>[];
@@ -208,6 +217,7 @@ final clientDetailProvider =
 
     // Fetch member notes
     List<ClientNote> notes = <ClientNote>[];
+    var notesFailed = false;
     if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords)) {
       try {
         notes = await apiClient.get<List<ClientNote>>(
@@ -221,7 +231,9 @@ final clientDetailProvider =
             return <ClientNote>[];
           },
         );
-      } catch (_) {}
+      } catch (_) {
+        notesFailed = true;
+      }
     }
 
     return ClientDetailData(
@@ -231,6 +243,8 @@ final clientDetailProvider =
       activePackage: running?.package,
       runningPackages: running?.count ?? 1,
       notes: notes,
+      sessionsFailed: sessionsFailed,
+      notesFailed: notesFailed,
     );
   },
 );
