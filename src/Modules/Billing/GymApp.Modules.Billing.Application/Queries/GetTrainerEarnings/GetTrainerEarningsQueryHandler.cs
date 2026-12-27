@@ -1,4 +1,6 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -8,9 +10,11 @@ namespace GymApp.Modules.Billing.Application.Queries.GetTrainerEarnings;
 internal sealed class GetTrainerEarningsQueryHandler : IQueryHandler<GetTrainerEarningsQuery, TrainerEarningsSummaryDto>
 {
     private readonly ITrainerEarningsRepository _earningsRepository;
+    private readonly IDateTimeProvider _clock;
 
-    public GetTrainerEarningsQueryHandler(ITrainerEarningsRepository earningsRepository)
+    public GetTrainerEarningsQueryHandler(ITrainerEarningsRepository earningsRepository, IDateTimeProvider clock)
     {
+        _clock = clock;
         _earningsRepository = earningsRepository;
     }
 
@@ -18,13 +22,13 @@ internal sealed class GetTrainerEarningsQueryHandler : IQueryHandler<GetTrainerE
         GetTrainerEarningsQuery request,
         CancellationToken cancellationToken)
     {
-        var from = request.From.HasValue
-            ? request.From.Value.ToDateTime(TimeOnly.MinValue)
-            : new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var from = request.From is { } firstDay
+            ? GymCalendar.StartOfDayUtc(firstDay)
+            : GymCalendar.StartOfMonthUtc(_clock.UtcNow);
 
-        var to = request.To.HasValue
-            ? request.To.Value.ToDateTime(TimeOnly.MaxValue)
-            : DateTime.UtcNow;
+        var to = request.To is { } lastDay
+            ? GymCalendar.EndOfDayUtc(lastDay)
+            : _clock.UtcNow;
 
         var records = await _earningsRepository.GetByTrainerAsync(
             request.GymId,

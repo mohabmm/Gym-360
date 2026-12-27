@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -16,8 +17,8 @@ internal sealed class GetRevenueQueryHandler : IQueryHandler<GetRevenueQuery, Re
 
     public async Task<Result<RevenueResponse>> Handle(GetRevenueQuery request, CancellationToken cancellationToken)
     {
-        var from = request.From.ToDateTime(TimeOnly.MinValue);
-        var to = request.To.ToDateTime(TimeOnly.MaxValue);
+        var from = GymCalendar.StartOfDayUtc(request.From);
+        var to = GymCalendar.EndOfDayUtc(request.To);
 
         var totalRevenue = await _paymentRepository.GetRevenueAsync(
             request.GymId, from, to, cancellationToken);

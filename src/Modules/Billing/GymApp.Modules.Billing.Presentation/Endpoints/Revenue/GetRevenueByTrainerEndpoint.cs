@@ -27,9 +27,8 @@ internal sealed class GetRevenueByTrainerEndpoint : IEndpoint
                     "The X-Gym-Id header (or gymId query parameter) is required.",
                     400);
 
-            var toDate = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            var fromDate = from ?? toDate.AddMonths(-12);
-            var query = new GetRevenueByTrainerQuery(resolved.Value, fromDate, toDate);
+            var period = RevenuePeriod.Of(from, to, DateTime.UtcNow);
+            var query = new GetRevenueByTrainerQuery(resolved.Value, period.From, period.To);
             var result = await sender.Send(query);
 
             return result.IsSuccess

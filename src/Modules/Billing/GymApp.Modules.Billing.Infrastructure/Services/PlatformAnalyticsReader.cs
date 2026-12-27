@@ -1,5 +1,6 @@
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Application.DTOs;
+using GymApp.Modules.Billing.Application.Queries.Analytics;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -76,16 +77,7 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
         // Build a rough 6-month gym growth series from creation timestamps so the chart has
         // something meaningful. Revenue/member series remain empty until Payments history
         // aggregation lands.
-        var now = DateTime.UtcNow;
-        var gymGrowth = Enumerable.Range(0, 6)
-            .Select(offset =>
-            {
-                var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5 + offset);
-                var monthEnd = monthStart.AddMonths(1);
-                var count = gyms.Count(g => g.CreatedAt >= monthStart && g.CreatedAt < monthEnd);
-                return new TimeSeriesPointDto(monthStart.ToString("yyyy-MM-dd"), count);
-            })
-            .ToList();
+        var gymGrowth = GymGrowth.Build(gyms.Select(g => g.CreatedAt).ToList(), DateTime.UtcNow);
 
         return new PlatformAnalyticsDto(
             Kpis: kpis,

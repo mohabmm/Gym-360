@@ -27,11 +27,8 @@ internal sealed class GetRevenueEndpoint : IEndpoint
                     "The X-Gym-Id header (or gymId query parameter) is required.",
                     400);
 
-            // Default range: last 12 months ending today, so dashboard widgets
-            // that don't specify a range get a sensible monthly breakdown.
-            var toDate = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
-            var fromDate = from ?? toDate.AddMonths(-12);
-            var query = new GetRevenueQuery(resolved.Value, fromDate, toDate);
+            var period = RevenuePeriod.Of(from, to, DateTime.UtcNow);
+            var query = new GetRevenueQuery(resolved.Value, period.From, period.To);
             var result = await sender.Send(query);
 
             return result.IsSuccess
