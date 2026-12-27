@@ -9,12 +9,12 @@ import {
   BookOpen, Settings, UserPlus, FileBarChart, ToggleRight,
 } from 'lucide-react';
 import { useFlagsText } from '@/lib/feature-flags-text';
+import { canOpen } from '@/lib/page-access';
 import { usePendingGyms } from '@/lib/hooks';
 import { signOut, useSession } from 'next-auth/react';
 
-/** Sidebar sections. `flagsLabel` is set only for Super Admins: other roles get no Feature flags item. */
-function buildNav(pendingCount: number, flagsLabel: string | null): NavSection[] {
-  const flagsItem = flagsLabel ? [{ label: flagsLabel, href: '/feature-flags', icon: <ToggleRight className="h-4 w-4" /> }] : [];
+/** Every page of the site, by section. */
+function buildNav(pendingCount: number, flagsLabel: string): NavSection[] {
   return [
     {
       label: 'Main',
@@ -25,7 +25,7 @@ function buildNav(pendingCount: number, flagsLabel: string | null): NavSection[]
         { label: 'Users', href: '/users', icon: <Users className="h-4 w-4" /> },
         { label: 'Subscriptions', href: '/subscriptions', icon: <CreditCard className="h-4 w-4" /> },
         { label: 'Plans & Features', href: '/plans', icon: <Layers className="h-4 w-4" /> },
-        ...flagsItem,
+        { label: flagsLabel, href: '/feature-flags', icon: <ToggleRight className="h-4 w-4" /> },
       ],
     },
     {
@@ -66,9 +66,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const { t: flagsText } = useFlagsText();
   const user = session?.user;
-  // Feature flags are Super Admin only (routes are guarded too).
-  const isSuperAdmin = user?.adminRole === 'super_admin';
-  const navSections = buildNav(pendingData?.data?.length ?? 0, isSuperAdmin ? flagsText.navLabel : null);
+  const adminRole = user?.adminRole ?? 'analyst';
+  const navSections = buildNav(pendingData?.data.length ?? 0, flagsText.navLabel)
+    .map((section) => ({ ...section, items: section.items.filter((item) => canOpen(adminRole, item.href)) }))
+    .filter((section) => section.items.length > 0);
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -77,8 +78,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         variant="admin"
         logo={<Logo />}
         logoCollapsed={<Image src="/logo.svg" alt="Gym 360" width={28} height={28} priority className="h-7 w-7" />}
-        userName={user?.name ?? 'Admin'}
-        userRole={user?.adminRole ?? 'admin'}
+        userName={user?.name}
+        userRole={user?.adminRole}
         onSignOut={() => {
           void signOut({ callbackUrl: '/login' });
         }}

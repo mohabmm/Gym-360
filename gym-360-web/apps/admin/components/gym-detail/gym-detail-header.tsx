@@ -63,7 +63,7 @@ export function GymStatusBadges({ gym, summary }: { gym: Gym; summary: GymPlanSu
   return (
     <div className="flex items-center gap-3">
       <StatusBadge variant={gym.status} dot label={`Status: ${gym.status}`} />
-      <StatusBadge variant={summary.planNameLower || 'inactive'} label={`Plan: ${summary.planLabel}`} />
+      <StatusBadge variant={summary.planNameLower} label={`Plan: ${summary.planLabel}`} />
       <StatusBadge variant={gym.paymentStatus} label={`Payment: ${gym.paymentStatus}`} />
     </div>
   );

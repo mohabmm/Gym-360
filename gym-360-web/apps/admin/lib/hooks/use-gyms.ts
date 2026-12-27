@@ -160,8 +160,10 @@ function toPerson(raw: Raw) {
   return { ...raw, name: [raw.firstName, raw.lastName].filter(Boolean).join(' ') || '—' };
 }
 
-function toMember(raw: Raw): MemberListItem {
-  return { ...toPerson(raw), id: raw.memberId, status: raw.isFrozen ? 'frozen' : lower(raw.status), joinDate: raw.joinedAt } as MemberListItem;
+export type GymMemberRow = MemberListItem & { memberNumber: string | null };
+
+function toMember(raw: Raw): GymMemberRow {
+  return { ...toPerson(raw), id: raw.memberId, status: raw.isFrozen ? 'frozen' : lower(raw.status), joinDate: raw.joinedAt } as unknown as GymMemberRow;
 }
 
 function toTrainer(raw: Raw): TrainerListItem {
@@ -176,7 +178,7 @@ function useGymRoster<T>(gymId: string, resource: 'members' | 'trainers', toRow:
     queryKey: ['gyms', gymId, resource],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiGet<PagedItems>(resource === 'members' ? GYMS.MEMBERS(gymId) : GYMS.TRAINERS(gymId), { page: 1, pageSize: ROSTER_PAGE });
+      const res = await apiGet<PagedItems | Raw[]>(resource === 'members' ? GYMS.MEMBERS(gymId) : GYMS.TRAINERS(gymId), { page: 1, pageSize: ROSTER_PAGE });
       return { ...res, data: rowsOf(res.data).map(toRow) };
     },
   });
@@ -221,16 +223,20 @@ export function useCreateGymStaff(gymId: string) {
   });
 }
 
+export interface GymStaffRow {
+  id: string;
+  name: string;
+  role: string;
+  email: string | null;
+  phoneNumber: string | null;
+}
+
 export function useGymStaff(gymId: string) {
-  return useQuery<ApiResponse<Raw[]>, Error>({
+  return useQuery<ApiResponse<GymStaffRow[]>, Error>({
     queryKey: ['gyms', gymId, 'staff'],
-    enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiGet<{ items?: Raw[] } | Raw[]>(
-        GYMS.STAFF(gymId),
-        { page: 1, pageSize: 100 },
-      );
-      return { ...res, data: rowsOf(res.data) };
+      const res = await apiGet<Raw[]>(GYMS.STAFF(gymId));
+      return { ...res, data: rowsOf(res.data).map((raw) => toPerson(raw) as unknown as GymStaffRow) };
     },
   });
 }

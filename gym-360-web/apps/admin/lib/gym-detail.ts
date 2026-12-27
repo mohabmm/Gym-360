@@ -1,4 +1,4 @@
-import type { Gym, SubscriptionPlan } from '@gym360/ui';
+import { extractApiErrors, type Gym, type SubscriptionPlan } from '@gym360/ui';
 
 export const GYM_DETAIL_TABS = ['Overview', 'Members', 'Trainers', 'Staff', 'Revenue', 'Subscription & Features', 'Settings'] as const;
 
@@ -25,12 +25,20 @@ export interface GymPlanSummary {
   plan: SubscriptionPlan | undefined;
 }
 
+/** The plan of a gym from its subscription. A gym without one is "No Plan"; one we could not read is not called that. */
+export function planNameOf({ data, error, isError }: { data?: { data: { planName: string } }; error?: unknown; isError: boolean }): string {
+  if (data) return data.data.planName;
+  const hasNone = isError && extractApiErrors(error)[0].code === 'Billing.SubscriptionNotFound';
+  return hasNone ? 'No Plan' : 'Unknown';
+}
+
 export function summarizeGymPlan(gym: Pick<Gym, 'ownerName'>, planName: string, plans: SubscriptionPlan[]): GymPlanSummary {
+  const plan = plans.find((p) => p.name === planName);
   return {
-    planNameLower: planName.toLowerCase(),
-    planLabel: planName || 'No Plan',
+    planNameLower: plan ? planName.toLowerCase() : 'inactive',
+    planLabel: planName,
     ownerName: gym.ownerName || '—',
-    plan: planName ? plans.find((p) => p.name === planName) : undefined,
+    plan,
   };
 }
 
@@ -46,12 +54,6 @@ export function confirmsGymName(typed: string, gymName: string | undefined): boo
 /** Usage bar width (0–100) for `used` out of `limit`. */
 export function usagePercent(used: number, limit: number): number {
   return Math.min((used / Math.max(limit, 1)) * 100, 100);
-}
-
-/** Staff count isn't on the typed Gym DTO; read whichever field the API sent. */
-export function gymStaffCount(gym: Gym): number | undefined {
-  const raw = gym as unknown as { activeStaffCount?: number; staffCount?: number };
-  return raw.activeStaffCount ?? raw.staffCount;
 }
 
 export function pluralSuffix(count: number): string {

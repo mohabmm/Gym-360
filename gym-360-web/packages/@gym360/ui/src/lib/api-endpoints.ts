@@ -67,7 +67,6 @@ export const ADMIN = {
   PLATFORM_ANALYTICS: '/admin/analytics',
   CHURN_ANALYTICS: '/admin/analytics/churn',
   PLATFORM_CONFIG: '/admin/platform-config',
-  SECURITY_SETTINGS: '/admin/security-settings',
   RELEASE_SETTINGS: '/admin/release-settings',
 } as const;
 

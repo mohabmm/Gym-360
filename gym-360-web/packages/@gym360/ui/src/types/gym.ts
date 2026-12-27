@@ -54,13 +54,9 @@ export interface Gym {
   sections: GymSection[];
   activeMemberCount: number;
   activeTrainerCount: number;
-  monthlyRevenue?: number;
   operatingHours: OperatingHours[];
   seasonalHours: SeasonalHours[];
   sessionPolicy: GymSessionPolicy;
-  planId: string;
-  planName: string;
-  subscriptionStatus: string;
   paymentStatus: PaymentAlertStatus;
   createdAt: string;
   ownerId: string;
@@ -103,9 +99,7 @@ export interface PendingGym {
   ownerPhone: string;
   city: string;
   district: string;
-  requestedPlan: string;
   submittedAt: string;
-  notes?: string;
 }
 
 export interface GymAmenity {

@@ -214,7 +214,9 @@ interface ChangePlanModalProps {
 export function ChangePlanModal({ actions, plans, currentPlanId, onClose }: ChangePlanModalProps) {
   const [targetPlanId, setTargetPlanId] = useState(currentPlanId);
   const [reason, setReason] = useState('');
-  const canSubmit = Boolean(targetPlanId) && Boolean(reason.trim());
+  // A plan that is switched off can't be given to a gym; the one it is on is shown so that nothing looks changed.
+  const offered = plans.filter((p) => p.isActive || p.id === currentPlanId);
+  const canSubmit = targetPlanId !== currentPlanId && Boolean(reason.trim());
   const handleChangePlan = async () => {
     if (!canSubmit) return;
     await actions.changePlan({ planId: targetPlanId, reason: reason.trim() }, onClose);
@@ -245,7 +247,8 @@ export function ChangePlanModal({ actions, plans, currentPlanId, onClose }: Chan
             onChange={(e) => setTargetPlanId(e.target.value)}
             className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
           >
-            {plans.map((p) => (
+            {!currentPlanId && <option value="">Choose a plan</option>}
+            {offered.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} — {formatCurrency(p.monthlyPriceEgp)}/mo
               </option>

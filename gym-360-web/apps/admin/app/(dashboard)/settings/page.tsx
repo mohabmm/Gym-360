@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { PageHeader, ConfirmModal } from '@gym360/ui';
 import { useAdminUsers } from '@/lib/hooks';
-import { useReleaseSettings, useSecuritySettings, useSettingsActions, useSettingsToasts } from '@/components/settings/use-settings-actions';
+import { useReleaseSettings, useSettingsActions, useSettingsToasts } from '@/components/settings/use-settings-actions';
 import {
   PdplComplianceTab,
   PlatformConfigTab,
@@ -12,13 +12,14 @@ import {
   SettingsTabBar,
   type SettingsTab,
 } from '@/components/settings/settings-tabs';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { AdminTeamTab } from '@/components/settings/admin-team-tab';
 
-function Toast({ message, tone }: { message: string | null; tone: string }) {
-  if (!message) return null;
+function Toast({ toast }: Pick<ReturnType<typeof useSettingsToasts>, 'toast'>) {
+  if (!toast) return null;
   return (
-    <div className={`fixed top-4 right-4 z-50 rounded-lg ${tone} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
-      {message}
+    <div role={toast.refused ? 'alert' : 'status'} className={`fixed top-4 right-4 z-[60] rounded-lg ${toast.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}>
+      {toast.text}
     </div>
   );
 }
@@ -26,10 +27,9 @@ function Toast({ message, tone }: { message: string | null; tone: string }) {
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('Platform Config');
   const toasts = useSettingsToasts();
-  const security = useSecuritySettings(toasts);
   const release = useReleaseSettings(toasts);
   const actions = useSettingsActions(toasts);
-  const { data: adminUsersData } = useAdminUsers();
+  const { data: adminUsersData, isError: teamError } = useAdminUsers();
   const adminUsers = (adminUsersData?.data ?? []).filter(
     (u) => u.role === 'admin' || u.role === 'platform_admin',
   );
@@ -37,8 +37,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <Toast message={toasts.toast} tone="bg-emerald-600" />
-      <Toast message={toasts.errorToast} tone="bg-red-600" />
+      <Toast toast={toasts.toast} />
       <PageHeader
         title="Settings"
         description="Platform configuration and administration"
@@ -47,18 +46,12 @@ export default function SettingsPage() {
       {/* Tabs */}
       <SettingsTabBar activeTab={activeTab} onChange={setActiveTab} />
 
-      {activeTab === 'Platform Config' && (
-        <PlatformConfigTab
-          config={actions.platformConfig}
-          setConfig={actions.setPlatformConfig}
-          busy={actions.busy}
-          onSave={actions.savePlatformConfig}
-        />
-      )}
+      {activeTab === 'Platform Config' && <PlatformConfigTab busy={actions.busy} onSave={actions.savePlatformConfig} />}
 
-      {activeTab === 'Admin Team' && <AdminTeamTab adminUsers={adminUsers} actions={actions} />}
+      {activeTab === 'Admin Team' &&
+        (teamError ? <LoadErrorBanner message="Could not load the admin team." /> : <AdminTeamTab adminUsers={adminUsers} actions={actions} />)}
 
-      {activeTab === 'Security' && <SecurityTab {...security} />}
+      {activeTab === 'Security' && <SecurityTab />}
 
       {activeTab === 'Release Automation' && <ReleaseAutomationTab {...release} />}
 

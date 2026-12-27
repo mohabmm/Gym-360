@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   PageHeader,
   DataTable,
@@ -10,9 +10,11 @@ import {
   formatCurrency,
 } from '@gym360/ui';
 import { type ColumnDef } from '@tanstack/react-table';
-import { Plus, Filter, AlertCircle } from 'lucide-react';
+import { Plus, Filter } from 'lucide-react';
 import { useGyms, useAdminUsers } from '@/lib/hooks';
 import { AddGymModal } from '@/components/add-gym-modal';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
+import { PlanBadge } from '@/components/plan-badge';
 import { ChangesOnly } from '@/components/changes-only';
 import type { GymListItem } from '@gym360/ui';
 import { TableSkeleton } from '@gym360/ui';
@@ -39,7 +41,7 @@ const columns: ColumnDef<GymListItem, unknown>[] = [
   {
     accessorKey: 'planName',
     header: 'Plan',
-    cell: ({ row }) => <StatusBadge variant={row.original.planName.toLowerCase()} />,
+    cell: ({ row }) => <PlanBadge name={row.original.planName} />,
   },
   {
     accessorKey: 'activeMemberCount',
@@ -75,6 +77,13 @@ const STATUS_OPTIONS = [
   { value: 'terminated', label: 'Terminated' },
 ];
 
+const PAYMENT_OPTIONS = [
+  { value: 'paid', label: 'Paid' },
+  { value: 'warning', label: 'In warning' },
+  { value: 'overdue', label: 'Overdue' },
+  { value: 'suspended', label: 'Suspended' },
+];
+
 type DateRange = { from: Date; to: Date };
 
 // A select filter set to 'all' matches everything.
@@ -86,7 +95,7 @@ function inDateRange(createdAt: string, range: DateRange | null) {
   return !(created < range.from || created > range.to);
 }
 
-const uniqueSorted = (values: string[]) => [...new Set(values)].sort();
+const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
 const asOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
 function FilterSelect({ value, onChange, allLabel, options }: {
@@ -113,6 +122,7 @@ interface GymFilters {
   status: string;
   city: string;
   plan: string;
+  payment: string;
   dateRange: DateRange | null;
 }
 
@@ -120,6 +130,7 @@ function matchesGymFilters(gym: GymListItem, filters: GymFilters): boolean {
   return matches(filters.status, gym.status)
     && matches(filters.city, gym.city)
     && matches(filters.plan, gym.planName)
+    && matches(filters.payment, gym.paymentStatus)
     && inDateRange(gym.createdAt, filters.dateRange);
 }
 
@@ -129,14 +140,7 @@ function GymsTableArea({ isError, isLoading, gyms, onRowClick }: {
   gyms: GymListItem[];
   onRowClick: (gym: GymListItem) => void;
 }) {
-  if (isError) {
-    return (
-      <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
-        <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-        <p className="text-sm text-red-700 dark:text-red-400">Failed to load gyms. Please refresh the page.</p>
-      </div>
-    );
-  }
+  if (isError) return <LoadErrorBanner message="Failed to load gyms. Please refresh the page." />;
   if (isLoading) return <TableSkeleton rows={8} columns={9} />;
   return (
     <DataTable
@@ -155,6 +159,8 @@ export default function GymsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [cityFilter, setCityFilter] = useState<string>('all');
   const [planFilter, setPlanFilter] = useState<string>('all');
+  // The dashboard's payment warning opens this page on the gyms it speaks of.
+  const [paymentFilter, setPaymentFilter] = useState(useSearchParams().get('paymentStatus') ?? 'all');
   const [dateRange, setDateRange] = useState<DateRange | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -172,15 +178,15 @@ export default function GymsPage() {
 
   const filteredGyms = useMemo(
     () => allGyms.filter((gym) =>
-      matchesGymFilters(gym, { status: statusFilter, city: cityFilter, plan: planFilter, dateRange })),
-    [allGyms, statusFilter, cityFilter, planFilter, dateRange],
+      matchesGymFilters(gym, { status: statusFilter, city: cityFilter, plan: planFilter, payment: paymentFilter, dateRange })),
+    [allGyms, statusFilter, cityFilter, planFilter, paymentFilter, dateRange],
   );
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="All Gyms"
-        description={isLoading ? 'Loading...' : `${allGyms.length} gyms across Egypt`}
+        description={gymsData ? `${allGyms.length} gyms across Egypt` : undefined}
         actions={
           <ChangesOnly>
             <button
@@ -200,6 +206,7 @@ export default function GymsPage() {
         <FilterSelect value={statusFilter} onChange={setStatusFilter} allLabel="All Statuses" options={STATUS_OPTIONS} />
         <FilterSelect value={cityFilter} onChange={setCityFilter} allLabel="All Cities" options={asOptions(cities)} />
         <FilterSelect value={planFilter} onChange={setPlanFilter} allLabel="All Plans" options={asOptions(plans)} />
+        <FilterSelect value={paymentFilter} onChange={setPaymentFilter} allLabel="All Payments" options={PAYMENT_OPTIONS} />
         <DateRangePicker
           value={dateRange ?? undefined}
           onChange={(range) => setDateRange(range)}
