@@ -17,7 +17,8 @@ final _messages = ApiEndpoints.messages(const ConversationId('conv-1'));
 const _read = '/api/v1/communication/conversations/conv-1/read';
 
 /// The server's clock: UTC, written without a zone.
-String _utc(DateTime at) => at.toUtc().toIso8601String().replaceAll('Z', '');
+/// As the server writes it: world time, marked with a Z.
+String _utc(DateTime at) => at.toUtc().toIso8601String();
 
 Future<CoachApp> _open(WidgetTester tester, String at, {bool withClient = true}) async {
   if (!withClient) {
