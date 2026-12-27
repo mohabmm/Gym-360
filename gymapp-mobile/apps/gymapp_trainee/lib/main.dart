@@ -194,48 +194,10 @@ class GymAppTrainee extends ConsumerWidget {
         Locale('en'),
       ],
       localizationsDelegates: const [
-        // Overrides Flutter's default English `modalBarrierDismissLabel`
-        // ("Scrim"), which otherwise leaks into screen readers and
-        // accessibility trees as the literal word "Scrim" over every modal.
-        _AppMaterialLocalizationsDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
     );
-  }
-}
-
-/// Localizations delegate that only overrides the modal-barrier dismiss label
-/// so the accessibility tree shows a meaningful word instead of Flutter's
-/// default English "Scrim" (see MaterialLocalizationEn.modalBarrierDismissLabel).
-class _AppMaterialLocalizationsDelegate
-    extends LocalizationsDelegate<MaterialLocalizations> {
-  const _AppMaterialLocalizationsDelegate();
-
-  @override
-  bool isSupported(Locale locale) =>
-      locale.languageCode == 'en' || locale.languageCode == 'ar';
-
-  @override
-  Future<MaterialLocalizations> load(Locale locale) async {
-    final base = await GlobalMaterialLocalizations.delegate.load(locale);
-    return _AppMaterialLocalizations(base);
-  }
-
-  @override
-  bool shouldReload(_AppMaterialLocalizationsDelegate old) => false;
-}
-
-class _AppMaterialLocalizations extends DefaultMaterialLocalizations {
-  _AppMaterialLocalizations(this._base);
-
-  final MaterialLocalizations _base;
-
-  @override
-  String get modalBarrierDismissLabel {
-    final localeName =
-        _base.runtimeType.toString().contains('Ar') ? 'ar' : 'en';
-    return localeName == 'ar' ? 'إغلاق' : 'Dismiss';
   }
 }

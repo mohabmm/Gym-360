@@ -93,4 +93,12 @@ void main() {
     await tapAndSettle(tester, find.text('إعادة المحاولة'));
     expect(find.text('ضيف صورة «بعد»'), findsOneWidget);
   });
+
+  testWidgets('photos of other years show their year, to tell before from after', (tester) async {
+    final year = DateTime.now().year;
+    await _openStory(tester, [photoDto('p2', 'Front', '$year-09-03'), photoDto('p1', 'Front', '${year - 1}-09-03')]);
+
+    expect(find.textContaining('${year - 1}'), findsNWidgets(2));
+    expect(find.textContaining('$year'), findsNothing);
+  });
 }

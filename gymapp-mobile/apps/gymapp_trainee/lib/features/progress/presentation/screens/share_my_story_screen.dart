@@ -248,6 +248,12 @@ class _Thumb extends ConsumerWidget {
 
   const _Thumb({required this.photo, required this.isSelected, required this.onPick});
 
+  /// With the year only when it is another one.
+  String _day(BuildContext context) {
+    final words = MaterialLocalizations.of(context);
+    return photo.date.year == DateTime.now().year ? words.formatShortMonthDay(photo.date) : words.formatCompactDate(photo.date);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final primary = Theme.of(context).colorScheme.primary;
@@ -270,8 +276,7 @@ class _Thumb extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(MaterialLocalizations.of(context).formatShortMonthDay(photo.date),
-              style: Theme.of(context).textTheme.labelSmall),
+          Text(_day(context), style: Theme.of(context).textTheme.labelSmall),
         ]),
       ),
     );

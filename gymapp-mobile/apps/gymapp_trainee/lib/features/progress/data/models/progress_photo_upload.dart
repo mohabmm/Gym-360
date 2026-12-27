@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+/// yyyy-MM-dd, as the API expects.
+String apiDay(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+
 /// One progress photo to upload: the image bytes and how it is labelled.
 class ProgressPhotoUpload {
   final List<int> bytes;
@@ -12,12 +16,10 @@ class ProgressPhotoUpload {
 
   const ProgressPhotoUpload({required this.bytes, required this.fileName, required this.angle, required this.takenOn});
 
-  /// yyyy-MM-dd, as the API expects.
-  String get date =>
-      '${takenOn.year.toString().padLeft(4, '0')}-${takenOn.month.toString().padLeft(2, '0')}-${takenOn.day.toString().padLeft(2, '0')}';
+  String get date => apiDay(takenOn);
 }
 
-/// Sends progress photos as real files (multipart). The member and gym come from the token.
+/// Sends progress photos as real files (multipart), and corrects their day. The member and gym come from the token.
 class ProgressPhotoUploadApi {
   final ApiClient _client;
 
@@ -36,4 +38,11 @@ class ProgressPhotoUploadApi {
 
   /// The id from the response (the photo, or just its id).
   static String _photoId(Object? data) => data is Map ? data['id']?.toString() ?? '' : data.toString();
+
+  /// The member corrects the day [photoId] was taken.
+  Future<void> changeDay(ProgressPhotoId photoId, DateTime day) => _client.put<void>(
+        ApiEndpoints.progressPhotoDate(photoId),
+        data: {'date': apiDay(day)},
+        parser: (_) {},
+      );
 }

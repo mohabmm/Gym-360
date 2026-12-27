@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -51,6 +53,11 @@ class PhotoServer {
         return refuses ? app.server.error(500) : app.server.created(_keep(request.body as String));
       });
     for (final id in [for (final photo in photos) photo['id'] as String]) {
+      app.server.onPut(ApiEndpoints.progressPhotoDate(ProgressPhotoId(id)), respond: (request) {
+        if (refuses) return app.server.error(500);
+        final photo = this.photos.firstWhere((photo) => photo['id'] == id);
+        return app.server.ok(photo..['date'] = (request.body as Map)['date']);
+      });
       app.server.onDelete(ApiEndpoints.progressPhotoById(ProgressPhotoId(id)), respond: (_) {
         if (refuses) return app.server.error(500);
         this.photos.removeWhere((photo) => photo['id'] == id);
@@ -70,9 +77,14 @@ class PhotoServer {
   List<String> get uploads => app.sent('POST', ApiEndpoints.progressPhotoUpload).cast<String>();
 }
 
-/// The gallery hands back one photo.
-Override picksAPhoto() => progressPhotoPickerProvider.overrideWithValue(
-    () async => XFile.fromData(Uint8List.fromList('jpeg-bytes'.codeUnits), name: 'me.jpg'));
+/// The gallery hands back one photo, as a chat app leaves it: with no day inside. Or [file], a
+/// sample camera photo.
+Override picksAPhoto([String? file]) {
+  final bytes = file == null
+      ? Uint8List.fromList('jpeg-bytes'.codeUnits)
+      : File('../../packages/gymapp_core/test/fixtures/photos/$file').readAsBytesSync();
+  return progressPhotoPickerProvider.overrideWithValue(() async => XFile.fromData(bytes, name: 'me.jpg'));
+}
 
 /// The gallery refuses, as a phone does when photos are not allowed.
 Override galleryRefuses() =>

@@ -29,6 +29,10 @@ public static class ProgressErrors
         "Progress.PhotoLimitReached",
         "The photo storage limit has been reached.");
 
+    public static readonly Error PhotoDateInFuture = new(
+        "Progress.PhotoDateInFuture",
+        "The day a photo was taken cannot be in the future.");
+
     public static readonly Error InvalidPhotoAngle = new(
         "Progress.InvalidPhotoAngle",
         "The photo angle must be Front, Side or Back.");
