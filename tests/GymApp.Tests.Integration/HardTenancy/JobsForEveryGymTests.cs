@@ -134,6 +134,26 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
         failed.Error.Should().NotBeNullOrEmpty();
     }
 
+    // A release removes a kind of message while some are still waiting in a gym's outbox.
+    [Fact]
+    public async Task A_message_of_a_kind_that_was_removed_is_set_aside_and_the_next_ones_still_arrive()
+    {
+        var gym = await OpenGymAsync();
+        var package = await SellAsync(gym, null);
+        await QueueAsync(gym, new UnsavablePayment(gym.GymId));
+        await ExecuteSqlAsync($@"UPDATE {gym.SchemaPrefix}_outbox.outbox_messages
+            SET Content = REPLACE(Content, '{nameof(UnsavablePayment)}', 'RemovedLastRelease') WHERE Type = '{nameof(UnsavablePayment)}'");
+        await TrainAsync(gym, package);
+
+        await RunJobAsync(OutboxJob);
+
+        (await Factory.LoadPackageAsync(gym, package.Id)).RemainingSessions.Should().Be(9);
+        var outbox = Factory.ScopeFor(gym).ServiceProvider.GetRequiredService<OutboxDbContext>();
+        var removed = await outbox.OutboxMessages.SingleAsync(m => m.Type == nameof(UnsavablePayment));
+        removed.ProcessedOnUtc.Should().NotBeNull("it can never be read, so it is not tried again");
+        removed.Error.Should().NotBeNullOrEmpty();
+    }
+
     [Fact]
     public async Task A_message_that_never_works_is_given_up_after_five_tries_and_keeps_its_error()
     {

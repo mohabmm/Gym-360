@@ -49,10 +49,13 @@ internal sealed class ImportedMoneyRows
             return $"a receipt number has at most {MaxReceiptLength} letters and digits";
         if (recorded is null)
             return null;
-        return HasNoReceipt(row) || (recorded.Amount == row.Amount && recorded.PaidAt?.Date == row.PaidAt.Date)
+        return HasNoReceipt(row) || IsSamePayment(row, recorded)
             ? AlreadyImported
             : $"receipt number '{row.ReceiptNumber}' already belongs to another payment in the gym";
     }
+
+    private static bool IsSamePayment(DataImportPaymentIntegrationEvent row, RecordedPayment recorded) =>
+        recorded.Amount == row.Amount && recorded.PaidAt?.Date == row.PaidAt.Date;
 
     private static string? RepeatOf(DataImportPaymentIntegrationEvent row, DataImportPaymentIntegrationEvent? first)
     {

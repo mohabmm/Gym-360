@@ -16,14 +16,19 @@ public sealed class SupportOnlyLooksIntegrationTests : BaseIntegrationTest
     public SupportOnlyLooksIntegrationTests(IntegrationTestWebAppFactory factory)
         : base(factory) { }
 
+    /// <summary>What the super admin site does through the owners' addresses.</summary>
+    private static readonly string[] SharedWithOwners =
+    {
+        "api/v1/gyms", "api/v1/gyms/{gymId:guid}", "api/v1/gyms/{gymId:guid}/staff/create", "api/v1/owners/{ownerId:guid}/gyms",
+    };
+
     private sealed record Change(HttpMethod Method, string Url);
 
-    /// <summary>Everything the super admin site can change, plus what it does through the owners' addresses.</summary>
+    /// <summary>Everything the super admin site can change.</summary>
     private IEnumerable<Change> EveryChange() =>
         from endpoint in Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
         let route = endpoint.RoutePattern.RawText!.TrimStart('/')
-        where route.StartsWith("api/v1/admin/") || route is "api/v1/gyms" or "api/v1/gyms/{gymId:guid}" or "api/v1/owners/{ownerId:guid}/gyms"
-            || route is "api/v1/gyms/{gymId:guid}/staff/create"
+        where route.StartsWith("api/v1/admin/") || SharedWithOwners.Contains(route)
         from method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods
         where method != "GET"
         select new Change(new HttpMethod(method), Filled(route));
