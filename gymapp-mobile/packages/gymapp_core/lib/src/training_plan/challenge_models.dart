@@ -57,20 +57,6 @@ class ChallengeStatusModel {
 
   String reward(bool isArabic) => isArabic || rewardTextEn.isEmpty ? rewardTextAr : rewardTextEn;
 
-  /// The server's count plus workouts finished offline and not uploaded yet, while it runs.
-  ChallengeStatusModel withPending(int pending) => pending <= 0 || status != active
-      ? this
-      : ChallengeStatusModel(
-          status: status,
-          count: count + pending,
-          target: target,
-          windowStart: windowStart,
-          windowEnd: windowEnd,
-          daysLeft: daysLeft,
-          rewardTextAr: rewardTextAr,
-          rewardTextEn: rewardTextEn,
-        );
-
   double get fraction => target <= 0 ? 0 : (count / target).clamp(0, 1).toDouble();
 }
 

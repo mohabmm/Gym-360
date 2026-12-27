@@ -107,7 +107,12 @@ class ReportedSets {
       } else if (_canComplete(last, load)) {
         _complete(last!, load);
       } else {
-        out.add(_copy(load, weights: load.weights ?? waiting, check: load.weights != null && waiting != null));
+        final both = load.weights != null && waiting != null;
+        // "ب 40 وب 50 وب 60 في 10": a set of 10 with each weight.
+        final each = both && load.sets == null && load.reps?.length == 1;
+        final weights = each ? [...waiting, ...load.weights!] : load.weights ?? waiting;
+        out.add(_copy(load, weights: weights, check: both));
+        if (each) out.last.sets = weights!.length.toDouble();
         waiting = null;
       }
     }
@@ -115,20 +120,22 @@ class ReportedSets {
   }
 
   static void _addWeight(SetLoad sets, SetLoad weight) => sets
-    ..check = sets.check || sets.weights != null
+    ..check = sets.check || weight.check || sets.weights != null
     ..weights ??= weight.weights;
 
   static bool _canComplete(SetLoad? sets, SetLoad rest) =>
       sets != null && sets.isOnlySets && rest.completesSets;
 
   static void _complete(SetLoad sets, SetLoad rest) {
+    final weightsChanged = sets.weights != null && rest.weights != null;
     sets
       ..reps = rest.reps
       ..seconds = rest.seconds
-      ..weights ??= rest.weights
+      ..weights = weightsChanged ? [...sets.weights!, ...rest.weights!] : sets.weights ?? rest.weights
       ..lastReps = rest.lastReps
+      ..lastWeight = rest.lastWeight ?? sets.lastWeight
       ..isRange = rest.isRange
-      ..check = sets.check || rest.check;
+      ..check = sets.check || rest.check || weightsChanged;
   }
 
   static SetLoad _copy(SetLoad l, {required List<double>? weights, required bool check}) => SetLoad(
@@ -137,13 +144,15 @@ class ReportedSets {
         weights: weights,
         seconds: l.seconds,
         lastReps: l.lastReps,
+        lastWeight: l.lastWeight,
         isRange: l.isRange,
         isLone: l.isLone,
         check: l.check || check,
       );
 
+  /// "10 عدات ب 40 و45 و50" is a set for each weight.
   static int _countOf(SetLoad l) =>
-      (l.sets ?? l.reps?.length ?? l.weights?.length ?? 1).floor().clamp(1, maxSets);
+      (l.sets?.floor() ?? max(l.reps?.length ?? 1, l.weights?.length ?? 1)).clamp(1, maxSets);
 
   static bool _isUnusual(SetLoad l) {
     final said = l.sets ?? _countOf(l).toDouble();
@@ -163,12 +172,12 @@ class ReportedSets {
       values != null && values.length > 1 && values.length != count;
 
   static List<ReportedSet> _expand(SetLoad l) {
-    final count = _countOf(l);
+    final last = _countOf(l) - 1;
     return [
-      for (var i = 0; i < count; i++)
+      for (var i = 0; i <= last; i++)
         ReportedSet(
-          reps: _reps(i == count - 1 && l.reps != null ? l.lastReps ?? _valueAt(l.reps, i) : _valueAt(l.reps, i)),
-          weight: _weight(_valueAt(l.weights, i)),
+          reps: _reps((i == last && l.reps != null ? l.lastReps : null) ?? _valueAt(l.reps, i)),
+          weight: _weight((i == last ? l.lastWeight : null) ?? _valueAt(l.weights, i)),
           seconds: l.seconds?.round(),
         ),
     ];

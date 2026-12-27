@@ -136,6 +136,11 @@ class _SendPlanSheetState extends ConsumerState<SendPlanSheet> {
       ));
     } on FeatureDisabledException {
       navigator.pop();
+      messenger.showSnackBar(SnackBar(
+        content: Text(isArabic
+            ? 'ماتبعتتش: إرسال الخطة مقفول في الجيم دلوقتي.'
+            : 'Not sent: sending plans is switched off for your gym now.'),
+      ));
     } catch (_) {
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),

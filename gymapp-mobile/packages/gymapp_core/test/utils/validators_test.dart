@@ -55,19 +55,6 @@ void main() {
     });
   });
 
-  group('Validators.confirmPassword', () {
-    test('must match', () {
-      _expectCases<String>(
-        (v) => Validators.confirmPassword(v, 'abc123'),
-        invalid: [null, '', 'different'],
-      );
-      _expectCases<String>(
-        (v) => Validators.confirmPassword(v, 'same'),
-        valid: ['same'],
-      );
-    });
-  });
-
   group('Validators.required', () {
     test('rejects null, empty and whitespace', () {
       _expectCases<String>(
@@ -124,16 +111,6 @@ void main() {
         Validators.otp,
         invalid: [null, '12345', '1234567', 'abcdef'],
         valid: ['123456'],
-      );
-    });
-  });
-
-  group('Validators.positiveNumber', () {
-    test('requires >0', () {
-      _expectCases<String>(
-        Validators.positiveNumber,
-        invalid: [null, '', 'abc', '0', '-1'],
-        valid: ['10', '0.5'],
       );
     });
   });

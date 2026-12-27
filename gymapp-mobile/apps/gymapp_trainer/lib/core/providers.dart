@@ -551,10 +551,3 @@ final serverTestingModeProvider = FutureProvider<bool>((ref) async {
     return ref.read(testModeProvider);
   }
 });
-
-// ---------------------------------------------------------------------------
-// Connectivity
-// ---------------------------------------------------------------------------
-final connectivityProvider = Provider<ConnectivityService>((ref) {
-  return ConnectivityService();
-});

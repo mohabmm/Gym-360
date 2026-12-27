@@ -1,31 +1,26 @@
 import 'package:flutter/material.dart';
 import '../constants/api_endpoints.dart';
 import '../network/api_client.dart';
+import '../network/connection_error_text.dart';
 import '../services/share_file.dart';
 import '../theme/app_colors.dart';
 
 /// Egypt PDPL user rights panel — drops into any Settings screen.
 ///
-/// Gives the user three controls required by the Egyptian Personal Data
+/// Gives the user the two controls required by the Egyptian Personal Data
 /// Protection Law (Articles 10–12):
 ///  * **Download my data** — GET `/api/v1/identity/my-data` and hand it to
 ///    the share sheet as a JSON file, to save or send.
 ///  * **Delete my account** — DELETE `/api/v1/identity/account` behind a
-///    typed-confirmation dialog (user must type "DELETE").
-///  * **Manage consents** — hook the caller passes in, typically opens
-///    [ConsentDialog] so marketing / data-processing toggles stay in one place.
+///    typed-confirmation dialog (user must type the word it shows).
 class PdplSettingsSection extends StatelessWidget {
   final ApiClient apiClient;
-  final VoidCallback? onManageConsents;
   final Future<void> Function()? onAfterDeletion;
-  final String? titleOverride;
 
   const PdplSettingsSection({
     super.key,
     required this.apiClient,
-    this.onManageConsents,
     this.onAfterDeletion,
-    this.titleOverride,
   });
 
   @override
@@ -50,8 +45,7 @@ class PdplSettingsSection extends StatelessWidget {
                 Icon(Icons.privacy_tip_rounded, size: 18, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(
-                  titleOverride ??
-                      (isArabic ? 'الخصوصية وبياناتك' : 'Privacy & Your Data'),
+                  isArabic ? 'الخصوصية وبياناتك' : 'Privacy & Your Data',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -71,15 +65,6 @@ class PdplSettingsSection extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          if (onManageConsents != null)
-            _PdplRow(
-              icon: Icons.check_circle_outline_rounded,
-              label: isArabic ? 'إدارة الموافقات' : 'Manage consents',
-              subtitle: isArabic
-                  ? 'معالجة البيانات والاتصالات التسويقية'
-                  : 'Data processing and marketing communications',
-              onTap: onManageConsents!,
-            ),
           _PdplRow(
             icon: Icons.download_rounded,
             label: isArabic ? 'تحميل بياناتي' : 'Download my data',
@@ -149,29 +134,29 @@ class PdplSettingsSection extends StatelessWidget {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
     try {
-      await apiClient.dio.delete(ApiEndpoints.deleteAccount);
-      if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-      await onAfterDeletion?.call();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic ? 'تم حذف حسابك.' : 'Your account has been deleted.',
-          ),
-        ),
-      );
+      await apiClient.delete(ApiEndpoints.deleteAccount);
     } catch (e) {
-      if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
+      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            isArabic ? 'فشل الحذف: $e' : 'Deletion failed: $e',
-          ),
+          content: Text(ConnectionErrorText.of(e, isArabic: isArabic) ??
+              (isArabic
+                  ? 'حسابك ماتحذفش. جرّب تاني بعد شوية.'
+                  : "Your account wasn't deleted. Please try again in a bit.")),
           backgroundColor: AppColors.error,
         ),
       );
+      return;
     }
+    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic ? 'تم حذف حسابك.' : 'Your account has been deleted.',
+        ),
+      ),
+    );
+    await onAfterDeletion?.call();
   }
 }
 
@@ -259,7 +244,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   final _controller = TextEditingController();
   bool _canConfirm = false;
 
-  static const _confirmWord = 'DELETE';
+  /// An Arabic keyboard has no Latin letters, so the Arabic page asks for an Arabic word.
+  String get _confirmWord => widget.isArabic ? 'حذف' : 'DELETE';
 
   @override
   void initState() {

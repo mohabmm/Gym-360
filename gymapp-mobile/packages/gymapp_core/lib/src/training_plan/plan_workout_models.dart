@@ -2,9 +2,6 @@
 /// Mirrors `MyPlanDto`, `PlanWorkoutInput` and `PlanProgressDto` on the backend.
 library;
 
-import 'dart:math';
-
-import '../utils/extensions.dart';
 import 'plan_models.dart';
 
 /// A workout day at its place in the plan: index 0 = week 1 day 1.
@@ -56,28 +53,6 @@ class PlanCursorModel {
         doneToday: json['doneToday'] as bool? ?? false,
         doneKeys: [for (final k in (json['doneKeys'] as List? ?? const [])) k as String],
       );
-
-  /// The server's cursor moved on by workouts finished on this phone that are not uploaded yet
-  /// (same rule as the server, so the card is right offline too).
-  PlanCursorModel withPending(PlanDocumentModel document, Iterable<String> pendingDayKeys, {bool pendingToday = false}) {
-    final slots = PlanSlot.of(document);
-    var last = lastDoneIndex;
-    final keys = {...doneKeys};
-    for (final key in pendingDayKeys) {
-      final slot = slots.where((s) => s.day.key == key).firstOrNull;
-      if (slot == null) continue;
-      keys.add(key);
-      if (slot.index > last) last = slot.index;
-    }
-    final next = last + 1 < slots.length ? slots[last + 1].day.key : null;
-    return PlanCursorModel(
-      nextDayKey: next,
-      lastDoneIndex: last,
-      total: slots.length,
-      doneToday: doneToday || pendingToday,
-      doneKeys: keys.toList(),
-    );
-  }
 }
 
 /// Workouts this week (Saturday to Friday) and this month.
@@ -95,13 +70,6 @@ class PlanWeekStatsModel {
         thisMonth: (json['thisMonth'] as num?)?.toInt() ?? 0,
         lastWorkoutOn: DateTime.tryParse(json['lastWorkoutOn'] as String? ?? ''),
       );
-
-  /// Counts with workouts finished on this phone but not uploaded yet.
-  PlanWeekStatsModel plus({int week = 0, int month = 0}) =>
-      PlanWeekStatsModel(thisWeek: thisWeek + week, weekTarget: weekTarget, thisMonth: thisMonth + month, lastWorkoutOn: lastWorkoutOn);
-
-  /// In Egypt the week starts on Saturday.
-  static DateTime weekStart(DateTime day) => day.startOfWeek;
 }
 
 /// `GET training/me/plan`: the plan, the next day, this week, and last weights by exercise key.
@@ -134,55 +102,6 @@ class MyPlanModel {
             if (e.value is String) e.key: e.value as String,
         },
       );
-}
-
-/// One set as the trainee did it (or skipped it).
-class CompletedSetModel {
-  final String exerciseKey;
-  final String? exerciseId;
-  final String exerciseName;
-  final String? exerciseNameAr;
-  final int setNumber;
-  final bool done;
-  final int? reps;
-  final double? weightKg;
-  final int? seconds;
-
-  const CompletedSetModel({
-    required this.exerciseKey,
-    this.exerciseId,
-    required this.exerciseName,
-    this.exerciseNameAr,
-    required this.setNumber,
-    this.done = false,
-    this.reps,
-    this.weightKg,
-    this.seconds,
-  });
-
-  CompletedSetModel copyWith({bool? done, int? reps, double? weightKg, int? seconds}) => CompletedSetModel(
-        exerciseKey: exerciseKey,
-        exerciseId: exerciseId,
-        exerciseName: exerciseName,
-        exerciseNameAr: exerciseNameAr,
-        setNumber: setNumber,
-        done: done ?? this.done,
-        reps: reps ?? this.reps,
-        weightKg: weightKg ?? this.weightKg,
-        seconds: seconds ?? this.seconds,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'exerciseKey': exerciseKey,
-        'exerciseId': exerciseId,
-        'exerciseName': exerciseName,
-        'exerciseNameAr': exerciseNameAr,
-        'setNumber': setNumber,
-        'done': done,
-        'reps': reps,
-        'weightKg': weightKg,
-        'seconds': seconds,
-      };
 }
 
 /// A finished workout in the history.
@@ -287,31 +206,6 @@ class PlanProgressModel {
         history: _list(json['history'], PlanWorkoutModel.fromJson),
         exercises: _list(json['exercises'], PlanExerciseTrendModel.fromJson),
       );
-}
-
-/// What the server did with an upload.
-enum PlanWorkoutOutcome {
-  created('created'),
-  alreadySynced('already_synced'),
-  duplicate('duplicate'),
-  planChanged('plan_changed'),
-  planReplaced('plan_replaced');
-
-  final String api;
-  const PlanWorkoutOutcome(this.api);
-
-  static PlanWorkoutOutcome parse(String? value) =>
-      PlanWorkoutOutcome.values.firstWhere((o) => o.api == value, orElse: () => created);
-}
-
-/// A random (v4) id made on the phone when a workout is finished: the upload's idempotency key.
-String newClientId([Random? random]) {
-  final rng = random ?? Random.secure();
-  final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 Map<String, dynamic> _map(dynamic value) => value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

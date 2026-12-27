@@ -17,25 +17,6 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 });
 
 // ---------------------------------------------------------------------------
-// Connectivity Service
-// ---------------------------------------------------------------------------
-final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
-  final service = ConnectivityService();
-  service.initialize();
-  ref.onDispose(service.dispose);
-  return service;
-});
-
-// ---------------------------------------------------------------------------
-// Offline Queue Service
-// ---------------------------------------------------------------------------
-final offlineQueueServiceProvider = Provider<OfflineQueueService>((ref) {
-  final service = OfflineQueueService();
-  service.initialize();
-  return service;
-});
-
-// ---------------------------------------------------------------------------
 // Session-invalidated pulse — incremented by ApiClient when refresh-token
 // fails so the AuthNotifier can clear state and route the user to /login.
 // ---------------------------------------------------------------------------

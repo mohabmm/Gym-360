@@ -58,6 +58,20 @@ void main() {
       weighIn('2026-10-01', 92),
     ]);
 
+    test('the smallest and biggest a body can be are taken; a zero before never makes a warning', () {
+      expect(['20', '350'].map((v) => checkMetric(ProgressMetric.weight, v).isValid), [true, true]);
+      expect(['19.9', '350.1'].map((v) => checkMetric(ProgressMetric.weight, v).outOfRange), [true, true]);
+      expect(checkMetric(ProgressMetric.weight, '110', previous: 100).bigChange, isFalse, reason: 'exactly 10%');
+      expect(checkMetric(ProgressMetric.weight, '110.1', previous: 100).bigChange, isTrue);
+      expect(checkMetric(ProgressMetric.weight, '80', previous: 0).bigChange, isFalse);
+    });
+
+    test('the same day of another month or year is another day', () {
+      final journey = journeyOf([weighIn('2026-03-07', 80)]);
+      expect([DateTime(2026, 4, 7), DateTime(2025, 3, 7), DateTime(2026, 3, 8)].map((d) => hasEntryOn(journey, d)),
+          [false, false, false]);
+    });
+
     test('lastReadings takes each metric from the latest entry that has it', () {
       final last = lastReadings(journey);
       expect(last[ProgressMetric.weight]!.value, 92);
