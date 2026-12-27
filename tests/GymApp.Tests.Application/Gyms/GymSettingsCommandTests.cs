@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Abstractions;
@@ -255,7 +256,7 @@ public class GymSettingsCommandTests
     [Fact]
     public async Task Moving_the_gym_changes_its_address_phone_and_facilities_and_keeps_its_name()
     {
-        await new UpdateGymCommandHandler(_gyms, _unitOfWork).Handle(
+        await new UpdateGymCommandHandler(_gyms, _unitOfWork, Substitute.For<IGymProvisioner>()).Handle(
             new UpdateGymCommand(
                 _gym.Id, null, "Sheikh Zayed", new AddressDto("Main St", "Giza", "Giza", "Egypt", "12588"),
                 new ContactInfoDto("zayed@example.com", "+201001596189"), new List<string> { "Pool" }),
@@ -271,7 +272,7 @@ public class GymSettingsCommandTests
         _gym.SetAmenities(new List<string> { "Sauna" });
         var (address, contact) = (_gym.Address, _gym.ContactInfo);
 
-        await new UpdateGymCommandHandler(_gyms, _unitOfWork)
+        await new UpdateGymCommandHandler(_gyms, _unitOfWork, Substitute.For<IGymProvisioner>())
             .Handle(new UpdateGymCommand(_gym.Id, "First Gym Zayed", null, null, null, null), CancellationToken.None);
 
         (_gym.Name, _gym.Description, _gym.Address, _gym.ContactInfo).Should().Be(("First Gym Zayed", "New Cairo", address, contact));

@@ -18,4 +18,10 @@ public interface IGymProvisioner
     /// already-deleted gym).
     /// </summary>
     Task DeprovisionAsync(Guid gymId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The registry keeps its own copy of a gym's name: owners pick from it when they sign in and the
+    /// platform searches in it. No-op when the registry row is missing (soft mode).
+    /// </summary>
+    Task RenameAsync(Guid gymId, string name, CancellationToken cancellationToken = default);
 }

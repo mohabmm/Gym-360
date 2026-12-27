@@ -257,4 +257,13 @@ internal sealed class GymProvisioningService : IGymProvisioningService, IGymProv
         _registry.Gyms.Remove(registration);
         await _registry.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task RenameAsync(Guid gymId, string name, CancellationToken cancellationToken = default)
+    {
+        var registration = await _registry.Gyms.FirstOrDefaultAsync(g => g.GymId == gymId, cancellationToken);
+        if (registration is null) return;
+
+        registration.Name = name;
+        await _registry.SaveChangesAsync(cancellationToken);
+    }
 }
