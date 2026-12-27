@@ -271,27 +271,28 @@ class _PaymentTile extends StatelessWidget {
             .format(payment.paidAt!)
         : '-';
 
-    final method = payment.method;
-    final hasMethod =
-        method.trim().isNotEmpty && method.toLowerCase() != 'none';
-    final subtitleText =
-        hasMethod ? '$dateStr • ${_methodLabel(method, isArabic)}' : dateStr;
+    // `me/payments` names it paymentMethod; older answers called it method.
+    final method = (payment.paymentMethod ?? payment.method).trim();
+    final hasMethod = method.isNotEmpty && method.toLowerCase() != 'none';
+    final voided = payment.status.toLowerCase() == 'voided';
+    final subtitleText = [
+      dateStr,
+      if (hasMethod) _methodLabel(method, isArabic),
+      // In words, not only in red: a cancelled receipt is not money paid.
+      if (voided) isArabic ? 'ملغية' : 'Cancelled',
+    ].join(' • ');
 
     return ListTile(
       leading: Icon(
         Icons.receipt_outlined,
-        color: payment.status.toLowerCase() == 'voided'
-            ? Colors.red
-            : Colors.green,
+        color: voided ? Colors.red : Colors.green,
       ),
       title: Text(_purposeLabel(payment.purpose, isArabic)),
       subtitle: Text(subtitleText),
       trailing: Text(
-        '${payment.amount.toStringAsFixed(0)} ${payment.currency}',
+        NumberFormatter.formatCurrency(Egp(payment.amount), language: AppLanguage.of(context)),
         style: TextStyle(
-          color: payment.status.toLowerCase() == 'voided'
-              ? Colors.red
-              : Colors.green,
+          color: voided ? Colors.red : Colors.green,
           fontWeight: FontWeight.w600,
         ),
       ),

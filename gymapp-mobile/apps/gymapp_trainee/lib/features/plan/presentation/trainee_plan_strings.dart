@@ -67,10 +67,8 @@ class TraineePlanStrings extends PlanStrings {
   }
   String best(PlanExerciseTrendModel t) => _t('أعلى: ${kgText(t.best ?? 0)} كجم', 'Best: ${kgText(t.best ?? 0)} kg');
   String get withCoach => _t('مع المدرب', 'With coach');
-  String setsDone(PlanWorkoutModel w) {
-    final n = w.setsDone;
-    return _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
-  }
+  String setsDone(PlanWorkoutModel w) => setCount(w.setsDone);
+  String setCount(int n) => _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
   String get dayNotFound => _t('اليوم ده مش في خطتك دلوقتي', 'This day is no longer in your plan');
   String get retry => _t('حاول تاني', 'Try again');
   String get loadError => _t('مش قادرين نجيب خطتك دلوقتي', "Couldn't load your plan right now");

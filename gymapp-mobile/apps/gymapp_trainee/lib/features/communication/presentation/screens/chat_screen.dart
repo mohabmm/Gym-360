@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/communication_providers.dart';
+import '../sent_at_text.dart';
 
 /// Local prefix that marks an optimistic (not-yet-confirmed) message so the
 /// bubble can render a "sending" clock instead of a delivery tick.
@@ -452,23 +452,6 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
   }
 }
 
-/// Timestamp string for a chat bubble. Today's messages show just "h:mm a"
-/// so they stay compact; anything older carries an explicit date so the
-/// conversation doesn't ambiguously read "04:45" forever (BUG-10).
-String _formatSentAt(BuildContext context, DateTime sentAt) {
-  final now = DateTime.now();
-  final local = sentAt.toLocal();
-  final isToday = now.year == local.year &&
-      now.month == local.month &&
-      now.day == local.day;
-  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-  final locale = isArabic ? 'ar' : 'en';
-  if (isToday) {
-    return DateFormat('h:mm a', locale).format(local);
-  }
-  return DateFormat('MMM d, h:mm a', locale).format(local);
-}
-
 class _MessageBubble extends StatelessWidget {
   final MessageModel message;
   final bool isMe;
@@ -512,7 +495,7 @@ class _MessageBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _formatSentAt(context, message.sentAt),
+                  sentAtText(message.sentAt, isArabic: Localizations.localeOf(context).languageCode == 'ar'),
                   style: TextStyle(
                     fontSize: 11,
                     color: isMe

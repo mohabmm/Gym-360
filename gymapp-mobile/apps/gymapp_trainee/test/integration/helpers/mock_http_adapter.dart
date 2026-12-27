@@ -45,6 +45,8 @@ class MockHttpAdapter implements HttpClientAdapter {
   /// tests should register the fully-interpolated path.
   void _register(_Route route) => _routes.add(route);
 
+  _Responder? _fallback;
+
   void onGet(String path, {required _Responder respond}) =>
       _register(_Route(method: 'GET', path: path, respond: respond));
   void onPost(String path, {required _Responder respond}) =>
@@ -59,6 +61,9 @@ class MockHttpAdapter implements HttpClientAdapter {
   /// PUT to any path matching [pattern] — for ids made on the device (e.g. offline client ids).
   void onPutMatching(RegExp pattern, {required _Responder respond}) =>
       _register(_Route(method: 'PUT', path: '', pattern: pattern, respond: respond));
+
+  /// Every request that has no responder of its own.
+  void onAny({required _Responder respond}) => _fallback = respond;
 
   /// 200 OK wrapping [payload] in the BE's `{ data, errors, meta }` envelope.
   _MockResponse ok(dynamic payload, {Map<String, dynamic>? meta, int statusCode = 200}) {
@@ -152,7 +157,9 @@ class MockHttpAdapter implements HttpClientAdapter {
     };
   }
 
-  static _Route _noRouteFor(RecordedRequest request) {
+  _Route _noRouteFor(RecordedRequest request) {
+    final fallback = _fallback;
+    if (fallback != null) return _Route(method: request.method, path: request.path, respond: fallback);
     return _Route(
       method: request.method,
       path: request.path,

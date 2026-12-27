@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -82,22 +79,6 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _pickTheme(context, ref, themeMode, isArabic),
           ),
 
-          // Unit system
-          ListTile(
-            leading: const Icon(Icons.straighten),
-            title: Text(isArabic ? 'نظام القياس' : 'Unit System'),
-            subtitle: Text(_unitLabel(ref.watch(unitSystemProvider), isArabic)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pickUnitSystem(
-              context,
-              ref,
-              ref.watch(unitSystemProvider),
-              isArabic,
-            ),
-          ),
-
-          const _TestModeSwitch(),
-
           // Notifications
           _SectionHeader(label: isArabic ? 'الإشعارات' : 'Notifications'),
           const _NotificationPreferencesSection(),
@@ -156,12 +137,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  String _unitLabel(UnitSystem unit, bool isArabic) {
-    return unit == UnitSystem.imperial
-        ? (isArabic ? 'إمبريالي' : 'Imperial')
-        : (isArabic ? 'متري' : 'Metric');
-  }
-
   Future<void> _pickLanguage(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final code = isArabic ? 'ar' : 'en';
@@ -207,29 +182,6 @@ class SettingsScreen extends ConsumerWidget {
             : picked == ThemeMode.dark
                 ? 'dark'
                 : 'system',
-      );
-    }
-  }
-
-  Future<void> _pickUnitSystem(BuildContext context, WidgetRef ref,
-      UnitSystem current, bool isArabic) async {
-    final picked = await showModalBottomSheet<UnitSystem>(
-      context: context,
-      builder: (ctx) => _RadioSheet<UnitSystem>(
-        title: isArabic ? 'نظام القياس' : 'Unit System',
-        groupValue: current,
-        options: [
-          (UnitSystem.metric, isArabic ? 'متري' : 'Metric'),
-          (UnitSystem.imperial, isArabic ? 'إمبريالي' : 'Imperial'),
-        ],
-      ),
-    );
-    if (picked != null) {
-      ref.read(unitSystemProvider.notifier).state = picked;
-      final box = Hive.box(StorageKeys.settingsBox);
-      await box.put(
-        StorageKeys.unitSystem,
-        picked == UnitSystem.imperial ? 'imperial' : 'metric',
       );
     }
   }
@@ -992,25 +944,3 @@ String genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLo
       null || '' => '—',
       _ => gender!,
     };
-
-/// The QA switch that bypasses time-based limits. Members never see it: it only shows in a
-/// debug build. A value saved earlier still applies; only the switch is hidden.
-class _TestModeSwitch extends ConsumerWidget {
-  const _TestModeSwitch();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!kDebugMode) return const SizedBox.shrink();
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return SwitchListTile(
-      secondary: const Icon(Icons.bug_report_outlined),
-      title: Text(isArabic ? 'وضع الاختبار' : 'Test Mode'),
-      subtitle: Text(isArabic ? 'تجاوز قيود الوقت (للاختبار فقط)' : 'Bypass time-based limits (QA only)'),
-      value: ref.watch(testModeProvider),
-      onChanged: (v) async {
-        ref.read(testModeProvider.notifier).state = v;
-        await Hive.box(StorageKeys.settingsBox).put(StorageKeys.testMode, v);
-      },
-    );
-  }
-}

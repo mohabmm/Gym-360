@@ -30,8 +30,6 @@ class _Settings {
         authProvider.overrideWith(() => member),
         apiClientProvider.overrideWithValue(api.apiClient),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
-        unitSystemProvider.overrideWith((ref) => UnitSystem.metric),
-        testModeProvider.overrideWith((ref) => false),
       ]).show(tester, Phone.iphone);
 
   Future<void> tapRow(WidgetTester tester, String title) async {

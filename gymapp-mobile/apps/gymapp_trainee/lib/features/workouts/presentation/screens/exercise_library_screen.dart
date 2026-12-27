@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../../../../core/router.dart';
 import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
@@ -95,7 +96,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                 ),
                 error: (error, _) => SliverToBoxAdapter(
                   child: AppErrorWidget(
-                    message: error.toString(),
+                    message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(exerciseLibraryProvider),
                   ),
                 ),
@@ -203,7 +204,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                 ),
                 error: (error, _) => SliverToBoxAdapter(
                   child: AppErrorWidget(
-                    message: error.toString(),
+                    message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(workoutLogsProvider),
                   ),
                 ),
@@ -254,7 +255,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                 ),
                 error: (error, _) => SliverToBoxAdapter(
                   child: AppErrorWidget(
-                    message: error.toString(),
+                    message: friendlyError(error, isArabic: isArabic),
                     onRetry: () => ref.invalidate(exerciseLibraryProvider),
                   ),
                 ),
@@ -353,7 +354,7 @@ class _WorkoutLogTile extends StatelessWidget {
             Text(dateStr),
             if (log.durationMinutes != null)
               Text(
-                '${log.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • ${log.sets.length} ${isArabic ? 'جولات' : 'sets'}',
+                '${log.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • ${TraineePlanStrings(isArabic).setCount(log.sets.length)}',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -361,7 +362,7 @@ class _WorkoutLogTile extends StatelessWidget {
               )
             else
               Text(
-                '${log.sets.length} ${isArabic ? 'جولات' : 'sets'}',
+                TraineePlanStrings(isArabic).setCount(log.sets.length),
               ),
           ],
         ),

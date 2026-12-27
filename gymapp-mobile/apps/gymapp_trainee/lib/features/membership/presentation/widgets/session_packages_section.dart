@@ -7,6 +7,7 @@ import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
+import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 
 /// "My packages": the running packages with what is left, then, when none is running, the renew
@@ -57,14 +58,10 @@ class SessionPackagesSection extends ConsumerWidget {
 /// show the screen to) can tell a bad connection from a refusal by the API.
 String _loadFailed(Object error, {required bool isArabic}) {
   final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
-  final reason = ConnectionErrorText.of(error, isArabic: isArabic) ?? _reasonOf(error);
-  return '$title\n$reason';
-}
-
-String _reasonOf(Object error) {
-  if (error is ApiException) return '${error.message} (${error.errorCode ?? error.statusCode})';
-  final text = error.toString();
-  return text.length > 140 ? text.substring(0, 140) : text;
+  final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
+      ? ' (${error.errorCode ?? error.statusCode})'
+      : '';
+  return '$title\n${friendlyError(error, isArabic: isArabic)}$code';
 }
 
 String _packageName(SessionPackageModel p, bool isArabic) {

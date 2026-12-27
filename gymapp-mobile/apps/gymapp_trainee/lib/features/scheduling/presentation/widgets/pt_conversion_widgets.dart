@@ -468,13 +468,14 @@ class GymPackageOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final text = Theme.of(context).textTheme;
+    final language = AppLanguage.of(context);
     final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
     final days = template.validityDays;
     final detail = [
       isArabic ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions',
       isArabic
-          ? '${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
-          : '${NumberFormatter.formatCurrency(Egp(perSession))} / session',
+          ? '${NumberFormatter.formatCurrency(Egp(perSession), language: language)} للحصة'
+          : '${NumberFormatter.formatCurrency(Egp(perSession), language: language)} / session',
       if (days != null && days > 0) isArabic ? 'صالحة ${ArabicNoun.days.of(days)}' : 'valid ${days == 1 ? '1 day' : '$days days'}',
     ].join(' · ');
     return Padding(
@@ -498,7 +499,7 @@ class GymPackageOption extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(
-                    child: Text(packageDisplayName(template.name, _isArabic(context)),
+                    child: Text(packageDisplayName(template.name, isArabic),
                         style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                   ),
                   if (coachPick) ...[
@@ -515,7 +516,7 @@ class GymPackageOption extends StatelessWidget {
                 Text(detail, style: text.bodySmall),
               ]),
             ),
-            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
+            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice), language: language),
                 style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.success)),
           ]),
         ),

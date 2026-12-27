@@ -145,7 +145,7 @@ class _TrialCompleteScreenState extends ConsumerState<TrialCompleteScreen> {
                           ? _t(context, 'كمّل مع مدربك', 'Continue with your coach')
                           : _t(context, 'كمّل مع كابتن $coach', 'Continue with Coach $coach');
                       final chosen = active.where((t) => t.id == selected).firstOrNull;
-                      return chosen == null ? base : '$base · ${chosen.name}';
+                      return chosen == null ? base : '$base · ${packageDisplayName(chosen.name, isArabic)}';
                     }(),
                   ),
               ]);

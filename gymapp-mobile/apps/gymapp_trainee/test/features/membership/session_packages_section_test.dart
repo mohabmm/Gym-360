@@ -37,7 +37,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining("Couldn't load your packages"), findsOneWidget);
-    expect(find.textContaining('Gym not found (GYM_NOT_FOUND)'), findsOneWidget);
+    // The server's own sentence is English and technical; its code stays, for whoever helps them.
+    expect(find.textContaining('Something went wrong. Please try again in a bit. (GYM_NOT_FOUND)'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 
