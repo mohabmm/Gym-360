@@ -34,6 +34,30 @@ class MockHttpAdapter implements HttpClientAdapter {
 
   void onGet(String path, {required _Responder respond}) =>
       _register(_Route(method: 'GET', path: path, respond: respond));
+
+  /// Answers [path] as [respond] says from now on, instead of what it answered so far.
+  void replaceGetWith(String path, _Responder respond) => _routes.insert(0, _Route(method: 'GET', path: path, respond: respond));
+
+  /// Answers [path] with [payload] from now on, instead of what it answered so far.
+  void replaceGet(String path, dynamic payload) =>
+      _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => ok(payload)));
+
+  /// Refuses [path] from now on, instead of what it answered so far.
+  void refuseGet(String path, int status, String code) =>
+      _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => error(status, code: code)));
+
+  /// Answers a POST to [path] as [respond] says from now on.
+  void replacePostWith(String path, _Responder respond) => _routes.insert(0, _Route(method: 'POST', path: path, respond: respond));
+
+  /// Accepts a POST to [path] with [payload] from now on, or refuses it with [refusal].
+  void replacePost(String path, dynamic payload, {int? refusal}) => _replaceWrite('POST', path, payload, refusal);
+  void replacePut(String path, dynamic payload, {int? refusal}) => _replaceWrite('PUT', path, payload, refusal);
+
+  void _replaceWrite(String method, String path, dynamic payload, int? refusal) => _routes.insert(
+        0,
+        _Route(method: method, path: path, respond: (_) => refusal == null ? ok(payload) : error(refusal, code: 'REFUSED')),
+      );
+
   void onPost(String path, {required _Responder respond}) =>
       _register(_Route(method: 'POST', path: path, respond: respond));
   void onPut(String path, {required _Responder respond}) =>

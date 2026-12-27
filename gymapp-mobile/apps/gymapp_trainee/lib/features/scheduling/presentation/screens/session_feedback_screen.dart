@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../providers/scheduling_providers.dart';
 import '../../../../core/friendly_error.dart';
+import '../../../../core/reloads.dart';
 
 class SessionFeedbackScreen extends ConsumerStatefulWidget {
   final String sessionId;
@@ -180,6 +181,7 @@ class _SessionFeedbackScreenState
       return;
     }
     setState(() => _isSaving = true);
+    final app = appOf(context);
     try {
       final repo = ref.read(schedulingRepositoryProvider);
       await repo.logMemberFeedback(widget.sessionId, {
@@ -190,9 +192,9 @@ class _SessionFeedbackScreenState
         if (_notesController.text.isNotEmpty)
           'personalNotes': _notesController.text,
       });
-      ref.invalidate(upcomingSessionsListProvider);
-      ref.invalidate(mySessionsAllProvider);
-      ref.invalidate(sessionDetailProvider(widget.sessionId));
+      app.invalidate(upcomingSessionsListProvider);
+      app.invalidate(mySessionsAllProvider);
+      app.invalidate(sessionDetailProvider(widget.sessionId));
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {

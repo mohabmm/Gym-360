@@ -9,6 +9,7 @@ internal sealed class SendMessageCommandValidator : AbstractValidator<SendMessag
         RuleFor(x => x.ConversationId).NotEmpty();
         RuleFor(x => x.SenderId).NotEmpty();
         RuleFor(x => x.Content).NotEmpty().MaximumLength(4000);
+        RuleFor(x => x.MediaUrl).MaximumLength(500);
         RuleFor(x => x.MediaType)
             .Must(mt => mt is null or "None" or "Image" or "Video" or "Document")
             .When(x => x.MediaType is not null)

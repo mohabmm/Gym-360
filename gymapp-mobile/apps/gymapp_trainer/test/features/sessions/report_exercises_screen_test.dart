@@ -17,6 +17,7 @@ class _Server extends Fake implements ApiClient {
   final List<Map<String, dynamic>> saved;
   bool savedFails = false;
   bool libraryFails = false;
+  bool saveFails = false;
   final posts = <(String, Map<String, dynamic>)>[];
 
   _Server(this.report, {this.saved = const []});
@@ -42,6 +43,7 @@ class _Server extends Fake implements ApiClient {
       Map<String, dynamic>? queryParameters,
       required T Function(dynamic data) parser,
       Object? cancelToken}) async {
+    if (saveFails) throw const ApiException(message: 'down');
     posts.add((path, Map<String, dynamic>.from(data as Map)));
     return parser(const <dynamic>[]);
   }
@@ -257,5 +259,113 @@ void main() {
     await _open(tester, server);
     expect(find.textContaining('مكتبة تمارين الجيم مافتحتش'), findsOneWidget);
     expect(find.text('بنش بريس'), findsOneWidget);
+  });
+
+  _pickingTests();
+  _fixingTests();
+}
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void _pickingTests() {
+  Future<void> search(WidgetTester tester, String text) async {
+    await tester.enterText(find.widgetWithText(TextField, 'دوّر على تمرين'), text);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a name that was not understood is picked from the library, by its Arabic or English name', (tester) async {
+    final server = _Server('زحليقة الفيل 3 في 10');
+    await _open(tester, server);
+
+    await _tap(tester, find.byKey(const Key('review_pick_from_library')));
+    await search(tester, 'مفيش زيه');
+    expect(find.text('مفيش تمرين بالاسم ده في المكتبة.'), findsOneWidget);
+    await search(tester, 'HACK');
+    expect(find.text('جهاز هاك سكوات'), findsOneWidget);
+    await search(tester, 'العقله بقبضه معكوسه');
+    await _tap(tester, find.text('العقلة بقبضة معكوسة'));
+
+    expect(find.textContaining('مش في مكتبة الجيم'), findsNothing);
+    await _confirm(tester);
+    expect(_items(server).single, containsPair('exerciseName', 'Chin-Ups'));
+    expect(_items(server).single, containsPair('exerciseNameAr', 'العقلة بقبضة معكوسة'));
+    expect(_items(server).single['reps'], '10');
+  });
+
+  testWidgets('closing the library without a pick keeps the name as said', (tester) async {
+    await _open(tester, _Server('زحليقة الفيل 3 في 10'));
+    await _tap(tester, find.byKey(const Key('review_pick_from_library')));
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('زحليقة الفيل'), findsOneWidget);
+  });
+}
+
+void _fixingTests() {
+  testWidgets('the same exercise already on the session is pointed out, and asked about before it is saved twice',
+      (tester) async {
+    final server = _Server('ليج بريس 3 في 12', saved: [_savedLog()]);
+    await _open(tester, server);
+    expect(find.text('نفس التمرين متسجل على الحصة من قبل. سيب واحد بس لو هو هو.'), findsOneWidget);
+
+    await _confirm(tester);
+    await _tap(tester, find.text('أراجع'));
+    expect(server.posts, isEmpty);
+
+    await _tap(tester, find.byTooltip('حذف').first);
+    expect(find.text('متسجل على الحصة من قبل'), findsNothing);
+    await _confirm(tester);
+    expect(_items(server).single['reps'], '12');
+    expect(_items(server).single['exerciseId'], isNull, reason: 'the one from the report, not the removed one');
+  });
+
+  testWidgets('not saved: the coach is told, nothing is lost and confirm works again', (tester) async {
+    final server = _Server('ليج بريس 3 في 12')..saveFails = true;
+    await _open(tester, server);
+    await _confirm(tester);
+    expect(find.text('التمارين ما اتحفظتش. جرب تاني.'), findsOneWidget);
+    expect(find.text('3 مجموعات × 12 عدات'), findsOneWidget);
+
+    server.saveFails = false;
+    await _confirm(tester);
+    expect(_items(server), hasLength(1));
+  });
+
+  testWidgets('changes the coach made are not lost by going back without a question', (tester) async {
+    await _open(tester, _Server('ليج بريس 3 في 12، سكوات 3 في 10'));
+    await _tap(tester, find.byTooltip('حذف').first);
+    await _tap(tester, find.byType(BackButton));
+    expect(find.text('التعديلات اللي عملتها لسه ماتحفظتش.'), findsOneWidget);
+    await _tap(tester, find.text('كمل كتابة'));
+    expect(find.byKey(const Key('review_confirm')), findsOneWidget);
+  });
+
+  testWidgets('one line says what each exercise will be saved as', (tester) async {
+    await _open(tester, _Server('بلانك 3 مجموعات دقيقة ونص، سايد بلانك 45 ثانية، ليج بريس 12 ب 100 و10 ب 110، '
+        'ليج كيرل مجموعتين 10 عدات وآخر مجموعة ب 40'));
+
+    expect(find.text('3 مجموعات × 1:30 دقيقة'), findsOneWidget);
+    expect(find.text('مجموعة × 45 ثانية'), findsOneWidget);
+    expect(find.text('12، 10 عدات، 100، 110 كجم'), findsOneWidget);
+    expect(find.text('مجموعتين × 10 عدات، —، 40 كجم'), findsOneWidget, reason: 'the first set has no weight');
+  });
+
+  testWidgets('a report with no exercises says so, and one can be written by hand', (tester) async {
+    final server = _Server('الأداء كان ممتاز النهارده');
+    await _open(tester, server);
+    expect(find.textContaining('مالقيناش تمارين'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('review_confirm'))).onPressed, isNull);
+
+    await _tap(tester, find.text('أضف تمرين'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'التمرين'), 'Squat');
+    for (final n in [1, 2, 3]) {
+      await tester.enterText(find.widgetWithText(TextFormField, 'عدات م$n'), '10');
+    }
+    await tester.pump();
+    await _confirm(tester);
+    expect(_items(server).single['exerciseName'], 'Squat');
   });
 }

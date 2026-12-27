@@ -22,7 +22,6 @@ class StorageKeys {
   static const String exerciseCacheBox = 'exercise_cache_box';
   static const String settingsBox = 'settings_box';
   static const String workoutCacheBox = 'workout_cache_box';
-  static const String consentBox = 'consent_box';
   static const String telemetryQueueBox = 'telemetry_queue_box';
 
   // Hive keys within boxes
@@ -34,9 +33,6 @@ class StorageKeys {
   static const String themeMode = 'theme_mode';
   static const String unitSystem = 'unit_system';
   static const String leaderboardOptOut = 'leaderboard_opt_out';
-  static const String consentTimestamp = 'consent_timestamp';
-  static const String marketingConsent = 'marketing_consent';
-  static const String dataProcessingConsent = 'data_processing_consent';
   static const String lastSyncTimestamp = 'last_sync_timestamp';
 
   /// Last progress milestone totals the member was shown (`progress_milestone:{userId}`).

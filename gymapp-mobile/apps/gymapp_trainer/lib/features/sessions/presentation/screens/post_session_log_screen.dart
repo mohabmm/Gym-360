@@ -62,6 +62,7 @@ class _PostSessionLogScreenState
   bool _trainerLogSaved = false;
 
   Future<void> _submit() async {
+    if (_exercises.any((e) => e.isMissingName)) return _tellNameMissing();
     setState(() => _isSubmitting = true);
     try {
       final trainerId = ref.read(authProvider).user?.id;
@@ -95,6 +96,15 @@ class _PostSessionLogScreenState
             .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
       }
     }
+  }
+
+  void _tellNameMissing() {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isArabic
+          ? 'فيه تمرين من غير اسم. اكتب اسمه أو امسحه.'
+          : 'One exercise has no name. Write it, or remove the exercise.'),
+    ));
   }
 
   /// Saves the exercises added here after the ones done live: a save replaces the session's whole
@@ -293,11 +303,21 @@ class _SavedLive extends ConsumerWidget {
 class _ExerciseRow {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController setsController =
-      TextEditingController(text: '3');
+      TextEditingController(text: _firstSets);
   final TextEditingController repsController =
-      TextEditingController(text: '10');
+      TextEditingController(text: _firstReps);
   final TextEditingController weightController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+
+  /// The coach wrote something in it, which would be lost without a word: only named ones are saved.
+  bool get isMissingName =>
+      nameController.text.trim().isEmpty &&
+      (weightController.text.isNotEmpty || notesController.text.trim().isNotEmpty || !_hasFirstCounts);
+
+  bool get _hasFirstCounts => setsController.text == _firstSets && repsController.text == _firstReps;
+
+  static const _firstSets = '3';
+  static const _firstReps = '10';
 
   Map<String, dynamic> toJson(int orderIndex) {
     final reps = repsController.text.trim();

@@ -32,7 +32,8 @@ class NotificationBell extends ConsumerWidget {
           Positioned(
             top: 8,
             right: 6,
-            child: Container(
+            // The number lies over the bell: a tap on it is a tap on the bell.
+            child: IgnorePointer(child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
               decoration: BoxDecoration(
@@ -48,7 +49,7 @@ class NotificationBell extends ConsumerWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            ),
+            )),
           ),
       ],
     );

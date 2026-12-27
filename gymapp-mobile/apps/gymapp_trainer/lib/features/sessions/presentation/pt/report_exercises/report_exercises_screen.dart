@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../../core/unsaved_guard.dart';
 import '../../../domain/voice_report/exercise_matcher.dart';
 import '../exercises/exercise_progress_providers.dart';
 import '../exercises/exercise_row_editor.dart';
@@ -67,11 +68,17 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   final _editorKeys = Expando<GlobalKey>();
   bool _saving = false;
   bool _showErrors = false;
+  bool _hasChanges = false;
 
   ReportReviewStrings get _s => widget.strings;
   bool get _hasLibrary => widget.review.library.isNotEmpty;
 
-  void _pick(ReviewRow row, LibraryName exercise) => setState(() {
+  void _changed([VoidCallback? change]) => setState(() {
+        change?.call();
+        _hasChanges = true;
+      });
+
+  void _pick(ReviewRow row, LibraryName exercise) => _changed(() {
         row.pick(exercise);
         // The name field keeps its own text, so the editor is built again with the picked name.
         _editorKeys[row.draft] = GlobalKey();
@@ -136,7 +143,14 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   }
 
   @override
-  Widget build(BuildContext context) => RtlScaffold(
+  Widget build(BuildContext context) => UnsavedGuard(
+        hasUnsaved: _hasChanges,
+        isArabic: _s.isArabic,
+        body: _s.unsaved,
+        child: _page(),
+      );
+
+  Widget _page() => RtlScaffold(
         isArabic: _s.isArabic,
         appBar: AppBar(title: Text(_s.title)),
         // A Column (not a lazy list) keeps every exercise built, as on the session exercises screen.
@@ -155,7 +169,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
               LeftOutCard(
                 parts: _form.leftOut,
                 strings: _s,
-                onAdd: (part) => setState(() => _form.addLeftOut(part)),
+                onAdd: (part) => _changed(() => _form.addLeftOut(part)),
               ),
           ]),
         ),
@@ -198,7 +212,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       onPick: (exercise) => _pick(row, exercise),
       onOpenLibrary: () => _openLibrary(row),
     );
-    void remove() => setState(() => _form.remove(row));
+    void remove() => _changed(() => _form.remove(row));
     if (!row.isOpen) {
       return [
         ReviewSummaryCard(
@@ -217,7 +231,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         draft: row.draft,
         isArabic: _s.isArabic,
         showErrors: _showErrors,
-        onChanged: () => setState(() {}),
+        onChanged: _changed,
         onRemove: remove,
       ),
     ];

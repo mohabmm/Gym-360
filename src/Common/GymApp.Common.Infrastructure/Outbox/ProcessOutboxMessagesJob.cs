@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Domain;
 using GymApp.Common.Infrastructure.Tenancy;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -37,32 +38,43 @@ public sealed class ProcessOutboxMessagesJob : IJob
 
     public async Task Execute(IJobExecutionContext context)
     {
-        if (_tenancyOptions.Mode == TenancyMode.Hard)
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var registry = scope.ServiceProvider.GetRequiredService<IGymRegistry>();
-            var gyms = await registry.GetActiveAsync(context.CancellationToken);
+        await TryDrainAsync(Accounts, context.CancellationToken);
 
-            foreach (var gym in gyms)
-                await TryProcessGymAsync(gym, context.CancellationToken);
-        }
-        else
+        if (_tenancyOptions.Mode != TenancyMode.Hard)
         {
-            // Soft mode: drain the legacy central outbox once per tick.
-            await ProcessGymAsync(gymRegistration: null, context.CancellationToken);
+            await TryDrainAsync(new Source("soft", Gym: null, GymsOutbox), context.CancellationToken);
+            return;
         }
+
+        foreach (var gym in await ActiveGymsAsync(context.CancellationToken))
+            await TryDrainAsync(new Source(gym.SchemaPrefix, gym, GymsOutbox), context.CancellationToken);
     }
 
-    /// <summary>One gym whose outbox can't be read or saved never holds up the gyms after it.</summary>
-    private async Task TryProcessGymAsync(GymRegistration gym, CancellationToken cancellationToken)
+    /// <summary>One outbox: a gym's own, the shared one (Soft mode), or the one of the accounts.</summary>
+    private sealed record Source(string Label, GymRegistration? Gym, Func<IServiceProvider, DbContext> Open);
+
+    // People's accounts belong to no gym: what happens to them waits in a table of their own.
+    private static readonly Source Accounts =
+        new("accounts", Gym: null, services => services.GetRequiredService<IAccountsOutbox>().Context);
+
+    private static DbContext GymsOutbox(IServiceProvider services) => services.GetRequiredService<OutboxDbContext>();
+
+    private async Task<IReadOnlyList<GymRegistration>> ActiveGymsAsync(CancellationToken cancellationToken)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IGymRegistry>().GetActiveAsync(cancellationToken);
+    }
+
+    /// <summary>One outbox that can't be read or saved never holds up the ones after it.</summary>
+    private async Task TryDrainAsync(Source source, CancellationToken cancellationToken)
     {
         try
         {
-            await ProcessGymAsync(gym, cancellationToken);
+            await DrainAsync(source, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "Outbox of gym {Prefix} could not be processed; it is tried again next run", gym.SchemaPrefix);
+            _logger.LogError(ex, "Outbox {Source} could not be processed; it is tried again next run", source.Label);
         }
     }
 
@@ -75,12 +87,12 @@ public sealed class ProcessOutboxMessagesJob : IJob
         return scope;
     }
 
-    private async Task ProcessGymAsync(GymRegistration? gymRegistration, CancellationToken cancellationToken)
+    private async Task DrainAsync(Source source, CancellationToken cancellationToken)
     {
-        using var scope = CreateScopeFor(gymRegistration);
-        var dbContext = scope.ServiceProvider.GetRequiredService<OutboxDbContext>();
+        using var scope = CreateScopeFor(source.Gym);
+        var dbContext = source.Open(scope.ServiceProvider);
 
-        var messages = await dbContext.OutboxMessages
+        var messages = await dbContext.Set<OutboxMessage>()
             .Where(m => m.ProcessedOnUtc == null)
             .OrderBy(m => m.OccurredOnUtc)
             .Take(_options.BatchSize)
@@ -91,13 +103,13 @@ public sealed class ProcessOutboxMessagesJob : IJob
         // Pre-load which (message, handler) pairs already ran, so a retried message only
         // re-invokes the handler(s) that previously failed.
         var messageIds = messages.Select(m => m.Id).ToList();
-        var consumed = (await dbContext.OutboxMessageConsumers
+        var consumed = (await dbContext.Set<OutboxMessageConsumer>()
                 .Where(c => messageIds.Contains(c.OutboxMessageId))
                 .ToListAsync(cancellationToken))
             .GroupBy(c => c.OutboxMessageId)
             .ToDictionary(g => g.Key, g => g.Select(c => c.Name).ToHashSet());
 
-        var batch = new Batch(scope.ServiceProvider, dbContext, gymRegistration, cancellationToken);
+        var batch = new Batch(scope.ServiceProvider, dbContext, source, cancellationToken);
         foreach (var message in messages)
         {
             var consumedNames = consumed.GetValueOrDefault(message.Id) ?? new HashSet<string>();
@@ -109,12 +121,9 @@ public sealed class ProcessOutboxMessagesJob : IJob
 
     private sealed record Batch(
         IServiceProvider Services,
-        OutboxDbContext DbContext,
-        GymRegistration? Gym,
-        CancellationToken CancellationToken)
-    {
-        public string GymLabel => Gym?.SchemaPrefix ?? "soft";
-    }
+        DbContext DbContext,
+        Source Source,
+        CancellationToken CancellationToken);
 
     private async Task ProcessMessageAsync(Batch batch, OutboxMessage message, HashSet<string> consumedNames)
     {
@@ -184,7 +193,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
 
                 // Record consumption immediately so a crash/failure after this handler does not
                 // re-run it on the next tick (shrinks the at-least-once double-fire window).
-                batch.DbContext.OutboxMessageConsumers.Add(new OutboxMessageConsumer
+                batch.DbContext.Set<OutboxMessageConsumer>().Add(new OutboxMessageConsumer
                 {
                     OutboxMessageId = message.Id,
                     Name = handlerName
@@ -197,8 +206,8 @@ public sealed class ProcessOutboxMessagesJob : IJob
                 // Keep going so independent handlers still run; this handler retries next tick.
                 lastError = ex;
                 _logger.LogError(ex,
-                    "Handler {Handler} failed for outbox message {MessageId} (type {Type}, gym {Prefix})",
-                    handlerName, message.Id, message.Type, batch.GymLabel);
+                    "Handler {Handler} failed for outbox message {MessageId} (type {Type}, outbox {Source})",
+                    handlerName, message.Id, message.Type, batch.Source.Label);
             }
         }
 
@@ -215,11 +224,17 @@ public sealed class ProcessOutboxMessagesJob : IJob
     /// </summary>
     private async Task InvokeInOwnScopeAsync(Batch batch, Type handlerType, object integrationEvent)
     {
-        using var scope = CreateScopeFor(batch.Gym);
+        using var scope = CreateScopeFor(batch.Source.Gym ?? await GymNamedInAsync(integrationEvent, batch));
         var contract = HandlerInterfaceOf(integrationEvent);
         var handler = scope.ServiceProvider.GetServices(contract).First(h => h!.GetType() == handlerType);
         await (Task)contract.GetMethod("Handle")!.Invoke(handler, new[] { integrationEvent, batch.CancellationToken })!;
     }
+
+    /// <summary>What happened to an account is handled in the tables of the gym it happened at.</summary>
+    private async Task<GymRegistration?> GymNamedInAsync(object integrationEvent, Batch batch) =>
+        _tenancyOptions.Mode == TenancyMode.Hard && integrationEvent is IGymIntegrationEvent atGym
+            ? await batch.Services.GetRequiredService<IGymRegistry>().FindAsync(atGym.GymId, batch.CancellationToken)
+            : null;
 
     private void ApplyOutcome(OutboxMessage message, Exception? lastError)
     {

@@ -28,7 +28,7 @@ void main() {
   });
 
   test("the plan's week starts at the first minute of Saturday", () {
-    expect(PlanWeekStatsModel.weekStart(DateTime(2026, 10, 30)), DateTime(2026, 10, 24));
+    expect(DateTime(2026, 10, 30).startOfWeek, DateTime(2026, 10, 24));
   });
 
   testWidgets('sessions of one gym week stay under one heading, and last week keeps its name', (tester) async {

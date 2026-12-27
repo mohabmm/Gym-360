@@ -50,14 +50,13 @@ class WorkoutsRemoteDataSource {
     );
   }
 
-  Future<List<ExerciseModel>> getExercises({String? query, String? muscleGroup}) async {
+  Future<List<ExerciseModel>> getExercises({String? query}) async {
     return _apiClient.get<List<ExerciseModel>>(
       ApiEndpoints.exercises,
       queryParameters: {
         'page': 1,
         'pageSize': 100,
         if (query != null) 'search': query,
-        if (muscleGroup != null) 'muscleGroup': muscleGroup,
       },
       parser: (data) => _unwrapItems(data)
           .map<ExerciseModel>((e) => ExerciseModel.fromJson(e as Map<String, dynamic>))

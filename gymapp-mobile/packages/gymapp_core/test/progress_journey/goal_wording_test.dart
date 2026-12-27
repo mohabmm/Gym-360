@@ -19,6 +19,7 @@ void main() {
     test('empty means no target; a typed value must be in range', () {
       expect(TargetWeightInput.parse('').isValid, isTrue);
       expect(TargetWeightInput.parse('78,5').isValid, isTrue);
+      expect(TargetWeightInput.parse('٧٨٫٥').kg, 78.5, reason: 'typed on an Arabic keyboard');
       expect(TargetWeightInput.parse('2').isValid, isFalse);
       expect(TargetWeightInput.parse('abc').isValid, isFalse);
     });

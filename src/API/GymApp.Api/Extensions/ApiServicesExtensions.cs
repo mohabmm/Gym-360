@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using GymApp.Api.Middleware;
 using GymApp.Common.Infrastructure.Outbox;
+using GymApp.Common.Presentation;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace GymApp.Api.Extensions;
@@ -39,7 +40,7 @@ public static class ApiServicesExtensions
         builder.Services.AddHealthChecks()
             .AddDbContextCheck<OutboxDbContext>("outbox-db", tags: new[] { "ready" })
             .AddRedis(
-                builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379",
+                services => services.GetRequiredService<StackExchange.Redis.IConnectionMultiplexer>(),
                 name: "redis",
                 tags: new[] { "ready" });
 
@@ -98,10 +99,10 @@ public static class ApiServicesExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy("client-logs", httpContext =>
             {
-                var partitionKey = httpContext.User.FindFirst(
-                        System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value
-                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
-                    ?? "anonymous";
+                // A gym's phones share one Wi-Fi address, so a signed-in person counts alone.
+                var partitionKey = CallerContext.TryGetUserId(httpContext, out var userId)
+                    ? userId.ToString()
+                    : httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
                 return RateLimitPartition.GetFixedWindowLimiter(partitionKey, _ =>
                     new FixedWindowRateLimiterOptions
                     {

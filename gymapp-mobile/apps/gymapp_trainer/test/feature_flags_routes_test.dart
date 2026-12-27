@@ -18,7 +18,6 @@ void main() {
       AppRoutes.chatList,
       '/more/chat/xyz',
       AppRoutes.broadcast,
-      AppRoutes.formCheck,
       AppRoutes.dietTemplates,
       AppRoutes.earningsDashboard,
       AppRoutes.myRatings,

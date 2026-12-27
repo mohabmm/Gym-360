@@ -119,7 +119,9 @@ class JobDesk {
     adapter.onPut(ApiEndpoints.gymMemberById(kGym, member), respond: (_) => adapter.noContent());
     adapter.onDelete(ApiEndpoints.gymMemberById(kGym, member), respond: (_) => adapter.noContent());
     adapter.onDelete(ApiEndpoints.gymClassById(kGym, const ClassId('class-1')), respond: (_) => adapter.noContent());
+    // What a member has and has paid, read around every sale and payment.
     adapter.onGet(ApiEndpoints.sessionPackages, respond: (_) => adapter.ok(const <Object>[]));
+    adapter.onGet(ApiEndpoints.billingMemberPayments(MemberId(shortMember.id)), respond: (_) => adapter.ok(const <Object>[]));
   }
 
   List<Override> get _overrides => [

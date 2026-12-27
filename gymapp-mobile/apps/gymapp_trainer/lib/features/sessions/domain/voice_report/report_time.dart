@@ -25,15 +25,15 @@ class TimeReader {
 
   SpokenTime? _counted(Spot i) {
     final unit = _unit(_word(i + 1));
-    return unit == 0 ? null : _withHalf(tokens[i].value * unit, unit, i + 2);
+    return unit == 0 ? null : _withRest(tokens[i].value * unit, unit, i + 2);
   }
 
   SpokenTime? _named(Spot i) {
     final word = _word(i).replaceFirst(_timePrefix, '');
-    if (_twoOf[word] case final two?) return (seconds: two, end: i + 1);
+    if (_twoOf[word] case final two?) return _withRest(two, two / 2, i + 1);
     if (_parts[word] case final part?) return _part(part, i + 1);
     final unit = _unit(word);
-    return unit < 60 ? null : _withHalf(unit, unit, i + 1);
+    return unit < 60 ? null : _withRest(unit, unit, i + 1);
   }
 
   SpokenTime? _part(double part, Spot i) {
@@ -41,8 +41,18 @@ class TimeReader {
     return unit < 60 ? null : (seconds: unit * part, end: i + 1);
   }
 
-  SpokenTime _withHalf(double seconds, double unit, Spot i) =>
-      _word(i) == 'ونص' ? (seconds: seconds + unit / 2, end: i + 1) : (seconds: seconds, end: i);
+  static const _andPart = {'ونص': 0.5, 'وربع': 0.25, 'وتلت': 1 / 3};
+
+  /// "ونص", "وربع", or the seconds after the minutes: "دقيقة وعشرين ثانية".
+  SpokenTime _withRest(double seconds, double unit, Spot i) {
+    if (_andPart[_word(i)] case final part?) return (seconds: seconds + unit * part, end: i + 1);
+    if (unit != 60) return (seconds: seconds, end: i);
+    final at = _word(i) == 'و' ? i + 1 : i;
+    final hasSeconds = _isNumber(at) && _unit(_word(at + 1)) == 1;
+    return hasSeconds ? (seconds: seconds + tokens[at].value, end: at + 2) : (seconds: seconds, end: i);
+  }
+
+  bool _isNumber(Spot i) => i < tokens.length && tokens[i].isNumber;
 
   static double _unit(String word) {
     if (_seconds.contains(word)) return 1;

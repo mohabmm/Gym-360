@@ -56,30 +56,14 @@ class GymSectionsScreen extends ConsumerWidget {
                         ),
                       ),
                       value: isActive,
-                      onChanged: (enabled) async {
-                        // PUT replaces the whole enabled set, so send every
-                        // section that should stay on after this toggle.
-                        final next = {...activeSections};
-                        if (enabled) {
-                          next.add(opt['value']!);
-                        } else {
-                          next.remove(opt['value']);
-                        }
-                        final messenger = ScaffoldMessenger.of(context);
-                        try {
-                          await ref.read(apiClientProvider).putVoid(
-                            ApiEndpoints.gymSections(
-                                GymId(ref.read(currentGymIdProvider))),
-                            data: {'sections': next.toList()},
-                          );
-                          ref.invalidate(gymSectionsProvider);
-                        } catch (e) {
-                          messenger.showSnackBar(SnackBar(
-                            content:
-                                Text(staffErrorText(e, isArabic: isArabic)),
-                          ));
-                        }
-                      },
+                      onChanged: ref.watch(savingWholeListProvider)
+                          ? null
+                          // PUT replaces the whole enabled set, so send every
+                          // section that should stay on after this toggle.
+                          : (enabled) => _save(context, ref, {
+                                ...activeSections.where((s) => s != opt['value']),
+                                if (enabled) opt['value']!,
+                              }),
                     ),
                   ),
                 );
@@ -94,5 +78,21 @@ class GymSectionsScreen extends ConsumerWidget {
         ),
       )),
     );
+  }
+
+  static Future<void> _save(BuildContext context, WidgetRef ref, Set<String> open) async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final messenger = ScaffoldMessenger.of(context);
+    final api = ref.read(apiClientProvider);
+    final path = ApiEndpoints.gymSections(GymId(ref.read(currentGymIdProvider)));
+    try {
+      await saveWholeList(
+        ProviderScope.containerOf(context, listen: false),
+        gymSectionsProvider,
+        () => api.putVoid(path, data: {'sections': open.toList()}),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));
+    }
   }
 }

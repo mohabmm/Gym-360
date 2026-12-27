@@ -54,14 +54,13 @@ void main() {
     expect(logs.first.sets, hasLength(1));
   });
 
-  test('GET /training/exercises forwards search + muscleGroup', () async {
+  test('GET /training/exercises forwards the search', () async {
     t.adapter.onGet(
       ApiEndpoints.exercises,
       respond: (_) => t.adapter.ok([Samples.exercise()]),
     );
-    await ds.getExercises(query: 'bench', muscleGroup: 'Chest');
+    await ds.getExercises(query: 'bench');
     expect(t.onlyRequest.q('search'), 'bench');
-    expect(t.onlyRequest.q('muscleGroup'), 'Chest');
   });
 
   test('GET /training/workout-assignments', () async {

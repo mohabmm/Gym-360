@@ -20,12 +20,4 @@ class NotificationsRepository {
 
   Future<int> getUnreadNotificationCount({String? gymId}) =>
       _remoteDataSource.getUnreadNotificationCount(gymId: gymId);
-
-  Future<NotificationPreferenceModel> getNotificationPreferences({
-    String? gymId,
-  }) =>
-      _remoteDataSource.getNotificationPreferences(gymId: gymId);
-
-  Future<void> updateNotificationPreferences(Map<String, dynamic> body) =>
-      _remoteDataSource.updateNotificationPreferences(body);
 }

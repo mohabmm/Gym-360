@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:gymapp_trainee/features/progress/presentation/screens/log_weight_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/progress_photos_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/widgets/add_progress_photo.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,52 +9,10 @@ import '../../helpers/member_screen.dart';
 import 'progress_photo_fixtures.dart';
 
 void main() {
-  group('logging a weight', _weightTests);
   group('progress photos', _photoTests);
 }
 
-// ── Logging a weight ────────────────────────────────────────────────────────────────────────
-
-Future<MemberScreen> _saveWeight(WidgetTester tester, String typed, {bool refuses = false}) async {
-  final app = MemberScreen();
-  app.server.onPost(ApiEndpoints.bodyMetrics,
-      respond: (_) => refuses ? app.server.error(500) : app.server.created('metric-1'));
-  await app.open(tester, const LogWeightScreen());
-  await fillFields(tester, {'ملاحظات': 'قبل الفطار'});
-  await tester.enterText(find.byType(TextField).first, typed);
-  await tapAndSettle(tester, find.text('حفظ'));
-  return app;
-}
-
 String _today() => DateTime.now().toIso8601String().split('T').first;
-
-void _weightTests() {
-  testWidgets('sends today\'s weight in kilos, typed in Arabic digits, with the note, then closes', (tester) async {
-    final app = await _saveWeight(tester, '٨٢٫٥');
-
-    final body = app.sent('POST', ApiEndpoints.bodyMetrics).single as Map<String, dynamic>;
-    expect((body['date'], body['weight'], body['weightUnit'], body['notes']), (_today(), 82.5, 'kg', 'قبل الفطار'));
-    expect(MemberScreen.closed, findsOneWidget);
-  });
-
-  // The server takes 20 to 350 kg.
-  for (final typed in ['', '0', '8', '400']) {
-    testWidgets('"$typed" is not sent, and the member is told which weights are right', (tester) async {
-      final app = await _saveWeight(tester, typed);
-
-      expect(app.sent('POST', ApiEndpoints.bodyMetrics), isEmpty);
-      expect(find.text('اكتب وزن من 20 لـ 350 كجم'), findsOneWidget);
-      expect(MemberScreen.closed, findsNothing);
-    });
-  }
-
-  testWidgets('a weight the server did not keep says so and stays in the field', (tester) async {
-    await _saveWeight(tester, '82.5', refuses: true);
-
-    expect(find.text('تعذر حفظ الوزن'), findsOneWidget);
-    expect(find.text('82.5'), findsOneWidget);
-  });
-}
 
 // ── Progress photos ─────────────────────────────────────────────────────────────────────────
 

@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/workout_providers.dart';
+import '../workout_names.dart';
 
 class ExerciseManagerScreen extends ConsumerStatefulWidget {
   const ExerciseManagerScreen({super.key});
@@ -221,12 +222,8 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
               controller: _nameController,
               maxLength: 200,
               validator: (v) {
-                if (v == null || v.trim().isEmpty) {
-                  return isArabic
-                      ? 'الاسم الانجليزي مطلوب'
-                      : 'English name is required';
-                }
-                return null;
+                if (_name.isNotEmpty) return null;
+                return isArabic ? 'اكتب اسم التمرين' : 'Enter a name';
               },
             ),
             const SizedBox(height: 12),
@@ -328,7 +325,11 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
     );
   }
 
+  String get _name => nameToSend(_nameController.text, _nameArController.text);
+
   Future<void> _submit(String trainerId, String gymId) async {
+    // A second tap before the button is redrawn as busy must not add it twice.
+    if (_submitting) return;
     final isArabic = widget.isArabic;
     final isFormValid = _formKey.currentState?.validate() ?? false;
     final hasMuscles = _selectedMuscles.isNotEmpty;
@@ -344,7 +345,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
       await apiClient.postVoid(
         ApiEndpoints.exercises,
         data: {
-          'name': _nameController.text.trim(),
+          'name': _name,
           if (_nameArController.text.trim().isNotEmpty)
             'nameAr': _nameArController.text.trim(),
           'muscleGroups': _selectedMuscles.toList(),
@@ -455,6 +456,12 @@ class _CustomExercisesTab extends ConsumerWidget {
                 .where((e) => ExerciseLabels.matches(e, searchQuery))
                 .toList();
 
+        if (filtered.isEmpty && searchQuery.isNotEmpty) {
+          return EmptyState(
+            icon: Icons.search_off,
+            title: isArabic ? 'لا توجد نتائج' : 'No results',
+          );
+        }
         if (filtered.isEmpty) {
           return EmptyState(
             icon: Icons.add_circle_outline,
