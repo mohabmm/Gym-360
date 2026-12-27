@@ -28,7 +28,14 @@ internal sealed class GetDataImportErrorsQueryHandler : IQueryHandler<GetDataImp
         if (string.IsNullOrEmpty(job.ErrorReportPath))
             return Result.Failure<Stream>(GymErrors.DataImportJobNotFound);
 
-        var stream = await _fileStorage.OpenErrorReportAsync(job.ErrorReportPath, cancellationToken);
-        return Result.Success(stream);
+        try
+        {
+            return Result.Success(await _fileStorage.OpenErrorReportAsync(job.ErrorReportPath, cancellationToken));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // The files live on the server's own disk, which a new release starts empty.
+            return Result.Failure<Stream>(GymErrors.DataImportReportGone);
+        }
     }
 }

@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using GymApp.Modules.Gyms.Domain.Entities;
+using GymApp.Modules.Gyms.Domain.Enums;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Tests.Integration.Abstractions;
 
@@ -203,5 +206,20 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         var job = await ImportAsync(ImportSheet.Upload(template));
 
         Outcome(job).Should().Be(("Completed", 0, 0), "it has only the header rows");
+    }
+
+    [Fact]
+    public async Task An_error_file_lost_with_an_old_release_is_said_to_be_gone()
+    {
+        var job = DataImportJob.Create(_gymId, Guid.NewGuid(), new DataImportFile
+        {
+            Source = DataImportSource.Excel, OriginalFileName = "members.xlsx", StoragePath = "old/members.xlsx", FileSizeBytes = 10
+        });
+        job.MarkProcessing();
+        job.MarkCompleted(totalRows: 2, successCount: 1, failureCount: 1, errorReportPath: "errors/lost.csv");
+        await GymSeed.SaveAsync(Factory.Services, job);
+
+        (await _desk.GetAsync(Imports($"/{job.Id}/errors.csv")).ErrorCodeAsync()).Should().Be("Gyms.DataImportReportNotFound");
+        await _desk.GetAsync(Imports($"/{Guid.NewGuid()}/errors.csv")).ShouldBeAsync(HttpStatusCode.NotFound);
     }
 }

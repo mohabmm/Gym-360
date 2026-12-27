@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
 using GymApp.Tests.Integration.Pt;
+using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Tests.Integration.Gyms;
 
@@ -65,6 +67,22 @@ public sealed class ClassBookingIntegrationTests : BaseIntegrationTest
         await BookAsync(classId, _memberId).ShouldBeAsync(HttpStatusCode.OK);
 
         (await BookAsync(classId, Guid.NewGuid()).ErrorCodeAsync()).Should().Be("Gyms.ClassFull");
+    }
+
+    [Fact]
+    public async Task A_cancelled_place_is_free_again()
+    {
+        var classId = await CreateClassAsync(capacity: 1);
+        await BookAsync(classId, _memberId).ShouldBeAsync(HttpStatusCode.OK);
+        var bookingId = await GetService<GymsDbContext>().ClassBookings.Where(b => b.GymClassId == classId).Select(b => b.Id).SingleAsync();
+        var member = CreateTraineeClient(_memberId, _gymId);
+        var booking = Classes($"/{classId}/bookings/{bookingId}");
+
+        await member.DeleteAsync(booking).ShouldBeAsync(HttpStatusCode.NoContent);
+        await member.DeleteAsync(booking).ShouldBeAsync(HttpStatusCode.NotFound);
+
+        await BookAsync(classId, Guid.NewGuid()).ShouldBeAsync(HttpStatusCode.OK);
+        (await BookAsync(classId, _memberId).ErrorCodeAsync()).Should().Be("Gyms.ClassFull");
     }
 
     [Fact]

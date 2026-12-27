@@ -7,6 +7,7 @@ using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Modules.Gyms.Infrastructure.Jobs;
 using GymApp.Modules.Identity.Domain.Entities;
@@ -247,5 +248,52 @@ public sealed class ProductionTenancyIntegrationTests : BaseIntegrationTest
         (await StatusAsync(otherGymId)).Should().Be("Active");
         (await AccountSeed.FindAsync(_server.Services, member.Id))!.GymMemberships.Should().BeEmpty("they can join another gym now");
         (await AccountSeed.FindAsync(_server.Services, otherMember.Id))!.GymMemberships.Should().ContainSingle(m => m.IsActiveAt(otherGymId));
+    }
+
+    [Fact]
+    public async Task An_owner_reads_the_totals_of_all_their_gyms_and_of_nobody_elses()
+    {
+        var ownerId = Guid.NewGuid();
+        var gymId = await RegisterGymAsync(UniqueName("Maadi"), ownerId);
+        await RegisterGymAsync(UniqueName("Dokki"), ownerId);
+        await AccountAtAsync(gymId, UserRole.Trainer);
+        await InGymAsync(gymId, async db =>
+        {
+            db.GymMembers.Add(GymMember.Create(gymId, Guid.NewGuid(), "0001", null));
+            await db.SaveChangesAsync();
+        });
+        var owner = ClientFor(new AccessTokenClaims(Guid.NewGuid(), "owner@test.local", "gym_owner") { OwnerId = ownerId });
+
+        var body = await (await owner.GetAsync($"api/v1/owners/{ownerId}/dashboard")).Content.ReadAsStringAsync();
+
+        var totals = JsonDocument.Parse(body).RootElement;
+        totals.GetProperty("totalGyms").GetInt32().Should().Be(2);
+        totals.GetProperty("totalActiveMembers").GetInt32().Should().Be(1);
+        totals.GetProperty("totalTrainers").GetInt32().Should().Be(1);
+        await owner.GetAsync($"api/v1/owners/{Guid.NewGuid()}/dashboard").ShouldBeAsync(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_members_copy_of_their_data_holds_every_part_of_the_product()
+    {
+        var gymId = await RegisterGymAsync(UniqueName("My data"));
+        var member = await AccountAtAsync(gymId, UserRole.Trainee, "0001");
+        await InGymAsync(gymId, async db =>
+        {
+            var form = new OnboardingDetails { MedicalHistory = "Asthma" };
+            db.AddRange(
+                CheckIn.Create(gymId, member.Id, CheckInMethod.QR, null),
+                MemberOnboarding.Create(gymId, member.Id, form),
+                CheckIn.Create(gymId, Guid.NewGuid(), CheckInMethod.QR, null));
+            await db.SaveChangesAsync();
+        });
+
+        var data = (await (await SignedInAsync(member)).GetDataAsync("api/v1/identity/my-data")).GetProperty("data");
+
+        data.EnumerateObject().Should().HaveCountGreaterThan(5);
+        data.GetRawText().Should().NotContain("temporarily unavailable");
+        data.GetProperty("Gyms").GetProperty("checkIns").GetArrayLength().Should().Be(1, "only their own visits");
+        data.GetProperty("Gyms").GetRawText().Should().Contain("Asthma");
+        data.GetProperty("Identity").GetRawText().Should().Contain(gymId.ToString());
     }
 }
