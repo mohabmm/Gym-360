@@ -28,12 +28,11 @@ final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bo
       : null;
   final attendedOn = SessionsBook.attendedOn(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]);
   return JourneySnapshot.of(
-    board: board,
+    recorded: CoachRecord(board: board, attendedOn: attendedOn),
     packages: packagesAsync.valueOrNull ?? const <SessionPackageModel>[],
     now: DateTime.now(),
     firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
     fallbackCoachName: ref.watch(myCoachNameProvider),
-    attendedOn: attendedOn,
   ).countingAttended(attendedOn.length);
 });
 

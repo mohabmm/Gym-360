@@ -102,37 +102,34 @@ class JourneySnapshot {
   });
 
   /// [packages] is every package of the member, any status. [firstWeekday] is a [DateTime]
-  /// weekday constant (Saturday in Arabic, Monday in English). [attendedOn] is when the sessions
-  /// logged as done were, also those without recorded exercises, which the board leaves out.
+  /// weekday constant (Saturday in Arabic, Monday in English).
   factory JourneySnapshot.of({
-    required ExerciseProgressModel? board,
+    required CoachRecord recorded,
     required List<SessionPackageModel> packages,
     required DateTime now,
     int firstWeekday = DateTime.saturday,
     String? fallbackCoachName,
-    Iterable<DateTime> attendedOn = const [],
   }) {
     final balance = PackageBalance.of(packages);
-    final numbers = BoardNumbers.of(board);
-    final trainedOn = [...numbers.sessions.map((s) => s.date), ...attendedOn]..sort();
+    final trainedOn = recorded.trainedOn;
     final week = TrainingWeek.of(trainedOn, now, firstWeekday);
     return JourneySnapshot(
-      stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
+      stage: _stage(balance, hasHistory: recorded.sessions.isNotEmpty || packages.isNotEmpty),
       sessionsLeft: balance.left,
       sessionsTotal: balance.total,
       isTrial: balance.isTrial,
       isLow: balance.isLow,
       renewPackageId: balance.renewPackageId,
       coachName: balance.coachName ?? _clean(fallbackCoachName),
-      totalSessions: numbers.sessions.length,
-      tonnes: numbers.tonnes,
+      totalSessions: recorded.sessions.length,
+      tonnes: recorded.tonnes,
       streak: WeeklyStreak.ofDays(trainedOn, now),
       weekDays: week.days,
       todayIndex: week.todayIndex,
-      latestSession: numbers.latest,
-      latestHighlights: numbers.latestHighlights,
-      daysSince: (latest: week.daysSince(numbers.latest?.date), trained: week.daysSince(trainedOn.lastOrNull)),
-      nextMilestone: numbers.nextMilestone,
+      latestSession: recorded.latest,
+      latestHighlights: recorded.latestHighlights,
+      daysSince: (latest: week.daysSince(recorded.latest?.date), trained: week.daysSince(trainedOn.lastOrNull)),
+      nextMilestone: recorded.nextMilestone,
     );
   }
 
@@ -288,11 +285,19 @@ class TrainingWeek {
   }
 }
 
-/// What the coach's board adds up to; all zeros and nulls when there is no board yet.
-class BoardNumbers {
+/// What the coach recorded, added up; all zeros and nulls when there is nothing yet.
+class CoachRecord {
   final ExerciseProgressModel? board;
 
-  const BoardNumbers.of(this.board);
+  /// When the sessions logged as done were, also those without recorded exercises, which the
+  /// board leaves out.
+  final Iterable<DateTime> attendedOn;
+
+  const CoachRecord({this.board, this.attendedOn = const []});
+
+  /// Every time the member trained with the coach, oldest first; a session on the board and in
+  /// [attendedOn] is there twice.
+  List<DateTime> get trainedOn => [...sessions.map((s) => s.date), ...attendedOn]..sort();
 
   List<SessionSummaryModel> get sessions => board?.sessions ?? const [];
 
