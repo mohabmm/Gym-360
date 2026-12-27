@@ -58,11 +58,10 @@ class AppTextField extends StatelessWidget {
     this.textDirection,
   });
 
-  /// A left-to-right value on a right-to-left screen still starts at the screen's own side.
-  TextAlign _alignFor(BuildContext context) {
-    if (textDirection == null || textDirection == Directionality.of(context)) return TextAlign.start;
-    return TextAlign.end;
-  }
+  /// A left-to-right value on a right-to-left screen still starts at the screen's own side, and so
+  /// does its hint, which is written in the screen's language.
+  TextAlign _alignFor(BuildContext context) =>
+      Directionality.of(context) == TextDirection.rtl ? TextAlign.right : TextAlign.left;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +80,9 @@ class AppTextField extends StatelessWidget {
         TextFormField(
           controller: controller,
           validator: validator,
+          // Once a field was called wrong, it is looked at again on every letter, so "required"
+          // does not stay under a field that is filled.
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           onChanged: onChanged,
           onFieldSubmitted: onSubmitted,
           keyboardType: keyboardType,
