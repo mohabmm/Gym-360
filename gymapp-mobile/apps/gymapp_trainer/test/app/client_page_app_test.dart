@@ -262,6 +262,23 @@ void _sessionTests() {
     expect(find.text('Start session'), findsNothing);
   });
 
+  // The desk took it off the coach's count and the client's package; the list still said "Completed".
+  for (final (answer, label) in [('Reversed', 'Taken back'), ('Disputed', 'Under review')]) {
+    testWidgets('one the client said never happened reads "$label"', (tester) async {
+      t.adapter.onGet(ApiEndpoints.sessions,
+          respond: (_) => t.adapter.ok({
+                'items': [
+                  {..._session(DateTime(2026, 12, 3, 18, 30), 'Completed'), 'memberConfirmation': answer},
+                ],
+              }));
+      await _open(tester);
+      await _openTab(tester, 'Sessions');
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.text('Completed'), findsNothing);
+    });
+  }
+
   testWidgets('one that was missed offers nothing to start', (tester) async {
     await openSession(tester, now.subtract(const Duration(hours: 2)), 'NoShow');
     expect(find.text('Status: No Show'), findsOneWidget);
