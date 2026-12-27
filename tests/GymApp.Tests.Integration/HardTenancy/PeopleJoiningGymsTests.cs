@@ -130,20 +130,6 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
 
     // The coach belongs to no gym yet, so their own request has no gym's tables to write to.
     [Fact]
-    public async Task A_coach_who_joins_with_the_gyms_code_is_on_its_list_of_coaches()
-    {
-        await OpenGymAsync("Someone else's");
-        var gym = await OpenGymAsync();
-        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer);
-
-        (await (await SignInAsync(coach)).PostAsJsonAsync("api/v1/identity/link-gym", new { gymCode = gym.GymCode })).EnsureSuccessStatusCode();
-        await RunJobAsync("ProcessOutboxMessagesJob");
-
-        var coaches = await GetDataAsync(StaffClient(gym), $"api/v1/gyms/{gym.GymId}/trainers");
-        coaches.EnumerateArray().Select(c => c.GetProperty("trainerId").GetGuid()).Should().Equal(coach.Id);
-    }
-
-    [Fact]
     public async Task A_new_owner_signs_in_and_finds_their_first_gym_and_only_one()
     {
         await OpenGymAsync("Someone else's");

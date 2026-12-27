@@ -277,8 +277,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             isArabic
-                ? 'سيتم حذف جميع بياناتك — الملف الشخصي، التمارين، التقدم، الرسائل — خلال 30 يوما. هذا الإجراء لا يمكن التراجع عنه.'
-                : 'All your data — profile, workouts, progress, messages — will be deleted within 30 days. This cannot be undone.',
+                ? 'حسابك هيتقفل دلوقتي ومش هتقدر تدخل بيه، وحصصك الجاية هتتلغي. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم.'
+                : 'Your account closes now: you will not be able to sign in, and your coming sessions are cancelled. To have your old data erased as well, ask your gym.',
           ),
           const SizedBox(height: 16),
           Text(

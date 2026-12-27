@@ -223,7 +223,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     final note = ref.watch(coachSessionVoiceNoteProvider(widget.sessionId));
     if (note.hasValue) _syncPolling(note.value);
     return UnsavedGuard(
-      hasUnsaved: _recording || (_unsent != null && !_busy),
+      hasUnsaved: _recording || _unsent != null,
       isArabic: s.isArabic,
       body: s.notSentYet,
       child: _page(s, theme, note),

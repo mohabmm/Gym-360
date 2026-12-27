@@ -249,8 +249,8 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف الحساب' : 'Delete Account',
             style: const TextStyle(color: Colors.red)),
         content: Text(isArabic
-            ? 'هذا الإجراء لا يمكن التراجع عنه. سيتم حذف جميع بياناتك نهائياً. هل أنت متأكد؟'
-            : 'This action cannot be undone. All your data will be permanently deleted. Are you sure?'),
+            ? 'حسابك هيتقفل دلوقتي ومش هتقدر تدخل بيه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
+            : 'Your account closes now and you will not be able to sign in. To have your old data erased as well, ask the gym. Are you sure?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),

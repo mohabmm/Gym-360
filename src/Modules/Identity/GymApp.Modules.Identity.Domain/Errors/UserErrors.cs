@@ -28,7 +28,7 @@ public static class UserErrors
     public static readonly Error AlreadyInGymInAnotherRole = new("User.AlreadyInGymInAnotherRole.Conflict", "This person already belongs to this gym in another role.");
     public static readonly Error TraineeMustUseStaffCreate = new("User.TraineeMustUseStaffCreate",
         "Trainees cannot self-link by gym code; staff must register them via /identity/users/staff-create so a MemberNumber is allocated.");
-    public static readonly Error MustBeAddedByGym = new("User.MustBeAddedByGym.Forbidden", "Gym staff and owners are added by the gym, not with its code.");
+    public static readonly Error MustBeAddedByGym = new("User.MustBeAddedByGym.Forbidden", "Coaches, staff and owners are added by the gym, not with its code.");
     public static readonly Error AlreadyActiveInAnotherGym = new(
         "User.AlreadyActiveInAnotherGym",
         "This person already has an active membership at another gym. Trainers, trainees and staff can belong to only one gym at a time (One-Gym rule) — offboard them from the other gym first.");

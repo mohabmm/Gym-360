@@ -105,6 +105,25 @@ void main() {
   });
 
   group('deleting my account', () {
+    // It said every record is erased within 30 days, and nothing does that.
+    for (final (locale, button, closes) in [
+      ('ar', 'حذف الحساب', 'حسابك هيتقفل دلوقتي'),
+      ('en', 'Delete my account', 'Your account closes now'),
+    ]) {
+      testWidgets('says what really happens to the account and the old data ($locale)', (tester) async {
+        await tester.pumpWidget(MaterialApp(
+          locale: Locale(locale),
+          supportedLocales: const [Locale('en'), Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: Scaffold(body: PdplSettingsSection(apiClient: ApiClient(baseUrl: 'https://api.test', storage: _Storage(), enableLogging: false))),
+        ));
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(closes), findsOneWidget);
+        expect(find.textContaining('30'), findsNothing);
+      });
+    }
+
     testWidgets('goes to the server once the word is typed, says so and signs out', (tester) async {
       final (server, signedOut) = await _deleteMyAccount(tester, serverAnswers: 204);
 

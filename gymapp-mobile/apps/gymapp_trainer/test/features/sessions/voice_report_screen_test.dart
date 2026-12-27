@@ -276,6 +276,23 @@ void _recordingEdgeTests() {
     await tester.pumpAndSettle();
     expect(find.text('the session'), findsOneWidget);
   });
+
+  // If the network drops after the coach left, nobody tells them and the recording is out of reach.
+  _testReport('going back while the report is still being sent asks first', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 2);
+    File(_mic.path!).writeAsStringSync('the sound');
+    await tester.tap(find.byKey(const Key('voice_note_stop')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(t.sent('POST', _note), isEmpty, reason: 'still on its way');
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('التسجيل ده لسه ماتبعتش للمتدرب.'), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    // Past the request's own time limits, which run on the test's clock here.
+    await tester.pump(const Duration(minutes: 5));
+  });
 }
 
 void _textTests() {

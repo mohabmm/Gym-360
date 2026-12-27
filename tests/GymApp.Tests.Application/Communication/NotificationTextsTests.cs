@@ -97,6 +97,8 @@ public class NotificationTextsTests
     }
 
     [Theory]
+    [InlineData("DailyWorkout", "بقالك 7 أيام ورا بعض بتتمرن")]
+    [InlineData("DailyCheckIn", "بقالك 7 أيام ورا بعض بتيجي الجيم")]
     [InlineData("DailyWorkout", "You've reached a 7-day workout streak!")]
     [InlineData("DailyCheckIn", "You've reached a 7-day check-in streak!")]
     public void A_streak_is_named_in_words_and_not_by_its_name_in_the_code(string streakType, string expected) =>
