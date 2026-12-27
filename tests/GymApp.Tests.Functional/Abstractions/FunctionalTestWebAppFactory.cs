@@ -17,6 +17,11 @@ namespace GymApp.Tests.Functional.Abstractions;
 public sealed class FunctionalTestWebAppFactory
     : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private static readonly string? MutEnv = Environment.GetEnvironmentVariable("MUT_SQL");
+    private static readonly string MutDb = "mut_" + Guid.NewGuid().ToString("N");
+    private string MutSql => MutEnv == null ? _dbContainer.GetConnectionString() : MutEnv + ";Database=" + MutDb;
+    private string MutRedis => MutEnv == null ? _redisContainer.GetConnectionString() : Environment.GetEnvironmentVariable("MUT_REDIS")!;
+
     private readonly MsSqlContainer _dbContainer = new MsSqlBuilder()
         .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
         .WithPassword("Functional_Test_P@ss2024!")
@@ -49,8 +54,8 @@ public sealed class FunctionalTestWebAppFactory
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Database"] = _dbContainer.GetConnectionString(),
-                ["ConnectionStrings:Redis"] = _redisContainer.GetConnectionString(),
+                ["ConnectionStrings:Database"] = MutSql,
+                ["ConnectionStrings:Redis"] = MutRedis,
                 // Pin tenancy to Soft mode for functional tests — Hard mode
                 // requires the bootstrap migration + gyms_registry rows that
                 // these tests don't seed.
@@ -67,14 +72,14 @@ public sealed class FunctionalTestWebAppFactory
         {
             services.RemoveAll<IConnectionMultiplexer>();
             services.AddSingleton<IConnectionMultiplexer>(_ =>
-                ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString()));
+                ConnectionMultiplexer.Connect(MutRedis));
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _dbContainer.StartAsync();
-        await _redisContainer.StartAsync();
+        if (MutEnv == null) await _dbContainer.StartAsync();
+        if (MutEnv == null) await _redisContainer.StartAsync();
 
         using var scope = Services.CreateScope();
 

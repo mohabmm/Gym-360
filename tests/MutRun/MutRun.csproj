@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><IsPackable>false</IsPackable><IsTestProject>false</IsTestProject><RestorePackagesWithLockFile>false</RestorePackagesWithLockFile><StartupObject>MutRun.Entry</StartupObject><GenerateProgramFile>false</GenerateProgramFile><ServerGarbageCollection>false</ServerGarbageCollection></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" /><PackageReference Include="xunit" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GymApp.Tests.Domain/GymApp.Tests.Domain.csproj" />
+    <ProjectReference Include="../GymApp.Tests.Application/GymApp.Tests.Application.csproj" />
+    <ProjectReference Include="../GymApp.Tests.Architecture/GymApp.Tests.Architecture.csproj" />
+    <ProjectReference Include="../GymApp.Tests.Integration/GymApp.Tests.Integration.csproj" />
+    <ProjectReference Include="../GymApp.Tests.Functional/GymApp.Tests.Functional.csproj" />
+  </ItemGroup>
+</Project>

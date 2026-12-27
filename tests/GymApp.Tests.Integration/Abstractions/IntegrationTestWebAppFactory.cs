@@ -19,6 +19,11 @@ public sealed class IntegrationTestWebAppFactory
 {
     public const string CiReleaseToken = "integration-tests-ci-release-token";
 
+    private static readonly string? MutEnv = Environment.GetEnvironmentVariable("MUT_SQL");
+    private static readonly string MutDb = "mut_" + Guid.NewGuid().ToString("N");
+    private string MutSql => MutEnv == null ? _dbContainer.GetConnectionString() : MutEnv + ";Database=" + MutDb;
+    private string MutRedis => MutEnv == null ? _redisContainer.GetConnectionString() : Environment.GetEnvironmentVariable("MUT_REDIS")!;
+
     private readonly MsSqlContainer _dbContainer = new MsSqlBuilder()
         .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
         .WithPassword("Integration_Test_P@ss2024!")
@@ -58,8 +63,8 @@ public sealed class IntegrationTestWebAppFactory
             // Override connection strings to point to Testcontainers
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Database"] = _dbContainer.GetConnectionString(),
-                ["ConnectionStrings:Redis"] = _redisContainer.GetConnectionString(),
+                ["ConnectionStrings:Database"] = MutSql,
+                ["ConnectionStrings:Redis"] = MutRedis,
                 // Pin tenancy to Soft mode for integration tests.
                 ["Tenancy:Mode"] = "Soft",
                 // Existing suites exercise every module: gyms default to the all-on preset.
@@ -80,14 +85,14 @@ public sealed class IntegrationTestWebAppFactory
             // Replace Redis IConnectionMultiplexer (it's registered as singleton from the original connection string)
             services.RemoveAll<IConnectionMultiplexer>();
             services.AddSingleton<IConnectionMultiplexer>(_ =>
-                ConnectionMultiplexer.Connect(_redisContainer.GetConnectionString()));
+                ConnectionMultiplexer.Connect(MutRedis));
         });
     }
 
     public async Task InitializeAsync()
     {
-        await _dbContainer.StartAsync();
-        await _redisContainer.StartAsync();
+        if (MutEnv == null) await _dbContainer.StartAsync();
+        if (MutEnv == null) await _redisContainer.StartAsync();
 
         // EnsureCreated for all DbContexts by resolving them from DI.
         // The WebApplicationFactory will have already built the service provider

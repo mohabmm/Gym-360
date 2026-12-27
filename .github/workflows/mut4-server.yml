@@ -1,0 +1,63 @@
+# Scratch only: breaks every part of the server on purpose and runs all its tests (unit, database, API).
+name: mut4-server
+on: {push: {branches: [scratch/mut4-server]}}
+permissions: {contents: read}
+env: {TZ: Africa/Cairo}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 8.0.x}
+      - name: Build the broken server
+        run: |
+          dotnet tool install -g dotnet-stryker --version 4.14.2; mkdir -p /tmp/m/dll
+          export CI=false GITHUB_ACTIONS=false
+          dotnet restore Mut.sln -p:RestoreLockedMode=false | tail -2
+          MUT_OUT=/tmp/m/dll dotnet stryker -f stryker-config.json -O /tmp/m/st > /tmp/m/st.log 2>&1 || true; tail -8 /tmp/m/st.log; ls /tmp/m/dll | wc -l
+          dotnet build tests/MutRun/MutRun.csproj -c Debug -p:RestoreLockedMode=false 2>&1 | tail -3; cp /tmp/m/dll/*.dll tests/MutRun/bin/Debug/net8.0/
+      - name: Which test reaches what
+        run: |
+          B=$PWD; cd tests/MutRun/bin/Debug/net8.0
+          dotnet MutRun.dll record /tmp/m/covF.json Functional 2>&1 | grep -v CORS | grep -E "FAIL|recorded"
+          dotnet MutRun.dll record /tmp/m/covI.json Domain,Application,Architecture,Integration 2>&1 | grep -v CORS | grep -E "FAIL|recorded"
+          python3 $B/.github/mut/plan.py /tmp/m $B
+          tar czf /tmp/m/bin.tgz -C $B tests/MutRun/bin/Debug/net8.0
+      - uses: actions/upload-artifact@v4
+        with: {name: srv-build, path: "/tmp/m/bin.tgz\n/tmp/m/plan.json", retention-days: 5}
+      - uses: actions/upload-artifact@v4
+        with: {name: srv-list, path: /tmp/m/ms.json, retention-days: 5}
+  run:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: 8.0.x}
+      - uses: actions/download-artifact@v4
+        with: {name: srv-build, path: in}
+      - run: |
+          tar xzf $(find in -name bin.tgz); touch GymApp.sln
+          python3 .github/mut/drive.py $(find in -name plan.json) ${{matrix.i}} 17 3 320; cat out/*.jsonl | cut -f2 | sort | uniq -c
+          mkdir res; cat out/[IFS]*.jsonl > res/srv-${{matrix.i}}.tsv; cp out/left*.json res/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "srv-${{matrix.i}}", path: res, retention-days: 5}
+  collect:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "srv-[0-9l]*", path: res}
+      - run: |
+          cd res; find . -name '*.json' -size +200k -exec gzip -9 {} +; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
+          git add -A; git commit -qm "Scratch: server results of run ${{github.run_id}}"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/mut4-results-server
