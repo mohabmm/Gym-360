@@ -10,45 +10,57 @@ import 'package:gymapp_trainer/features/scheduling/presentation/screens/recurrin
 import '../../integration/helpers/signed_in_coach.dart';
 import '../../integration/helpers/test_api_client.dart';
 
+const _mona = ClientSummary(
+    user: UserModel(id: kClientId, email: 'mona@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'));
+
+/// A page with a button that opens the weekly booking screen, as the schedule does.
+Widget _scheduleBehindBooking(String locale) => MaterialApp(
+      locale: Locale(locale),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecurringSessionScreen())),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
 /// Booking weekly sessions: two quick taps booked them twice, and the schedule and Home kept
 /// the old list until they were pulled down.
 void main() {
   late TestApiClient t;
   late ProviderContainer container;
   var scheduleLoads = 0;
+  var clientPageLoads = 0;
 
-  const mona = ClientSummary(
-      user: UserModel(id: kClientId, email: 'mona@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'));
-
-  Future<void> openWithClientPicked(WidgetTester tester, {String locale = 'en'}) async {
+  Future<void> openWithClientPicked(WidgetTester tester, {String locale = 'en', bool bookingFails = false}) async {
     t = buildTestApiClient();
-    t.adapter.onPost(ApiEndpoints.recurringSessions, respond: (_) => t.adapter.ok(null));
+    t.adapter.onPost(ApiEndpoints.recurringSessions, 
+        respond: (_) => bookingFails ? t.adapter.error(500, message: 'NullReferenceException at BookingHandler') : t.adapter.ok(null));
     scheduleLoads = 0;
+    clientPageLoads = 0;
     container = (await tester.runAsync(() => signedInCoach(t, overrides: [
-          clientRosterProvider.overrideWith((ref) async => const [mona]),
+          clientRosterProvider.overrideWith((ref) async => const [_mona]),
           upcomingSessionsProvider.overrideWith((ref) async {
             scheduleLoads++;
             return const <SessionModel>[];
           }),
+          clientDetailProvider(kClientId).overrideWith((ref) async {
+            clientPageLoads++;
+            return ClientDetailData(user: _mona.user);
+          }),
         ])))!;
     addTearDown(container.dispose);
-    // The schedule behind this screen keeps its list loaded.
-    container.listen(upcomingSessionsProvider, (_, __) {});
+    // The schedule and the client's page behind this screen keep their data loaded.
+    container
+      ..listen(upcomingSessionsProvider, (_, __) {})
+      ..listen(clientDetailProvider(kClientId), (_, __) {});
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(
-        locale: Locale(locale),
-        supportedLocales: const [Locale('ar'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RecurringSessionScreen())),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
+      child: _scheduleBehindBooking(locale),
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -81,8 +93,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(bookings(), hasLength(1));
+    expect(clientPageLoads, 2, reason: "the new sessions show on the client's page too");
     expect(scheduleLoads, 2, reason: 'the schedule and Home show the new sessions without a pull down');
     expect(find.text('تم حجز 4 حصص'), findsOneWidget);
     expect(find.text('open'), findsOneWidget, reason: 'back on the schedule');
+  });
+
+  testWidgets('a booking that fails says so in plain words, not the raw exception', (tester) async {
+    await openWithClientPicked(tester, bookingFails: true);
+
+    await tester.ensureVisible(find.byType(AppButton));
+    await tester.tap(find.byType(AppButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not book the sessions. Try again.'), findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
   });
 }

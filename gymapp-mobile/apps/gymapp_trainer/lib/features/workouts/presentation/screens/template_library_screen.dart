@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/router.dart';
 import '../providers/workout_providers.dart';
 
@@ -228,7 +229,7 @@ class _WorkoutsTab extends ConsumerWidget {
         ),
       ),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(trainerWorkoutsProvider),
       ),
     );
@@ -288,7 +289,7 @@ class _TemplatesTab extends ConsumerWidget {
         ),
       ),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(workoutTemplatesProvider),
       ),
     );
@@ -362,7 +363,7 @@ class _ProgramsTab extends ConsumerWidget {
         ),
       ),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(trainerProgramsProvider),
       ),
     );

@@ -116,7 +116,7 @@ class GoalRoadmap {
   }
 
   static double? _distanceToTarget(ProgressGoalModel goal, double? currentKg, bool gain) {
-    final target = goal.targetWeight;
+    final target = goal.realTarget;
     if (target == null || currentKg == null) return null;
     return gain ? target - currentKg : currentKg - target;
   }

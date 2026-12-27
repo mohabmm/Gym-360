@@ -124,11 +124,13 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
               ? 'لا يمكن بدء هذه الجلسة في حالتها الحالية.'
               : 'This session cannot be started in its current status.';
       }
-      return error.message;
     }
-    return isArabic
-        ? 'تعذر بدء الجلسة. تحقق من الاتصال وحاول مرة أخرى.'
-        : 'Could not start the session. Check your connection and try again.';
+    return failureText(
+      error,
+      isArabic: isArabic,
+      ar: 'ما قدرناش نبدأ الجلسة. جرّب تاني.',
+      en: 'Could not start the session. Try again.',
+    );
   }
 
   @override

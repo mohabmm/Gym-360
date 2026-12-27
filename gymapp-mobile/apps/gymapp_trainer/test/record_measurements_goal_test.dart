@@ -146,6 +146,17 @@ void _validationTests() {
     expect(find.widgetWithText(TextField, '82.5'), findsOneWidget);
   });
 
+  testWidgets('the first session\'s target weight takes Arabic-Indic digits too', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Lose fat'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Target weight (kg)'), '٧٢٫٥');
+    await tester.pump();
+
+    expect(find.widgetWithText(TextField, '72.5'), findsOneWidget);
+  });
+
   testWidgets("a check-in already on today is filled in and saving updates it", (tester) async {
     await _pump(tester, entries: [_entry(_today, weight: 80)]);
 

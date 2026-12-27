@@ -9,51 +9,29 @@ import 'package:gymapp_trainer/core/providers.dart';
 import 'package:gymapp_trainer/core/router.dart';
 import 'package:gymapp_trainer/core/shell_screen.dart';
 import 'package:gymapp_trainer/core/widgets/refresh_on_resume.dart';
-import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_roster_screen.dart';
-import 'package:gymapp_trainer/features/communication/presentation/providers/communication_providers.dart';
-import 'package:gymapp_trainer/features/home/presentation/providers/trainer_dashboard_provider.dart';
-import 'package:gymapp_trainer/features/plans/data/coach_overview.dart';
+import 'package:gymapp_trainer/features/home/presentation/screens/trainer_home_screen.dart';
 import 'package:gymapp_trainer/features/plans/data/plan_api.dart';
 import 'package:gymapp_trainer/features/plans/data/plan_draft.dart';
-import 'package:gymapp_trainer/features/revenue/presentation/providers/revenue_providers.dart';
-import 'package:gymapp_trainer/features/scheduling/presentation/providers/scheduling_providers.dart';
+import 'package:gymapp_trainer/features/plans/presentation/client_plans_screen.dart';
+import 'package:gymapp_trainer/features/revenue/presentation/screens/client_packages_screen.dart';
+import 'package:gymapp_trainer/features/scheduling/presentation/screens/calendar_screen.dart';
+import 'package:gymapp_trainer/features/scheduling/presentation/screens/recurring_session_screen.dart';
 import 'package:gymapp_trainer/features/sessions/presentation/pt/pt_coach_widgets.dart';
 
+import '../integration/helpers/coach_lists_server.dart';
+import '../integration/helpers/sample_payloads.dart';
 import '../integration/helpers/signed_in_coach.dart';
 import '../integration/helpers/test_api_client.dart';
 import '../phone/phone_harness.dart';
 
-const _offline = ApiException(message: 'Failed host lookup: api.gym-365.com', errorCode: ConnectionErrorText.networkCode);
-const _mona = ClientSummary(
-  user: UserModel(id: kClientId, email: 'm@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member'),
-);
-const _monaPackage =
-    SessionPackageModel(id: 'pkg-1', memberId: kClientId, memberName: 'Mona Ali', totalSessions: 10, remainingSessions: 4);
-
-/// The coach's lists as the server gives them, until the phone loses its signal.
-class _Server {
-  bool offline = false;
-  int packageLoads = 0;
-
-  Future<T> _answer<T>(T value) async => offline ? throw _offline : value;
-
-  List<Override> get lists => [
-        clientRosterProvider.overrideWith((ref) => _answer(const [_mona])),
-        allClientPackagesProvider.overrideWith((ref) {
-          packageLoads++;
-          return _answer(const [_monaPackage]);
-        }),
-        trainerDashboardProvider.overrideWith((ref) => _answer(const TrainerDashboardData())),
-        coachPlanOverviewProvider.overrideWith((ref) => _answer(const CoachPlanOverview())),
-        upcomingSessionsProvider.overrideWith((ref) => _answer(const <SessionModel>[])),
-        unreadNotificationCountProvider.overrideWith((ref) => _answer(0)),
-      ];
-}
-
 /// Pumps [page] as the Clients tab of the real shell, for a signed-in coach of a PT gym.
-Future<void> _pumpInShell(WidgetTester tester, _Server server, Widget page) async {
-  final overrides = [...server.lists, featureFlagServiceProvider.overrideWithValue(PtFlags())];
+Future<void> _pumpInShell(WidgetTester tester, CoachListsServer server, Widget page) async {
+  final overrides = [
+    ...server.lists,
+    featureFlagServiceProvider.overrideWithValue(BookingFlags()),
+    testModeProvider.overrideWith((ref) => false),
+  ];
   final container = (await tester.runAsync(() => signedInCoach(buildTestApiClient(), overrides: overrides)))!;
   addTearDown(container.dispose);
   final router = GoRouter(initialLocation: AppRoutes.clients, routes: [
@@ -77,29 +55,45 @@ Future<void> _pumpInShell(WidgetTester tester, _Server server, Widget page) asyn
 /// Coming back to the app with a bad signal used to replace good lists with an error: the reload
 /// failed and the page showed the failure although the last data was still there. And only Home
 /// reloaded on resume, not the other tabs.
-void _badSignalTests() {
-  final pages = <(String, Widget)>[
-    ('My clients', const ClientRosterScreen()),
-    ("Home's client list", const Scaffold(body: PtClientsPanel())),
-  ];
-  for (final (name, page) in pages) {
+void _keepsWhatWasShownTests() {
+  /// Each page that shows one of these lists, and what must stay on it: how often each text is there.
+  final pages = <String, (Widget, Map<String, int>)>{
+    'My clients': (const ClientRosterScreen(), {'Mona Ali': 1}),
+    "Home's client list": (const Scaffold(body: PtClientsPanel()), {'Mona Ali': 1}),
+    // Mona in "My clients" and on today's schedule, 37 clients in all, 58 sessions this month.
+    'Home': (const TrainerHomeScreen(), {'Mona Ali': 2, '37': 1, '58': 1}),
+    "the clients' plans": (const ClientPlansScreen(), {'Mona Ali': 1}),
+    "the clients' packages": (const ClientPackagesScreen(), {'Mona Ali': 1}),
+    'the schedule': (const CalendarScreen(), {'Mona Ali': 1, 'Sat': 1}),
+    'the client picker of a weekly booking': (const RecurringSessionScreen(), {'Select a client': 1}),
+  };
+  for (final MapEntry(key: name, value: (page, shown)) in pages.entries) {
     testWidgets('coming back to the app with no signal keeps $name on screen', (tester) async {
-      final server = _Server();
+      void expectShown() => shown.forEach((text, times) => expect(find.text(text), findsNWidgets(times), reason: text));
+      // Long enough for the whole of Home, with small text because the test font is wider than a phone's.
+      tester.view.physicalSize = const Size(400, 2400);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 0.8;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final server = CoachListsServer();
       await _pumpInShell(tester, server, page);
-      expect(find.text('Mona Ali'), findsOneWidget);
+      expectShown();
 
       server.offline = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 
-      expect(server.packageLoads, 2, reason: 'the shell reloads the lists on whichever tab is open');
-      expect(find.text('Mona Ali'), findsOneWidget);
+      expect(server.loads.values, everyElement(2), reason: 'the shell reloads the lists on whichever tab is open');
+      expectShown();
       expect(find.byType(AppErrorWidget), findsNothing);
     });
   }
+}
 
+void _failedReloadTests() {
   testWidgets('pulling down with no signal keeps the list and says the reload failed', (tester) async {
-    final server = _Server();
+    final server = CoachListsServer();
     await _pumpInShell(tester, server, const ClientRosterScreen());
 
     server.offline = true;
@@ -112,7 +106,7 @@ void _badSignalTests() {
   });
 
   testWidgets('a first load that fails still shows the error with a retry', (tester) async {
-    final server = _Server()..offline = true;
+    final server = CoachListsServer()..offline = true;
     await _pumpInShell(tester, server, const ClientRosterScreen());
 
     expect(find.byType(AppErrorWidget), findsOneWidget);
@@ -123,33 +117,15 @@ void _badSignalTests() {
 /// Home and "My clients" kept old numbers after the coach did something: each action reloaded
 /// only some of what those screens read, and nothing reloaded when the app came back.
 void main() {
-  _badSignalTests();
+  _keepsWhatWasShownTests();
+  _failedReloadTests();
 
-  late Map<String, int> loads;
-  setUp(() => loads = {});
-
-  T counted<T>(String name, T value) {
-    loads[name] = (loads[name] ?? 0) + 1;
-    return value;
-  }
-
-  // Every provider Home and "My clients" read, each counting how often it loads.
-  List<Override> countingLists() => [
-        trainerDashboardProvider.overrideWith((ref) async => counted('dashboard', const TrainerDashboardData())),
-        allClientPackagesProvider.overrideWith((ref) async => counted('packages', const <SessionPackageModel>[])),
-        clientRosterProvider.overrideWith((ref) async => counted('roster', const [
-              ClientSummary(user: UserModel(id: kClientId, email: 'm@example.com', firstName: 'Mona', lastName: 'Ali', role: 'Member')),
-            ])),
-        coachPlanOverviewProvider.overrideWith((ref) async => counted('plan overview', const CoachPlanOverview())),
-        upcomingSessionsProvider.overrideWith((ref) async => counted('upcoming', const <SessionModel>[])),
-        unreadNotificationCountProvider.overrideWith((ref) async => counted('unread', 0)),
-      ];
-
-  const everyList = {'dashboard': 2, 'packages': 2, 'roster': 2, 'plan overview': 2, 'upcoming': 2, 'unread': 2};
+  late CoachListsServer server;
+  setUp(() => server = CoachListsServer());
 
   /// A container with all the lists loaded once and kept alive, as an open screen keeps them.
   Future<ProviderContainer> loadedLists({List<Override> extra = const []}) async {
-    final container = ProviderContainer(overrides: [...countingLists(), ...extra]);
+    final container = ProviderContainer(overrides: [...server.lists, ...extra]);
     addTearDown(container.dispose);
     for (final provider in coachListProviders) {
       container.listen(provider as ProviderListenable<Object?>, (_, __) {});
@@ -160,23 +136,23 @@ void main() {
 
   test('refreshCoachLists reloads everything Home and My clients read', () async {
     final container = await loadedLists();
-    expect(loads.values, everyElement(1));
+    expect(server.loads.values, everyElement(1));
 
     refreshCoachLists(container.invalidate);
     await container.pump();
 
-    expect(loads, everyList);
+    expect(server.loads, CoachListsServer.everyListTwice);
   });
 
   test('saving a plan reloads Home\'s "no plan yet" card', () async {
     final t = buildTestApiClient();
-    t.adapter.onPost(ApiEndpoints.trainingPlans, respond: (_) => t.adapter.ok(_planJson));
+    t.adapter.onPost(ApiEndpoints.trainingPlans, respond: (_) => t.adapter.ok(Samples.trainingPlan()));
     final container = await loadedLists(extra: [apiClientProvider.overrideWithValue(t.apiClient)]);
 
     await container.read(planApiProvider).assign(clientId: kClientId, draft: PlanDraft.blank(), startDate: DateTime(2026, 12, 1));
     await container.pump();
 
-    expect(loads['plan overview'], 2);
+    expect(server.loads['plan overview'], 2);
   });
 
   testWidgets('coming back to the app calls onResume, leaving it does not', (tester) async {
@@ -191,7 +167,7 @@ void main() {
 
   testWidgets('pulling down on My clients reloads the packages, not the names alone', (tester) async {
     await tester.pumpWidget(ProviderScope(
-      overrides: [...countingLists(), isFeatureEnabledProvider.overrideWith((ref, flag) => true)],
+      overrides: [...server.lists, isFeatureEnabledProvider.overrideWith((ref, flag) => true)],
       child: const MaterialApp(
         locale: Locale('en'),
         supportedLocales: [Locale('ar'), Locale('en')],
@@ -200,29 +176,11 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(loads, {'roster': 1, 'packages': 1});
+    expect(server.loads, {'roster': 1, 'packages': 1});
 
     await tester.fling(find.text('Mona Ali'), const Offset(0, 400), 1000);
     await tester.pumpAndSettle();
 
-    expect(loads, {'roster': 2, 'packages': 2});
+    expect(server.loads, {'roster': 2, 'packages': 2});
   });
 }
-
-const _planJson = {
-  'summary': {
-    'id': 'plan-1',
-    'traineeId': kClientId,
-    'trainerId': kTrainerId,
-    'name': 'Full body',
-    'goal': 'GeneralFitness',
-    'durationWeeks': 1,
-    'daysPerWeek': 1,
-    'workoutCount': 1,
-    'startDate': '2026-12-01',
-    'status': 'Active',
-    'version': 1,
-    'updatedAt': '2026-12-01T08:00:00Z',
-  },
-  'document': {'schemaVersion': 1, 'weeks': <Object>[]},
-};

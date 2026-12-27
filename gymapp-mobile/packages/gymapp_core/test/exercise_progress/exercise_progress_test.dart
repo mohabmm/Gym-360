@@ -91,6 +91,23 @@ void main() {
       expect(en.headline(BoardInsight.of(board, ProgressGoalType.loseFat)), contains('more energy burned'));
     });
 
+    test('with no exercise up yet, nobody reads "0 of 5" or a promise of more burned', () {
+      const flat = BoardInsight(lead: ExerciseLead.volume, improved: 0, comparable: 5, personalBests: 0, targetsHit: 0);
+
+      for (final s in const [ExerciseProgressStrings(true), CoachBoardStrings(true)]) {
+        expect(s.headline(flat), s.noGainYet);
+        expect(s.headline(flat), allOf(isNot(contains('0')), isNot(contains('حرق'))));
+      }
+    });
+
+    test('a new best at the same weight is never called no gain', () {
+      const best = BoardInsight(lead: ExerciseLead.weight, comparable: 1, personalBests: 1);
+
+      for (final s in const [ExerciseProgressStrings(true), CoachBoardStrings(true)]) {
+        expect(s.headline(best), s.firstWins);
+      }
+    });
+
     test('Arabic headline and English change line', () {
       final board = trialBoard();
 

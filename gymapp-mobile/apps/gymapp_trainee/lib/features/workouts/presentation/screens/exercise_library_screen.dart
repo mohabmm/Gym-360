@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/router.dart';
+import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
 
 class ExerciseLibraryScreen extends ConsumerWidget {
@@ -160,12 +161,8 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                     return SliverToBoxAdapter(
                       child: EmptyState(
                         icon: Icons.fitness_center_outlined,
-                        title: isArabic
-                            ? 'لا توجد تمارين بعد'
-                            : 'No workouts yet',
-                        subtitle: isArabic
-                            ? 'سجل تمرينك الأول'
-                            : 'Log your first workout',
+                        title: TraineePlanStrings(isArabic).noSessionsYet,
+                        subtitle: TraineePlanStrings(isArabic).resultsShowHere,
                       ),
                     );
                   }

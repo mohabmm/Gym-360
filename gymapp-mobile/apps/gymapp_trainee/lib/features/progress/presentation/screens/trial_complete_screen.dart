@@ -335,15 +335,18 @@ class _LockedForecast extends StatelessWidget {
         Text(_t(context, 'توقع قوتك في 3 شهور', 'Your 3-month strength forecast'),
             style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
-        SizedBox(
-          height: 110,
-          child: Stack(fit: StackFit.expand, children: [
-            ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: const CustomPaint(painter: _RisingLinePainter()),
+        // 110 high, and taller when large text needs it: the picture fills whatever the words take.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 110),
+          child: Stack(alignment: Alignment.center, children: [
+            Positioned.fill(
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                child: const CustomPaint(painter: _RisingLinePainter()),
+              ),
             ),
-            Container(color: Colors.white.withValues(alpha: 0.45)),
-            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Positioned.fill(child: Container(color: Colors.white.withValues(alpha: 0.45))),
+            Column(mainAxisSize: MainAxisSize.min, children: [
               const CircleAvatar(
                   radius: 20,
                   backgroundColor: AppColors.secondary,

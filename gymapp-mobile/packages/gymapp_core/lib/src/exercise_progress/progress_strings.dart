@@ -31,8 +31,8 @@ extension ProgressStrings on ExerciseProgressStrings {
   };
   static const _musclesEn = {'FullBody': 'Full body'};
 
-  /// The week starts on Saturday in Arabic (Egypt), Monday in English.
-  int get firstWeekday => isArabic ? DateTime.saturday : DateTime.monday;
+  /// A gym week in Egypt starts on Saturday, whatever the language: "this week" is one number.
+  int get firstWeekday => DateTime.saturday;
 
   String get myProgress => _p('تقدّمي', 'My Progress');
   String get monthlyRecap => _p('ملخص الشهر', 'Monthly recap');
