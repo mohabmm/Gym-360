@@ -64,6 +64,19 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Coming_in_counts_for_the_members_own_check_in_streak()
+    {
+        await CheckInAsync("1042").ShouldBeAsync(HttpStatusCode.Created);
+
+        await ApiCalls.EventuallyAsync(async () => await CheckInStreakAsync(_mona) == 1, "the member's progress page shows today's visit");
+        (await CheckInStreakAsync(_other)).Should().Be(0);
+    }
+
+    private async Task<int> CheckInStreakAsync(User member) =>
+        (await CreateTraineeClient(member.Id, _gymId).GetDataAsync($"api/v1/progress/dashboard?gymId={_gymId}"))
+            .GetProperty("currentCheckInStreak").GetInt32();
+
+    [Fact]
     public async Task A_frozen_member_is_stopped_at_the_door_until_unfrozen()
     {
         var checker = GetService<IGymMembershipChecker>();
