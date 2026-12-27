@@ -106,6 +106,8 @@ void main() {
     expect(ExpectedRangeInput.parse('', '').isValid, isTrue);
     expect(ExpectedRangeInput.parse('7', '11').isValid, isTrue);
     expect(ExpectedRangeInput.parse('7', '').isValid, isFalse);
+    final arabicKeyboard = ExpectedRangeInput.parse('٣٫٥', '٦');
+    expect((arabicKeyboard.isValid, arabicKeyboard.min, arabicKeyboard.max), (true, 3.5, 6));
     expect(ExpectedRangeInput.parse('11', '7').isValid, isFalse);
     expect(ExpectedRangeInput.parse('5', '60').isValid, isFalse);
   });

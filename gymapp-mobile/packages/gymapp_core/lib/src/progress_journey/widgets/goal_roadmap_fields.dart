@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../goal_roadmap_strings.dart';
+import '../measurement_form/measurement_rules.dart';
 import '../progress_journey_model.dart';
 
 /// Which roadmap fields the goal picker shows (pt.goal_roadmap).
@@ -46,7 +47,7 @@ class ExpectedRangeInput {
   const ExpectedRangeInput._(this.min, this.max, this.isEmpty);
 
   factory ExpectedRangeInput.parse(String min, String max) {
-    double? read(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+    double? read(String s) => double.tryParse(normalizeNumber(s));
     return ExpectedRangeInput._(read(min), read(max), min.trim().isEmpty && max.trim().isEmpty);
   }
 
