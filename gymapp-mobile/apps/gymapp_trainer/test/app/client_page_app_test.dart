@@ -41,6 +41,9 @@ void main() {
   group('a session of the client', _sessionTests);
   group('progress', _progressTests);
   group('overview', _overviewTests);
+  group('the first check-in', _checkInTests);
+  group('the clients list', _rosterTests);
+  group('the intake form', _intakeTests);
 }
 
 void _chatAndNotesTests() {
@@ -370,5 +373,117 @@ void _overviewTests() {
     broken = false;
     await tapAndSettle(tester, find.text('Retry'));
     expect(find.widgetWithText(AppBar, 'Mona Ali'), findsOneWidget);
+  });
+}
+
+void _checkInTests() {
+  final goalPath = ApiEndpoints.clientProgressGoal(kClient);
+
+  setUp(() => t.adapter
+    ..onGet(ApiEndpoints.clientProgressJourney(kClient),
+        respond: (_) => t.adapter.ok({'userId': kClientId, 'entries': <Object>[], 'goal': null}))
+    ..onPost(ApiEndpoints.bodyMetricsForClient, respond: (_) => t.adapter.created('entry-1')));
+
+  /// Weighs the client and picks "Lose fat" down to [target] in one go.
+  Future<CoachApp> checkIn(WidgetTester tester, {required String target}) async {
+    final app = await openCoachApp(tester, t, phone: const Size(430, 4000));
+    await app.go('$_page/measurements');
+    await tester.enterText(find.byKey(const ValueKey('metric-weight')), '85');
+    await tapAndSettle(tester, find.widgetWithText(ChoiceChip, 'Lose fat'));
+    await tester.enterText(find.widgetWithText(TextField, 'Target weight (kg)'), target);
+    await tester.pump();
+    await tapAndSettle(tester, find.byKey(const ValueKey('save-measurements')));
+    return app;
+  }
+
+  testWidgets('the goal picked with the measurements is saved with them', (tester) async {
+    t.adapter.onPut(goalPath, respond: (_) => t.adapter.ok(null));
+    final app = await checkIn(tester, target: '٧٢');
+    expect(app.sent('POST', ApiEndpoints.bodyMetricsForClient), hasLength(1));
+    expect(app.sent('PUT', goalPath), [
+      {'goal': 'LoseFat', 'targetWeight': 72.0},
+    ]);
+    expect(app.at, '/home', reason: 'back where the coach came from');
+  });
+
+  testWidgets('a goal that was not saved with them is said, not hidden', (tester) async {
+    t.adapter.onPut(goalPath, respond: (_) => t.adapter.error(500));
+    await checkIn(tester, target: '72');
+    expect(find.text('Measurements saved, but not the goal. Set it again from Progress.'), findsOneWidget);
+  });
+
+  testWidgets('a target weight that cannot be right is said before anything is saved', (tester) async {
+    final app = await checkIn(tester, target: '7');
+    expect(find.text('Enter the target weight, 30 to 250 kg'), findsOneWidget);
+    expect(app.sent('POST', ApiEndpoints.bodyMetricsForClient), isEmpty);
+  });
+}
+
+void _rosterTests() {
+  testWidgets('a client is found by any spelling, and opens', (tester) async {
+    t.adapter.onGet(ApiEndpoints.gymMembers(kGym),
+        respond: (_) => t.adapter.ok({
+              'items': [
+                Samples.clientUser(),
+                {...Samples.clientUser(id: 'client-2'), 'firstName': 'أسامة', 'lastName': 'علي'},
+              ],
+              'totalCount': 2,
+            }));
+    final app = await openCoachApp(tester, t);
+    await app.go('/clients');
+
+    await tester.enterText(find.byType(TextField), 'اسامه');
+    await tester.pumpAndSettle();
+    expect(find.text('أسامة علي'), findsOneWidget);
+    expect(find.text('Mona Ali'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Try a different search'), findsOneWidget);
+    await tapAndSettle(tester, find.byIcon(Icons.clear));
+    await tapAndSettle(tester, find.text('Mona Ali'));
+    expect(app.at, _page);
+  });
+
+  testWidgets('clients that cannot load are never shown as "no clients"', (tester) async {
+    var broken = true;
+    t.adapter.onGet(ApiEndpoints.gymMembers(kGym),
+        respond: (_) => broken ? t.adapter.error(500) : t.adapter.ok({'items': <Object>[], 'totalCount': 0}));
+    final app = await openCoachApp(tester, t);
+    await app.go('/clients');
+    expect(find.text('No clients found'), findsNothing);
+
+    broken = false;
+    await tapAndSettle(tester, find.text('Retry'));
+    expect(find.text('Your clients will appear here'), findsOneWidget);
+  });
+}
+
+void _intakeTests() {
+  final path = ApiEndpoints.gymMemberOnboarding(kGym, kClientMember);
+
+  testWidgets('saving says so and goes back; what the server refused stays on the screen', (tester) async {
+    var refused = true;
+    t.adapter
+      ..onGet(path, respond: (_) => t.adapter.ok(null))
+      ..onPost(path, respond: (_) => refused ? t.adapter.error(500) : t.adapter.ok(null));
+    final app = await _open(tester, features: {FeatureFlagKeys.gymMemberRecords});
+    await app.go('$_page/onboarding');
+    await tapAndSettle(tester, find.byType(DropdownButtonFormField<String>));
+    await tapAndSettle(tester, find.text('Advanced').last);
+    await fillFields(tester, {'Injuries': 'Left knee'});
+
+    await tapAndSettle(tester, find.text('Save Form'));
+    expect(find.text('Intake form saved'), findsNothing);
+    expect(find.text('Left knee'), findsOneWidget);
+
+    refused = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Save Form'));
+    expect(find.text('Intake form saved'), findsOneWidget);
+    expect(app.at, _page);
+    final sent = app.sent('POST', path).last!;
+    expect((sent['fitnessLevel'], sent['injuries']), ('advanced', 'Left knee'));
   });
 }

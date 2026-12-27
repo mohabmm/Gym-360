@@ -27,13 +27,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.dispose();
   }
 
+  /// The coach's number. The server stores a made-up "+999…" for someone who registered without one.
+  static String _phoneOf(UserModel? user) {
+    final phone = user?.phone ?? '';
+    return phone.startsWith('+999') ? '' : phone;
+  }
+
   void _initFromUser(UserModel user) {
     if (_initialized) return;
     _initialized = true;
     _firstNameController.text = user.firstName;
     _lastNameController.text = user.lastName;
-    _phoneController.text = user.phone ?? '';
+    _phoneController.text = _phoneOf(user);
   }
+
+  /// What the coach can put right, in Arabic (the server's own sentences are English).
+  static const _reasonsAr = {
+    'User.InvalidPhoneNumber': 'رقم الموبايل مش مكتوب صح.',
+    'User.PhoneUsedByAnotherAccount': 'الرقم ده مستخدم في حساب تاني.',
+  };
 
   Future<void> _save() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -45,6 +57,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         content: Text(isArabic
             ? 'الاسم الأول واسم العائلة مطلوبان'
             : 'First and last name are required'),
+      ));
+      return;
+    }
+    // The server reads an empty phone as "unchanged": the coach would be told it was saved.
+    final hadPhone = _phoneOf(ref.read(authProvider).user).isNotEmpty;
+    if (hadPhone && _phoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isArabic ? 'اكتب رقم موبايلك' : 'Enter your phone number'),
       ));
       return;
     }
@@ -79,8 +99,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final reasonAr = e is ApiException ? _reasonsAr[e.errorCode] : null;
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
+            .showSnackBar(SnackBar(content: Text(failureOf(context, e, ar: reasonAr))));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
