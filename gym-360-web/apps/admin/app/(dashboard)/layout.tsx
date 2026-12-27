@@ -8,6 +8,7 @@ import {
   LayoutDashboard, Building2, Users, CreditCard, Layers, BarChart3, TrendingDown,
   BookOpen, Settings, UserPlus, FileBarChart, ToggleRight,
 } from 'lucide-react';
+import { BackupBanner } from '@/components/backup-banner';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { usePendingGyms } from '@/lib/hooks';
 import { signOut, useSession } from 'next-auth/react';
@@ -88,7 +89,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <LocaleToggle onAfterChange={() => router.refresh()} />
           <ThemeToggle />
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-6">
+          {isSuperAdmin && <BackupBanner />}
+          {children}
+        </div>
       </main>
     </div>
   );

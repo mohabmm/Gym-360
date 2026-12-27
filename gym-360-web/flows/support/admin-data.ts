@@ -60,6 +60,7 @@ export const quietPlatform = () => ({
   'GET /admin/feature-flags/audit': flagPage([]),
   'GET /admin/security-settings': { twoFactorRequired: true, ipWhitelistEnabled: false },
   'GET /admin/release-settings': { androidInternalAutoPublish: true, updatedAt: null },
+  'GET /admin/backup-status': { state: 'ok', lastGoodCopyAt: '2026-12-27T01:30:00Z' },
 });
 
 /** The page of one gym reads these as well. */
