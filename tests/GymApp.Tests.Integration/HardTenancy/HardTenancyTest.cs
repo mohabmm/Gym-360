@@ -17,13 +17,23 @@ public abstract class HardTenancyTest
 
     protected HardTenancyWebAppFactory Factory { get; }
 
+    protected sealed record NewGym(string Name)
+    {
+        public Guid OwnerId { get; init; } = Guid.NewGuid();
+        public bool AutoApprove { get; init; } = true;
+    }
+
+    protected Task<GymRegistration> OpenGymAsync(string name = "Hard Gym", Guid? ownerUserId = null) =>
+        OpenGymAsync(new NewGym(name) { OwnerId = ownerUserId ?? Guid.NewGuid() });
+
     /// <summary>A platform admin registers the gym; its subscription arrives with the next outbox run.</summary>
-    protected async Task<GymRegistration> OpenGymAsync(string name = "Hard Gym", Guid? ownerUserId = null)
+    protected async Task<GymRegistration> OpenGymAsync(NewGym gym)
     {
         var response = await AdminClient().PostAsJsonAsync("api/v1/gyms", new
         {
-            ownerId = ownerUserId ?? Guid.NewGuid(),
-            name,
+            ownerId = gym.OwnerId,
+            name = gym.Name,
+            autoApprove = gym.AutoApprove,
             address = new { street = "Street 90", city = "New Cairo", state = "Cairo", country = "Egypt", zipCode = "11835" },
             contact = new { email = "gym@test.com", phone = "+201234567890" },
         });

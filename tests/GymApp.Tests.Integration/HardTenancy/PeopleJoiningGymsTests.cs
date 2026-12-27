@@ -10,12 +10,13 @@ namespace GymApp.Tests.Integration.HardTenancy;
 /// <summary>Adding people to a gym at the desk, and that they then sign in to that gym and to no other.</summary>
 public sealed class PeopleJoiningGymsTests : HardTenancyTest
 {
-    private const string FirstPassword = "12345678";
-
     public PeopleJoiningGymsTests(HardTenancyWebAppFactory factory) : base(factory) { }
 
     private sealed record Person(string Phone, string Email)
     {
+        /// <summary>The first password reception gives every new member.</summary>
+        public string Password { get; init; } = "12345678";
+
         public static Person New() => new($"+2010{Random.Shared.Next(10_000_000, 99_999_999)}", $"p-{Guid.NewGuid():N}@test.com");
     }
 
@@ -28,13 +29,13 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         return (await DataAsync(added)).GetProperty("userId").GetGuid();
     }
 
-    private Task<HttpResponseMessage> AddReturningAsync(GymRegistration gym, string phone) =>
-        StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-link-existing", new { phone });
+    private Task<HttpResponseMessage> AddReturningAsync(GymRegistration gym, Person person) =>
+        StaffClient(gym).PostAsJsonAsync("api/v1/identity/users/staff-link-existing", new { phone = person.Phone });
 
-    private async Task<HttpClient> SignInAsync(string email, string password, GymRegistration expectedGym)
+    private async Task<HttpClient> SignInAsync(Person person, GymRegistration expectedGym)
     {
         var client = Factory.CreateClient();
-        var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email, password }));
+        var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email = person.Email, password = person.Password }));
         var token = signedIn.GetProperty("accessToken").GetString();
         var claims = new JwtSecurityTokenHandler().ReadJwtToken(token).Claims.ToDictionary(c => c.Type, c => c.Value);
         claims["gymId"].Should().Be(expectedGym.GymId.ToString());
@@ -54,27 +55,26 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         var (old, current) = (await OpenGymAsync("Old", oldOwner), await OpenGymAsync("New"));
         var person = Person.New();
         var member = await AddMemberAsync(old, person);
-        await SignInAsync(person.Email, FirstPassword, old);
+        await SignInAsync(person, old);
 
-        var tooEarly = await AddReturningAsync(current, person.Phone);
+        var tooEarly = await AddReturningAsync(current, person);
         tooEarly.StatusCode.Should().Be(HttpStatusCode.Conflict, "they are still a member of the old gym");
         (await MembersAsync(current)).Should().BeEmpty();
 
         (await OwnerClient(oldOwner).DeleteAsync($"api/v1/gyms/{old.GymId}/members/{member}")).EnsureSuccessStatusCode();
-        // Closing the account's place in the old gym is the Identity module's job (tested there).
-        await ExecuteSqlAsync($"UPDATE [identity].user_gym_memberships SET is_active = 0 WHERE UserId = '{member}'");
-        var joined = await DataAsync(await AddReturningAsync(current, person.Phone));
+        await RunJobAsync("ProcessOutboxMessagesJob");
+        var joined = await DataAsync(await AddReturningAsync(current, person));
 
         joined.GetProperty("userId").GetGuid().Should().Be(member);
         joined.GetProperty("memberNumber").GetString().Should().NotBeNullOrEmpty();
         (await MembersAsync(current)).Should().Equal(member);
         (await MembersAsync(old)).Should().BeEmpty();
-        await SignInAsync(person.Email, FirstPassword, current);
+        await SignInAsync(person, current);
     }
 
     [Fact]
     public async Task A_phone_nobody_has_is_said_to_be_unknown() =>
-        (await AddReturningAsync(await OpenGymAsync(), Person.New().Phone)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await AddReturningAsync(await OpenGymAsync(), Person.New())).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
     [Theory]
     [InlineData(null, "Receptionist")]
@@ -83,19 +83,19 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     {
         var owner = Guid.NewGuid();
         var (gym, someoneElses) = (await OpenGymAsync(ownerUserId: owner), await OpenGymAsync());
-        var person = Person.New();
-        object Body(string email) => new
+        var person = Person.New() with { Password = "Desk1234!" };
+        object Body(Person staff) => new
         {
-            email, password = "Desk1234!", firstName = "Mona", lastName = "Desk", phone = person.Phone, staffSubRole = role,
+            email = staff.Email, password = staff.Password, firstName = "Mona", lastName = "Desk", phone = staff.Phone, staffSubRole = role,
         };
 
-        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{someoneElses.GymId}/staff/create", Body(Person.New().Email)))
+        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{someoneElses.GymId}/staff/create", Body(Person.New() with { Password = "Desk1234!" })))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", Body(person.Email))).EnsureSuccessStatusCode();
-        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", Body(person.Email)))
+        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", Body(person))).EnsureSuccessStatusCode();
+        (await OwnerClient(owner).PostAsJsonAsync($"api/v1/gyms/{gym.GymId}/staff/create", Body(person)))
             .IsSuccessStatusCode.Should().BeFalse("the email is taken");
 
-        var desk = await SignInAsync(person.Email, "Desk1234!", gym);
+        var desk = await SignInAsync(person, gym);
         var staff = await GetDataAsync(desk, $"api/v1/gyms/{gym.GymId}/staff");
         staff.ToString().Should().Contain(expectedRole);
         (await desk.GetAsync($"api/v1/gyms/{someoneElses.GymId}/staff")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
