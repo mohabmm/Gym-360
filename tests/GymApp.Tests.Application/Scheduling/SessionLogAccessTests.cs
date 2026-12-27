@@ -50,6 +50,17 @@ public sealed class SessionLogAccessTests
     }
 
     [Fact]
+    public async Task Correcting_the_sets_one_by_one_is_kept()
+    {
+        var command = new UpdateSessionExerciseLogCommand(
+            _session.Id, _bench.Id, Coach, null, "Bench", null, 0, 0, "", null, null, SetEntries: [new(10, 60m, null), new(8, 65m, null)]);
+
+        (await new UpdateSessionExerciseLogCommandHandler(_sessions, _unitOfWork).Handle(command, default)).IsSuccess.Should().BeTrue();
+
+        _bench.SetEntries.Select(s => (s.Reps, s.Weight)).Should().Equal((10, 60m), (8, 65m));
+    }
+
+    [Fact]
     public async Task The_coach_corrects_a_weight()
     {
         (await CorrectWeight(Coach)).IsSuccess.Should().BeTrue();
