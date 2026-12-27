@@ -254,6 +254,8 @@ void _recordingEdgeTests() {
 
     expect(t.requestWhere(method: 'POST').body.toString(), matches(RegExp(r'name="durationSeconds"\s+600\s')));
     expect(find.byKey(const Key('voice_note_stop')), findsNothing);
+    // Past the request's own time limits, which run on the test's clock here.
+    await tester.pump(const Duration(minutes: 5));
   });
 
   _testReport('two quick taps record once, and a second is counted once', (tester) async {
