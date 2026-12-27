@@ -87,6 +87,15 @@ void _finishedTests() {
     expect(find.text('Renew with Coach Omar'), findsNothing);
   });
 
+  testWidgets('the renew step names the package they paid for, not a free trial given after it', (tester) async {
+    await _show(tester, [
+      boughtPackage('spring', coach: 'Omar', at: DateTime(2026, 3, 1)),
+      finishedTrial.copyWith(assignedAt: DateTime(2026, 9, 1)),
+    ]);
+
+    expect(find.text('Renew with Coach Omar'), findsOneWidget);
+  });
+
   testWidgets('the finished package stays as history', (tester) async {
     await _show(tester, [finishedPackage]);
 

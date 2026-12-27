@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../helpers/member_screen.dart' show fillFields;
 import 'member_app.dart';
@@ -269,6 +270,21 @@ void _signOutTests() {
     final next = await _readAll(tester, app);
 
     expect([for (final text in next) if (_monasOwn.any(text.contains)) text], isEmpty);
+  });
+
+  memberTest('keeps nothing of the member on the phone itself', (tester, app) async {
+    await app.open(tester);
+    const kept = [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox];
+    expect(Hive.box(StorageKeys.userBox).values, isNotEmpty);
+    await app.go(tester, AppRoutes.settings);
+
+    await app.tap(tester, find.text('تسجيل الخروج'));
+    await app.tap(tester, find.text('خروج'));
+
+    for (final box in kept) {
+      expect(Hive.box(box).values, isEmpty, reason: box);
+    }
+    expect(await app.storage.read(SecureStorageKey.accessToken), isNull);
   });
 
   memberTest('by the server says why the member is back on the sign-in screen', (tester, app) async {
