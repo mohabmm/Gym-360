@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '../support/admin';
 import { ANALYTICS } from '../support/admin-data';
-import { button, card, row } from '../support/page';
+import { button, card, row, warning } from '../support/page';
 
 test('platform numbers come from the server; a failed load does not look like zeros', async ({ page, room, enter }) => {
   await enter('/analytics');
@@ -36,7 +36,7 @@ test('the gym report downloads as a sheet Excel can read', async ({ page, enter 
 test('a report that could not be read is not an empty one', async ({ page, room, enter }) => {
   await room.refuses('GET /admin/gyms/plans', 'Down', 500);
   await enter('/reports');
-  await expect(page.getByRole('alert')).toContainText('Could not load the gyms for this report.');
+  await expect(warning(page, 'Could not load the gyms for this report.')).toBeVisible();
   await expect(page.getByText('No gyms to report on yet.')).toHaveCount(0);
 });
 

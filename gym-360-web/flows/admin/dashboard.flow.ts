@@ -1,7 +1,7 @@
 import { expect, test } from '../support/admin';
 import { ANALYTICS, GOLD, SILVER } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
-import { box, button, card, dialog, row } from '../support/page';
+import { box, button, card, dialog, row, warning } from '../support/page';
 
 const LATE = { ...GOLD, id: 'g4', name: 'Late House', paymentStatus: 'GracePeriod', memberCount: 5 };
 const GONE = { ...GOLD, id: 'g5', name: 'Gone House', status: 'Terminated', paymentStatus: 'Paid', createdAt: '2026-12-25T10:00:00Z' };
@@ -50,7 +50,7 @@ for (const address of ['GET /admin/analytics', 'GET /gyms', 'GET /admin/gyms/pla
   test(`a dashboard without ${address} says so instead of showing zeros, and can be tried again`, async ({ page, room, enter }) => {
     await room.refuses(address, 'Down', 500);
     await enter('/');
-    await expect(page.getByRole('alert')).toContainText('Could not load the dashboard.');
+    await expect(warning(page, 'Could not load the dashboard.')).toBeVisible();
     await expect(card(page, 'Total Gyms')).toHaveCount(0);
     const good: Record<string, unknown> = { 'GET /admin/analytics': ANALYTICS, 'GET /gyms': listPage([GOLD]), 'GET /admin/gyms/plans': [] };
     await room.answers({ [address]: good[address] });

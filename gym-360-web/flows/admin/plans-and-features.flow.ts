@@ -1,7 +1,7 @@
 import { expect, test } from '../support/admin';
 import { CHAT_FLAG, FLAG_GYMS, flagPage } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
-import { box, button, dialog, field, row } from '../support/page';
+import { box, button, dialog, field, row, warning } from '../support/page';
 
 const FLAG = '/admin/feature-flags/gyms/g1';
 const GOLD_FLAGS = {
@@ -16,7 +16,7 @@ test('deleting a plan only switches it off, and the admin is told that gyms on i
   const window = dialog(page, 'Delete Plan');
   await expect(window).toContainText('Pro will be switched off, so no gym can be put on it any more. Gyms already on it keep it.');
   await button(window, 'Delete').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'was not found' })).toBeVisible();
+  await expect(warning(page, 'was not found')).toBeVisible();
   await button(page, 'Dismiss').click();
   await expect(window).toBeVisible();
   await room.answers({ 'DELETE /admin/plans/pro': null });
@@ -53,7 +53,7 @@ test('a switch the server refuses does not count as a change', async ({ page, ro
   await room.refuses('PUT /admin/plans/starter/features/f1', 'Starter cannot have this');
   await enter('/plans');
   await button(page, 'Toggle Data import').first().click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Starter cannot have this' })).toBeVisible();
+  await expect(warning(page, 'Starter cannot have this')).toBeVisible();
   await expect(page.getByText(/pending changes need to be deployed/)).toHaveCount(0);
 });
 
@@ -104,7 +104,7 @@ test('the plan log names the gym, the plans and the person', async ({ page, room
 test('plans that cannot be read are not shown as every feature off', async ({ page, room, enter }) => {
   await room.refuses('GET /admin/plans/feature-matrix', 'Down', 500);
   await enter('/plans');
-  await expect(page.getByRole('alert')).toContainText('Failed to load plans data.');
+  await expect(warning(page, 'Failed to load plans data.')).toBeVisible();
   await expect(button(page, /Create Plan/)).toHaveCount(0);
 });
 

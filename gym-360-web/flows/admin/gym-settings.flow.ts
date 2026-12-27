@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
 import { goldHousePage } from '../support/admin-data';
-import { button, field } from '../support/page';
+import { button, field, warning } from '../support/page';
 
 const HOURS = 'GET /gyms/g1/operating-hours';
 const POLICY = { gymId: 'g1', cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 14, noshowAction: 'NotifyTrainer' };
@@ -29,7 +29,7 @@ test('settings that did not load cannot be saved over; trying again brings the r
   await room.refuses(HOURS, 'Down', 500);
   await enter('/gyms/g1');
   await openSettings(page);
-  await expect(page.getByRole('alert')).toContainText("Could not load this gym's settings, so they cannot be changed now.");
+  await expect(warning(page, "Could not load this gym's settings, so they cannot be changed now.")).toBeVisible();
   await expect(button(page, 'Save')).toHaveCount(0);
   await room.answers({ [HOURS]: [FRIDAY] });
   await button(page, 'Try again').click();

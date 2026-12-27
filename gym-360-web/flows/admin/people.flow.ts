@@ -1,6 +1,6 @@
 import { expect, test } from '../support/admin';
 import { ME, OWNER } from '../support/admin-data';
-import { button, dialog, field, row } from '../support/page';
+import { button, dialog, field, row, warning } from '../support/page';
 
 const OWNERS = 'POST /admin/owners';
 
@@ -120,7 +120,7 @@ test('platform details open as saved, and only what was changed is sent', async 
 test('platform details that did not load cannot be overwritten', async ({ page, room, enter }) => {
   await room.refuses(CONFIG, 'Down', 500);
   await enter('/settings');
-  await expect(page.getByRole('alert').filter({ hasText: 'they cannot be changed now' })).toBeVisible();
+  await expect(warning(page, 'they cannot be changed now')).toBeVisible();
   await expect(button(page, 'Save Changes')).toHaveCount(0);
 });
 
@@ -145,5 +145,5 @@ test('people who cannot be read are not shown as nobody', async ({ page, room, e
   await expect(page.locator('main')).toContainText('Failed to load users');
   await enter('/settings');
   await button(page, 'Admin Team').click();
-  await expect(page.getByRole('alert')).toContainText('Could not load the admin team.');
+  await expect(warning(page, 'Could not load the admin team.')).toBeVisible();
 });

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
 import { GOLD, goldHousePage, NEW_GYM, OWNER } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
-import { button, dialog, field, row } from '../support/page';
+import { button, dialog, field, row, warning } from '../support/page';
 
 test('gyms can be filtered by state and city, and found by name', async ({ page, enter }) => {
   await enter('/gyms');
@@ -58,7 +58,7 @@ test('more gyms than fit are read page by page', async ({ page, room, enter }) =
 test('gyms that cannot be read are not "no gyms"', async ({ page, room, enter }) => {
   await room.refuses('GET /gyms', 'Down', 500);
   await enter('/gyms');
-  await expect(page.getByRole('alert')).toContainText('Failed to load gyms.');
+  await expect(warning(page, 'Failed to load gyms.')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('0 gyms');
 });
 
@@ -124,10 +124,10 @@ test('a gym approved while its plan was refused is reported so: the admin must s
   await room.refuses('PUT /admin/gyms/g3/subscription/plan', 'The plan is switched off');
   await enter('/gyms/onboarding');
   await approve(page);
-  await expect(page.getByRole('alert')).toContainText('Bronze House is approved, but its plan was not set (The plan is switched off).');
+  await expect(warning(page, 'Bronze House is approved, but its plan was not set (The plan is switched off).')).toBeVisible();
   await expect(dialog(page, 'Approve Bronze House')).toHaveCount(0);
   await button(page, 'Dismiss').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Bronze House' })).toHaveCount(0);
+  await expect(warning(page, 'Bronze House')).toHaveCount(0);
 });
 
 test('a refused approval is said in the window, and the gym starts on Pro unless another plan is picked', async ({ page, room, enter }) => {
@@ -156,12 +156,12 @@ test('a reason typed for one gym is not offered for the next', async ({ page, ro
   await expect(window.getByRole('textbox')).toHaveValue('');
   await window.getByRole('textbox').fill('A copy');
   await button(window, 'Reject Application').click();
-  await expect(page.getByRole('alert')).toContainText('"Iron House" is no longer pending');
+  await expect(warning(page, '"Iron House" is no longer pending')).toBeVisible();
 });
 
 test('waiting gyms that cannot be read are not "all caught up"', async ({ page, room, enter }) => {
   await room.refuses('GET /gyms/pending', 'Down', 500);
   await enter('/gyms/onboarding');
-  await expect(page.getByRole('alert')).toContainText('Could not load the gyms waiting for approval.');
+  await expect(warning(page, 'Could not load the gyms waiting for approval.')).toBeVisible();
   await expect(page.getByText('All caught up!')).toHaveCount(0);
 });

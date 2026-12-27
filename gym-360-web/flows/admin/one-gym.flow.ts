@@ -3,7 +3,7 @@ import { expect, test } from '../support/admin';
 import { GOLD, goldHousePage } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
 import { ALI, OMAR, PAYMENT } from '../support/staff-data';
-import { button, card, dialog, field, row } from '../support/page';
+import { button, card, dialog, field, row, warning } from '../support/page';
 
 test.beforeEach(async ({ room }) => {
   await room.answers(goldHousePage());
@@ -55,7 +55,7 @@ test('suspending needs a reason; a refusal can be read over the window', async (
   await expect(button(window, 'Suspend')).toBeDisabled();
   await window.getByRole('textbox').fill('Not paid for 45 days');
   await button(window, 'Suspend').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'This gym paid an hour ago' })).toBeVisible();
+  await expect(warning(page, 'This gym paid an hour ago')).toBeVisible();
   await button(page, 'Dismiss').click();
   await expect(window).toBeVisible();
   await room.answers({ 'POST /admin/gyms/g1/suspend': {} });
@@ -123,7 +123,7 @@ test('its name is changed; a refusal keeps the window open', async ({ page, room
   const window = dialog(page, 'Edit Gym');
   await field(window, 'Gym Name').fill('Golden House');
   await button(window, 'Save').click();
-  await expect(page.getByRole('alert')).toContainText('This name is taken');
+  await expect(warning(page, 'This name is taken')).toBeVisible();
   await room.answers({ 'PUT /gyms/g1': null, 'GET /gyms/g1': { ...GOLD, name: 'Golden House' } });
   await button(window, 'Save').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Golden House' })).toBeVisible();
@@ -135,11 +135,11 @@ test('a gym or a list that cannot be read says so, never "nobody here"', async (
   await enter('/gyms/g1');
   for (const tab of ['Members', 'Trainers', 'Staff']) {
     await button(page, tab).click();
-    await expect(page.getByRole('alert')).toContainText('Could not load this list.');
+    await expect(warning(page, 'Could not load this list.')).toBeVisible();
   }
   await room.refuses('GET /gyms/g1', 'Down', 500);
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('Could not load this gym.');
+  await expect(warning(page, 'Could not load this gym.')).toBeVisible();
 });
 
 test('moving it to another plan needs a reason', async ({ page, room, enter }) => {
@@ -217,7 +217,7 @@ test('its session rules open as saved; a refused change says why', async ({ page
   await field(page, 'Cancellation Window').fill('200');
   await field(page, 'Action on Threshold').selectOption('SuspendBooking');
   await button(page, 'Save').nth(1).click();
-  await expect(page.getByRole('alert').filter({ hasText: "must be less than or equal to '168'" })).toBeVisible();
+  await expect(warning(page, "must be less than or equal to '168'")).toBeVisible();
   expect(await room.bodySent('PUT /gyms/g1/session-policy')).toEqual({ cancellationWindowHours: 200, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'SuspendBooking' });
 });
 
@@ -255,6 +255,6 @@ test('special hours the server refuses go back to what is saved', async ({ page,
   const lastDay = page.locator('input[type=date]').last();
   await lastDay.fill('2027-01-01');
   await lastDay.blur();
-  await expect(page.getByRole('alert').filter({ hasText: 'End date must be on or after start date.' })).toBeVisible();
+  await expect(warning(page, 'End date must be on or after start date.')).toBeVisible();
   await expect(lastDay).toHaveValue('2027-03-09');
 });
