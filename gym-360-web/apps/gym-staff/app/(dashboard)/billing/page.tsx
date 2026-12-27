@@ -10,7 +10,7 @@ import {
   useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
-import { useRevenue } from '@/lib/hooks/useRevenue';
+import { useRevenue, useSeesIncome } from '@/lib/hooks/useRevenue';
 import { apiErrorMessage } from '@/lib/api-error';
 import { usePtText } from '@/lib/pt-text';
 import { revenueStats } from '@/lib/dashboard-stats';
@@ -93,6 +93,7 @@ export default function BillingPage() {
   const { data: templates = [] } = useSessionPackageTemplates();
   const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
+  const seesIncome = useSeesIncome();
   const { data: revenue } = useRevenue();
   const { data: members = [] } = useMembers();
   const createPayment = useCreatePayment();
@@ -248,7 +249,7 @@ export default function BillingPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard value={formatCurrency(thisMonth.current)} label="Total Revenue (This Month)" change={thisMonth.change} icon={<DollarSign className="h-5 w-5" />} variant="success" />
+        {seesIncome && <KpiCard value={formatCurrency(thisMonth.current)} label="Total Revenue (This Month)" change={thisMonth.change} icon={<DollarSign className="h-5 w-5" />} variant="success" />}
         <KpiCard value={recentPayments.filter((p) => p.status === 'completed').length.toString()} label="Completed Payments" icon={<CreditCard className="h-5 w-5" />} variant="info" />
         <KpiCard value={recentPayments.filter((p) => p.status === 'voided').length.toString()} label="Voided Payments" icon={<Receipt className="h-5 w-5" />} variant="warning" />
       </div>

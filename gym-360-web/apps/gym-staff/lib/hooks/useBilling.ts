@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 import type { PaymentListItem } from '@gym360/ui';
 import { listData, postData, putData, useGymId, useGymMutation } from './query-helpers';
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
+import { paymentNumbers } from '@/lib/send-once';
 
 export interface MembershipPlan {
   id: string; name: string; description: string; durationDays: number;
@@ -125,11 +127,13 @@ export function useCreatePayment() {
   const gymId = session?.user?.gymId;
   const userId = session?.user?.id;
   const refreshMoney = useRefreshMoney();
+  const [numbers] = useState(() => paymentNumbers());
   return useMutation({
     mutationFn: async (data: {
       memberId: string; amount: number; method: string; type: string; description?: string;
     }) => {
       const res = await apiClient.post('/billing/payments', {
+        paymentId: numbers.numberFor(data),
         gymId,
         memberId: data.memberId,
         amount: data.amount,
@@ -139,7 +143,10 @@ export function useCreatePayment() {
       });
       return res.data;
     },
-    onSuccess: refreshMoney,
+    onSuccess: () => {
+      numbers.recorded();
+      refreshMoney();
+    },
   });
 }
 
@@ -198,11 +205,19 @@ export function useUpdatePackageTemplate() {
   );
 }
 
+/** A sale changes the packages of the gym and of the member, and, when it was paid, the money. */
 export function useAssignPackage() {
-  return useGymMutation(
-    (sale: PackageSale, { gymId }) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
-    () => ['active-packages'],
-  );
+  const gymId = useGymId();
+  const qc = useQueryClient();
+  const refreshMoney = useRefreshMoney();
+  return useMutation({
+    mutationFn: (sale: PackageSale) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['active-packages'] });
+      qc.invalidateQueries({ queryKey: ['packages'] });
+      refreshMoney();
+    },
+  });
 }
 
 export interface MySubscription {

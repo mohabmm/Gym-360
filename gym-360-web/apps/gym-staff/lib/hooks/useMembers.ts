@@ -269,6 +269,7 @@ export function useMemberPackages(memberId: string) {
 // A quick-assign touches the member, their packages, and billing views.
 function invalidateAfterQuickAssign(qc: QueryClient, gymId: string | undefined, memberId: string) {
   invalidateMember(qc, gymId, memberId);
+  qc.invalidateQueries({ queryKey: ['active-packages'] });
   qc.invalidateQueries({ queryKey: ['packages'] });
   qc.invalidateQueries({ queryKey: ['packages', gymId, 'member', memberId] });
   qc.invalidateQueries({ queryKey: ['payments'] });

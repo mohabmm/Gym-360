@@ -5,8 +5,8 @@ import {
   useMySubscription, usePayments, useSessionPackageTemplates, useVoidPayment,
 } from '../hooks/useBilling';
 import { useConversations } from '../hooks/useChat';
-import { useRevenue } from '../hooks/useRevenue';
-import { ApiFailure, DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
+import { useRevenue, useSeesIncome } from '../hooks/useRevenue';
+import { ApiFailure, DESK, GYM, atTime, fakeNetwork, renderHook, runMutation, runQuery } from './support';
 
 const PAYMENT = {
   id: 'p1', memberId: 'm1', memberName: 'Ali Hassan', amount: 1500, status: 'Completed', purpose: 'SessionPackage',
@@ -44,7 +44,7 @@ test('recording a payment sends the gym, the member, the money and who took it, 
   const { refreshed } = await runMutation(useCreatePayment, { memberId: 'm1', amount: 500, method: 'Cash', type: 'Membership' });
   expect(sent).toEqual([{
     method: 'POST', url: '/billing/payments',
-    body: { gymId: GYM, memberId: 'm1', amount: 500, paymentMethod: 'Cash', purpose: 'Membership', recordedBy: DESK.id },
+    body: { paymentId: expect.any(String), gymId: GYM, memberId: 'm1', amount: 500, paymentMethod: 'Cash', purpose: 'Membership', recordedBy: DESK.id },
   }]);
   expect(refreshed).toEqual([['payments'], ['revenue']]);
 });
@@ -58,11 +58,11 @@ test('voiding a payment sends the reason and takes the money out of the revenue 
 
 test('selling a package sends the gym, the coach, the member and the package', async () => {
   const sent = fakeNetwork(apiClient);
-  const { refreshed } = await runMutation(useAssignPackage, { memberId: 'm1', trainerId: 't1', templateId: 'tpl1' });
+  const { refreshed } = await runMutation(useAssignPackage, { memberId: 'm1', trainerId: 't1', templateId: 'tpl1', paymentMethod: 'Card' });
   expect(sent).toEqual([{
-    method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1' },
+    method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1', paymentMethod: 'Card' },
   }]);
-  expect(refreshed).toEqual([['active-packages']]);
+  expect(refreshed).toEqual([['active-packages'], ['packages'], ['payments'], ['revenue']]);
 });
 
 test('a sold package shows its name and how many sessions are left out of how many', async () => {
@@ -79,19 +79,41 @@ test('the revenue chart asks for each of the last six months, day 1 to the last 
   const income: Record<string, number> = { '2026-11-01': 9000, '2026-12-01': 12000 };
   const sent = fakeNetwork(apiClient, {
     'GET /billing/revenue': ({ params }: { params?: Record<string, unknown> }) => ({ totalRevenue: income[String(params?.from)] ?? 0, currency: 'EGP' }),
-    'GET /billing/payments': { items: [PAYMENT] },
   });
   const { data } = await atTime(new Date(2026, 11, 27, 10), () => runQuery(() => useRevenue()));
   expect(data.monthlyRevenue.map((m) => m.revenue)).toEqual([0, 0, 0, 0, 9000, 12000]);
-  expect(data.recentPayments[0]).toMatchObject({ type: 'session_package', status: 'completed' });
   const months = sent.filter((r) => r.url === '/billing/revenue').map((r) => r.params);
   expect(months).toHaveLength(6);
   expect(months[0]).toEqual({ from: '2026-07-01', to: '2026-07-31' });
   expect(months[5]).toEqual({ from: '2026-12-01', to: '2026-12-31' });
 });
 
+test("reception is not shown the gym's income and does not ask for it; the owner and the manager are", async () => {
+  fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 } });
+  for (const [staffSubRole, sees] of [['receptionist', false], ['manager', true], ['owner', true]] as const) {
+    const user = { ...DESK, staffSubRole };
+    expect((await runQuery(() => useRevenue(), { user })).enabled).toBe(sees);
+    expect(renderHook(useSeesIncome, { user }).result).toBe(sees);
+  }
+});
+
+test('Save pressed again after a lost answer sends the same payment, not a second one', async () => {
+  let down = true;
+  const sent = fakeNetwork(apiClient, { 'POST /billing/payments': () => (down ? new ApiFailure(504) : 'p1') });
+  const { result } = renderHook(useCreatePayment);
+  const pay = (amount: number) => result.mutateAsync({ memberId: 'm1', amount, method: 'Cash', type: 'Membership' });
+  await expect(pay(500)).rejects.toThrow();
+  down = false;
+  await pay(500);
+  await pay(500);
+  await pay(700);
+  const [lost, again, second, other] = sent.map((r) => (r.body as { paymentId: string }).paymentId);
+  expect(again).toBe(lost);
+  expect(new Set([again, second, other]).size).toBe(3);
+});
+
 test('six months counted back from February reach into the year before', async () => {
-  const sent = fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 }, 'GET /billing/payments': [] });
+  const sent = fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 } });
   await atTime(new Date(2027, 1, 3, 0, 30), () => runQuery(() => useRevenue()));
   const months = sent.filter((r) => r.url === '/billing/revenue').map((r) => r.params);
   expect(months[0]).toEqual({ from: '2026-09-01', to: '2026-09-30' });
