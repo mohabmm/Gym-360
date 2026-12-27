@@ -20,7 +20,8 @@ internal sealed class SearchFoodDatabaseQueryHandler
         SearchFoodDatabaseQuery request,
         CancellationToken cancellationToken)
     {
-        var allResults = await _foodDatabaseRepository.SearchAsync(request.Query, cancellationToken);
+        var search = new FoodSearch(request.Query);
+        var allResults = (await _foodDatabaseRepository.GetActiveAsync(cancellationToken)).Where(search.Finds).ToList();
 
         int totalCount = allResults.Count;
         int totalPages = (int)Math.Ceiling((double)totalCount / request.PageSize);

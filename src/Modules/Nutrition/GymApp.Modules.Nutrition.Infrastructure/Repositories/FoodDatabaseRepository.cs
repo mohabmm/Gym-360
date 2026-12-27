@@ -14,19 +14,10 @@ internal sealed class FoodDatabaseRepository : IFoodDatabaseRepository
         _dbContext = dbContext;
     }
 
-    public async Task<List<FoodDatabase>> SearchAsync(string query, CancellationToken cancellationToken = default)
-    {
-        var q = _dbContext.FoodDatabaseItems
+    public Task<List<FoodDatabase>> GetActiveAsync(CancellationToken cancellationToken = default) =>
+        _dbContext.FoodDatabaseItems
             .AsNoTracking()
-            .Where(f => f.IsActive);
-
-        if (!string.IsNullOrWhiteSpace(query))
-        {
-            q = q.Where(f => f.Name.Contains(query) || f.NameArabic.Contains(query));
-        }
-
-        return await q
+            .Where(f => f.IsActive)
             .OrderBy(f => f.Name)
             .ToListAsync(cancellationToken);
-    }
 }

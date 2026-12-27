@@ -100,25 +100,22 @@ public sealed class FoodAndWaterRecordsTests : RecordsTest
         (await logs.GetByMealIdAsync(yesterday.Meals[0].Id))!.Id.Should().Be(yesterday.Id);
     }
 
-    private const string Dish = "كشرينا";
-
-    private static FoodDatabase FoodCalled(string english, string arabic) => FoodDatabase.Create(new FoodDatabaseDetails
+    private static FoodDatabase FoodCalled(string english) => FoodDatabase.Create(new FoodDatabaseDetails
     {
-        Name = english, NameArabic = arabic, Category = "test-" + Dish, ServingSize = 100, ServingUnit = "g",
+        Name = english, NameArabic = "كشرينا", Category = "test", ServingSize = 100, ServingUnit = "g",
         CaloriesPerServing = 130, ProteinPerServing = 3, CarbsPerServing = 28, FatPerServing = 1,
     });
 
     [Fact]
-    public async Task A_food_is_found_by_part_of_either_name_unless_it_was_taken_off_the_list()
+    public async Task The_food_list_comes_by_name_without_what_was_taken_off_it()
     {
-        var large = await _shelf.PutAsync(() => FoodCalled("Zkoshary large", Dish + " كبير"));
-        var small = await _shelf.PutAsync(() => FoodCalled("Akoshary small", Dish + " صغير"));
-        var off = await _shelf.PutAsync(() => FoodCalled("Zkoshary old", Dish), (nameof(FoodDatabase.IsActive), false));
-        var foods = GetService<IFoodDatabaseRepository>();
+        var last = await _shelf.PutAsync(() => FoodCalled("Zkoshary"));
+        var first = await _shelf.PutAsync(() => FoodCalled("Akoshary"));
+        var off = await _shelf.PutAsync(() => FoodCalled("Bkoshary"), (nameof(FoodDatabase.IsActive), false));
 
-        (await foods.SearchAsync(Dish)).Select(f => f.Id).Should().Equal(small.Id, large.Id);
-        (await foods.SearchAsync("Zkoshary")).Select(f => f.Id).Should().Equal(large.Id);
-        (await foods.SearchAsync(" ")).Select(f => f.Id).Should().Contain([small.Id, large.Id]).And.NotContain(off.Id);
+        var foods = (await GetService<IFoodDatabaseRepository>().GetActiveAsync()).Select(f => f.Id).ToList();
+
+        foods.Should().ContainInOrder(first.Id, last.Id).And.NotContain(off.Id);
     }
 
     private MealPlan Diet() => MealPlan.Create(Coach, Gym, new MealPlanDetails { Name = "دايت", DailyCalorieTarget = 1800, MacroTargets = new(130, 180, 60) }, isTemplate: false);

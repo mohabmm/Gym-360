@@ -95,6 +95,24 @@ void _addTests() {
     expect(log.sent('GET').where((r) => r.path == ApiEndpoints.foodLog), hasLength(2), reason: 'the day shows it');
   });
 
+  testWidgets('a food with another name in brackets is saved under its first one', (tester) async {
+    final log = _FoodLog();
+    log.found = [{...log.found!.single, 'name': "Ta'ameya (Falafel)", 'nameArabic': 'رز (فلافل)'}];
+    await log.open(tester);
+    await tester.tap(find.text('إضافة وجبة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'رز');
+    await letNetworkAnswer(tester);
+    await tester.tap(find.text('رز (فلافل)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await letNetworkAnswer(tester);
+
+    final saved = (log.sent('POST').single.bodyAsMap!['foodItems'] as List).single['name'] as String;
+    final shown = DietFoodModel(name: saved, quantity: 100, unit: 'g');
+    expect((shown.displayName(true), shown.displayName(false)), ('رز', "Ta'ameya (Falafel)"));
+  });
+
   testWidgets('grams typed on an Arabic keyboard count too', (tester) async {
     final log = _FoodLog();
     await log.open(tester);

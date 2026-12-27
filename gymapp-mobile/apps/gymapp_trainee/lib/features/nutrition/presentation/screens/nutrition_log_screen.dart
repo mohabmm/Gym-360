@@ -388,7 +388,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
 
   /// "رز (Rice)", the way the diet's foods are named, so the day reads in the app's language.
   static String _nameInLog(FoodItemModel food) {
-    final arabic = food.nameAr ?? '';
+    final arabic = (food.nameAr ?? '').split(' (').first;
     return arabic.isEmpty ? food.name : '$arabic (${food.name})';
   }
 
