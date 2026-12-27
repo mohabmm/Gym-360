@@ -125,7 +125,7 @@ class TelemetryService {
     } catch (_) {/* keep nulls */}
 
     _timer = Timer.periodic(flushInterval, (_) => unawaited(flush()));
-    unawaited(_reflushPersisted());
+    unawaited(_sendLeftFromLastTime());
   }
 
   /// Logs a structured message. Heavy lifting (context, redaction, enqueue) is
@@ -235,6 +235,16 @@ class TelemetryService {
       }
     } catch (_) {
       // swallow — telemetry failure must never surface to the user
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  /// Holds off [flush] while it runs: a batch kept meanwhile would be deleted with the old ones.
+  Future<void> _sendLeftFromLastTime() async {
+    _flushing = true;
+    try {
+      await _reflushPersisted();
     } finally {
       _flushing = false;
     }

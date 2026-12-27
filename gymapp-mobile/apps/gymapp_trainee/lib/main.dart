@@ -79,7 +79,6 @@ Future<void> _initializePlatform() async {
     Hive.openBox(StorageKeys.exerciseCacheBox),
     Hive.openBox(StorageKeys.workoutCacheBox),
     Hive.openBox(StorageKeys.offlineQueueBox),
-    Hive.openBox(StorageKeys.consentBox),
   ]);
   await WebCacheOwner.claim('gymapp-trainee', const [
     StorageKeys.userBox,
@@ -89,7 +88,6 @@ Future<void> _initializePlatform() async {
     StorageKeys.exerciseCacheBox,
     StorageKeys.workoutCacheBox,
     StorageKeys.offlineQueueBox,
-    StorageKeys.consentBox,
     StorageKeys.telemetryQueueBox,
   ]);
 
