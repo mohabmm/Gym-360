@@ -121,6 +121,7 @@ void main() {
       expect(ExerciseLabels.matches(ex, 'الصدر'), isTrue);
       expect(ExerciseLabels.matches(ex, ''), isTrue);
       expect(ExerciseLabels.matches(ex, 'squat'), isFalse);
+      expect(ExerciseLabels.matches(_exercise(nameAr: 'رفرفة أكتاف'), 'رفرفه اكتاف'), isTrue, reason: 'however it is spelled');
     });
   });
 }

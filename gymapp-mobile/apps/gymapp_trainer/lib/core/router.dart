@@ -64,6 +64,8 @@ class AppRoutes {
   static const String assignWorkout = '/clients/:clientId/assign-workout';
   static const String workouts = '/workouts';
   static const String workoutBuilder = '/workouts/builder';
+  /// The builder with "save as template" already on.
+  static const String templateBuilder = '/workouts/builder?template=true';
   static const String workoutBuilderEdit = '/workouts/builder/:workoutId';
   static const String templateLibrary = '/workouts/templates';
   static const String programBuilder = '/workouts/program-builder';
@@ -265,7 +267,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.workoutBuilder,
-        builder: (context, state) => const WorkoutBuilderScreen(),
+        builder: (context, state) => WorkoutBuilderScreen(asTemplate: state.uri.queryParameters['template'] == 'true'),
       ),
       GoRoute(
         path: AppRoutes.workoutBuilderEdit,

@@ -1,12 +1,13 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../core/plain_text.dart';
-
 /// [ar] on an Arabic screen when there is one, else [name].
 String _shown(String name, String? ar, bool isArabic) => isArabic && ar != null && ar.isNotEmpty ? ar : name;
 
 /// Whether the coach's search [query] is in either name, whichever way it is spelled.
 bool _isNamed(String name, String? ar, String query) => plainText('$name ${ar ?? ''}').contains(plainText(query));
+
+/// The name the server needs: the English one, or the Arabic one when that is all the coach typed.
+String nameToSend(String name, String nameAr) => name.trim().isNotEmpty ? name.trim() : nameAr.trim();
 
 extension WorkoutNames on WorkoutModel {
   String shownName({required bool isArabic}) => _shown(name, nameAr, isArabic);
@@ -23,4 +24,8 @@ extension WorkoutNames on WorkoutModel {
 extension ProgramNames on ProgramModel {
   String shownName({required bool isArabic}) => _shown(name, nameAr, isArabic);
   bool isNamed(String query) => _isNamed(name, nameAr, query);
+
+  /// "1 week", «4 أسابيع».
+  String weeksLabel({required bool isArabic}) =>
+      isArabic ? ArabicNoun.weeks.of(durationWeeks) : '$durationWeeks ${durationWeeks == 1 ? 'week' : 'weeks'}';
 }

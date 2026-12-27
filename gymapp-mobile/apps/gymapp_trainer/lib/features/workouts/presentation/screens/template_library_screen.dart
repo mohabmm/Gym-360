@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/router.dart';
 import '../providers/workout_providers.dart';
+import '../workout_names.dart';
 
 class TemplateLibraryScreen extends ConsumerStatefulWidget {
   const TemplateLibraryScreen({super.key});
@@ -41,47 +42,65 @@ class _TemplateLibraryScreenState
     super.dispose();
   }
 
-  ({IconData icon, String label, VoidCallback onPressed}) _fabConfigFor(
-      int tabIndex, bool isArabic, BuildContext context) {
-    switch (tabIndex) {
-      case 1: // Templates
-        return (
-          icon: Icons.add,
-          label: isArabic ? 'قالب جديد' : 'New Template',
-          onPressed: () async {
-            await context.push(AppRoutes.workoutBuilder);
-            if (context.mounted) {
-              ref.invalidate(trainerWorkoutsProvider);
-              ref.invalidate(workoutTemplatesProvider);
-            }
-          },
-        );
-      case 2: // Programs
-        return (
-          icon: Icons.add,
-          label: isArabic ? 'برنامج جديد' : 'New Program',
-          onPressed: () => context.push(AppRoutes.programBuilder),
-        );
-      case 0:
-      default:
-        return (
-          icon: Icons.add,
-          label: isArabic ? 'تمرين جديد' : 'New Workout',
-          onPressed: () async {
-            await context.push(AppRoutes.workoutBuilder);
-            if (context.mounted) {
-              ref.invalidate(trainerWorkoutsProvider);
-              ref.invalidate(workoutTemplatesProvider);
-            }
-          },
-        );
-    }
-  }
+  /// Opens the builder, which reloads the lists when it saves.
+  void _buildWorkout({bool template = false}) =>
+      context.push(template ? AppRoutes.templateBuilder : AppRoutes.workoutBuilder);
+
+  /// What the button at the bottom makes, by the tab that is open.
+  (String, VoidCallback) _newItem(bool isArabic) => switch (_currentTab) {
+        1 => (isArabic ? 'قالب جديد' : 'New Template', () => _buildWorkout(template: true)),
+        2 => (isArabic ? 'برنامج جديد' : 'New Program', () => context.push(AppRoutes.programBuilder)),
+        _ => (isArabic ? 'تمرين جديد' : 'New Workout', _buildWorkout),
+      };
+
+  bool get _isSearching => _searchQuery.trim().isNotEmpty;
+
+  Widget _workoutCard(WorkoutModel workout, bool isArabic) => _WorkoutCard(
+        workout: workout,
+        isArabic: isArabic,
+        onTap: () => context.push('/workouts/builder/${workout.id}'),
+      );
+
+  // The server's list of workouts has the templates too; those have their own tab.
+  Widget _workoutsTab(bool isArabic) => _ListTab<WorkoutModel>(
+        provider: trainerWorkoutsProvider,
+        isShown: (w) => !w.isTemplate && w.isNamed(_searchQuery),
+        isSearching: _isSearching,
+        whenEmpty: EmptyState(
+          icon: Icons.fitness_center,
+          title: isArabic ? 'لا توجد تمارين' : 'No workouts yet',
+          subtitle: isArabic ? 'انشئ أول تمرين لك' : 'Create your first workout',
+        ),
+        cardOf: (w) => _workoutCard(w, isArabic),
+      );
+
+  Widget _templatesTab(bool isArabic) => _ListTab<WorkoutModel>(
+        provider: workoutTemplatesProvider,
+        isShown: (w) => w.isNamed(_searchQuery),
+        isSearching: _isSearching,
+        whenEmpty: EmptyState(
+          icon: Icons.library_books_outlined,
+          title: isArabic ? 'لا توجد قوالب' : 'No templates',
+        ),
+        cardOf: (w) => _workoutCard(w, isArabic),
+      );
+
+  Widget _programsTab(bool isArabic) => _ListTab<ProgramModel>(
+        provider: trainerProgramsProvider,
+        isShown: (p) => p.isNamed(_searchQuery),
+        isSearching: _isSearching,
+        whenEmpty: EmptyState(
+          icon: Icons.event_note_outlined,
+          title: isArabic ? 'لا توجد برامج' : 'No programs yet',
+          subtitle: isArabic ? 'انشئ برنامجا متعدد الاسابيع' : 'Create a multi-week program',
+        ),
+        cardOf: (p) => _ProgramCard(program: p, isArabic: isArabic),
+      );
 
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final fab = _fabConfigFor(_currentTab, isArabic, context);
+    final (newLabel, makeNew) = _newItem(isArabic);
 
     return Scaffold(
       appBar: AppBar(
@@ -90,13 +109,7 @@ class _TemplateLibraryScreenState
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: isArabic ? 'إنشاء تمرين' : 'Create Workout',
-            onPressed: () async {
-              await context.push(AppRoutes.workoutBuilder);
-              if (context.mounted) {
-                ref.invalidate(trainerWorkoutsProvider);
-                ref.invalidate(workoutTemplatesProvider);
-              }
-            },
+            onPressed: _buildWorkout,
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
@@ -145,239 +158,92 @@ class _TemplateLibraryScreenState
             child: TabBarView(
               controller: _tabController,
               children: [
-                _WorkoutsTab(
-                    searchQuery: _searchQuery,
-                    isArabic: isArabic),
-                _TemplatesTab(
-                    searchQuery: _searchQuery,
-                    isArabic: isArabic),
-                _ProgramsTab(
-                    searchQuery: _searchQuery,
-                    isArabic: isArabic),
+                _workoutsTab(isArabic),
+                _templatesTab(isArabic),
+                _programsTab(isArabic),
               ],
             ),
           ),
         ],
       )),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: fab.onPressed,
-        icon: Icon(fab.icon),
-        label: Text(fab.label),
+        onPressed: makeNew,
+        icon: const Icon(Icons.add),
+        label: Text(newLabel),
       ),
     );
   }
 }
 
-class _WorkoutsTab extends ConsumerWidget {
-  final String searchQuery;
-  final bool isArabic;
+/// One tab: the items of [provider] called what the coach searches for.
+class _ListTab<T> extends ConsumerWidget {
+  final AutoDisposeFutureProvider<List<T>> provider;
+  final bool Function(T item) isShown;
+  final bool isSearching;
+  final Widget whenEmpty;
+  final Widget Function(T item) cardOf;
 
-  const _WorkoutsTab(
-      {required this.searchQuery, required this.isArabic});
+  const _ListTab({
+    required this.provider,
+    required this.isShown,
+    required this.isSearching,
+    required this.whenEmpty,
+    required this.cardOf,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final workoutsAsync = ref.watch(trainerWorkoutsProvider);
-
-    return workoutsAsync.when(
-      data: (workouts) {
-        // BE's /training/workouts returns both templates and non-templates.
-        // The Templates tab shows templates; My Workouts should only list
-        // actual workouts.
-        final nonTemplates =
-            workouts.where((w) => !w.isTemplate).toList();
-        final filtered = searchQuery.isEmpty
-            ? nonTemplates
-            : nonTemplates.where((w) {
-                final name = (w.nameAr ?? w.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
-              }).toList();
-
-        if (filtered.isEmpty) {
-          return EmptyState(
-            icon: Icons.fitness_center,
-            title: isArabic ? 'لا توجد تمارين' : 'No workouts yet',
-            subtitle: isArabic
-                ? 'انشئ أول تمرين لك'
-                : 'Create your first workout',
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(trainerWorkoutsProvider),
-          child: ListView.builder(
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ref.watch(provider).when(
+          data: (all) {
+            final items = all.where(isShown).toList();
+            if (items.isEmpty) {
+              return isSearching
+                  ? EmptyState(icon: Icons.search_off, title: isArabic ? 'لا توجد نتائج' : 'No results')
+                  : whenEmpty;
+            }
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(provider),
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: items.length,
+                itemBuilder: (_, index) => cardOf(items[index]),
+              ),
+            );
+          },
+          loading: () => ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final workout = filtered[index];
-              return _WorkoutCard(
-                workout: workout,
-                isArabic: isArabic,
-                onTap: () =>
-                    context.push('/workouts/builder/${workout.id}'),
-              );
-            },
+            itemCount: 5,
+            itemBuilder: (_, __) => const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: ShimmerCard(height: 80),
+            ),
+          ),
+          error: (e, _) => AppErrorWidget(
+            message: loadFailureText(e, isArabic: isArabic),
+            onRetry: () => ref.invalidate(provider),
           ),
         );
-      },
-      loading: () => ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: 5,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: ShimmerCard(height: 80),
-        ),
-      ),
-      error: (e, _) => AppErrorWidget(
-        message: loadFailureText(e, isArabic: isArabic),
-        onRetry: () => ref.invalidate(trainerWorkoutsProvider),
-      ),
-    );
   }
 }
 
-class _TemplatesTab extends ConsumerWidget {
-  final String searchQuery;
+class _ProgramCard extends StatelessWidget {
+  final ProgramModel program;
   final bool isArabic;
 
-  const _TemplatesTab(
-      {required this.searchQuery, required this.isArabic});
+  const _ProgramCard({required this.program, required this.isArabic});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final templatesAsync = ref.watch(workoutTemplatesProvider);
-
-    return templatesAsync.when(
-      data: (templates) {
-        final filtered = searchQuery.isEmpty
-            ? templates
-            : templates.where((w) {
-                final name = (w.nameAr ?? w.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
-              }).toList();
-
-        if (filtered.isEmpty) {
-          return EmptyState(
-            icon: Icons.library_books_outlined,
-            title: isArabic ? 'لا توجد قوالب' : 'No templates',
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(workoutTemplatesProvider),
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final workout = filtered[index];
-              return _WorkoutCard(
-                workout: workout,
-                isArabic: isArabic,
-                onTap: () =>
-                    context.push('/workouts/builder/${workout.id}'),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: 5,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: ShimmerCard(height: 80),
+  Widget build(BuildContext context) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.calendar_month)),
+          title: Text(program.shownName(isArabic: isArabic)),
+          subtitle: Text(program.weeksLabel(isArabic: isArabic)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('${AppRoutes.programBuilder}/${program.id}'),
         ),
-      ),
-      error: (e, _) => AppErrorWidget(
-        message: loadFailureText(e, isArabic: isArabic),
-        onRetry: () => ref.invalidate(workoutTemplatesProvider),
-      ),
-    );
-  }
-}
-
-class _ProgramsTab extends ConsumerWidget {
-  final String searchQuery;
-  final bool isArabic;
-
-  const _ProgramsTab(
-      {required this.searchQuery, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final programsAsync = ref.watch(trainerProgramsProvider);
-
-    return programsAsync.when(
-      data: (programs) {
-        final filtered = searchQuery.isEmpty
-            ? programs
-            : programs.where((p) {
-                final name = (p.nameAr ?? p.name).toLowerCase();
-                return name.contains(searchQuery.toLowerCase());
-              }).toList();
-
-        if (filtered.isEmpty) {
-          return EmptyState(
-            icon: Icons.event_note_outlined,
-            title: isArabic ? 'لا توجد برامج' : 'No programs yet',
-            subtitle: isArabic
-                ? 'انشئ برنامجا متعدد الاسابيع'
-                : 'Create a multi-week program',
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(trainerProgramsProvider),
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final program = filtered[index];
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.calendar_month),
-                  ),
-                  title: Text(program.nameAr ?? program.name),
-                  subtitle: Text(
-                    isArabic
-                        ? '${program.durationWeeks} أسابيع'
-                        : '${program.durationWeeks} weeks',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context
-                      .push('${AppRoutes.programBuilder}/${program.id}'),
-                ),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: 4,
-        itemBuilder: (_, __) => const Padding(
-          padding: EdgeInsets.only(bottom: 8),
-          child: ShimmerCard(height: 72),
-        ),
-      ),
-      error: (e, _) => AppErrorWidget(
-        message: loadFailureText(e, isArabic: isArabic),
-        onRetry: () => ref.invalidate(trainerProgramsProvider),
-      ),
-    );
-  }
-}
-
-String _exerciseCountLabel(int count, bool isArabic) {
-  if (!isArabic) return '$count ${count == 1 ? 'exercise' : 'exercises'}';
-  // Arabic plural rules: 1 = singular, 2 = dual, 3-10 = plural, 11+ = singular form.
-  if (count == 0) return 'لا تمارين';
-  if (count == 1) return 'تمرين واحد';
-  if (count == 2) return 'تمرينان';
-  if (count >= 3 && count <= 10) return '$count تمارين';
-  return '$count تمرين';
+      );
 }
 
 class _WorkoutCard extends StatelessWidget {
@@ -422,18 +288,13 @@ class _WorkoutCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isArabic && workout.nameAr != null
-                          ? workout.nameAr!
-                          : workout.name,
+                      workout.shownName(isArabic: isArabic),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      _exerciseCountLabel(
-                        workout.exerciseCount ?? workout.exercises.length,
-                        isArabic,
-                      ),
+                      workout.exercisesLabel(isArabic: isArabic),
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
