@@ -112,6 +112,7 @@ public static class InfrastructureExtensions
                     .WithIntervalInSeconds(outboxIntervalSeconds)
                     .RepeatForever()));
         });
+        builder.AddDailyBackup();
         builder.Services.AddQuartzHostedService();
 
         // --- MediatR (API assembly only — each module registers its own handlers via Add{Module}Module) ---
