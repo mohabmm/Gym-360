@@ -1,0 +1,15 @@
+ModerateTestimonialCommand
+  TestimonialId: needed, a real one
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  ModeratedBy: needed, a real one
+SubmitTrainerRatingCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  ClientId: needed, a real one
+  SessionId: needed, a real one
+  Stars: a number, from 1, up to 5
+  Comment: optional, up to 1000 letters
+ToggleLeaderboardOptOutCommand
+  UserId: needed, a real one
+  GymId: needed, a real one

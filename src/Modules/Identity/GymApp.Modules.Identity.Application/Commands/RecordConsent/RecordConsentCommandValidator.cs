@@ -25,7 +25,8 @@ internal sealed class RecordConsentCommandValidator : AbstractValidator<RecordCo
             .WithMessage($"Consent type must be one of: {string.Join(", ", AllowedConsentTypes)}.");
 
         RuleFor(x => x.ConsentText)
-            .NotEmpty().WithMessage("Consent text is required.");
+            .NotEmpty().WithMessage("Consent text is required.")
+            .MaximumLength(2000);
 
         RuleFor(x => x.IpAddress)
             .NotEmpty().WithMessage("IP address is required.");

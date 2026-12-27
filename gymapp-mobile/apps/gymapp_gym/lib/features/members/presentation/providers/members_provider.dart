@@ -146,24 +146,6 @@ final memberPaymentsProvider =
 );
 
 // ---------------------------------------------------------------------------
-// Next Member Number suggestion
-// ---------------------------------------------------------------------------
-final nextMemberNumberProvider = FutureProvider.autoDispose<String>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  // migrated to currentGymIdProvider
-  final gymId = ref.watch(currentGymIdProvider);
-  try {
-    final result = await apiClient.get<String>(
-      '${ApiEndpoints.gymMembers(GymId(gymId))}/next-number',
-      parser: (data) => data.toString(),
-    );
-    return result;
-  } catch (_) {
-    return '1';
-  }
-});
-
-// ---------------------------------------------------------------------------
 // Member search (pickers: assign package, …)
 // ---------------------------------------------------------------------------
 

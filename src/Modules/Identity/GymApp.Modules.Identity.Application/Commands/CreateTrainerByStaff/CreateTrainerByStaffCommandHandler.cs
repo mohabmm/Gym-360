@@ -7,11 +7,14 @@ using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
 using GymApp.Modules.Identity.Domain.ValueObjects;
-using GymApp.Modules.Identity.IntegrationEvents;
 using DomainEntities = GymApp.Modules.Identity.Domain.Entities;
 
 namespace GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 
+/// <summary>
+/// Only the account. The desk then adds the coach to the gym's list itself (POST gyms/{id}/trainers),
+/// and that is where the plan's number of coaches is checked.
+/// </summary>
 internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<CreateTrainerByStaffCommand, CreateTrainerByStaffResult>
 {
     // New staff-created trainers log in with StaffCreatedAccount.DefaultPassword.
@@ -21,23 +24,16 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
-    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public CreateTrainerByStaffCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
-        IPasswordHasher passwordHasher,
-        IIntegrationEventPublisher integrationEvents)
+        IPasswordHasher passwordHasher)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
-        _integrationEvents = integrationEvents;
     }
-
-    private void EnqueueTrainerLinked(Guid userId, Guid gymId) =>
-        _integrationEvents.Enqueue(new UserLinkedToGymIntegrationEvent(
-            userId, gymId, UserRole.Trainer.ToString()));
 
     public async Task<Result<CreateTrainerByStaffResult>> Handle(CreateTrainerByStaffCommand request, CancellationToken cancellationToken)
     {
@@ -82,7 +78,6 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
             return Result.Failure<CreateTrainerByStaffResult>(linkResult.Error);
 
         await _userRepository.AddAsync(user, cancellationToken);
-        EnqueueTrainerLinked(user.Id, request.GymId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(new CreateTrainerByStaffResult(user.Id, StaffCreatedAccount.DefaultPassword));
@@ -106,7 +101,6 @@ internal sealed class CreateTrainerByStaffCommandHandler : ICommandHandler<Creat
         var link = user.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null);
         if (link.IsFailure)
             return Result.Failure<CreateTrainerByStaffResult>(link.Error);
-        EnqueueTrainerLinked(user.Id, gymId);
 
         _userRepository.Update(user);
         await _unitOfWork.SaveChangesAsync(ct);

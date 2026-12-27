@@ -37,8 +37,8 @@ internal sealed class LogInBodyScanCommandValidator : AbstractValidator<LogInBod
             RuleFor(v => v.HeightCm)
                 .InclusiveBetween(BodyComposition.MinHeightCm, BodyComposition.MaxHeightCm)
                 .When(v => v.HeightCm is not null);
-            RuleFor(v => v.SkeletalMuscleMassKg).GreaterThan(0).When(v => v.SkeletalMuscleMassKg is not null);
-            RuleFor(v => v.BodyWaterKg).GreaterThan(0).When(v => v.BodyWaterKg is not null);
+            RuleFor(v => v.SkeletalMuscleMassKg).GreaterThan(0).LessThanOrEqualTo(350).When(v => v.SkeletalMuscleMassKg is not null);
+            RuleFor(v => v.BodyWaterKg).GreaterThan(0).LessThanOrEqualTo(350).When(v => v.BodyWaterKg is not null);
         }
     }
 }
