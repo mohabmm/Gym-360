@@ -93,6 +93,19 @@ void main() {
     expect(find.text('Omar Said'), findsNothing);
   });
 
+  // The desk took the last session back, or another phone used it, after this page was loaded.
+  testWidgets('a client whose sessions ran out meanwhile: the coach reads that reason, and nothing is recorded', (tester) async {
+    t.adapter.onPost(ApiEndpoints.sessionQuickLog,
+        respond: (_) => t.adapter.error(400,
+            code: 'Scheduling.NoSessionsRemaining', message: 'This client has no sessions left in their package.'));
+    await _open(tester, const [_paid]);
+    await _record(tester);
+
+    expect(find.text('لا توجد حصص متبقية في الباقة'), findsOneWidget);
+    expect(find.text('تعذّر تسجيل الحصة، حاول مرة أخرى'), findsNothing, reason: 'trying again would never work');
+    expect(find.byKey(const ValueKey('record-session')), findsOneWidget, reason: 'still on the sheet, not "recorded"');
+  });
+
   for (final flag in _allFlags) {
     testWidgets('after recording, only what this gym has is offered: $flag', (tester) async {
       _serverAnswers();
