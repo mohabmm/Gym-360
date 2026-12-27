@@ -1,0 +1,138 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+/// How the numbers on "My Progress" are said: a member reads these words, not the numbers behind them.
+const _ar = ExerciseProgressStrings(true);
+const _en = ExerciseProgressStrings(false);
+
+MonthlyRecap _month({int sessions = 0, int before = 0, double volume = 0, double volumeBefore = 0, int month = 12}) =>
+    MonthlyRecap(
+      month: ProgressMonth(2026, month),
+      sessions: sessions,
+      previousSessions: before,
+      volume: volume,
+      previousVolume: volumeBefore,
+    );
+
+void _against() => group('against last month', () {
+      test('sessions: more, fewer or the same', () {
+        expect(_en.sessionsVs(_month(sessions: 5, before: 2)), '▲ 3 vs November');
+        expect(_ar.sessionsVs(_month(sessions: 2, before: 5)), '▼ 3 عن نوفمبر');
+        expect(_ar.sessionsVs(_month(sessions: 2, before: 2)), 'نفس نوفمبر');
+        expect(_en.sessionsVs(_month(sessions: 1, month: 1)), '▲ 1 vs December');
+      });
+
+      test('kilos: in percent, and a change too small to see is "the same", never an arrow with 0%', () {
+        expect(_en.volumeVs(_month(volume: 1206, volumeBefore: 1000)), '▲ 21% vs November');
+        expect(_ar.volumeVs(_month(volume: 896, volumeBefore: 1000)), '▼ 10% عن نوفمبر');
+        expect(_ar.volumeVs(_month(volume: 998, volumeBefore: 1000)), 'نفس نوفمبر');
+        expect(_en.volumeVs(_month(volume: 1000)), isNull);
+      });
+
+      test('one session against the last of the same day', () {
+        expect(_en.vsLastDay(7.6, 'Push Day'), '▲ 8% vs last Push Day');
+        expect(_ar.vsLastDay(-12, 'Push Day'), '▼ 12% عن آخر يوم الدفع');
+        expect(_ar.vsLastDay(0, 'Push Day'), 'زي آخر يوم الدفع');
+        expect(_en.vsLastDay(-0.4, null), 'Same as last Other');
+      });
+    });
+
+void _amounts() => group('amounts', () {
+      test('kilos are grouped in thousands, and time is hours and minutes', () {
+        expect([950.4, 18420, 1234567].map((v) => _en.thousands(v.toDouble())), ['950', '18,420', '1,234,567']);
+        expect([40, 60, 700].map(_en.hoursMinutes), ['40m', '1h 0m', '11h 40m']);
+        expect(_ar.hoursMinutes(700), '11 س 40 د');
+        expect(_en.averagePerSession(175, 3), 'Avg 58 min / session');
+        expect(_ar.averagePerSession(176, 3), 'متوسط 59 دقيقة للحصة');
+      });
+
+      test('what was lifted, in cars: whole ones only, and none under one', () {
+        expect(_en.sessionCars(1499), isNull);
+        expect(_en.sessionCars(1500), 'As heavy as 1 car!');
+        expect(_ar.sessionCars(4600), 'ده وزن 3 عربيات!');
+        expect(_en.carsLine(1, ProgressAudience.member), "That's 1 car lifted this month!");
+        expect(_ar.carsLine(2, ProgressAudience.coach), 'العميل رفع ما يعادل عربيتين الشهر ده');
+      });
+
+      test('a record says how much above the best before it, or just that it is one', () {
+        PersonalRecord record(Map<String, dynamic> entry, double? gain) => PersonalRecord(
+              exercise: ExerciseHistoryModel.fromJson({'key': 'x', 'name': 'x', 'entries': const [], 'trend': const {}}),
+              entry: ExerciseEntryModel.fromJson({'sessionId': 's', 'date': '2026-12-01', 'sessionNumber': 1, 'sets': 1, ...entry}),
+              gain: gain,
+            );
+        final bench = {'reps': '8', 'weight': 62.5};
+        final plank = {
+          'reps': '95s',
+          'measure': 'time',
+          'bestSeconds': 95,
+          'setEntries': [
+            {'seconds': 95},
+          ],
+        };
+        expect((_en.recordValue(record(bench, 2.5)), _en.recordGain(record(bench, 2.5))), ('62.5 kg', '▲ 2.5 kg'));
+        expect((_ar.recordValue(record(plank, 15)), _ar.recordGain(record(plank, 15))), ('1:35', '▲ 15ث'));
+        expect(_ar.recordGain(record(bench, null)), 'رقم قياسي');
+      });
+    });
+
+void _counted() => group('counted things, one and many', () {
+      test('in Arabic, with its own forms for one, two, a few and many', () {
+        expect([1, 2, 5, 12].map(_ar.targetsSet),
+            ['حدد مدربك لك هدف واحد', 'حدد مدربك لك هدفين', 'حدد مدربك لك 5 أهداف', 'حدد مدربك لك 12 هدف']);
+        expect([1, 3].map(_ar.recordsTitle), ['رقم قياسي جديد', '3 أرقام قياسية جديدة']);
+        expect([1, 4].map((n) => _ar.setsToggle(n, false)), ['مجموعة واحدة', '4 مجموعات']);
+        expect(_ar.milestoneTitle(const Milestone.sessions(1)), 'أول حصة مع مدربك!');
+        expect(_ar.milestoneTitle(const Milestone.sessions(10)), '10 حصص مع مدربك!');
+      });
+
+      test('in English, no "1 sessions" and no "5 session"', () {
+        String of(String Function(int) say) => '${say(1)}, ${say(5)}';
+        expect(of(_en.sessionsCount), '1 session, 5 sessions');
+        expect(of(_en.sessionsLeft), '1 session left in your package, 5 sessions left in your package');
+        expect(of(_en.recordsTitle), '1 new personal record, 5 new personal records');
+        expect(of(_en.targetsSet), 'Your coach set 1 target for you, Your coach set 5 targets for you');
+        expect(of(_en.bests), '1 new best, 5 new bests');
+        expect(of(_en.targetsHit), '1 coach target hit, 5 coach targets hit');
+        expect(of(_en.targetsHitCount), '1 target hit, 5 targets hit');
+        expect(of(_en.exercisesCount), '1 exercise, 5 exercises');
+        expect(of((n) => _en.setsToggle(n, false)), '1 set, 5 sets');
+        expect(of(_en.prsBadge), 'NEW PR, 5 PRs');
+        expect(of(_en.bestStreak), 'Best ever: 1 week, Best ever: 5 weeks');
+        expect(of(_en.sessionsLogged), '1 session with exercises logged, 5 sessions with exercises logged');
+        expect(of((n) => _en.milestoneTitle(Milestone.tonnes(n))), '1 tonne lifted!, 5 tonnes lifted!');
+        expect(of((n) => _en.milestoneTitle(Milestone.sessions(n))), 'Your first coached session!, 5 coached sessions!');
+      });
+    });
+
+void _people() => group('names', () {
+      test('the coach by name when known, never "Coach" and a blank', () {
+        expect(_ar.coachLabel('أحمد'), 'كابتن أحمد');
+        expect([null, ' '].map(_ar.coachLabel), ['مدربك', 'مدربك']);
+        expect(_en.trainedAt('First Gym', 'Ahmed'), 'Trained at First Gym with Coach Ahmed');
+        expect([null, ''].map((c) => _en.trainedAt('First Gym', c)), ['Trained at First Gym', 'Trained at First Gym']);
+        expect(_en.startsWith('Ahmed'), endsWith('with Coach Ahmed'));
+        expect(_en.startsWith(' '), endsWith('with your coach'));
+      });
+
+      test('muscles in the reader\'s language, and one the app has no word for as the library writes it', () {
+        expect((_ar.muscle('Chest'), _en.muscle('Chest'), _en.muscle('FullBody')), ('الصدر', 'Chest', 'Full body'));
+        expect((_ar.muscle('Neck'), _en.muscle('Neck')), ('Neck', 'Neck'));
+      });
+    });
+
+void main() {
+  _against();
+  _amounts();
+  _counted();
+  _people();
+
+  test('a target says its sets, reps or time, and kilos, with a dash for what the coach left out', () {
+    String target({int? sets, String? reps, double? weight, int? seconds}) =>
+        _en.target(ExerciseTargetModel(sets: sets, reps: reps, weight: weight, seconds: seconds));
+    expect(target(sets: 3, reps: '8-10', weight: 62.5), '3 × 8-10 @ 62.5 kg');
+    expect(target(reps: '10'), '- × 10');
+    expect(target(sets: 4), '4 × -');
+    expect(target(sets: 3, seconds: 90), '3 × 1:30');
+    expect(target(weight: 70, reps: ''), '70 kg');
+  });
+}

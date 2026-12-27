@@ -65,8 +65,11 @@ extension ProgressStrings on ExerciseProgressStrings {
   String? volumeVs(MonthlyRecap r) {
     final pct = r.volumeChangePercent;
     if (pct == null) return null;
-    return '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${_p('عن ${monthName(r.month.previous)}', 'vs ${monthName(r.month.previous)}')}';
+    final prev = monthName(r.month.previous);
+    return pct.round() == 0 ? _p('نفس $prev', 'Same as $prev') : '${percentChange(pct)} ${_p('عن $prev', 'vs $prev')}';
   }
+
+  String percentChange(double pct) => '${pct > 0 ? '▲' : '▼'} ${pct.abs().round()}%';
 
   /// "18,420"
   String thousands(double v) {
@@ -176,7 +179,7 @@ extension ProgressStrings on ExerciseProgressStrings {
   /// "▲ 8% vs last Push Day"
   String vsLastDay(double pct, String? label) {
     final day = dayLabel(label);
-    return '${pct >= 0 ? '▲' : '▼'} ${pct.abs().round()}% ${_p('عن آخر $day', 'vs last $day')}';
+    return pct.round() == 0 ? _p('زي آخر $day', 'Same as last $day') : '${percentChange(pct)} ${_p('عن آخر $day', 'vs last $day')}';
   }
 
   /// "80 × 6": weight first, then reps. On an Arabic screen two bare numbers around a "×" swap
@@ -192,7 +195,7 @@ extension ProgressStrings on ExerciseProgressStrings {
 
   // Session recap (detail).
   String get setColumn => _p('جولة', 'SET');
-  String get todayColumn => _p('النهارده', 'TODAY');
+  String get thisTimeColumn => _p('الحصة دي', 'THIS TIME');
   String get lastTimeColumn => _p('المرة اللي فاتت', 'LAST TIME');
   String get newPersonalRecord => _p('رقم قياسي جديد', 'NEW PERSONAL RECORD');
   String previousBest(String value) => _p('أفضل رقم سابق: $value', 'Previous best: $value');
