@@ -50,6 +50,18 @@ public class QuickLogSessionTests
         await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // A session of the 31st written down on the 2nd is the old month's pay, not the new one's.
+    [Fact]
+    public async Task A_forgotten_session_is_counted_on_the_day_it_was_trained()
+    {
+        var lastWeek = new DateOnly(2026, 11, 9);
+        _packages.GetRemainingWithTrainerAsync(Client, Coach, Gym, Arg.Any<CancellationToken>()).Returns(5);
+
+        await _sut.Handle(_command with { Date = lastWeek, StartTime = new TimeOnly(18, 0) }, CancellationToken.None);
+
+        _events.Received(1).Enqueue(Arg.Is<SessionCompletedIntegrationEvent>(e => e.TrainedOn == lastWeek));
+    }
+
     [Theory]
     [InlineData("  Knee felt fine ", "Knee felt fine")]
     [InlineData("   ", null)]

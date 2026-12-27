@@ -48,6 +48,11 @@ class PaymentModel with _$PaymentModel {
       _PaymentModelJsonParser.parse(json);
 }
 
+extension PaymentDay on PaymentModel {
+  /// When the money was paid. An imported payment is recorded long after that.
+  DateTime? get day => paidAt ?? createdAt;
+}
+
 /// Reconciles the two historical shapes for [PaymentModel.amount]:
 /// - Legacy: `{ "amount": 500.0, "currency": "EGP", ... }`
 /// - PRD /me: `{ "amount": { "amount": 500.0, "currency": "EGP" }, ... }`

@@ -33,6 +33,10 @@ class _Pushes extends FCMService {
 
   @override
   Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
+
+  var nobody = 0;
+  @override
+  Future<void> nobodySignedIn() async => nobody++;
 }
 
 void main() {
@@ -50,6 +54,7 @@ void main() {
 
     expect(login, isNotNull);
     expect(pushes.loginWhenStopped, login);
+    expect(pushes.nobody, greaterThan(0), reason: 'a sign-out with no network is made good later');
   });
 
   /// Test mode and the gym's colours stayed on after signing out, for the next coach on the phone.

@@ -54,6 +54,18 @@ void main() {
 }
 
 void _doneTests() {
+  // One tap on "hard" is not a rating: the member could never rate that session afterwards.
+  for (final (log, label) in const [
+    (SessionMemberLogModel(id: 'l', perceivedExertion: 9), 'Add feedback'),
+    (SessionMemberLogModel(id: 'l', perceivedExertion: 9, rating: 4), 'Already rated'),
+  ]) {
+    testWidgets('with a log rated ${log.rating} offers "$label"', (tester) async {
+      await _open(tester, _session().copyWith(memberLog: log));
+
+      expect(find.text(label), findsOneWidget);
+    });
+  }
+
   testWidgets('on the coach\'s board opens as the full recap', (tester) async {
     await _open(tester, _session(id: 's3'));
 

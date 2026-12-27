@@ -63,10 +63,13 @@ test('opening hours and amenities are kept after "save"', async ({ page, room, e
   expect(hours[5]).toEqual({ ...FRIDAY, openTime: '15:30' });
 
   await expect(page.getByLabel('Pool')).toBeChecked();
+  await field(box(page, 'Gym Profile'), 'Phone').fill('0228888888');
   await page.getByLabel('Sauna').check();
   await button(page, 'Save Amenities').click();
   await expect(page.getByText('Amenities saved.')).toBeVisible();
   expect(await room.bodySent(`PUT ${GYM}`)).toEqual({ amenities: ['Pool', 'Sauna'] });
+  await expect.poll(async () => (await room.calls(`GET ${GYM}`)).length, { message: 'the gym is loaded again' }).toBeGreaterThan(1);
+  await expect(field(box(page, 'Gym Profile'), 'Phone')).toHaveValue('0228888888');
 });
 
 test('new colours keep the logo; a plan without colours says so', async ({ page, room, enter }) => {

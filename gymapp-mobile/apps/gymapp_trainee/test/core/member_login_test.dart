@@ -27,6 +27,10 @@ class _Pushes extends FCMService {
   Future<void> initialize() async => started++;
   @override
   Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
+
+  var nobody = 0;
+  @override
+  Future<void> nobodySignedIn() async => nobody++;
   @override
   Future<void> subscribeToGlobal() async => joined.add('everyone');
   @override
@@ -131,6 +135,7 @@ void main() {
     await auth().logout();
 
     expect(pushes.loginWhenStopped, 'new-access-token');
+    expect(pushes.nobody, 1, reason: 'the app opened with nobody signed in');
   });
 
   test('signing out leaves nothing of the member, the gym or its features on the phone', () async {

@@ -115,8 +115,8 @@ class RevenueDashboardScreen extends ConsumerWidget {
                             NumberFormatter.formatCurrency(Egp(p.amount)),
                             if (p.purpose.isNotEmpty)
                               _purposeLabel(p.purpose, isArabic),
-                            if (p.createdAt != null)
-                              DateFormatter.formatShort(p.createdAt!),
+                            if (p.day != null)
+                              DateFormatter.formatShort(p.day!),
                           ].join(' · '),
                         ),
                         trailing: _StatusBadge(status: p.status, isArabic: isArabic),

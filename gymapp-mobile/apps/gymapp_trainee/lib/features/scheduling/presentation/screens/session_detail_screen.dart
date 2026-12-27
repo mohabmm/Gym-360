@@ -191,12 +191,12 @@ class _Body extends ConsumerWidget {
           ),
         if (session.status.toLowerCase() == 'completed') ...[
           FilledButton.icon(
-            onPressed: session.memberLog != null
+            onPressed: session.memberLog?.rating != null
                 ? null
                 : () => context.push(AppRoutes.sessionFeedback
                     .replaceFirst(':sessionId', session.id)),
             icon: const Icon(Icons.rate_review_outlined),
-            label: Text(session.memberLog != null
+            label: Text(session.memberLog?.rating != null
                 ? (isArabic ? 'تم التقييم' : 'Already rated')
                 : (isArabic ? 'أضف تقييمك' : 'Add feedback')),
           ),

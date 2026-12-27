@@ -167,6 +167,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   @override
   Future<AuthState> build() async {
+    final opened = await _open();
+    if (opened.status == AuthStatus.unauthenticated) unawaited(ref.read(fcmServiceProvider).nobodySignedIn());
+    return opened;
+  }
+
+  Future<AuthState> _open() async {
     // Re-run when ApiClient signals refresh-token failure so we clear state
     // and the router redirects to /login.
     ref.watch(sessionInvalidatedProvider);

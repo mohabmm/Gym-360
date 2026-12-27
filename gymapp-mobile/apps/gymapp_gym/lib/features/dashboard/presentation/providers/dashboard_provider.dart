@@ -244,8 +244,8 @@ final dashboardProvider =
   final revenueThisMonth = payments
       .where((p) =>
           p.status.toLowerCase() == 'completed' &&
-          p.createdAt != null &&
-          p.createdAt!.isAfter(monthStart))
+          p.day != null &&
+          p.day!.isAfter(monthStart))
       .fold<double>(0, (sum, p) => sum + p.amount);
 
   return DashboardData(

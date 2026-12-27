@@ -100,7 +100,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this._ref) : super(const AuthState()) {
     _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded());
+    addListener(_dropPushWhenSignedOut, fireImmediately: false);
     _checkAuth();
+  }
+
+  void _dropPushWhenSignedOut(AuthState now) {
+    if (now.status == AuthStatus.unauthenticated) unawaited(_ref.read(fcmServiceProvider).nobodySignedIn());
   }
 
   /// The server ended the session (signed in on another phone, account stopped, login too old):

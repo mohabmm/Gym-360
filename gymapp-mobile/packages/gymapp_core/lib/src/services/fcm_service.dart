@@ -29,7 +29,14 @@ class FCMService {
 
   /// Nobody is signed in on this phone since [unregister].
   bool _signedOut = false;
+
+  /// The last token drop started; a new login takes its token, and joins its topics, only after it.
+  Future<void> _drop = Future.value();
+
+  /// The token was dropped and none was taken since: nothing left to drop.
+  bool _tokenGone = false;
   static const Duration _unregisterPatience = Duration(seconds: 4);
+  static const Duration _dropPatience = Duration(seconds: 15);
 
   /// iOS only: FCM can't issue a token (or join topics) until Apple has
   /// delivered the APNs token, which arrives asynchronously after launch.
@@ -97,6 +104,7 @@ class FCMService {
   Future<void> initialize() async {
     _signedOut = false;
     final messaging = _messaging;
+    if (messaging != null) _dropLeftover(messaging);
     if (messaging == null) {
       _reportFailure(_PushStep.firebaseUnavailable);
       return;
@@ -118,6 +126,7 @@ class FCMService {
     }
     if (!await _apnsReady(messaging)) return;
 
+    await _drop;
     await _saveCurrentToken(messaging);
     _setupMessageListeners(messaging);
   }
@@ -130,9 +139,28 @@ class FCMService {
     final messaging = _messaging;
     if (messaging == null) return;
     _signedOut = true;
-    await Future.wait([_removeTokenFromBackend(), _deleteToken(messaging)])
+    await Future.wait([_removeTokenFromBackend(), _dropToken(messaging)])
         .timeout(_unregisterPatience, onTimeout: () => const []);
   }
+
+  /// Call it whenever the app finds nobody signed in: at start, or when the server ended the
+  /// session. A sign-out with no network could not drop the token, so the phone would go on
+  /// showing that person's notifications; this is where it is made good.
+  Future<void> nobodySignedIn() async {
+    final messaging = _messaging;
+    if (messaging == null) return;
+    _signedOut = true;
+    if (await _apnsReady(messaging) && _signedOut) await _dropToken(messaging);
+  }
+
+  /// A new login on a phone with no saved token: Firebase may still hold the last person's.
+  void _dropLeftover(FirebaseMessaging messaging) => _drop = _drop.then((_) async {
+        if (await _storage.getFcmToken() != null) return;
+        if (await _apnsReady(messaging)) await _deleteToken(messaging);
+      }).timeout(_dropPatience, onTimeout: () {}).catchError((_) {});
+
+  Future<void> _dropToken(FirebaseMessaging messaging) =>
+      _drop = _drop.then((_) => _deleteToken(messaging)).timeout(_dropPatience, onTimeout: () {});
 
   Future<void> _removeTokenFromBackend() async {
     final token = await _storage.getFcmToken();
@@ -145,8 +173,10 @@ class FCMService {
   }
 
   Future<void> _deleteToken(FirebaseMessaging messaging) async {
+    if (_tokenGone) return;
     try {
       await messaging.deleteToken();
+      _tokenGone = true;
     } catch (e) {
       _reportFailure(_PushStep.unregister, error: e);
     }
@@ -154,6 +184,7 @@ class FCMService {
 
   Future<void> _saveCurrentToken(FirebaseMessaging messaging) async {
     try {
+      _tokenGone = false;
       final token = await messaging.getToken();
       if (token == null) {
         _reportFailure(_PushStep.nullToken);
@@ -210,6 +241,7 @@ class FCMService {
   Future<void> _updateTopic(String topic, {required bool subscribe}) async {
     final messaging = _messaging;
     if (messaging == null || !await _apnsReady(messaging)) return;
+    await _drop;
     try {
       subscribe
           ? await messaging.subscribeToTopic(topic)

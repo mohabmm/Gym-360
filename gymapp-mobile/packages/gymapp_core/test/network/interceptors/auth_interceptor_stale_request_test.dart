@@ -30,6 +30,12 @@ class _FakeStorage extends SecureStorageService {
   }
 
   @override
+  Future<void> saveTokens({required AccessToken accessToken, required RefreshToken refreshToken}) async {
+    this.accessToken = accessToken;
+    this.refreshToken = refreshToken;
+  }
+
+  @override
   Future<void> clearTokens() async {
     clearTokensCalls++;
     accessToken = null;
@@ -55,7 +61,46 @@ class _RejectingApi implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Refuses the old login and renews it, but the person signs out before the renewal is back.
+class _SlowRenewal implements HttpClientAdapter {
+  final void Function() beforeTheAnswer;
+
+  _SlowRenewal(this.beforeTheAnswer);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final renewing = options.path == ApiEndpoints.refreshToken;
+    if (renewing) beforeTheAnswer();
+    final body = renewing ? {'data': {'accessToken': 'renewed-access', 'refreshToken': 'renewed-refresh'}} : {'data': null};
+    return ResponseBody.fromString(jsonEncode(body), renewing ? 200 : 401, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
+  // Every sign-out asks the server something first; on slow wifi its renewal came back after the
+  // phone was handed over and opened the app as the person who had just left.
+  for (final next in const [null, 'next-person']) {
+    test('a renewal that lands after the sign-out does not bring the login back (then: $next)', () async {
+      final storage = _FakeStorage()
+        ..accessToken = 'old-access'
+        ..refreshToken = 'old-refresh';
+      final api = _SlowRenewal(() => storage
+        ..accessToken = next
+        ..refreshToken = next);
+      final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))..httpClientAdapter = api;
+      dio.interceptors.add(AuthInterceptor(storage: storage, dio: dio, onAuthInvalidated: () async {}));
+
+      await expectLater(dio.delete(ApiEndpoints.deviceTokens), throwsA(isA<DioException>()));
+
+      expect((storage.accessToken, storage.refreshToken), (next, next));
+    });
+  }
+
   const carriedTokens = {'no token': null, 'the token of a session that ended since': 'old-access'};
 
   for (final MapEntry(key: what, value: carried) in carriedTokens.entries) {

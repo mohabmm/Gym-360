@@ -39,12 +39,15 @@ export default function SettingsPage() {
   // and sink an otherwise-fine profile save.
   const [colorsTouched, setColorsTouched] = useState(false);
 
+  // Once per gym: saving the amenities loads the gym again, and that must not undo what is typed here.
+  const [filledFor, setFilledFor] = useState<string>();
   useEffect(() => {
-    if (!gym) return;
+    if (!gym || filledFor === gym.id) return;
+    setFilledFor(gym.id);
     setProfile(profileFromGym(gym));
     if (gym.primaryColor) setPrimaryColor(gym.primaryColor);
     if (gym.secondaryColor) setAccentColor(gym.secondaryColor);
-  }, [gym]);
+  }, [gym, filledFor]);
 
   const updateField = (field: keyof GymProfileForm, value: string) =>
     setProfile((current) => ({ ...current, [field]: value }));

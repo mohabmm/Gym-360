@@ -35,7 +35,8 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
 });
 
-test('"Bulk Import" opens the real import page', async ({ page, enter }) => {
+test('"Bulk Import" opens the real import page', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/imports`]: [] });
   await enter('owner', '/members');
   await page.getByRole('link', { name: /Bulk Import/ }).click();
   await expect(page).toHaveURL(/\/data-import$/);

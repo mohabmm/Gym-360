@@ -103,9 +103,11 @@ test('plan templates are listed; copying and archiving work on the right one', a
   expect(asked[0]).toContain('Plans already given stay as they are');
 });
 
+const WITH_CUSTOM_EXERCISES = { 'GET /billing/plan-features': { features: [{ featureCode: 'custom_exercise_library', isEnabled: true }] } };
+
 test('a custom exercise is saved in the gym, next to the shared library', async ({ page, room, enter }) => {
   const SQUAT = { id: 'e1', name: 'Squat', nameAr: 'سكوات', muscleGroups: ['Legs'], equipment: 'Barbell', category: 'Strength', scope: 'Global' };
-  await room.answers({ 'GET /training/exercises': listPage([SQUAT]), 'POST /training/exercises': 'e2' });
+  await room.answers({ 'GET /training/exercises': listPage([SQUAT]), 'POST /training/exercises': 'e2', ...WITH_CUSTOM_EXERCISES });
   await enter('manager', '/exercises');
   await expect(row(page, 'Squat')).toContainText('Barbell');
   await button(page, /Add Custom Exercise/).click();

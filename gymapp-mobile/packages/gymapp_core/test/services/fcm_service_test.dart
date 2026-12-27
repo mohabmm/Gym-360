@@ -17,8 +17,9 @@ class _FakeMessaging implements FirebaseMessaging {
   final List<String> subscribed = [];
   bool tokenRequested = false;
 
-  /// How the phone's token was dropped; stays pending while [offline].
-  bool tokenDropped = false;
+  /// What happened to the phone's token and topics, in order. Dropping stays pending while [offline].
+  final steps = <String>[];
+  bool get tokenDropped => steps.contains('dropped');
   bool offline = false;
   final newTokens = StreamController<String>();
 
@@ -28,7 +29,7 @@ class _FakeMessaging implements FirebaseMessaging {
   @override
   Future<void> deleteToken() async {
     if (offline) await Completer<void>().future;
-    tokenDropped = true;
+    steps.add('dropped');
   }
 
   @override
@@ -39,7 +40,10 @@ class _FakeMessaging implements FirebaseMessaging {
   }
 
   @override
-  Future<void> subscribeToTopic(String topic) async => subscribed.add(topic);
+  Future<void> subscribeToTopic(String topic) async {
+    steps.add('joined $topic');
+    subscribed.add(topic);
+  }
 
   @override
   Future<String?> getToken({
@@ -47,6 +51,7 @@ class _FakeMessaging implements FirebaseMessaging {
     String? vapidKey,
   }) async {
     tokenRequested = true;
+    steps.add('token');
     return 'fcm-token';
   }
 
@@ -141,12 +146,13 @@ class _Server implements HttpClientAdapter {
 void _signOutTests() {
   late _FakeMessaging messaging;
   late _Server server;
+  late _Storage storage;
   late FCMService fcm;
 
   setUp(() {
     messaging = _FakeMessaging();
     server = _Server();
-    final storage = _Storage();
+    storage = _Storage();
     final container = ProviderContainer();
     addTearDown(container.dispose);
     fcm = container.read(Provider<FCMService>((ref) => FCMService(
@@ -174,8 +180,38 @@ void _signOutTests() {
     await tester.pump(const Duration(seconds: 5));
 
     expect(signedOut, isTrue);
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  // Signed out with no network: the token could not be dropped, so the phone kept showing that
+  // person's payments and sessions for good.
+  test('the next start with nobody signed in drops what an offline sign-out left', () async {
+    await fcm.nobodySignedIn();
+    await fcm.nobodySignedIn();
+
+    expect(messaging.steps, ['dropped']);
+  });
+
+  test('the next person gets a new token, and joins their gym only after the old one is gone', () async {
+    storage.saved.remove(SecureStorageKey.fcmToken);
+
+    await Future.wait([_start(fcm), fcm.subscribeToGym('g2')]);
+
+    expect(messaging.steps.first, 'dropped');
+    expect(messaging.steps, containsAll(['token', 'joined gym_g2']));
+    expect(storage.saved[SecureStorageKey.fcmToken], 'fcm-token');
+  });
+
+  test('someone still signed in keeps their token when the app opens again', () async {
+    await _start(fcm);
+
+    expect(messaging.tokenDropped, isFalse);
+    expect(server.asked.single.$1, 'POST');
   });
 }
+
+/// Starts notifications; the message listeners after the token need a real phone.
+Future<void> _start(FCMService fcm) => fcm.initialize().catchError((_) {});
 
 FCMService _service(_FakeMessaging messaging, {TelemetryService? telemetry}) {
   final container = ProviderContainer();

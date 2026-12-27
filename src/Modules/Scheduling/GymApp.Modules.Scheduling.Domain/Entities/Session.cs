@@ -281,12 +281,19 @@ public sealed class Session : Entity
         if (Status != SessionStatus.Completed)
             return Result.Failure(SchedulingErrors.MemberLogRequiresCompletedSession);
 
-        if (MemberLog is not null)
+        var addsRating = MemberLog is { Rating: null } && details.Rating is not null;
+        if (MemberLog is not null && !addsRating)
             return Result.Failure(SchedulingErrors.MemberLogAlreadyExists);
 
         var validation = ValidateMemberLog(details);
         if (validation.IsFailure)
             return validation;
+
+        if (MemberLog is not null)
+        {
+            MemberLog.AddRating(details);
+            return Result.Success();
+        }
 
         MemberLog = MemberLog.Create(Id, details);
 

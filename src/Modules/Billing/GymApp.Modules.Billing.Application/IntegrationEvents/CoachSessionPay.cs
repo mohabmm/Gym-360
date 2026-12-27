@@ -6,8 +6,11 @@ using GymApp.Modules.Billing.Domain.ValueObjects;
 namespace GymApp.Modules.Billing.Application.IntegrationEvents;
 
 /// <summary>A session a coach earned: they trained the member, or the member cancelled too late.</summary>
-internal sealed record EarnedSession(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId, DateOnly? HeldOn = null)
+internal sealed record EarnedSession(Guid GymId, Guid TrainerId, Guid MemberId, Guid SessionId)
 {
+    /// <summary>The day the session was held; null when an older message does not say.</summary>
+    public DateOnly? HeldOn { get; init; }
+
     /// <summary>
     /// The pay belongs to the day of the session, not to the day the coach wrote it down: one held
     /// on the 31st and logged on the 1st is last month's pay. Null when the day is today or unknown.

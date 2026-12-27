@@ -19,6 +19,16 @@ public sealed class MemberLog : Entity
 
     public static MemberLog Create(Guid sessionId, MemberLogDetails details)
     {
+        var log = new MemberLog(Guid.NewGuid()) { SessionId = sessionId };
+        log.Write(details);
+        return log;
+    }
+
+    /// <summary>The member first only tapped how hard it was; now they rate the session too.</summary>
+    internal void AddRating(MemberLogDetails details) => Write(details);
+
+    private void Write(MemberLogDetails details)
+    {
         if (details.Rating is < 1 or > 5)
             throw new ArgumentOutOfRangeException(nameof(details), "Rating must be between 1 and 5.");
 
@@ -28,15 +38,11 @@ public sealed class MemberLog : Entity
         if (details.Satisfaction is < 1 or > 5)
             throw new ArgumentOutOfRangeException(nameof(details), "Satisfaction must be between 1 and 5.");
 
-        return new MemberLog(Guid.NewGuid())
-        {
-            SessionId = sessionId,
-            Rating = details.Rating,
-            PerceivedExertion = details.PerceivedExertion,
-            PersonalNotes = details.PersonalNotes,
-            Discomfort = details.Discomfort,
-            Satisfaction = details.Satisfaction,
-            LoggedAt = DateTime.UtcNow
-        };
+        Rating = details.Rating;
+        PerceivedExertion = details.PerceivedExertion;
+        PersonalNotes = details.PersonalNotes;
+        Discomfort = details.Discomfort;
+        Satisfaction = details.Satisfaction;
+        LoggedAt = DateTime.UtcNow;
     }
 }

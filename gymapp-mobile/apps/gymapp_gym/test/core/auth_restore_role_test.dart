@@ -32,6 +32,10 @@ class _Pushes extends FCMService {
 
   @override
   Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
+
+  var nobody = 0;
+  @override
+  Future<void> nobodySignedIn() async => nobody++;
 }
 
 Future<AuthState> _restore(ProviderContainer c) => c.read(authProvider.future);
@@ -169,6 +173,14 @@ void main() {
 
     expect(login, isNotNull);
     expect(pushes.loginWhenStopped, login);
+  });
+
+  test('the desk app opened with nobody signed in drops what an offline sign-out left', () async {
+    await t.storage.clearAll();
+
+    expect((await _restore(container())).status, AuthStatus.unauthenticated);
+
+    expect(pushes.nobody, 1);
   });
 
   // What the server really sends: /identity/profile names the role after its own enum
