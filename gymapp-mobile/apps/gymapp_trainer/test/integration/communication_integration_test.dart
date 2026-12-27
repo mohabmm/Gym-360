@@ -17,8 +17,8 @@ late TestApiClient t;
 
 const _chat = ConversationId('conv-1');
 
-Map<String, dynamic> _message(String id, String from, String text, String at, {bool read = false}) =>
-    {...Samples.message(), 'id': id, 'senderId': from, 'content': text, 'sentAt': at, 'isRead': read};
+/// An unread message from the client, changed as the test needs.
+Map<String, dynamic> _message(String id, Map<String, dynamic> changes) => {...Samples.message(), 'id': id, ...changes};
 
 Future<void> _open(WidgetTester tester, Widget page) async {
   // No live connection: the server's hub is not part of these tests.
@@ -74,8 +74,8 @@ void _chatTests() {
   setUp(() {
     // The server gives the newest first.
     thread = [
-      _message('m2', kClientId, 'Thanks coach!', '2026-04-15T18:00:00.000Z'),
-      _message('m1', kTrainerId, 'Great session today', '2026-04-15T17:00:00.000Z', read: true),
+      _message('m2', {'sentAt': '2026-04-15T18:00:00.000Z'}),
+      _message('m1', {'senderId': kTrainerId, 'content': 'Great session today', 'sentAt': '2026-04-15T17:00:00.000Z', 'isRead': true}),
     ];
     t.adapter
       ..onGet(ApiEndpoints.conversations, respond: (_) => t.adapter.ok({'items': [Samples.conversation()]}))
@@ -103,7 +103,7 @@ void _chatTests() {
 
   testWidgets('a message is sent as typed and shows once, with the field empty for the next one', (tester) async {
     t.adapter.onPost(messages, respond: (r) {
-      thread.insert(0, _message('m3', kTrainerId, r.bodyAsMap!['content'] as String, '2026-12-20T10:00:00.000Z'));
+      thread.insert(0, _message('m3', {'senderId': kTrainerId, 'content': r.bodyAsMap!['content'], 'sentAt': '2026-12-20T10:00:00.000Z'}));
       return t.adapter.created('m3');
     });
     await _open(tester, const ChatScreen(conversationId: 'conv-1'));

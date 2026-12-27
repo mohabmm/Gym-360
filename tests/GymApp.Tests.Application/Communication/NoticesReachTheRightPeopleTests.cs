@@ -152,47 +152,58 @@ public class NoticesReachTheRightPeopleTests
         await new MessageSentDomainEventHandler(_flags, _notifier)
             .Handle(new MessageSentDomainEvent(Gym, Guid.NewGuid(), Coach, Member), CancellationToken.None);
 
-        await ShouldBeKeptAndRungAsync(kept: 0, rung);
+        await ShouldReachAsync(new(Kept: 0, rung));
         await _push.Received(rung).SendAsync(
             Member, Arg.Is<PushContent>(p => p.Body.Contains("Bassem") && p.Data!["route"] == "/more/chat"), Arg.Any<CancellationToken>());
     }
 
-    private NotificationPreference MemberChose(bool push, bool inApp)
+    /// <summary>What a person switched on for one kind of notice.</summary>
+    public sealed record Switches(bool Push, bool InApp);
+
+    /// <summary>How often a notice was kept in the list, and how often the phone rang.</summary>
+    public sealed record Reached(int Kept, int Rung);
+
+    private NotificationPreference MemberChose(Switches chosen)
     {
         var preference = NotificationPreference.Create(Member, Gym);
-        preference.SetPreference(NotificationType.Announcement, push, inApp);
+        preference.SetPreference(NotificationType.Announcement, chosen.Push, chosen.InApp);
         _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
         return preference;
     }
 
-    private async Task ShouldBeKeptAndRungAsync(int kept, int rung)
+    private async Task ShouldReachAsync(Reached expected)
     {
-        _received.Should().HaveCount(kept);
-        await _push.ReceivedWithAnyArgs(rung).SendAsync(default, default!, default);
+        _received.Should().HaveCount(expected.Kept);
+        await _push.ReceivedWithAnyArgs(expected.Rung).SendAsync(default, default!, default);
     }
 
-    [Theory]
-    [InlineData(true, true, 1, 1)]
-    [InlineData(false, true, 1, 0)]
-    [InlineData(true, false, 0, 1)]
-    [InlineData(false, false, 0, 0)]
-    public async Task A_notice_follows_the_persons_switches(bool push, bool inApp, int kept, int rung)
+    public static TheoryData<Switches, Reached> EverySwitch => new()
     {
-        MemberChose(push, inApp);
+        { new(Push: true, InApp: true), new(Kept: 1, Rung: 1) },
+        { new(Push: false, InApp: true), new(Kept: 1, Rung: 0) },
+        { new(Push: true, InApp: false), new(Kept: 0, Rung: 1) },
+        { new(Push: false, InApp: false), new(Kept: 0, Rung: 0) },
+    };
+
+    [Theory]
+    [MemberData(nameof(EverySwitch))]
+    public async Task A_notice_follows_the_persons_switches(Switches chosen, Reached expected)
+    {
+        MemberChose(chosen);
 
         await NoticeAsync();
 
-        await ShouldBeKeptAndRungAsync(kept, rung);
+        await ShouldReachAsync(expected);
     }
 
-    [Theory]
-    [InlineData(nameof(NotificationDelivery.ListOnly), 1, 0)]
-    [InlineData(nameof(NotificationDelivery.PhoneOnly), 0, 1)]
-    public async Task A_notice_goes_only_where_it_belongs(string delivery, int kept, int rung)
+    [Fact]
+    public async Task A_notice_goes_only_where_it_belongs()
     {
-        await NoticeAsync(Enum.Parse<NotificationDelivery>(delivery));
+        await NoticeAsync(NotificationDelivery.ListOnly);
+        await ShouldReachAsync(new(Kept: 1, Rung: 0));
 
-        await ShouldBeKeptAndRungAsync(kept, rung);
+        await NoticeAsync(NotificationDelivery.PhoneOnly);
+        await ShouldReachAsync(new(Kept: 1, Rung: 1));
     }
 
     // Quiet hours are the clock on the wall in Egypt; they were compared with UTC, two or three hours behind.
@@ -202,11 +213,11 @@ public class NoticesReachTheRightPeopleTests
     public async Task A_phone_stays_silent_in_quiet_hours_and_the_notice_waits_in_the_list(int fromHours, int toHours, int rung)
     {
         var cairoNow = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo")));
-        MemberChose(push: true, inApp: true).SetQuietHours(cairoNow.AddHours(fromHours), cairoNow.AddHours(toHours));
+        MemberChose(new(Push: true, InApp: true)).SetQuietHours(cairoNow.AddHours(fromHours), cairoNow.AddHours(toHours));
 
         await NoticeAsync();
 
-        await ShouldBeKeptAndRungAsync(kept: 1, rung);
+        await ShouldReachAsync(new(Kept: 1, rung));
     }
 
     [Fact]

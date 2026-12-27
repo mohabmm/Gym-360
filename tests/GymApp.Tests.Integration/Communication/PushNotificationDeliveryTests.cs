@@ -6,6 +6,7 @@ using GymApp.Modules.Communication.Application.Contracts;
 using GymApp.Modules.Communication.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 
 namespace GymApp.Tests.Integration.Communication;
 
@@ -29,7 +30,7 @@ public sealed class PushNotificationDeliveryTests
             ["Fcm:ProjectId"] = "gym360-app",
             ["Fcm:ServiceAccountJson"] = account,
         }).Build();
-        return new PushNotificationService(new PhonesOfTheMember(phones), config, new HttpClient(_google), NullLogger<PushNotificationService>.Instance);
+        return new PushNotificationService(new PhonesOfOneMember(Member, phones), config, new HttpClient(_google), NullLogger<PushNotificationService>.Instance);
     }
 
     private static PushContent Recap => new("ملخص حصتك جاهز", "شوف رفعت كام", new() { ["route"] = "/more/exercise-progress" });
@@ -66,12 +67,10 @@ public sealed class PushNotificationDeliveryTests
         // Google refuses a sign-in that lasts longer than an hour.
         (signIn.ValidTo - signIn.IssuedAt).Should().BePositive().And.BeLessThanOrEqualTo(TimeSpan.FromHours(1));
         var parts = _google.SignIns.Single().Split('.');
-        _key.VerifyData(System.Text.Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Base64Url(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+        _key.VerifyData(System.Text.Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Base64UrlEncoder.DecodeBytes(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
             .Should().BeTrue();
         _google.Sent.Should().ContainSingle();
     }
-
-    private static byte[] Base64Url(string text) => Microsoft.IdentityModel.Tokens.Base64UrlEncoder.DecodeBytes(text);
 
     [Fact]
     public async Task One_sign_in_serves_the_next_messages_too()
@@ -92,16 +91,6 @@ public sealed class PushNotificationDeliveryTests
 
         _google.SignIns.Should().BeEmpty();
         _google.Sent.Should().BeEmpty();
-    }
-
-    private sealed class PhonesOfTheMember(string[] phones) : IFcmTokenStore
-    {
-        public Task<IReadOnlyList<string>> GetTokensForUserAsync(Guid userId, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<string>>(userId == Member ? phones : []);
-
-        public Task RegisterTokenAsync(Guid userId, string token, string platform, CancellationToken ct = default) => Task.CompletedTask;
-
-        public Task RemoveTokenAsync(Guid userId, string token, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private sealed class FakeGoogle : HttpMessageHandler

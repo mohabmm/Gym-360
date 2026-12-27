@@ -129,10 +129,8 @@ internal sealed record PtNotification(
     IReadOnlyCollection<Guid> Recipients,
     NotificationType Type,
     NotificationText Text,
-    Dictionary<string, string> Data)
-{
-    public NotificationDelivery Delivery { get; init; } = NotificationDelivery.ListAndPhone;
-}
+    Dictionary<string, string> Data,
+    NotificationDelivery Delivery = NotificationDelivery.ListAndPhone);
 
 internal enum NotificationDelivery
 {

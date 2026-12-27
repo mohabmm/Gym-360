@@ -32,10 +32,9 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
         return client;
     }
 
-    private static object Exercise(Guid id, int sets, string reps, decimal? weight = null) =>
-        new { ExerciseId = id, Sets = sets, Reps = reps, Weight = weight, RestSeconds = 60, Notes = "Slow" };
+    private sealed record Exercise(Guid ExerciseId, int Sets, string Reps, decimal? Weight = null, int RestSeconds = 60, string Notes = "Slow");
 
-    private async Task<Guid> MakeWorkoutAsync(string name, params object[] exercises) =>
+    private async Task<Guid> MakeWorkoutAsync(string name, params Exercise[] exercises) =>
         (await _coachApp.CreateAsync(Workouts, new
         {
             GymId = _gym, Name = name, NameAr = "يوم الرجل", Exercises = exercises, EstimatedDuration = 45, IsTemplate = false,
@@ -50,11 +49,11 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     public async Task A_coach_changes_the_exercises_of_a_workout_and_finds_the_new_ones_in_order()
     {
         var press = Guid.NewGuid();
-        var id = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10", 60m));
+        var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10", 60m));
 
         await _coachApp.PutAsJsonAsync($"{Workouts}/{id}", new
         {
-            Name = "Legs and push", Exercises = new[] { Exercise(press, 4, "8-12", 30m), Exercise(_squat, 5, "5", 82.5m) },
+            Name = "Legs and push", Exercises = new[] { new Exercise(press, 4, "8-12", 30m), new Exercise(_squat, 5, "5", 82.5m) },
         }).DataAsync();
 
         var workout = await _coachApp.ReadAsync($"{Workouts}/{id}");
@@ -67,7 +66,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Another_coach_cannot_change_the_workout_and_does_not_get_it_in_their_list()
     {
-        var id = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10"));
+        var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10"));
 
         var refused = await _otherCoach.PutAsJsonAsync($"{Workouts}/{id}", new { Name = "Mine now" });
 
@@ -79,7 +78,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task A_workout_kept_as_a_template_is_a_copy_the_whole_gym_can_use()
     {
-        var id = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10", 60m));
+        var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10", 60m));
         await _coachApp.PostAsync($"{Workouts}/{id}/save-template", null).DataAsync();
         await _coachApp.PutAsJsonAsync($"{Workouts}/{id}", new { Name = "Changed later" }).DataAsync();
 
@@ -101,7 +100,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     {
         var member = Guid.NewGuid();
         await CoachClientSeed.AssignPackageAsync(Scope.ServiceProvider, new(_gym, _coach, member));
-        var id = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10"));
+        var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10"));
 
         await GiveAsync(_coachApp, member, id).DataAsync();
 
@@ -130,7 +129,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     public async Task A_coach_gives_workouts_to_their_own_clients_only()
     {
         var member = Guid.NewGuid();
-        var id = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10"));
+        var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10"));
 
         (await GiveAsync(_coachApp, member, id)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
@@ -140,7 +139,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task A_program_keeps_its_weeks_and_days()
     {
-        var workout = await MakeWorkoutAsync("Legs", Exercise(_squat, 3, "10"));
+        var workout = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10"));
         object Week(int number, string day) => new { WeekNumber = number, Theme = $"Week {number}", DayWorkouts = new[] { new { DayOfWeek = day, WorkoutId = workout } } };
 
         var id = (await _coachApp.CreateAsync("api/v1/training/programs", new
@@ -155,16 +154,14 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
         (await _coachApp.ReadAsync($"api/v1/training/programs?trainerId={_coach}&gymId={_gym}")).Column<int>("weekCount").Should().Equal(2);
     }
 
-    private Task<JsonElement> AddExerciseAsync(string name) => _coachApp.CreateAsync("api/v1/training/exercises", new
-    {
-        Name = name, NameAr = "دفع الزلاجة", MuscleGroups = new[] { "Legs" }, Equipment = "Other", Category = "Strength",
-        Scope = "GymSpecific", GymId = _gym, CreatedBy = Guid.NewGuid(),
-    });
-
     [Fact]
     public async Task A_gyms_own_exercise_is_found_in_that_gym_only()
     {
-        await AddExerciseAsync("Sled push");
+        await _coachApp.CreateAsync("api/v1/training/exercises", new
+        {
+            Name = "Sled push", NameAr = "دفع الزلاجة", MuscleGroups = new[] { "Legs" }, Equipment = "Other", Category = "Strength",
+            Scope = "GymSpecific", GymId = _gym, CreatedBy = Guid.NewGuid(),
+        });
 
         var own = await _otherCoach.ReadAsync("api/v1/training/exercises/custom");
         own.Column<string>("name").Should().Equal("Sled push");

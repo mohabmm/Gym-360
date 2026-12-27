@@ -32,8 +32,14 @@ public sealed class GymSettingsIntegrationTests : BaseIntegrationTest
     private Task RefusedAsync(string page, object body) =>
         _owner.PutAsJsonAsync(Gym(page), body).ShouldBeAsync(HttpStatusCode.BadRequest);
 
-    private static object Day(string dayOfWeek, string openTime, string closeTime, bool isClosed = false) =>
-        new { dayOfWeek, openTime, closeTime, isClosed };
+    // The forms of the settings pages, as the owner's app sends them.
+    private sealed record Day(string DayOfWeek, string OpenTime, string CloseTime, bool IsClosed = false);
+
+    private sealed record Season(string Name, bool IsActive, string EndDate = "2027-03-09");
+
+    private sealed record Policy(int CancellationWindowHours, string NoshowAction, int NoshowThreshold = 2, int NoshowWindowDays = 14);
+
+    private sealed record Look(string LogoUrl, string PrimaryColor, string SecondaryColor = "#FFFFFF", string CoverPhotoUrl = "https://cdn.test/cover.jpg");
 
     private static string Hours(JsonElement day) =>
         $"{day.GetProperty("dayOfWeek").GetString()} {day.GetProperty("openTime").GetString()}-{day.GetProperty("closeTime").GetString()} {day.GetProperty("isClosed").GetBoolean()}";
@@ -41,11 +47,11 @@ public sealed class GymSettingsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Opening_hours_saved_again_replace_the_old_week()
     {
-        await SaveAsync("operating-hours", new { hours = new[] { Day("Saturday", "06:00", "23:00"), Day("Friday", "00:00", "00:00", true) } });
-        await SaveAsync("operating-hours", new { hours = new[] { Day("Saturday", "07:30", "22:00") } });
+        await SaveAsync("operating-hours", new { hours = new[] { new Day("Saturday", "06:00", "23:00"), new Day("Friday", "00:00", "00:00", true) } });
+        await SaveAsync("operating-hours", new { hours = new[] { new Day("Saturday", "07:30", "22:00") } });
 
-        await RefusedAsync("operating-hours", new { hours = new[] { Day("Someday", "07:30", "22:00") } });
-        await RefusedAsync("operating-hours", new { hours = new[] { Day("Sunday", "", "22:00") } });
+        await RefusedAsync("operating-hours", new { hours = new[] { new Day("Someday", "07:30", "22:00") } });
+        await RefusedAsync("operating-hours", new { hours = new[] { new Day("Sunday", "", "22:00") } });
 
         (await _member.GetDataAsync(Gym("operating-hours"))).EnumerateArray().Select(Hours)
             .Should().Equal("Saturday 07:30-22:00 False");
@@ -54,13 +60,16 @@ public sealed class GymSettingsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Ramadan_hours_saved_again_replace_the_old_ones()
     {
-        object Season(string name, bool isActive, string end = "2027-03-09") => new
+        static object Seasons(params Season[] seasons) => new
         {
-            name, startDate = "2027-02-08", endDate = end, isActive, daySchedules = new[] { Day("Sunday", "20:00", "02:00") }
+            overrides = seasons.Select(s => new
+            {
+                s.Name, startDate = "2027-02-08", s.EndDate, s.IsActive, daySchedules = new[] { new Day("Sunday", "20:00", "02:00") },
+            }),
         };
-        await SaveAsync("seasonal-hours", new { overrides = new[] { Season("Old", true), Season("Older", true) } });
-        await SaveAsync("seasonal-hours", new { overrides = new[] { Season("Ramadan", false) } });
-        await RefusedAsync("seasonal-hours", new { overrides = new[] { Season("Backwards", true, "2027-02-01") } });
+        await SaveAsync("seasonal-hours", Seasons(new("Old", true), new("Older", true)));
+        await SaveAsync("seasonal-hours", Seasons(new Season("Ramadan", false)));
+        await RefusedAsync("seasonal-hours", Seasons(new Season("Backwards", true, "2027-02-01")));
 
         var season = (await _member.GetDataAsync(Gym("seasonal-hours"))).EnumerateArray().Single();
         season.GetProperty("name").GetString().Should().Be("Ramadan");
@@ -89,14 +98,12 @@ public sealed class GymSettingsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task The_cancellation_rule_starts_at_24_hours_and_keeps_what_the_owner_sets()
     {
-        object Policy(int hours, string action) =>
-            new { cancellationWindowHours = hours, noshowThreshold = 2, noshowWindowDays = 14, noshowAction = action };
         (await PolicyAsync()).Should().Be("24h 3 in 30d FlagOnly");
 
-        await SaveAsync("session-policy", Policy(12, "NotifyTrainer"));
+        await SaveAsync("session-policy", new Policy(12, "NotifyTrainer"));
         (await PolicyAsync()).Should().Be("12h 2 in 14d NotifyTrainer");
-        await SaveAsync("session-policy", Policy(0, "SuspendBooking"));
-        await RefusedAsync("session-policy", Policy(169, "FlagOnly"));
+        await SaveAsync("session-policy", new Policy(0, "SuspendBooking"));
+        await RefusedAsync("session-policy", new Policy(169, "FlagOnly"));
 
         (await PolicyAsync()).Should().Be("0h 2 in 14d SuspendBooking");
     }
@@ -110,10 +117,8 @@ public sealed class GymSettingsIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task The_gyms_logo_and_colours_reach_its_members()
     {
-        object Look(string? logoUrl, string primaryColor) =>
-            new { logoUrl, primaryColor, secondaryColor = "#FFFFFF", coverPhotoUrl = "https://cdn.test/cover.jpg" };
-        await SaveAsync("branding", Look("https://cdn.test/logo.png", "#0A1B2C"));
-        await RefusedAsync("branding", Look("https://cdn.test/new.png", "#FF0A1B2C"));
+        await SaveAsync("branding", new Look("https://cdn.test/logo.png", "#0A1B2C"));
+        await RefusedAsync("branding", new Look("https://cdn.test/new.png", "#FF0A1B2C"));
 
         var look = await _member.GetDataAsync(Gym("branding"));
         look.GetProperty("logoUrl").GetString().Should().Be("https://cdn.test/logo.png");

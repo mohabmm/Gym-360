@@ -43,7 +43,7 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
             ? preferredNumber.Trim()
             : await GenerateNextNumberAsync(gymId, cancellationToken);
 
-        var row = GymMember.Create(gymId, memberId, number, section, joinedAt);
+        var row = GymMember.Create(gymId, memberId, number, section).JoinedOn(joinedAt ?? DateTime.UtcNow);
         _dbContext.GymMembers.Add(row);
         return number;
     }

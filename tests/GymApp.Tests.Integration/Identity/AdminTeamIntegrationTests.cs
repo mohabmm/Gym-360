@@ -17,20 +17,20 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     public AdminTeamIntegrationTests(IntegrationTestWebAppFactory factory)
         : base(factory) { }
 
-    private HttpClient TeamMember(string adminRole, Guid? userId = null) =>
-        CreateAuthenticatedClient(new TestPrincipal("admin") { AdminRole = adminRole, UserId = userId });
+    private HttpClient TeamMember(string adminRole) =>
+        CreateAuthenticatedClient(new TestPrincipal("admin") { AdminRole = adminRole });
 
-    private static object NewAdmin(string adminRole, string? email = null) => new
+    /// <summary>The form the panel sends for a new team member.</summary>
+    private sealed record NewAdmin(string AdminRole)
     {
-        email = email ?? $"team-{Guid.NewGuid():N}@test.local",
-        password = AccountSeed.Password,
-        firstName = "Ayman",
-        lastName = "Saber",
-        adminRole
-    };
+        public string Email { get; init; } = $"team-{Guid.NewGuid():N}@test.local";
+        public string Password => AccountSeed.Password;
+        public string FirstName => "Ayman";
+        public string LastName => "Saber";
+    }
 
-    private async Task<Guid> CreateAdminAsync(string adminRole, string? email = null) =>
-        (await (await CreateAdminClient().PostAsync(Users, NewAdmin(adminRole, email))).DataAsync(HttpStatusCode.Created)).GetGuid();
+    private async Task<Guid> CreateAdminAsync(NewAdmin admin) =>
+        (await (await CreateAdminClient().PostAsync(Users, admin)).DataAsync(HttpStatusCode.Created)).GetGuid();
 
     private async Task<JsonElement> ListedAsync(string role, Guid userId, HttpClient? asAdmin = null) =>
         (await (asAdmin ?? CreateAdminClient()).GetDataAsync($"{Users}?role={role}"))
@@ -43,11 +43,11 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     [InlineData("analyst")]
     public async Task A_new_team_member_signs_in_with_the_role_they_were_given(string adminRole)
     {
-        var email = $"team-{Guid.NewGuid():N}@test.local";
+        var admin = new NewAdmin(adminRole);
 
-        var id = await CreateAdminAsync(adminRole, email);
+        var id = await CreateAdminAsync(admin);
 
-        var signIn = await (await HttpClient.PostAsync("api/v1/identity/login", new { email, AccountSeed.Password })).DataAsync();
+        var signIn = await (await HttpClient.PostAsync("api/v1/identity/login", new { admin.Email, admin.Password })).DataAsync();
         var claims = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
             .ReadJwtToken(signIn.GetProperty("accessToken").GetString()).Claims;
         claims.Single(c => c.Type == "adminRole").Value.Should().Be(adminRole);
@@ -59,12 +59,12 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     public async Task A_team_member_needs_a_free_email_a_real_password_and_a_known_role()
     {
         var admin = CreateAdminClient();
-        var email = $"team-{Guid.NewGuid():N}@test.local";
-        await CreateAdminAsync("admin", email);
+        var first = new NewAdmin("admin");
+        await CreateAdminAsync(first);
 
-        (await admin.PostAsync(Users, NewAdmin("admin", email)).ErrorCodeAsync()).Should().Be("User.EmailAlreadyExists");
-        await admin.PostAsync(Users, NewAdmin("owner")).ShouldBeAsync(HttpStatusCode.BadRequest);
-        await admin.PostAsync(Users, NewAdmin("admin", "not an email")).ShouldBeAsync(HttpStatusCode.BadRequest);
+        (await admin.PostAsync(Users, first).ErrorCodeAsync()).Should().Be("User.EmailAlreadyExists");
+        await admin.PostAsync(Users, new NewAdmin("owner")).ShouldBeAsync(HttpStatusCode.BadRequest);
+        await admin.PostAsync(Users, new NewAdmin("admin") { Email = "not an email" }).ShouldBeAsync(HttpStatusCode.BadRequest);
         await admin.PostAsync(Users, new { email = "x@y.com", password = "short", firstName = "", lastName = "", adminRole = "admin" })
             .ShouldBeAsync(HttpStatusCode.BadRequest);
         // The panel may leave the password out: the account is made with one nobody knows.
@@ -79,9 +79,9 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
     public async Task Only_the_super_admin_manages_the_team_and_the_settings(string adminRole)
     {
         var teamMember = TeamMember(adminRole);
-        var superAdminId = await CreateAdminAsync("super_admin");
+        var superAdminId = await CreateAdminAsync(new("super_admin"));
 
-        await teamMember.PostAsync(Users, NewAdmin("super_admin")).ShouldBeAsync(HttpStatusCode.Forbidden);
+        await teamMember.PostAsync(Users, new NewAdmin("super_admin")).ShouldBeAsync(HttpStatusCode.Forbidden);
         await teamMember.DeleteAsync($"{Users}/{superAdminId}").ShouldBeAsync(HttpStatusCode.Forbidden);
         await teamMember.PatchAsJsonAsync($"{Users}/{superAdminId}/status", new { status = "suspended" }).ShouldBeAsync(HttpStatusCode.Forbidden);
         await teamMember.PatchAsJsonAsync($"{Users}/{superAdminId}", new { firstName = "X" }).ShouldBeAsync(HttpStatusCode.Forbidden);
@@ -126,7 +126,7 @@ public sealed class AdminTeamIntegrationTests : BaseIntegrationTest
         var owner = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymOwner, u => u.LinkToOwner(ownerRecord));
         var addedFromPanel = await RegisteredGymAsync(ownerId: owner.Id);
         var olderGym = await RegisteredGymAsync(ownerId: ownerRecord);
-        var me = await CreateAdminAsync("super_admin");
+        var me = await CreateAdminAsync(new("super_admin"));
         var admin = CreateAdminClient(me);
 
         GymIds(await ListedAsync("trainee", member.Id, admin)).Should().Equal(gymId);

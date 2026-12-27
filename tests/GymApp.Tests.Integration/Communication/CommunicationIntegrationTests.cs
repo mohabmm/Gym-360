@@ -39,22 +39,23 @@ public sealed class CommunicationIntegrationTests : BaseIntegrationTest
     private static Task<JsonElement> WriteAsync(HttpClient writer, Guid chat, string text) =>
         writer.CreateAsync($"{Chats}/{chat}/messages", new { Content = text });
 
-    private static async Task<List<string>> ReadMessagesAsync(HttpClient reader, Guid chat, string page = "") =>
-        (await reader.ReadAsync($"{Chats}/{chat}/messages{page}")).GetProperty("items").Column<string>("content");
+    private static async Task<List<string>> ReadMessagesAsync(HttpClient reader, Guid chat) =>
+        (await reader.ReadAsync($"{Chats}/{chat}/messages")).GetProperty("items").Column<string>("content");
 
     private static async Task<JsonElement> InboxAsync(HttpClient reader) => (await reader.ReadAsync(Chats)).GetProperty("items");
 
     [Theory]
-    [InlineData("GET", Chats)]
-    [InlineData("POST", Chats)]
-    [InlineData("GET", Chats + "/11111111-1111-1111-1111-111111111111/messages")]
-    [InlineData("POST", Chats + "/11111111-1111-1111-1111-111111111111/messages")]
-    [InlineData("PUT", Chats + "/11111111-1111-1111-1111-111111111111/read")]
-    [InlineData("POST", "api/v1/communication/broadcast")]
-    [InlineData("GET", "api/v1/communication/notifications?page=1&pageSize=20")]
-    [InlineData("GET", "api/v1/communication/notification-preferences")]
-    public async Task Nothing_is_read_or_written_without_signing_in(string method, string url)
+    [InlineData("GET " + Chats)]
+    [InlineData("POST " + Chats)]
+    [InlineData("GET " + Chats + "/11111111-1111-1111-1111-111111111111/messages")]
+    [InlineData("POST " + Chats + "/11111111-1111-1111-1111-111111111111/messages")]
+    [InlineData("PUT " + Chats + "/11111111-1111-1111-1111-111111111111/read")]
+    [InlineData("POST api/v1/communication/broadcast")]
+    [InlineData("GET api/v1/communication/notifications?page=1&pageSize=20")]
+    [InlineData("GET api/v1/communication/notification-preferences")]
+    public async Task Nothing_is_read_or_written_without_signing_in(string call)
     {
+        var (method, url) = (call.Split(' ')[0], call.Split(' ')[1]);
         var request = new HttpRequestMessage(new HttpMethod(method), url);
         if (method != "GET")
             request.Content = JsonContent.Create(new { });
@@ -72,7 +73,8 @@ public sealed class CommunicationIntegrationTests : BaseIntegrationTest
         await WriteAsync(_coachApp, chat, "See you at 7");
         await WriteAsync(_memberApp, chat, "Ok coach");
         (await ReadMessagesAsync(_memberApp, chat)).Should().Equal("Ok coach", "See you at 7");
-        (await ReadMessagesAsync(_memberApp, chat, "?page=2&pageSize=1")).Should().Equal("See you at 7");
+        (await _memberApp.ReadAsync($"{Chats}/{chat}/messages?page=2&pageSize=1")).GetProperty("items").Column<string>("content")
+            .Should().Equal("See you at 7");
     }
 
     [Fact]
@@ -156,16 +158,16 @@ public sealed class CommunicationIntegrationTests : BaseIntegrationTest
 
         await WriteAsync(_coachApp, chat, "See you at 7");
 
-        (await WaitForHandlerAsync(nameof(MessageSentDomainEvent), chat)).Should().Contain("MessageSentDomainEventHandler");
+        (await WhoHeardOfTheMessageAsync(chat)).Should().Contain("MessageSentDomainEventHandler");
     }
 
-    private async Task<string> WaitForHandlerAsync(string eventName, Guid about)
+    private async Task<string> WhoHeardOfTheMessageAsync(Guid chat)
     {
         for (var attempt = 0; attempt < 60; attempt++)
         {
             using var scope = Factory.Services.CreateScope();
             var outbox = scope.ServiceProvider.GetRequiredService<OutboxDbContext>();
-            var ids = outbox.OutboxMessages.Where(m => m.Type == eventName && m.Content.Contains(about.ToString())).Select(m => m.Id);
+            var ids = outbox.OutboxMessages.Where(m => m.Type == nameof(MessageSentDomainEvent) && m.Content.Contains(chat.ToString())).Select(m => m.Id);
             var handler = await outbox.OutboxMessageConsumers.Where(c => ids.Contains(c.OutboxMessageId)).Select(c => c.Name).FirstOrDefaultAsync();
             if (handler is not null)
                 return handler;

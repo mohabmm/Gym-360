@@ -141,10 +141,10 @@ public sealed class User : Entity
 
     public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
     {
-        if (IsActiveAt(gymId, role))
+        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
             return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
 
-        if (IsSingleGymRole(role) && IsActiveElsewhere(gymId))
+        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActive && m.GymId != gymId))
             return Result.Failure(Errors.UserErrors.AlreadyActiveInAnotherGym);
 
         if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActiveAt(gymId)))
@@ -176,12 +176,6 @@ public sealed class User : Entity
             membership.Deactivate();
         UpdatedAt = DateTime.UtcNow;
     }
-
-    private bool IsActiveAt(Guid gymId, UserRole role) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId == gymId && m.Role == role);
-
-    private bool IsActiveElsewhere(Guid gymId) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId != gymId);
 
     // One-Gym principal rule (CLAUDE.md Rule 11): Trainer/Trainee/GymStaff hold at
     // most one Active membership across ALL gyms — enforced in the DB by the filtered

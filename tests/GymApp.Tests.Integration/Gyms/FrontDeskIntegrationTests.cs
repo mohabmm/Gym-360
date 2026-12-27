@@ -34,14 +34,16 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
         _other = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), FeatureRegistry.BusinessPreset);
         _owner = CreateGymOwnerClient(gymId: _gymId);
-        await AddMemberAsync(_mona, "M-1042", "Ladies");
-        await AddMemberAsync(_other, "K-2000", "Mixed");
+        await AddMemberAsync(_mona, new("M-1042", "Ladies"));
+        await AddMemberAsync(_other, new("K-2000", "Mixed"));
     }
 
     private string Gym(string rest) => $"api/v1/gyms/{_gymId}/{rest}";
 
-    private Task AddMemberAsync(User user, string memberNumber, string section) =>
-        _owner.PostAsync(Gym("members"), new { userId = user.Id, memberNumber, section }).ShouldBeAsync(HttpStatusCode.OK);
+    private sealed record Membership(string MemberNumber, string Section);
+
+    private Task AddMemberAsync(User user, Membership membership) =>
+        _owner.PostAsync(Gym("members"), new { userId = user.Id, membership.MemberNumber, membership.Section }).ShouldBeAsync(HttpStatusCode.OK);
 
     private Task<HttpResponseMessage> CheckInAsync(string memberNumber) =>
         _owner.PostAsync(Gym("check-in"), new { method = "MemberNumber", memberNumber });
@@ -97,29 +99,29 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
         await SeedVisitsAsync(_mona, Utc(1, 10), Utc(3, 10));
         await SeedVisitsAsync(_other, Utc(2, 10));
 
-        (await VisitsAsync(_owner, "check-ins?page=1&pageSize=2")).Should().Equal(Utc(3, 10), Utc(2, 10));
-        (await VisitsAsync(_owner, "check-ins?page=2&pageSize=2")).Should().Equal(Utc(1, 10));
-        (await VisitsAsync(_owner, "check-ins?page=1&pageSize=9&from=2026-06-02T10:00:00Z&to=2026-06-03T09:59:00Z")).Should().Equal(Utc(2, 10));
+        (Visits(await _owner.GetDataAsync(Gym("check-ins?page=1&pageSize=2")))).Should().Equal(Utc(3, 10), Utc(2, 10));
+        (Visits(await _owner.GetDataAsync(Gym("check-ins?page=2&pageSize=2")))).Should().Equal(Utc(1, 10));
+        (Visits(await _owner.GetDataAsync(Gym("check-ins?page=1&pageSize=9&from=2026-06-02T10:00:00Z&to=2026-06-03T09:59:00Z")))).Should().Equal(Utc(2, 10));
 
         var mona = CreateTraineeClient(_mona.Id, _gymId);
-        (await VisitsAsync(mona, "check-ins/me")).Should().Equal(Utc(3, 10), Utc(1, 10));
+        (Visits(await mona.GetDataAsync(Gym("check-ins/me")))).Should().Equal(Utc(3, 10), Utc(1, 10));
         await mona.GetAsync(Gym("check-ins?page=1&pageSize=9")).ShouldBeAsync(HttpStatusCode.Forbidden);
     }
 
-    [Theory]
-    [InlineData("check-ins?page=-1&pageSize=20")]
-    [InlineData("check-ins?page=1&pageSize=0")]
-    [InlineData("announcements?page=-1&pageSize=20")]
-    public async Task A_strange_page_number_is_not_a_server_error(string url)
+    [Fact]
+    public async Task A_strange_page_number_is_not_a_server_error()
     {
-        var page = await _owner.GetDataAsync(Gym(url));
+        foreach (var url in new[] { "check-ins?page=-1&pageSize=20", "check-ins?page=1&pageSize=0", "announcements?page=-1&pageSize=20" })
+        {
+            var page = await _owner.GetDataAsync(Gym(url));
 
-        page.GetProperty("page").GetInt32().Should().Be(1);
-        page.GetProperty("pageSize").GetInt32().Should().BePositive();
+            page.GetProperty("page").GetInt32().Should().Be(1, url);
+            page.GetProperty("pageSize").GetInt32().Should().BePositive(url);
+        }
     }
 
-    private async Task<List<DateTime>> VisitsAsync(HttpClient client, string url) =>
-        Items(await client.GetDataAsync(Gym(url))).Select(v => v.GetProperty("checkedInAt").GetDateTime().ToUniversalTime()).ToList();
+    private static List<DateTime> Visits(JsonElement page) =>
+        Items(page).Select(v => v.GetProperty("checkedInAt").GetDateTime().ToUniversalTime()).ToList();
 
     private static IEnumerable<JsonElement> Items(JsonElement page) => page.GetProperty("items").EnumerateArray();
 
@@ -173,8 +175,11 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
         (await (await _owner.PostAsync(Gym("announcements"),
             new { title, content = "Until Friday", category = "Schedule", targetAudience = "All" })).DataAsync(HttpStatusCode.Created)).GetGuid();
 
-    private async Task<List<string>> NoticesAsync(HttpClient client, string page = "page=1&pageSize=20") =>
-        Items(await client.GetDataAsync(Gym($"announcements?{page}")))
+    private async Task<List<string>> NoticesAsync(HttpClient client) =>
+        Notices(await client.GetDataAsync(Gym("announcements?page=1&pageSize=20")));
+
+    private static List<string> Notices(JsonElement page) =>
+        Items(page)
             .Select(a => $"{a.GetProperty("title").GetString()}/{a.GetProperty("content").GetString()}/{a.GetProperty("category").GetString()}").ToList();
 
     [Fact]
@@ -199,7 +204,7 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
     {
         var kept = await PostNoticeAsync("First");
         var deleted = await PostNoticeAsync("Second");
-        (await NoticesAsync(_owner, "page=2&pageSize=1")).Should().Equal("First/Until Friday/Schedule");
+        Notices(await _owner.GetDataAsync(Gym("announcements?page=2&pageSize=1"))).Should().Equal("First/Until Friday/Schedule");
         var otherGym = (await GymSeed.ActiveGymAsync(Factory.Services)).Id;
 
         await CreateGymOwnerClient(gymId: otherGym).DeleteAsync($"api/v1/gyms/{otherGym}/announcements/{kept}").ShouldBeAsync(HttpStatusCode.NotFound);
