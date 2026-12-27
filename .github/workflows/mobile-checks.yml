@@ -27,6 +27,9 @@ jobs:
     name: Shared package tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The gyms' clock: Egypt moves it twice a year, and day counts must survive that.
+      TZ: Africa/Cairo
     defaults:
       run:
         working-directory: gymapp-mobile/packages/gymapp_core

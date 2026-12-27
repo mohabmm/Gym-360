@@ -1,4 +1,5 @@
 import '../models/body_metric_model.dart';
+import '../utils/extensions.dart';
 import 'progress_journey_model.dart';
 import 'progress_metric.dart';
 
@@ -135,8 +136,7 @@ class ProgressJourney {
   int daysSinceStart(DateTime now) {
     final start = startDate;
     if (start == null) return 0;
-    final today = DateTime(now.year, now.month, now.day);
-    return today.difference(DateTime(start.year, start.month, start.day)).inDays.clamp(0, 1 << 30);
+    return now.calendarDaysSince(start).clamp(0, 1 << 30);
   }
 
   /// Day one → latest for [metric]; null without at least two readings from day one on.

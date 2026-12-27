@@ -4,6 +4,7 @@ library;
 
 import 'dart:math';
 
+import '../utils/extensions.dart';
 import 'plan_models.dart';
 
 /// A workout day at its place in the plan: index 0 = week 1 day 1.
@@ -100,10 +101,7 @@ class PlanWeekStatsModel {
       PlanWeekStatsModel(thisWeek: thisWeek + week, weekTarget: weekTarget, thisMonth: thisMonth + month, lastWorkoutOn: lastWorkoutOn);
 
   /// In Egypt the week starts on Saturday.
-  static DateTime weekStart(DateTime day) {
-    final date = DateTime(day.year, day.month, day.day);
-    return date.subtract(Duration(days: (date.weekday - DateTime.saturday + 7) % 7));
-  }
+  static DateTime weekStart(DateTime day) => day.startOfWeek;
 }
 
 /// `GET training/me/plan`: the plan, the next day, this week, and last weights by exercise key.
