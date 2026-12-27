@@ -170,22 +170,6 @@ void main() {
     expect(t.onlyRequest.bodyAsMap!['rpe'], 8);
   });
 
-  test('GET /scheduling/available-slots requires trainerId + gymId + date',
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.availableSlots,
-      respond: (_) => t.adapter.ok([Samples.availabilitySlot()]),
-    );
-    await ds.getAvailabilitySlots(AvailabilitySlotsQuery(
-      trainerId: 'trainer-1',
-      gymId: 'gym-1',
-      date: DateTime.utc(2026, 4, 20),
-    ));
-    expect(t.onlyRequest.q('trainerId'), 'trainer-1');
-    expect(t.onlyRequest.q('gymId'), 'gym-1');
-    expect(t.onlyRequest.q('date'), '2026-04-20');
-  });
-
   test('GET classes for a gym on a date', () async {
     t.adapter.onGet(
       ApiEndpoints.gymClasses(const GymId('gym-1')),

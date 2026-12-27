@@ -118,7 +118,7 @@ class _AnnouncementCard extends StatelessWidget {
                     if (announcement.publishedAt != null)
                       Text(
                         DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd')
-                            .format(announcement.publishedAt!),
+                            .format(announcement.publishedAt!.toLocal()),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                   ],

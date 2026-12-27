@@ -220,8 +220,7 @@ class PackageBalance {
   SessionPackageModel? get renewPackage {
     if (isLow) return newestFirst(_runningPaid).first;
     if (hasRunning) return null;
-    final paid = newestFirst(all.where((p) => !p.isTrial));
-    return paid.where((p) => !isRunning(p)).firstOrNull ?? paid.firstOrNull;
+    return newestFirst(all.where((p) => !p.isTrial)).firstOrNull;
   }
 
   String? get renewPackageId => renewPackage?.id;
@@ -271,7 +270,7 @@ class TrainingWeek {
 
   factory TrainingWeek.of(Iterable<DateTime> trainedOn, DateTime now, int firstWeekday) {
     final today = now.startOfDay;
-    final todayIndex = (today.weekday - firstWeekday + 7) % 7;
+    final todayIndex = (today.weekday - firstWeekday) % 7;
     final start = today.daysBefore(todayIndex);
     final offsets = trainedOn.map((date) => date.calendarDaysSince(start)).toSet();
     return TrainingWeek._(today, [for (var i = 0; i < 7; i++) offsets.contains(i)], todayIndex);

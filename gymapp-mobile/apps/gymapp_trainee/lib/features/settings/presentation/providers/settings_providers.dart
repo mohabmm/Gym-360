@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../../data/datasources/settings_remote_datasource.dart';
@@ -14,10 +13,4 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return SettingsRepository(
     remoteDataSource: ref.watch(settingsRemoteDataSourceProvider),
   );
-});
-
-final consentsProvider =
-    FutureProvider<List<UserConsentModel>>((ref) async {
-  final repo = ref.watch(settingsRepositoryProvider);
-  return repo.getConsents();
 });

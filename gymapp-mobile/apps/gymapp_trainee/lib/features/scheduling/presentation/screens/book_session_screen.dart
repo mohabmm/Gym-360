@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
 import '../../../../core/friendly_error.dart';
@@ -136,8 +137,8 @@ class _RemainingSessionsBanner extends ConsumerWidget {
         : theme.colorScheme.onErrorContainer;
     final text = remaining > 0
         ? (isArabic
-            ? 'متبقي $remaining جلسات في باقتك'
-            : '$remaining sessions remaining in your package')
+            ? 'متبقي ${ArabicCount.sessions.of(remaining)} في باقتك'
+            : '$remaining ${remaining == 1 ? 'session' : 'sessions'} remaining in your package')
         : (isArabic
             ? 'لا توجد جلسات متبقية في باقتك. لا يمكنك الحجز.'
             : 'No remaining sessions in your package. Booking is disabled.');
@@ -173,14 +174,9 @@ class _WeekGrid extends ConsumerWidget {
 
     return asyncWeek.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            isArabic ? 'تعذر تحميل التقويم' : 'Failed to load schedule\n$e',
-            textAlign: TextAlign.center,
-          ),
-        ),
+      error: (_, __) => AppErrorWidget(
+        message: isArabic ? 'تعذر تحميل التقويم' : 'Could not load the schedule',
+        onRetry: () => _reload(ref),
       ),
       data: (week) {
         final now = DateTime.now();
@@ -202,11 +198,7 @@ class _WeekGrid extends ConsumerWidget {
           );
         }
         return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(weeklyAvailabilityProvider((
-            trainerId: trainerId,
-            gymId: gymId,
-            weekStart: weekStart,
-          ))),
+          onRefresh: () async => _reload(ref),
           child: ListView.builder(
             padding: const EdgeInsets.all(12),
             itemCount: days.length,
@@ -224,6 +216,9 @@ class _WeekGrid extends ConsumerWidget {
       },
     );
   }
+
+  void _reload(WidgetRef ref) =>
+      ref.invalidate(weeklyAvailabilityProvider((trainerId: trainerId, gymId: gymId, weekStart: weekStart)));
 }
 
 class _DayCard extends ConsumerWidget {

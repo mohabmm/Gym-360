@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../providers/checkin_providers.dart';
@@ -87,8 +88,13 @@ class CheckInScreen extends ConsumerWidget {
                       child: Center(child: CircularProgressIndicator()),
                     ),
                   ),
-                  error: (e, _) =>
-                      const SliverToBoxAdapter(child: SizedBox.shrink()),
+                  error: (e, _) => SliverToBoxAdapter(
+                    child: AppErrorWidget(
+                      compact: true,
+                      message: friendlyError(e, isArabic: isArabic),
+                      onRetry: () => ref.invalidate(checkInHistoryProvider),
+                    ),
+                  ),
                 );
               },
             ),
@@ -162,13 +168,15 @@ class _CheckInTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The server keeps it in world time: the door said 6 in the evening and this said 4.
+    final at = checkIn.checkedInAt.toLocal();
     return ListTile(
       leading: const Icon(Icons.login),
       title: Text(
-        '${checkIn.checkedInAt.day}/${checkIn.checkedInAt.month}/${checkIn.checkedInAt.year}',
+        '${at.day}/${at.month}/${at.year}',
       ),
       subtitle: Text(
-        '${checkIn.checkedInAt.hour.toString().padLeft(2, '0')}:${checkIn.checkedInAt.minute.toString().padLeft(2, '0')} • ${_methodLabel(checkIn.method, isArabic)}',
+        '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')} • ${_methodLabel(checkIn.method, isArabic)}',
       ),
     );
   }
