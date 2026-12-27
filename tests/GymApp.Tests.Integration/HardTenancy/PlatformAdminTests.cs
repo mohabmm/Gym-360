@@ -130,6 +130,9 @@ public sealed class PlatformAdminTests : HardTenancyTest
 
         limitOnPro.Should().NotBe(7);
         (await MemberLimitAsync(gym)).Should().Be(7);
+        var newest = (await GetDataAsync(AdminClient(), "api/v1/admin/plan-change-log?page=1&pageSize=5")).GetProperty("items")[0];
+        newest.GetProperty("gymId").GetGuid().Should().Be(gym.GymId);
+        newest.GetProperty("newValue").GetGuid().Should().Be(created.GetGuid());
         await AdminClient().DeleteAsync($"api/v1/admin/plans/{created.GetGuid()}");
     }
 }
