@@ -70,6 +70,7 @@
 
   <ItemGroup>
     <Compile Include="..\GymApp.Tests.Architecture\Forms\FormSamples.cs" Link="Access\FormSamples.cs" />
+    <Compile Include="..\GymApp.Tests.Domain\Training\Plans\PlanSamples.cs" Link="Records\PlanSamples.cs" />
   </ItemGroup>
 
 </Project>
