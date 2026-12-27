@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { PageHeader, DataTable, StatusBadge, Modal, formatDate } from '@gym360/ui';
+import { PageHeader, DataTable, StatusBadge, Modal, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Filter, Upload } from 'lucide-react';
 import {
@@ -13,6 +14,7 @@ import {
   useLinkExistingMember,
   type ExistingMemberLookup,
 } from '@/lib/hooks/useMembers';
+import { useStaffFlags } from '@/lib/feature-flags';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
 import type { MemberListItem } from '@gym360/ui';
 
@@ -47,21 +49,11 @@ const columns: ColumnDef<MemberListItem, unknown>[] = [
     ),
   },
   { accessorKey: 'phone', header: 'Phone' },
-  {
-    accessorKey: 'membershipType',
-    header: 'Plan',
-    cell: ({ row }) => <span className="capitalize">{(row.original.membershipType ?? '').replace(/_/g, ' ')}</span>,
-  },
   { accessorKey: 'section', header: 'Floor' },
   {
     accessorKey: 'status',
     header: 'Status',
     cell: ({ row }) => <StatusBadge variant={row.original.status} dot />,
-  },
-  {
-    accessorKey: 'expiryDate',
-    header: 'Expires',
-    cell: ({ row }) => formatDate(row.original.expiryDate),
   },
   {
     accessorKey: 'lastCheckIn',
@@ -107,7 +99,7 @@ export default function MembersPage() {
   // Set when staff-create reports a duplicate (409) AND we resolved who the phone
   // belongs to — drives the "Add existing member?" confirm prompt inside the modal.
   const [existingMatch, setExistingMatch] = useState<ExistingMemberLookup | null>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
+  const canImport = useStaffFlags().isEnabled(K.GYM_DATA_IMPORT);
 
   const resetForm = () => {
     setNewMember(EMPTY_MEMBER);
@@ -161,14 +153,6 @@ export default function MembersPage() {
     );
   };
 
-  const handleBulkImport = () => importInputRef.current?.click();
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    toast.success(`Processing ${file.name}…`);
-    e.target.value = '';
-  };
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -176,10 +160,11 @@ export default function MembersPage() {
         description={`${totalCount} members`}
         actions={
           <div className="flex items-center gap-2">
-            <input ref={importInputRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={handleImportFile} />
-            <button onClick={handleBulkImport} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">
-              <Upload className="h-4 w-4" /> Bulk Import
-            </button>
+            {canImport && (
+              <Link href="/data-import" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">
+                <Upload className="h-4 w-4" /> Bulk Import
+              </Link>
+            )}
             <button onClick={() => setShowAddMember(true)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
               <Plus className="h-4 w-4" /> Add Member
             </button>
@@ -194,7 +179,6 @@ export default function MembersPage() {
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="frozen">Frozen</option>
-          <option value="expired">Expired</option>
         </select>
         <select value={sectionFilter} onChange={(e) => { setSectionFilter(e.target.value); setPage(1); }} className="h-9 rounded-lg border border-input bg-background px-3 text-sm">
           <option value="all">All Floors</option>

@@ -67,24 +67,15 @@ async function writeNews(page: Page, action: string) {
   await expect(window).toHaveCount(0);
 }
 
-test('a draft announcement never stays public; a published one does', async ({ page, room, enter }) => {
-  await room.answers({ [`POST ${GYM}/announcements`]: 'a9', [`PUT ${GYM}/announcements/a9`]: {} });
+test('a draft is saved as a draft and never sent; a published one goes out', async ({ page, room, enter }) => {
+  await room.answers({ [`POST ${GYM}/announcements`]: 'a9' });
   await enter('manager', '/announcements');
   await writeNews(page, 'Save as draft');
-  expect(await room.bodySent(`POST ${GYM}/announcements`)).toMatchObject({ title: 'Eid hours', content: 'Open from 4 pm', targetAudience: 'trainers', createdBy: 'desk-1' });
-  expect(await room.bodySent(`PUT ${GYM}/announcements/a9`)).toEqual({ isActive: false });
   await writeNews(page, 'Publish');
-  expect(await room.calls(`PUT ${GYM}/announcements/a9`)).toHaveLength(1);
-});
-
-test('a draft that went out by mistake says so, and is there to be taken down', async ({ page, room, enter }) => {
-  await room.answers({ [`POST ${GYM}/announcements`]: 'a1' });
-  await room.refuses(`PUT ${GYM}/announcements/a1`, 'An unexpected error occurred.', 500, 'INTERNAL_ERROR');
-  await enter('manager', '/announcements');
-  await room.answers({ [`GET ${GYM}/announcements`]: listPage([{ ...NEWS, targetAudience: 'Trainers' }]) });
-  await writeNews(page, 'Save as draft');
-  await expect(page.getByText(/“Eid hours” was sent to trainers: it could not be kept as a draft/)).toBeVisible();
-  await expect(button(page, 'Unpublish')).toBeVisible();
+  const [draft, news] = await room.calls(`POST ${GYM}/announcements`);
+  expect(draft.body).toMatchObject({ title: 'Eid hours', content: 'Open from 4 pm', targetAudience: 'trainers', createdBy: 'desk-1', isDraft: true });
+  expect(news.body).toMatchObject({ isDraft: false });
+  expect(await room.calls(`PUT ${GYM}/announcements/a9`)).toEqual([]);
 });
 
 test('hiding an announcement, and deleting it after a question', async ({ page, room, enter }) => {

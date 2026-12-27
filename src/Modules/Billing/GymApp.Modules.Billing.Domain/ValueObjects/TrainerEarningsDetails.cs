@@ -8,4 +8,7 @@ public sealed record TrainerEarningsDetails
     public required Guid SessionId { get; init; }
     public required Guid MemberId { get; init; }
     public required decimal RateApplied { get; init; }
+
+    /// <summary>When the session was held; null means now.</summary>
+    public DateTime? EarnedAt { get; init; }
 }

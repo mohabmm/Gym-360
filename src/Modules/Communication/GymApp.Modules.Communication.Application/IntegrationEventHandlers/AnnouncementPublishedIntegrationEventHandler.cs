@@ -1,92 +1,69 @@
 using GymApp.Common.Application.FeatureFlags;
-using GymApp.Modules.Communication.Application.Abstractions;
 using GymApp.Modules.Communication.Application.Notifications;
-using GymApp.Modules.Communication.Domain.Entities;
 using GymApp.Modules.Communication.Domain.Enums;
-using GymApp.Modules.Communication.Domain.Repositories;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Gyms.Shared;
 using MediatR;
-using Microsoft.Extensions.Logging;
-using GymApp.Modules.Communication.Domain.ValueObjects;
 
 namespace GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 
-/// <summary>
-/// Fans an announcement out to a personal notification per gym member. Previously
-/// this wrote a single placeholder notification with <c>UserId = Guid.Empty</c>,
-/// which no member's "my notifications" query could ever match — so announcements
-/// were effectively invisible in-app. We now resolve the gym roster via the
-/// Gyms cross-module membership contract and create one notification each.
-/// </summary>
+/// <summary>Tells the people an announcement is written for (members, coaches, the desk or everyone) that it is out.</summary>
 internal sealed class AnnouncementPublishedIntegrationEventHandler
     : INotificationHandler<AnnouncementPublishedIntegrationEvent>
 {
     private readonly IFeatureFlagService _featureFlags;
-    private readonly INotificationRepository _notificationRepository;
-    private readonly ICommunicationUnitOfWork _unitOfWork;
     private readonly IGymMembershipChecker _membershipChecker;
-    private readonly ILogger<AnnouncementPublishedIntegrationEventHandler> _logger;
+    private readonly IGymDeskLookup _desk;
+    private readonly PtNotifier _notifier;
 
     public AnnouncementPublishedIntegrationEventHandler(
         IFeatureFlagService featureFlags,
-        INotificationRepository notificationRepository,
-        ICommunicationUnitOfWork unitOfWork,
         IGymMembershipChecker membershipChecker,
-        ILogger<AnnouncementPublishedIntegrationEventHandler> logger)
+        IGymDeskLookup desk,
+        PtNotifier notifier)
     {
         _featureFlags = featureFlags;
-        _notificationRepository = notificationRepository;
-        _unitOfWork = unitOfWork;
         _membershipChecker = membershipChecker;
-        _logger = logger;
+        _desk = desk;
+        _notifier = notifier;
     }
 
-    public async Task Handle(
-        AnnouncementPublishedIntegrationEvent notification,
-        CancellationToken cancellationToken)
+    public async Task Handle(AnnouncementPublishedIntegrationEvent notification, CancellationToken cancellationToken)
     {
         // Notifications of disabled features never run for that gym.
         if (!await _featureFlags.IsEnabledAsync(notification.GymId, FeatureKeys.CommunicationAnnouncements, cancellationToken))
             return;
 
-        var memberIds = await _membershipChecker.GetMemberIdsAsync(
-            notification.GymId, cancellationToken);
+        await _notifier.SendAsync(
+            new PtNotification(
+                notification.GymId,
+                await ReadersAsync(notification, cancellationToken),
+                NotificationType.Announcement,
+                NotificationTexts.Announcement(notification.Title),
+                new Dictionary<string, string>
+                {
+                    ["type"] = "announcement",
+                    ["announcementId"] = notification.AnnouncementId.ToString(),
+                    ["gymId"] = notification.GymId.ToString(),
+                }),
+            cancellationToken);
+    }
 
-        if (memberIds.Count == 0)
+    private async Task<IReadOnlyCollection<Guid>> ReadersAsync(
+        AnnouncementPublishedIntegrationEvent announcement, CancellationToken cancellationToken) =>
+        announcement.Audience switch
         {
-            _logger.LogInformation(
-                "Announcement {AnnouncementId} for gym {GymId} published with no members to notify.",
-                notification.AnnouncementId, notification.GymId);
-            return;
-        }
-
-        var data = new Dictionary<string, string>
-        {
-            ["announcementId"] = notification.AnnouncementId.ToString(),
-            ["gymId"] = notification.GymId.ToString(),
+            AnnouncementAudiences.Members => await _membershipChecker.GetMemberIdsAsync(announcement.GymId, cancellationToken),
+            AnnouncementAudiences.Trainers => await _membershipChecker.GetTrainerIdsAsync(announcement.GymId, cancellationToken),
+            AnnouncementAudiences.Staff => await _desk.GetDeskUserIdsAsync(announcement.GymId, cancellationToken),
+            _ => await EveryoneAsync(announcement.GymId, cancellationToken),
         };
 
-        foreach (var memberId in memberIds)
-        {
-            var notif = Notification.CreateLocalized(
-                new NotificationDetails
-                {
-                    UserId = memberId,
-                    Type = NotificationType.Announcement,
-                    GymId = notification.GymId,
-                    // Each notification carries its own copy of the metadata.
-                    Data = new Dictionary<string, string>(data)
-                },
-                NotificationTexts.Announcement(notification.Title));
-
-            await _notificationRepository.AddAsync(notif, cancellationToken);
-        }
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation(
-            "Fanned out announcement {AnnouncementId} (gym {GymId}) to {Count} member(s).",
-            notification.AnnouncementId, notification.GymId, memberIds.Count);
+    private async Task<IReadOnlyCollection<Guid>> EveryoneAsync(Guid gymId, CancellationToken cancellationToken)
+    {
+        var members = await _membershipChecker.GetMemberIdsAsync(gymId, cancellationToken);
+        var trainers = await _membershipChecker.GetTrainerIdsAsync(gymId, cancellationToken);
+        var desk = await _desk.GetDeskUserIdsAsync(gymId, cancellationToken);
+        return members.Concat(trainers).Concat(desk).ToList();
     }
 }

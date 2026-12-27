@@ -7,7 +7,6 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/providers.dart';
-import '../../../../core/share_file.dart';
 
 /// The member's gym name for the share card: the profile's gym, else the active membership's.
 final shareGymNameProvider = Provider<String?>((ref) {

@@ -63,17 +63,17 @@ final paymentsProvider = FutureProvider.autoDispose<
   );
 });
 
-/// Completed revenue for the selected period, added up by the server.
-final revenueTotalProvider = FutureProvider.autoDispose<double>((ref) async {
+/// Completed revenue for the selected period, added up by the server. Null when the answer
+/// carries no total: that is not a period with no revenue.
+final revenueTotalProvider = FutureProvider.autoDispose<double?>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final range =
       revenuePeriodRange(ref.watch(revenuePeriodProvider), DateTime.now());
-  return apiClient.get<double>(
+  return apiClient.get<double?>(
     ApiEndpoints.revenue,
     queryParameters: {'from': range.from, 'to': range.to},
     parser: (data) =>
-        ((data as Map<String, dynamic>)['totalRevenue'] as num?)?.toDouble() ??
-        0,
+        ((data as Map<String, dynamic>)['totalRevenue'] as num?)?.toDouble(),
   );
 });
 

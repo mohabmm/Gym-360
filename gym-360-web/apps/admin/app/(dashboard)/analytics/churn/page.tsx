@@ -7,12 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recha
 import { useChurnAnalytics } from '@/lib/hooks';
 import type { AtRiskGym, ChurnMetrics } from '@gym360/ui';
 
-const FALLBACK_CHURN_BY_PLAN = [
-  { plan: 'Free', churnRate: 18, color: '#94A3B8' },
-  { plan: 'Starter', churnRate: 8, color: '#3B82F6' },
-  { plan: 'Pro', churnRate: 3, color: '#8B5CF6' },
-  { plan: 'Business', churnRate: 1, color: '#F59E0B' },
-];
+const PLAN_COLORS = ['#94A3B8', '#3B82F6', '#8B5CF6', '#F59E0B'];
 
 function riskBarClass(riskScore: number): string {
   if (riskScore >= 70) return 'bg-red-500';
@@ -72,31 +67,11 @@ const atRiskColumns: ColumnDef<AtRiskGym, unknown>[] = [
   },
 ];
 
-type ChurnAnalytics = NonNullable<ReturnType<typeof useChurnAnalytics>['data']>['data'];
-
-/** Live churn-by-plan bars coloured by position; sample data when analytics are unavailable. */
-function churnByPlanSeries(analytics: ChurnAnalytics | undefined) {
-  return analytics?.churnByPlan?.map((c, i) => ({
-    plan: c.plan,
-    churnRate: c.rate,
-    color: FALLBACK_CHURN_BY_PLAN[i]?.color ?? '#94A3B8',
-  })) ?? FALLBACK_CHURN_BY_PLAN;
-}
-
-function ChurnDataNotice({ isError, usingFallback }: { isError: boolean; usingFallback: boolean }) {
-  if (isError) {
-    return (
-      <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
-        <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-        <p className="text-sm text-red-700 dark:text-red-400">Failed to load churn analytics. Check API connectivity.</p>
-      </div>
-    );
-  }
-  if (!usingFallback) return null;
+function LoadFailed() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800 dark:bg-amber-950/20">
-      <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0" />
-      <p className="text-sm text-amber-800 dark:text-amber-300">Showing sample data — live churn metrics unavailable.</p>
+    <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
+      <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
+      <p className="text-sm text-red-700 dark:text-red-400">Failed to load churn analytics. Check API connectivity.</p>
     </div>
   );
 }
@@ -132,9 +107,8 @@ function ChurnKpis({ metrics }: { metrics: ChurnMetrics | undefined }) {
 export default function ChurnAnalyticsPage() {
   const { data: churnData, isLoading, isError } = useChurnAnalytics();
   const analytics = churnData?.data;
-  const usingFallback = !analytics;
   const atRiskGyms = analytics?.atRiskGyms ?? [];
-  const churnByPlan = churnByPlanSeries(analytics);
+  const churnByPlan = (analytics?.churnByPlan ?? []).map(({ plan, rate }, i) => ({ plan, churnRate: rate, color: PLAN_COLORS[i % PLAN_COLORS.length] }));
   const metrics = analytics?.metrics;
 
   if (isLoading) return <PageSkeleton />;
@@ -147,13 +121,13 @@ export default function ChurnAnalyticsPage() {
         breadcrumbs={[{ label: 'Analytics', href: '/analytics' }, { label: 'Churn' }]}
       />
 
-      <ChurnDataNotice isError={isError} usingFallback={usingFallback} />
+      {(isError || !analytics) && <LoadFailed />}
 
       {/* KPIs */}
       <ChurnKpis metrics={metrics} />
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-1 gap-6">
+      {/* Without real numbers there is no chart. */}
+      {churnByPlan.length > 0 && (
         <ChartContainer title="Churn Rate by Plan" subtitle="Monthly churn percentage" height={280}>
           <BarChart data={churnByPlan}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -167,7 +141,7 @@ export default function ChurnAnalyticsPage() {
             </Bar>
           </BarChart>
         </ChartContainer>
-      </div>
+      )}
 
       {/* At-Risk Table */}
       <div>

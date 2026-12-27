@@ -18,8 +18,7 @@ internal sealed class MemberLogConfiguration : IEntityTypeConfiguration<MemberLo
         builder.Property(e => e.SessionId)
             .IsRequired();
 
-        builder.Property(e => e.Rating)
-            .IsRequired();
+        builder.Property(e => e.Rating);
 
         builder.Property(e => e.PerceivedExertion)
             .IsRequired();
@@ -30,8 +29,7 @@ internal sealed class MemberLogConfiguration : IEntityTypeConfiguration<MemberLo
         builder.Property(e => e.Discomfort)
             .HasMaxLength(1000);
 
-        builder.Property(e => e.Satisfaction)
-            .IsRequired();
+        builder.Property(e => e.Satisfaction);
 
         builder.Property(e => e.LoggedAt)
             .IsRequired();

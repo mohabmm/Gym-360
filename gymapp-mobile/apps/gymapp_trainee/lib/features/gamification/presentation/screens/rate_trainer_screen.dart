@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../providers/gamification_providers.dart';
 import '../../../../core/friendly_error.dart';
 
@@ -31,9 +32,6 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final authState = ref.watch(authProvider);
-    final trainerId = authState.valueOrNull?.user?.gymMemberships
-        ?.firstOrNull?.assignedTrainerId;
 
     return Scaffold(
       appBar: AppBar(
@@ -100,9 +98,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: (_isSaving || trainerId == null)
-                    ? null
-                    : () => _submit(trainerId),
+                onPressed: _isSaving ? null : _submit,
                 child: _isSaving
                     ? const SizedBox(
                         height: 20,
@@ -125,7 +121,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
     return labels[stars - 1];
   }
 
-  Future<void> _submit(String trainerId) async {
+  Future<void> _submit() async {
     setState(() => _isSaving = true);
     try {
       final authState = ref.read(authProvider);
@@ -134,10 +130,12 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
       if (gymId == null || clientId == null) {
         throw Exception('No active gym or user');
       }
+      // The coach who gave this session, who may not be the member's coach of today.
+      final session = await ref.read(sessionDetailProvider(widget.sessionId).future);
       final repo = ref.read(gamificationRepositoryProvider);
       await repo.rateTrainer(RateTrainerRequest(
         gymId: gymId,
-        trainerId: trainerId,
+        trainerId: session.trainerId,
         clientId: clientId,
         sessionId: widget.sessionId,
         stars: _stars,

@@ -1,4 +1,5 @@
-import { answerBox, button, card, dialog, row } from '../support/page';
+import { answerBox, button, card, dialog, field, row } from '../support/page';
+import { page as listPage } from '../support/pages';
 import { expect, test } from '../support/staff';
 
 const LEAD = {
@@ -100,6 +101,23 @@ test('plan templates are listed; copying and archiving work on the right one', a
   await button(page, 'Archive').click();
   await room.sent(`DELETE ${TEMPLATES}/g1`);
   expect(asked[0]).toContain('Plans already given stay as they are');
+});
+
+const WITH_CUSTOM_EXERCISES = { 'GET /billing/plan-features': { features: [{ featureCode: 'custom_exercise_library', isEnabled: true }] } };
+
+test('a custom exercise is saved in the gym, next to the shared library', async ({ page, room, enter }) => {
+  const SQUAT = { id: 'e1', name: 'Squat', nameAr: 'سكوات', muscleGroups: ['Legs'], equipment: 'Barbell', category: 'Strength', scope: 'Global' };
+  await room.answers({ 'GET /training/exercises': listPage([SQUAT]), 'POST /training/exercises': 'e2', ...WITH_CUSTOM_EXERCISES });
+  await enter('manager', '/exercises');
+  await expect(row(page, 'Squat')).toContainText('Barbell');
+  await button(page, /Add Custom Exercise/).click();
+  const window = dialog(page, 'Add Custom Exercise');
+  await field(window, 'Name (English)').fill('Sled push');
+  await field(window, 'Muscle Group').selectOption('Legs');
+  await room.answers({ 'GET /training/exercises': listPage([SQUAT, { ...SQUAT, id: 'e2', name: 'Sled push', scope: 'GymSpecific' }]) });
+  await button(window, 'Add Exercise').click();
+  await expect(row(page, 'Sled push')).toContainText('Custom');
+  expect(await room.bodySent('POST /training/exercises')).toMatchObject({ name: 'Sled push', muscleGroups: ['Legs'], equipment: 'Barbell', scope: 'GymSpecific', gymId: 'gym-1' });
 });
 
 test('how many days without training before a coach follows up', async ({ page, room, enter }) => {

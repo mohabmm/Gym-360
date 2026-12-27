@@ -79,7 +79,10 @@ void main() {
     });
 
     test('opening the app with no saved login is not "you were signed out"', () async {
-      final container = ProviderContainer(overrides: [secureStorageProvider.overrideWithValue(FakeSecureStorage({}))]);
+      final container = ProviderContainer(overrides: [
+        secureStorageProvider.overrideWithValue(FakeSecureStorage({})),
+        fcmServiceProvider.overrideWith((ref) => FCMService(ref: ref, storage: FakeSecureStorage({}))),
+      ]);
       addTearDown(container.dispose);
 
       final state = await container.read(authProvider.future);

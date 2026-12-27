@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../providers/communication_providers.dart';
+
+/// The server's announcement categories, which it sends in English.
+const _categoriesAr = {'general': 'عام', 'schedule': 'الجدول', 'offer': 'عرض', 'maintenance': 'صيانة'};
 
 class AnnouncementsScreen extends ConsumerWidget {
   const AnnouncementsScreen({super.key});
@@ -40,7 +44,7 @@ class AnnouncementsScreen extends ConsumerWidget {
           loading: () =>
               const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: friendlyError(e, isArabic: isArabic),
             onRetry: () => ref.invalidate(announcementsProvider),
           ),
         ),
@@ -99,7 +103,9 @@ class _AnnouncementCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        announcement.category,
+                        isArabic
+                            ? _categoriesAr[announcement.category.toLowerCase()] ?? announcement.category
+                            : announcement.category,
                         style: TextStyle(
                           fontSize: 11,
                           color: Theme.of(context)

@@ -43,6 +43,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   final entry = entries[index];
                   final isTop3 = index < 3;
+                  final name = entry.name ?? (isArabic ? 'مدرب' : 'Coach');
                   return AppCard(
                     margin: const EdgeInsets.only(bottom: 10),
                     onTap: () =>
@@ -73,8 +74,8 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 12),
                         AvatarWidget(
-                          imageUrl: entry.trainerPhotoUrl,
-                          name: entry.trainerName,
+                          imageUrl: entry.photoUrl,
+                          name: name,
                           size: 44,
                         ),
                         const SizedBox(width: 12),
@@ -83,7 +84,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                entry.trainerName,
+                                name,
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -94,12 +95,12 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                                       size: 14, color: AppColors.star),
                                   const SizedBox(width: 4),
                                   Text(
-                                    entry.averageRating.toStringAsFixed(1),
+                                    entry.rating?.toStringAsFixed(1) ?? '—',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    '${entry.sessionsThisMonth} ${isArabic ? 'حصة' : 'sessions'}',
+                                    '${entry.sessions} ${isArabic ? 'حصة' : 'sessions'}',
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ],
@@ -108,7 +109,7 @@ class CoachLeaderboardScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          entry.normalizedScore.toStringAsFixed(0),
+                          entry.score.toStringAsFixed(0),
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,

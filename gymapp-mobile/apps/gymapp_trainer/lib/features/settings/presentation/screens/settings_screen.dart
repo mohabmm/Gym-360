@@ -133,7 +133,7 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: isArabic
                     ? 'تصدير نسخة من بياناتك'
                     : 'Export a copy of your data',
-                onTap: () => _requestDataExport(context, ref, isArabic),
+                onTap: () => _requestDataExport(context, ref),
               ),
               _SettingsTile(
                 icon: Icons.delete_forever_outlined,
@@ -213,23 +213,14 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _requestDataExport(
-      BuildContext context, WidgetRef ref, bool isArabic) async {
+  Future<void> _requestDataExport(BuildContext context, WidgetRef ref) async {
     try {
       final apiClient = ref.read(apiClientProvider);
-      await apiClient.get<Map<String, dynamic>>(
+      final export = await apiClient.get<Map<String, dynamic>>(
         ApiEndpoints.myData,
-        parser: (data) => data is Map<String, dynamic> ? data : {},
+        parser: (data) => Map<String, dynamic>.from(data as Map),
       );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isArabic
-                ? 'سيتم إرسال بياناتك عبر البريد الإلكتروني'
-                : 'Your data will be sent via email'),
-          ),
-        );
-      }
+      if (context.mounted) await SharedFile.myData(export).share(context);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

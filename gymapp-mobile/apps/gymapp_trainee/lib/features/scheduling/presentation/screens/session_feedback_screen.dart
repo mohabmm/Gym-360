@@ -20,7 +20,10 @@ class _SessionFeedbackScreenState
     extends ConsumerState<SessionFeedbackScreen> {
   int _rating = 5;
   int _satisfaction = 4;
-  int _rpe = 7;
+  /// What the member already tapped after the session, until they move the slider.
+  int? _movedRpe;
+  int get _rpe => _movedRpe ?? _log?.perceivedExertion ?? 7;
+  SessionMemberLogModel? get _log => ref.read(sessionDetailProvider(widget.sessionId)).valueOrNull?.memberLog;
   final _notesController = TextEditingController();
   bool _isSaving = false;
 
@@ -35,7 +38,7 @@ class _SessionFeedbackScreenState
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final asyncSession = ref.watch(sessionDetailProvider(widget.sessionId));
     final alreadyRated =
-        asyncSession.valueOrNull?.memberLog != null;
+        asyncSession.valueOrNull?.memberLog?.rating != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -126,7 +129,7 @@ class _SessionFeedbackScreenState
               max: 10,
               divisions: 9,
               label: _rpe.toString(),
-              onChanged: (v) => setState(() => _rpe = v.round()),
+              onChanged: (v) => setState(() => _movedRpe = v.round()),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -171,7 +174,7 @@ class _SessionFeedbackScreenState
   }
 
   Future<void> _submit() async {
-    final already = ref.read(sessionDetailProvider(widget.sessionId)).valueOrNull?.memberLog != null;
+    final already = _log?.rating != null;
     if (already) {
       if (mounted) context.pop();
       return;

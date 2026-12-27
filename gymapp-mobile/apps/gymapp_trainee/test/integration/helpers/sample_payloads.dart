@@ -121,15 +121,17 @@ class Samples {
         'createdAt': '2026-04-15T08:00:00.000Z',
       };
 
-  static Map<String, dynamic> progressPhotoSet() => {
-        'date': '2026-04-15T00:00:00.000Z',
-        'front': {
-          'id': 'ph-1',
-          'userId': 'user-1',
-          'type': 'Front',
-          'imageUrl': 'https://cdn.test/ph-1.jpg',
-          'isSharedWithTrainer': false,
-        },
+  /// ProgressPhotoDto: the server lists single photos, not one set for each day.
+  static Map<String, dynamic> progressPhoto() => {
+        'id': 'ph-1',
+        'userId': 'user-1',
+        'gymId': 'gym-1',
+        'photoUrl': 'https://cdn.test/ph-1.jpg',
+        'thumbnailUrl': 'https://cdn.test/ph-1-small.jpg',
+        'angle': 'Front',
+        'date': '2026-04-15',
+        'isSharedWithTrainer': false,
+        'createdAt': '2026-04-15T10:00:00Z',
       };
 
   static Map<String, dynamic> waterLog() => {
@@ -320,17 +322,13 @@ class Samples {
         'totalParticipants': 42,
       };
 
+  /// TrainerPublicProfileResponse.
   static Map<String, dynamic> trainerPublicProfile() => {
         'trainerId': 'trainer-1',
-        'trainerName': 'Coach Omar',
-        'trainerPhotoUrl': 'https://cdn.test/coach.jpg',
-        'averageRating': 4.7,
-        'totalReviews': 31,
-        'badges': [],
-        'testimonials': [],
-        'totalClients': 12,
-        'totalSessions': 220,
-        'specialization': 'Strength',
+        'gymId': 'gym-1',
+        'displayRating': 4.7,
+        'coachOfTheMonthCount': 2,
+        'testimonials': <dynamic>[],
       };
 
   static Map<String, dynamic> sessionPackage() => {

@@ -145,30 +145,41 @@ Future<void> _updateLogo(
     final apiClient = ref.read(apiClientProvider);
     // The backend replaces the whole branding record, so sending only the logo
     // wiped the colours and cover photo. Read the current values first.
-    final current = await apiClient.get<GymBrandingModel>(
-      ApiEndpoints.gymBranding(GymId(gymId)),
-      parser: (data) =>
-          GymBrandingModel.fromJson(Map<String, dynamic>.from(data as Map)),
-    );
+    final current = await _savedBranding(apiClient, GymId(gymId));
     await apiClient.put<void>(
       ApiEndpoints.gymBranding(GymId(gymId)),
       data: {
         'logoUrl': url,
-        'primaryColor': current.primaryColor,
-        'secondaryColor': current.secondaryColor,
-        'coverPhotoUrl': current.coverPhotoUrl,
+        'primaryColor': current['primaryColor'],
+        'secondaryColor': current['secondaryColor'],
+        'coverPhotoUrl': current['coverPhotoUrl'],
       },
       parser: (_) {},
     );
     // gymBrandingProvider serves the cached copy when there is one, so drop it
     // or the screen keeps showing the old logo.
-    await Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding);
+    // The gym profile's picture is this logo, from the cached gym.
+    await Hive.box(StorageKeys.gymBox).deleteAll([StorageKeys.gymBranding, StorageKeys.cachedGym]);
     ref.invalidate(gymBrandingProvider);
+    ref.invalidate(activeGymProvider);
     messenger.showSnackBar(
       SnackBar(content: Text(isArabic ? 'تم تحديث الشعار' : 'Logo updated')),
     );
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e))));
+  }
+}
+
+/// The branding as the server has it, unset colours left unset (GymBrandingModel would fill
+/// in the app's own). A gym that never set any answers 404: nothing to keep.
+Future<Map<String, dynamic>> _savedBranding(ApiClient apiClient, GymId gymId) async {
+  try {
+    return await apiClient.get<Map<String, dynamic>>(
+      ApiEndpoints.gymBranding(gymId),
+      parser: (data) => Map<String, dynamic>.from(data as Map),
+    );
+  } on NotFoundException {
+    return const {};
   }
 }
 

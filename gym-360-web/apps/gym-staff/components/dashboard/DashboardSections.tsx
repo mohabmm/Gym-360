@@ -127,8 +127,7 @@ export function CoachOfMonth({ top }: { top: TrainerRankingEntry | undefined }) 
             {top.trainerName?.split(' ').slice(-1)[0]?.[0]}
           </div>
           <p className="font-semibold">{top.trainerName}</p>
-          <p className="text-sm text-muted-foreground mt-1">Score: {top.monthlyScore}/100</p>
-          <RatingStars rating={top.rating} />
+          {top.rating !== null && <RatingStars rating={top.rating} />}
         </div>
       )}
     </div>

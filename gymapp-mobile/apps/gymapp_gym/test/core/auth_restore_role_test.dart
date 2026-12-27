@@ -23,12 +23,28 @@ Map<String, dynamic> _user(String role) => {
       'gymName': 'Test Gym',
     };
 
+/// Notes the login still on the phone when its notifications are stopped.
+class _Pushes extends FCMService {
+  final SecureStorageService storage;
+  String? loginWhenStopped;
+
+  _Pushes({required super.ref, required this.storage}) : super(storage: storage);
+
+  @override
+  Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
+
+  var nobody = 0;
+  @override
+  Future<void> nobodySignedIn() async => nobody++;
+}
+
 Future<AuthState> _restore(ProviderContainer c) => c.read(authProvider.future);
 
 void main() {
   late Directory dir;
   late TestApiClient t;
   late Box<dynamic> userBox;
+  late _Pushes pushes;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('auth_restore_role');
@@ -46,6 +62,7 @@ void main() {
     final c = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(t.storage),
       apiClientProvider.overrideWithValue(t.apiClient),
+      fcmServiceProvider.overrideWith((ref) => pushes = _Pushes(ref: ref, storage: t.storage)),
     ]);
     addTearDown(c.dispose);
     return c;
@@ -141,6 +158,29 @@ void main() {
 
     expect(state.status, AuthStatus.unauthenticated);
     expect(state.dropped, isNull);
+  });
+
+  // The next person on the desk phone kept getting this person's notifications.
+  test('signing out stops the notifications, while the server still knows who is asking', () async {
+    await Hive.openBox<dynamic>(StorageKeys.gymBox);
+    await Hive.openBox<dynamic>(StorageKeys.planFeaturesBox);
+    final c = container();
+    t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok(_user('GymStaff')));
+    await _restore(c);
+    final login = await t.storage.getAccessToken();
+
+    await c.read(authProvider.notifier).logout();
+
+    expect(login, isNotNull);
+    expect(pushes.loginWhenStopped, login);
+  });
+
+  test('the desk app opened with nobody signed in drops what an offline sign-out left', () async {
+    await t.storage.clearAll();
+
+    expect((await _restore(container())).status, AuthStatus.unauthenticated);
+
+    expect(pushes.nobody, 1);
   });
 
   // What the server really sends: /identity/profile names the role after its own enum

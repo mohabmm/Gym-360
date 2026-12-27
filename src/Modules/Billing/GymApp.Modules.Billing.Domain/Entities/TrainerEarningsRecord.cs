@@ -27,7 +27,7 @@ public sealed class TrainerEarningsRecord : Entity
             MemberId = details.MemberId,
             RateApplied = details.RateApplied,
             Currency = "EGP",
-            EarnedAt = DateTime.UtcNow
+            EarnedAt = details.EarnedAt ?? DateTime.UtcNow
         };
     }
 }

@@ -9,7 +9,6 @@ function normaliseMember(m: any): MemberListItem {
     active: 'active',
     inactive: 'inactive',
     frozen: 'frozen',
-    expired: 'expired',
   };
   const rawStatus = m.isFrozen ? 'frozen' : (m.status ?? '').toLowerCase();
   return {
@@ -19,7 +18,7 @@ function normaliseMember(m: any): MemberListItem {
     email: m.email ?? '',
     phone: m.phoneNumber ?? m.phone ?? '',
     status: statusMap[rawStatus] ?? 'inactive',
-    membershipType: m.membershipType ?? 'monthly',
+    membershipType: m.membershipType ?? undefined,
     joinDate: m.joinedAt ?? m.joinDate ?? '',
     expiryDate: m.expiryDate ?? '',
     section: m.section ?? '',

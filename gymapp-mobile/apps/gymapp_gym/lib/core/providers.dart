@@ -167,6 +167,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   @override
   Future<AuthState> build() async {
+    final opened = await _open();
+    if (opened.status == AuthStatus.unauthenticated) unawaited(ref.read(fcmServiceProvider).nobodySignedIn());
+    return opened;
+  }
+
+  Future<AuthState> _open() async {
     // Re-run when ApiClient signals refresh-token failure so we clear state
     // and the router redirects to /login.
     ref.watch(sessionInvalidatedProvider);
@@ -431,6 +437,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
     _hadLogin = false;
     _lastDrop = null;
+    // First, while the login is still on the phone: the server only takes this from its owner.
+    await ref.read(fcmServiceProvider).unregister();
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 

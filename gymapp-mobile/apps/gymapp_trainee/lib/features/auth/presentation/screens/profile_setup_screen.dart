@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../../../../core/number_input.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/auth_providers.dart';
@@ -19,19 +18,7 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   String? _selectedGender;
   DateTime? _dateOfBirth;
-  final _heightController = TextEditingController();
-  final _weightController = TextEditingController();
-  String? _fitnessLevel;
   bool _isLoading = false;
-
-  final _fitnessLevels = ['beginner', 'intermediate', 'advanced'];
-
-  @override
-  void dispose() {
-    _heightController.dispose();
-    _weightController.dispose();
-    super.dispose();
-  }
 
   Future<void> _handleSave() async {
     setState(() => _isLoading = true);
@@ -46,9 +33,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
         request: UserProfileUpdateRequest(
           gender: _selectedGender,
           dateOfBirth: _dateOfBirth,
-          height: double.tryParse(_heightController.text),
-          weight: double.tryParse(_weightController.text),
-          fitnessLevel: _fitnessLevel,
         ),
       );
       ref.read(authProvider.notifier).updateUser(updated);
@@ -158,58 +142,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                         )
                       : (isArabic ? 'اختر التاريخ' : 'Select Date'),
                 ),
-              ),
-              const SizedBox(height: 24),
-
-              // Height
-              AppTextField(
-                label: isArabic ? 'الطول (سم)' : 'Height (cm)',
-                hint: isArabic ? 'الطول (سم)' : 'Height (cm)',
-                controller: _heightController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [decimalInput],
-                prefixIcon: const Icon(Icons.height),
-              ),
-              const SizedBox(height: 16),
-
-              // Weight
-              AppTextField(
-                label: isArabic ? 'الوزن (كجم)' : 'Weight (kg)',
-                hint: isArabic ? 'الوزن (كجم)' : 'Weight (kg)',
-                controller: _weightController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [decimalInput],
-                prefixIcon: const Icon(Icons.monitor_weight_outlined),
-              ),
-              const SizedBox(height: 24),
-
-              // Fitness Level
-              Text(
-                isArabic ? 'مستوى اللياقة' : 'Fitness Level',
-                style: theme.textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: _fitnessLevels.map((level) {
-                  String label;
-                  if (isArabic) {
-                    label = level == 'beginner'
-                        ? 'مبتدئ'
-                        : level == 'intermediate'
-                            ? 'متوسط'
-                            : 'متقدم';
-                  } else {
-                    label = level[0].toUpperCase() + level.substring(1);
-                  }
-                  return ButtonSegment(value: level, label: Text(label));
-                }).toList(),
-                selected: _fitnessLevel != null ? {_fitnessLevel!} : {},
-                onSelectionChanged: (selection) {
-                  setState(() => _fitnessLevel = selection.firstOrNull);
-                },
-                emptySelectionAllowed: true,
               ),
               const SizedBox(height: 32),
 

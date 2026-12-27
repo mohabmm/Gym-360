@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Application.Commands.ClearKioskPin;
@@ -25,6 +26,7 @@ public class GymSettingsCommandTests
     private readonly IGymSeasonalHoursRepository _seasons = Substitute.For<IGymSeasonalHoursRepository>();
     private readonly IAnnouncementRepository _announcements = Substitute.For<IAnnouncementRepository>();
     private readonly IGymsUnitOfWork _unitOfWork = Substitute.For<IGymsUnitOfWork>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly Gym _gym;
 
     public GymSettingsCommandTests()
@@ -172,7 +174,7 @@ public class GymSettingsCommandTests
     }
 
     private Task<Result> EditAsync(Announcement post, UpdateAnnouncementCommand edit) =>
-        new UpdateAnnouncementCommandHandler(_announcements, _unitOfWork)
+        new UpdateAnnouncementCommandHandler(_announcements, _unitOfWork, _events)
             .Handle(edit with { AnnouncementId = post.Id }, CancellationToken.None);
 
     private UpdateAnnouncementCommand NoChange => new(_gym.Id, Guid.Empty, null, null, null, null, null);
@@ -195,7 +197,7 @@ public class GymSettingsCommandTests
     {
         Announcement? saved = null;
         await _announcements.AddAsync(Arg.Do<Announcement>(a => saved = a), Arg.Any<CancellationToken>());
-        await new CreateAnnouncementCommandHandler(_gyms, _announcements, _unitOfWork).Handle(post, CancellationToken.None);
+        await new CreateAnnouncementCommandHandler(_gyms, _announcements, _unitOfWork, _events).Handle(post, CancellationToken.None);
         return (saved!.Category, saved.TargetAudience, saved.PublishedAt.HasValue);
     }
 

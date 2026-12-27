@@ -46,7 +46,8 @@ internal sealed class CompleteSessionCommandHandler : ICommandHandler<CompleteSe
                 session.Id,
                 session.TrainerId,
                 session.MemberId,
-                session.GymId));
+                session.GymId,
+                TrainedOn: session.ScheduledDate));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

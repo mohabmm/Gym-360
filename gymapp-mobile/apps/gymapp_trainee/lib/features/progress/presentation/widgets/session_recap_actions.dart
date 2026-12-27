@@ -10,8 +10,8 @@ import 'my_progress_widgets.dart';
 
 bool _ar(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
-/// One tap on how the session felt; sent as the member's session feedback (RPE + default
-/// rating/satisfaction), so the coach sees it. "More detail" opens the full form.
+/// One tap on how the session felt; sent as how hard it was (RPE) and nothing else: a
+/// rating the member never gave is not made up for them. "More detail" opens the full form.
 class SessionFeelRow extends ConsumerStatefulWidget {
   final String sessionId;
 
@@ -42,8 +42,6 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
     setState(() => _sending = rpe);
     try {
       await ref.read(schedulingRepositoryProvider).logMemberFeedback(widget.sessionId, {
-        'rating': 5,
-        'satisfaction': 5,
         'perceivedExertion': rpe,
       });
       ref.invalidate(sessionDetailProvider(widget.sessionId));

@@ -11,6 +11,11 @@ import '../../data/models/progress_photo_upload.dart';
 import '../providers/progress_providers.dart';
 import '../../../../core/friendly_error.dart';
 
+/// Picks a photo from the member's gallery; replaced in tests. Resized and re-encoded on the
+/// phone: smaller uploads, and the location (EXIF) is dropped.
+final progressPhotoPickerProvider = Provider<Future<XFile?> Function()>(
+    (ref) => () => ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600));
+
 final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.watch(apiClientProvider)));
 
 class ProgressPhotosScreen extends ConsumerWidget {
@@ -103,7 +108,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => AppErrorWidget(
-            message: error.toString(),
+            message: friendlyError(error, isArabic: isArabic),
             onRetry: () => ref.invalidate(progressPhotosProvider),
           ),
         ),
@@ -113,10 +118,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
 
   Future<void> _pickAndUpload(
       BuildContext context, WidgetRef ref, bool isArabic) async {
-    final picker = ImagePicker();
-    // Resized and re-encoded on the phone: smaller uploads, and the location (EXIF) is dropped.
-    final XFile? file =
-        await picker.pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600);
+    final file = await ref.read(progressPhotoPickerProvider)();
     if (file == null) return;
 
     // Show type picker

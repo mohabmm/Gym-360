@@ -60,4 +60,15 @@ internal sealed class GymMembershipChecker : IGymMembershipChecker
 
         return gym is null ? Array.Empty<Guid>() : gym.MemberIds.Select(id => id.Value).ToArray();
     }
+
+    public async Task<IReadOnlyList<Guid>> GetTrainerIdsAsync(
+        Guid gymId,
+        CancellationToken cancellationToken = default)
+    {
+        var gym = await _dbContext.Gyms
+            .AsNoTracking()
+            .FirstOrDefaultAsync(g => g.Id == gymId, cancellationToken);
+
+        return gym is null ? Array.Empty<Guid>() : gym.TrainerIds.Select(id => id.Value).ToArray();
+    }
 }

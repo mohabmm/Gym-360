@@ -3,13 +3,17 @@ import { useSession } from 'next-auth/react';
 import apiClient from '@/lib/api-client';
 
 export interface LeaderboardEntry {
-  rank: number; memberId: string; memberName: string; memberNameAr?: string;
-  score: number; workoutsCompleted: number; streakDays: number; change?: number;
+  rank: number; memberId: string; memberName: string;
+  /** This month's sessions attended: what the board counts. */
+  sessions: number;
 }
 
 export interface TrainerRankingEntry {
-  rank: number; trainerId: string; trainerName: string; trainerNameAr?: string;
-  monthlyScore: number; rating: number; totalRatings: number; sessionsCompleted: number;
+  rank: number; trainerId: string; trainerName: string;
+  monthlyScore: number;
+  /** Average stars this month; null when nobody rated the coach. */
+  rating: number | null;
+  totalRatings: number; sessionsCompleted: number;
 }
 
 export interface Testimonial {
@@ -32,10 +36,7 @@ export function useMemberLeaderboard(enabled = true) {
         rank: e.position ?? e.rank ?? i + 1,
         memberId: e.memberId ?? '',
         memberName: e.memberName ?? '',
-        score: e.score ?? 0,
-        workoutsCompleted: e.workoutsCompleted ?? 0,
-        streakDays: e.streakDays ?? 0,
-        change: e.change ?? e.delta ?? undefined,
+        sessions: e.score ?? 0,
       }));
     },
   });
@@ -66,9 +67,8 @@ export function useTrainerRankings(enabled = true) {
         rank: i + 1,
         trainerId: s.trainerId ?? s.id ?? '',
         trainerName: trainerMap.get(s.trainerId ?? s.id ?? '') ?? s.trainerName ?? '',
-        trainerNameAr: s.trainerNameAr ?? '',
         monthlyScore: s.normalizedScore ?? s.monthlyScore ?? 0,
-        rating: s.rating ?? 0,
+        rating: s.averageRating ?? null,
         totalRatings: s.totalRatings ?? 0,
         sessionsCompleted: s.sessionCount ?? s.sessionsCompleted ?? 0,
       }));

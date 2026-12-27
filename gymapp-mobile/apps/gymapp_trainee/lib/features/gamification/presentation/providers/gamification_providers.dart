@@ -3,6 +3,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../../data/datasources/gamification_remote_datasource.dart';
+import '../../data/models/coach_page_model.dart';
 import '../../data/repositories/gamification_repository.dart';
 
 final gamificationRemoteDataSourceProvider =
@@ -31,7 +32,7 @@ final leaderboardProvider =
 });
 
 final trainerPublicProfileProvider =
-    FutureProvider.family<TrainerPublicProfileModel, String>(
+    FutureProvider.family<CoachPageModel, String>(
         (ref, trainerId) async {
   final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
   if (gymId == null) throw Exception('No active gym');

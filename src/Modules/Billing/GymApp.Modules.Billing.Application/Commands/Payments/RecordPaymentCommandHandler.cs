@@ -72,6 +72,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
         });
 
         await _paymentRepository.AddAsync(payment, cancellationToken);
+        PaymentReceivedPublisher.Enqueue(_integrationEvents, payment);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(payment.Id);

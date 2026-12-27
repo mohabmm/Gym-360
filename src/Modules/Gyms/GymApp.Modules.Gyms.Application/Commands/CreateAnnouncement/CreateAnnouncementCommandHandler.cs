@@ -6,6 +6,7 @@ using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.IntegrationEvents;
 
 namespace GymApp.Modules.Gyms.Application.Commands.CreateAnnouncement;
 
@@ -14,15 +15,18 @@ internal sealed class CreateAnnouncementCommandHandler : ICommandHandler<CreateA
     private readonly IGymRepository _gymRepository;
     private readonly IAnnouncementRepository _announcementRepository;
     private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public CreateAnnouncementCommandHandler(
         IGymRepository gymRepository,
         IAnnouncementRepository announcementRepository,
-        IGymsUnitOfWork unitOfWork)
+        IGymsUnitOfWork unitOfWork,
+        IIntegrationEventPublisher integrationEvents)
     {
         _gymRepository = gymRepository;
         _announcementRepository = announcementRepository;
         _unitOfWork = unitOfWork;
+        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<Guid>> Handle(CreateAnnouncementCommand request, CancellationToken cancellationToken)
@@ -50,9 +54,11 @@ internal sealed class CreateAnnouncementCommandHandler : ICommandHandler<CreateA
             request.ScheduledAt,
             request.CreatedBy);
 
-        // Publish immediately if not scheduled
-        if (request.ScheduledAt is null)
+        // A draft waits for the staff to publish it, and a scheduled one for its time.
+        if (request.ScheduledAt is null && !request.IsDraft)
             announcement.Publish();
+
+        AnnouncementPublisher.EnqueueIfFirstOut(_integrationEvents, announcement);
 
         await _announcementRepository.AddAsync(announcement, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -131,6 +131,7 @@ export 'src/network/connection_error_text.dart';
 
 // Services
 export 'src/services/fcm_service.dart';
+export 'src/services/share_file.dart';
 export 'src/services/foreground_notification_presenter.dart';
 export 'src/services/consent_service.dart';
 export 'src/services/offline_queue_service.dart';

@@ -6,4 +6,6 @@ public sealed record CoachLeaderboardEntryDto(
     int TotalRatings,
     int UniqueClients,
     int SessionCount,
-    bool IsCoachOfTheMonth);
+    bool IsCoachOfTheMonth,
+    /// <summary>Average stars this month, one decimal; null when nobody rated the coach.</summary>
+    decimal? AverageRating);

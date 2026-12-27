@@ -196,6 +196,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
             ReferenceId = package.Id
         });
         await _paymentRepository.AddAsync(payment, cancellationToken);
+        PaymentReceivedPublisher.Enqueue(_integrationEvents, payment);
         return Result.Success();
     }
 

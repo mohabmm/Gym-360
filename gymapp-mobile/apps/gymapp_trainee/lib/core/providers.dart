@@ -107,6 +107,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   @override
   Future<AuthState> build() async {
+    final opened = await _open();
+    if (opened.status == AuthStatus.unauthenticated) unawaited(ref.read(fcmServiceProvider).nobodySignedIn());
+    return opened;
+  }
+
+  Future<AuthState> _open() async {
     // Runs again when the server ends the session: no login is left, so the member is signed out.
     // Only that run says the session was ended: a sign-out later on is the member's own.
     final ended = ref.watch(sessionInvalidatedProvider);
@@ -282,6 +288,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // First, while the login is still on the phone: the server only takes this from its owner.
+    await ref.read(fcmServiceProvider).unregister();
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 

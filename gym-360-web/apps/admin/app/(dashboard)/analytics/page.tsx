@@ -1,19 +1,12 @@
 'use client';
 
 import { PageHeader, KpiCard, ChartContainer, formatCurrency, formatNumber, type PlatformKpis } from '@gym360/ui';
-import { Building2, Users, DollarSign, Dumbbell, TrendingUp, Activity, AlertCircle } from 'lucide-react';
+import { Building2, Users, DollarSign, Dumbbell, AlertCircle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { usePlatformAnalytics } from '@/lib/hooks';
 import { PageSkeleton } from '@gym360/ui';
 import { PlanDistributionChart } from '@/components/plan-distribution-chart';
 import { AreaTrendCard, BarTrendCard, thousands } from '@/components/charts';
-
-const FALLBACK_DAU = [
-  { date: 'Mon', value: 3200 }, { date: 'Tue', value: 3450 },
-  { date: 'Wed', value: 3100 }, { date: 'Thu', value: 3600 },
-  { date: 'Fri', value: 2800 }, { date: 'Sat', value: 4200 },
-  { date: 'Sun', value: 3900 },
-];
 
 // KPI card values; '—' until analytics has loaded.
 function kpiValues(kpis?: PlatformKpis) {
@@ -51,13 +44,11 @@ function FeatureUsageCard({ features }: { features: { featureCode: string; featu
 function AnalyticsKpis({ kpis }: { kpis?: PlatformKpis }) {
   const values = kpiValues(kpis);
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <KpiCard value={values.gyms} label="Total Gyms" change={kpis?.activeGymsChange} icon={<Building2 className="h-5 w-5" />} variant="info" />
       <KpiCard value={values.members} label="Total Members" change={kpis?.memberGrowthRate} icon={<Users className="h-5 w-5" />} variant="success" />
       <KpiCard value={values.trainers} label="Total Trainers" change={kpis?.trainerGrowthRate} icon={<Dumbbell className="h-5 w-5" />} />
       <KpiCard value={values.mrr} label="MRR" change={kpis?.mrrChange} icon={<DollarSign className="h-5 w-5" />} />
-      <KpiCard value="—" label="DAU" change={undefined} icon={<Activity className="h-5 w-5" />} variant="success" />
-      <KpiCard value="—" label="Feature Adoption" change={undefined} icon={<TrendingUp className="h-5 w-5" />} />
     </div>
   );
 }
@@ -139,11 +130,7 @@ export default function AnalyticsPage() {
         <PlanDistributionChart data={series.planDistribution} height={250} />
       </div>
 
-      {/* DAU + Feature Usage */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <BarTrendCard title="Daily Active Users" subtitle="This week" data={FALLBACK_DAU} color="#F59E0B" />
-        <FeatureUsageCard features={series.featureUsage} />
-      </div>
+      <FeatureUsageCard features={series.featureUsage} />
     </div>
   );
 }

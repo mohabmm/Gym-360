@@ -52,6 +52,7 @@ public class FeatureRouteMapTests
     [InlineData("GET", "api/v1/gyms/{gymId:guid}/branding")]
     [InlineData("GET", "api/v1/communication/notifications")]
     [InlineData("POST", "api/v1/notifications/device-tokens")]
+    [InlineData("DELETE", "api/v1/notifications/device-tokens")]
     [InlineData("GET", "api/v1/feature-flags/me")]
     [InlineData("GET", "api/v1/admin/feature-flags/gyms")]
     [InlineData("GET", "api/v1/gamification/trainers/{trainerId:guid}/public-profile")]

@@ -224,6 +224,11 @@ class AuthInterceptor extends Interceptor {
       final response = await _dio.post(ApiEndpoints.refreshToken, data: {'token': refreshToken});
       final data = response.data['data'];
       final newAccessToken = data['accessToken'] as String;
+      // The person signed out (and maybe another one signed in) while the server was answering:
+      // saving this pair would put their login back on the phone.
+      if (await _readOrNull(_storage.getRefreshToken) != refreshToken) {
+        return const _SessionOver('signed out while renewing');
+      }
       await _storage.saveTokens(
         accessToken: AccessToken(newAccessToken),
         refreshToken: RefreshToken(data['refreshToken'] as String),

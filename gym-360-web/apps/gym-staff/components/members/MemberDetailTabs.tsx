@@ -43,9 +43,7 @@ function ProfileTab({ member }: { member: MemberListItem }) {
       <div className="rounded-xl border bg-card p-6 shadow-sm">
         <h3 className="text-sm font-semibold mb-4">Membership</h3>
         <dl className="grid grid-cols-2 gap-4 text-sm">
-          <Field label="Type" className="font-medium capitalize">{spaced(member.membershipType)}</Field>
           <Field label="Joined">{formatDate(member.joinDate)}</Field>
-          <Field label="Expires">{formatDate(member.expiryDate)}</Field>
           <Field label="Last Check-in">{member.lastCheckIn ? formatDate(member.lastCheckIn) : 'Never'}</Field>
         </dl>
       </div>

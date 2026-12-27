@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../communication/presentation/providers/communication_providers.dart';
+import '../../../progress/presentation/providers/progress_providers.dart';
+import '../../data/models/coach_page_model.dart';
 import '../providers/gamification_providers.dart';
 
 class TrainerPublicProfileScreen extends ConsumerWidget {
@@ -18,6 +21,7 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final profileAsync =
         ref.watch(trainerPublicProfileProvider(trainerId));
+    final coach = ref.watch(assignedCoachProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -31,10 +35,10 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
         ],
       ),
       body: TabletBody(child: profileAsync.when(
-        data: (profile) => _ProfileContent(
-            profile: profile, isArabic: isArabic),
+        data: (page) => _ProfileContent(
+            page: page, name: coach.id == trainerId ? coach.name : null, isArabic: isArabic),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => AppErrorWidget(message: e.toString()),
+        error: (e, _) => AppErrorWidget(message: friendlyError(e, isArabic: isArabic)),
       )),
     );
   }
@@ -74,194 +78,57 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
 }
 
 class _ProfileContent extends StatelessWidget {
-  final TrainerPublicProfileModel profile;
+  final CoachPageModel page;
+  final String? name;
   final bool isArabic;
 
-  const _ProfileContent(
-      {required this.profile, required this.isArabic});
+  const _ProfileContent({required this.page, required this.name, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // Avatar
-                AvatarWidget(
-                  imageUrl: profile.trainerPhotoUrl,
-                  name: profile.trainerName,
-                  size: 96,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  profile.trainerName,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                if (profile.specialization != null)
-                  Text(
-                    profile.specialization!,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.primary,
-                        ),
-                  ),
-
-                const SizedBox(height: 16),
-
-                // Stats row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _StatItem(
-                      value:
-                          profile.averageRating.toStringAsFixed(1),
-                      label: isArabic ? 'التقييم' : 'Rating',
-                      icon: Icons.star,
-                      color: Colors.amber,
-                    ),
-                    _StatItem(
-                      value: '${profile.totalReviews}',
-                      label: isArabic ? 'تقييمات' : 'Reviews',
-                      icon: Icons.rate_review_outlined,
-                      color: Colors.blue,
-                    ),
-                    if (profile.totalClients != null)
-                      _StatItem(
-                        value: '${profile.totalClients}',
-                        label: isArabic ? 'عملاء' : 'Clients',
-                        icon: Icons.people_outline,
-                        color: Colors.green,
-                      ),
-                    if (profile.totalSessions != null)
-                      _StatItem(
-                        value: '${profile.totalSessions}',
-                        label: isArabic ? 'جلسات' : 'Sessions',
-                        icon: Icons.fitness_center,
-                        color: Colors.purple,
-                      ),
-                  ],
-                ),
-
-                if (profile.bio != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    profile.bio!,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ],
+    final theme = Theme.of(context).textTheme;
+    final coach = name ?? (isArabic ? 'المدرب' : 'Coach');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Center(child: AvatarWidget(name: coach, size: 96)),
+        const SizedBox(height: 12),
+        Text(coach, textAlign: TextAlign.center, style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 16),
+        _stats(),
+        if (page.comments.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(isArabic ? 'آراء العملاء' : 'Client Reviews',
+              style: theme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          for (final comment in page.comments)
+            AppCard(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              child: Padding(padding: const EdgeInsets.all(12), child: Text(comment)),
             ),
-          ),
-        ),
-
-        // Badges
-        if (profile.badges?.isNotEmpty == true) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(
-                isArabic ? 'الشارات' : 'Badges',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 80,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: profile.badges!.length,
-                itemBuilder: (context, index) {
-                  final badge = profile.badges![index];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.amber.withOpacity(0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.emoji_events,
-                              color: Colors.amber),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          badge.name,
-                          style:
-                              Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
         ],
-
-        // Testimonials
-        if (profile.testimonials?.isNotEmpty == true) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                isArabic ? 'آراء العملاء' : 'Client Reviews',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                final t = profile.testimonials![index];
-                return AppCard(
-                  margin: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: List.generate(
-                            t.stars,
-                            (_) => const Icon(Icons.star,
-                                color: Colors.amber, size: 16),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(t.content),
-                      ],
-                    ),
-                  ),
-                );
-              },
-              childCount: profile.testimonials!.length,
-            ),
-          ),
-        ],
-
-        const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
     );
   }
+
+  Widget _stats() => Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _StatItem(
+            value: page.rating?.toStringAsFixed(1) ?? '—',
+            label: isArabic ? 'التقييم' : 'Rating',
+            icon: Icons.star,
+            color: Colors.amber,
+          ),
+          if (page.monthsAsBest > 0)
+            _StatItem(
+              value: '${page.monthsAsBest}',
+              label: isArabic ? 'مرات مدرب الشهر' : 'Coach of the month',
+              icon: Icons.emoji_events,
+              color: Colors.amber,
+            ),
+        ],
+      );
 }
 
 class _StatItem extends StatelessWidget {

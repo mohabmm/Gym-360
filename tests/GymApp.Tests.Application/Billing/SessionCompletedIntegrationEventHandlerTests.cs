@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Common.Application.Time;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Application.IntegrationEvents;
 using GymApp.Modules.Billing.Domain.Entities;
@@ -29,9 +30,9 @@ public class SessionCompletedIntegrationEventHandlerTests
     public SessionCompletedIntegrationEventHandlerTests() =>
         _earnings.GetTrainerRateAsync(Gym, Coach, Arg.Any<CancellationToken>()).Returns(150m);
 
-    private Task CompleteAsync() =>
+    private Task CompleteAsync(DateOnly? trainedOn = null) =>
         new SessionCompletedIntegrationEventHandler(_packages, _earnings, _unitOfWork, _events)
-            .Handle(new SessionCompletedIntegrationEvent(SessionId, Coach, Member, Gym), CancellationToken.None);
+            .Handle(new SessionCompletedIntegrationEvent(SessionId, Coach, Member, Gym, TrainedOn: trainedOn), CancellationToken.None);
 
     private static SessionPackage Package(int sessions) =>
         SessionPackage.Create(new SessionPackageDetails
@@ -62,6 +63,28 @@ public class SessionCompletedIntegrationEventHandlerTests
         package.UseSession(SessionId);
         _packages.FindByUsageSessionAsync(new PackageSessionRef(Gym, SessionId), Arg.Any<CancellationToken>())
             .Returns(package);
+    }
+
+    private static readonly DateOnly Today = GymCalendar.LocalDate(DateTime.UtcNow);
+
+    public static TheoryData<DateOnly?, DateOnly> TrainingDays => new()
+    {
+        { Today.AddDays(-3), Today.AddDays(-3) }, // written down three days later
+        { Today, Today },
+        { null, Today }, // an event from before the day was sent with it
+    };
+
+    // A session held on the 31st and logged on the 1st is December's pay, not January's.
+    [Theory]
+    [MemberData(nameof(TrainingDays))]
+    public async Task The_coach_is_paid_in_the_month_of_the_session(DateOnly? trainedOn, DateOnly payday)
+    {
+        TrainerEarningsRecord? pay = null;
+        await _earnings.AddAsync(Arg.Do<TrainerEarningsRecord>(p => pay = p), Arg.Any<CancellationToken>());
+
+        await CompleteAsync(trainedOn);
+
+        GymCalendar.LocalDate(pay!.EarnedAt).Should().Be(payday);
     }
 
     private async Task CoachShouldBePaidAsync(int times) =>

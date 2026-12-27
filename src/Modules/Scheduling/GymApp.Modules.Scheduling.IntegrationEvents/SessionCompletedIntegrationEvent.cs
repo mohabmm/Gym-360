@@ -7,4 +7,5 @@ public sealed record SessionCompletedIntegrationEvent(
     Guid TrainerId,
     Guid MemberId,
     Guid GymId,
-    PlanDayLink? PlanDay = null) : IIntegrationEvent;
+    PlanDayLink? PlanDay = null,
+    DateOnly? TrainedOn = null) : IIntegrationEvent;

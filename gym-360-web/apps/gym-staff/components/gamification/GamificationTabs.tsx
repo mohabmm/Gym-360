@@ -16,13 +16,6 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
-function RankChange({ change: raw }: { change?: number | null }) {
-  const change = raw ?? 0;
-  if (change > 0) return <span className="text-emerald-500 text-xs font-medium">+{change}</span>;
-  if (change < 0) return <span className="text-red-500 text-xs font-medium">{change}</span>;
-  return <span className="text-muted-foreground text-xs">-</span>;
-}
-
 export function MemberLeaderboardTab({ leaderboard }: { leaderboard: LeaderboardEntry[] }) {
   return (
     <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
@@ -31,16 +24,13 @@ export function MemberLeaderboardTab({ leaderboard }: { leaderboard: Leaderboard
           <tr className="border-b bg-muted/50">
             <th className="text-center py-2.5 px-4 font-semibold text-muted-foreground w-16">Rank</th>
             <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
-            <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Score</th>
-            <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Workouts</th>
-            <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Streak</th>
-            <th className="text-center py-2.5 px-4 font-semibold text-muted-foreground">Change</th>
+            <th className="text-right py-2.5 px-4 font-semibold text-muted-foreground">Sessions attended</th>
           </tr>
         </thead>
         <tbody>
           {leaderboard.length === 0 && (
             <tr className="border-b last:border-0">
-              <td colSpan={6} className="py-6 px-4 text-center text-muted-foreground text-sm">
+              <td colSpan={3} className="py-6 px-4 text-center text-muted-foreground text-sm">
                 No leaderboard entries yet.
               </td>
             </tr>
@@ -52,14 +42,8 @@ export function MemberLeaderboardTab({ leaderboard }: { leaderboard: Leaderboard
               </td>
               <td className="py-3 px-4">
                 <p className="font-medium">{entry.memberName}</p>
-                <p className="text-xs text-muted-foreground">{entry.memberNameAr}</p>
               </td>
-              <td className="py-3 px-4 text-right font-bold text-primary">{entry.score}</td>
-              <td className="py-3 px-4 text-right">{entry.workoutsCompleted}</td>
-              <td className="py-3 px-4 text-right">{entry.streakDays} days</td>
-              <td className="py-3 px-4 text-center">
-                <RankChange change={entry.change} />
-              </td>
+              <td className="py-3 px-4 text-right font-bold text-primary">{entry.sessions}</td>
             </tr>
           ))}
         </tbody>
@@ -94,14 +78,13 @@ function CoachCard({ trainer }: { trainer: TrainerRankingEntry }) {
       </div>
       {trainer.rank === 1 && <Medal className="h-5 w-5 text-[#D4AF37] mx-auto mb-1" />}
       <h3 className="font-semibold">{trainer.trainerName}</h3>
-      <p className="text-xs text-muted-foreground">{trainer.trainerNameAr}</p>
       <div className="grid grid-cols-2 gap-2 mt-4 text-sm">
         <div className="bg-muted/50 rounded-lg p-2">
           <p className="font-bold">{trainer.monthlyScore}</p>
           <p className="text-[10px] text-muted-foreground">Score</p>
         </div>
         <div className="bg-muted/50 rounded-lg p-2">
-          <p className="font-bold flex items-center justify-center gap-1"><Star className="h-3 w-3 text-[#D4AF37]" fill="#D4AF37" />{trainer.rating}</p>
+          <p className="font-bold flex items-center justify-center gap-1"><Star className="h-3 w-3 text-[#D4AF37]" fill="#D4AF37" />{trainer.rating ?? '—'}</p>
           <p className="text-[10px] text-muted-foreground">Rating</p>
         </div>
         <div className="bg-muted/50 rounded-lg p-2">

@@ -61,7 +61,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
       },
       {
         onSuccess: () => {
-          toast.success(`Invitation sent to ${newStaff.firstName} ${newStaff.lastName} (${newStaff.email}).`);
+          toast.success(`${newStaff.firstName} ${newStaff.lastName} can sign in with ${newStaff.email}. Give them the password yourself: no email is sent.`);
           close();
         },
         onError: (err: unknown) => {
@@ -94,7 +94,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
         </div>
         <TextField label="Email" type="email" value={newStaff.email} onChange={set('email')} />
         <TextField label="Phone" type="tel" value={newStaff.phone} onChange={set('phone')} />
-        <TextField label="Initial Password" type="password" value={newStaff.password} onChange={set('password')} placeholder="Will be sent to staff member" />
+        <TextField label="Initial Password" type="password" value={newStaff.password} onChange={set('password')} placeholder="You give it to them" />
         <div>
           <label className="block text-sm font-medium mb-1.5">Role</label>
           <select value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })} className={INPUT_CLASS}>

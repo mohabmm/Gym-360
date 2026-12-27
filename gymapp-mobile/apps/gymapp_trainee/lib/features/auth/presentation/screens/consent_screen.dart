@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
+import '../auth_error_text.dart';
 import '../providers/auth_providers.dart';
 
 /// PDPL Consent Screen — shown during registration flow.
@@ -200,7 +201,7 @@ class ConsentScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Text(
-                    regState.error!,
+                    authErrorText(regState.error!, isArabic: isArabic),
                     style: TextStyle(color: theme.colorScheme.error),
                     textAlign: TextAlign.center,
                   ),

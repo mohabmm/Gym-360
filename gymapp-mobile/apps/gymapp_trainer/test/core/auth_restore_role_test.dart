@@ -53,6 +53,7 @@ void main() {
     final c = ProviderContainer(overrides: [
       secureStorageProvider.overrideWithValue(t.storage),
       apiClientProvider.overrideWithValue(t.apiClient),
+      fcmServiceProvider.overrideWith((ref) => FCMService(ref: ref, storage: t.storage)),
     ]);
     addTearDown(c.dispose);
     return c;

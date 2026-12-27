@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import { useAnnouncements, useCreateAnnouncement, useDeleteAnnouncement, useUpdateAnnouncement } from '../hooks/useAnnouncements';
-import { ApiFailure, DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
+import { DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
 
 const URL = `/gyms/${GYM}/announcements`;
 const EID = { title: 'Eid hours', titleAr: '', body: 'Open 4pm', bodyAr: '', targetAudience: 'members', isActive: true };
@@ -11,22 +11,17 @@ test('publishing an announcement sends it to the chosen people right away', asyn
   const { refreshed } = await runMutation(useCreateAnnouncement, EID);
   expect(sent).toEqual([{
     method: 'POST', url: URL,
-    body: { title: 'Eid hours', content: 'Open 4pm', category: 'general', targetAudience: 'members', scheduledAt: null, createdBy: DESK.id },
+    body: { title: 'Eid hours', content: 'Open 4pm', category: 'general', targetAudience: 'members', scheduledAt: null, createdBy: DESK.id, isDraft: false },
   }]);
   expect(refreshed).toEqual([['announcements', GYM]]);
 });
 
-test('"Save as draft" does not leave the announcement published for the members', async () => {
+// It used to go out first and be hidden a moment later: the members got it anyway.
+test('"Save as draft" is a draft from the first moment, in one step', async () => {
   const sent = fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1' });
   await runMutation(useCreateAnnouncement, { ...EID, isActive: false });
-  expect(sent.at(-1)).toEqual({ method: 'PUT', url: `${URL}/a1`, body: { isActive: false } });
-});
-
-test('a draft that could not be taken down again is reported as sent, so the desk does not think it is hidden', async () => {
-  fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1', [`PUT ${URL}/a1`]: new ApiFailure(500) });
-  await expect(runMutation(useCreateAnnouncement, { ...EID, isActive: false })).rejects.toThrow('“Eid hours” was sent to members');
-  fakeNetwork(apiClient, { [`POST ${URL}`]: new ApiFailure(500) });
-  await expect(runMutation(useCreateAnnouncement, { ...EID, isActive: false })).rejects.toThrow('Request failed with status code 500');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ method: 'POST', body: { title: 'Eid hours', isDraft: true } });
 });
 
 test("a draft's end date is not used as the day it goes out", async () => {

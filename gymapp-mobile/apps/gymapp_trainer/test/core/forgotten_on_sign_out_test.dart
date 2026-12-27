@@ -24,7 +24,39 @@ class _SlowStorage extends FakeSecureStorage {
   }
 }
 
+/// Notes the login still on the phone when its notifications are stopped.
+class _Pushes extends FCMService {
+  final SecureStorageService storage;
+  String? loginWhenStopped;
+
+  _Pushes({required super.ref, required this.storage}) : super(storage: storage);
+
+  @override
+  Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
+
+  var nobody = 0;
+  @override
+  Future<void> nobodySignedIn() async => nobody++;
+}
+
 void main() {
+  // The next person on the phone kept getting this coach's notifications.
+  test('signing out stops the notifications, while the server still knows who is asking', () async {
+    late _Pushes pushes;
+    final t = buildTestApiClient();
+    final coach = await signedInCoach(t, overrides: [
+      fcmServiceProvider.overrideWith((ref) => pushes = _Pushes(ref: ref, storage: t.storage)),
+    ]);
+    addTearDown(coach.dispose);
+    final login = await t.storage.getAccessToken();
+
+    await coach.read(authProvider.notifier).logout();
+
+    expect(login, isNotNull);
+    expect(pushes.loginWhenStopped, login);
+    expect(pushes.nobody, greaterThan(0), reason: 'a sign-out with no network is made good later');
+  });
+
   /// Test mode and the gym's colours stayed on after signing out, for the next coach on the phone.
   test('signing out turns off the gym\'s test mode and drops its branding', () async {
     final dir = await Directory.systemTemp.createTemp('sign_out');

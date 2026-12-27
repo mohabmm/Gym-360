@@ -35,6 +35,14 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
 });
 
+test('"Bulk Import" opens the real import page', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/imports`]: [] });
+  await enter('owner', '/members');
+  await page.getByRole('link', { name: /Bulk Import/ }).click();
+  await expect(page).toHaveURL(/\/data-import$/);
+  await expect(button(page, /Upload & start import/)).toBeVisible();
+});
+
 test('a click on a member opens their page', async ({ page, room, enter }) => {
   await room.answers({ [`GET ${GYM}/members/m1`]: ALI, 'GET /billing/members/m1/payments': [], 'GET /training/plan-unlocks': { traineeId: 'm1', coaches: [] } });
   await enter('receptionist', '/members');

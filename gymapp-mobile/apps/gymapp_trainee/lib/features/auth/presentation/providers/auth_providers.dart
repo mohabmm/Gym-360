@@ -20,7 +20,8 @@ class RegistrationState {
   /// The sign-up payload being collected; role is always `Trainee`.
   final RegisterRequest form;
   final bool isLoading;
-  final String? error;
+  /// Why the sign-up failed; the screens word it with `authErrorText`.
+  final Object? error;
 
   static const RegisterRequest emptyForm = RegisterRequest(
     email: '',
@@ -49,7 +50,7 @@ class RegistrationState {
   RegistrationState withForm(RegisterRequest form) =>
       RegistrationState(form: form, isLoading: isLoading);
 
-  RegistrationState withStatus({required bool isLoading, String? error}) =>
+  RegistrationState withStatus({required bool isLoading, Object? error}) =>
       RegistrationState(form: form, isLoading: isLoading, error: error);
 }
 
@@ -72,8 +73,7 @@ class RegistrationNotifier extends StateNotifier<RegistrationState> {
       _edit(state.form.copyWith(firstName: name));
   void updateLastName(String name) =>
       _edit(state.form.copyWith(lastName: name));
-  void updatePhone(String? phone) =>
-      _edit(phone == null ? state.form : state.form.copyWith(phone: phone));
+  void updatePhone(String phone) => _edit(state.form.copyWith(phone: phone));
   void setDataConsent(bool v) =>
       _edit(state.form.copyWith(dataProcessingConsent: v));
   void setMarketingConsent(bool v) =>
@@ -86,11 +86,8 @@ class RegistrationNotifier extends StateNotifier<RegistrationState> {
       await _authNotifier.login(response);
       state = state.withStatus(isLoading: false);
       return true;
-    } on ApiException catch (e) {
-      state = state.withStatus(isLoading: false, error: e.message);
-      return false;
     } catch (e) {
-      state = state.withStatus(isLoading: false, error: e.toString());
+      state = state.withStatus(isLoading: false, error: e);
       return false;
     }
   }

@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Abstractions;
+using GymApp.Modules.Gyms.Application.IntegrationEvents;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
@@ -12,13 +13,16 @@ internal sealed class UpdateAnnouncementCommandHandler : ICommandHandler<UpdateA
 {
     private readonly IAnnouncementRepository _announcementRepository;
     private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public UpdateAnnouncementCommandHandler(
         IAnnouncementRepository announcementRepository,
-        IGymsUnitOfWork unitOfWork)
+        IGymsUnitOfWork unitOfWork,
+        IIntegrationEventPublisher integrationEvents)
     {
         _announcementRepository = announcementRepository;
         _unitOfWork = unitOfWork;
+        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result> Handle(UpdateAnnouncementCommand request, CancellationToken cancellationToken)
@@ -32,6 +36,7 @@ internal sealed class UpdateAnnouncementCommandHandler : ICommandHandler<UpdateA
             announcement.Update(BuildDetails(announcement, request.Title, request));
 
         ApplyPublishToggle(announcement, request.IsActive);
+        AnnouncementPublisher.EnqueueIfFirstOut(_integrationEvents, announcement);
 
         _announcementRepository.Update(announcement);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

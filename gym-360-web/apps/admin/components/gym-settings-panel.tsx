@@ -1,13 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StatusBadge, apiPut, GYMS as GYMS_ENDPOINTS } from '@gym360/ui';
+import { StatusBadge, WeekHours, apiPut, DEFAULT_HOURS, GYMS as GYMS_ENDPOINTS, toOperatingHours, type DaySchedule } from '@gym360/ui';
 import { Clock, Shield, Users, CalendarDays, Plus, Trash2, Save } from 'lucide-react';
 import {
-  DEFAULT_HOURS,
   fetchGymSettings,
   newSeasonalOverride,
-  type DaySchedule,
   type LoadedGymSettings,
   type NoshowAction,
   type SectionType,
@@ -209,13 +207,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
   };
 
   const saveOperatingHours = () => {
-    const payload = hours.map((h) => ({
-      dayOfWeek: h.day,
-      openTime: h.is24Hour ? '00:00' : h.openTime,
-      closeTime: h.is24Hour ? '23:59' : h.closeTime,
-      isClosed: h.isClosed,
-    }));
-    return save('hours', () => apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: payload }), 'Operating hours saved');
+    return save('hours', () => apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: toOperatingHours(hours) }), 'Operating hours saved');
   };
 
   const saveSessionPolicy = () => {
@@ -247,43 +239,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
             <Save className="h-3.5 w-3.5" /> {savingKey === 'hours' ? 'Saving...' : 'Save'}
           </button>
         </div>
-        <div className="space-y-2">
-          {hours.map((h, i) => (
-            <div key={h.day} className="grid grid-cols-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-              <div className="col-span-2 font-medium">{h.day}</div>
-              <label className="col-span-2 flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={h.is24Hour}
-                  onChange={(e) => updateHour(i, { is24Hour: e.target.checked, isClosed: false })}
-                />
-                24h
-              </label>
-              <label className="col-span-2 flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  checked={h.isClosed}
-                  onChange={(e) => updateHour(i, { isClosed: e.target.checked, is24Hour: false })}
-                />
-                Closed
-              </label>
-              <input
-                type="time"
-                value={h.openTime}
-                disabled={h.is24Hour || h.isClosed}
-                onChange={(e) => updateHour(i, { openTime: e.target.value })}
-                className="col-span-3 rounded-md border px-2 py-1 text-xs disabled:bg-muted"
-              />
-              <input
-                type="time"
-                value={h.closeTime}
-                disabled={h.is24Hour || h.isClosed}
-                onChange={(e) => updateHour(i, { closeTime: e.target.value })}
-                className="col-span-3 rounded-md border px-2 py-1 text-xs disabled:bg-muted"
-              />
-            </div>
-          ))}
-        </div>
+        <WeekHours week={hours} onChange={setHours} />
       </section>
 
       {/* Session Policy (Q5) */}

@@ -1,18 +1,15 @@
-import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:path_provider/path_provider.dart';
 import '../constants/api_endpoints.dart';
 import '../network/api_client.dart';
+import '../services/share_file.dart';
 import '../theme/app_colors.dart';
 
 /// Egypt PDPL user rights panel — drops into any Settings screen.
 ///
 /// Gives the user three controls required by the Egyptian Personal Data
 /// Protection Law (Articles 10–12):
-///  * **Download my data** — GET `/api/v1/identity/my-data` and write to a
-///    JSON file the user can share.
+///  * **Download my data** — GET `/api/v1/identity/my-data` and hand it to
+///    the share sheet as a JSON file, to save or send.
 ///  * **Delete my account** — DELETE `/api/v1/identity/account` behind a
 ///    typed-confirmation dialog (user must type "DELETE").
 ///  * **Manage consents** — hook the caller passes in, typically opens
@@ -114,45 +111,22 @@ class PdplSettingsSection extends StatelessWidget {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
     try {
-      final res = await apiClient.dio.get(ApiEndpoints.myData);
-      if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-
-      final payload = res.data is String
-          ? res.data as String
-          : const JsonEncoder.withIndent('  ').convert(res.data);
-
-      if (kIsWeb) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => _DataPreviewDialog(payload: payload, isArabic: isArabic),
-        );
-        return;
-      }
-
-      final dir = await getApplicationDocumentsDirectory();
-      final file = File(
-        '${dir.path}/gymapp-my-data-${DateTime.now().millisecondsSinceEpoch}.json',
-      );
-      await file.writeAsString(payload);
-
+      final export = await apiClient
+          .get<Map<String, dynamic>>(
+            ApiEndpoints.myData,
+            parser: (data) => Map<String, dynamic>.from(data as Map),
+          )
+          .whenComplete(() {
+        if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+      });
+      if (context.mounted) await SharedFile.myData(export).share(context);
+    } catch (_) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
             isArabic
-                ? 'تم حفظ بياناتك في: ${file.path}'
-                : 'Saved your data to: ${file.path}',
-          ),
-          duration: const Duration(seconds: 6),
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      Navigator.of(context, rootNavigator: true).pop();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            isArabic ? 'تعذر تحميل البيانات: $e' : 'Could not download data: $e',
+                ? 'ماقدرناش نجهّز بياناتك دلوقتي. جرّب تاني بعد شوية.'
+                : "We couldn't prepare your data right now. Please try again in a bit.",
           ),
           backgroundColor: AppColors.error,
         ),
@@ -351,35 +325,6 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           onPressed: _canConfirm ? () => Navigator.of(context).pop(true) : null,
           style: FilledButton.styleFrom(backgroundColor: AppColors.error),
           child: Text(isArabic ? 'حذف نهائيا' : 'Delete forever'),
-        ),
-      ],
-    );
-  }
-}
-
-class _DataPreviewDialog extends StatelessWidget {
-  final String payload;
-  final bool isArabic;
-  const _DataPreviewDialog({required this.payload, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(isArabic ? 'بياناتك' : 'Your data'),
-      content: SizedBox(
-        width: 520,
-        height: 420,
-        child: SingleChildScrollView(
-          child: SelectableText(
-            payload,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(isArabic ? 'إغلاق' : 'Close'),
         ),
       ],
     );

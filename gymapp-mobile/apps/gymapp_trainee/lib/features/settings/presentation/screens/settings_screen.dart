@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/providers.dart';
-import '../../../../core/share_file.dart';
 import '../providers/settings_providers.dart';
 import '../../../../core/friendly_error.dart';
 
@@ -279,16 +277,8 @@ class SettingsScreen extends ConsumerWidget {
     try {
       final repo = ref.read(settingsRepositoryProvider);
       final export = await repo.downloadMyData();
-      final file = SharedFile(
-        bytes: utf8.encode(const JsonEncoder.withIndent('  ').convert(export)),
-        name: 'my_gym360_data.json',
-        mimeType: 'application/json',
-      );
       if (!context.mounted) return;
-      final box = context.findRenderObject() as RenderBox?;
-      await SharePlus.instance.share(
-        file.params(origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size),
-      );
+      await SharedFile.myData(export).share(context);
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

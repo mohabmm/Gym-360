@@ -87,22 +87,22 @@ test('adding a team member creates the account in this gym', async () => {
 
 test('the member leaderboard keeps the server order and numbers', async () => {
   const sent = fakeNetwork(apiClient, {
-    'GET /gamification/leaderboards/Attendance': { entries: [{ position: 1, memberId: 'm1', memberName: 'Ali', score: 40, delta: 2 }, { memberId: 'm2' }] },
+    'GET /gamification/leaderboards/Attendance': { entries: [{ position: 1, memberId: 'm1', memberName: 'Ali', score: 40 }, { memberId: 'm2' }] },
   });
   const { data } = await runQuery(() => useMemberLeaderboard());
   expect(sent[0].params).toEqual({ gymId: GYM });
-  expect(data[0]).toEqual({ rank: 1, memberId: 'm1', memberName: 'Ali', score: 40, workoutsCompleted: 0, streakDays: 0, change: 2 });
-  expect(data[1]).toMatchObject({ rank: 2, memberName: '', score: 0 });
+  // Only what the server sends: workouts and streaks used to show as 0 for everybody.
+  expect(data).toEqual([{ rank: 1, memberId: 'm1', memberName: 'Ali', sessions: 40 }, { rank: 2, memberId: 'm2', memberName: '', sessions: 0 }]);
 });
 
 test('coach rankings carry the coach name from the gym list', async () => {
   fakeNetwork(apiClient, {
-    'GET /gamification/trainers/leaderboard': { items: [{ trainerId: 't1', normalizedScore: 91, sessionCount: 30, rating: 4.8, totalRatings: 12 }, { trainerId: 't9', trainerName: 'Old coach' }] },
+    'GET /gamification/trainers/leaderboard': { items: [{ trainerId: 't1', normalizedScore: 91, sessionCount: 30, averageRating: 4.8, totalRatings: 12 }, { trainerId: 't9', trainerName: 'Old coach', averageRating: null }] },
     [`GET /gyms/${GYM}/trainers`]: { items: [{ trainerId: 't1', firstName: 'Omar', lastName: 'Adel' }] },
   });
   const { data } = await runQuery(() => useTrainerRankings());
   expect(data[0]).toMatchObject({ rank: 1, trainerId: 't1', trainerName: 'Omar Adel', monthlyScore: 91, sessionsCompleted: 30, rating: 4.8, totalRatings: 12 });
-  expect(data[1]).toMatchObject({ rank: 2, trainerName: 'Old coach', monthlyScore: 0 });
+  expect(data[1]).toMatchObject({ rank: 2, trainerName: 'Old coach', monthlyScore: 0, rating: null });
 });
 
 test('testimonials wait for approval, and approve or reject goes to the right one', async () => {

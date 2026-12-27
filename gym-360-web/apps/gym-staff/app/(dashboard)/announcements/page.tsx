@@ -6,7 +6,7 @@ import { PageHeader, ConfirmModal } from '@gym360/ui';
 import type { Announcement } from '@gym360/ui';
 import { Plus, Megaphone } from 'lucide-react';
 import { apiErrorMessage } from '@/lib/api-error';
-import { DraftWentOutError, useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
+import { useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
 import { AnnouncementCard } from '@/components/announcements/AnnouncementCard';
 import { AnnouncementFormModal, blankDraft, type Draft } from '@/components/announcements/AnnouncementFormModal';
 
@@ -42,12 +42,6 @@ export default function AnnouncementsPage() {
   }
 
   function showSaveError(err: unknown) {
-    // It is already out: saving the same form again would send it twice.
-    if (err instanceof DraftWentOutError) {
-      setModalOpen(false);
-      toast.error(err.message, { duration: 15_000 });
-      return;
-    }
     toast.error(apiErrorMessage(err, 'Could not save the announcement. Try again.'));
   }
 

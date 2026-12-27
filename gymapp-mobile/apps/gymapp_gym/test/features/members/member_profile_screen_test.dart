@@ -36,7 +36,7 @@ DeskServer _server({Map<String, dynamic> member = const {}, List<Object> package
   ..answersGet(_profile, _json(member))
   ..answersGet(ApiEndpoints.sessionPackages, packages)
   ..answersGet(_payments, [
-    {'id': 'pay-1', 'memberId': 'm-1', 'amount': 1500, 'status': 'Completed', 'createdAt': '2026-12-20T10:00:00'},
+    {'id': 'pay-1', 'memberId': 'm-1', 'amount': 1500, 'status': 'Completed', 'paidAt': '2026-12-20T10:00:00', 'createdAt': '2026-12-26T09:00:00'},
   ]);
 
 const _screen = MemberDetailScreen(memberId: 'm-1');
@@ -84,7 +84,8 @@ void main() {
     expect(server.reads, isNot(contains(_payments)));
   });
 
-  testWidgets('with payments on, each one shows its amount, day and state', (tester) async {
+  // Imported or written down later: the day it was paid is the one that counts, as on the web.
+  testWidgets('with payments on, each one shows its amount, the day it was paid and its state', (tester) async {
     await _server().open(tester, _screen, role: 'owner', flags: {FeatureFlagKeys.gymFinance: true});
 
     expect(find.text('1,500 ج.م'), findsOneWidget);

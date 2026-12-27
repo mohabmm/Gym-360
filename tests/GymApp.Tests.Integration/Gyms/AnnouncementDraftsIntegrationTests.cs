@@ -45,19 +45,11 @@ public sealed class AnnouncementDraftsIntegrationTests : BaseIntegrationTest
 
     private string Announcements => $"api/v1/gyms/{_gymId}/announcements";
 
-    // The site saves a draft the same way: post it, then switch it off.
     private async Task PostAsync(string title, bool isDraft)
     {
         var created = await Owner.PostAsJsonAsync(
-            Announcements, new { title, content = "Details at the desk", category = "General", targetAudience = "All" });
+            Announcements, new { title, content = "Details at the desk", category = "General", targetAudience = "All", isDraft });
         created.EnsureSuccessStatusCode();
-        if (!isDraft)
-            return;
-
-        var listed = await PtTestGym.DataAsync(Owner, $"{Announcements}?page=1&pageSize=20");
-        var id = listed.GetProperty("items").EnumerateArray()
-            .Single(a => a.GetProperty("title").GetString() == title).GetProperty("id").GetGuid();
-        (await Owner.PutAsJsonAsync($"{Announcements}/{id}", new { isActive = false })).EnsureSuccessStatusCode();
     }
 
     private async Task<List<string?>> TitlesSeenByAsync(HttpClient client)

@@ -31,8 +31,8 @@ internal sealed class PaymentRepository : IPaymentRepository
     {
         return await _dbContext.Payments
             .AsNoTracking()
-            .Where(p => p.GymId == gymId && p.CreatedAt >= from && p.CreatedAt <= to)
-            .OrderByDescending(p => p.CreatedAt)
+            .Where(p => p.GymId == gymId && (p.PaidAt ?? p.CreatedAt) >= from && (p.PaidAt ?? p.CreatedAt) <= to)
+            .OrderByDescending(p => p.PaidAt ?? p.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -46,7 +46,7 @@ internal sealed class PaymentRepository : IPaymentRepository
         return await _dbContext.Payments
             .AsNoTracking()
             .Where(p => p.GymId == gymId && p.MemberId == memberId)
-            .OrderByDescending(p => p.CreatedAt)
+            .OrderByDescending(p => p.PaidAt ?? p.CreatedAt)
             .ToListAsync(cancellationToken);
     }
 

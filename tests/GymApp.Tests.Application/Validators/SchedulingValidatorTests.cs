@@ -85,6 +85,7 @@ public sealed class SchedulingValidatorTests
     {
         { Rating, Fine },
         { Rating with { Rating = 5, PerceivedExertion = 10, Satisfaction = 5 }, Fine },
+        { Rating with { Rating = null, Satisfaction = null }, Fine }, // only "how hard was it?" was answered
         { Rating with { Rating = 0 }, new Told("Rating") },
         { Rating with { Rating = 6 }, new Told("Rating") },
         { Rating with { PerceivedExertion = 11 }, new Told("PerceivedExertion") },

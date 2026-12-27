@@ -10,6 +10,9 @@ import 'phone.dart';
 /// Tall enough that no row of a desk screen is off the bottom.
 const tallPhone = PhoneSetup(size: Size(390, 2600), textScale: 1);
 
+/// An address of the API, as [ApiEndpoints] names it.
+typedef ApiPath = String;
+
 /// A desk screen that reads and writes through the app's real client, against a fake server:
 /// what the test sees is what the API's own JSON turns into.
 class DeskServer {
@@ -18,11 +21,25 @@ class DeskServer {
   /// What a screen needs besides the signed-in person and the server, e.g. the login screen.
   final List<Override> more = [];
 
-  void answersGet(String path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
-  void accepts(String path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
+  /// The device the screen is opened on.
+  PhoneSetup device = tallPhone;
 
-  void refusesPost(String path, int status, String code) =>
+  void answersGet(ApiPath path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
+  void accepts(ApiPath path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
+
+  void refusesPost(ApiPath path, int status, String code) =>
       api.adapter.onPost(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  void acceptsPut(ApiPath path) => api.adapter.onPut(path, respond: (_) => api.adapter.noContent());
+
+  void refusesPut(ApiPath path, int status, String code) =>
+      api.adapter.onPut(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  void refusesGet(ApiPath path, int status, String code) =>
+      api.adapter.onGet(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  /// The body of the last write sent.
+  Map<String, dynamic>? get lastSent => api.adapter.recorded.lastWhere((r) => r.method != 'GET').bodyAsMap;
 
   /// The writes sent so far, as "METHOD path".
   List<String> get writes => [for (final r in api.adapter.recorded) if (r.method != 'GET') '${r.method} ${r.path}'];
@@ -36,8 +53,9 @@ class DeskServer {
     String role = 'receptionist',
     Map<String, bool> flags = const {},
   }) =>
-      pumpOnPhone(tester, screen, phone: tallPhone, overrides: [
+      pumpOnPhone(tester, screen, phone: device, overrides: [
         apiClientProvider.overrideWithValue(api.apiClient),
+        secureStorageProvider.overrideWithValue(api.storage),
         authProvider.overrideWith(() => DeskAuth(role)),
         featureFlagServiceProvider.overrideWithValue(DeskFlags(flags)),
         ...more,

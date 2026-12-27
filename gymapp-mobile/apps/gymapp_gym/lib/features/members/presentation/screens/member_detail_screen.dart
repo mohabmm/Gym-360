@@ -242,8 +242,8 @@ class MemberDetailScreen extends ConsumerWidget {
                             title: Text(
                               NumberFormatter.formatCurrency(Egp(p.amount)),
                             ),
-                            subtitle: p.createdAt != null
-                                ? Text(DateFormatter.formatShort(p.createdAt!))
+                            subtitle: p.day != null
+                                ? Text(DateFormatter.formatShort(p.day!))
                                 : null,
                             trailing:
                                 Text(_paymentStatusLabel(p.status, isArabic)),

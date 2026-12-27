@@ -40,7 +40,7 @@ test('a wrong password is refused', async ({ page, room }) => {
 const LIMITS = {
   admin: { closed: ['/settings', '/feature-flags', '/feature-flags/presets'], home: /:\d+\/$/ },
   support: { closed: ['/settings', '/feature-flags', '/plans', '/subscriptions', '/gyms/onboarding', '/content'], home: /:\d+\/$/ },
-  analyst: { closed: ['/gyms', '/users', '/support'], home: /\/analytics$/ },
+  analyst: { closed: ['/gyms', '/users', '/reports'], home: /\/analytics$/ },
 } as const;
 
 for (const role of ['admin', 'support', 'analyst'] as const) {

@@ -6,6 +6,7 @@ using GymApp.Modules.Billing.Application.Commands.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Billing.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Billing;
 
@@ -72,6 +73,9 @@ public class RepeatedPackageSaleTests
     private async Task PaymentsRecordedShouldBe(int count) =>
         await _payments.ReceivedWithAnyArgs(count).AddAsync(default!, default);
 
+    private void MemberToldOfPayment(int times) =>
+        _events.Received(times).Enqueue(Arg.Is<PaymentReceivedIntegrationEvent>(e => e.MemberId == MemberId && e.Amount == 4000m));
+
     [Fact]
     public async Task The_same_quick_sale_twice_makes_one_package_and_one_payment()
     {
@@ -82,6 +86,7 @@ public class RepeatedPackageSaleTests
         repeat.Value.Should().Be(first.Value);
         _sold.All.Should().ContainSingle();
         await PaymentsRecordedShouldBe(1);
+        MemberToldOfPayment(times: 1);
         await _uow.ReceivedWithAnyArgs(1).SaveChangesAsync(default);
     }
 
@@ -149,6 +154,7 @@ public class RepeatedPackageSaleTests
         repeat.IsSuccess.Should().BeTrue();
         repeat.Value.Should().Be(first.Value);
         _sold.All.Should().ContainSingle();
+        MemberToldOfPayment(times: 0);
     }
 
     [Fact]

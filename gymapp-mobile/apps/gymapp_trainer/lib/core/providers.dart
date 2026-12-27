@@ -100,7 +100,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this._ref) : super(const AuthState()) {
     _ref.listen<int>(sessionInvalidatedProvider, (_, __) => _onSessionEnded());
+    addListener(_dropPushWhenSignedOut, fireImmediately: false);
     _checkAuth();
+  }
+
+  void _dropPushWhenSignedOut(AuthState now) {
+    if (now.status == AuthStatus.unauthenticated) unawaited(_ref.read(fcmServiceProvider).nobodySignedIn());
   }
 
   /// The server ended the session (signed in on another phone, account stopped, login too old):
@@ -279,6 +284,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // First, while the login is still on the phone: the server only takes this from its owner.
+    await _ref.read(fcmServiceProvider).unregister();
     final storage = _ref.read(secureStorageProvider);
     await storage.clearAll();
     for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
