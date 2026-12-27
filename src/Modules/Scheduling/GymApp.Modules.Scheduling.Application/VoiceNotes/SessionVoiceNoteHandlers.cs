@@ -5,6 +5,7 @@ using GymApp.Common.Application.Speech;
 using GymApp.Common.Domain;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Domain.Entities;
+using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 
@@ -76,11 +77,14 @@ internal sealed class SessionVoiceNoteAccess
 internal sealed class SessionVoiceTranscription
 {
     private readonly ISpeechTranscriber _transcriber;
+    private readonly ISessionVoiceNoteRepository _notes;
     private readonly ISchedulingUnitOfWork _unitOfWork;
 
-    public SessionVoiceTranscription(ISpeechTranscriber transcriber, ISchedulingUnitOfWork unitOfWork)
+    public SessionVoiceTranscription(
+        ISpeechTranscriber transcriber, ISessionVoiceNoteRepository notes, ISchedulingUnitOfWork unitOfWork)
     {
         _transcriber = transcriber;
+        _notes = notes;
         _unitOfWork = unitOfWork;
     }
 
@@ -97,30 +101,34 @@ internal sealed class SessionVoiceTranscription
         return SessionVoiceNoteDto.From(note);
     }
 
-    /// <summary>Background job: turns the audio into text now and saves the result.</summary>
+    /// <summary>
+    /// Background job: turns the audio into text now and saves the result. That can take minutes, so
+    /// the report is read again afterwards: when the coach has written the text themself or recorded
+    /// again in the meantime, the old recording's text is dropped.
+    /// </summary>
     public async Task TranscribeAndSaveAsync(SessionVoiceNote note, byte[]? audio, CancellationToken cancellationToken)
     {
-        if (audio is null)
-            note.SetTranscriptionFailed(configured: true);
-        else
-            await ApplyAsync(note, audio, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-    }
+        var recording = note.StorageKey;
+        var text = await TextOfAsync(note, audio, cancellationToken);
 
-    private async Task ApplyAsync(SessionVoiceNote note, byte[] audio, CancellationToken cancellationToken)
-    {
-        if (!_transcriber.IsConfigured)
-        {
-            note.SetTranscriptionFailed(configured: false);
+        await _notes.ReloadAsync(note, cancellationToken);
+        if (note.StorageKey != recording || note.TranscriptStatus != VoiceTranscriptStatus.Pending)
             return;
-        }
 
-        var fileName = $"report.{AudioRules.ExtensionFor(note.ContentType)}";
-        var text = await _transcriber.TranscribeAsync(new SpeechAudio(audio, note.ContentType, fileName, "ar"), cancellationToken);
         if (text.IsSuccess)
             note.SetTranscribed(text.Value);
         else
-            note.SetTranscriptionFailed(configured: true);
+            note.SetTranscriptionFailed(_transcriber.IsConfigured);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<Result<string>> TextOfAsync(SessionVoiceNote note, byte[]? audio, CancellationToken cancellationToken)
+    {
+        if (audio is null)
+            return Result.Failure<string>(SpeechErrors.Failed);
+
+        var fileName = $"report.{AudioRules.ExtensionFor(note.ContentType)}";
+        return await _transcriber.TranscribeAsync(new SpeechAudio(audio, note.ContentType, fileName, "ar"), cancellationToken);
     }
 }
 

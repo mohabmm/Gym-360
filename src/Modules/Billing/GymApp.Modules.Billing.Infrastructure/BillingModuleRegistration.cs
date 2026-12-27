@@ -49,8 +49,6 @@ public static class BillingModuleRegistration
         services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
         services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
         services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
-        services.AddScoped<IPlanStorageLimitRepository, PlanStorageLimitRepository>();
-        services.AddScoped<IGymStorageUsageRepository, GymStorageUsageRepository>();
         services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
 
         // Services

@@ -21,6 +21,9 @@ internal sealed class SessionVoiceNoteRepository : ISessionVoiceNoteRepository
     public async Task AddAsync(SessionVoiceNote note, CancellationToken cancellationToken = default) =>
         await _dbContext.SessionVoiceNotes.AddAsync(note, cancellationToken);
 
+    public Task ReloadAsync(SessionVoiceNote note, CancellationToken cancellationToken = default) =>
+        _dbContext.Entry(note).ReloadAsync(cancellationToken);
+
     public async Task<IReadOnlyList<SessionVoiceNote>> GetPendingAsync(int take, CancellationToken cancellationToken = default) =>
         await _dbContext.SessionVoiceNotes
             .Where(n => n.TranscriptStatus == VoiceTranscriptStatus.Pending)

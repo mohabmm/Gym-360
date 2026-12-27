@@ -40,7 +40,7 @@ public sealed class VoiceReportTests
         _speech.IsConfigured.Returns(true);
         StoredAs(new StoredMedia("first.m4a", "audio/mp4", 3));
         _access = new SessionVoiceNoteAccess(sessions, _notes, _flags);
-        _transcription = new SessionVoiceTranscription(_speech, _unitOfWork);
+        _transcription = new SessionVoiceTranscription(_speech, _notes, _unitOfWork);
     }
 
     private void TheGymHasIt(bool on) =>

@@ -1,5 +1,7 @@
 using DotNet.Testcontainers.Builders;
+using GymApp.Common.Application.Speech;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Domain;
 using GymApp.Tests.Integration.Abstractions;
 using MediatR;
 using Microsoft.AspNetCore.Hosting;
@@ -31,6 +33,8 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
 
     private readonly RedisContainer _redis = new RedisBuilder().WithImage("redis:7-alpine").Build();
 
+    public ScriptedTranscriber Transcriber { get; } = new();
+
     public string ConnectionString => _database.GetConnectionString();
 
     public HardTenancyWebAppFactory() =>
@@ -52,6 +56,8 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
         builder.ConfigureTestServices(services =>
         {
             services.AddTransient<INotificationHandler<UnsavablePayment>, UnsavablePaymentHandler>();
+            services.RemoveAll<ISpeechTranscriber>();
+            services.AddSingleton<ISpeechTranscriber>(Transcriber);
             services.RemoveAll<IConnectionMultiplexer>();
             services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(_redis.GetConnectionString()));
         });
@@ -90,3 +96,13 @@ public sealed class HardTenancyWebAppFactory : WebApplicationFactory<Program>, I
 /// <summary>Runs alone, after the Soft-mode suite, so only one database server is under load at a time.</summary>
 [CollectionDefinition(nameof(HardTenancyCollection), DisableParallelization = true)]
 public sealed class HardTenancyCollection : ICollectionFixture<HardTenancyWebAppFactory>;
+
+/// <summary>Speech to text under the test's control: off until a test says what it answers.</summary>
+public sealed class ScriptedTranscriber : ISpeechTranscriber
+{
+    public Func<Task<Result<string>>>? Answer { get; set; }
+
+    public bool IsConfigured => Answer is not null;
+
+    public Task<Result<string>> TranscribeAsync(SpeechAudio audio, CancellationToken cancellationToken = default) => Answer!();
+}
