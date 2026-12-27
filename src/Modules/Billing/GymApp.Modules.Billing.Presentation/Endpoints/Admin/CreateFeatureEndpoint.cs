@@ -34,6 +34,7 @@ internal sealed class CreateFeatureEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .ChangesPlanCatalog()
         .WithSummary("Create a platform feature")
         .WithDescription("Creates a new feature code that can be assigned to subscription plans. Requires platform_admin role.")
         .WithTags("Billing")

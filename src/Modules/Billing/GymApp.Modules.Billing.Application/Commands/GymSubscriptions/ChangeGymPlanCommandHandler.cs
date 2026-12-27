@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Domain.Entities;
@@ -14,17 +15,20 @@ internal sealed class ChangeGymPlanCommandHandler : ICommandHandler<ChangeGymPla
     private readonly ISubscriptionPlanRepository _planRepository;
     private readonly IPlanChangeLogRepository _changeLogRepository;
     private readonly IBillingUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
 
     public ChangeGymPlanCommandHandler(
         IGymSubscriptionRepository subscriptionRepository,
         ISubscriptionPlanRepository planRepository,
         IPlanChangeLogRepository changeLogRepository,
-        IBillingUnitOfWork unitOfWork)
+        IBillingUnitOfWork unitOfWork,
+        ICacheService cacheService)
     {
         _subscriptionRepository = subscriptionRepository;
         _planRepository = planRepository;
         _changeLogRepository = changeLogRepository;
         _unitOfWork = unitOfWork;
+        _cacheService = cacheService;
     }
 
     public async Task<Result> Handle(ChangeGymPlanCommand request, CancellationToken cancellationToken)
@@ -66,6 +70,9 @@ internal sealed class ChangeGymPlanCommandHandler : ICommandHandler<ChangeGymPla
 
         await _changeLogRepository.AddAsync(log, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // The new plan's limits count from now, not when the cached ones run out.
+        await _cacheService.RemoveAsync(GymPlanCache.KeyFor(request.GymId), cancellationToken);
 
         return Result.Success();
     }

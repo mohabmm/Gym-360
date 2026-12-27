@@ -22,6 +22,7 @@ internal sealed class GetAllPlansEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithSummary("Get all subscription plans")
         .WithDescription("Returns all subscription plans including inactive ones. Requires platform_admin role.")
         .WithTags("Billing")

@@ -1,7 +1,8 @@
 using System.Data;
-using System.Text;
+using System.Data.Common;
 using System.Text.RegularExpressions;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Infrastructure.Tenancy.Registry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -10,18 +11,18 @@ using Microsoft.Extensions.Logging;
 namespace GymApp.Common.Infrastructure.Tenancy.Aggregator;
 
 /// <summary>
-/// Cross-tenant rollup for an Owner: walks gyms_registry, then issues a single
-/// dynamic UNION ALL across each gym's per-module schemas to roll up active
-/// members, trainers, recent revenue, and recent sessions.
+/// Cross-tenant rollup for an Owner: walks gyms_registry and reads each gym's own schemas for
+/// members, trainers, and the money and sessions of the last 30 days (gym-local days).
+/// Voided payments, sessions the desk reversed and sessions that have not happened don't count.
 ///
-/// SchemaPrefix is regex-validated at registry insert (^g\d+$), so we splice
-/// it into SQL safely. Cached in IDistributedCache for 5 minutes, scoped per
-/// owner.
+/// SchemaPrefix is checked against ^g\d+$ before it is spliced into SQL. The result is kept in
+/// memory for 5 minutes per owner, unless a gym could not be read.
 /// </summary>
 internal sealed class OwnerDashboardService : IOwnerDashboardService
 {
+    private const int Days = 30;
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
     private static readonly Regex SafePrefix = new(@"^g\d+$", RegexOptions.Compiled);
-    private const int CacheTtlSeconds = 300;
 
     private readonly TenantRegistryDbContext _registry;
     private readonly IMemoryCache _cache;
@@ -48,111 +49,96 @@ internal sealed class OwnerDashboardService : IOwnerDashboardService
             .OrderBy(g => g.SequentialNumber)
             .ToListAsync(cancellationToken);
 
-        if (gyms.Count == 0)
-            return new OwnerDashboard(ownerId, 0, 0, 0, 0, 0, Array.Empty<OwnerDashboardGymRow>());
+        var isComplete = true;
+        var rows = new List<OwnerDashboardGymRow>();
+        foreach (var gym in gyms)
+        {
+            var row = await TryReadGymAsync(gym, cancellationToken);
+            isComplete &= row is not null;
+            rows.Add(row ?? new OwnerDashboardGymRow(gym.GymId, gym.Name, gym.SchemaPrefix, 0, 0, 0, 0));
+        }
 
-        EnsureSafePrefixes(gyms);
-
-        var rows = await LoadRowsOrEmptiesAsync(gyms, cancellationToken);
-
-        var dashboard = new OwnerDashboard(
-            OwnerId: ownerId,
-            TotalGyms: rows.Count,
-            TotalActiveMembers: rows.Sum(r => r.ActiveMembers),
-            TotalTrainers: rows.Sum(r => r.Trainers),
-            TotalRevenueLast30Days: rows.Sum(r => r.RevenueLast30Days),
-            TotalSessionsLast30Days: rows.Sum(r => r.SessionsLast30Days),
-            ByGym: rows);
-
-        _cache.Set(cacheKey, dashboard, TimeSpan.FromSeconds(CacheTtlSeconds));
+        var dashboard = AddUp(ownerId, rows);
+        if (isComplete)
+            _cache.Set(cacheKey, dashboard, CacheTtl);
         return dashboard;
     }
 
-    // Defensive: every prefix must match `^g\d+$`.
-    private static void EnsureSafePrefixes(IEnumerable<GymRegistration> gyms)
+    private static OwnerDashboard AddUp(Guid ownerId, List<OwnerDashboardGymRow> rows) => new(
+        OwnerId: ownerId,
+        TotalGyms: rows.Count,
+        TotalActiveMembers: rows.Sum(r => r.ActiveMembers),
+        TotalTrainers: rows.Sum(r => r.Trainers),
+        TotalRevenueLast30Days: rows.Sum(r => r.RevenueLast30Days),
+        TotalSessionsLast30Days: rows.Sum(r => r.SessionsLast30Days),
+        ByGym: rows);
+
+    /// <summary>Null when this gym can't be read (e.g. a missing table); the owner's other gyms still show.</summary>
+    private async Task<OwnerDashboardGymRow?> TryReadGymAsync(GymRegistration gym, CancellationToken cancellationToken)
     {
-        foreach (var gym in gyms)
+        if (!SafePrefix.IsMatch(gym.SchemaPrefix))
+            throw new InvalidOperationException($"Refusing to query gym with unsafe prefix '{gym.SchemaPrefix}'.");
+
+        try
         {
-            if (!SafePrefix.IsMatch(gym.SchemaPrefix))
-                throw new InvalidOperationException($"Refusing to query gym with unsafe prefix '{gym.SchemaPrefix}'.");
+            return await ReadGymAsync(gym, cancellationToken);
+        }
+        catch (DbException ex)
+        {
+            _logger.LogError(ex, "OwnerDashboardService: gym {Prefix} could not be read; shown empty", gym.SchemaPrefix);
+            return null;
         }
     }
 
-    private async Task<List<OwnerDashboardGymRow>> LoadRowsOrEmptiesAsync(
-        List<GymRegistration> gyms, CancellationToken cancellationToken)
+    private async Task<OwnerDashboardGymRow> ReadGymAsync(GymRegistration gym, CancellationToken cancellationToken)
     {
-        var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
-        var sql = BuildRollupSql(gyms);
-
         var connection = _registry.Database.GetDbConnection();
         if (connection.State != ConnectionState.Open)
             await connection.OpenAsync(cancellationToken);
 
-        try
-        {
-            return await ReadRowsAsync(connection, sql, thirtyDaysAgo, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            // A single missing table (e.g. fresh gym before any tables created) shouldn't
-            // tank the whole dashboard. Fall back to per-gym defaults.
-            _logger.LogError(ex, "OwnerDashboardService: cross-gym rollup failed; returning per-gym empties");
-            return gyms
-                .Select(gym => new OwnerDashboardGymRow(gym.GymId, gym.Name, gym.SchemaPrefix, 0, 0, 0, 0))
-                .ToList();
-        }
+        var today = GymCalendar.LocalDate(DateTime.UtcNow);
+        var firstDay = today.AddDays(-Days);
+
+        using var command = connection.CreateCommand();
+        command.CommandText = RollupSql.Replace("{prefix}", gym.SchemaPrefix);
+        AddParameter(command, "@gymId", gym.GymId);
+        AddParameter(command, "@firstDay", firstDay.ToDateTime(TimeOnly.MinValue));
+        AddParameter(command, "@today", today.ToDateTime(TimeOnly.MinValue));
+        AddParameter(command, "@fromUtc", GymCalendar.StartOfDayUtc(firstDay));
+
+        using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        return new OwnerDashboardGymRow(
+            gym.GymId,
+            gym.Name,
+            gym.SchemaPrefix,
+            reader.GetInt32(0),
+            reader.GetInt32(1),
+            reader.GetDecimal(2),
+            reader.GetInt32(3));
     }
 
-    // Build a single batch with one row per gym; tolerate missing tables
-    // (a freshly-provisioned gym may have no payments yet).
-    private static string BuildRollupSql(List<GymRegistration> gyms)
+    private static void AddParameter(DbCommand command, string name, object value)
     {
-        var sql = new StringBuilder();
-        for (int i = 0; i < gyms.Count; i++)
-        {
-            var gym = gyms[i];
-            var p = gym.SchemaPrefix;
-            if (i > 0) sql.AppendLine(" UNION ALL ");
-            sql.AppendLine($@"
-                SELECT
-                    CAST('{gym.GymId}' AS UNIQUEIDENTIFIER) AS GymId,
-                    N'{gym.Name.Replace("'", "''")}' AS GymName,
-                    N'{p}' AS SchemaPrefix,
-                    (SELECT COUNT(*) FROM [{p}_gyms].gym_members WHERE IsFrozen = 0) AS ActiveMembers,
-                    (SELECT COUNT(DISTINCT m.UserId) FROM [identity].user_gym_memberships m WHERE m.is_active = 1 AND m.role = 'Trainer' AND m.gym_id = '{gym.GymId}') AS Trainers,
-                    ISNULL((SELECT SUM(p.amount) FROM [{p}_billing].payments p WHERE p.PaidAt >= @cutoff), 0) AS RevenueLast30,
-                    (SELECT COUNT(*) FROM [{p}_scheduling].sessions s WHERE s.ScheduledDate >= CAST(@cutoff AS DATE)) AS SessionsLast30
-            ");
-        }
-
-        return sql.ToString();
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
     }
 
-    private static async Task<List<OwnerDashboardGymRow>> ReadRowsAsync(
-        System.Data.Common.DbConnection connection, string sql, DateTime cutoff, CancellationToken cancellationToken)
-    {
-        var rows = new List<OwnerDashboardGymRow>();
-
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = sql;
-        var p = cmd.CreateParameter();
-        p.ParameterName = "@cutoff";
-        p.Value = cutoff;
-        cmd.Parameters.Add(p);
-
-        using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            rows.Add(new OwnerDashboardGymRow(
-                reader.GetGuid(0),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.GetInt32(3),
-                reader.GetInt32(4),
-                reader.GetDecimal(5),
-                reader.GetInt32(6)));
-        }
-
-        return rows;
-    }
+    // The gym's roster is the MemberIds list on its own row; gym_members only holds extra details
+    // (section, number, frozen) and has no row for many members. MemberConfirmation 4 = Reversed.
+    private const string RollupSql = @"
+SELECT
+    (SELECT COUNT(*) FROM [{prefix}_gyms].gyms g CROSS APPLY OPENJSON(g.MemberIds) m
+     WHERE g.Id = @gymId AND NOT EXISTS (
+         SELECT 1 FROM [{prefix}_gyms].gym_members d
+         WHERE d.MemberId = TRY_CAST(m.value AS UNIQUEIDENTIFIER) AND d.IsFrozen = 1)) AS ActiveMembers,
+    (SELECT COUNT(DISTINCT m.UserId) FROM [identity].user_gym_memberships m
+     WHERE m.is_active = 1 AND m.role = 'Trainer' AND m.gym_id = @gymId) AS Trainers,
+    ISNULL((SELECT SUM(p.amount) FROM [{prefix}_billing].payments p
+            WHERE p.Status = 'Completed' AND p.PaidAt >= @fromUtc), 0) AS Revenue,
+    (SELECT COUNT(*) FROM [{prefix}_scheduling].sessions s
+     WHERE s.Status = 'Completed' AND s.MemberConfirmation <> 4
+       AND s.ScheduledDate BETWEEN CAST(@firstDay AS DATE) AND CAST(@today AS DATE)) AS Sessions;";
 }

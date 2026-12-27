@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Application.Commands.GymSubscriptions;
 using GymApp.Modules.Billing.Application.Commands.MembershipPlans;
@@ -50,7 +51,8 @@ public class GymPlanCommandTests
 
     private async Task<string> MoveToAsync(Guid planId)
     {
-        var result = await new ChangeGymPlanCommandHandler(_subscriptions, _plans, _changeLog, _unitOfWork)
+        var result = await new ChangeGymPlanCommandHandler(
+                _subscriptions, _plans, _changeLog, _unitOfWork, Substitute.For<ICacheService>())
             .Handle(new ChangeGymPlanCommand(Gym, planId, "Upgrade", Guid.NewGuid()), CancellationToken.None);
         return result.IsSuccess ? "moved" : result.Error.Code;
     }

@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Billing.Infrastructure.Data;
@@ -169,7 +170,7 @@ internal sealed class GymPlanService : IGymPlanService
         Guid gymId,
         CancellationToken cancellationToken)
     {
-        var cacheKey = $"v2:plan-features:{gymId}";
+        var cacheKey = GymPlanCache.KeyFor(gymId);
 
         var cached = await _cacheService.GetAsync<GymFeatureSet>(cacheKey, cancellationToken);
         if (cached is not null)

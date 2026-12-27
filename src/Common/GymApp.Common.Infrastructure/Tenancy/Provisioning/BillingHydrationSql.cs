@@ -88,8 +88,10 @@ BEGIN
         -- Repair orphan subscriptions: PlanId points to a wiped plan, sub is inactive,
         -- or expired. Without this, post-wipe boots would leave gyms stranded on a
         -- bad PlanId and IsFeatureEnabledAsync silently returns false.
+        -- A plan that still exists is kept: only a dangling PlanId falls back to the default.
         UPDATE s
-        SET    PlanId        = @planId,
+        SET    PlanId        = CASE WHEN EXISTS (SELECT 1 FROM [{prefix}_billing].subscription_plans p WHERE p.Id = s.PlanId)
+                                    THEN s.PlanId ELSE @planId END,
                IsActive      = 1,
                PaymentStatus = N'Paid',
                ExpiresAt     = DATEADD(YEAR, 1, @now),
