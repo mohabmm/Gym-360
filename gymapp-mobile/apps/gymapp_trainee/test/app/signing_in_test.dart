@@ -18,6 +18,7 @@ void main() {
   group('signing in', _refusedTests);
   group('a forgotten password', _forgottenPasswordTests);
   group('signing out', _signOutTests);
+  group('signing out', _nextMemberTests);
 }
 
 Future<void> _signIn(WidgetTester tester, MemberApp app, {String email = 'member@test.local', String password = 'secret-1'}) async {
@@ -245,7 +246,8 @@ Future<void> _signOut(WidgetTester tester, MemberApp app) async {
   await app.tap(tester, find.text('خروج'));
 }
 
-void _signOutTests() {
+/// One phone, two members: nothing of the first is left for the second.
+void _nextMemberTests() {
   memberTest('goes back to the sign-in screen, and the next member sees only their own', (tester, app) async {
     await app.open(tester);
     expect(find.text('Mona'), findsOneWidget);
@@ -316,7 +318,9 @@ void _signOutTests() {
 
     expect(app.server.reads('/$photo'), 2);
   });
+}
 
+void _signOutTests() {
   memberTest('keeps nothing of the member on the phone itself', (tester, app) async {
     await app.open(tester);
     const kept = [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox];
