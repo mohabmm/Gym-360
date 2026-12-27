@@ -28,38 +28,50 @@ internal static class ClientAddresses
     };
 
     public static IReadOnlyList<ClientCall> OfThePhones() => Calls(
-        Sources("gymapp-mobile", "*.dart", "/lib/", "api_endpoints.dart"),
+        Sources(new CodeFolder("gymapp-mobile", "*.dart", "/lib/", "api_endpoints.dart")),
         new Client(PhoneConstants(), new Regex(@"ApiEndpoints\.(?<name>\w+)|'(?<text>[^'\n]*ApiEndpoints\.[^'\n]*)'|'(?<text>/api/v1/[^'\n]*)'"), "ApiEndpoints."));
 
     public static IReadOnlyList<ClientCall> OfTheWebsites() => Calls(
-        Sources("gym-360-web", "*.ts*", "/", "api-endpoints.ts").Where(source => !source.File.Contains("/e2e/") && !source.File.Contains("/flows/")),
+        Sources(new CodeFolder("gym-360-web", "*.ts*", "/", "api-endpoints.ts")).Where(source => !source.File.Contains("/e2e/") && !source.File.Contains("/flows/")),
         new Client(WebConstants(), new Regex(
             @"\b(?<name>(?:IDENTITY|GYMS|TRAINING|SCHEDULING|BILLING|COMMUNICATION|GAMIFICATION|PROGRESS|NUTRITION|ADMIN|FEATURE_FLAGS)(?:_ENDPOINTS)?\.\w+)" +
             @"|['`](?:\$\{(?:API_URL|apiBase)\})?(?<text>/(?:identity|gyms|training|scheduling|billing|communication|gamification|progress|nutrition|admin|feature-flags)/[^'`\n]*)['`]"), ""))
-        .Where(call => call.Method.Length > 0 || !IsPageOfTheSite(call.Path)).ToList();
+        .Where(call => call.Method.Length > 0 || !IsPageOfTheSite(call)).ToList();
 
     // "/gyms/onboarding" is also a page of the admin site: outside a call it is where a link leads.
-    private static bool IsPageOfTheSite(string path) => path is "/api/v1/gyms/onboarding";
+    private static bool IsPageOfTheSite(ClientCall call) => call.Path is "/api/v1/gyms/onboarding";
 
     private sealed record Source(string File, string Text);
 
+    /// <summary>The code files of one app: those whose path has <c>MustContain</c> in it, without the list of addresses itself.</summary>
+    private sealed record CodeFolder(string Folder, string Pattern, string MustContain, string ConstantsFile);
+
     /// <summary>The names an app gives to addresses, and how its code mentions one.</summary>
-    private sealed record Client(Dictionary<string, string> Constants, Regex Mention, string Prefix);
+    private sealed record Client(Dictionary<string, string> Constants, Regex Mention, string Prefix)
+    {
+        /// <summary>Puts the named addresses in and {} for everything else that changes; leaves the question part out.</summary>
+        public string Fill(string text) => Regex.Replace(text, Interpolated + @"|\$\w+", part =>
+        {
+            var name = Regex.Match(part.Value, $@"{Regex.Escape(Prefix)}(?<name>\w+)").Groups["name"].Value;
+            return Constants.GetValueOrDefault(name, "{}");
+        }).Split('?')[0];
+    }
 
     private static List<ClientCall> Calls(IEnumerable<Source> sources, Client client) =>
         (from source in sources
          from mention in client.Mention.Matches(source.Text)
-         where !IsInsideText(source.Text, mention)
-         select new ClientCall(MethodBefore(source.Text[..mention.Index]), PathOf(mention, client), source.File)).ToList();
+         where !IsInsideText(source, mention)
+         select new ClientCall(MethodBefore(source, mention), PathOf(mention, client), source.File)).ToList();
 
     // 'ApiEndpoints.x' inside a longer text is found again as a name; the text is the whole address.
-    private static bool IsInsideText(string source, Match mention) =>
-        mention.Groups["name"].Success && source[Math.Max(0, mention.Index - 2)..mention.Index] == "${";
+    private static bool IsInsideText(Source source, Match mention) =>
+        mention.Groups["name"].Success && source.Text[Math.Max(0, mention.Index - 2)..mention.Index] == "${";
 
     /// <summary>The call this address is the first thing in: "client.get&lt;Gym&gt;(" or "apiPut(".</summary>
-    private static string MethodBefore(string source)
+    private static string MethodBefore(Source source, Match mention)
     {
-        var call = Regex.Match(source[Math.Max(0, source.LastIndexOf(';'))..],
+        var before = source.Text[..mention.Index];
+        var call = Regex.Match(before[Math.Max(0, before.LastIndexOf(';'))..],
             $@"\b(?<verb>(?:api)?(?:{string.Join('|', Methods.Keys)}))(?:<[^()]*?(?:\([^()]*\)[^()]*?)*?>)?\(\s*(?:path:\s*|\[[^\]]*\],\s*)?$",
             RegexOptions.RightToLeft | RegexOptions.IgnoreCase);
         return call.Success ? Methods[Regex.Replace(call.Groups["verb"].Value, "^api", "")] : "";
@@ -68,16 +80,9 @@ internal static class ClientAddresses
     private static string PathOf(Match mention, Client client)
     {
         var name = mention.Groups["name"];
-        var address = name.Success ? client.Constants[name.Value.Replace("_ENDPOINTS", "")] : Fill(mention.Groups["text"].Value, client);
+        var address = name.Success ? client.Constants[name.Value.Replace("_ENDPOINTS", "")] : client.Fill(mention.Groups["text"].Value);
         return address.StartsWith("/api/") ? address : $"/api/v1{address}";
     }
-
-    /// <summary>Puts the named addresses in and {} for everything else that changes; leaves the question part out.</summary>
-    private static string Fill(string text, Client client) => Regex.Replace(text, Interpolated + @"|\$\w+", part =>
-    {
-        var name = Regex.Match(part.Value, $@"{Regex.Escape(client.Prefix)}(?<name>\w+)").Groups["name"].Value;
-        return client.Constants.GetValueOrDefault(name, "{}");
-    }).Split('?')[0];
 
     private static Dictionary<string, string> PhoneConstants()
     {
@@ -86,7 +91,7 @@ internal static class ClientAddresses
         foreach (Match line in Regex.Matches(file, @"static (?:const )?String (?<name>\w+)\s*(?:\([^)]*\))?\s*(?:=>|=)\s*(?<text>(?:'[^']*'\s*)+);"))
         {
             var text = string.Concat(Regex.Matches(line.Groups["text"].Value, "'([^']*)'").Select(piece => piece.Groups[1].Value));
-            constants[line.Groups["name"].Value] = Fill(text, new Client(constants, null!, ""));
+            constants[line.Groups["name"].Value] = new Client(constants, null!, "").Fill(text);
         }
         return constants;
     }
@@ -97,14 +102,14 @@ internal static class ClientAddresses
         var none = new Client([], null!, "");
         return (from section in Regex.Matches(file, @"export const (?<group>\w+) = \{(?<body>.*?)\n\} as const", RegexOptions.Singleline)
                 from line in Regex.Matches(section.Groups["body"].Value, @"^  (?<name>\w+):[^'`]*['`](?<text>[^'`]*)['`]", RegexOptions.Multiline)
-                select (Name: $"{section.Groups["group"].Value}.{line.Groups["name"].Value}", Path: Fill(line.Groups["text"].Value, none)))
+                select (Name: $"{section.Groups["group"].Value}.{line.Groups["name"].Value}", Path: none.Fill(line.Groups["text"].Value)))
             .ToDictionary(constant => constant.Name, constant => constant.Path);
     }
 
-    private static IEnumerable<Source> Sources(string folder, string pattern, string mustContain, string constantsFile) =>
-        from path in Directory.EnumerateFiles(Path.Combine(Root, folder), pattern, SearchOption.AllDirectories)
+    private static IEnumerable<Source> Sources(CodeFolder code) =>
+        from path in Directory.EnumerateFiles(Path.Combine(Root, code.Folder), code.Pattern, SearchOption.AllDirectories)
         let file = Path.GetRelativePath(Root, path).Replace('\\', '/')
-        where file.Contains(mustContain) && !file.EndsWith(constantsFile)
+        where file.Contains(code.MustContain) && !file.EndsWith(code.ConstantsFile)
               && !Regex.IsMatch(file, @"node_modules|/\.|/build/|/dist/|\.test\.|__tests__|test-support|\.g\.dart|\.freezed\.")
         select new Source(file, Regex.Replace(File.ReadAllText(path), @"^\s*(//|\*).*$", "", RegexOptions.Multiline));
 

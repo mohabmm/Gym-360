@@ -20,28 +20,29 @@ public sealed class FrontDoorTests : BaseIntegrationTest
 
     public FrontDoorTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
-    private sealed record Ticket(JwtOptions Server)
+    /// <summary>A sign-in as a server would write it.</summary>
+    private sealed record Ticket
     {
+        public required string Issuer { get; init; }
+        public required string Audience { get; init; }
+        public required string Key { get; init; }
         public TimeSpan Age { get; init; } = TimeSpan.Zero;
     }
 
-    private JwtOptions Us => GetService<IOptions<JwtOptions>>().Value;
-
-    private static JwtOptions Server(JwtOptions us, string? issuer = null, string? audience = null, string? key = null) => new()
+    private Ticket OurTicket()
     {
-        Issuer = issuer ?? us.Issuer,
-        Audience = audience ?? us.Audience,
-        SecretKey = key ?? us.SecretKey,
-    };
+        var us = GetService<IOptions<JwtOptions>>().Value;
+        return new Ticket { Issuer = us.Issuer, Audience = us.Audience, Key = us.SecretKey };
+    }
 
     private async Task<HttpStatusCode> EnterWithAsync(Ticket ticket)
     {
         var made = DateTime.UtcNow - ticket.Age;
         var token = new JwtSecurityToken(
-            ticket.Server.Issuer, ticket.Server.Audience,
+            ticket.Issuer, ticket.Audience,
             [new Claim("sub", Guid.NewGuid().ToString()), new Claim("role", "trainee")],
             made.AddMinutes(-1), made.AddMinutes(60),
-            new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ticket.Server.SecretKey)), SecurityAlgorithms.HmacSha256));
+            new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ticket.Key)), SecurityAlgorithms.HmacSha256));
         using var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
         return (await client.GetAsync(AnyPrivatePage)).StatusCode;
@@ -50,12 +51,13 @@ public sealed class FrontDoorTests : BaseIntegrationTest
     [Fact]
     public async Task Only_a_sign_in_of_this_server_that_has_not_run_out_opens_it()
     {
-        (await EnterWithAsync(new Ticket(Us))).Should().NotBe(HttpStatusCode.Unauthorized);
+        var ours = OurTicket();
+        (await EnterWithAsync(ours)).Should().NotBe(HttpStatusCode.Unauthorized);
 
-        (await EnterWithAsync(new Ticket(Us) { Age = TimeSpan.FromMinutes(61) })).Should().Be(HttpStatusCode.Unauthorized, "it ran out");
-        (await EnterWithAsync(new Ticket(Server(Us, key: "somebody-elses-secret-key-that-is-long-enough")))).Should().Be(HttpStatusCode.Unauthorized);
-        (await EnterWithAsync(new Ticket(Server(Us, issuer: "another-server")))).Should().Be(HttpStatusCode.Unauthorized);
-        (await EnterWithAsync(new Ticket(Server(Us, audience: "another-app")))).Should().Be(HttpStatusCode.Unauthorized);
+        (await EnterWithAsync(ours with { Age = TimeSpan.FromMinutes(61) })).Should().Be(HttpStatusCode.Unauthorized, "it ran out");
+        (await EnterWithAsync(ours with { Key = "somebody-elses-secret-key-that-is-long-enough" })).Should().Be(HttpStatusCode.Unauthorized);
+        (await EnterWithAsync(ours with { Issuer = "another-server" })).Should().Be(HttpStatusCode.Unauthorized);
+        (await EnterWithAsync(ours with { Audience = "another-app" })).Should().Be(HttpStatusCode.Unauthorized);
     }
 
     private async Task<HttpResponseMessage> FromSiteAsync(string site, HttpMethod method)
