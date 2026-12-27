@@ -56,6 +56,9 @@ services:
       # Demo-account password. No default on purpose (public repo): unset = no demo
       # users. Setting a new value rotates existing demo accounts on next boot.
       - Identity__DevSeederPassword=${IDENTITY_DEV_SEEDER_PASSWORD:-}
+      # A copy of the database every day at 03:30 Cairo, a week kept, on the gymapp-db-data
+      # volume (so it survives a deploy). How to restore: docs/BACKUPS.md.
+      - Backup__Enabled=${BACKUP_ENABLED:-true}
       # OpenTelemetry → self-hosted SigNoz (deploy/signoz). No-op unless
       # OTEL_EXPORTER_OTLP_ENDPOINT is set, so it defaults to empty/off and only
       # activates on staging where SigNoz runs. Collector reached over the external
