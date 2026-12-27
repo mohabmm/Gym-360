@@ -6,5 +6,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 final decimalInput = TextInputFormatter.withFunction((before, after) {
   final text = normalizeNumber(after.text);
   if (!RegExp(r'^\d*\.?\d*$').hasMatch(text)) return before;
-  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  final cursor = after.selection.baseOffset;
+  return TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: cursor < 0 || cursor > text.length ? text.length : cursor),
+  );
 });
