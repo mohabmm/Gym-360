@@ -1,10 +1,14 @@
 import 'arabic_words.dart';
 import 'report_time.dart';
 import 'report_token.dart';
+import 'reps_then_weights.dart';
 import 'set_load.dart';
 
 /// Numbers said one after the other, the token after them, and whether they are the two ends of a range.
 typedef _NumberList = ({List<double> values, Spot end, bool isRange});
+
+/// The reps said one after the other, and the kilos right after them when there is one for each set.
+typedef _RepList = ({List<double> values, List<double>? weights, Spot end, bool isRange});
 
 /// Reads sets, reps, kilos and times out of the tokens, as Egyptian coaches say them.
 class NumberReader {
@@ -144,10 +148,11 @@ class NumberReader {
 
   /// "12", "12 عدة", "12 و 10 و 8", "8-12".
   SetLoad _justNumbers(Spot i) {
-    final list = _list(i, stop: _kilos);
+    final list = _repList(i);
     final isOne = list.values.length == 1;
     return SetLoad(
       reps: list.values,
+      weights: list.weights,
       sets: isOne ? null : list.values.length.toDouble(),
       isLone: isOne && !_is(list.end, _repWords) && !list.isRange,
       isRange: list.isRange,
@@ -166,10 +171,11 @@ class NumberReader {
     final time = _time(j);
     if (time != null) return SetLoad(sets: sets, seconds: time.seconds, end: time.end);
     if (!_isReps(j) || _startsWeights(j)) return SetLoad(sets: sets, setBySet: setBySet, end: i);
-    final list = _list(j, stop: _kilos);
+    final list = _repList(j);
     return SetLoad(
       sets: sets,
       reps: list.values,
+      weights: list.weights,
       isRange: list.isRange,
       check: list.isRange,
       setBySet: setBySet,
@@ -232,20 +238,46 @@ class NumberReader {
     final second = tokens[j].value;
     final end = _afterRepWord(list.end);
     // "40 في 10" is 40 kilos for 10: nobody does 10 sets of 40.
-    if (first > 10 && second > 5 && list.values.length == 1) {
+    if (first > 10 && second > 5 && list.values.length == 1 && !_weightFollows(list)) {
       return SetLoad(weights: [first], reps: [second], check: true, end: end);
     }
     // "12 في 3" is 3 sets of 12: nobody does 12 sets of 3.
     final swapped = (first > 10 && second <= 10) || (first >= 6 && second <= 5 && list.values.length == 1);
     return swapped
         ? SetLoad(sets: second, reps: [first], check: true, end: end)
-        : SetLoad(sets: first, reps: list.values, isRange: list.isRange, check: list.isRange, end: end);
+        : SetLoad(
+            sets: first,
+            reps: list.values,
+            weights: list.weights,
+            isRange: list.isRange,
+            check: list.isRange || first > 10,
+            end: end,
+          );
+  }
+
+  bool _weightFollows(_RepList reps) {
+    final next = _afterRepWord(reps.end);
+    return reps.weights != null || _taggedWeight(next) != null || (_number(next) && _unit(next + 1, _kilos));
   }
 
   /// The reps after "3 في": "12", "12 10 8", or "12، 10، 8" when that is one for each set.
-  _NumberList _repsOf(double sets, Spot j) {
-    final all = _list(j, stop: _kilos);
-    return all.values.length == sets ? all : _list(j, stop: _kilos, acrossCommas: false);
+  _RepList _repsOf(double sets, Spot j) {
+    final all = _repList(j);
+    return all.values.length == sets || all.weights != null ? all : _repList(j, acrossCommas: false);
+  }
+
+  /// "12 10 8", or "10 40 45 50 كيلو": the reps and then a weight for each set.
+  _RepList _repList(Spot i, {bool acrossCommas = true}) {
+    final (:values, :end, :isRange) = _list(i, stop: _kilos, acrossCommas: acrossCommas);
+    final last = _listNext(end, acrossCommas: acrossCommas);
+    if (!isRange && _plain(last) && _is(last + 1, _kilos)) {
+      final numbers = [...values, tokens[last].value];
+      final first = RepsThenWeights.firstWeight(numbers);
+      if (first != null) {
+        return (values: numbers.sublist(0, first), weights: numbers.sublist(first), end: last + 2, isRange: false);
+      }
+    }
+    return (values: values, weights: null, end: end, isRange: isRange);
   }
 
   SetLoad _weight(Spot i, {required bool tied}) {
@@ -260,13 +292,11 @@ class NumberReader {
     return SetLoad(weights: values, reps: [tokens[repsAt].value], tied: tied, end: _afterRepWord(repsAt + 1));
   }
 
-  static const _leastOfWeights = 25;
-
   /// "60 65 70 كيلو": the kilos said once, after the last weight. Not "12 10 8 60 كيلو".
   bool _startsWeights(Spot i) {
     if (!_isReps(i)) return false;
     final list = _list(i);
-    final areHeavy = list.values.every((v) => v >= _leastOfWeights) || _isAfterReps(i);
+    final areHeavy = list.values.every((v) => v >= RepsThenWeights.leastHeavy) || _isAfterReps(i);
     return list.values.length > 1 && _is(list.end, _kilos) && areHeavy;
   }
 

@@ -136,6 +136,11 @@ class SetLoad {
 
   bool _absorbWeight(SetLoad next, {required bool separated}) {
     if (separated) return false;
+    // "3 في 10 ب 60 وآخر مجموعة 8 ب 70": the 70 is the last set's.
+    if (lastReps != null && weights != null) {
+      lastWeight = next.weights!.first;
+      return check = true;
+    }
     check |= weights != null || next.check;
     weights = [...?weights, ...next.weights!];
     return true;

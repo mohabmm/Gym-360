@@ -150,8 +150,9 @@ class ReportedSets {
         check: l.check || check,
       );
 
+  /// "10 عدات ب 40 و45 و50" is a set for each weight.
   static int _countOf(SetLoad l) =>
-      (l.sets ?? l.reps?.length ?? l.weights?.length ?? 1).floor().clamp(1, maxSets);
+      (l.sets?.floor() ?? max(l.reps?.length ?? 1, l.weights?.length ?? 1)).clamp(1, maxSets);
 
   static bool _isUnusual(SetLoad l) {
     final said = l.sets ?? _countOf(l).toDouble();
