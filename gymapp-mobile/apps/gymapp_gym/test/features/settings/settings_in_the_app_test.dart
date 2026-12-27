@@ -1,0 +1,245 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_gym/core/router.dart';
+
+import '../../helpers/desk_app.dart';
+import '../../integration/helpers/test_api_client.dart';
+
+final _seasons = ApiEndpoints.gymSeasonalHours(kGym);
+final _sections = ApiEndpoints.gymSections(kGym);
+final _policy = ApiEndpoints.gymSessionPolicy(kGym);
+const _notifications = ApiEndpoints.notificationPreferences;
+
+/// The settings page's rows, with the page each opens.
+const _tiles = {
+  'العلامة التجارية': RoutePaths.branding,
+  'مرافق الصالة': RoutePaths.amenities,
+  'سياسات الحصص': RoutePaths.sessionPolicies,
+  'اقسام الصالة': RoutePaths.gymSections,
+  'ساعات موسمية': RoutePaths.seasonalHours,
+  'إعدادات الإشعارات': RoutePaths.notificationSettings,
+  'رقم PIN الكيوسك': RoutePaths.kioskPin,
+  'وضع الاختبار': RoutePaths.testingMode,
+};
+
+Map<String, Object?> _season(String name) => {
+      'id': 'season-$name',
+      'name': name,
+      'startDate': '2027-02-08',
+      'endDate': '2027-03-09',
+      'isActive': name != 'العيد',
+      'daySchedules': const [
+        {'dayOfWeek': 'Sunday', 'openTime': '13:00:00', 'closeTime': '02:00:00', 'isClosed': false},
+        {'dayOfWeek': 'Friday', 'openTime': '15:00:00', 'closeTime': '01:00:00', 'isClosed': false},
+      ],
+    };
+
+void main() {
+  useDeskPhone();
+  _tilesTests();
+  _seasonTests();
+  _newSeasonTests();
+  _sectionTests();
+  _switchTests();
+}
+
+void _tilesTests() {
+  testWidgets('the owner has every setting, and each row opens its page; reception has only its own notifications', (tester) async {
+    final app = DeskApp(tester, role: 'owner');
+    await app.open(RoutePaths.gymProfile);
+    for (final MapEntry(key: row, value: page) in _tiles.entries) {
+      await app.tapText(row);
+      expect(app.address, page, reason: row);
+      await app.go(RoutePaths.gymProfile);
+    }
+    await app.close();
+
+    final desk = DeskApp(tester);
+    await desk.open(RoutePaths.gymProfile);
+    expect(_tiles.keys.where((row) => find.text(row).evaluate().isNotEmpty), ['إعدادات الإشعارات']);
+    await desk.close();
+  });
+
+  testWidgets('a gym without branding, booking and check-in does not see their settings', (tester) async {
+    final app = DeskApp(tester, role: 'owner', features: const {});
+    await app.open(RoutePaths.gymProfile);
+
+    expect(_tiles.keys.where((row) => find.text(row).evaluate().isNotEmpty),
+        ['مرافق الصالة', 'اقسام الصالة', 'ساعات موسمية', 'إعدادات الإشعارات']);
+    await app.close();
+  });
+}
+
+void _seasonTests() {
+  Finder deleteOf(String season) => find.descendant(of: find.widgetWithText(ListTile, season), matching: find.byType(IconButton));
+
+  // The list is saved whole: a second change made on the list as it was brought back what
+  // the first one had just removed.
+  testWidgets('a removed season stays removed: nothing else can be changed until the list is read again', (tester) async {
+    final app = DeskApp(tester, role: 'owner');
+    app.server
+      ..answersGet(_seasons, [_season('رمضان'), _season('العيد')])
+      ..acceptsPut(_seasons);
+    await app.open(RoutePaths.seasonalHours);
+    final put = app.hold('PUT');
+    await app.tap(deleteOf('رمضان'));
+    expect(app.enabled(deleteOf('العيد')), isFalse);
+    expect(app.enabled(find.byKey(const Key('seasonal_add'))), isFalse);
+
+    app.server.api.adapter.replaceGet(_seasons, [_season('العيد')]);
+    put.release();
+    await tester.pumpAndSettle();
+    expect(find.text('رمضان'), findsNothing);
+    await app.tap(deleteOf('العيد'));
+
+    final [first!, second!] = app.sent('PUT', _seasons);
+    expect(first['overrides'], [_season('العيد')..remove('id')], reason: 'a season that is off stays off');
+    expect(second['overrides'], isEmpty);
+    await app.close();
+  });
+}
+
+void _newSeasonTests() {
+  Future<DeskApp> openForm(WidgetTester tester) async {
+    final app = DeskApp(tester, role: 'owner');
+    app.server
+      ..answersGet(_seasons, <Object>[])
+      ..acceptsPut(_seasons);
+    await app.open(RoutePaths.seasonalHours);
+    expect(find.text('لا توجد تعديلات موسمية'), findsOneWidget);
+    await app.tap(find.byKey(const Key('seasonal_add')));
+    return app;
+  }
+
+  /// Opens the date of [row] and picks day [day] of the month after the one it shows.
+  Future<void> pickDay(DeskApp app, String row, String day, {bool nextMonth = false}) async {
+    await app.tap(find.widgetWithText(ListTile, row));
+    if (nextMonth) await app.tap(find.byIcon(Icons.chevron_right).last);
+    await app.tap(find.descendant(of: find.byType(DatePickerDialog), matching: find.text(day)).last);
+    await app.tapText('حسنًا');
+  }
+
+  String shown(WidgetTester tester, String row) =>
+      (tester.widget<ListTile>(find.widgetWithText(ListTile, row)).trailing! as Text).data!;
+
+  testWidgets('a season without a name is not added', (tester) async {
+    final app = await openForm(tester);
+    await app.tap(find.byKey(const Key('season_save')));
+    expect(find.text('اكتب اسم الموسم'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await app.tapText('إلغاء');
+    expect(app.server.writes, isEmpty);
+    await app.close();
+  });
+
+  testWidgets('a season never ends before it starts, and is saved with the days picked', (tester) async {
+    final app = await openForm(tester);
+    await pickDay(app, 'من', '15', nextMonth: true);
+    await pickDay(app, 'إلى', '20');
+    await pickDay(app, 'من', '25');
+    expect(shown(tester, 'إلى'), shown(tester, 'من'), reason: 'the end follows a later start');
+    await pickDay(app, 'إلى', '1');
+    expect(shown(tester, 'إلى'), shown(tester, 'من'), reason: 'an end before the start is the start');
+
+    await pickDay(app, 'إلى', '28');
+    await tester.enterText(find.byType(TextField), ' العيد ');
+    final days = (shown(tester, 'من'), shown(tester, 'إلى'));
+    expect((days.$1.substring(8), days.$2.substring(8)), ('25', '28'));
+    await app.tap(find.byKey(const Key('season_save')));
+
+    final added = (app.sent('PUT', _seasons).single!['overrides'] as List).single as Map;
+    expect((added['startDate'], added['endDate']), days);
+    expect((added['name'], added['isActive']), ('العيد', true));
+    expect(find.byType(AlertDialog), findsNothing);
+    await app.close();
+  });
+
+  testWidgets('the opening and closing times picked are the ones saved', (tester) async {
+    final app = await openForm(tester);
+    for (final (row, time) in const [('وقت الفتح', ['7', '30']), ('وقت الإغلاق', ['11', '45'])]) {
+      await app.tap(find.widgetWithText(ListTile, row));
+      await app.tap(find.byIcon(Icons.keyboard_outlined));
+      final fields = find.descendant(of: find.byType(TimePickerDialog), matching: find.byType(TextField));
+      await tester.enterText(fields.at(0), time[0]);
+      await tester.enterText(fields.at(1), time[1]);
+      await app.tapText('حسنًا');
+    }
+    await tester.enterText(find.byType(TextField), 'رمضان');
+    await app.tap(find.byKey(const Key('season_save')));
+
+    final added = (app.sent('PUT', _seasons).single!['overrides'] as List).single as Map;
+    expect({for (final day in added['daySchedules'] as List) ((day as Map)['openTime'], day['closeTime'])}, {('07:30', '23:45')});
+    await app.close();
+  });
+}
+
+void _sectionTests() {
+  // Both switches sent the sections as they were when the page loaded: the second save
+  // closed the section the first one had just opened.
+  testWidgets('two sections switched one after the other are both kept', (tester) async {
+    final app = DeskApp(tester, role: 'owner');
+    app.server
+      ..answersGet(_sections, [{'id': 's-1', 'sectionType': 'Mens', 'isActive': true}])
+      ..acceptsPut(_sections);
+    await app.open(RoutePaths.gymSections);
+    final put = app.hold('PUT');
+    await app.tapText('نساء');
+    await app.tapText('مختلط');
+    expect(app.server.writes, isEmpty, reason: 'held: only the first is on its way');
+
+    app.server.api.adapter.replaceGet(_sections, [
+      for (final type in ['Mens', 'Womens']) {'id': type, 'sectionType': type, 'isActive': true},
+    ]);
+    put.release();
+    await tester.pumpAndSettle();
+    await app.tapText('رجال');
+
+    expect(app.sent('PUT', _sections), [
+      {'sections': ['mens', 'womens']},
+      {'sections': ['womens']},
+    ]);
+    await app.close();
+  });
+}
+
+void _switchTests() {
+  testWidgets('after a page of settings that did not load, "try again" shows the real switches', (tester) async {
+    final app = DeskApp(tester, role: 'owner')..server.refusesGet(_notifications, 503, 'DOWN');
+    await app.open(RoutePaths.notificationSettings);
+    expect(find.byType(Switch), findsNothing);
+
+    app.server.api.adapter.replaceGet(_notifications, {
+      'preferences': [
+        for (final (type, on) in [('General', false), ('PaymentReceived', true), ('PackageLow', false), ('Announcement', true)])
+          {'notificationType': type, 'pushEnabled': on, 'inAppEnabled': on},
+      ],
+    });
+    await app.tapText('إعادة المحاولة');
+    expect(tester.widgetList<Switch>(find.byType(Switch)).map((s) => s.value), [false, true, false, true]);
+
+    app.server.acceptsPut(_notifications);
+    await app.tapText('حفظ الإعدادات');
+    expect(app.server.lastSent, containsPair('gymId', kGymId));
+    await app.close();
+  });
+
+  testWidgets('"cancel any time" and a full week are allowed; no no-shows or no days are not', (tester) async {
+    final app = DeskApp(tester, role: 'owner')..server.acceptsPut(_policy);
+    await app.open(RoutePaths.sessionPolicies);
+    Future<void> save(int field, String value) async {
+      await tester.enterText(find.byType(TextField).at(field), value);
+      await app.tapText('حفظ السياسات');
+      await app.messageGone();
+    }
+
+    await save(0, '0');
+    await save(0, '168');
+    expect(app.sent('PUT', _policy).map((body) => body!['cancellationWindowHours']), [0, 168]);
+    await save(1, '0');
+    await save(1, '3');
+    await save(2, '0');
+    expect(app.sent('PUT', _policy), hasLength(3), reason: 'the zeros were stopped');
+    await app.close();
+  });
+}

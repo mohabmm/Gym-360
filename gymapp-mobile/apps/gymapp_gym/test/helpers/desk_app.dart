@@ -16,6 +16,7 @@ import '../integration/helpers/test_api_client.dart';
 import 'desk_jobs.dart' show settle;
 import 'desk_server.dart';
 import 'gym_answers.dart';
+import 'held_answers.dart';
 import 'memory_boxes.dart';
 
 /// Every feature the desk app has a page or a button for.
@@ -187,6 +188,28 @@ class DeskApp {
     await _tester.tap(target);
     await settle(_tester);
   }
+
+  /// Keeps the answers to [method] requests on their way until the returned handle is released.
+  HeldAnswers hold([String method = 'POST']) {
+    final held = HeldAnswers(server.api.adapter, method);
+    state.read(apiClientProvider).dio.httpClientAdapter = held;
+    return held;
+  }
+
+  /// The bodies of the [method] requests sent to [path] so far.
+  List<Map<String, dynamic>?> sent(String method, ApiPath path) => [
+        for (final r in server.api.adapter.recorded)
+          if (r.method == method && r.path == path) r.bodyAsMap,
+      ];
+
+  /// Whether [button] can be pressed.
+  bool enabled(Finder button) => switch (_tester.widget(button)) {
+        final ButtonStyleButton b => b.onPressed != null,
+        final IconButton b => b.onPressed != null,
+        final AppButton b => b.onPressed != null && !b.isLoading,
+        final Switch s => s.onChanged != null,
+        _ => throw ArgumentError('not a button'),
+      };
 
   Future<void> tapText(String text) => tap(find.text(text).last);
 
