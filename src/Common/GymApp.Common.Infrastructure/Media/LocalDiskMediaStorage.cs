@@ -7,7 +7,8 @@ namespace GymApp.Common.Infrastructure.Media;
 /// <summary>
 /// Images on a mounted volume (<c>Media:StorageRoot</c>, e.g. the Dokploy volume at /app/media).
 /// Keys are generated here and checked against <see cref="MediaRules.IsValidKey"/> before any
-/// file access, so a key can never point outside the root.
+/// file access, so a key can never point outside the root. Images are kept without what the camera
+/// wrote beside the picture (see <see cref="ImageMetadata"/>).
 /// </summary>
 public sealed class LocalDiskMediaStorage : IMediaStorage
 {
@@ -34,6 +35,7 @@ public sealed class LocalDiskMediaStorage : IMediaStorage
         if (contentType is null)
             return Result.Failure<StoredMedia>(MediaRules.UnsupportedType);
 
+        bytes = ImageMetadata.Remove(bytes, contentType);
         var key = MediaRules.NewKey(upload.GymId, upload.Category, contentType);
         var path = PathOf(key);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -41,13 +43,15 @@ public sealed class LocalDiskMediaStorage : IMediaStorage
         return Result.Success(new StoredMedia(key, contentType, bytes.Length));
     }
 
-    public Task<MediaFile?> OpenAsync(string key, CancellationToken cancellationToken = default)
+    public async Task<MediaFile?> OpenAsync(string key, CancellationToken cancellationToken = default)
     {
         if (!MediaRules.IsValidKey(key) || !File.Exists(PathOf(key)))
-            return Task.FromResult<MediaFile?>(null);
+            return null;
 
-        Stream stream = File.OpenRead(PathOf(key));
-        return Task.FromResult<MediaFile?>(new MediaFile(stream, MediaRules.ContentTypeOf(key)));
+        // Cleaned again on the way out, for the files stored before SaveAsync did it.
+        var contentType = MediaRules.ContentTypeOf(key);
+        var bytes = await File.ReadAllBytesAsync(PathOf(key), cancellationToken);
+        return new MediaFile(new MemoryStream(ImageMetadata.Remove(bytes, contentType)), contentType);
     }
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default)

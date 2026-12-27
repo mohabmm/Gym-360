@@ -55,6 +55,12 @@ public sealed class ProgressPhoto : Entity
         ThumbnailUrl = FilePath;
     }
 
+    /// <summary>The member corrects the day it was taken.</summary>
+    public void TakenOn(DateOnly day)
+    {
+        Date = day;
+    }
+
     public void ShareWithTrainer()
     {
         IsSharedWithTrainer = true;

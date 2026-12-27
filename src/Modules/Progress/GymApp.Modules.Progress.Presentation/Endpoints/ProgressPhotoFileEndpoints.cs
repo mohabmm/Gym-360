@@ -1,5 +1,7 @@
 using GymApp.Common.Application.Media;
+using GymApp.Common.Domain;
 using GymApp.Common.Presentation;
+using GymApp.Modules.Progress.Application.Commands.ChangeProgressPhotoDate;
 using GymApp.Modules.Progress.Application.Commands.UploadProgressPhotoFile;
 using GymApp.Modules.Progress.Application.DTOs;
 using GymApp.Modules.Progress.Application.SuccessStories;
@@ -23,6 +25,12 @@ internal sealed class ProgressPhotoFileEndpoints : IEndpoint
             .WithSummary("Upload a progress photo file")
             .WithDescription("multipart/form-data: file (JPEG/PNG/WebP, max 8 MB), angle, date (yyyy-MM-dd), notes. Subject to the plan's photo limit.")
             .Produces<ApiResponse<ProgressPhotoDto>>(StatusCodes.Status201Created);
+
+        app.MapPut("api/v1/progress/photos/{photoId:guid}/date", ChangeDateAsync)
+            .RequireAuthorization()
+            .WithTags("Progress")
+            .WithSummary("Correct the day a progress photo was taken (its owner)")
+            .Produces<ApiResponse<ProgressPhotoDto>>(StatusCodes.Status200OK);
 
         app.MapGet("api/v1/progress/photos/{photoId:guid}/file", (Guid photoId, HttpContext http, ISender sender, IMediaStorage media) =>
                 SuccessStoryEndpoints.ServeAsync(http, media, c => sender.Send(new GetProgressPhotoFileQuery(c.UserId, c.GymId, photoId))))
@@ -51,5 +59,17 @@ internal sealed class ProgressPhotoFileEndpoints : IEndpoint
         return result.IsSuccess ? ApiResults.Created(result.Value) : ApiResults.Problem(result.Error);
     }
 
+    private static async Task<IResult> ChangeDateAsync(
+        Guid photoId, ChangePhotoDateRequest body, HttpContext http, ISender sender, CancellationToken cancellationToken)
+    {
+        if (!CallerContext.TryGetUserId(http, out var userId))
+            return ApiResults.Problem(new Error("Auth.UserMissing", "Authenticated user id is missing."));
+
+        var result = await sender.Send(new ChangeProgressPhotoDateCommand(userId, photoId, body.Date), cancellationToken);
+        return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
+    }
+
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
+
+internal sealed record ChangePhotoDateRequest(DateOnly Date);

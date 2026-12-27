@@ -57,10 +57,19 @@ void _weightTests() {
 
 // ── Progress photos ─────────────────────────────────────────────────────────────────────────
 
-Future<PhotoServer> _openPhotos(WidgetTester tester, [List<Map<String, dynamic>> photos = const []]) async {
+Future<PhotoServer> _openPhotos(WidgetTester tester, [List<Map<String, dynamic>> photos = const [], String? picks]) async {
   final server = PhotoServer(photos);
-  await server.app.open(tester, const ProgressPhotosScreen(), overrides: [picksAPhoto()]);
+  await server.app.open(tester, const ProgressPhotosScreen(), overrides: [picksAPhoto(picks)]);
   return server;
+}
+
+/// Types [day] in the open calendar, the way the phone's language writes it, and accepts it.
+Future<void> _pickDay(WidgetTester tester, DateTime day) async {
+  Finder inCalendar(Finder what) => find.descendant(of: find.byType(DatePickerDialog), matching: what);
+  await tapAndSettle(tester, inCalendar(find.byIcon(Icons.edit_outlined)));
+  final words = MaterialLocalizations.of(tester.element(find.byType(DatePickerDialog)));
+  await tester.enterText(inCalendar(find.byType(TextField)), words.formatCompactDate(day));
+  await tapAndSettle(tester, inCalendar(find.text(words.okButtonLabel)));
 }
 
 /// The address of every picture on the screen.
@@ -176,4 +185,46 @@ void _photoTests() {
       expect(find.byType(AuthImage), refuses ? findsNothing : findsOneWidget);
     });
   }
+
+  testWidgets('a camera photo gets the day it was taken by itself, and goes without its place', (tester) async {
+    final server = await _openPhotos(tester, const [], 'iphone.jpg');
+    await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
+    expect(find.text('يوم 03 سبتمبر 2026'), findsOneWidget);
+    await tapAndSettle(tester, find.text('من قدام'));
+
+    expect(server.photos.single['date'], '2026-09-03');
+    expect(server.uploads.single, isNot(contains('Apple')));
+  });
+
+  testWidgets('the day can be changed before the photo is sent', (tester) async {
+    final server = await _openPhotos(tester);
+    await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
+    await tapAndSettle(tester, find.text('النهاردة'));
+    await _pickDay(tester, DateTime(2026, 9, 3));
+    await tapAndSettle(tester, find.text('من قدام'));
+
+    expect(server.photos.single['date'], '2026-09-03');
+  });
+
+  testWidgets('the day of a photo sent before can be corrected', (tester) async {
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '2026-12-20')]);
+    await tapAndSettle(tester, find.text('20/12'));
+    await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
+    await _pickDay(tester, DateTime(2026, 9, 3));
+
+    expect(server.photos.single['date'], '2026-09-03');
+    expect(find.text('03/09'), findsOneWidget);
+    expect(find.text('يوم الصورة اتعدل'), findsOneWidget);
+  });
+
+  testWidgets('a day the server did not take says so and stays as it was', (tester) async {
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '2026-12-20')]);
+    server.refuses = true;
+    await tapAndSettle(tester, find.text('20/12'));
+    await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
+    await _pickDay(tester, DateTime(2026, 9, 3));
+
+    expect(find.text(failedAr), findsOneWidget);
+    expect(find.text('20/12'), findsOneWidget);
+  });
 }

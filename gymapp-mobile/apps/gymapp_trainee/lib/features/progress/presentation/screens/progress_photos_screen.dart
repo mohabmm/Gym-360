@@ -164,7 +164,7 @@ class _PhotoDetailSheet extends StatelessWidget {
                   children: [
                     for (final (angle, ar, en) in photoAngles)
                       if (switch (angle) { 'side' => set.side, 'back' => set.back, _ => set.front } case final photo?)
-                        Expanded(child: _PhotoView(photo: photo, label: isArabic ? ar : en, isArabic: isArabic)),
+                        Expanded(child: _PhotoView(photo: photo, day: set.date, label: isArabic ? ar : en, isArabic: isArabic)),
                   ],
                 ),
               ),
@@ -178,14 +178,15 @@ class _PhotoDetailSheet extends StatelessWidget {
 
 class _PhotoView extends ConsumerWidget {
   final ProgressPhotoModel photo;
+  final DateTime day;
   final String label;
   final bool isArabic;
 
-  const _PhotoView({required this.photo, required this.label, required this.isArabic});
+  const _PhotoView({required this.photo, required this.day, required this.label, required this.isArabic});
 
-  Future<void> _delete(BuildContext context) async {
-    final gone = await deleteProgressPhoto(context, photo);
-    if (gone && context.mounted) Navigator.pop(context);
+  /// The sheet shows one day's photos as they were: once one changes, back to the list.
+  Future<void> _closeAfter(BuildContext context, Future<bool> change) async {
+    if (await change && context.mounted) Navigator.pop(context);
   }
 
   @override
@@ -206,11 +207,18 @@ class _PhotoView extends ConsumerWidget {
           ),
           const SizedBox(height: 4),
           Text(label, style: Theme.of(context).textTheme.bodySmall),
-          IconButton(
-            tooltip: isArabic ? 'امسح الصورة' : 'Delete the photo',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _delete(context),
-          ),
+          Wrap(alignment: WrapAlignment.center, children: [
+            IconButton(
+              tooltip: isArabic ? 'عدّل يوم الصورة' : 'Change the day',
+              icon: const Icon(Icons.edit_calendar_outlined),
+              onPressed: () => _closeAfter(context, changeProgressPhotoDay(context, photo, day)),
+            ),
+            IconButton(
+              tooltip: isArabic ? 'امسح الصورة' : 'Delete the photo',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _closeAfter(context, deleteProgressPhoto(context, photo)),
+            ),
+          ]),
         ],
       ),
     );
