@@ -60,8 +60,10 @@ test('deleting a class asks first', async ({ page, room, enter }) => {
 async function writeNews(page: Page, action: string) {
   await button(page, /Create Announcement/).click();
   const window = dialog(page, 'Create Announcement');
-  await field(window, 'Title (English)').fill('Eid hours');
-  await field(window, 'Body (English)').fill('Open from 4 pm');
+  await field(window, 'Title').fill('مواعيد العيد');
+  await field(window, 'Text').fill('هنفتح من ٤ العصر');
+  // The server keeps one title and one text: a second language box would throw away what is written in it.
+  await expect(window.locator('input, textarea')).toHaveCount(2);
   await field(window, 'Target Audience').selectOption('trainers');
   await button(window, action).click();
   await expect(window).toHaveCount(0);
@@ -73,7 +75,7 @@ test('a draft is saved as a draft and never sent; a published one goes out', asy
   await writeNews(page, 'Save as draft');
   await writeNews(page, 'Publish');
   const [draft, news] = await room.calls(`POST ${GYM}/announcements`);
-  expect(draft.body).toMatchObject({ title: 'Eid hours', content: 'Open from 4 pm', targetAudience: 'trainers', createdBy: 'desk-1', isDraft: true });
+  expect(draft.body).toMatchObject({ title: 'مواعيد العيد', content: 'هنفتح من ٤ العصر', targetAudience: 'trainers', createdBy: 'desk-1', isDraft: true });
   expect(news.body).toMatchObject({ isDraft: false });
   expect(await room.calls(`PUT ${GYM}/announcements/a9`)).toEqual([]);
 });
@@ -88,6 +90,18 @@ test('hiding an announcement, and deleting it after a question', async ({ page, 
   await button(page, 'Delete').click();
   await button(dialog(page, 'Delete Announcement'), 'Delete').click();
   await room.sent(`DELETE ${GYM}/announcements/a1`);
+});
+
+test('an announcement that could not be hidden or deleted says so', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/announcements`]: listPage([NEWS]) });
+  await room.refuses(`PUT ${GYM}/announcements/a1`, 'Try later', 409);
+  await room.refuses(`DELETE ${GYM}/announcements/a1`, 'Already sent', 409);
+  await enter('manager', '/announcements');
+  await button(page, 'Unpublish').click();
+  await expect(page.getByText('Try later')).toBeVisible();
+  await button(page, 'Delete').click();
+  await button(dialog(page, 'Delete Announcement'), 'Delete').click();
+  await expect(page.getByText('Already sent')).toBeVisible();
 });
 
 const TALK = {
