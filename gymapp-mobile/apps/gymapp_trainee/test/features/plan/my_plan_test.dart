@@ -77,7 +77,9 @@ void _progressTests() {
     await _openProgress(tester, PlanProgressModel(exercises: [_lift('Squat', [40, 50, 47.5]), _lift('Row', [30, 30])]));
 
     expectTexts(['40 → 47.5 kg', 'Best: 50 kg', '30 → 30 kg']);
-    expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget, reason: 'the row did not go up');
+    Finder up(String lift) => find.descendant(of: find.widgetWithText(ListTile, lift), matching: find.byIcon(Icons.arrow_upward_rounded));
+    expect(up('Squat'), findsOneWidget);
+    expect(up('Row'), findsNothing, reason: 'the row did not go up');
   });
 
   testWidgets('lists what was done with the coach, without what the desk took back', (tester) async {

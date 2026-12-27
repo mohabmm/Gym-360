@@ -76,6 +76,15 @@ void _doneTests() {
     expect(find.text('Add feedback'), findsOneWidget);
   });
 
+  testWidgets('names what the session was about only when the coach said so', (tester) async {
+    await _open(tester, _session().copyWith(focus: ' Back day '));
+    expectTexts(['Focus', 'Back day']);
+
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, _session().copyWith(focus: ' '));
+    expect(find.text('Focus'), findsNothing);
+  });
+
   testWidgets('already rated is not asked about again', (tester) async {
     await _open(tester, _session().copyWith(memberLog: const SessionMemberLogModel(id: 'f1', rating: 5)));
 
