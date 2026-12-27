@@ -155,8 +155,15 @@ class DietDraft {
   /// so it keeps following the meals.
   factory DietDraft.fromPlan(DietPlanModel plan) => DietDraft._of(plan, isEdit: true);
 
-  /// The same meals and target to start something new from, such as a template.
-  factory DietDraft.copyOf(DietPlanModel plan) => DietDraft._of(plan, isEdit: false);
+  /// The meals and target of a client's plan, to keep as a template. Its name and the notes on its
+  /// meals were written to that client, so neither goes along to the next one.
+  factory DietDraft.copyOf(DietPlanModel plan) {
+    final copy = DietDraft._of(plan, isEdit: false)..name = '';
+    for (final meal in copy.meals) {
+      meal.note = '';
+    }
+    return copy;
+  }
 
   factory DietDraft._of(DietPlanModel plan, {required bool isEdit}) {
     final draft = DietDraft._(

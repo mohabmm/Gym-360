@@ -9,6 +9,7 @@ import '../templates/diet_template_strings.dart';
 import '../templates/diet_templates_api.dart';
 import 'diet_builder_screen.dart';
 import 'diet_choice_sheet.dart';
+import 'diet_destination.dart';
 import 'diet_draft.dart';
 import 'diet_editor_screen.dart';
 import 'diet_start_sheet.dart';
@@ -39,9 +40,9 @@ Future<bool> _giveTemplate(PageFlow flow, String clientId) async {
   return await flow.push<bool>(DietShareScreen(template: template, onlyClient: clientId)) ?? false;
 }
 
-/// Opens the editor on a template: a new one, or [templateId]'s. True when the coach saved it.
-Future<bool> openTemplateEditor(BuildContext context, DietDraft draft, {String? templateId}) async =>
-    await PageFlow.of(context).push<bool>(DietEditorScreen.template(templateId: templateId, draft: draft)) ?? false;
+/// Opens the editor on a template: a new one, or [of]. True when the coach saved it.
+Future<bool> openTemplateEditor(BuildContext context, DietDraft draft, {TemplateDestination of = const TemplateDestination()}) async =>
+    await PageFlow.of(context).push<bool>(DietEditorScreen.template(of, draft: draft)) ?? false;
 
 /// Opens the editor on [draft]. True when the coach saved it.
 Future<bool> openDietEditor(BuildContext context, String clientId, DietDraft draft) async =>
@@ -55,11 +56,12 @@ Future<bool> _openBuilder(PageFlow flow, String clientId) async {
   return await flow.push<bool>(DietBuilderScreen(clientId: clientId, prefill: prefill)) ?? false;
 }
 
-/// Works out the client's daily calories from their body. Null when closed without using them.
+/// Works out the client's daily calories from their body. Null when closed without using them, or
+/// when what asked for it is gone by the time it could open.
 Future<int?> calculateCaloriesFor(BuildContext context, String clientId) async {
   final flow = PageFlow.of(context);
   final prefill = await dietPrefillOf(flow, clientId);
-  if (!flow.context.mounted) return null;
+  if (!context.mounted) return null;
   return flow.push<int>(DietBuilderScreen.calories(clientId: clientId, prefill: prefill));
 }
 

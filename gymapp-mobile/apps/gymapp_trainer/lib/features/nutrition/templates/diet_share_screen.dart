@@ -29,6 +29,9 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
   /// With more clients than fit a screen, a name is quicker to type than to scroll to.
   static const _searchFrom = 8;
 
+  /// The server's answer when someone chosen has no active package with the coach.
+  static const _notYourClient = 'Nutrition.Diet.Forbidden';
+
   /// Who gets it, and the calories it is sized to for them (null = as written).
   late final Map<String, int?> _chosen = {if (widget.onlyClient case final id?) id: null};
   String _query = '';
@@ -36,8 +39,21 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
 
   DietTemplateStrings get _s => DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
 
-  /// The clients with their names: the ones with no diet first, as they are the ones waiting for it.
-  List<DietShareClient> _clientsOf(List<DietClientModel> clients, DietTemplateStrings s) {
+  /// The clients once their names are there too: a row that says only "client", or moves when the
+  /// names come in, gets a tap meant for someone else.
+  AsyncValue<List<DietShareClient>> _load(DietTemplateStrings s) {
+    final clients = ref.watch(dietClientsProvider);
+    final roster = ref.watch(clientRosterProvider);
+    return roster.hasValue ? clients.lastDataAs((list) => _named(list, s)) : roster.lastDataAs((_) => const []);
+  }
+
+  void _reload() {
+    ref.invalidate(clientRosterProvider);
+    ref.invalidate(dietClientsProvider);
+  }
+
+  /// By name, the ones with no diet first, as they are the ones waiting for it.
+  List<DietShareClient> _named(List<DietClientModel> clients, DietTemplateStrings s) {
     final names = ref.watch(clientNameByIdProvider);
     final only = widget.onlyClient;
     final list = [
@@ -66,15 +82,16 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
     final replaced = [for (final c in clients) if (c.client.hasPlan && _chosen.containsKey(c.id)) c.name];
     if (replaced.isNotEmpty && !await confirmDietReplace(context, replaced, s)) return;
     if (!mounted) return;
-    final navigator = Navigator.of(context);
+    final sent = {..._chosen};
     setState(() => _busy = true);
     try {
-      await ref.read(dietTemplatesApiProvider).share(widget.template.id, _chosen);
-      _snack(s.shared(_chosen.length));
-      navigator.pop(true);
+      await ref.read(dietTemplatesApiProvider).share(widget.template.id, sent);
+      if (!mounted) return;
+      _snack(s.shared(sent.length));
+      Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      _snack(e.statusCode == 403 ? s.someoneLeft : failureOf(context, e, ar: s.failed, en: s.failed));
+      _snack(e.errorCode == _notYourClient ? s.someoneLeft : failureOf(context, e, ar: s.failed, en: s.failed));
       ref.invalidate(dietClientsProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -88,18 +105,25 @@ class _DietShareScreenState extends ConsumerState<DietShareScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    final clients = ref.watch(dietClientsProvider).lastDataAs((list) => _clientsOf(list, s));
+    final clients = _load(s);
     // Someone whose package ended meanwhile is no longer listed, so no longer chosen.
     if (clients.valueOrNull case final listed?) _chosen.removeWhere((id, _) => !listed.any((c) => c.id == id));
-    return RtlScaffold(
-      isArabic: s.isArabic,
-      appBar: AppBar(title: TwoLineTitle(s.shareTitle, widget.template.displayName(s.isArabic))),
-      body: clients.whenLastData(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(child: DietLoadFailed(s: s, onRetry: () => ref.invalidate(dietClientsProvider))),
-        data: (list) => list.isEmpty ? EmptyState(icon: Icons.group_outlined, title: s.noClients) : _list(list, s),
+    // Once it is on its way the choice is made: leaving now would hide whether it arrived.
+    return PopScope(
+      canPop: !_busy,
+      child: RtlScaffold(
+        isArabic: s.isArabic,
+        appBar: AppBar(title: TwoLineTitle(s.shareTitle, widget.template.displayName(s.isArabic))),
+        body: IgnorePointer(
+          ignoring: _busy,
+          child: clients.whenLastData(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => Center(child: DietLoadFailed(s: s, onRetry: _reload)),
+            data: (list) => list.isEmpty ? EmptyState(icon: Icons.group_outlined, title: s.noClients) : _list(list, s),
+          ),
+        ),
+        bottomNavigationBar: _bar(clients.valueOrNull ?? const [], s),
       ),
-      bottomNavigationBar: _bar(clients.valueOrNull ?? const [], s),
     );
   }
 

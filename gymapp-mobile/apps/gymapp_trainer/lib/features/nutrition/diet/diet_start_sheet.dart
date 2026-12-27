@@ -27,7 +27,6 @@ class _StartSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
     final current = ref.watch(clientDietProvider(clientId)).valueOrNull?.plan;
-    final hasTemplates = ref.watch(dietTemplatesProvider).valueOrNull?.isNotEmpty ?? false;
     return Directionality(
       textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: SafeArea(
@@ -41,12 +40,29 @@ class _StartSheet extends ConsumerWidget {
             _choice(context, DietStart.written, Icons.edit_note, (s.startWritten, s.startWrittenHint)),
             _choice(context, DietStart.ready, Icons.restaurant_menu, (s.startReady, s.startReadyHint)),
             // Last, so the ones above do not move under the finger when it comes in.
-            if (hasTemplates) _choice(context, DietStart.template, Icons.bookmark_outline, (s.startTemplate, s.startTemplateHint)),
+            ..._templates(context, ref, s),
             if (current != null) _Replaces(text: s.nowFollows(current)),
           ]),
         ),
       ),
     );
+  }
+
+  /// Nothing for a coach with no templates. Ones that did not load are not taken for none.
+  List<Widget> _templates(BuildContext context, WidgetRef ref, DietEditorStrings s) {
+    final templates = ref.watch(dietTemplatesProvider);
+    if (templates.hasError && !templates.isLoading) {
+      return [
+        ListTile(
+          leading: const Icon(Icons.refresh_rounded),
+          title: Text(s.startTemplate),
+          subtitle: Text(s.templatesFailed),
+          onTap: () => ref.invalidate(dietTemplatesProvider),
+        ),
+      ];
+    }
+    final hasSome = templates.valueOrNull?.isNotEmpty ?? false;
+    return [if (hasSome) _choice(context, DietStart.template, Icons.bookmark_outline, (s.startTemplate, s.startTemplateHint))];
   }
 
   Widget _choice(BuildContext context, DietStart start, IconData icon, (String, String) text) => ListTile(

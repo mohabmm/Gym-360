@@ -51,7 +51,10 @@ class DietClientModel {
   final String? planName;
   final String? planNameEn;
 
-  const DietClientModel({required this.clientId, this.planName, this.planNameEn});
+  /// What that plan is for in a day; 0 = not known.
+  final int calories;
+
+  const DietClientModel({required this.clientId, this.planName, this.planNameEn, this.calories = 0});
 
   bool get hasPlan => planName != null;
 
@@ -61,6 +64,7 @@ class DietClientModel {
         clientId: '${json['clientId'] ?? ''}',
         planName: json['planName'] as String?,
         planNameEn: json['planNameEn'] as String?,
+        calories: _i(json['calories']),
       );
 }
 

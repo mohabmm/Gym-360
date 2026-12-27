@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../diet/diet_day_preview.dart';
 import '../diet/diet_flow.dart';
@@ -51,6 +52,7 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
   late int _calories = widget.calories;
   late int _shown = widget.calories;
   bool _wasOutside = false;
+  bool _isOpeningCalculator = false;
   Timer? _timer;
 
   DietTemplateModel get _template => widget.request.template;
@@ -73,8 +75,11 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
   }
 
   Future<void> _calculate() async {
+    setState(() => _isOpeningCalculator = true);
     final calories = await calculateCaloriesFor(context, widget.request.clientId);
-    if (calories != null && mounted) _set(calories);
+    if (!mounted) return;
+    setState(() => _isOpeningCalculator = false);
+    if (calories != null) _set(calories);
   }
 
   void _done() => Navigator.pop<DietSize>(context, (calories: _calories == _template.calories ? null : _calories));
@@ -101,8 +106,10 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
                   Center(
                     child: TextButton.icon(
                       key: const Key('diet-size-calculate'),
-                      onPressed: _calculate,
-                      icon: const Icon(Icons.calculate_outlined, size: 20),
+                      onPressed: _isOpeningCalculator ? null : _calculate,
+                      icon: _isOpeningCalculator
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.calculate_outlined, size: 20),
                       label: Text(s.fromBody),
                     ),
                   ),
@@ -152,10 +159,19 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
     ]);
   }
 
+  Widget _day(List<DietDayModel> days, DietTemplateStrings s) {
+    final first = days.first;
+    final differs = days.any((d) => d.content != first.content);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DietDayPreview(day: first, s: s),
+      if (differs) Text(s.restOfWeek(s.weekday(first.weekdayIndex)), style: Theme.of(context).textTheme.bodySmall),
+    ]);
+  }
+
   Widget _amounts(DietTemplateStrings s) {
     final preview = dietTemplatePreviewProvider((id: _template.id, calories: _shown));
     return ref.watch(preview).when(
-          data: (days) => days.isEmpty ? const SizedBox.shrink() : DietDayPreview(day: days.first, s: s),
+          data: (days) => days.isEmpty ? const SizedBox.shrink() : _day(days, s),
           loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
           error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(preview)),
         );

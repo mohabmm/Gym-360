@@ -22,8 +22,7 @@ class DietEditorScreen extends ConsumerStatefulWidget {
 
   DietEditorScreen({super.key, required String clientId, required this.draft}) : destination = ClientDestination(clientId);
 
-  DietEditorScreen.template({super.key, String? templateId, required this.draft})
-      : destination = TemplateDestination(templateId: templateId);
+  const DietEditorScreen.template(TemplateDestination template, {super.key, required this.draft}) : destination = template;
 
   @override
   ConsumerState<DietEditorScreen> createState() => _DietEditorScreenState();
@@ -164,15 +163,15 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final s = _s;
     if (!await _isNamed() || !mounted) return;
     if (!_draft.isValid) return _snack(_draft.isTargetValid ? s.incomplete : s.targetRange);
-    final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
       await _to.save(ref, _draft);
+      if (!mounted) return;
       _snack(_to.savedText(s, _draft));
-      _changed = false;
-      navigator.pop(true);
+      setState(() => _changed = _busy = false);
+      Navigator.of(context).pop(true);
     } on ApiException catch (e) {
-      _snack(e.statusCode == 403 ? s.notYourClient : s.failed);
+      if (mounted) _snack(e.statusCode == 403 ? s.notYourClient : s.failed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -196,7 +195,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     ref.watch(dietFoodsProvider);
     final client = _clientName;
     return PopScope(
-      canPop: !_changed,
+      // While it is being saved too: leaving then would hide whether it was, and invite saving it twice.
+      canPop: !_changed && !_busy,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && !_busy) _askToLeave();
       },

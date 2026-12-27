@@ -30,7 +30,13 @@ class TrainerDietStrings extends DietStrings {
       'الحرق وقت الراحة ${target.bmr} · مع نشاطه ${target.maintenance} · للهدف ${target.calories} سعرة',
       'At rest ${target.bmr} · with activity ${target.maintenance} · for the goal ${target.calories} kcal');
   String get pickDiet => t('اختار نظام أكل جاهز', 'Pick a ready diet');
-  String get preview => t('شكل يوم في الخطة', 'A day on the plan');
+
+  /// "شكل يوم في الخطة · 1370 سعرة · بروتين 98 جم": what a coach checks before giving it.
+  String previewOf(DietDayModel day) {
+    final eaten = day.meals.fold(0.0, (sum, m) => sum + m.protein);
+    return [t('شكل يوم في الخطة', 'A day on the plan'), kcal(day.calories), if (eaten >= 1) '$protein ${grams(eaten)}'].join(' · ');
+  }
+
   String give(int kcal) => t('اعطِ الخطة · $kcal سعرة', 'Give plan · $kcal kcal');
   String get given => t('تم إعطاء خطة الأكل ✅ وصل إشعار للعميل', 'Diet given ✅ the client is notified');
   String get failed => t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");

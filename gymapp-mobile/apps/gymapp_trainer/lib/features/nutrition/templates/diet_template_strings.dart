@@ -41,29 +41,36 @@ class DietTemplateStrings extends DietEditorStrings {
 
   // Giving it.
   String get share => t('ابعته لعملائك', 'Give to clients');
-  String get shareTitle => t('ابعت خطة الأكل', 'Give the diet');
+  String get shareTitle => t('ابعت خطة الأكل', 'Give this diet');
   String get search => t('دوّر على عميل', 'Find a client');
   String get all => t('كل العملاء', 'All clients');
   String get noClients => t('مفيش عملاء عندهم باقة شغالة معاك', 'No clients with an active package with you');
   String get noMatch => t('مفيش عميل بالاسم ده', 'No client by that name');
   String get unnamed => t('عميل', 'Client');
   String get noPlanNow => t('مفيش خطة أكل', 'No diet plan');
-  String follows(DietClientModel c) => t('ماشي على: ${c.displayPlan(true)}', 'Follows: ${c.displayPlan(false)}');
-  String get sizeTip => t('كل عميل هياخد الكميات زي ما كتبتها. دوس على السعرات لو عايز تظبطها له.',
-      'Everyone gets the amounts you wrote. Tap the calories to size it for a client.');
-  String get asWrittenTip => t('الأكل مكتوب بكلامك من غير سعرات، فهيوصل زي ما كتبته.', 'The food is in your own words, with no calories, so it is given as written.');
-  String sizeOf(String name) => t('ظبط السعرات لـ$name', 'Size for $name');
+
+  /// "الخطة الحالية: رمضان · 1500 سعرة".
+  String follows(DietClientModel c) => [
+        t('الخطة الحالية: ${c.displayPlan(true)}', 'Now on: ${c.displayPlan(false)}'),
+        if (c.calories > 0) kcal(c.calories),
+      ].join(' · ');
+  String get sizeTip => t('اختار العملاء، وبعدها دوس على السعرات لو عايز تظبطها لحد فيهم.',
+      'Choose clients, then tap the calories to change them for anyone.');
+  String get asWrittenTip => t('فيه أكل مكتوب بكلامك من غير سعرات، فالخطة هتوصل زي ما كتبتها.',
+      'Some food is in your own words, with no calories, so the plan is given as written.');
+  String sizeOf(String name) => t('سعرات $name', 'Calories for $name');
   String sendToMany(int n) => n == 0 ? t('اختار عميل', 'Choose a client') : t('ابعتها ${_to(n)}', n == 1 ? 'Give to 1 client' : 'Give to $n clients');
   String shared(int n) => t('الخطة وصلت ${_to(n)} ✅', n == 1 ? '1 client has the plan ✅' : '$n clients have the plan ✅');
 
   /// "لعميلين", "لـ3 عملاء".
   String _to(int n) => n <= 2 ? 'ل${_clients.of(n)}' : 'لـ${_clients.of(n)}';
 
-  String get replaceTitleOne => t('عنده خطة أكل دلوقتي', 'They have a diet now');
-  String get replaceTitle => t('عندهم خطة أكل دلوقتي', 'They have a diet now');
+  String get replaceTitle => t('فيه خطة أكل شغالة دلوقتي', 'Already on a diet plan');
   String replaceBody(List<String> names) => names.length == 1
-      ? t('الخطة الجديدة هتاخد مكان خطة الأكل اللي ماشي عليها ${names.single}.', 'The new plan replaces the one ${names.single} follows now.')
-      : t('الخطة الجديدة هتاخد مكان خطط: ${names.join('، ')}.', 'The new plan replaces the ones they follow now: ${names.join(', ')}.');
+      ? t('الخطة الجديدة هتاخد مكان خطة ${names.single} الحالية. لو محتاج القديمة، احفظها في قوالبك الأول.',
+          'The new plan replaces the one ${names.single} follows now. To keep the old one, save it to your templates first.')
+      : t('الخطة الجديدة هتاخد مكان الخطط الحالية لـ: ${names.join('، ')}. لو محتاج خطة قديمة، احفظها في قوالبك الأول.',
+          'The new plan replaces the ones they follow now: ${names.join(', ')}. To keep an old one, save it to your templates first.');
   String get replace => t('ابعت الجديدة', 'Give the new one');
   String get back => t('رجوع', 'Back');
   String get someoneLeft => t('حد من اللي اخترتهم مابقاش عنده باقة شغالة معاك.', 'Someone you chose no longer has an active package with you.');
@@ -71,7 +78,11 @@ class DietTemplateStrings extends DietEditorStrings {
   // Sizing it for one client.
   String writtenFor(int kcal) => t('القالب مكتوب على $kcal سعرة', 'The template is written for $kcal kcal');
   String get perDay => t('سعرة في اليوم', 'kcal a day');
-  String get fromBody => t('احسبها من سنه وطوله ووزنه', 'Work it out from age, height and weight');
+  String get fromBody => t('احسبها من السن والطول والوزن', 'Work it out from age, height and weight');
   String onlyBetween(DietSizes s) => t('القالب ده يتظبط من ${s.min} لـ ${s.max} سعرة بس', 'This template can be sized from ${s.min} to ${s.max} kcal only');
-  String get typedStays => t('الأكل اللي كتبته بكلامك هيفضل زي ما هو', 'Food you typed in your words stays as written');
+  String get typedStays => t('الأكل اللي كتبته بكلامك هيفضل زي ما هو، وسعراته مش محسوبة هنا',
+      'Food in your own words stays as written, and its calories are not counted here');
+
+  /// Under one day of a week whose days differ.
+  String restOfWeek(String day) => t('ده يوم $day، وباقي الأيام بنفس النسبة', 'This is $day; the other days change by the same share');
 }

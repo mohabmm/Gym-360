@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -26,6 +28,12 @@ Future<void> _menu(WidgetTester tester, String action) async {
 }
 
 void main() {
+  group('writing one', _writing);
+  group('from another diet', _fromAnotherDiet);
+  group('the page', _page);
+}
+
+void _writing() {
   testWidgets('a coach with no template is told what one is for, and writes the first', (tester) async {
     final server = DietServer(templates: []);
     await openPage(tester, server, const DietTemplatesScreen());
@@ -89,7 +97,9 @@ void main() {
     expect(server.count('DELETE', ApiEndpoints.dietTemplateById('cut')), 1);
     expect(_card, findsNothing);
   });
+}
 
+void _fromAnotherDiet() {
   testWidgets('a ready diet opens to be changed and is saved as the coach\'s own', (tester) async {
     final server = DietServer();
     await openPage(tester, server, const DietTemplatesScreen());
@@ -102,19 +112,37 @@ void main() {
     expect((body['name'], body['nameEn'], body['isEdit']), ('رمضان – فطار وسحور', 'Ramadan', false));
   });
 
-  testWidgets('a client\'s plan is kept as a template', (tester) async {
+  // Found in review: the plan's own name ("Mona after the baby") went to every client who got the template.
+  testWidgets("a client's plan is kept as a template under a new name, without what was written to that client", (tester) async {
     final server = DietServer();
+    final lunch = {...mealJson('Lunch', 'الغدا: فول'), 'note': 'عشان السكر'};
     server.t.adapter.onGet(ApiEndpoints.clientDiet('mona'),
-        respond: (_) => server.t.adapter.ok({'plan': planJson({for (final d in week) d: [mealJson('Lunch', 'الغدا: فول')]}), 'lastWeek': const []}));
+        respond: (_) => server.t.adapter.ok({'plan': planJson({for (final d in week) d: [lunch]}), 'lastWeek': const []}));
     await openPage(tester, server, const Scaffold(body: ClientDietTab(clientId: 'mona', isArabic: true)));
 
     await tapOn(tester, find.byKey(const Key('client-diet-more')));
     await tapOn(tester, find.text('احفظها في قوالبي'));
+    expect(find.text('تخسيس بأكل مصري'), findsNothing);
     await tapOn(tester, _save);
+    expect(find.text('العميل هيشوف الاسم ده'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('diet-name')), 'تنشيف خفيف');
+    await tapOn(tester, find.byKey(const Key('diet-details-done')));
 
-    expect(server.sent('POST', ApiEndpoints.dietTemplates)['name'], 'تخسيس بأكل مصري');
+    final body = server.sent('POST', ApiEndpoints.dietTemplates);
+    expect((body['name'], body['nameEn']), ('تنشيف خفيف', null));
+    expect(jsonEncode(body), isNot(contains('السكر')));
+    expect((((body['days'] as List).first as Map)['meals'] as List).single['name'], 'الغدا: فول');
     expect(server.count('PUT', ApiEndpoints.clientDiet('mona')), 0, reason: "the client's own plan is not touched");
     expect(find.text('القالب اتحفظ ✅'), findsOneWidget);
+  });
+}
+
+void _page() {
+  testWidgets('in English a template goes by its English name', (tester) async {
+    final server = DietServer(templates: [{...cutJson, 'nameEn': 'Summer cut'}]);
+    await openPage(tester, server, const DietTemplatesScreen(), phone: const Phone(size: Size(390, 1600), textScale: 1, locale: 'en'));
+    expect(find.text('Summer cut'), findsOneWidget);
+    expect(find.text('2000 kcal · 3 meals'), findsOneWidget);
   });
 
   testWidgets('the page that could not load says so and tries again', (tester) async {
@@ -129,7 +157,7 @@ void main() {
 
   for (final phone in const [Phone(), Phone.android, Phone.iphone, Phone(locale: 'en')]) {
     testWidgets('fits ${phone.size.width.round()} wide, text x${phone.textScale}, ${phone.locale}', (tester) async {
-      final server = DietServer(templates: [templateJson('cut', 'خطة تنشيف طويلة الاسم جداً لعملاء الصيف والأجازة الجاية')]);
+      final server = DietServer(templates: [{...cutJson, 'name': 'خطة تنشيف طويلة الاسم جداً لعملاء الصيف والأجازة الجاية'}]);
       await openPage(tester, server, const DietTemplatesScreen(), phone: phone);
       expect(tester.takeException(), isNull);
     });

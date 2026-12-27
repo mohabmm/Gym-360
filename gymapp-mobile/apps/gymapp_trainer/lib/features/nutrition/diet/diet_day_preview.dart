@@ -13,7 +13,7 @@ class DietDayPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 12),
-        Text('${s.preview} · ${s.kcal(day.calories)}', style: Theme.of(context).textTheme.titleSmall),
+        Text(s.previewOf(day), style: Theme.of(context).textTheme.titleSmall),
         for (final meal in day.meals)
           ListTile(
             contentPadding: EdgeInsets.zero,

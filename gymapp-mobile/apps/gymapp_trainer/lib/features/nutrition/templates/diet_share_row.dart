@@ -71,7 +71,7 @@ Future<bool> confirmDietReplace(BuildContext context, List<String> names, DietTe
     await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(names.length == 1 ? s.replaceTitleOne : s.replaceTitle),
+        title: Text(s.replaceTitle),
         content: SingleChildScrollView(child: Text(s.replaceBody(names))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(s.back)),

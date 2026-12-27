@@ -21,8 +21,9 @@ class DietEditorStrings extends TrainerDietStrings {
 
   String get startTemplate => t('قالب من قوالبي', 'One of my templates');
   String get startTemplateHint => t('ابعته زي ما هو، أو ظبط سعراته للعميل', 'Give it as it is, or size it for the client');
-  String nowFollows(DietPlanModel p) => t('ماشي دلوقتي على «${p.displayName(true)}». الجديدة هتاخد مكانها.',
-      'They follow "${p.displayName(false)}" now. The new one takes its place.');
+  String get templatesFailed => t('قوالبك ماحمّلتش. دوس عشان تجرّب تاني.', "Your templates didn't load. Tap to try again.");
+  String nowFollows(DietPlanModel p) => t('الخطة الحالية: «${p.displayName(true)}». الجديدة هتاخد مكانها.',
+      'Now on "${p.displayName(false)}". The new one takes its place.');
 
   // A template of the coach's own.
   String get newTemplate => t('قالب خطة أكل', 'Diet template');

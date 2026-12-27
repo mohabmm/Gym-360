@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../core/coach_lists.dart';
 import '../../../core/error_text.dart';
 import '../diet/diet_api.dart';
+import '../diet/diet_destination.dart';
 import '../diet/diet_draft.dart';
 import '../diet/diet_flow.dart';
 import '../diet/diet_load_failed.dart';
@@ -32,12 +33,12 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
   DietTemplateStrings get _s => DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   /// Loads a draft and opens the editor on it, once however often the coach taps.
-  Future<void> _open(Future<DietDraft> Function() load, {String? templateId}) async {
+  Future<void> _open(Future<DietDraft> Function() load, {TemplateDestination of = const TemplateDestination()}) async {
     if (_opening) return;
     setState(() => _opening = true);
     try {
       final draft = await load();
-      if (mounted) await openTemplateEditor(context, draft, templateId: templateId);
+      if (mounted) await openTemplateEditor(context, draft, of: of);
     } on ApiException catch (e) {
       if (mounted) _snack(failureOf(context, e, ar: _s.openFailed, en: _s.openFailed));
     } finally {
@@ -45,11 +46,11 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
     }
   }
 
-  void _create() => openTemplateEditor(context, DietDraft.blank(name: ''));
+  void _create() => _open(() async => DietDraft.blank(name: ''));
 
   void _edit(DietTemplateModel template) => _open(
         () async => DietDraft.fromPlan(await ref.refresh(dietTemplateProvider(template.id).future)),
-        templateId: template.id,
+        of: TemplateDestination(templateId: template.id),
       );
 
   void _startFrom(ReadyDietSummaryModel ready) => _open(() async =>
@@ -87,7 +88,14 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dietTemplatesProvider.future),
-        child: ListView(
+        child: _list(s),
+      ),
+    );
+  }
+
+  /// Under a thin bar while a tapped diet is on its way, so the tap does not look dead.
+  Widget _list(DietTemplateStrings s) => Stack(children: [
+        ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
           children: [
             _Heading(title: s.mine, hint: s.mineHint),
@@ -97,9 +105,8 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
             ..._readyDiets(s),
           ],
         ),
-      ),
-    );
-  }
+        if (_opening) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator()),
+      ]);
 
   List<Widget> _templates(DietTemplateStrings s) => ref.watch(dietTemplatesProvider).whenLastData(
         loading: () => const [ShimmerCard(height: 120)],
