@@ -30,6 +30,10 @@ public static class GymCalendar
         return TimeZoneInfo.ConvertTimeToUtc(midnight, Egypt);
     }
 
+    /// <summary>The UTC instant of a wall-clock time on a gym-local day (a time that exists on every day, so not 00:00).</summary>
+    public static DateTime AtUtc(DateOnly day, TimeOnly time) =>
+        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time, DateTimeKind.Unspecified), Egypt);
+
     /// <summary>
     /// The last UTC instant of the given gym-local day, for a period that includes that day.
     /// </summary>
