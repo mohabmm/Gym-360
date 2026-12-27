@@ -38,6 +38,7 @@ extension on DeskApp {
 void main() {
   useDeskPhone();
   _signInTests();
+  _ownerTests();
   _signOutTests();
   _sessionEndTests();
   _gymTests();
@@ -79,6 +80,49 @@ void _signInTests() {
     expect(later.address, RoutePaths.dashboard);
     expect(later.state.read(authProvider).value?.user?.firstName, 'هبة');
     await later.close();
+  });
+}
+
+/// An owner whose login names [gyms] of theirs but opens none yet.
+Json _ownerLogin(List<Json> gyms) {
+  final answer = _login(role: 'owner', gymId: null);
+  return {...answer, 'user': {...answer['user']! as Map, 'ownedGyms': gyms}};
+}
+
+void _ownerTests() {
+  testWidgets('an owner whose gym did not open stays signed out, is told, and gets in on the next try', (tester) async {
+    final app = DeskApp(tester, role: 'owner')
+      ..signedIn = false
+      ..answersLogin(_ownerLogin([{'gymId': kGymId, 'name': 'جيم التجمع'}]));
+    final api = app.server.api.adapter..replacePost(ApiEndpoints.selectGym, null, refusal: 500);
+    await app.open();
+    await app.signIn(tester);
+    expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsOneWidget);
+    expect(await app.server.api.storage.getAccessToken(), isNull, reason: 'a login for no gym is not kept');
+
+    api.replacePost(ApiEndpoints.selectGym, {..._login(role: 'owner'), 'accessToken': 'for-the-gym'});
+    final post = app.hold();
+    await app.tap(find.text('تسجيل الدخول'));
+    expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsNothing, reason: 'the old answer is gone while it tries');
+    post.release();
+    await tester.pumpAndSettle();
+    expect(app.address, RoutePaths.dashboard);
+    expect(await app.server.api.storage.getAccessToken(), 'for-the-gym');
+    expect(await app.server.api.storage.getUserRole(), 'owner');
+    await app.close();
+  });
+
+  testWidgets('the eye shows the password and hides it again', (tester) async {
+    final app = DeskApp(tester)..signedIn = false;
+    await app.open();
+    bool hidden() => tester.widget<EditableText>(find.byType(EditableText).at(1)).obscureText;
+    expect(hidden(), isTrue);
+    final eye = find.descendant(of: find.byType(TextFormField).at(1), matching: find.byType(IconButton));
+    await app.tap(eye);
+    expect(hidden(), isFalse);
+    await app.tap(eye);
+    expect(hidden(), isTrue);
+    await app.close();
   });
 }
 

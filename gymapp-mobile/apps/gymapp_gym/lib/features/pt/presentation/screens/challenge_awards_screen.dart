@@ -96,14 +96,15 @@ class _AwardTileState extends ConsumerState<_AwardTile> {
 
   Future<void> _toggle(bool delivered) async {
     final messenger = ScaffoldMessenger.of(context);
+    // The page may be left before the answer; its ref throws then, the container does not.
+    final desk = ProviderScope.containerOf(context, listen: false);
     setState(() => _saving = true);
     try {
       await ref.read(apiClientProvider).putVoid(
             ApiEndpoints.challengeAwardDelivered(widget.award.awardId),
             data: {'delivered': delivered},
           );
-      ref.invalidate(challengeAwardsProvider(false));
-      ref.invalidate(challengeAwardsProvider(true));
+      desk.invalidate(challengeAwardsProvider);
     } catch (_) {
       messenger.showSnackBar(SnackBar(
         content: Text(_ar ? 'تعذّر الحفظ، حاول مرة أخرى' : 'Could not save, please try again'),

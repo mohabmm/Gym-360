@@ -5,7 +5,6 @@ import 'package:gymapp_gym/core/router.dart';
 
 import '../../helpers/desk_app.dart';
 import '../../helpers/gym_answers.dart';
-import '../../integration/helpers/test_api_client.dart';
 
 /// Every text on the card with [key].
 List<String?> _texts(WidgetTester tester, Key key) =>
