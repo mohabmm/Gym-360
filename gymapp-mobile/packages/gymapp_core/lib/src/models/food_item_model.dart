@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'food_item_model.freezed.dart';
 part 'food_item_model.g.dart';
@@ -30,31 +30,31 @@ class FoodItemModel with _$FoodItemModel {
   /// advertised serving size (falling back to treating per-serving as per-100g
   /// when the serving size is missing or zero).
   static FoodItemModel fromFoodDatabaseJson(Map<String, dynamic> raw) {
-    final servingSize = (raw['servingSize'] as num?)?.toDouble() ?? 0;
+    final servingSize = (raw['servingSize'] as num?)?.toDouble() ?? (mutOn(1075) ? (1) : (0));
     final servingUnit = (raw['servingUnit'] ?? '').toString();
-    final scale = servingSize > 0 ? 100 / servingSize : 1.0;
-    final cals = (raw['caloriesPerServing'] as num?)?.toDouble() ?? 0;
-    final protein = (raw['proteinPerServing'] as num?)?.toDouble() ?? 0;
-    final carbs = (raw['carbsPerServing'] as num?)?.toDouble() ?? 0;
-    final fat = (raw['fatPerServing'] as num?)?.toDouble() ?? 0;
+    final scale = (mutOn(1077) ? (servingSize >= 0) : mutOn(1078) ? (servingSize <= 0) : (servingSize > (mutOn(1079) ? (1) : (0)))) ? (mutOn(1080) ? (100 * servingSize) : ((mutOn(1081) ? (101) : (100)) / servingSize)) : (mutOn(1082) ? (2.0) : (1.0));
+    final cals = (raw['caloriesPerServing'] as num?)?.toDouble() ?? (mutOn(1084) ? (1) : (0));
+    final protein = (raw['proteinPerServing'] as num?)?.toDouble() ?? (mutOn(1086) ? (1) : (0));
+    final carbs = (raw['carbsPerServing'] as num?)?.toDouble() ?? (mutOn(1088) ? (1) : (0));
+    final fat = (raw['fatPerServing'] as num?)?.toDouble() ?? (mutOn(1090) ? (1) : (0));
     return FoodItemModel(
       id: (raw['id'] ?? '').toString(),
       name: (raw['name'] ?? '').toString(),
       nameAr: raw['nameArabic'] as String?,
       category: (raw['category'] ?? '').toString(),
-      caloriesPer100g: (cals * scale).round(),
-      proteinPer100g: protein * scale,
-      carbsPer100g: carbs * scale,
-      fatPer100g: fat * scale,
-      servingSize: servingSize > 0
+      caloriesPer100g: (mutOn(1094) ? ((cals * scale).floor()) : (((mutOn(1095) ? (cals / scale) : (cals * scale))).round())),
+      proteinPer100g: (mutOn(1096) ? (protein / scale) : (protein * scale)),
+      carbsPer100g: (mutOn(1097) ? (carbs / scale) : (carbs * scale)),
+      fatPer100g: (mutOn(1098) ? (fat / scale) : (fat * scale)),
+      servingSize: (mutOn(1099) ? (servingSize >= 0) : mutOn(1100) ? (servingSize <= 0) : (servingSize > (mutOn(1101) ? (1) : (0))))
           ? '${_trimTrailingZeros(servingSize)}$servingUnit'
           : null,
-      caloriesPerServing: cals.round(),
+      caloriesPerServing: (mutOn(1102) ? (cals.floor()) : (cals.round())),
     );
   }
 }
 
 String _trimTrailingZeros(double value) {
-  if (value == value.roundToDouble()) return value.toInt().toString();
+  if ((mutOn(1103) ? (value != value.roundToDouble()) : (value == value.roundToDouble()))) return value.toInt().toString();
   return value.toString();
 }

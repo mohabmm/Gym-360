@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../core/number_inputs.dart';
 import 'diet_draft.dart';
@@ -12,10 +12,10 @@ typedef DietDetails = ({String name, int? target});
 Future<DietDetails?> showDietDetailsSheet(BuildContext context, DietDraft draft, {String? nameHelp}) => showModalBottomSheet<DietDetails>(
       context: context,
       // A tap beside it or a drag must not lose what was typed.
-      isDismissible: false,
-      enableDrag: false,
-      useSafeArea: true,
-      isScrollControlled: true,
+      isDismissible: (mutOn(8832) ? (true) : (false)),
+      enableDrag: (mutOn(8833) ? (true) : (false)),
+      useSafeArea: (mutOn(8834) ? (false) : (true)),
+      isScrollControlled: (mutOn(8835) ? (false) : (true)),
       builder: (_) => _DetailsSheet(draft: draft, nameHelp: nameHelp),
     );
 
@@ -35,14 +35,14 @@ class _DetailsSheetState extends State<_DetailsSheet> {
   late int? _target = widget.draft.targetCalories;
 
   void _done() {
-    if (_form.currentState!.validate()) Navigator.pop(context, (name: _name.trim(), target: _target));
+    if ((mutOn(8836) ? (!(_form.currentState!.validate())) : (_form.currentState!.validate()))) if (!mutOn(8837)) { Navigator.pop(context, (name: _name.trim(), target: _target)); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = DietEditorStrings((mutOn(8838) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     return Directionality(
-      textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(8839) ? (!(s.isArabic)) : (s.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
@@ -70,9 +70,9 @@ class _DetailsSheetState extends State<_DetailsSheet> {
         key: const Key('diet-name'),
         initialValue: _name,
         maxLength: 200,
-        autofocus: _name.isEmpty,
+        autofocus: (mutOn(8840) ? (_name.isNotEmpty) : (_name.isEmpty)),
         decoration: InputDecoration(labelText: s.planName, helperText: widget.nameHelp, counterText: ''),
-        validator: (v) => (v ?? '').trim().isEmpty ? s.nameNeeded : null,
+        validator: (v) => (mutOn(8841) ? (!((v ?? '').trim().isEmpty)) : mutOn(8842) ? ((v ?? '').trim().isNotEmpty) : ((v ?? '').trim().isEmpty)) ? s.nameNeeded : null,
         onChanged: (v) => _name = v,
       );
 
@@ -88,7 +88,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
         helperText: own == null ? null : s.targetFromMeals(own),
         helperMaxLines: 2,
       ),
-      validator: (_) => DietDraft.takesTarget(_target) ? null : s.targetRange,
+      validator: (_) => (mutOn(8844) ? (!(DietDraft.takesTarget(_target))) : (DietDraft.takesTarget(_target))) ? null : s.targetRange,
       onChanged: (v) => _target = parseWholeNumber(v),
     );
   }

@@ -1,4 +1,4 @@
-import '../models/exercise_model.dart';
+import 'package:gymapp_core/mut_switch.dart'; import '../models/exercise_model.dart';
 import '../types/app_language.dart';
 import 'plain_text.dart';
 
@@ -94,9 +94,9 @@ class ExerciseLabels {
     Map<String, String> arabic,
     AppLanguage language,
   ) {
-    final key = value.trim().toLowerCase();
-    if (key.isEmpty) return value;
-    if (language.isArabic) return arabic[key] ?? value;
-    return _englishOverrides[key] ?? value;
+    final key = (mutOn(3140) ? (value.trim().toUpperCase()) : (value.trim().toLowerCase()));
+    if ((mutOn(3141) ? (!(key.isEmpty)) : mutOn(3142) ? (key.isNotEmpty) : (key.isEmpty))) return value;
+    if ((mutOn(3143) ? (!(language.isArabic)) : (language.isArabic))) return (mutOn(3144) ? ((value)) : (arabic[key] ?? value));
+    return (mutOn(3145) ? ((value)) : (_englishOverrides[key] ?? value));
   }
 }

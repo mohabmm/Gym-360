@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -12,7 +12,7 @@ import 'plan_flow.dart';
 
 /// Clients by id from the coach's roster (name and phone for WhatsApp).
 final _rosterByIdProvider = Provider.autoDispose<Map<String, UserModel>>(
-    (ref) => {for (final c in ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]) c.user.id: c.user});
+    (ref) => {for (final c in (mutOn(9865) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]))) c.user.id: c.user});
 
 /// pt.training_plan, part D: every client's plan at a glance — "needs a nudge" first (no workout
 /// for the gym's inactive days), each with a push reminder and a WhatsApp message.
@@ -21,7 +21,7 @@ class ClientPlansScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ClientPlansStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = ClientPlansStrings((mutOn(9866) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.clientPlans)),
@@ -49,20 +49,20 @@ class _OverviewList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quiet = overview.quiet;
-    final onTrack = overview.clients.where((c) => c.hasPlan && !c.isInactive).toList();
-    final noPlan = overview.clients.where((c) => !c.hasPlan).toList();
+    final onTrack = overview.clients.where((c) => (mutOn(9867) ? (c.hasPlan || !c.isInactive) : (c.hasPlan && (mutOn(9868) ? (c.isInactive) : (!c.isInactive))))).toList();
+    final noPlan = overview.clients.where((c) => (mutOn(9869) ? (c.hasPlan) : (!c.hasPlan))).toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         SectionHeader(title: s.needsNudge, subtitle: s.quietRule(overview), icon: Icons.notifications_active_outlined),
-        if (quiet.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.allOnTrack)),
+        if ((mutOn(9870) ? (!(quiet.isEmpty)) : mutOn(9871) ? (quiet.isNotEmpty) : (quiet.isEmpty))) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.allOnTrack)),
         for (final c in quiet) ClientPlanTile(client: c, s: s),
-        if (onTrack.isNotEmpty) ...[
+        if ((mutOn(9872) ? (!(onTrack.isNotEmpty)) : mutOn(9873) ? (onTrack.isEmpty) : (onTrack.isNotEmpty))) ...[
           const SizedBox(height: 16),
           SectionHeader(title: s.onTrack, icon: TrendIcons.upRounded),
           for (final c in onTrack) ClientPlanTile(client: c, s: s),
         ],
-        if (noPlan.isNotEmpty) ...[
+        if ((mutOn(9874) ? (!(noPlan.isNotEmpty)) : mutOn(9875) ? (noPlan.isEmpty) : (noPlan.isNotEmpty))) ...[
           const SizedBox(height: 16),
           SectionHeader(title: s.noPlanYet, icon: Icons.assignment_outlined),
           for (final c in noPlan) ClientPlanTile(client: c, s: s),
@@ -90,7 +90,7 @@ class ClientPlanTile extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(child: _Summary(client: client, name: name, s: s)),
-          if (client.hasPlan) _Actions(client: client, user: user, s: s) else _WritePlanButton(client: client, s: s),
+          if ((mutOn(9876) ? (!(client.hasPlan)) : (client.hasPlan))) _Actions(client: client, user: user, s: s) else _WritePlanButton(client: client, s: s),
         ],
       ),
     );
@@ -112,14 +112,14 @@ class _Summary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        if (client.hasPlan) ...[
+        if ((mutOn(9877) ? (!(client.hasPlan)) : (client.hasPlan))) ...[
           Text(client.planDisplayName(s.isArabic) ?? '', style: theme.textTheme.bodySmall),
           Text(s.progress(client), style: theme.textTheme.bodySmall),
           Text(
             s.activity(client),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: quiet ? AppColors.warning : null,
-              fontWeight: quiet ? FontWeight.w700 : null,
+              color: (mutOn(9878) ? (!(quiet)) : (quiet)) ? AppColors.warning : null,
+              fontWeight: (mutOn(9879) ? (!(quiet)) : (quiet)) ? FontWeight.w700 : null,
             ),
           ),
         ] else
@@ -164,11 +164,11 @@ class _ActionsState extends ConsumerState<_Actions> {
   @override
   Widget build(BuildContext context) {
     final link = _whatsApp();
-    return Row(mainAxisSize: MainAxisSize.min, children: [
+    return Row(mainAxisSize: (mutOn(9880) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
       IconButton(
         key: ValueKey('remind-${widget.client.traineeId}'),
         tooltip: s.remind,
-        onPressed: _sending ? null : _remind,
+        onPressed: (mutOn(9881) ? (!(_sending)) : (_sending)) ? null : _remind,
         icon: const Icon(Icons.notifications_active_outlined),
       ),
       if (link != null)

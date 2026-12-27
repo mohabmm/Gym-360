@@ -1,0 +1,60 @@
+# Scratch only: mutation testing of the phone apps' tests.
+name: mut4-mobile
+on: {push: {branches: [scratch/mut4-mobile]}}
+permissions: {contents: read}
+env: {TZ: Africa/Cairo}
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        s: [core 0/4, core 1/4, core 2/4, core 3/4, gym 0/3, gym 1/3, gym 2/3, trainee 0/5, trainee 1/5, trainee 2/5, trainee 3/5, trainee 4/5, trainer 0/6, trainer 1/6, trainer 2/6, trainer 3/6, trainer 4/6, trainer 5/6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: "3.44.9", cache: true}
+      - run: |
+          cd gymapp-mobile/packages/gymapp_core; flutter pub get; timeout 600 dart run build_runner build --delete-conflicting-outputs || true
+          for a in trainer trainee gym; do (cd ../../apps/gymapp_$a && flutter pub get); done
+      - run: |
+          export MUT_M=$PWD/gymapp-mobile MUT_STATE=$PWD/.github/mut
+          timeout 320m python3 .github/mut/runner.py run ${{matrix.s}} || true
+          mkdir out; n=$(echo "${{matrix.s}}" | tr ' /' '--'); echo "name=$n" >> $GITHUB_ENV; cp .github/mut/*.res.json out/$n.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "mob-${{env.name}}", path: out, retention-days: 5}
+
+  slow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, max-parallel: 3, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {ref: a541ac953a92a121a3ad556e99b34422da516409, path: base}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: "3.44.9", cache: true}
+      - run: |
+          mv base /tmp/base; cd /tmp/base/gymapp-mobile/packages/gymapp_core; flutter pub get | tail -1; timeout 600 dart run build_runner build --delete-conflicting-outputs | tail -1 || true
+          cd /tmp/base; for w in 1 2; do cp -r gymapp-mobile gymapp-mobile.$w; done
+          for d in gymapp-mobile gymapp-mobile.1 gymapp-mobile.2; do for a in packages/gymapp_core apps/gymapp_trainer apps/gymapp_trainee apps/gymapp_gym; do (cd $d/$a && flutter pub get --offline > /dev/null || flutter pub get | tail -1); done; done
+      - run: |
+          python3 .github/mut/slow.py /tmp/base/gymapp-mobile .github/mut/slow.json ${{matrix.i}} 16 3 330; mkdir out; cp slow-res.json out/slow-${{matrix.i}}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "slow-${{matrix.i}}", path: out, retention-days: 5}
+  collect:
+    needs: [m, slow]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: res}
+      - run: |
+          cd res; find . -name '*.json*' -size +200k -exec gzip -9 {} +; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
+          git add -A; git commit -qm "Scratch: phone results of run ${{github.run_id}}"
+          git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} HEAD:refs/heads/scratch/mut4-results-mobile

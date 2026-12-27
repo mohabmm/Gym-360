@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 /// Asks before the coach leaves a page and loses what they wrote on it. While [hasUnsaved] is
 /// false, back works as always.
@@ -14,8 +14,8 @@ class UnsavedGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: !hasUnsaved,
-        onPopInvokedWithResult: (didPop, _) => didPop ? null : _ask(context),
+        canPop: (mutOn(7752) ? (hasUnsaved) : (!hasUnsaved)),
+        onPopInvokedWithResult: (didPop, _) => (mutOn(7753) ? (!(didPop)) : (didPop)) ? null : _ask(context),
         child: child,
       );
 
@@ -23,14 +23,14 @@ class UnsavedGuard extends StatelessWidget {
     final leaves = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(isArabic ? 'تخرج من غير حفظ؟' : 'Leave without saving?'),
+        title: Text((mutOn(7754) ? (!(isArabic)) : (isArabic)) ? 'تخرج من غير حفظ؟' : 'Leave without saving?'),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, true), child: Text(isArabic ? 'اخرج' : 'Leave')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, false), child: Text(isArabic ? 'كمل كتابة' : 'Stay')),
+          TextButton(onPressed: () => Navigator.pop(dialog, (mutOn(7755) ? (false) : (true))), child: Text((mutOn(7756) ? (!(isArabic)) : (isArabic)) ? 'اخرج' : 'Leave')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, (mutOn(7757) ? (true) : (false))), child: Text((mutOn(7758) ? (!(isArabic)) : (isArabic)) ? 'كمل كتابة' : 'Stay')),
         ],
       ),
     );
-    if ((leaves ?? false) && context.mounted) Navigator.of(context).pop();
+    if ((mutOn(7759) ? ((leaves ?? false) || context.mounted) : ((leaves ?? (mutOn(7760) ? (true) : (false))) && context.mounted))) if (!mutOn(7761)) { Navigator.of(context).pop(); }
   }
 }

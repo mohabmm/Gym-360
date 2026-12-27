@@ -1,4 +1,4 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
@@ -49,13 +49,13 @@ class _MetricTrendCardState extends State<MetricTrendCard> {
   @override
   Widget build(BuildContext context) {
     final groups = widget.journey.trackedGroups;
-    if (groups.isEmpty) return const SizedBox.shrink();
-    final group = groups.contains(_group) ? _group! : groups.first;
+    if ((mutOn(2267) ? (!(groups.isEmpty)) : mutOn(2268) ? (groups.isNotEmpty) : (groups.isEmpty))) return const SizedBox.shrink();
+    final group = (mutOn(2269) ? (!(groups.contains(_group))) : (groups.contains(_group))) ? _group! : (mutOn(2270) ? (groups.last) : (groups.first));
     final s = widget.strings;
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _GroupChips(groups: groups, selected: group, strings: s, onSelected: (g) => setState(() => _group = g)),
-        if (_hasLongStory) ...[
+        if ((mutOn(2271) ? (!(_hasLongStory)) : (_hasLongStory))) ...[
           const SizedBox(height: 8),
           _RangeSelector(range: _range, strings: s, onChanged: (r) => setState(() => _range = r)),
         ],
@@ -69,13 +69,13 @@ class _MetricTrendCardState extends State<MetricTrendCard> {
     );
   }
 
-  bool get _hasLongStory => widget.journey.fromDayOne.length > _TrendChart.labelledPoints;
+  bool get _hasLongStory => (mutOn(2272) ? (widget.journey.fromDayOne.length >= _TrendChart.labelledPoints) : mutOn(2273) ? (widget.journey.fromDayOne.length <= _TrendChart.labelledPoints) : (widget.journey.fromDayOne.length > _TrendChart.labelledPoints));
 
   List<MetricPoint> _inRange(List<MetricPoint> points) {
     final days = _range.days;
     if (days == null) return points;
     final from = widget.now.subtract(Duration(days: days));
-    return points.where((p) => !p.date.isBefore(from)).toList();
+    return points.where((p) => (mutOn(2275) ? (p.date.isBefore(from)) : (!(mutOn(2276) ? (p.date.isAfter(from)) : (p.date.isBefore(from)))))).toList();
   }
 }
 
@@ -97,7 +97,7 @@ class _RangeSelector extends StatelessWidget {
       selected: {range},
       showSelectedIcon: false,
       style: const ButtonStyle(visualDensity: VisualDensity.compact),
-      onSelectionChanged: (s) => onChanged(s.first),
+      onSelectionChanged: (s) => onChanged((mutOn(2277) ? (s.last) : (s.first))),
     );
   }
 }
@@ -121,7 +121,7 @@ class _GroupChips extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: ChoiceChip(
                 label: Text(strings.group(g)),
-                selected: g == selected,
+                selected: (mutOn(2278) ? (g != selected) : (g == selected)),
                 showCheckmark: false,
                 onSelected: (_) => onSelected(g),
               ),
@@ -154,17 +154,17 @@ class _TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The chart draws from left to right; in Arabic the first day is on the right.
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final isRtl = (mutOn(2279) ? (Directionality.of(context) != TextDirection.rtl) : (Directionality.of(context) == TextDirection.rtl));
     final drawn = [
       for (final l in lines)
-        if (l.points.isNotEmpty) isRtl ? _TrendLine(l.metric, l.points.reversed.toList()) : l,
+        if ((mutOn(2280) ? (!(l.points.isNotEmpty)) : mutOn(2281) ? (l.points.isEmpty) : (l.points.isNotEmpty))) (mutOn(2282) ? (!(isRtl)) : (isRtl)) ? _TrendLine(l.metric, l.points.reversed.toList()) : l,
     ];
-    if (drawn.isEmpty) {
+    if ((mutOn(2283) ? (!(drawn.isEmpty)) : mutOn(2284) ? (drawn.isNotEmpty) : (drawn.isEmpty))) {
       return SizedBox(height: 180, child: Center(child: Text(strings.baselineSetHint)));
     }
     final line = context.goodText;
     final axis = _TimeAxis(
-      origin: [for (final l in drawn) ...l.points.map((p) => p.date)].reduce((a, b) => a.isBefore(b) ? a : b),
+      origin: [for (final l in drawn) ...l.points.map((p) => p.date)].reduce((a, b) => (mutOn(2285) ? (!(a.isBefore(b))) : mutOn(2286) ? (a.isAfter(b)) : (a.isBefore(b))) ? a : b),
       isRtl: isRtl,
     );
     final values = [for (final l in drawn) ...l.points.map((p) => p.value)];
@@ -174,20 +174,20 @@ class _TrendChart extends StatelessWidget {
         Semantics(
           label: [
             for (final l in lines)
-              if (l.points.isNotEmpty) strings.chartLabel(l.metric, l.points)
-          ].join(isRtl ? '، ' : ', '),
+              if ((mutOn(2287) ? (!(l.points.isNotEmpty)) : mutOn(2288) ? (l.points.isEmpty) : (l.points.isNotEmpty))) strings.chartLabel(l.metric, l.points)
+          ].join((mutOn(2289) ? (!(isRtl)) : (isRtl)) ? '، ' : ', '),
           excludeSemantics: true,
           child: SizedBox(
             height: 170,
             child: LineChart(
               LineChartData(
-                minY: values.reduce((a, b) => a < b ? a : b) - pad,
+                minY: values.reduce((a, b) => (mutOn(2290) ? (a <= b) : mutOn(2291) ? (a >= b) : (a < b)) ? a : b) - pad,
                 // Room for the number on the highest point.
-                maxY: values.reduce((a, b) => a > b ? a : b) + pad * 1.6,
+                maxY: values.reduce((a, b) => (mutOn(2292) ? (a >= b) : mutOn(2293) ? (a <= b) : (a > b)) ? a : b) + pad * 1.6,
                 lineBarsData: [
                   for (var i = 0; i < drawn.length; i++)
                     _bar(context, drawn[i],
-                        (axis: axis, color: i == 0 ? line : _secondLineColor, isLower: _isLower(drawn, i))),
+                        (axis: axis, color: (mutOn(2294) ? (i != 0) : (i == 0)) ? line : _secondLineColor, isLower: _isLower(drawn, i))),
                 ],
                 gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
@@ -197,36 +197,36 @@ class _TrendChart extends StatelessWidget {
             ),
           ),
         ),
-        if (drawn.length > 1) _Legend(lines: drawn, colors: [line, _secondLineColor], strings: strings),
+        if ((mutOn(2295) ? (drawn.length >= 1) : mutOn(2296) ? (drawn.length <= 1) : (drawn.length > 1))) _Legend(lines: drawn, colors: [line, _secondLineColor], strings: strings),
       ],
     );
   }
 
   static double _padding(List<double> values) {
-    final spread = values.reduce((a, b) => a > b ? a : b) - values.reduce((a, b) => a < b ? a : b);
-    return spread < 1 ? 1 : spread * 0.25;
+    final spread = values.reduce((a, b) => (mutOn(2297) ? (a >= b) : mutOn(2298) ? (a <= b) : (a > b)) ? a : b) - values.reduce((a, b) => (mutOn(2299) ? (a <= b) : mutOn(2300) ? (a >= b) : (a < b)) ? a : b);
+    return (mutOn(2301) ? (spread <= 1) : mutOn(2302) ? (spread >= 1) : (spread < 1)) ? 1 : spread * 0.25;
   }
 
   /// Of two lines, the lower one has its numbers under it, so they do not print over each other.
   static bool _isLower(List<_TrendLine> drawn, int i) =>
-      drawn.length > 1 && drawn[i].points.last.value < drawn[1 - i].points.last.value;
+      (mutOn(2303) ? (drawn.length > 1 || drawn[i].points.last.value < drawn[1 - i].points.last.value) : ((mutOn(2304) ? (drawn.length >= 1) : mutOn(2305) ? (drawn.length <= 1) : (drawn.length > 1)) && (mutOn(2306) ? (drawn[i].points.last.value <= drawn[1 - i].points.last.value) : mutOn(2307) ? (drawn[i].points.last.value >= drawn[1 - i].points.last.value) : ((mutOn(2308) ? (drawn[i].points.first) : (drawn[i].points.last)).value < (mutOn(2309) ? (drawn[1 - i].points.first) : (drawn[1 - i].points.last)).value))));
 
   /// The first and the last number lean into the card, the others stand over their dot.
   static double _side(int i, int count) {
-    if (count == 1) return 0;
-    if (i == 0) return 1;
-    return i == count - 1 ? -1 : 0;
+    if ((mutOn(2310) ? (count != 1) : (count == 1))) return 0;
+    if ((mutOn(2311) ? (i != 0) : (i == 0))) return 1;
+    return (mutOn(2312) ? (i != count - 1) : (i == count - 1)) ? -1 : 0;
   }
 
   LineChartBarData _bar(BuildContext context, _TrendLine line, ({_TimeAxis axis, Color color, bool isLower}) look) {
     final color = look.color;
     final points = line.points;
-    bool isLabelled(int i) => points.length <= labelledPoints || i == 0 || i == points.length - 1;
+    bool isLabelled(int i) => (mutOn(2313) ? (points.length <= labelledPoints || i == 0 && i == points.length - 1) : ((mutOn(2314) ? (points.length <= labelledPoints && i == 0) : ((mutOn(2315) ? (points.length < labelledPoints) : mutOn(2316) ? (points.length > labelledPoints) : (points.length <= labelledPoints)) || (mutOn(2317) ? (i != 0) : (i == 0)))) || (mutOn(2318) ? (i != points.length - 1) : (i == points.length - 1))));
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final number = Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
     return LineChartBarData(
       spots: [for (final p in points) FlSpot(look.axis.at(p.date), p.value)],
-      isCurved: points.length > 2,
+      isCurved: (mutOn(2319) ? (points.length >= 2) : mutOn(2320) ? (points.length <= 2) : (points.length > 2)),
       preventCurveOverShooting: true,
       color: color,
       barWidth: 2.5,
@@ -234,19 +234,19 @@ class _TrendChart extends StatelessWidget {
         getDotPainter: (_, __, ___, i) => _NumberedDot(
           FlDotCirclePainter(
             radius: 4,
-            color: points[i].coachMeasured ? color : Theme.of(context).cardColor,
+            color: (mutOn(2321) ? (!(points[i].coachMeasured)) : (points[i].coachMeasured)) ? color : Theme.of(context).cardColor,
             strokeColor: color,
             strokeWidth: 2.5,
           ),
           _DotNumber(
-            isLabelled(i) ? points[i].value.compact : '',
+            (mutOn(2322) ? (!(isLabelled(i))) : (isLabelled(i))) ? points[i].value.compact : '',
             style: number,
             scaler: scaler,
-            place: Alignment(_side(i, points.length), look.isLower ? 1 : -1),
+            place: Alignment(_side(i, points.length), (mutOn(2323) ? (!(look.isLower)) : (look.isLower)) ? 1 : -1),
           ),
         ),
       ),
-      belowBarData: BarAreaData(show: lines.length == 1, color: color.withValues(alpha: 0.10)),
+      belowBarData: BarAreaData(show: (mutOn(2324) ? (lines.length != 1) : (lines.length == 1)), color: color.withValues(alpha: 0.10)),
     );
   }
 
@@ -261,7 +261,7 @@ class _TrendChart extends StatelessWidget {
         sideTitles: SideTitles(
           showTitles: true,
           reservedSize: 8 + MediaQuery.textScalerOf(context).scale(20),
-          getTitlesWidget: (v, meta) => v == meta.min || v == meta.max
+          getTitlesWidget: (v, meta) => (mutOn(2325) ? (v == meta.min && v == meta.max) : ((mutOn(2326) ? (v != meta.min) : (v == (mutOn(2327) ? (meta.max) : (meta.min)))) || (mutOn(2328) ? (v != meta.max) : (v == (mutOn(2329) ? (meta.min) : (meta.max))))))
               ? SideTitleWidget(
                   axisSide: meta.axisSide,
                   fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
@@ -286,7 +286,7 @@ class _TrendChart extends StatelessWidget {
 
   LineTooltipItem _tooltip(_TrendLine line, int index) {
     final point = line.points[index];
-    final who = point.coachMeasured ? strings.coach : selfLabel;
+    final who = (mutOn(2330) ? (!(point.coachMeasured)) : (point.coachMeasured)) ? strings.coach : selfLabel;
     return LineTooltipItem(
       '${strings.value(MetricValue(point.value, line.metric.unitFor(null)))}\n${strings.shortDate(point.date)} · $who',
       const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
@@ -301,11 +301,11 @@ class _TimeAxis {
 
   const _TimeAxis({required this.origin, required this.isRtl});
 
-  int get _way => isRtl ? -1 : 1;
+  int get _way => (mutOn(2331) ? (!(isRtl)) : (isRtl)) ? -(mutOn(2332) ? (2) : (1)) : (mutOn(2333) ? (2) : (1));
 
-  double at(DateTime date) => _way * date.difference(origin).inHours / 24;
+  double at(DateTime date) => (mutOn(2334) ? (_way * date.difference(origin).inHours * 24) : ((mutOn(2335) ? (_way / date.difference(origin).inHours) : (_way * date.difference(origin).inHours)) / (mutOn(2336) ? (25) : (24))));
 
-  DateTime dateAt(double x) => origin.add(Duration(hours: (_way * x * 24).round()));
+  DateTime dateAt(double x) => origin.add(Duration(hours: (mutOn(2337) ? ((_way * x * 24).floor()) : (((mutOn(2338) ? (_way * x / 24) : ((mutOn(2339) ? (_way / x) : (_way * x)) * (mutOn(2340) ? (25) : (24))))).round()))));
 }
 
 /// The number of a point: where it stands from the dot, over (-1) or under (1) it, and to its
@@ -319,13 +319,13 @@ class _DotNumber {
   const _DotNumber(this.text, {required this.style, required this.scaler, required this.place});
 
   void paint(Canvas canvas, Offset dot) {
-    if (text.isEmpty) return;
+    if ((mutOn(2341) ? (!(text.isEmpty)) : mutOn(2342) ? (text.isNotEmpty) : (text.isEmpty))) return;
     final painter =
         TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
           ..layout();
-    final x = (place.x - 1) / 2 * painter.width - place.x * 6;
-    final y = place.y < 0 ? -painter.height - 8 : 8.0;
-    painter.paint(canvas, dot + Offset(x, y));
+    final x = (mutOn(2343) ? ((place.x - 1) / 2 * painter.width + place.x * 6) : ((mutOn(2344) ? ((place.x - 1) / 2 / painter.width) : ((mutOn(2345) ? ((place.x - 1) * 2) : (((mutOn(2346) ? (place.x + 1) : (place.x - (mutOn(2347) ? (2) : (1))))) / (mutOn(2348) ? (3) : (2)))) * painter.width)) - (mutOn(2349) ? (place.x / 6) : (place.x * (mutOn(2350) ? (7) : (6))))));
+    final y = (mutOn(2351) ? (place.y <= 0) : mutOn(2352) ? (place.y >= 0) : (place.y < (mutOn(2353) ? (1) : (0)))) ? (mutOn(2354) ? (-painter.height + 8) : (-painter.height - (mutOn(2355) ? (9) : (8)))) : (mutOn(2356) ? (9.0) : (8.0));
+    if (!mutOn(2357)) { painter.paint(canvas, (mutOn(2358) ? (dot - Offset(x, y)) : (dot + Offset(x, y)))); }
   }
 }
 
@@ -338,8 +338,8 @@ class _NumberedDot extends FlDotPainter {
 
   @override
   void draw(Canvas canvas, FlSpot spot, Offset offsetInCanvas) {
-    dot.draw(canvas, spot, offsetInCanvas);
-    number.paint(canvas, offsetInCanvas);
+    if (!mutOn(2359)) { dot.draw(canvas, spot, offsetInCanvas); }
+    if (!mutOn(2360)) { number.paint(canvas, offsetInCanvas); }
   }
 
   @override
@@ -370,7 +370,7 @@ class _Legend extends StatelessWidget {
         spacing: 16,
         children: [
           for (var i = 0; i < lines.length; i++)
-            Row(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisSize: (mutOn(2361) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
               CircleAvatar(radius: 4, backgroundColor: colors[i]),
               const SizedBox(width: 6),
               Text(strings.metric(lines[i].metric), style: Theme.of(context).textTheme.labelSmall),

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -8,20 +8,20 @@ import '../../../../core/providers.dart';
 /// `id`/`phone` shape. Falls back to a placeholder name only if profile lookup
 /// returned nothing (deactivated user, race during signup, etc).
 UserModel _trainerStubFromJson(Map<String, dynamic> json) {
-  final trainerId = (json['trainerId'] ?? json['id'] ?? '') as String;
+  final trainerId = ((mutOn(17390) ? (('')) : ((mutOn(17391) ? ((json['id'])) : (json['trainerId'] ?? json['id'])) ?? ''))) as String;
   final firstName = json['firstName'] as String?;
   final lastName = json['lastName'] as String?;
   final shortId =
-      trainerId.length >= 4 ? trainerId.substring(0, 4) : trainerId;
+      (mutOn(17392) ? (trainerId.length > 4) : mutOn(17393) ? (trainerId.length < 4) : (trainerId.length >= (mutOn(17394) ? (5) : (4)))) ? trainerId.substring((mutOn(17395) ? (1) : (0)), (mutOn(17396) ? (5) : (4))) : trainerId;
   return UserModel(
     id: trainerId,
-    email: (json['email'] as String?) ?? '',
-    firstName: firstName?.trim().isNotEmpty == true ? firstName! : 'Trainer',
+    email: (mutOn(17397) ? (('')) : ((json['email'] as String?) ?? '')),
+    firstName: (mutOn(17398) ? (firstName?.trim().isNotEmpty != true) : ((mutOn(17399) ? (firstName?.trim().isEmpty) : (firstName?.trim().isNotEmpty)) == (mutOn(17400) ? (false) : (true)))) ? firstName! : 'Trainer',
     lastName:
-        lastName?.trim().isNotEmpty == true ? lastName! : '#$shortId',
-    phone: (json['phone'] as String?) ?? (json['phoneNumber'] as String?),
+        (mutOn(17401) ? (lastName?.trim().isNotEmpty != true) : ((mutOn(17402) ? (lastName?.trim().isEmpty) : (lastName?.trim().isNotEmpty)) == (mutOn(17403) ? (false) : (true)))) ? lastName! : '#$shortId',
+    phone: (mutOn(17404) ? (((json['phoneNumber'] as String?))) : ((json['phone'] as String?) ?? (json['phoneNumber'] as String?))),
     profilePhotoUrl: json['profilePhotoUrl'] as String?,
-    role: (json['role'] as String?) ?? 'trainer',
+    role: (mutOn(17405) ? (('trainer')) : ((json['role'] as String?) ?? 'trainer')),
     status: json['status'] as String?,
     gymId: json['gymId'] as String?,
   );
@@ -30,7 +30,7 @@ UserModel _trainerStubFromJson(Map<String, dynamic> json) {
 /// The API names the member who rated `clientId`; the model calls them `memberId` and
 /// cannot be read without it.
 TrainerRatingModel trainerRatingFromJson(Map<String, dynamic> json) =>
-    TrainerRatingModel.fromJson({...json, 'memberId': json['memberId'] ?? json['clientId'] ?? ''});
+    TrainerRatingModel.fromJson({...json, 'memberId': (mutOn(17406) ? (('')) : ((mutOn(17407) ? ((json['clientId'])) : (json['memberId'] ?? json['clientId'])) ?? ''))});
 
 final trainersProvider =
     FutureProvider.autoDispose<List<UserModel>>((ref) async {
@@ -39,7 +39,7 @@ final trainersProvider =
   final gymId = ref.watch(currentGymIdProvider);
   return apiClient.get<List<UserModel>>(
     ApiEndpoints.gymTrainers(GymId(gymId)),
-    parser: (data) => ((data as List?) ?? const [])
+    parser: (data) => ((mutOn(17408) ? ((const [])) : ((data as List?) ?? const [])))
         .map((e) => _trainerStubFromJson(e as Map<String, dynamic>))
         .toList(),
   );
@@ -50,10 +50,13 @@ final trainerDetailProvider =
     FutureProvider.autoDispose.family<UserModel, String>(
   (ref, trainerId) async {
     final trainers = await ref.watch(trainersProvider.future);
-    return trainers.firstWhere(
+    return (mutOn(17409) ? (trainers.lastWhere(
       (t) => t.id == trainerId,
       orElse: () => throw StateError('Trainer $trainerId not found'),
-    );
+    )) : (trainers.firstWhere(
+      (t) => (mutOn(17410) ? (t.id != trainerId) : (t.id == trainerId)),
+      orElse: () => throw StateError('Trainer $trainerId not found'),
+    )));
   },
 );
 
@@ -65,9 +68,9 @@ final pendingTrainersProvider =
   return apiClient.get<List<UserModel>>(
     ApiEndpoints.gymTrainers(GymId(gymId)),
     queryParameters: const {'status': 'pending'},
-    parser: (data) => ((data as List?) ?? const [])
+    parser: (data) => ((mutOn(17411) ? ((const [])) : ((data as List?) ?? const [])))
         .map((e) => _trainerStubFromJson(e as Map<String, dynamic>))
-        .where((t) => t.status?.toLowerCase() == 'pending')
+        .where((t) => (mutOn(17412) ? (t.status?.toLowerCase() != 'pending') : ((mutOn(17413) ? (t.status?.toUpperCase()) : (t.status?.toLowerCase())) == 'pending')))
         .toList(),
   );
 });
@@ -78,7 +81,7 @@ final trainerRatingsProvider =
     final apiClient = ref.watch(apiClientProvider);
     return apiClient.get<List<TrainerRatingModel>>(
       ApiEndpoints.trainerDetailedRatings(TrainerId(trainerId)),
-      parser: (data) => ((data as List?) ?? const [])
+      parser: (data) => ((mutOn(17414) ? ((const [])) : ((data as List?) ?? const [])))
           .map((e) => trainerRatingFromJson(e as Map<String, dynamic>))
           .toList(),
     );

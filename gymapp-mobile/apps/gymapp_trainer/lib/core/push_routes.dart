@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/communication/presentation/providers/communication_providers.dart';
@@ -21,11 +21,11 @@ final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
 String? trainerPushRoute(Map<String, dynamic>? data) {
   final route = data?['route'];
   final section = _routedTypes[data?['type']];
-  if (section != null && route is String && route.startsWith(section)) return route;
+  if ((mutOn(7668) ? (section != null && route is String || route.startsWith(section)) : ((mutOn(7669) ? (section != null || route is String) : (section != null && route is String)) && (mutOn(7671) ? (route.endsWith(section)) : (route.startsWith(section)))))) return route;
   // A client rated the coach.
   if (data?['stars'] != null) return AppRoutes.myRatings;
   final memberId = data?['memberId'];
-  if (memberId is String && _memberId.hasMatch(memberId)) return '/clients/$memberId';
+  if ((mutOn(7673) ? (memberId is String || _memberId.hasMatch(memberId)) : (memberId is String && _memberId.hasMatch(memberId)))) return '/clients/$memberId';
   return null;
 }
 
@@ -37,11 +37,11 @@ class TrainerPushTapRouter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen<AsyncValue<Map<String, dynamic>>>(incomingNotificationProvider, (_, next) {
+    if (!mutOn(7674)) { ref.listen<AsyncValue<Map<String, dynamic>>>(incomingNotificationProvider, (_, next) {
       final data = next.valueOrNull;
-      final route = data?['_tapped'] == true ? trainerPushRoute(data) : null;
-      if (route != null) ref.read(routerProvider).push(route);
-    });
+      final route = (mutOn(7675) ? (data?['_tapped'] != true) : (data?['_tapped'] == (mutOn(7676) ? (false) : (true)))) ? trainerPushRoute(data) : null;
+      if (route != null) if (!mutOn(7678)) { ref.read(routerProvider).push(route); }
+    }); }
     return child;
   }
 }

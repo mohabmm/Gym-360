@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -12,18 +12,18 @@ class WorkoutHistoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(7441) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final logsAsync = ref.watch(workoutLogsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'سجل التمارين' : 'Workout History'),
+        title: Text((mutOn(7442) ? (!(isArabic)) : (isArabic)) ? 'سجل التمارين' : 'Workout History'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(workoutLogsProvider),
         child: logsAsync.when(
           data: (logs) {
-            if (logs.isEmpty) {
+            if ((mutOn(7443) ? (!(logs.isEmpty)) : mutOn(7444) ? (logs.isNotEmpty) : (logs.isEmpty))) {
               return EmptyState(
                 icon: Icons.history,
                 title: TraineePlanStrings(isArabic).noSessionsYet,
@@ -58,7 +58,7 @@ class _WorkoutLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
+    final dateStr = DateFormat((mutOn(7445) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
         .format(log.date ?? log.startedAt.toLocal());
 
     return AppCard(
@@ -86,7 +86,7 @@ class _WorkoutLogTile extends StatelessWidget {
             Text(dateStr),
             if (log.durationMinutes != null)
               Text(
-                '${log.durationMinutes} ${isArabic ? 'دقيقة' : 'min'}',
+                '${log.durationMinutes} ${(mutOn(7447) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -94,7 +94,7 @@ class _WorkoutLogTile extends StatelessWidget {
               ),
           ],
         ),
-        trailing: log.sets.isNotEmpty
+        trailing: (mutOn(7448) ? (!(log.sets.isNotEmpty)) : mutOn(7449) ? (log.sets.isEmpty) : (log.sets.isNotEmpty))
             ? Text(
                 TraineePlanStrings(isArabic).setCount(log.sets.length),
                 style: Theme.of(context).textTheme.bodySmall,

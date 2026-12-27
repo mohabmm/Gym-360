@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -37,7 +37,7 @@ class MemoryChallengeCache implements ChallengeCache {
 }
 
 final challengeCacheProvider = Provider<ChallengeCache>((ref) =>
-    Hive.isBoxOpen(StorageKeys.workoutCacheBox) ? HiveChallengeCache() : MemoryChallengeCache());
+    (mutOn(5400) ? (!(Hive.isBoxOpen(StorageKeys.workoutCacheBox))) : (Hive.isBoxOpen(StorageKeys.workoutCacheBox))) ? HiveChallengeCache() : MemoryChallengeCache());
 
 /// mem.first_month_challenge: "8 / 12" and the reward, counted from the coach's sessions on
 /// plan days. null = the challenge is off for this gym.

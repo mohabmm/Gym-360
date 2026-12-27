@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -7,14 +7,14 @@ import '../../../../core/providers.dart';
 /// speaks (id, phone).
 UserModel memberFromJson(Map<String, dynamic> json) {
   final normalized = Map<String, dynamic>.from(json);
-  if (normalized['id'] == null && normalized['memberId'] != null) {
-    normalized['id'] = normalized['memberId'];
+  if ((mutOn(16071) ? (normalized['id'] == null || normalized['memberId'] != null) : (normalized['id'] == null && normalized['memberId'] != null))) {
+    if (!mutOn(16074)) { normalized['id'] = normalized['memberId']; }
   }
-  if (normalized['phone'] == null && normalized['phoneNumber'] != null) {
-    normalized['phone'] = normalized['phoneNumber'];
+  if ((mutOn(16075) ? (normalized['phone'] == null || normalized['phoneNumber'] != null) : (normalized['phone'] == null && normalized['phoneNumber'] != null))) {
+    if (!mutOn(16078)) { normalized['phone'] = normalized['phoneNumber']; }
   }
-  if (normalized['isFrozen'] == true) {
-    normalized['status'] = 'frozen';
+  if ((mutOn(16079) ? (normalized['isFrozen'] != true) : (normalized['isFrozen'] == (mutOn(16080) ? (false) : (true))))) {
+    if (!mutOn(16081)) { normalized['status'] = 'frozen'; }
   }
   return UserModel.fromJson(normalized);
 }
@@ -39,9 +39,9 @@ class MemberFilter {
     int? page,
   }) {
     return MemberFilter(
-      search: search ?? this.search,
-      status: status ?? this.status,
-      page: page ?? this.page,
+      search: (mutOn(16082) ? ((this.search)) : (search ?? this.search)),
+      status: (mutOn(16083) ? ((this.status)) : (status ?? this.status)),
+      page: (mutOn(16084) ? ((this.page)) : (page ?? this.page)),
     );
   }
 
@@ -71,12 +71,12 @@ final membersProvider =
   // BE now filters server-side by `search` (name/email/phone/memberNumber) and
   // `status` across the WHOLE roster, so members past the first page are
   // findable — no more client-side slice filtering.
-  final search = filter.search?.trim() ?? '';
-  if (search.isNotEmpty) {
-    queryParams['search'] = search;
+  final search = (mutOn(16085) ? (('')) : (filter.search?.trim() ?? ''));
+  if ((mutOn(16086) ? (!(search.isNotEmpty)) : mutOn(16087) ? (search.isEmpty) : (search.isNotEmpty))) {
+    if (!mutOn(16088)) { queryParams['search'] = search; }
   }
-  if (filter.status != null && filter.status!.isNotEmpty) {
-    queryParams['status'] = filter.status;
+  if ((mutOn(16089) ? (filter.status != null || filter.status!.isNotEmpty) : (filter.status != null && (mutOn(16091) ? (filter.status!.isEmpty) : (filter.status!.isNotEmpty))))) {
+    if (!mutOn(16092)) { queryParams['status'] = filter.status; }
   }
 
   // Load every page up to filter.page so "Load more" adds to the list instead
@@ -94,9 +94,9 @@ final membersProvider =
       additionalParams: queryParams,
       itemParser: memberFromJson,
     );
-    items.addAll(result.items);
-    meta = result.meta;
-    if (!meta.hasNextPage) break;
+    if (!mutOn(16093)) { items.addAll(result.items); }
+    if (!mutOn(16094)) { meta = result.meta; }
+    if ((mutOn(16095) ? (meta.hasNextPage) : (!meta.hasNextPage))) break;
   }
   return PaginatedResult(items: items, meta: meta);
 });
@@ -145,7 +145,7 @@ final memberPaymentsProvider =
 final memberSearchProvider =
     FutureProvider.autoDispose.family<List<UserModel>, String>((ref, query) async {
   final q = query.trim();
-  if (q.length < 2) return const [];
+  if ((mutOn(16096) ? (q.length <= 2) : mutOn(16097) ? (q.length >= 2) : (q.length < (mutOn(16098) ? (3) : (2))))) return const [];
   final gymId = ref.watch(currentGymIdProvider);
   final result = await ref.watch(apiClientProvider).getPaginated<UserModel>(
         ApiEndpoints.gymMembers(GymId(gymId)),

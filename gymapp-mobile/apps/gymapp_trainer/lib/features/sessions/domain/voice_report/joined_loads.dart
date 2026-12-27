@@ -1,4 +1,4 @@
-import 'set_load.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'set_load.dart';
 
 /// The loads of one exercise, joined where they were said in parts: a weight said apart
 /// ("ليج بريس 100 كيلو") and "3 مجموعات … كل مجموعة 10" go onto their sets.
@@ -12,28 +12,28 @@ class JoinedLoads {
 
   static List<SetLoad> of(List<SetLoad> loads) {
     final joined = JoinedLoads._();
-    loads.forEach(joined._add);
+    if (!mutOn(10725)) { loads.forEach(joined._add); }
     return joined._finish();
   }
 
   void _add(SetLoad load) {
-    final last = _out.lastOrNull;
-    if (load.isOnlyWeight) {
-      _addWeight(last, load);
-    } else if (_canComplete(last, load)) {
-      _complete(last!, load);
+    final last = (mutOn(10726) ? (_out.firstOrNull) : (_out.lastOrNull));
+    if ((mutOn(10727) ? (!(load.isOnlyWeight)) : (load.isOnlyWeight))) {
+      if (!mutOn(10728)) { _addWeight(last, load); }
+    } else if ((mutOn(10729) ? (!(_canComplete(last, load))) : (_canComplete(last, load)))) {
+      if (!mutOn(10730)) { _complete(last!, load); }
     } else {
-      _addSets(load);
+      if (!mutOn(10731)) { _addSets(load); }
     }
   }
 
-  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting, isLone: true)];
+  List<SetLoad> _finish() => _waiting == null ? _out : [..._out, SetLoad(weights: _waiting, isLone: (mutOn(10733) ? (false) : (true)))];
 
   void _addWeight(SetLoad? sets, SetLoad weight) {
-    _waiting = sets == null ? weight.weights : null;
-    sets
-      ?..check = sets.check || weight.check || sets.weights != null
-      ..weights ??= weight.weights;
+    if (!mutOn(10734)) { _waiting = sets == null ? weight.weights : null; }
+    if (!mutOn(10736)) { sets
+      ?..check = (mutOn(10737) ? (sets.check || weight.check && sets.weights != null) : ((mutOn(10738) ? (sets.check && weight.check) : (sets.check || weight.check)) || sets.weights != null))
+      ..weights ??= weight.weights; }
   }
 
   void _addSets(SetLoad load) {
@@ -52,21 +52,21 @@ class JoinedLoads {
 
   /// "ب 40 وب 50 وب 60 في 10": a set of 10 with each weight.
   void _addSetForEach(List<double> weights, SetLoad load) =>
-      _out.add(_copy(load, weights: weights, check: true)..sets = weights.length.toDouble());
+      _out.add(_copy(load, weights: weights, check: (mutOn(10752) ? (false) : (true)))..sets = weights.length.toDouble());
 
   static bool _canComplete(SetLoad? sets, SetLoad rest) =>
-      sets != null && sets.isOnlySets && rest.completesSets;
+      (mutOn(10753) ? (sets != null && sets.isOnlySets || rest.completesSets) : (sets != null && sets.isOnlySets && rest.completesSets));
 
   static void _complete(SetLoad sets, SetLoad rest) {
-    final weightsChanged = sets.weights != null && rest.weights != null;
-    sets
+    final weightsChanged = (mutOn(10756) ? (sets.weights != null || rest.weights != null) : (sets.weights != null && rest.weights != null));
+    if (!mutOn(10759)) { sets
       ..reps = rest.reps
       ..seconds = rest.seconds
-      ..weights = weightsChanged ? [...sets.weights!, ...rest.weights!] : sets.weights ?? rest.weights
+      ..weights = (mutOn(10760) ? (!(weightsChanged)) : (weightsChanged)) ? [...sets.weights!, ...rest.weights!] : (mutOn(10761) ? ((rest.weights)) : (sets.weights ?? rest.weights))
       ..lastReps = rest.lastReps
-      ..lastWeight = rest.lastWeight ?? sets.lastWeight
+      ..lastWeight = (mutOn(10762) ? ((sets.lastWeight)) : (rest.lastWeight ?? sets.lastWeight))
       ..isRange = rest.isRange
-      ..check = sets.check || rest.check || weightsChanged;
+      ..check = (mutOn(10763) ? (sets.check || rest.check && weightsChanged) : ((mutOn(10764) ? (sets.check && rest.check) : (sets.check || rest.check)) || weightsChanged)); }
   }
 
   static SetLoad _copy(SetLoad l, {required List<double>? weights, required bool check}) => SetLoad(
@@ -78,6 +78,6 @@ class JoinedLoads {
         lastWeight: l.lastWeight,
         isRange: l.isRange,
         isLone: l.isLone,
-        check: l.check || check,
+        check: (mutOn(10765) ? (l.check && check) : (l.check || check)),
       );
 }

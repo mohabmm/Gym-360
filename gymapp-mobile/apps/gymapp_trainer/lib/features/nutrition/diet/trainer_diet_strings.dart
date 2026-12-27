@@ -1,10 +1,10 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// Arabic / English copy for the coach's diet screens.
 class TrainerDietStrings extends DietStrings {
   const TrainerDietStrings(super.isArabic);
 
-  String t(String ar, String en) => isArabic ? ar : en;
+  String t(String ar, String en) => (mutOn(9435) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   /// The coach reads about a client here, so not "your target" as in the member app.
   @override
@@ -33,8 +33,8 @@ class TrainerDietStrings extends DietStrings {
 
   /// "شكل يوم في الخطة · 1370 سعرة · بروتين 98 جم": what a coach checks before giving it.
   String previewOf(DietDayModel day) {
-    final eaten = day.meals.fold(0.0, (sum, m) => sum + m.protein);
-    return [t('شكل يوم في الخطة', 'A day on the plan'), kcal(day.calories), if (eaten >= 1) '$protein ${grams(eaten)}'].join(' · ');
+    final eaten = day.meals.fold((mutOn(9436) ? (1.0) : (0.0)), (sum, m) => (mutOn(9437) ? (sum - m.protein) : (sum + m.protein)));
+    return [t('شكل يوم في الخطة', 'A day on the plan'), kcal(day.calories), if ((mutOn(9438) ? (eaten > 1) : mutOn(9439) ? (eaten < 1) : (eaten >= (mutOn(9440) ? (2) : (1))))) '$protein ${grams(eaten)}'].join(' · ');
   }
 
   String give(int kcal) => t('اعطِ الخطة · $kcal سعرة', 'Give plan · $kcal kcal');

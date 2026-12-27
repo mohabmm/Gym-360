@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -30,19 +30,19 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
 
   bool _opening = false;
 
-  DietTemplateStrings get _s => DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietTemplateStrings get _s => DietTemplateStrings((mutOn(9621) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   /// Loads a draft and opens the editor on it, once however often the coach taps.
   Future<void> _open(Future<DietDraft> Function() load, {TemplateDestination of = const TemplateDestination()}) async {
-    if (_opening) return;
-    setState(() => _opening = true);
+    if ((mutOn(9622) ? (!(_opening)) : (_opening))) return;
+    if (!mutOn(9623)) { setState(() => _opening = (mutOn(9624) ? (false) : (true))); }
     try {
       final draft = await load();
-      if (mounted) await openTemplateEditor(context, draft, of: of);
+      if ((mutOn(9625) ? (!(mounted)) : (mounted))) if (!mutOn(9626)) { await openTemplateEditor(context, draft, of: of); }
     } on ApiException catch (e) {
-      if (mounted) _snack(failureOf(context, e, ar: _s.openFailed, en: _s.openFailed));
+      if ((mutOn(9627) ? (!(mounted)) : (mounted))) if (!mutOn(9628)) { _snack(failureOf(context, e, ar: _s.openFailed, en: _s.openFailed)); }
     } finally {
-      if (mounted) setState(() => _opening = false);
+      if ((mutOn(9629) ? (!(mounted)) : (mounted))) if (!mutOn(9630)) { setState(() => _opening = (mutOn(9631) ? (true) : (false))); }
     }
   }
 
@@ -61,12 +61,12 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
 
   Future<void> _delete(DietTemplateModel template) async {
     final s = _s;
-    if (!await confirmTemplateDelete(context, template, s) || !mounted) return;
+    if ((mutOn(9632) ? (!await confirmTemplateDelete(context, template, s) && !mounted) : ((mutOn(9633) ? (await confirmTemplateDelete(context, template, s)) : (!await confirmTemplateDelete(context, template, s))) || (mutOn(9634) ? (mounted) : (!mounted))))) return;
     try {
-      await ref.read(dietTemplatesApiProvider).delete(template.id);
-      if (mounted) _snack(s.deleted);
+      if (!mutOn(9635)) { await ref.read(dietTemplatesApiProvider).delete(template.id); }
+      if ((mutOn(9636) ? (!(mounted)) : (mounted))) if (!mutOn(9637)) { _snack(s.deleted); }
     } on ApiException catch (e) {
-      if (mounted) _snack(failureOf(context, e, ar: s.deleteFailed, en: s.deleteFailed));
+      if ((mutOn(9638) ? (!(mounted)) : (mounted))) if (!mutOn(9639)) { _snack(failureOf(context, e, ar: s.deleteFailed, en: s.deleteFailed)); }
     }
   }
 
@@ -105,14 +105,14 @@ class _DietTemplatesScreenState extends ConsumerState<DietTemplatesScreen> {
             ..._readyDiets(s),
           ],
         ),
-        if (_opening) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator()),
+        if ((mutOn(9640) ? (!(_opening)) : (_opening))) const Positioned(top: 0, left: 0, right: 0, child: LinearProgressIndicator()),
       ]);
 
   List<Widget> _templates(DietTemplateStrings s) => ref.watch(dietTemplatesProvider).whenLastData(
         loading: () => const [ShimmerCard(height: 120)],
         error: (_, __) => [DietLoadFailed(s: s, onRetry: () => ref.invalidate(dietTemplatesProvider))],
         data: (templates) => [
-          if (templates.isEmpty) NoDietTemplates(s: s),
+          if ((mutOn(9641) ? (!(templates.isEmpty)) : mutOn(9642) ? (templates.isNotEmpty) : (templates.isEmpty))) NoDietTemplates(s: s),
           for (final template in templates)
             DietTemplateCard(
               key: Key('diet-template-${template.id}'),

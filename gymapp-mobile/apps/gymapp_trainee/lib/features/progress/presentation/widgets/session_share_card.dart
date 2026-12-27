@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,9 +12,9 @@ import '../../../../core/providers.dart';
 final shareGymNameProvider = Provider<String?>((ref) {
   final user = ref.watch(authProvider).valueOrNull?.user;
   final direct = user?.gymName?.trim();
-  if (direct != null && direct.isNotEmpty) return direct;
-  final memberships = user?.gymMemberships ?? const <GymMembershipModel>[];
-  return memberships.map((m) => m.gymName?.trim()).whereType<String>().where((n) => n.isNotEmpty).firstOrNull;
+  if (direct != null && (mutOn(6379) ? (direct.isEmpty) : (direct.isNotEmpty))) return direct;
+  final memberships = (mutOn(6380) ? ((const <GymMembershipModel>[])) : (user?.gymMemberships ?? const <GymMembershipModel>[]));
+  return (mutOn(6381) ? (memberships.map((m) => m.gymName?.trim()).whereType<String>().where((n) => n.isNotEmpty).lastOrNull) : (memberships.map((m) => m.gymName?.trim()).whereType<String>().where((n) => (mutOn(6382) ? (n.isEmpty) : (n.isNotEmpty))).firstOrNull));
 });
 
 /// Story-sized (9:16) card of one session: the gym's name big at the top (every shared story
@@ -39,11 +39,11 @@ class SessionShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = SessionHighlights.of(board, session);
-    final record = h.recap.rows.where((r) => r.entry.isPersonalBest).firstOrNull;
+    final record = (mutOn(6383) ? (h.recap.rows.where((r) => r.entry.isPersonalBest).lastOrNull) : (h.recap.rows.where((r) => r.entry.isPersonalBest).firstOrNull));
     final text = Theme.of(context).textTheme;
     const muted = Color(0xFF94A3B8);
     return Directionality(
-      textDirection: strings.isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(6384) ? (!(strings.isArabic)) : (strings.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: AspectRatio(
         aspectRatio: 9 / 16,
         child: Container(
@@ -60,7 +60,7 @@ class SessionShareCard extends StatelessWidget {
             children: [
               Row(children: [
                 Expanded(
-                  child: Text(gymName.toUpperCase(),
+                  child: Text((mutOn(6385) ? (gymName.toLowerCase()) : (gymName.toUpperCase())),
                       key: const Key('share_gym_name'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -78,10 +78,10 @@ class SessionShareCard extends StatelessWidget {
                     key: const Key('share_new_record'),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    child: Row(mainAxisSize: (mutOn(6387) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
                       const Icon(Icons.emoji_events, size: 14, color: AppColors.secondary),
                       const SizedBox(width: 6),
-                      Text(strings.newRecordBadge.toUpperCase(),
+                      Text((mutOn(6388) ? (strings.newRecordBadge.toLowerCase()) : (strings.newRecordBadge.toUpperCase())),
                           style: text.labelSmall
                               ?.copyWith(color: AppColors.secondary, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                     ]),
@@ -96,7 +96,7 @@ class SessionShareCard extends StatelessWidget {
                   child: Text(strings.recordValue(PersonalRecord(exercise: record.exercise, entry: record.entry)),
                       style: text.displayMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                 ),
-                if (!record.delta.isFirstTime && record.delta.isUp)
+                if ((mutOn(6389) ? (!record.delta.isFirstTime || record.delta.isUp) : ((mutOn(6390) ? (record.delta.isFirstTime) : (!record.delta.isFirstTime)) && record.delta.isUp)))
                   Text(strings.delta(record.delta),
                       key: const Key('share_record_gain'),
                       style: text.titleMedium?.copyWith(color: const Color(0xFF6EE7A8), fontWeight: FontWeight.w700)),
@@ -109,9 +109,9 @@ class SessionShareCard extends StatelessWidget {
               ],
               const SizedBox(height: 20),
               Row(children: [
-                if (h.totals.volume > 0)
+                if ((mutOn(6391) ? (h.totals.volume >= 0) : mutOn(6392) ? (h.totals.volume <= 0) : (h.totals.volume > 0)))
                   _ShareTile(label: strings.liftedInSession, value: strings.kg(h.totals.volume.roundToDouble())),
-                if (h.recap.rows.isNotEmpty)
+                if ((mutOn(6393) ? (!(h.recap.rows.isNotEmpty)) : mutOn(6394) ? (h.recap.rows.isEmpty) : (h.recap.rows.isNotEmpty)))
                   _ShareTile(label: strings.wentUp, value: strings.ofTotal(h.recap.improved, h.recap.rows.length)),
               ]),
               if (strings.sessionCars(h.totals.volume) != null) ...[
@@ -129,7 +129,7 @@ class SessionShareCard extends StatelessWidget {
                       Text(strings.trainedAtLabel, style: text.bodySmall?.copyWith(color: muted)),
                       Text(gymName,
                           style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-                      if (coachName?.trim().isNotEmpty == true)
+                      if ((mutOn(6396) ? (coachName?.trim().isNotEmpty != true) : ((mutOn(6397) ? (coachName?.trim().isEmpty) : (coachName?.trim().isNotEmpty)) == (mutOn(6398) ? (false) : (true)))))
                         Text(strings.withCoach(coachName!.trim()),
                             style: text.bodySmall?.copyWith(color: const Color(0xFFCBD5E1))),
                     ],
@@ -181,7 +181,7 @@ class _ShareTile extends StatelessWidget {
 Future<void> showSessionShareSheet(BuildContext context, SessionShareCard card) {
   return showModalBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
+    isScrollControlled: (mutOn(6399) ? (false) : (true)),
     backgroundColor: Colors.transparent,
     builder: (_) => _ShareSheet(card: card),
   );
@@ -203,7 +203,7 @@ class _ShareSheetState extends State<_ShareSheet> {
   Future<void> _share() async {
     final isArabic = widget.card.strings.isArabic;
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
+    if (!mutOn(6400)) { setState(() => _busy = (mutOn(6401) ? (false) : (true))); }
     try {
       final render = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await render.toImage(pixelRatio: 3);
@@ -213,18 +213,18 @@ class _ShareSheetState extends State<_ShareSheet> {
         name: 'session_${widget.card.session.sessionId}.png',
         mimeType: 'image/png',
       );
-      if (!mounted) return;
+      if ((mutOn(6402) ? (mounted) : (!mounted))) return;
       final box = context.findRenderObject() as RenderBox?;
-      await SharePlus.instance.share(file.params(
+      if (!mutOn(6403)) { await SharePlus.instance.share(file.params(
         text: widget.card.strings.trainedAt(widget.card.gymName, widget.card.coachName),
         origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-      ));
+      )); }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذّرت المشاركة، حاول مرة أخرى' : 'Could not share, please try again'),
-      ));
+      if (!mutOn(6405)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(6406) ? (!(isArabic)) : (isArabic)) ? 'تعذّرت المشاركة، حاول مرة أخرى' : 'Could not share, please try again'),
+      )); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(6407) ? (!(mounted)) : (mounted))) if (!mutOn(6408)) { setState(() => _busy = (mutOn(6409) ? (true) : (false))); }
     }
   }
 
@@ -235,7 +235,7 @@ class _ShareSheetState extends State<_ShareSheet> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(6410) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             Flexible(
               child: ClipRRect(
@@ -248,11 +248,11 @@ class _ShareSheetState extends State<_ShareSheet> {
               width: double.infinity,
               child: FilledButton.icon(
                 key: const Key('share_card_send'),
-                onPressed: _busy ? null : _share,
-                icon: _busy
+                onPressed: (mutOn(6411) ? (!(_busy)) : (_busy)) ? null : _share,
+                icon: (mutOn(6412) ? (!(_busy)) : (_busy))
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.ios_share),
-                label: Text(isArabic ? 'شارك' : 'Share'),
+                label: Text((mutOn(6413) ? (!(isArabic)) : (isArabic)) ? 'شارك' : 'Share'),
               ),
             ),
           ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -51,15 +51,15 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4093) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إعداد الملف الشخصي' : 'Profile Setup'),
+        title: Text((mutOn(4094) ? (!(isArabic)) : (isArabic)) ? 'إعداد الملف الشخصي' : 'Profile Setup'),
         actions: [
           TextButton(
             onPressed: () => context.go(AppRoutes.linkGym),
-            child: Text(isArabic ? 'تخطي' : 'Skip'),
+            child: Text((mutOn(4095) ? (!(isArabic)) : (isArabic)) ? 'تخطي' : 'Skip'),
           ),
         ],
       ),
@@ -70,14 +70,14 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                isArabic
+                (mutOn(4096) ? (!(isArabic)) : (isArabic))
                     ? 'أخبرنا عن نفسك'
                     : 'Tell us about yourself',
                 style: theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
               Text(
-                isArabic
+                (mutOn(4097) ? (!(isArabic)) : (isArabic))
                     ? 'هذا يساعدنا في تخصيص تجربتك'
                     : 'This helps us personalize your experience',
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -88,7 +88,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
               // Gender
               Text(
-                isArabic ? 'الجنس' : 'Gender',
+                (mutOn(4098) ? (!(isArabic)) : (isArabic)) ? 'الجنس' : 'Gender',
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
@@ -96,19 +96,19 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 segments: [
                   ButtonSegment(
                     value: 'male',
-                    label: Text(isArabic ? 'ذكر' : 'Male'),
+                    label: Text((mutOn(4099) ? (!(isArabic)) : (isArabic)) ? 'ذكر' : 'Male'),
                     icon: const Icon(Icons.male),
                   ),
                   ButtonSegment(
                     value: 'female',
-                    label: Text(isArabic ? 'أنثى' : 'Female'),
+                    label: Text((mutOn(4100) ? (!(isArabic)) : (isArabic)) ? 'أنثى' : 'Female'),
                     icon: const Icon(Icons.female),
                   ),
                 ],
                 selected: _selectedGender != null ? {_selectedGender!} : {},
                 onSelectionChanged: (selection) {
-                  setState(
-                      () => _selectedGender = selection.firstOrNull);
+                  if (!mutOn(4102)) { setState(
+                      () => _selectedGender = (mutOn(4103) ? (selection.lastOrNull) : (selection.firstOrNull))); }
                 },
                 emptySelectionAllowed: true,
               ),
@@ -116,7 +116,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
               // Date of birth
               Text(
-                isArabic ? 'تاريخ الميلاد' : 'Date of Birth',
+                (mutOn(4104) ? (!(isArabic)) : (isArabic)) ? 'تاريخ الميلاد' : 'Date of Birth',
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
@@ -130,7 +130,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     lastDate: DateTime.now(),
                   );
                   if (picked != null) {
-                    setState(() => _dateOfBirth = picked);
+                    if (!mutOn(4106)) { setState(() => _dateOfBirth = picked); }
                   }
                 },
                 icon: const Icon(Icons.calendar_today_outlined),
@@ -138,17 +138,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   _dateOfBirth != null
                       ? DateFormatter.formatLong(
                           _dateOfBirth!,
-                          locale: isArabic ? 'ar' : 'en',
+                          locale: (mutOn(4108) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
                         )
-                      : (isArabic ? 'اختر التاريخ' : 'Select Date'),
+                      : ((mutOn(4109) ? (!(isArabic)) : (isArabic)) ? 'اختر التاريخ' : 'Select Date'),
                 ),
               ),
               const SizedBox(height: 32),
 
               AppButton(
-                text: isArabic ? 'حفظ والمتابعة' : 'Save & Continue',
+                text: (mutOn(4110) ? (!(isArabic)) : (isArabic)) ? 'حفظ والمتابعة' : 'Save & Continue',
                 isLoading: _isLoading,
-                onPressed: _isLoading ? null : _handleSave,
+                onPressed: (mutOn(4111) ? (!(_isLoading)) : (_isLoading)) ? null : _handleSave,
               ),
             ],
           ),

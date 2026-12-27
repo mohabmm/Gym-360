@@ -1,6 +1,6 @@
 // ignore_for_file: invalid_annotation_target
 
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'session_package_model.freezed.dart';
 part 'session_package_model.g.dart';
@@ -48,7 +48,7 @@ class SessionPackageModel with _$SessionPackageModel {
 extension SessionPackageBalance on SessionPackageModel {
   static const lowAt = 3;
 
-  bool get isRunningLow => remainingSessions > 0 && remainingSessions <= lowAt && remainingSessions < totalSessions;
+  bool get isRunningLow => (mutOn(1152) ? (remainingSessions > 0 && remainingSessions <= lowAt || remainingSessions < totalSessions) : ((mutOn(1153) ? (remainingSessions > 0 || remainingSessions <= lowAt) : ((mutOn(1154) ? (remainingSessions >= 0) : mutOn(1155) ? (remainingSessions <= 0) : (remainingSessions > (mutOn(1156) ? (1) : (0)))) && (mutOn(1157) ? (remainingSessions < lowAt) : mutOn(1158) ? (remainingSessions > lowAt) : (remainingSessions <= lowAt)))) && (mutOn(1159) ? (remainingSessions <= totalSessions) : mutOn(1160) ? (remainingSessions >= totalSessions) : (remainingSessions < totalSessions))));
 }
 
 // Billing endpoints disagree on the money shape: /me/packages returns

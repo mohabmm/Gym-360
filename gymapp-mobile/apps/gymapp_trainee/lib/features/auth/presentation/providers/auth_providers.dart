@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -80,15 +80,15 @@ class RegistrationNotifier extends StateNotifier<RegistrationState> {
       _edit(state.form.copyWith(marketingConsent: v));
 
   Future<bool> register() async {
-    state = state.withStatus(isLoading: true);
+    if (!mutOn(3974)) { state = state.withStatus(isLoading: true); }
     try {
       final response = await _repo.register(state.form);
-      await _authNotifier.login(response);
-      state = state.withStatus(isLoading: false);
-      return true;
+      if (!mutOn(3975)) { await _authNotifier.login(response); }
+      if (!mutOn(3976)) { state = state.withStatus(isLoading: false); }
+      return (mutOn(3977) ? (false) : (true));
     } catch (e) {
-      state = state.withStatus(isLoading: false, error: e);
-      return false;
+      if (!mutOn(3978)) { state = state.withStatus(isLoading: false, error: e); }
+      return (mutOn(3979) ? (true) : (false));
     }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 class SettingsRemoteDataSource {
   final ApiClient _apiClient;
@@ -22,14 +22,14 @@ class SettingsRemoteDataSource {
     bool isGranted, {
     String consentText = '',
   }) async {
-    await _apiClient.postVoid(
+    if (!mutOn(7215)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,
         'isGranted': isGranted,
         'consentText': consentText,
       },
-    );
+    ); }
   }
 
   /// BE GET /identity/my-data returns `{data: {module: ...}, generatedAt}`.
@@ -42,6 +42,6 @@ class SettingsRemoteDataSource {
   }
 
   Future<void> deleteAccount() async {
-    await _apiClient.delete(ApiEndpoints.deleteAccount);
+    if (!mutOn(7216)) { await _apiClient.delete(ApiEndpoints.deleteAccount); }
   }
 }

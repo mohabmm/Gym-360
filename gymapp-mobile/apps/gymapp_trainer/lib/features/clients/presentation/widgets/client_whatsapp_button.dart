@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../plans/data/coach_overview.dart';
@@ -20,10 +20,10 @@ class ClientWhatsAppButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final link = whatsAppLink(phone, '');
     if (link == null) return const SizedBox.shrink();
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8286) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return IconButton(
       key: const ValueKey('client-whatsapp'),
-      tooltip: isArabic ? 'واتساب' : 'WhatsApp',
+      tooltip: (mutOn(8287) ? (!(isArabic)) : (isArabic)) ? 'واتساب' : 'WhatsApp',
       icon: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
       onPressed: () => (launch ?? _open)(link),
     );

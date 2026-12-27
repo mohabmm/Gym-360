@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -10,9 +10,9 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8523) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'تقييماتي' : 'My Ratings')),
+      appBar: AppBar(title: Text((mutOn(8524) ? (!(isArabic)) : (isArabic)) ? 'تقييماتي' : 'My Ratings')),
       body: TabletBody(
         child: RefreshIndicator(
           onRefresh: () async => ref.invalidate(myRatingsProvider),
@@ -60,11 +60,11 @@ class _RatingCard extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            if (average == 0) _NotRatedYet(isArabic: isArabic) else _Stars(average: average),
-            if (timesBest > 0) ...[
+            if ((mutOn(8525) ? (average != 0) : (average == 0))) _NotRatedYet(isArabic: isArabic) else _Stars(average: average),
+            if ((mutOn(8526) ? (timesBest >= 0) : mutOn(8527) ? (timesBest <= 0) : (timesBest > 0))) ...[
               const Divider(height: 24),
               Text('$timesBest', style: _boldAmber(context)),
-              Text(isArabic ? 'مرات مدرب الشهر' : 'Times Coach of the Month', style: Theme.of(context).textTheme.bodySmall),
+              Text((mutOn(8528) ? (!(isArabic)) : (isArabic)) ? 'مرات مدرب الشهر' : 'Times Coach of the Month', style: Theme.of(context).textTheme.bodySmall),
             ],
           ],
         ),
@@ -83,8 +83,8 @@ class _Stars extends StatelessWidget {
 
   /// Star number [i], from 0: full up to the average, half when at least half of it is earned.
   IconData _star(int i) {
-    if (average >= i + 1) return Icons.star;
-    return average >= i + 0.5 ? Icons.star_half : Icons.star_border;
+    if ((mutOn(8529) ? (average > i + 1) : mutOn(8530) ? (average < i + 1) : (average >= i + 1))) return Icons.star;
+    return (mutOn(8531) ? (average > i + 0.5) : mutOn(8532) ? (average < i + 0.5) : (average >= i + 0.5)) ? Icons.star_half : Icons.star_border;
   }
 
   @override
@@ -111,8 +111,8 @@ class _NotRatedYet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
         icon: Icons.star_border_rounded,
-        title: isArabic ? 'لا توجد تقييمات بعد' : 'No ratings yet',
-        subtitle: isArabic ? 'ستظهر تقييمات العملاء هنا بعد الجلسات' : 'Client ratings will appear here after sessions',
+        title: (mutOn(8533) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تقييمات بعد' : 'No ratings yet',
+        subtitle: (mutOn(8534) ? (!(isArabic)) : (isArabic)) ? 'ستظهر تقييمات العملاء هنا بعد الجلسات' : 'Client ratings will appear here after sessions',
       );
 }
 
@@ -128,21 +128,21 @@ class _Testimonials extends StatelessWidget {
     final theme = Theme.of(context);
     final comments = [
       for (final t in profile['testimonials'] as List? ?? const [])
-        if ('${(t as Map)['commentText'] ?? ''}'.trim() case final text when text.isNotEmpty) text,
+        if ('${(t as Map)['commentText'] ?? ''}'.trim() case final text when (mutOn(8535) ? (text.isEmpty) : (text.isNotEmpty))) text,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isArabic ? 'اراء العملاء' : 'Client Testimonials',
+          (mutOn(8536) ? (!(isArabic)) : (isArabic)) ? 'اراء العملاء' : 'Client Testimonials',
           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        if (comments.isEmpty)
+        if ((mutOn(8537) ? (!(comments.isEmpty)) : mutOn(8538) ? (comments.isNotEmpty) : (comments.isEmpty)))
           EmptyState(
             icon: Icons.star_outline,
-            title: isArabic ? 'لا توجد اراء بعد' : 'No testimonials yet',
-            subtitle: isArabic ? 'ستظهر اراء العملاء المعتمدة هنا' : 'Approved client testimonials will appear here',
+            title: (mutOn(8539) ? (!(isArabic)) : (isArabic)) ? 'لا توجد اراء بعد' : 'No testimonials yet',
+            subtitle: (mutOn(8540) ? (!(isArabic)) : (isArabic)) ? 'ستظهر اراء العملاء المعتمدة هنا' : 'Approved client testimonials will appear here',
           ),
         for (final comment in comments)
           Card(

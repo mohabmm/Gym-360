@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// Monitors network connectivity state.
@@ -12,7 +12,7 @@ class ConnectivityService {
   bool _isConnected = true;
 
   ConnectivityService({Connectivity? connectivity})
-      : _connectivity = connectivity ?? Connectivity();
+      : _connectivity = (mutOn(2419) ? ((Connectivity())) : (connectivity ?? Connectivity()));
 
   /// Stream of connectivity state changes.
   Stream<bool> get onConnectivityChanged => _connectionController.stream;
@@ -23,24 +23,24 @@ class ConnectivityService {
   /// Initialize and start monitoring.
   Future<void> initialize() async {
     final result = await _connectivity.checkConnectivity();
-    if (_connectionController.isClosed) return; // the screen closed meanwhile
-    _isConnected = _hasConnection(result);
-    _connectionController.add(_isConnected);
+    if ((mutOn(2420) ? (!(_connectionController.isClosed)) : (_connectionController.isClosed))) return; // the screen closed meanwhile
+    if (!mutOn(2421)) { _isConnected = _hasConnection(result); }
+    if (!mutOn(2422)) { _connectionController.add(_isConnected); }
 
-    _changes = _connectivity.onConnectivityChanged.listen((result) {
+    if (!mutOn(2423)) { _changes = _connectivity.onConnectivityChanged.listen((result) {
       final connected = _hasConnection(result);
-      if (connected != _isConnected) {
-        _isConnected = connected;
-        _connectionController.add(_isConnected);
+      if ((mutOn(2424) ? (connected == _isConnected) : (connected != _isConnected))) {
+        if (!mutOn(2425)) { _isConnected = connected; }
+        if (!mutOn(2426)) { _connectionController.add(_isConnected); }
       }
-    });
+    }); }
   }
 
   /// Everything but "none" may reach the server: a VPN or an iPhone's "other" network does too.
-  bool _hasConnection(ConnectivityResult result) => result != ConnectivityResult.none;
+  bool _hasConnection(ConnectivityResult result) => (mutOn(2427) ? (result == ConnectivityResult.none) : (result != ConnectivityResult.none));
 
   void dispose() {
-    unawaited(_changes?.cancel());
-    _connectionController.close();
+    if (!mutOn(2428)) { unawaited(_changes?.cancel()); }
+    if (!mutOn(2429)) { _connectionController.close(); }
   }
 }

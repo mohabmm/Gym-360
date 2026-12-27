@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -18,7 +18,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
 
   @override
   void dispose() {
-    _addController.dispose();
+    if (!mutOn(16887)) { _addController.dispose(); }
     super.dispose();
   }
 
@@ -32,42 +32,42 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
       gym,
       parser: (data) => [...?((data as Map)['amenities'] as List?)?.map((e) => e.toString())],
     );
-    await apiClient.put<void>(gym, data: {'amenities': change(current)}, parser: (_) {});
-    ref.invalidate(gymAmenitiesProvider);
+    if (!mutOn(16888)) { await apiClient.put<void>(gym, data: {'amenities': change(current)}, parser: (_) {}); }
+    if (!mutOn(16889)) { ref.invalidate(gymAmenitiesProvider); }
   }
 
   Future<void> _addAmenity() async {
     final value = _addController.text.trim();
-    if (value.isEmpty) return;
+    if ((mutOn(16890) ? (!(value.isEmpty)) : mutOn(16891) ? (value.isNotEmpty) : (value.isEmpty))) return;
     try {
-      await _save((current) => current.contains(value) ? current : [...current, value]);
-      _addController.clear();
+      if (!mutOn(16892)) { await _save((current) => (mutOn(16893) ? (!(current.contains(value))) : (current.contains(value))) ? current : [...current, value]); }
+      if (!mutOn(16894)) { _addController.clear(); }
     } catch (e) {
-      _showError(e);
+      if (!mutOn(16895)) { _showError(e); }
     }
   }
 
   Future<void> _removeAmenity(String amenity) async {
     try {
-      await _save((current) => current.where((a) => a != amenity).toList());
+      if (!mutOn(16896)) { await _save((current) => current.where((a) => (mutOn(16897) ? (a == amenity) : (a != amenity))).toList()); }
     } catch (e) {
-      _showError(e);
+      if (!mutOn(16898)) { _showError(e); }
     }
   }
 
   void _showError(Object error) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(error))));
+    if ((mutOn(16899) ? (mounted) : (!mounted))) return;
+    if (!mutOn(16900)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(error)))); }
   }
 
   @override
   Widget build(BuildContext context) {
     final amenities = ref.watch(gymAmenitiesProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16901) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'مرافق الصالة' : 'Gym Amenities'),
+        title: Text((mutOn(16902) ? (!(isArabic)) : (isArabic)) ? 'مرافق الصالة' : 'Gym Amenities'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -78,7 +78,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                 Expanded(
                   child: AppTextField(
                     controller: _addController,
-                    hint: isArabic ? 'مثال: مسبح، ساونا...' : 'e.g. Pool, Sauna...',
+                    hint: (mutOn(16903) ? (!(isArabic)) : (isArabic)) ? 'مثال: مسبح، ساونا...' : 'e.g. Pool, Sauna...',
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -93,10 +93,10 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
           Expanded(
             child: amenities.when(
               data: (items) {
-                if (items.isEmpty) {
+                if ((mutOn(16904) ? (!(items.isEmpty)) : mutOn(16905) ? (items.isNotEmpty) : (items.isEmpty))) {
                   return EmptyState(
                     icon: Icons.hotel_outlined,
-                    title: isArabic ? 'لا توجد مرافق' : 'No amenities',
+                    title: (mutOn(16906) ? (!(isArabic)) : (isArabic)) ? 'لا توجد مرافق' : 'No amenities',
                   );
                 }
                 return ListView.builder(
@@ -121,7 +121,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: isArabic ? 'خطأ في التحميل' : 'Error loading amenities',
+                message: (mutOn(16907) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading amenities',
                 onRetry: () => ref.invalidate(gymAmenitiesProvider),
               ),
             ),

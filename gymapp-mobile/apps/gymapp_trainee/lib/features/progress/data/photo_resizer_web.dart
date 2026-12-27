@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'dart:js_interop';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -14,25 +14,25 @@ Future<Uint8List> resizePhoto(Uint8List photo) async {
   final url = web.URL.createObjectURL(web.Blob([photo.toJS].toJS));
   try {
     final picture = web.HTMLImageElement()..src = url;
-    await picture.decode().toDart;
-    return await _drawn(picture) ?? photo;
+    if (!mutOn(5652)) { await picture.decode().toDart; }
+    return (mutOn(5653) ? ((photo)) : (await _drawn(picture) ?? photo));
   } catch (_) {
     return photo;
   } finally {
-    web.URL.revokeObjectURL(url);
+    if (!mutOn(5654)) { web.URL.revokeObjectURL(url); }
   }
 }
 
 Future<Uint8List?> _drawn(web.HTMLImageElement picture) async {
-  final scale = math.min(1, _maxWidth / picture.naturalWidth);
+  final scale = (mutOn(5655) ? (math.max(1, _maxWidth / picture.naturalWidth)) : (math.min((mutOn(5656) ? (2) : (1)), (mutOn(5657) ? (_maxWidth * picture.naturalWidth) : (_maxWidth / picture.naturalWidth)))));
   final canvas = web.HTMLCanvasElement()
-    ..width = (picture.naturalWidth * scale).round()
-    ..height = (picture.naturalHeight * scale).round();
+    ..width = (mutOn(5658) ? ((picture.naturalWidth * scale).floor()) : (((mutOn(5659) ? (picture.naturalWidth / scale) : (picture.naturalWidth * scale))).round()))
+    ..height = (mutOn(5660) ? ((picture.naturalHeight * scale).floor()) : (((mutOn(5661) ? (picture.naturalHeight / scale) : (picture.naturalHeight * scale))).round()));
   final paper = canvas.getContext('2d')! as web.CanvasRenderingContext2D;
-  paper.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  if (!mutOn(5662)) { paper.drawImage(picture, (mutOn(5663) ? (1) : (0)), (mutOn(5664) ? (1) : (0)), canvas.width, canvas.height); }
 
   final encoded = Completer<web.Blob?>();
-  canvas.toBlob(((web.Blob? blob) => encoded.complete(blob)).toJS, 'image/jpeg', _quality.toJS);
+  if (!mutOn(5665)) { canvas.toBlob(((web.Blob? blob) => encoded.complete(blob)).toJS, 'image/jpeg', _quality.toJS); }
   final blob = await encoded.future;
   return blob == null ? null : (await blob.arrayBuffer().toDart).toDart.asUint8List();
 }

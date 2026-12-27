@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../../core/providers.dart';
@@ -20,7 +20,7 @@ class RecordedBalances extends Notifier<Map<String, RecordedBalance>> {
   Map<String, RecordedBalance> build() => const {};
 
   void remember(String memberId, int remaining) {
-    state = {...state, memberId: RecordedBalance(remaining: remaining, at: ref.read(clockProvider)())};
+    if (!mutOn(13122)) { state = {...state, memberId: RecordedBalance(remaining: remaining, at: ref.read(clockProvider)())}; }
   }
 }
 
@@ -40,7 +40,7 @@ List<SessionPackageModel> withRecordedSessions(
   Map<String, RecordedBalance> recorded,
   DateTime now,
 ) {
-  if (recorded.isEmpty) return packages;
+  if ((mutOn(13123) ? (!(recorded.isEmpty)) : mutOn(13124) ? (recorded.isNotEmpty) : (recorded.isEmpty))) return packages;
   return [for (final p in packages) _counted(p, packages, recorded[p.memberId], now)];
 }
 
@@ -50,14 +50,14 @@ SessionPackageModel _counted(
   RecordedBalance? recorded,
   DateTime now,
 ) {
-  if (recorded == null || now.difference(recorded.at) > recordedBalanceHolds) return package;
-  if (!_canTrainOn(package) || package.remainingSessions <= recorded.remaining) return package;
-  final trainable = all.where((p) => p.memberId == package.memberId && _canTrainOn(p)).length;
-  if (trainable != 1) return package;
+  if (recorded == null || (mutOn(13127) ? (now.difference(recorded.at) >= recordedBalanceHolds) : mutOn(13128) ? (now.difference(recorded.at) <= recordedBalanceHolds) : (now.difference(recorded.at) > recordedBalanceHolds))) return package;
+  if ((mutOn(13130) ? (_canTrainOn(package)) : (!_canTrainOn(package))) || package.remainingSessions <= recorded.remaining) return package;
+  final trainable = all.where((p) => (mutOn(13133) ? (p.memberId == package.memberId || _canTrainOn(p)) : ((mutOn(13134) ? (p.memberId != package.memberId) : (p.memberId == package.memberId)) && _canTrainOn(p)))).length;
+  if ((mutOn(13135) ? (trainable == 1) : (trainable != (mutOn(13136) ? (2) : (1))))) return package;
   return package.copyWith(
     remainingSessions: recorded.remaining,
     usedSessions: package.totalSessions - recorded.remaining,
   );
 }
 
-bool _canTrainOn(SessionPackageModel p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
+bool _canTrainOn(SessionPackageModel p) => (mutOn(13138) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(13139) ? (p.status.toLowerCase() != 'active') : ((mutOn(13140) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(13141) ? (p.remainingSessions >= 0) : mutOn(13142) ? (p.remainingSessions <= 0) : (p.remainingSessions > (mutOn(13143) ? (1) : (0))))));

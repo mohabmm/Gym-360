@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,32 +14,32 @@ class ExerciseLibraryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(7397) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final logsAsync = ref.watch(workoutLogsProvider);
     final assignmentsAsync = ref.watch(workoutAssignmentsProvider);
     final exercisesAsync = ref.watch(exerciseLibraryProvider);
     final searchQuery = ref.watch(exerciseSearchQueryProvider);
     // Coach-logged sessions live in "My training"; the self-log history is the fallback.
-    final historyRoute = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress)
+    final historyRoute = (mutOn(7398) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress)))
         ? AppRoutes.exerciseProgress
         : AppRoutes.workoutHistory;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'التمارين' : 'Workouts'),
+        title: Text((mutOn(7399) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Workouts'),
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
-            tooltip: isArabic ? 'السجل' : 'History',
+            tooltip: (mutOn(7400) ? (!(isArabic)) : (isArabic)) ? 'السجل' : 'History',
             onPressed: () => context.push(historyRoute),
           ),
         ],
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(workoutLogsProvider);
-          ref.invalidate(workoutAssignmentsProvider);
-          ref.invalidate(exerciseLibraryProvider);
+          if (!mutOn(7401)) { ref.invalidate(workoutLogsProvider); }
+          if (!mutOn(7402)) { ref.invalidate(workoutAssignmentsProvider); }
+          if (!mutOn(7403)) { ref.invalidate(exerciseLibraryProvider); }
         },
         child: CustomScrollView(
           slivers: [
@@ -52,12 +52,12 @@ class ExerciseLibraryScreen extends ConsumerWidget {
             ),
 
             // When searching, show exercise library results instead of workouts
-            if (searchQuery.isNotEmpty) ...[
+            if ((mutOn(7404) ? (!(searchQuery.isNotEmpty)) : mutOn(7405) ? (searchQuery.isEmpty) : (searchQuery.isNotEmpty))) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: Text(
-                    isArabic ? 'نتائج البحث' : 'Search Results',
+                    (mutOn(7406) ? (!(isArabic)) : (isArabic)) ? 'نتائج البحث' : 'Search Results',
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
@@ -67,12 +67,12 @@ class ExerciseLibraryScreen extends ConsumerWidget {
               ),
               exercisesAsync.when(
                 data: (exercises) {
-                  if (exercises.isEmpty) {
+                  if ((mutOn(7407) ? (!(exercises.isEmpty)) : mutOn(7408) ? (exercises.isNotEmpty) : (exercises.isEmpty))) {
                     return SliverToBoxAdapter(
                       child: EmptyState(
                         icon: Icons.search_off,
-                        title: isArabic ? 'لا توجد نتائج' : 'No results',
-                        subtitle: isArabic
+                        title: (mutOn(7409) ? (!(isArabic)) : (isArabic)) ? 'لا توجد نتائج' : 'No results',
+                        subtitle: (mutOn(7410) ? (!(isArabic)) : (isArabic))
                             ? 'جرب كلمة بحث أخرى'
                             : 'Try a different search term',
                       ),
@@ -106,7 +106,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: assignmentsAsync.when(
                   data: (assignments) {
-                    if (assignments.isEmpty) return const SizedBox.shrink();
+                    if ((mutOn(7411) ? (!(assignments.isEmpty)) : mutOn(7412) ? (assignments.isNotEmpty) : (assignments.isEmpty))) return const SizedBox.shrink();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -114,7 +114,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 4),
                           child: Text(
-                            isArabic ? 'تمارين مخصصة لك' : 'Assigned Workouts',
+                            (mutOn(7413) ? (!(isArabic)) : (isArabic)) ? 'تمارين مخصصة لك' : 'Assigned Workouts',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall
@@ -149,7 +149,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        isArabic ? 'تماريني الأخيرة' : 'Recent Workouts',
+                        (mutOn(7414) ? (!(isArabic)) : (isArabic)) ? 'تماريني الأخيرة' : 'Recent Workouts',
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
@@ -162,7 +162,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
 
               logsAsync.when(
                 data: (logs) {
-                  if (logs.isEmpty) {
+                  if ((mutOn(7415) ? (!(logs.isEmpty)) : mutOn(7416) ? (logs.isNotEmpty) : (logs.isEmpty))) {
                     return SliverToBoxAdapter(
                       child: EmptyState(
                         icon: Icons.fitness_center_outlined,
@@ -171,12 +171,12 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                       ),
                     );
                   }
-                  final recent = logs.take(5).toList();
+                  final recent = (mutOn(7417) ? (logs.skip(5)) : (logs.take(5))).toList();
                   return SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                        if (index == recent.length) {
-                          if (logs.length <= recent.length) {
+                        if ((mutOn(7418) ? (index != recent.length) : (index == recent.length))) {
+                          if ((mutOn(7419) ? (logs.length < recent.length) : mutOn(7420) ? (logs.length > recent.length) : (logs.length <= recent.length))) {
                             return const SizedBox.shrink();
                           }
                           return Padding(
@@ -186,7 +186,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                               onPressed: () =>
                                   context.push(historyRoute),
                               child: Text(
-                                isArabic ? 'عرض الكل' : 'View all',
+                                (mutOn(7421) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View all',
                               ),
                             ),
                           );
@@ -219,7 +219,7 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(
-                    isArabic ? 'مكتبة التمارين' : 'Exercise Library',
+                    (mutOn(7422) ? (!(isArabic)) : (isArabic)) ? 'مكتبة التمارين' : 'Exercise Library',
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
@@ -230,12 +230,12 @@ class ExerciseLibraryScreen extends ConsumerWidget {
 
               exercisesAsync.when(
                 data: (exercises) {
-                  if (exercises.isEmpty) {
+                  if ((mutOn(7423) ? (!(exercises.isEmpty)) : mutOn(7424) ? (exercises.isNotEmpty) : (exercises.isEmpty))) {
                     return SliverToBoxAdapter(
                       child: EmptyState(
                         icon: Icons.fitness_center_outlined,
-                        title: isArabic ? 'لا توجد تمارين' : 'No exercises',
-                        subtitle: isArabic
+                        title: (mutOn(7425) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين' : 'No exercises',
+                        subtitle: (mutOn(7426) ? (!(isArabic)) : (isArabic))
                             ? 'ابحث عن تمرين بالأعلى'
                             : 'Search for an exercise above',
                       ),
@@ -282,7 +282,7 @@ class _SearchBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return TextField(
       decoration: InputDecoration(
-        hintText: isArabic ? 'ابحث عن تمرين...' : 'Search exercises...',
+        hintText: (mutOn(7427) ? (!(isArabic)) : (isArabic)) ? 'ابحث عن تمرين...' : 'Search exercises...',
         prefixIcon: const Icon(Icons.search),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -290,7 +290,7 @@ class _SearchBar extends ConsumerWidget {
         filled: true,
       ),
       onChanged: (value) {
-        ref.read(exerciseSearchQueryProvider.notifier).state = value;
+        if (!mutOn(7428)) { ref.read(exerciseSearchQueryProvider.notifier).state = value; }
       },
     );
   }
@@ -304,8 +304,8 @@ class _ExerciseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = isArabic && exercise.nameAr != null ? exercise.nameAr! : exercise.name;
-    final muscles = exercise.muscleGroups.isEmpty
+    final name = (mutOn(7429) ? (isArabic || exercise.nameAr != null) : (isArabic && exercise.nameAr != null)) ? exercise.nameAr! : exercise.name;
+    final muscles = (mutOn(7431) ? (!(exercise.muscleGroups.isEmpty)) : mutOn(7432) ? (exercise.muscleGroups.isNotEmpty) : (exercise.muscleGroups.isEmpty))
         ? null
         : ExerciseLabels.muscleGroups(exercise.muscleGroups, language: AppLanguage.of(context));
     return ListTile(
@@ -330,7 +330,7 @@ class _WorkoutLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
+    final dateStr = DateFormat((mutOn(7434) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
         .format(log.date ?? log.startedAt.toLocal());
     final title =
         log.workoutName ?? TraineePlanStrings(isArabic).sessionWithCoach;
@@ -358,7 +358,7 @@ class _WorkoutLogTile extends StatelessWidget {
             Text(dateStr),
             if (log.durationMinutes != null)
               Text(
-                '${log.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • ${TraineePlanStrings(isArabic).setCount(log.sets.length)}',
+                '${log.durationMinutes} ${(mutOn(7436) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'} • ${TraineePlanStrings(isArabic).setCount(log.sets.length)}',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -401,14 +401,14 @@ class _WorkoutAssignmentTile extends StatelessWidget {
           child: const Icon(Icons.assignment, color: Colors.orange),
         ),
         title: Text(
-          workout?.name ?? (isArabic ? 'تمرين مخصص' : 'Assigned Workout'),
+          workout?.name ?? ((mutOn(7438) ? (!(isArabic)) : (isArabic)) ? 'تمرين مخصص' : 'Assigned Workout'),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text(isArabic ? 'من المدرب' : 'From trainer'),
+        subtitle: Text((mutOn(7439) ? (!(isArabic)) : (isArabic)) ? 'من المدرب' : 'From trainer'),
         trailing: FilledButton.tonal(
           onPressed: () => context
               .push('${AppRoutes.workoutPreview}?workoutId=$workoutId'),
-          child: Text(isArabic ? 'عرض' : 'View'),
+          child: Text((mutOn(7440) ? (!(isArabic)) : (isArabic)) ? 'عرض' : 'View'),
         ),
       ),
     );

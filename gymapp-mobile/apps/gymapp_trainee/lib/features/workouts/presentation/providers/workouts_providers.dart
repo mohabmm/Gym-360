@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
@@ -19,7 +19,7 @@ final workoutsRepositoryProvider = Provider<WorkoutsRepository>((ref) {
 
 /// All workouts (assigned + templates)
 final workoutsProvider = FutureProvider.autoDispose<List<WorkoutModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(7391)) { ref.keepForMember(); }
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getWorkouts();
 });
@@ -27,7 +27,7 @@ final workoutsProvider = FutureProvider.autoDispose<List<WorkoutModel>>((ref) as
 /// Workout assignments from trainer
 final workoutAssignmentsProvider =
     FutureProvider.autoDispose<List<WorkoutAssignmentModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(7392)) { ref.keepForMember(); }
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getWorkoutAssignments();
 });
@@ -35,7 +35,7 @@ final workoutAssignmentsProvider =
 /// Single workout detail
 final workoutDetailProvider =
     FutureProvider.autoDispose.family<WorkoutModel, String>((ref, id) async {
-  ref.keepForMember();
+  if (!mutOn(7393)) { ref.keepForMember(); }
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getWorkoutById(id);
 });
@@ -43,7 +43,7 @@ final workoutDetailProvider =
 /// Workout history/logs
 final workoutLogsProvider =
     FutureProvider.autoDispose<List<WorkoutLogModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(7394)) { ref.keepForMember(); }
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getWorkoutLogs();
 });
@@ -56,5 +56,5 @@ final exerciseLibraryProvider =
     FutureProvider.autoDispose<List<ExerciseModel>>((ref) async {
   final query = ref.watch(exerciseSearchQueryProvider);
   final repo = ref.watch(workoutsRepositoryProvider);
-  return repo.getExercises(query: query.isEmpty ? null : query);
+  return repo.getExercises(query: (mutOn(7395) ? (!(query.isEmpty)) : mutOn(7396) ? (query.isNotEmpty) : (query.isEmpty)) ? null : query);
 });

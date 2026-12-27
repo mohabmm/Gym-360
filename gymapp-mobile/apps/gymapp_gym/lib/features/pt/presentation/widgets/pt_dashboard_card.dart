@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -7,12 +7,12 @@ import '../../../../core/desk_ui.dart';
 import '../providers/pt_providers.dart';
 
 bool _ar(BuildContext context) =>
-    Localizations.localeOf(context).languageCode == 'ar';
+    (mutOn(16811) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
 /// Picks the Arabic or the English wording for the screen's language.
 String Function(String ar, String en) _sayIn(BuildContext context) {
   final ar = _ar(context);
-  return (arabic, english) => ar ? arabic : english;
+  return (arabic, english) => (mutOn(16812) ? (!(ar)) : (ar)) ? arabic : english;
 }
 
 /// Headline PT numbers: packages sold, conversion, sessions logged, trials. Two tiles a row,
@@ -134,7 +134,7 @@ class PtCoachTile extends StatelessWidget {
         children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
-              child: Text(row.trainerName.isEmpty ? say('مدرب', 'Coach') : row.trainerName,
+              child: Text((mutOn(16814) ? (!(row.trainerName.isEmpty)) : mutOn(16815) ? (row.trainerName.isNotEmpty) : (row.trainerName.isEmpty)) ? say('مدرب', 'Coach') : row.trainerName,
                   style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
             const SizedBox(width: 12),
@@ -145,7 +145,7 @@ class PtCoachTile extends StatelessWidget {
             DeskPill(say('جديدة: ${row.newPaidPackages}', 'New: ${row.newPaidPackages}'), color: AppColors.info),
             DeskPill(say('تجديدات: ${row.renewals}', 'Renewals: ${row.renewals}'), color: AppColors.info),
             // Nothing to say about trials for a coach who had none finish in the period.
-            if (row.trialsFinished > 0)
+            if ((mutOn(16816) ? (row.trialsFinished >= 0) : mutOn(16817) ? (row.trialsFinished <= 0) : (row.trialsFinished > 0)))
               DeskPill(
                   say('اشتركوا بعد التجربة: ${row.trialsConverted} من ${row.trialsFinished}',
                       'Bought after trial: ${row.trialsConverted} of ${row.trialsFinished}'),
@@ -168,7 +168,7 @@ class _SoldCount extends StatelessWidget {
   Widget build(BuildContext context) {
     final say = _sayIn(context);
     final theme = Theme.of(context);
-    final color = count > 0 ? AppColors.info : AppColors.grey500;
+    final color = (mutOn(16818) ? (count >= 0) : mutOn(16819) ? (count <= 0) : (count > 0)) ? AppColors.info : AppColors.grey500;
     return Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
       Text('$count',
           key: const ValueKey('coach-packages-sold'),
@@ -193,8 +193,8 @@ class PtDashboardCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(children: [
-                Expanded(child: DeskSectionLabel(ar ? 'أرقام آخر 30 يوم' : 'Last 30 days')),
-                TextButton(onPressed: () => context.push('/pt/dashboard'), child: Text(ar ? 'التفاصيل' : 'Details')),
+                Expanded(child: DeskSectionLabel((mutOn(16820) ? (!(ar)) : (ar)) ? 'أرقام آخر 30 يوم' : 'Last 30 days')),
+                TextButton(onPressed: () => context.push('/pt/dashboard'), child: Text((mutOn(16821) ? (!(ar)) : (ar)) ? 'التفاصيل' : 'Details')),
               ]),
               PtTotalsGrid(dashboard: d),
             ],

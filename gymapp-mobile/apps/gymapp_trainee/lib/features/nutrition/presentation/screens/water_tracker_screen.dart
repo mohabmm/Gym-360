@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
@@ -10,8 +10,8 @@ import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
 
 String _fmtLiters(double liters) {
-  final s = liters.toStringAsFixed(2);
-  return s.endsWith('0') ? liters.toStringAsFixed(1) : s;
+  final s = liters.toStringAsFixed((mutOn(5346) ? (3) : (2)));
+  return (mutOn(5347) ? (!(s.endsWith('0'))) : mutOn(5348) ? (s.startsWith('0')) : (s.endsWith('0'))) ? liters.toStringAsFixed((mutOn(5349) ? (2) : (1))) : s;
 }
 
 class WaterTrackerScreen extends ConsumerWidget {
@@ -19,16 +19,16 @@ class WaterTrackerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5350) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final waterAsync = ref.watch(waterLogProvider);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) ref.invalidate(todaysWaterProvider);
+        if ((mutOn(5351) ? (!(didPop)) : (didPop))) if (!mutOn(5352)) { ref.invalidate(todaysWaterProvider); }
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isArabic ? 'متابعة الماء' : 'Water Tracker'),
+          title: Text((mutOn(5353) ? (!(isArabic)) : (isArabic)) ? 'متابعة الماء' : 'Water Tracker'),
         ),
         body: TabletBody(child: RefreshIndicator(
         onRefresh: () => awaitReloads([ref.refresh(waterLogProvider.future)]),
@@ -36,7 +36,7 @@ class WaterTrackerScreen extends ConsumerWidget {
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: isArabic
+            message: (mutOn(5354) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل متابعة الماء. يرجى المحاولة مرة أخرى.'
                 : 'Could not load the water tracker. Please try again.',
             onRetry: () => ref.invalidate(waterLogProvider),
@@ -77,7 +77,7 @@ class _WaterTrackerContent extends StatelessWidget {
 
           // Quick add buttons
           Text(
-            isArabic ? 'أضف ماء' : 'Add Water',
+            (mutOn(5355) ? (!(isArabic)) : (isArabic)) ? 'أضف ماء' : 'Add Water',
             style: Theme.of(context)
                 .textTheme
                 .titleSmall
@@ -89,7 +89,7 @@ class _WaterTrackerContent extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Recent entries
-          if (log.entries.isNotEmpty) ..._todaysLog(context),
+          if ((mutOn(5357) ? (log.entries.isEmpty) : mutOn(5356) ? (!(log.entries.isNotEmpty)) : (log.entries.isNotEmpty))) ..._todaysLog(context),
         ],
       ),
     );
@@ -99,7 +99,7 @@ class _WaterTrackerContent extends StatelessWidget {
     // Guard targetMl == 0 (a user with no target set): 0/0 = NaN, and
     // CircularPercentIndicator asserts 0 <= percent <= 1, so NaN crashes the
     // screen.
-    final percentage = (log.targetMl > 0
+    final percentage = ((mutOn(5358) ? (log.targetMl >= 0) : mutOn(5359) ? (log.targetMl <= 0) : (log.targetMl > 0))
             ? log.totalMl / log.targetMl
             : 0.0)
         .clamp(0.0, 1.0);
@@ -108,7 +108,7 @@ class _WaterTrackerContent extends StatelessWidget {
       lineWidth: 16.0,
       percent: percentage,
       center: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(5360) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           const Icon(Icons.water_drop, color: Colors.cyan, size: 32),
           const SizedBox(height: 4),
@@ -164,11 +164,11 @@ class _WaterTrackerContent extends StatelessWidget {
 
   List<Widget> _todaysLog(BuildContext context) => [
       Align(
-        alignment: isArabic
+        alignment: (mutOn(5362) ? (!(isArabic)) : (isArabic))
             ? Alignment.centerRight
             : Alignment.centerLeft,
         child: Text(
-          isArabic ? 'السجل اليومي' : 'Today\'s Log',
+          (mutOn(5363) ? (!(isArabic)) : (isArabic)) ? 'السجل اليومي' : 'Today\'s Log',
           style: Theme.of(context)
               .textTheme
               .titleSmall
@@ -176,7 +176,7 @@ class _WaterTrackerContent extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      ...log.entries.reversed.take(8).map(
+      ...(mutOn(5364) ? (log.entries.reversed.skip(8)) : (log.entries.reversed.take(8))).map(
             (e) {
               // BE ships loggedAt as UTC; render in the device's local
               // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
@@ -200,14 +200,14 @@ class _WaterTrackerContent extends StatelessWidget {
 /// English one/other distinction — fixes BUG-16 where "1 glasses today"
 /// appeared after the first entry.
 String _glassesLabel(int count, {required bool isArabic}) {
-  if (!isArabic) {
-    final noun = count == 1 ? 'glass' : 'glasses';
+  if ((mutOn(5365) ? (isArabic) : (!isArabic))) {
+    final noun = (mutOn(5366) ? (count != 1) : (count == (mutOn(5367) ? (2) : (1)))) ? 'glass' : 'glasses';
     return '$count $noun today';
   }
-  if (count == 0) return 'لا أكواب اليوم';
-  if (count == 1) return 'كوب واحد اليوم';
-  if (count == 2) return 'كوبان اليوم';
-  if (count >= 3 && count <= 10) return '$count أكواب اليوم';
+  if ((mutOn(5368) ? (count != 0) : (count == (mutOn(5369) ? (1) : (0))))) return 'لا أكواب اليوم';
+  if ((mutOn(5370) ? (count != 1) : (count == (mutOn(5371) ? (2) : (1))))) return 'كوب واحد اليوم';
+  if ((mutOn(5372) ? (count != 2) : (count == (mutOn(5373) ? (3) : (2))))) return 'كوبان اليوم';
+  if ((mutOn(5374) ? (count >= 3 || count <= 10) : ((mutOn(5375) ? (count > 3) : mutOn(5376) ? (count < 3) : (count >= (mutOn(5377) ? (4) : (3)))) && (mutOn(5378) ? (count < 10) : mutOn(5379) ? (count > 10) : (count <= (mutOn(5380) ? (11) : (10))))))) return '$count أكواب اليوم';
   return '$count كوباً اليوم';
 }
 
@@ -231,8 +231,8 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
   @override
   Widget build(BuildContext context) {
     return FilledButton.tonal(
-      onPressed: _isLoading ? null : _add,
-      child: _isLoading
+      onPressed: (mutOn(5381) ? (!(_isLoading)) : (_isLoading)) ? null : _add,
+      child: (mutOn(5382) ? (!(_isLoading)) : (_isLoading))
           ? const SizedBox(
               height: 16,
               width: 16,

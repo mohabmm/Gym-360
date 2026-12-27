@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -14,13 +14,13 @@ final trialCompleteAutoOpenProvider = Provider.autoDispose<void>((ref) {
   if (ref.watch(authProvider.select((auth) => auth.valueOrNull?.user)) == null) return;
   ref.listen<SessionPackageModel?>(finishedTrialProvider, (_, trial) {
     if (trial == null) return;
-    if (!ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) return;
+    if ((mutOn(3950) ? (ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) return;
     final userId = ref.read(authProvider).valueOrNull?.user?.id;
-    if (userId == null || !Hive.isBoxOpen(StorageKeys.settingsBox)) return;
+    if (userId == null || (mutOn(3953) ? (Hive.isBoxOpen(StorageKeys.settingsBox)) : (!Hive.isBoxOpen(StorageKeys.settingsBox)))) return;
     final box = Hive.box(StorageKeys.settingsBox);
     final key = StorageKeys.trialCompleteSeenFor(userId);
-    if (box.get(key) == trial.id) return;
-    box.put(key, trial.id);
-    router.push(AppRoutes.trialComplete);
-  }, fireImmediately: true);
+    if ((mutOn(3954) ? (box.get(key) != trial.id) : (box.get(key) == trial.id))) return;
+    if (!mutOn(3955)) { box.put(key, trial.id); }
+    if (!mutOn(3956)) { router.push(AppRoutes.trialComplete); }
+  }, fireImmediately: (mutOn(3957) ? (false) : (true)));
 });

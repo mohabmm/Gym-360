@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -26,7 +26,7 @@ class _LeaveManagementScreenState
     final apiClient = ref.watch(apiClientProvider);
     final gymId = ref.watch(activeGymIdProvider);
     final trainerId = ref.watch(authProvider).user?.id;
-    if (gymId == null || trainerId == null) return <DateTime>[];
+    if ((mutOn(10433) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <DateTime>[];
 
     final dates = await apiClient.get<List<String>>(
       ApiEndpoints.trainerAvailability,
@@ -44,7 +44,7 @@ class _LeaveManagementScreenState
                   }
                   return e.toString();
                 })
-                .where((s) => s.isNotEmpty)
+                .where((s) => (mutOn(10439) ? (s.isEmpty) : (s.isNotEmpty)))
                 .toList();
           }
         }
@@ -111,27 +111,27 @@ class _LeaveManagementScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10464) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final blockedAsync = ref.watch(_blockedDatesProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إدارة الاجازات' : 'Leave Management'),
+        title: Text((mutOn(10465) ? (!(isArabic)) : (isArabic)) ? 'إدارة الاجازات' : 'Leave Management'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'إضافة إجازة' : 'Add leave',
+            tooltip: (mutOn(10466) ? (!(isArabic)) : (isArabic)) ? 'إضافة إجازة' : 'Add leave',
             onPressed: () => _addBlock(context, isArabic),
           ),
         ],
       ),
       body: TabletBody(child: blockedAsync.when(
         data: (dates) {
-          if (dates.isEmpty) {
+          if ((mutOn(10467) ? (!(dates.isEmpty)) : mutOn(10468) ? (dates.isNotEmpty) : (dates.isEmpty))) {
             return EmptyState(
               icon: Icons.event_available,
-              title: isArabic ? 'لا توجد اجازات محجوزة' : 'No blocked dates',
-              subtitle: isArabic
+              title: (mutOn(10469) ? (!(isArabic)) : (isArabic)) ? 'لا توجد اجازات محجوزة' : 'No blocked dates',
+              subtitle: (mutOn(10470) ? (!(isArabic)) : (isArabic))
                   ? 'أضف اجازات لمنع الحجز في تلك الأيام'
                   : 'Add leave dates to block bookings',
             );
@@ -150,7 +150,7 @@ class _LeaveManagementScreenState
                   trailing: IconButton(
                     icon: const Icon(Icons.delete_outline,
                         color: AppColors.error),
-                    onPressed: _isSaving ? null : () => _removeBlock(date),
+                    onPressed: (mutOn(10471) ? (!(_isSaving)) : (_isSaving)) ? null : () => _removeBlock(date),
                   ),
                 ),
               );
@@ -166,7 +166,7 @@ class _LeaveManagementScreenState
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addBlock(context, isArabic),
         icon: const Icon(Icons.event_busy),
-        label: Text(isArabic ? 'إضافة إجازة' : 'Add Leave'),
+        label: Text((mutOn(10472) ? (!(isArabic)) : (isArabic)) ? 'إضافة إجازة' : 'Add Leave'),
       ),
     );
   }

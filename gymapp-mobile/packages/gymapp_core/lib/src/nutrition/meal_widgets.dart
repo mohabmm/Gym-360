@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
 /// The time of day a meal belongs to, as an icon.
-IconData mealIcon(String mealType) => switch (mealType.toLowerCase()) {
+IconData mealIcon(String mealType) => switch ((mutOn(1586) ? (mealType.toUpperCase()) : (mealType.toLowerCase()))) {
       'breakfast' => Icons.wb_twilight_rounded,
       'lunch' => Icons.wb_sunny_rounded,
       'dinner' => Icons.nights_stay_rounded,

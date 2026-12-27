@@ -1,6 +1,6 @@
 // ignore_for_file: invalid_annotation_target
 
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 import 'session_package_model.dart';
 
 part 'payment_model.freezed.dart';
@@ -50,7 +50,7 @@ class PaymentModel with _$PaymentModel {
 
 extension PaymentDay on PaymentModel {
   /// When the money was paid. An imported payment is recorded long after that.
-  DateTime? get day => paidAt ?? createdAt;
+  DateTime? get day => (mutOn(1111) ? ((createdAt)) : (paidAt ?? createdAt));
 }
 
 /// Reconciles the two historical shapes for [PaymentModel.amount]:
@@ -67,9 +67,9 @@ class _PaymentModelJsonParser {
       // PRD shape: lift `amount.amount` and `amount.currency` to the top-level
       // fields expected by the generated parser.
       final normalised = Map<String, dynamic>.from(json);
-      normalised['amount'] = (rawAmount['amount'] as num?)?.toDouble() ?? 0.0;
+      if (!mutOn(1113)) { normalised['amount'] = (mutOn(1114) ? ((0.0)) : ((rawAmount['amount'] as num?)?.toDouble() ?? (mutOn(1115) ? (1.0) : (0.0)))); }
       if (rawAmount['currency'] is String) {
-        normalised['currency'] = rawAmount['currency'];
+        if (!mutOn(1117)) { normalised['currency'] = rawAmount['currency']; }
       }
       final base = _$PaymentModelFromJson(normalised);
       return base.copyWith(amountMoney: MoneyModel.fromJson(rawAmount));

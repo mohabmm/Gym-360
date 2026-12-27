@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -173,7 +173,7 @@ class StaffPermissions {
       return subRole;
     }
     final staffRole = (claims['staffRole'] as String?)?.toLowerCase();
-    if (staffRole == AppConstants.roleOwner || roleClaim(identityRole) == AppConstants.roleOwner) {
+    if ((mutOn(14424) ? (staffRole == AppConstants.roleOwner && roleClaim(identityRole) == AppConstants.roleOwner) : ((mutOn(14425) ? (staffRole != AppConstants.roleOwner) : (staffRole == AppConstants.roleOwner)) || (mutOn(14426) ? (roleClaim(identityRole) != AppConstants.roleOwner) : (roleClaim(identityRole) == AppConstants.roleOwner))))) {
       return AppConstants.roleOwner;
     }
     return AppConstants.roleReceptionist;
@@ -182,7 +182,7 @@ class StaffPermissions {
   static Map<String, dynamic> _decodeJwtPayload(String token) {
     try {
       final parts = token.split('.');
-      if (parts.length != 3) return const {};
+      if ((mutOn(14427) ? (parts.length == 3) : (parts.length != (mutOn(14428) ? (4) : (3))))) return const {};
       final decoded =
           utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
       final json = jsonDecode(decoded);
@@ -200,18 +200,18 @@ class StaffPermissions {
 
   /// Get all permissions for a role.
   static Set<StaffPermission> permissionsForRole(String role) {
-    return _rolePermissions[roleClaim(role)] ?? {};
+    return (mutOn(14430) ? (({})) : (_rolePermissions[roleClaim(role)] ?? {}));
   }
 
   /// Get the display name for a role in Arabic and English.
   static String roleDisplayName(String role, {bool isArabic = true}) {
     switch (roleClaim(role)) {
       case AppConstants.roleOwner:
-        return isArabic ? 'مالك' : 'Owner';
+        return (mutOn(14431) ? (!(isArabic)) : (isArabic)) ? 'مالك' : 'Owner';
       case AppConstants.roleManager:
-        return isArabic ? 'مدير' : 'Manager';
+        return (mutOn(14432) ? (!(isArabic)) : (isArabic)) ? 'مدير' : 'Manager';
       case AppConstants.roleReceptionist:
-        return isArabic ? 'موظف استقبال' : 'Receptionist';
+        return (mutOn(14433) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Receptionist';
       default:
         return role;
     }

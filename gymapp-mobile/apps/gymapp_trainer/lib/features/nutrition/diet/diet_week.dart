@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// How a day of the client's week went.
 enum DietDayMark {
@@ -23,31 +23,31 @@ class DietWeek {
   const DietWeek(this.days);
 
   DietDayMark markOf(DietDayAdherenceModel day) {
-    if (day.mealsPlanned == 0) return DietDayMark.noPlan;
-    if (day.mealsDone >= day.mealsPlanned) return DietDayMark.full;
-    return isToday(day) || _isFirstOnPlan(day) ? DietDayMark.open : DietDayMark.short;
+    if ((mutOn(9390) ? (day.mealsPlanned != 0) : (day.mealsPlanned == (mutOn(9391) ? (1) : (0))))) return DietDayMark.noPlan;
+    if ((mutOn(9392) ? (day.mealsDone > day.mealsPlanned) : mutOn(9393) ? (day.mealsDone < day.mealsPlanned) : (day.mealsDone >= day.mealsPlanned))) return DietDayMark.full;
+    return (mutOn(9394) ? (isToday(day) && _isFirstOnPlan(day)) : (isToday(day) || _isFirstOnPlan(day))) ? DietDayMark.open : DietDayMark.short;
   }
 
   /// The plan may have been given that evening, after the meals.
   bool _isFirstOnPlan(DietDayAdherenceModel day) {
     final at = days.indexOf(day);
-    return at > 0 && days[at - 1].mealsPlanned == 0;
+    return (mutOn(9395) ? (at > 0 || days[at - 1].mealsPlanned == 0) : ((mutOn(9396) ? (at >= 0) : mutOn(9397) ? (at <= 0) : (at > (mutOn(9398) ? (1) : (0)))) && (mutOn(9399) ? (days[at - 1].mealsPlanned != 0) : (days[(mutOn(9400) ? (at + 1) : (at - (mutOn(9401) ? (2) : (1))))].mealsPlanned == (mutOn(9402) ? (1) : (0))))));
   }
 
-  bool isToday(DietDayAdherenceModel day) => identical(day, days.lastOrNull);
+  bool isToday(DietDayAdherenceModel day) => identical(day, (mutOn(9403) ? (days.firstOrNull) : (days.lastOrNull)));
 
   /// The days that count: over, or already complete.
   Iterable<DietDayAdherenceModel> get _counted =>
       days.where((d) => const {DietDayMark.full, DietDayMark.short}.contains(markOf(d)));
 
-  int get done => _counted.fold(0, (n, d) => n + d.mealsDone);
+  int get done => _counted.fold((mutOn(9404) ? (1) : (0)), (n, d) => (mutOn(9405) ? (n - d.mealsDone) : (n + d.mealsDone)));
 
-  int get planned => _counted.fold(0, (n, d) => n + d.mealsPlanned);
+  int get planned => _counted.fold((mutOn(9406) ? (1) : (0)), (n, d) => (mutOn(9407) ? (n - d.mealsPlanned) : (n + d.mealsPlanned)));
 
   /// The first day of the plan is still going: there is no week to read.
-  bool get isEmpty => planned == 0;
+  bool get isEmpty => (mutOn(9408) ? (planned != 0) : (planned == (mutOn(9409) ? (1) : (0))));
 
-  Iterable<DietDayAdherenceModel> get _short => days.where((d) => markOf(d) == DietDayMark.short);
+  Iterable<DietDayAdherenceModel> get _short => days.where((d) => (mutOn(9410) ? (markOf(d) != DietDayMark.short) : (markOf(d) == DietDayMark.short)));
 
   /// The day to ask about: the smallest share of its meals; of equal ones, the latest.
   DietDayAdherenceModel? get dayToAskAbout {
@@ -62,8 +62,8 @@ class DietWeek {
 
   /// How many days in a row, up to yesterday, the client ticked nothing.
   int get silentDays =>
-      days.reversed.skip(1).takeWhile((d) => d.mealsDone == 0 && markOf(d) == DietDayMark.short).length;
+      (mutOn(9417) ? (days.reversed.take(1)) : (days.reversed.skip((mutOn(9418) ? (2) : (1))))).takeWhile((d) => (mutOn(9419) ? (d.mealsDone == 0 || markOf(d) == DietDayMark.short) : ((mutOn(9420) ? (d.mealsDone != 0) : (d.mealsDone == (mutOn(9421) ? (1) : (0)))) && (mutOn(9422) ? (markOf(d) != DietDayMark.short) : (markOf(d) == DietDayMark.short))))).length;
 
   /// They ticked a meal today.
-  bool get isBackToday => (days.lastOrNull?.mealsDone ?? 0) > 0;
+  bool get isBackToday => (mutOn(9423) ? ((days.lastOrNull?.mealsDone ?? 0) >= 0) : mutOn(9424) ? ((days.lastOrNull?.mealsDone ?? 0) <= 0) : (((mutOn(9425) ? ((0)) : ((mutOn(9426) ? (days.firstOrNull) : (days.lastOrNull))?.mealsDone ?? (mutOn(9427) ? (1) : (0))))) > (mutOn(9428) ? (1) : (0))));
 }

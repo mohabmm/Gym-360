@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../sessions/presentation/pt/exercises/exercise_inputs.dart';
@@ -23,8 +23,8 @@ class PlanBuilderHeader extends StatelessWidget {
   });
 
   void _update(void Function() change) {
-    change();
-    onChanged();
+    if (!mutOn(9919)) { change(); }
+    if (!mutOn(9920)) { onChanged(); }
   }
 
   @override
@@ -36,7 +36,7 @@ class PlanBuilderHeader extends StatelessWidget {
         decoration: InputDecoration(labelText: s.planName),
         onChanged: (v) => _update(() => draft.name = v),
       ),
-      if (s.isArabic) ...[
+      if ((mutOn(9921) ? (!(s.isArabic)) : (s.isArabic))) ...[
         const SizedBox(height: 8),
         TextFormField(
           initialValue: draft.nameAr ?? '',
@@ -48,22 +48,22 @@ class PlanBuilderHeader extends StatelessWidget {
       Text(s.goalLabel, style: Theme.of(context).textTheme.labelLarge),
       Wrap(spacing: 8, children: [
         for (final g in PlanGoal.values)
-          ChoiceChip(label: Text(s.goal(g)), selected: draft.goal == g, onSelected: (_) => _update(() => draft.goal = g)),
+          ChoiceChip(label: Text(s.goal(g)), selected: (mutOn(9922) ? (draft.goal != g) : (draft.goal == g)), onSelected: (_) => _update(() => draft.goal = g)),
       ]),
-      if (draft.goal == PlanGoal.other)
+      if ((mutOn(9923) ? (draft.goal != PlanGoal.other) : (draft.goal == PlanGoal.other)))
         TextFormField(
           initialValue: draft.goalText,
           decoration: InputDecoration(hintText: s.goalTextHint),
           onChanged: (v) => _update(() => draft.goalText = v),
         ),
       const SizedBox(height: 12),
-      if (draft.limit != PlanLimit.none)
+      if ((mutOn(9924) ? (draft.limit == PlanLimit.none) : (draft.limit != PlanLimit.none)))
         Card(
           key: const ValueKey('plan-limits'),
           child: ListTile(
               leading: const Icon(Icons.flag_outlined), title: Text(s.limitTitle(draft.limit)), subtitle: Text(s.limitRules(draft.limit))),
         ),
-      if (draft.limit.maxWeeks > 1) ..._duration(context, s),
+      if ((mutOn(9925) ? (draft.limit.maxWeeks >= 1) : mutOn(9926) ? (draft.limit.maxWeeks <= 1) : (draft.limit.maxWeeks > 1))) ..._duration(context, s),
     ]);
   }
 
@@ -75,7 +75,7 @@ class PlanBuilderHeader extends StatelessWidget {
           child: SetsStepper(
             value: draft.durationWeeks,
             isArabic: s.isArabic,
-            label: s.isArabic ? 'عدد الأسابيع' : 'Weeks',
+            label: (mutOn(9927) ? (!(s.isArabic)) : (s.isArabic)) ? 'عدد الأسابيع' : 'Weeks',
             onChanged: (v) => _update(() => draft.setDurationWeeks(v ?? 1)),
           ),
         ),
@@ -86,9 +86,9 @@ class PlanBuilderHeader extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(s.sameEveryWeek),
         value: draft.sameEveryWeek,
-        onChanged: (on) => _update(on ? draft.copyWeekOneToAll : draft.splitWeeks),
+        onChanged: (on) => _update((mutOn(9928) ? (!(on)) : (on)) ? draft.copyWeekOneToAll : draft.splitWeeks),
       ),
-      if (!draft.sameEveryWeek) _WeekTabs(draft: draft, strings: s, week: week, onWeek: onWeek, onCopy: () => _update(draft.copyWeekOneToAll)),
+      if ((mutOn(9929) ? (draft.sameEveryWeek) : (!draft.sameEveryWeek))) _WeekTabs(draft: draft, strings: s, week: week, onWeek: onWeek, onCopy: () => _update(draft.copyWeekOneToAll)),
     ];
 }
 
@@ -109,7 +109,7 @@ class _WeekTabs extends StatelessWidget {
             for (var i = 0; i < draft.weeks.length; i++)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 6),
-                child: ChoiceChip(label: Text(strings.weekLabel(i + 1)), selected: week == i, onSelected: (_) => onWeek(i)),
+                child: ChoiceChip(label: Text(strings.weekLabel(i + 1)), selected: (mutOn(9930) ? (week != i) : (week == i)), onSelected: (_) => onWeek(i)),
               ),
           ]),
         ),

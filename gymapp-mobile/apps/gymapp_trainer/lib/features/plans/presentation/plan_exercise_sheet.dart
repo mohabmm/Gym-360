@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -13,14 +13,14 @@ import 'trainer_plan_strings.dart';
 Future<ExerciseDraft?> showPlanExerciseSheet(BuildContext context, {ExerciseDraft? initial}) =>
     showModalBottomSheet<ExerciseDraft>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
+      isScrollControlled: (mutOn(9991) ? (false) : (true)),
+      useSafeArea: (mutOn(9992) ? (false) : (true)),
+      showDragHandle: (mutOn(9993) ? (false) : (true)),
       // The sheet's own context: the caller's does not rebuild this builder when the keyboard
       // opens, so the sheet stayed under the keyboard.
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: FractionallySizedBox(heightFactor: 0.9, child: _ExerciseSheet(initial: initial)),
+        child: FractionallySizedBox(heightFactor: (mutOn(9994) ? (1.9) : (0.9)), child: _ExerciseSheet(initial: initial)),
       ),
     );
 
@@ -43,28 +43,28 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
         ..demoMediaUrl = widget.initial!.demoMediaUrl);
   late bool _picking = _draft.name.isEmpty;
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(9995) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   void _pick(String name, {LibraryExercise? library}) => setState(() {
-        _draft
+        if (!mutOn(9996)) { _draft
           ..name = library?.name ?? name.trim()
           ..nameAr = library?.nameAr
           ..exerciseId = library?.id
-          ..demoMediaUrl = library?.demoMediaUrl;
-        _picking = false;
+          ..demoMediaUrl = library?.demoMediaUrl; }
+        if (!mutOn(9997)) { _picking = (mutOn(9998) ? (true) : (false)); }
       });
 
   @override
   Widget build(BuildContext context) {
     final s = TrainerPlanStrings(_isArabic);
     return Directionality(
-      textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: _picking ? _ExercisePicker(strings: s, onPicked: _pick) : _details(s),
+      textDirection: (mutOn(9999) ? (!(_isArabic)) : (_isArabic)) ? TextDirection.rtl : TextDirection.ltr,
+      child: (mutOn(10000) ? (!(_picking)) : (_picking)) ? _ExercisePicker(strings: s, onPicked: _pick) : _details(s),
     );
   }
 
   Widget _details(TrainerPlanStrings s) {
-    final measure = _draft.isTimed ? ExerciseMeasure.time : ExerciseMeasure.reps;
+    final measure = (mutOn(10001) ? (!(_draft.isTimed)) : (_draft.isTimed)) ? ExerciseMeasure.time : ExerciseMeasure.reps;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
@@ -73,7 +73,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
           leading: _draft.demoMediaUrl == null ? null : ExerciseMediaView(url: _draft.demoMediaUrl),
           title: Text(_draft.toModel().displayName(_isArabic), style: Theme.of(context).textTheme.titleMedium),
           subtitle: _draft.exerciseId == null ? null : Text(s.fromLibrary),
-          trailing: IconButton(icon: const Icon(Icons.swap_horiz), onPressed: () => setState(() => _picking = true)),
+          trailing: IconButton(icon: const Icon(Icons.swap_horiz), onPressed: () => setState(() => _picking = (mutOn(10004) ? (false) : (true)))),
         ),
         Text(s.setsLabel, style: Theme.of(context).textTheme.labelLarge),
         SetsStepper(value: _draft.sets, isArabic: _isArabic, onChanged: (v) => setState(() => _draft.sets = v ?? 1)),
@@ -81,10 +81,10 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
         MeasureToggle(
           value: measure,
           isArabic: _isArabic,
-          onChanged: (m) => setState(() => _draft.seconds = m == ExerciseMeasure.time ? (_draft.seconds ?? 30) : null),
+          onChanged: (m) => setState(() => _draft.seconds = (mutOn(10005) ? (m != ExerciseMeasure.time) : (m == ExerciseMeasure.time)) ? (_draft.seconds ?? 30) : null),
         ),
         const SizedBox(height: 12),
-        if (_draft.isTimed)
+        if ((mutOn(10006) ? (!(_draft.isTimed)) : (_draft.isTimed)))
           ExerciseTextField(
             label: s.timeLabel,
             initial: '${_draft.seconds}',
@@ -107,7 +107,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
           for (final r in _restChoices)
             ChoiceChip(
               label: Text(s.rest(r)),
-              selected: _draft.restSeconds == r,
+              selected: (mutOn(10007) ? (_draft.restSeconds != r) : (_draft.restSeconds == r)),
               onSelected: (_) => setState(() => _draft.restSeconds = r),
             ),
         ]),
@@ -128,7 +128,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             keyboardType: TextInputType.url,
             onChanged: (v) => _draft.videoUrl = v),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _draft.isValid ? () => Navigator.pop(context, _draft) : null, child: Text(s.done)),
+        FilledButton(onPressed: (mutOn(10008) ? (!(_draft.isValid)) : (_draft.isValid)) ? () => Navigator.pop(context, _draft) : null, child: Text(s.done)),
       ],
     );
   }
@@ -148,8 +148,8 @@ class _RpeChips extends StatelessWidget {
           for (var r = 6; r <= 10; r++)
             ChoiceChip(
               label: Text('$r'),
-              selected: value == r,
-              onSelected: (on) => onChanged(on ? r.toDouble() : null),
+              selected: (mutOn(10009) ? (value != r) : (value == r)),
+              onSelected: (on) => onChanged((mutOn(10010) ? (!(on)) : (on)) ? r.toDouble() : null),
             ),
         ]),
       ]);
@@ -181,7 +181,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
           decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: s.searchLibrary),
           onChanged: (v) => setState(() => _query = v),
         ),
-        if (_query.trim().isNotEmpty)
+        if ((mutOn(10011) ? (!(_query.trim().isNotEmpty)) : mutOn(10012) ? (_query.trim().isEmpty) : (_query.trim().isNotEmpty)))
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(s.useFreeText(_query.trim())),
@@ -193,7 +193,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
               ListTile(
                 leading: ExerciseMediaView(url: e.demoMediaUrl, size: 44),
                 title: Text(e.displayName(s.isArabic)),
-                subtitle: s.isArabic && e.nameAr != null ? Text(e.name) : null,
+                subtitle: (mutOn(10013) ? (s.isArabic || e.nameAr != null) : (s.isArabic && e.nameAr != null)) ? Text(e.name) : null,
                 onTap: () => widget.onPicked(e.name, library: e),
               ),
           ],

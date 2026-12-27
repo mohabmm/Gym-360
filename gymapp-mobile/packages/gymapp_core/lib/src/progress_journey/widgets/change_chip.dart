@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../progress_journey_strings.dart';
@@ -31,14 +31,14 @@ class ChangeChip extends StatelessWidget {
     final color = toneColor(tone);
     final text = Theme.of(context).textTheme;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: large ? 12 : 8, vertical: large ? 6 : 3),
+      padding: EdgeInsets.symmetric(horizontal: (mutOn(2093) ? (!(large)) : (large)) ? 12 : 8, vertical: (mutOn(2094) ? (!(large)) : (large)) ? 6 : 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         strings.delta(change),
-        style: (large ? text.titleSmall : text.labelSmall)?.copyWith(color: color, fontWeight: FontWeight.w700),
+        style: ((mutOn(2095) ? (!(large)) : (large)) ? text.titleSmall : text.labelSmall)?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

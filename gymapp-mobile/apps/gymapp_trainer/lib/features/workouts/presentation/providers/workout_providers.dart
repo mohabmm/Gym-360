@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -9,7 +9,7 @@ final trainerWorkoutsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if (trainerId == null || gymId == null) return <WorkoutModel>[];
+  if ((mutOn(13892) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <WorkoutModel>[];
   return apiClient.get<List<WorkoutModel>>(
     ApiEndpoints.workouts,
     queryParameters: {'trainerId': trainerId, 'gymId': gymId},
@@ -117,7 +117,7 @@ final trainerProgramsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if (trainerId == null || gymId == null) return <ProgramModel>[];
+  if ((mutOn(13913) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <ProgramModel>[];
   return apiClient.get<List<ProgramModel>>(
     ApiEndpoints.programs,
     queryParameters: {'trainerId': trainerId, 'gymId': gymId},

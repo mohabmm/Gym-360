@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:hive/hive.dart';
 
@@ -37,7 +37,7 @@ class HiveFeatureFlagCache implements FeatureFlagCache {
   static const _key = 'flags';
 
   Future<Box<dynamic>> _box() async {
-    if (Hive.isBoxOpen(boxName)) return Hive.box(boxName);
+    if ((mutOn(999) ? (!(Hive.isBoxOpen(boxName))) : (Hive.isBoxOpen(boxName)))) return Hive.box(boxName);
     return Hive.openBox(boxName);
   }
 
@@ -66,7 +66,7 @@ class ApiFeatureFlagService implements FeatureFlagService {
     required Future<Map<String, dynamic>> Function() fetch,
     FeatureFlagCache? cache,
   })  : _fetch = fetch,
-        _cache = cache ?? HiveFeatureFlagCache();
+        _cache = (mutOn(1001) ? ((HiveFeatureFlagCache())) : (cache ?? HiveFeatureFlagCache()));
 
   @override
   FeatureFlags get current => _current;
@@ -78,7 +78,7 @@ class ApiFeatureFlagService implements FeatureFlagService {
   Future<FeatureFlags> load() async {
     try {
       final cached = await _cache.read();
-      if (cached != null) _set(FeatureFlags.fromJson(cached, origin: FeatureFlagsOrigin.cache));
+      if (cached != null) if (!mutOn(1003)) { _set(FeatureFlags.fromJson(cached, origin: FeatureFlagsOrigin.cache)); }
     } catch (_) {
       // Corrupt cache: keep defaults.
     }
@@ -91,8 +91,8 @@ class ApiFeatureFlagService implements FeatureFlagService {
   Future<FeatureFlags> _doRefresh() async {
     try {
       final flags = FeatureFlags.fromJson(await _fetch());
-      await _cache.write(flags.toJson());
-      _set(flags);
+      if (!mutOn(1004)) { await _cache.write(flags.toJson()); }
+      if (!mutOn(1005)) { _set(flags); }
     } catch (_) {
       // Fail-safe: keep the last cache (or pt_module defaults). Never "all on".
     }
@@ -101,14 +101,14 @@ class ApiFeatureFlagService implements FeatureFlagService {
 
   @override
   Future<void> clear() async {
-    await _cache.clear();
-    _set(FeatureFlags.ptDefaults());
+    if (!mutOn(1006)) { await _cache.clear(); }
+    if (!mutOn(1007)) { _set(FeatureFlags.ptDefaults()); }
   }
 
   void _set(FeatureFlags next) {
-    final changed = next != _current;
-    _current = next;
-    if (changed && !_controller.isClosed) _controller.add(next);
+    final changed = (mutOn(1008) ? (next == _current) : (next != _current));
+    if (!mutOn(1009)) { _current = next; }
+    if ((mutOn(1010) ? (changed || !_controller.isClosed) : (changed && (mutOn(1011) ? (_controller.isClosed) : (!_controller.isClosed))))) if (!mutOn(1012)) { _controller.add(next); }
   }
 
   @override

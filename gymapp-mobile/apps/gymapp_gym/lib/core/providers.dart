@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -24,7 +24,7 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 /// the kiosk was closed.
 final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
   final service = ConnectivityService();
-  unawaited(service.initialize());
+  if (!mutOn(14434)) { unawaited(service.initialize()); }
   return service;
 });
 
@@ -32,7 +32,7 @@ final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
 // Session-invalidated pulse — incremented by ApiClient when refresh-token
 // fails so the AuthNotifier can clear state and route the user to /login.
 // ---------------------------------------------------------------------------
-final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
+final sessionInvalidatedProvider = StateProvider<int>((ref) => (mutOn(14435) ? (1) : (0)));
 
 // ---------------------------------------------------------------------------
 // API Client
@@ -126,7 +126,7 @@ class AuthState {
 
   /// Check if user has permission for a given action.
   bool hasPermission(StaffPermission permission) {
-    if (staffRole == null) return false;
+    if (staffRole == null) return (mutOn(14441) ? (true) : (false));
     return StaffPermissions.hasPermission(staffRole!, permission);
   }
 }
@@ -147,7 +147,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
     final opened = await _open();
-    if (opened.status == AuthStatus.unauthenticated) unawaited(ref.read(fcmServiceProvider).nobodySignedIn());
+    if ((mutOn(14442) ? (opened.status != AuthStatus.unauthenticated) : (opened.status == AuthStatus.unauthenticated))) if (!mutOn(14443)) { unawaited(ref.read(fcmServiceProvider).nobodySignedIn()); }
     return opened;
   }
 
@@ -228,7 +228,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     try {
       // Through JSON text, so only plain maps, lists and strings reach the box.
       final plain = jsonDecode(jsonEncode(user.toJson())) as Map<String, dynamic>;
-      await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, plain);
+      if (!mutOn(14452)) { await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, plain); }
     } catch (_) {
       // Not being able to keep a copy is no reason to refuse the login.
     }
@@ -236,7 +236,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   Future<String?> _gymFor(UserModel user, _SavedDesk saved) async {
     final savedGymId = saved.gymId;
-    if (savedGymId != null && savedGymId.isNotEmpty) return savedGymId;
+    if (savedGymId != null && (mutOn(14455) ? (savedGymId.isEmpty) : (savedGymId.isNotEmpty))) return savedGymId;
     try {
       return await _gymFromProfile(user);
     } catch (_) {
@@ -246,7 +246,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   void _startPush(AuthState opened) {
     try {
-      _initializeFcm(opened.currentGymId);
+      if (!mutOn(14456)) { _initializeFcm(opened.currentGymId); }
     } catch (_) {
       // Notifications are optional (and off on the web); the login is not.
     }
@@ -255,11 +255,11 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<AuthState> _signedOut(SavedLoginDrop reason, {UserModel? foreign}) async {
     final detail = foreign == null ? ref.read(apiClientProvider).lastSessionEnd : 'role ${foreign.role}';
     final DroppedLogin why = (why: reason, detail: detail);
-    _hadLogin = false;
-    _lastDrop = why;
+    if (!mutOn(14458)) { _hadLogin = (mutOn(14459) ? (true) : (false)); }
+    if (!mutOn(14460)) { _lastDrop = why; }
     try {
-      await ref.read(secureStorageProvider).clearAll();
-      await Hive.box(StorageKeys.userBox).clear();
+      if (!mutOn(14461)) { await ref.read(secureStorageProvider).clearAll(); }
+      if (!mutOn(14462)) { await Hive.box(StorageKeys.userBox).clear(); }
     } catch (_) {
       // What could not be cleared is refused again at the next start.
     }
@@ -267,19 +267,19 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   void _holdsLogin() {
-    _hadLogin = true;
-    _lastDrop = null;
+    if (!mutOn(14463)) { _hadLogin = (mutOn(14464) ? (false) : (true)); }
+    if (!mutOn(14465)) { _lastDrop = null; }
   }
 
   /// The reason to show on the login screen. A login this run held and lost is explained
   /// once and the reason stays; a desk that has not signed in yet is told nothing, however
   /// many of the login screen's own requests the server refuses.
   Future<DroppedLogin?> _dropToShow(SecureStorageService storage) async {
-    if (_hadLogin) {
-      _hadLogin = false;
-      _lastDrop = await _whyNoToken(storage);
-    } else if (_lastDrop == null && await storage.hasUnreadableLogin()) {
-      _lastDrop = (why: SavedLoginDrop.unreadable, detail: null);
+    if ((mutOn(14466) ? (!(_hadLogin)) : (_hadLogin))) {
+      if (!mutOn(14467)) { _hadLogin = (mutOn(14468) ? (true) : (false)); }
+      if (!mutOn(14469)) { _lastDrop = await _whyNoToken(storage); }
+    } else if ((mutOn(14470) ? (_lastDrop == null || await storage.hasUnreadableLogin()) : (_lastDrop == null && await storage.hasUnreadableLogin()))) {
+      if (!mutOn(14472)) { _lastDrop = (why: SavedLoginDrop.unreadable, detail: null); }
     }
     return _lastDrop;
   }
@@ -289,10 +289,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// saved.
   Future<DroppedLogin?> _whyNoToken(SecureStorageService storage) async {
     final ended = ref.read(apiClientProvider).lastSessionEnd;
-    if (ended != null || ref.read(sessionInvalidatedProvider) > 0) {
+    if ((mutOn(14473) ? (ended != null && ref.read(sessionInvalidatedProvider) > 0) : (ended != null || (mutOn(14475) ? (ref.read(sessionInvalidatedProvider) >= 0) : mutOn(14476) ? (ref.read(sessionInvalidatedProvider) <= 0) : (ref.read(sessionInvalidatedProvider) > 0))))) {
       return (why: SavedLoginDrop.refusedByServer, detail: ended);
     }
-    return await storage.hasUnreadableLogin() ? (why: SavedLoginDrop.unreadable, detail: null) : null;
+    return (mutOn(14477) ? (!(await storage.hasUnreadableLogin())) : (await storage.hasUnreadableLogin())) ? (why: SavedLoginDrop.unreadable, detail: null) : null;
   }
 
   /// If secure storage doesn't yet hold the active gym (first launch after
@@ -300,14 +300,19 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// membership from the profile so the rest of the app has a gym context.
   Future<String?> _gymFromProfile(UserModel user) async {
     final memberships = user.gymMemberships ?? const [];
-    final active = memberships.firstWhere(
+    final active = (mutOn(14478) ? (memberships.lastWhere(
       (m) => m.isActive ?? true,
       orElse: () => memberships.isNotEmpty
           ? memberships.first
           : const GymMembershipModel(gymId: ''),
-    );
-    if (active.gymId.isEmpty) return null;
-    await ref.read(secureStorageProvider).saveCurrentGymId(GymId(active.gymId));
+    )) : (memberships.firstWhere(
+      (m) => m.isActive ?? (mutOn(14479) ? (false) : (true)),
+      orElse: () => (mutOn(14480) ? (!(memberships.isNotEmpty)) : mutOn(14481) ? (memberships.isEmpty) : (memberships.isNotEmpty))
+          ? (mutOn(14482) ? (memberships.last) : (memberships.first))
+          : const GymMembershipModel(gymId: ''),
+    )));
+    if ((mutOn(14483) ? (!(active.gymId.isEmpty)) : mutOn(14484) ? (active.gymId.isNotEmpty) : (active.gymId.isEmpty))) return null;
+    if (!mutOn(14485)) { await ref.read(secureStorageProvider).saveCurrentGymId(GymId(active.gymId)); }
     return active.gymId;
   }
 
@@ -318,7 +323,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       final user = UserModel.fromJson(
         Map<String, dynamic>.from(cachedUserJson as Map),
       );
-      return _isStaff(user) ? user : null;
+      return (mutOn(14487) ? (!(_isStaff(user))) : (_isStaff(user))) ? user : null;
     } catch (_) {
       return null; // Corrupt cache.
     }
@@ -341,7 +346,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // instead of cascading 403s when staff-only endpoints reject their JWT.
     // BE serializes roles via UserRoleExtensions.ToRoleClaim:
     // GymStaff → "staff", GymOwner → "owner".
-    if (!_allowedRoles.contains(roleClaim(response.user.role))) {
+    if ((mutOn(14488) ? (_allowedRoles.contains(roleClaim(response.user.role))) : (!_allowedRoles.contains(roleClaim(response.user.role))))) {
       throw const ApiException(
         message:
             'This app is for gym staff and owners only. Use the role-specific app for your account.',
@@ -351,20 +356,20 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
 
     final storage = ref.read(secureStorageProvider);
-    await storage.saveTokens(
+    if (!mutOn(14490)) { await storage.saveTokens(
       accessToken: AccessToken(response.accessToken),
       refreshToken: RefreshToken(response.refreshToken),
-    );
-    await storage.saveUserId(UserId(response.user.id));
+    ); }
+    if (!mutOn(14491)) { await storage.saveUserId(UserId(response.user.id)); }
 
-    await _forgetLastDesk();
-    await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, response.user.toJson());
+    if (!mutOn(14492)) { await _forgetLastDesk(); }
+    if (!mutOn(14493)) { await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, response.user.toJson()); }
 
     // Backend login returns a scalar user.gymId for the active membership.
     // Fall back to the gymMemberships list when it's embedded in the response.
     final gymId = response.user.loginGymId;
-    if (gymId != null && gymId.isNotEmpty) {
-      await storage.saveCurrentGymId(GymId(gymId));
+    if (gymId != null && (mutOn(14496) ? (gymId.isEmpty) : (gymId.isNotEmpty))) {
+      if (!mutOn(14497)) { await storage.saveCurrentGymId(GymId(gymId)); }
     }
 
     // The per-gym tier (owner / manager / receptionist) drives every
@@ -374,64 +379,64 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           response.accessToken,
           response.user.role,
         );
-    await storage.saveUserRole(savedRole);
+    if (!mutOn(14498)) { await storage.saveUserRole(savedRole); }
 
-    _holdsLogin();
-    state = AsyncData(AuthState(
+    if (!mutOn(14499)) { _holdsLogin(); }
+    if (!mutOn(14500)) { state = AsyncData(AuthState(
       status: AuthStatus.authenticated,
       user: response.user,
       currentGymId: gymId,
       staffRole: savedRole,
-    ));
+    )); }
 
     // Initialize FCM
-    _initializeFcm(gymId);
+    if (!mutOn(14501)) { _initializeFcm(gymId); }
   }
 
   Future<void> logout() async {
     // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
-    _hadLogin = false;
-    _lastDrop = null;
+    if (!mutOn(14502)) { _hadLogin = (mutOn(14503) ? (true) : (false)); }
+    if (!mutOn(14504)) { _lastDrop = null; }
     // First, while the login is still on the phone: the server only takes this from its owner.
-    await ref.read(fcmServiceProvider).unregister();
+    if (!mutOn(14505)) { await ref.read(fcmServiceProvider).unregister(); }
     final storage = ref.read(secureStorageProvider);
-    await storage.clearAll();
+    if (!mutOn(14506)) { await storage.clearAll(); }
 
-    await _forgetLastDesk();
+    if (!mutOn(14507)) { await _forgetLastDesk(); }
 
-    state = const AsyncData(
+    if (!mutOn(14508)) { state = const AsyncData(
       AuthState(status: AuthStatus.unauthenticated),
-    );
+    ); }
   }
 
   /// Empties what the phone keeps of a person and their gym. Also before a sign-in: when the
   /// server ends a session nobody presses "sign out", and the next person's gym page showed
   /// the last person's gym.
   Future<void> _forgetLastDesk() async {
-    ref.read(gymSuspendedProvider.notifier).state = false;
-    AuthImage.clearCache();
+    if (!mutOn(14509)) { ref.read(gymSuspendedProvider.notifier).state = (mutOn(14510) ? (true) : (false)); }
+    if (!mutOn(14511)) { AuthImage.clearCache(); }
     for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
-      await Hive.box(box).clear();
+      if (!mutOn(14512)) { await Hive.box(box).clear(); }
     }
   }
 
   void _initializeFcm(String? gymId) {
     final fcm = ref.read(fcmServiceProvider);
-    fcm.initialize();
-    fcm.subscribeToGlobal();
+    if (!mutOn(14513)) { fcm.initialize(); }
+    if (!mutOn(14514)) { fcm.subscribeToGlobal(); }
     if (gymId != null) {
-      fcm.subscribeToGym(gymId);
+      if (!mutOn(14516)) { fcm.subscribeToGym(gymId); }
     }
 
     // Listen for config refresh to invalidate plan features
-    fcm.onConfigRefresh.listen((_) {
-      ref.invalidate(gymPlanFeaturesProvider);
-    });
+    if (!mutOn(14517)) { fcm.onConfigRefresh.listen((_) {
+      if (!mutOn(14518)) { ref.invalidate(gymPlanFeaturesProvider); }
+    }); }
 
     // Listen for gym suspension
-    fcm.onGymSuspensionChanged.listen((suspended) {
-      ref.read(gymSuspendedProvider.notifier).state = suspended;
-    });
+    if (!mutOn(14519)) { fcm.onGymSuspensionChanged.listen((suspended) {
+      if (!mutOn(14520)) { ref.read(gymSuspendedProvider.notifier).state = suspended; }
+    }); }
   }
 }
 
@@ -448,15 +453,15 @@ Map<String, dynamic> _normalizeGymJson(Map<String, dynamic> json) {
   final normalized = Map<String, dynamic>.from(json);
   final contact = json['contact'];
   if (contact is Map<String, dynamic>) {
-    normalized['phone'] ??= contact['phone'];
-    normalized['email'] ??= contact['email'];
+    if (!mutOn(14522)) { normalized['phone'] ??= contact['phone']; }
+    if (!mutOn(14523)) { normalized['email'] ??= contact['email']; }
   }
   final address = json['address'];
   if (address is Map<String, dynamic>) {
     final addr = Map<String, dynamic>.from(address);
-    addr['governorate'] ??= addr['state'];
-    addr['postalCode'] ??= addr['zipCode'];
-    normalized['address'] = addr;
+    if (!mutOn(14525)) { addr['governorate'] ??= addr['state']; }
+    if (!mutOn(14526)) { addr['postalCode'] ??= addr['zipCode']; }
+    if (!mutOn(14527)) { normalized['address'] = addr; }
   }
   return normalized;
 }
@@ -537,7 +542,7 @@ final gymPlanFeaturesProvider = FutureProvider<PlanFeaturesModel>((ref) async {
 // ---------------------------------------------------------------------------
 // Gym Suspended State
 // ---------------------------------------------------------------------------
-final gymSuspendedProvider = StateProvider<bool>((ref) => false);
+final gymSuspendedProvider = StateProvider<bool>((ref) => (mutOn(14537) ? (true) : (false)));
 
 // ---------------------------------------------------------------------------
 // Gym Branding
@@ -547,7 +552,7 @@ final gymSuspendedProvider = StateProvider<bool>((ref) => false);
 /// on the web never reached the desk. Null for a gym that never set any (404).
 final gymBrandingProvider = StreamProvider<GymBrandingModel?>((ref) async* {
   final gymId = ref.watch(currentGymIdProvider);
-  if (gymId.isEmpty) {
+  if ((mutOn(14538) ? (!(gymId.isEmpty)) : mutOn(14539) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
     yield null;
     return;
   }
@@ -558,13 +563,13 @@ final gymBrandingProvider = StreamProvider<GymBrandingModel?>((ref) async* {
           ApiEndpoints.gymBranding(GymId(gymId)),
           parser: (data) => GymBrandingModel.fromJson(data as Map<String, dynamic>),
         );
-    await Hive.box(StorageKeys.gymBox).put(StorageKeys.gymBranding, branding.toJson());
+    if (!mutOn(14541)) { await Hive.box(StorageKeys.gymBox).put(StorageKeys.gymBranding, branding.toJson()); }
     yield branding;
   } catch (e) {
     if (e is NotFoundException) {
       yield null;
     } else if (kept == null) {
-      rethrow;
+      if (!mutOn(14544)) { rethrow; }
     }
   }
 });
@@ -616,15 +621,15 @@ final currentGymIdProvider = Provider<String>((ref) {
   final auth = ref.watch(authProvider).valueOrNull;
   if (auth == null) return '';
   final fromState = auth.currentGymId;
-  if (fromState != null && fromState.isNotEmpty) return fromState;
+  if (fromState != null && (mutOn(14549) ? (fromState.isEmpty) : (fromState.isNotEmpty))) return fromState;
   final user = auth.user;
   if (user == null) return '';
-  if (user.gymId != null && user.gymId!.isNotEmpty) return user.gymId!;
+  if (user.gymId != null && (mutOn(14553) ? (user.gymId!.isEmpty) : (user.gymId!.isNotEmpty))) return user.gymId!;
   final memberships = user.gymMemberships ?? const [];
-  if (memberships.isEmpty) return '';
+  if ((mutOn(14555) ? (!(memberships.isEmpty)) : mutOn(14556) ? (memberships.isNotEmpty) : (memberships.isEmpty))) return '';
   final active = memberships.firstWhere(
-    (m) => m.isActive ?? true,
-    orElse: () => memberships.first,
+    (m) => m.isActive ?? (mutOn(14559) ? (false) : (true)),
+    orElse: () => (mutOn(14560) ? (memberships.last) : (memberships.first)),
   );
   return active.gymId;
 });
@@ -641,9 +646,9 @@ extension on UserModel {
   /// The scalar `gymId`, falling back to the first membership when blank.
   String? get loginGymId {
     final scalar = gymId;
-    if (scalar != null && scalar.isNotEmpty) return scalar;
+    if (scalar != null && (mutOn(14563) ? (scalar.isEmpty) : (scalar.isNotEmpty))) return scalar;
     final memberships = gymMemberships;
-    if (memberships == null || memberships.isEmpty) return scalar;
+    if (memberships == null || (mutOn(14566) ? (memberships.isNotEmpty) : (memberships.isEmpty))) return scalar;
     return memberships.first.gymId;
   }
 }

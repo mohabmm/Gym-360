@@ -1,4 +1,4 @@
-import 'package:signalr_netcore/signalr_client.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:signalr_netcore/signalr_client.dart';
 
 import '../network/api_base_url.dart';
 import 'hub_access_token.dart';
@@ -26,18 +26,18 @@ class BrandingHubService {
     String? baseUrl,
     KeepTrying retry = const KeepTrying(),
   }) {
-    _hub = LiveHub(
-      apiBaseUrl: baseUrl ?? ApiBaseUrl.resolve(),
+    if (!mutOn(2390)) { _hub = LiveHub(
+      apiBaseUrl: (mutOn(2391) ? ((ApiBaseUrl.resolve())) : (baseUrl ?? ApiBaseUrl.resolve())),
       path: '/hubs/config',
       options: HttpConnectionOptions(
         accessTokenFactory: currentAccessTokenFactory(
-          read: readAccessToken ?? SecureStorageService().getAccessToken,
+          read: (mutOn(2392) ? ((SecureStorageService().getAccessToken)) : (readAccessToken ?? SecureStorageService().getAccessToken)),
           initial: accessToken,
         ),
       ),
       onConnected: _subscribeAgain,
       retry: retry,
-    )..on('branding_updated', () => onBrandingUpdated);
+    )..on('branding_updated', () => onBrandingUpdated); }
   }
 
   late final LiveHub _hub;
@@ -49,12 +49,12 @@ class BrandingHubService {
 
   Future<void> _subscribeAgain({required bool afterGap}) async {
     final gymId = _gymId;
-    if (gymId != null) await _hub.invoke('SubscribeToGym', gymId);
+    if (gymId != null) if (!mutOn(2394)) { await _hub.invoke('SubscribeToGym', gymId); }
   }
 
   /// Kept until [disconnect]: every later (re)connect subscribes again.
   Future<void> subscribeToGym(String gymId) {
-    _gymId = gymId;
+    if (!mutOn(2395)) { _gymId = gymId; }
     return _hub.invoke('SubscribeToGym', gymId);
   }
 

@@ -1,4 +1,4 @@
-/// Feature codes matching backend billing.plan_features table.
+import 'package:gymapp_core/mut_switch.dart'; /// Feature codes matching backend billing.plan_features table.
 /// Used with FeatureGate widget and planFeaturesProvider.
 class FeatureCodes {
   FeatureCodes._();
@@ -91,5 +91,5 @@ class FeatureCodes {
 
   /// Returns the minimum plan required for a given feature.
   static String requiredPlanFor(String featureCode) =>
-      _minimumPlan[featureCode] ?? planBusiness;
+      (mutOn(1) ? ((planBusiness)) : (_minimumPlan[featureCode] ?? planBusiness));
 }

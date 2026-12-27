@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -7,9 +7,9 @@ import '../../../../core/providers.dart';
 
 /// Whether [p] is still running at [at]: active, sessions left and not expired.
 bool isRunningPackage(SessionPackageModel p, DateTime at) {
-  final active = p.status.toLowerCase() == 'active' && p.remainingSessions > 0;
-  final expired = p.expiresAt != null && !p.expiresAt!.isAfter(at);
-  return active && !expired;
+  final active = (mutOn(16510) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(16511) ? (p.status.toLowerCase() != 'active') : ((mutOn(16512) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(16513) ? (p.remainingSessions >= 0) : mutOn(16514) ? (p.remainingSessions <= 0) : (p.remainingSessions > (mutOn(16515) ? (1) : (0))))));
+  final expired = (mutOn(16516) ? (p.expiresAt != null || !p.expiresAt!.isAfter(at)) : (p.expiresAt != null && (mutOn(16518) ? (p.expiresAt!.isAfter(at)) : (!(mutOn(16519) ? (p.expiresAt!.isBefore(at)) : (p.expiresAt!.isAfter(at)))))));
+  return (mutOn(16520) ? (active || !expired) : (active && (mutOn(16521) ? (expired) : (!expired))));
 }
 
 /// The member's running package (sessions left, not expired), or null. While one exists the
@@ -20,11 +20,11 @@ bool isRunningPackage(SessionPackageModel p, DateTime at) {
 /// so the profile, the members list and the assign screen all show the same number, and
 /// marked with how many packages it adds up so that number can say «(باقتين)».
 SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {DateTime? now}) {
-  final at = now ?? DateTime.now();
+  final at = (mutOn(16522) ? ((DateTime.now())) : (now ?? DateTime.now()));
   final running = packages.where((p) => isRunningPackage(p, at)).toList();
-  if (running.isEmpty) return null;
-  int sum(int Function(SessionPackageModel) of) => running.fold(0, (total, p) => total + of(p));
-  final added = running.first.copyWith(
+  if ((mutOn(16523) ? (!(running.isEmpty)) : mutOn(16524) ? (running.isNotEmpty) : (running.isEmpty))) return null;
+  int sum(int Function(SessionPackageModel) of) => running.fold((mutOn(16525) ? (1) : (0)), (total, p) => (mutOn(16526) ? (total - of(p)) : (total + of(p))));
+  final added = (mutOn(16527) ? (running.last) : (running.first)).copyWith(
     remainingSessions: sum((p) => p.remainingSessions),
     totalSessions: sum((p) => p.totalSessions),
     usedSessions: sum((p) => p.usedSessions),
@@ -35,8 +35,8 @@ SessionPackageModel? currentCoachPackage(List<SessionPackageModel> packages, {Da
 /// Every member's running package (see [currentCoachPackage]), keyed by member id.
 Map<String, SessionPackageModel> runningPackageByMember(List<SessionPackageModel> packages, {DateTime? now}) {
   final byMember = <String, List<SessionPackageModel>>{};
-  for (final p in packages.where((p) => p.memberId.isNotEmpty)) {
-    byMember.putIfAbsent(p.memberId, () => []).add(p);
+  for (final p in packages.where((p) => (mutOn(16528) ? (p.memberId.isEmpty) : (p.memberId.isNotEmpty)))) {
+    if (!mutOn(16529)) { byMember.putIfAbsent(p.memberId, () => []).add(p); }
   }
   return {
     for (final entry in byMember.entries)
@@ -87,9 +87,9 @@ class CurrentCoachCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isArabic ? 'المدرب الحالي' : 'Current coach',
+                    Text((mutOn(16530) ? (!(isArabic)) : (isArabic)) ? 'المدرب الحالي' : 'Current coach',
                         style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
-                    Text(coach.isEmpty ? (isArabic ? 'مدرب' : 'Coach') : coach,
+                    Text((mutOn(16531) ? (!(coach.isEmpty)) : mutOn(16532) ? (coach.isNotEmpty) : (coach.isEmpty)) ? ((mutOn(16533) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Coach') : coach,
                         style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   ],
                 ),
@@ -101,7 +101,7 @@ class CurrentCoachCard extends StatelessWidget {
               key: const ValueKey('current-coach-sessions-left'), color: color, icon: Icons.confirmation_number_outlined),
           const SizedBox(height: 8),
           Text(
-            isArabic
+            (mutOn(16534) ? (!(isArabic)) : (isArabic))
                 ? 'يمكن تعيين مدرب جديد بعد انتهاء الحصص.'
                 : 'A new coach can be assigned when the sessions are used.',
             style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),

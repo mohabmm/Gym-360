@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
@@ -11,8 +11,8 @@ class SessionCardStrings {
 
   const SessionCardStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
-  String get _locale => isArabic ? 'ar' : 'en';
+  String _t(String ar, String en) => (mutOn(7176) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String get _locale => (mutOn(7177) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en';
 
   String day(DateTime at) => DateFormat('d', _locale).format(at);
   String month(DateTime at) => DateFormat('MMM', _locale).format(at);
@@ -21,8 +21,8 @@ class SessionCardStrings {
   String title(SessionGlance g) {
     final onBoard = g.onBoard;
     if (onBoard != null) return JourneyStrings(isArabic).sessionTitle(onBoard);
-    final focus = g.session.focus?.trim() ?? '';
-    return focus.isEmpty ? _t('حصة تدريب', 'Training session') : focus;
+    final focus = (mutOn(7179) ? (('')) : (g.session.focus?.trim() ?? ''));
+    return (mutOn(7180) ? (!(focus.isEmpty)) : mutOn(7181) ? (focus.isNotEmpty) : (focus.isEmpty)) ? _t('حصة تدريب', 'Training session') : focus;
   }
 
   /// "الخميس · 6:30 م · كابتن بسّام".
@@ -35,19 +35,19 @@ class SessionCardStrings {
     ].join(' · ');
   }
 
-  String exercises(int n) => _t(ArabicNoun.exercises.of(n), n == 1 ? '1 exercise' : '$n exercises');
+  String exercises(int n) => _t(ArabicNoun.exercises.of(n), (mutOn(7183) ? (n != 1) : (n == (mutOn(7184) ? (2) : (1)))) ? '1 exercise' : '$n exercises');
 
   /// "2.4 طن" from a tonne up, else "850 كجم".
   String lifted(double kg) {
-    if (kg >= 1000) {
-      final tonnes = (kg / 100).round() / 10;
-      final text = tonnes == tonnes.truncateToDouble() ? tonnes.toStringAsFixed(0) : tonnes.toStringAsFixed(1);
+    if ((mutOn(7185) ? (kg > 1000) : mutOn(7186) ? (kg < 1000) : (kg >= (mutOn(7187) ? (1001) : (1000))))) {
+      final tonnes = (mutOn(7188) ? ((kg / 100).round() * 10) : ((mutOn(7189) ? ((kg / 100).floor()) : (((mutOn(7190) ? (kg * 100) : (kg / (mutOn(7191) ? (101) : (100))))).round())) / (mutOn(7192) ? (11) : (10))));
+      final text = (mutOn(7193) ? (tonnes != tonnes.truncateToDouble()) : (tonnes == tonnes.truncateToDouble())) ? tonnes.toStringAsFixed((mutOn(7194) ? (1) : (0))) : tonnes.toStringAsFixed((mutOn(7195) ? (2) : (1)));
       return _t('$text طن', '$text t');
     }
-    return _t('${kg.round()} كجم', '${kg.round()} kg');
+    return _t('${(mutOn(7196) ? (kg.floor()) : (kg.round()))} كجم', '${(mutOn(7197) ? (kg.floor()) : (kg.round()))} kg');
   }
 
-  String records(int n) => _t(ArabicCount.records.of(n), n == 1 ? '1 new record' : '$n new records');
+  String records(int n) => _t(ArabicCount.records.of(n), (mutOn(7198) ? (n != 1) : (n == (mutOn(7199) ? (2) : (1)))) ? '1 new record' : '$n new records');
 
   String get listTitle => _t('الحصص المسجلة', 'Logged sessions');
   String count(int n) => JourneyStrings(isArabic).sessions(n);
@@ -66,7 +66,7 @@ class SessionHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(7200) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = SessionCardStrings(isArabic);
     final text = Theme.of(context).textTheme;
     return AppCard(
@@ -88,7 +88,7 @@ class SessionHistoryCard extends StatelessWidget {
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 Text(s.when(glance), style: text.bodySmall?.copyWith(color: context.mutedText)),
-                if (glance.hasNumbers || status.isNotEmpty) ...[
+                if ((mutOn(7201) ? (glance.hasNumbers && status.isNotEmpty) : (glance.hasNumbers || (mutOn(7202) ? (status.isEmpty) : (status.isNotEmpty))))) ...[
                   const SizedBox(height: 10),
                   _Facts(glance: glance, strings: s, status: status),
                 ],
@@ -121,7 +121,7 @@ class _DateTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(color: accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(16)),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(7204) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Text(day,
               style: theme.textTheme.titleLarge?.copyWith(
@@ -151,11 +151,11 @@ class _Facts extends StatelessWidget {
       spacing: 6,
       runSpacing: 6,
       children: [
-        if (glance.records > 0)
+        if ((mutOn(7205) ? (glance.records >= 0) : mutOn(7206) ? (glance.records <= 0) : (glance.records > 0)))
           FactChip(icon: Icons.emoji_events_rounded, text: strings.records(glance.records), color: AppColors.accentGold),
-        if (glance.hasNumbers) FactChip(icon: Icons.fitness_center_rounded, text: strings.exercises(glance.exercises)),
-        if (glance.volumeKg > 0) FactChip(icon: Icons.scale_rounded, text: strings.lifted(glance.volumeKg)),
-        if (status.isNotEmpty) FactChip(text: status, color: _statusColor(glance.session.memberConfirmation)),
+        if ((mutOn(7207) ? (!(glance.hasNumbers)) : (glance.hasNumbers))) FactChip(icon: Icons.fitness_center_rounded, text: strings.exercises(glance.exercises)),
+        if ((mutOn(7208) ? (glance.volumeKg >= 0) : mutOn(7209) ? (glance.volumeKg <= 0) : (glance.volumeKg > 0))) FactChip(icon: Icons.scale_rounded, text: strings.lifted(glance.volumeKg)),
+        if ((mutOn(7210) ? (!(status.isNotEmpty)) : mutOn(7211) ? (status.isEmpty) : (status.isNotEmpty))) FactChip(text: status, color: _statusColor(glance.session.memberConfirmation)),
       ],
     );
   }
@@ -186,7 +186,7 @@ class FactChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(7213) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           if (icon != null) ...[Icon(icon, size: 14, color: tone), const SizedBox(width: 5)],
           Flexible(

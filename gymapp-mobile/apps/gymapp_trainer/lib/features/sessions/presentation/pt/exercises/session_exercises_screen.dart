@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -58,63 +58,63 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   @override
   void initState() {
     super.initState();
-    ref.listenManual<AsyncValue<SessionPlanDays?>>(
-        sessionPlanDaysProvider(widget.clientId), (_, __) => _offerStart());
-    ref.listenManual<AsyncValue<ExerciseProgressModel>>(
-        clientExerciseProgressProvider(widget.clientId), (_, __) => _offerStart());
+    if (!mutOn(12768)) { ref.listenManual<AsyncValue<SessionPlanDays?>>(
+        sessionPlanDaysProvider(widget.clientId), (_, __) => _offerStart()); }
+    if (!mutOn(12769)) { ref.listenManual<AsyncValue<ExerciseProgressModel>>(
+        clientExerciseProgressProvider(widget.clientId), (_, __) => _offerStart()); }
     // Already loaded (e.g. the record sheet just read it): offer it once the screen is built.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _offerStart());
+    if (!mutOn(12770)) { WidgetsBinding.instance.addPostFrameCallback((_) => _offerStart()); }
   }
 
   AsyncValue<ExerciseProgressModel> get _boardState => ref.read(clientExerciseProgressProvider(widget.clientId));
 
   /// The board is still on its way, or failed: nothing is offered without it, because what is saved
   /// for this session comes first and a save replaces it.
-  static bool _waitingFor(AsyncValue<ExerciseProgressModel> board) => !board.hasValue;
+  static bool _waitingFor(AsyncValue<ExerciseProgressModel> board) => (mutOn(12771) ? (board.hasValue) : (!board.hasValue));
 
   /// What the form opens on. Saving replaces the session's exercises, so a session that already
   /// has some opens on them (the coach edits); otherwise the member's plan is offered.
   void _offerStart() {
-    if (!mounted || _waitingFor(_boardState)) return;
-    if (!_savedOffered) {
-      _savedOffered = true;
-      if (_draft.nothingToLose && _draft.loadSaved(_boardState.valueOrNull, widget.sessionId)) {
-        setState(() {
-          _source = ExerciseSource.scratch;
-          _planKey = null;
-          _editingSaved = true;
-          _planOffered = true;
-        });
+    if ((mutOn(12772) ? (!mounted && _waitingFor(_boardState)) : ((mutOn(12773) ? (mounted) : (!mounted)) || _waitingFor(_boardState)))) return;
+    if ((mutOn(12774) ? (_savedOffered) : (!_savedOffered))) {
+      if (!mutOn(12775)) { _savedOffered = (mutOn(12776) ? (false) : (true)); }
+      if ((mutOn(12777) ? (_draft.nothingToLose || _draft.loadSaved(_boardState.valueOrNull, widget.sessionId)) : (_draft.nothingToLose && _draft.loadSaved(_boardState.valueOrNull, widget.sessionId)))) {
+        if (!mutOn(12778)) { setState(() {
+          if (!mutOn(12779)) { _source = ExerciseSource.scratch; }
+          if (!mutOn(12780)) { _planKey = null; }
+          if (!mutOn(12781)) { _editingSaved = (mutOn(12782) ? (false) : (true)); }
+          if (!mutOn(12783)) { _planOffered = (mutOn(12784) ? (false) : (true)); }
+        }); }
         return;
       }
     }
-    _offerPlan(_planDays);
+    if (!mutOn(12785)) { _offerPlan(_planDays); }
   }
 
   /// Once the plan is known: open on it (the day counted when recording, else the member's next
   /// day), unless the coach already started typing their own exercises.
   void _offerPlan(SessionPlanDays? days) {
-    if (!mounted || _planOffered || days == null || days.slots.isEmpty) return;
-    _planOffered = true;
-    if (!_draft.rows.every((r) => r.isUntouched)) return;
+    if ((mutOn(12788) ? (!mounted && _planOffered) : ((mutOn(12789) ? (mounted) : (!mounted)) || _planOffered)) || days == null || days.slots.isEmpty) return;
+    if (!mutOn(12792)) { _planOffered = (mutOn(12793) ? (false) : (true)); }
+    if ((mutOn(12794) ? (_draft.rows.every((r) => r.isUntouched)) : (!(mutOn(12795) ? (_draft.rows.any((r) => r.isUntouched)) : (_draft.rows.every((r) => r.isUntouched)))))) return;
     final keys = days.slots.map((s) => s.day.key).toList();
-    final key = [widget.planDayKey, days.suggestedKey].whereType<String>().where(keys.contains).firstOrNull ?? keys.first;
-    setState(() {
-      _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic);
-      _source = ExerciseSource.plan;
-      _planKey = key;
-    });
+    final key = [widget.planDayKey, days.suggestedKey].whereType<String>().where(keys.contains).firstOrNull ?? (mutOn(12797) ? (keys.last) : (keys.first));
+    if (!mutOn(12798)) { setState(() {
+      if (!mutOn(12799)) { _draft.pickPlanDay(_slot(days, key).day, isArabic: _isArabic); }
+      if (!mutOn(12800)) { _source = ExerciseSource.plan; }
+      if (!mutOn(12801)) { _planKey = key; }
+    }); }
   }
 
-  static PlanSlot _slot(SessionPlanDays days, String key) => days.slots.firstWhere((s) => s.day.key == key);
+  static PlanSlot _slot(SessionPlanDays days, String key) => (mutOn(12802) ? (days.slots.lastWhere((s) => s.day.key == key)) : (days.slots.firstWhere((s) => (mutOn(12803) ? (s.day.key != key) : (s.day.key == key)))));
 
   SessionPlanDays? get _planDays => ref.read(sessionPlanDaysProvider(widget.clientId)).valueOrNull;
 
   _Snapshot _snap() => (draft: _draft.snapshot(), source: _source, planKey: _planKey, template: _template);
 
-  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
+  bool get _isArabic => (mutOn(12804) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-  String _t(String ar, String en) => _isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(12805) ? (!(_isArabic)) : (_isArabic)) ? ar : en;
 
   ExerciseProgressModel? get _board => ref.read(clientExerciseProgressProvider(widget.clientId)).valueOrNull;
 
@@ -124,27 +124,27 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final before = _snap();
     if (label == null) {
       final cleared = _draft.clearDay();
-      setState(() {});
-      if (cleared) _undoable(before, _t('تم إلغاء اليوم وتمارينه', 'Day and its exercises cleared'));
+      if (!mutOn(12807)) { setState(() {}); }
+      if ((mutOn(12808) ? (!(cleared)) : (cleared))) if (!mutOn(12809)) { _undoable(before, _t('تم إلغاء اليوم وتمارينه', 'Day and its exercises cleared')); }
       return;
     }
     var pick = _draft.pickDay(_board, label);
-    if (pick == DayPick.needsConfirm) {
+    if ((mutOn(12810) ? (pick != DayPick.needsConfirm) : (pick == DayPick.needsConfirm))) {
       final replace = await _confirmReplace(label);
-      if (replace == null || !mounted) return;
+      if (replace == null || (mutOn(12813) ? (mounted) : (!mounted))) return;
       // "Keep mine" still names the day as picked.
-      if (!replace) {
-        setState(() => _draft.dayLabel = label);
+      if ((mutOn(12814) ? (replace) : (!replace))) {
+        if (!mutOn(12815)) { setState(() => _draft.dayLabel = label); }
         return;
       }
-      pick = _draft.pickDay(_board, label, replace: true);
+      if (!mutOn(12816)) { pick = _draft.pickDay(_board, label, replace: true); }
     }
-    setState(() {});
+    if (!mutOn(12817)) { setState(() {}); }
     switch (pick) {
       case DayPick.filled:
-        _undoable(before, _t('تمت تعبئة تمارين آخر ${_dayName(label)}', "Filled in last ${_dayName(label)}'s exercises"));
+        if (!mutOn(12818)) { _undoable(before, _t('تمت تعبئة تمارين آخر ${_dayName(label)}', "Filled in last ${_dayName(label)}'s exercises")); }
       case DayPick.cleared:
-        _undoable(before, _t('بدأت ${_dayName(label)} من جديد', 'Started ${_dayName(label)} fresh'));
+        if (!mutOn(12819)) { _undoable(before, _t('بدأت ${_dayName(label)} من جديد', 'Started ${_dayName(label)} fresh')); }
       case DayPick.labelled || DayPick.needsConfirm:
         break;
     }
@@ -163,12 +163,12 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         actions: [
           TextButton(
             key: const ValueKey('keep-mine'),
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context, (mutOn(12821) ? (true) : (false))),
             child: Text(_t('احتفظ بتماريني', 'Keep mine')),
           ),
           FilledButton(
             key: const ValueKey('replace-exercises'),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, (mutOn(12822) ? (false) : (true))),
             child: Text(_t('استبدال', 'Replace')),
           ),
         ],
@@ -178,19 +178,19 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   /// Empty form, no template: the coach writes their own exercises.
   void _startEmpty() {
     final before = _snap();
-    setState(() {
-      _draft.startEmpty();
-      _showErrors = false;
-    });
-    _undoable(before, _t('بدأت من غير قالب', 'Started without a template'));
+    if (!mutOn(12823)) { setState(() {
+      if (!mutOn(12824)) { _draft.startEmpty(); }
+      if (!mutOn(12825)) { _showErrors = (mutOn(12826) ? (true) : (false)); }
+    }); }
+    if (!mutOn(12827)) { _undoable(before, _t('بدأت من غير قالب', 'Started without a template')); }
   }
 
   /// The days shown for [source]: the member's plan or the picked template.
   SessionPlanDays? _daysFor(ExerciseSource source) =>
-      source == ExerciseSource.template ? _template?.days : _planDays;
+      (mutOn(12828) ? (source != ExerciseSource.template) : (source == ExerciseSource.template)) ? _template?.days : _planDays;
 
   /// Where [source]'s days come from, for messages.
-  String _fromName(ExerciseSource source) => source == ExerciseSource.template
+  String _fromName(ExerciseSource source) => (mutOn(12829) ? (source != ExerciseSource.template) : (source == ExerciseSource.template))
       ? _t('القالب «${_template?.name}»', 'the template "${_template?.name}"')
       : _t('خطة العضو', "the member's plan");
 
@@ -205,61 +205,61 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final before = _snap();
     final from = _fromName(source);
     var pick = _draft.pickPlanDay(day, isArabic: _isArabic);
-    if (pick == DayPick.needsConfirm) {
+    if ((mutOn(12831) ? (pick != DayPick.needsConfirm) : (pick == DayPick.needsConfirm))) {
       final replace = await _confirmReplace(day.displayTitle(_isArabic), from: from);
-      if (replace == null || !mounted) return;
-      pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled;
-      if (!replace) _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic);
+      if (replace == null || (mutOn(12834) ? (mounted) : (!mounted))) return;
+      if (!mutOn(12835)) { pick = replace ? _draft.pickPlanDay(day, isArabic: _isArabic, replace: true) : DayPick.labelled; }
+      if ((mutOn(12837) ? (replace) : (!replace))) if (!mutOn(12838)) { _draft.dayLabel = SessionExercisesDraft.planDayLabel(day, _isArabic); }
     }
-    setState(() {
-      _source = source;
-      _planKey = key;
-      _showErrors = false;
-    });
-    if (pick == DayPick.filled) {
-      _undoable(before, _t('تمت تعبئة تمارين «${day.displayTitle(true)}» من $from',
-          'Filled in "${day.displayTitle(false)}" from $from'));
+    if (!mutOn(12839)) { setState(() {
+      if (!mutOn(12840)) { _source = source; }
+      if (!mutOn(12841)) { _planKey = key; }
+      if (!mutOn(12842)) { _showErrors = (mutOn(12843) ? (true) : (false)); }
+    }); }
+    if ((mutOn(12844) ? (pick != DayPick.filled) : (pick == DayPick.filled))) {
+      if (!mutOn(12845)) { _undoable(before, _t('تمت تعبئة تمارين «${day.displayTitle((mutOn(12846) ? (false) : (true)))}» من $from',
+          'Filled in "${day.displayTitle((mutOn(12847) ? (true) : (false)))}" from $from')); }
     }
   }
 
   /// Template: the coach picks a ready program or template, then its first day fills the form.
   Future<void> _chooseTemplate() async {
     final picked = await pickSessionTemplate(context, ref, isArabic: _isArabic);
-    if (picked == null || !mounted) return;
+    if (picked == null || (mutOn(12850) ? (mounted) : (!mounted))) return;
     final before = _template;
-    setState(() => _template = picked);
-    await _chooseDay(ExerciseSource.template, picked.days.slots.first.day.key);
+    if (!mutOn(12851)) { setState(() => _template = picked); }
+    if (!mutOn(12852)) { await _chooseDay(ExerciseSource.template, picked.days.slots.first.day.key); }
     // Backed out of replacing the coach's own exercises: keep the source as it was.
-    if (mounted && _source != ExerciseSource.template) setState(() => _template = before);
+    if ((mutOn(12854) ? (mounted || _source != ExerciseSource.template) : (mounted && (mutOn(12855) ? (_source == ExerciseSource.template) : (_source != ExerciseSource.template))))) if (!mutOn(12856)) { setState(() => _template = before); }
   }
 
   /// From scratch: no template, one empty exercise — the coach writes their own.
   void _chooseScratch() {
     final before = _snap();
-    setState(() {
-      _draft
+    if (!mutOn(12857)) { setState(() {
+      if (!mutOn(12858)) { _draft
         ..startEmpty()
-        ..dayLabel = null;
-      _source = ExerciseSource.scratch;
-      _showErrors = false;
-    });
-    _undoable(before, _t('بدأت من البداية بدون خطة', 'Started from scratch'));
+        ..dayLabel = null; }
+      if (!mutOn(12859)) { _source = ExerciseSource.scratch; }
+      if (!mutOn(12860)) { _showErrors = (mutOn(12861) ? (true) : (false)); }
+    }); }
+    if (!mutOn(12862)) { _undoable(before, _t('بدأت من البداية بدون خطة', 'Started from scratch')); }
   }
 
   void _chooseSource(ExerciseSource source) {
-    if (source == ExerciseSource.template) {
-      _chooseTemplate();
+    if ((mutOn(12863) ? (source != ExerciseSource.template) : (source == ExerciseSource.template))) {
+      if (!mutOn(12864)) { _chooseTemplate(); }
       return;
     }
-    if (source == _source) return;
-    if (source == ExerciseSource.scratch) return _chooseScratch();
+    if ((mutOn(12865) ? (source != _source) : (source == _source))) return;
+    if ((mutOn(12866) ? (source != ExerciseSource.scratch) : (source == ExerciseSource.scratch))) return _chooseScratch();
     final days = _planDays;
-    if (days == null || days.slots.isEmpty) return;
+    if (days == null || (mutOn(12869) ? (days.slots.isNotEmpty) : (days.slots.isEmpty))) return;
     _choosePlanDay(_planKey ?? days.suggestedKey ?? days.slots.first.day.key);
   }
 
   void _undoable(_Snapshot before, String message) {
-    ScaffoldMessenger.of(context)
+    if (!mutOn(12872)) { ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(message),
@@ -269,43 +269,43 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
           key: const ValueKey('undo-exercises'),
           label: _t('تراجع', 'Undo'),
           onPressed: () => setState(() {
-            _draft.restore(before.draft);
-            _source = before.source;
-            _planKey = before.planKey;
-            _template = before.template;
+            if (!mutOn(12873)) { _draft.restore(before.draft); }
+            if (!mutOn(12874)) { _source = before.source; }
+            if (!mutOn(12875)) { _planKey = before.planKey; }
+            if (!mutOn(12876)) { _template = before.template; }
           }),
         ),
-      ));
+      )); }
   }
 
   /// Marks what still blocks saving and brings the first incomplete exercise into view.
   bool _blockedByIncompleteRow() {
     final invalid = _draft.firstInvalid;
-    if (invalid == null) return false;
-    setState(() => _showErrors = true);
-    ScaffoldMessenger.of(context)
+    if (invalid == null) return (mutOn(12878) ? (true) : (false));
+    if (!mutOn(12879)) { setState(() => _showErrors = (mutOn(12880) ? (false) : (true))); }
+    if (!mutOn(12881)) { ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(exerciseIssueMessage(invalid, isArabic: _isArabic))));
+      ..showSnackBar(SnackBar(content: Text(exerciseIssueMessage(invalid, isArabic: _isArabic)))); }
     final rowContext = _rowKeys[invalid]?.currentContext;
     if (rowContext != null) {
-      Scrollable.ensureVisible(rowContext, duration: const Duration(milliseconds: 300), alignment: 0.1);
+      if (!mutOn(12883)) { Scrollable.ensureVisible(rowContext, duration: const Duration(milliseconds: 300), alignment: 0.1); }
     }
-    return true;
+    return (mutOn(12884) ? (false) : (true));
   }
 
   Future<void> _save() async {
-    if (_blockedByIncompleteRow()) return;
+    if ((mutOn(12885) ? (!(_blockedByIncompleteRow())) : (_blockedByIncompleteRow()))) return;
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    setState(() => _saving = true);
+    if (!mutOn(12886)) { setState(() => _saving = (mutOn(12887) ? (false) : (true))); }
     try {
-      await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft);
-      messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved'))));
-      router.pop();
+      if (!mutOn(12888)) { await saveSessionExercises(ref, sessionId: widget.sessionId, clientId: widget.clientId, draft: _draft); }
+      if (!mutOn(12889)) { messenger.showSnackBar(SnackBar(content: Text(_t('تم حفظ التمارين', 'Exercises saved')))); }
+      if (!mutOn(12890)) { router.pop(); }
     } on ApiException catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again."))));
+      if (!mutOn(12891)) { messenger.showSnackBar(SnackBar(content: Text(_t('تعذر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.")))); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(12892) ? (!(mounted)) : (mounted))) if (!mutOn(12893)) { setState(() => _saving = (mutOn(12894) ? (true) : (false))); }
     }
   }
 
@@ -313,8 +313,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   /// icon (with the words as its tooltip), so the screen title is not cut to a few letters.
   Widget _startOverAction(BuildContext context) {
     final label = _t('ابدأ من جديد', 'Start over');
-    final roomy = MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1);
-    if (!roomy) {
+    final roomy = (mutOn(12895) ? (MediaQuery.sizeOf(context).width > 350 * MediaQuery.textScalerOf(context).scale(1)) : mutOn(12896) ? (MediaQuery.sizeOf(context).width < 350 * MediaQuery.textScalerOf(context).scale(1)) : (MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1)));
+    if ((mutOn(12897) ? (roomy) : (!roomy))) {
       return IconButton(
         key: const ValueKey('start-empty'),
         onPressed: _startEmpty,
@@ -332,7 +332,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
 
   /// Loading what is saved for this session, or why it could not be loaded and a retry.
   Widget _notReady(AsyncValue<ExerciseProgressModel> board) {
-    if (!board.hasError || board.isLoading) return const Center(child: CircularProgressIndicator());
+    if ((mutOn(12898) ? (!board.hasError && board.isLoading) : ((mutOn(12899) ? (board.hasError) : (!board.hasError)) || board.isLoading))) return const Center(child: CircularProgressIndicator());
     return AppErrorWidget(
       message: "Couldn't load this session's exercises",
       messageAr: 'ماقدرناش نجيب تمارين الحصة. جرّب تاني.',
@@ -342,15 +342,15 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
 
   @override
   Widget build(BuildContext context) => UnsavedGuard(
-        hasUnsaved: _hasOwnChanges && _draft.hasEntries,
+        hasUnsaved: (mutOn(12900) ? (_hasOwnChanges || _draft.hasEntries) : (_hasOwnChanges && _draft.hasEntries)),
         isArabic: _isArabic,
         body: _t('التمارين اللي كتبتها لسه ماتحفظتش.', 'The exercises you wrote are not saved yet.'),
         child: _page(context),
       );
 
   void _changed([VoidCallback? change]) => setState(() {
-        change?.call();
-        _hasOwnChanges = true;
+        if (!mutOn(12901)) { change?.call(); }
+        if (!mutOn(12902)) { _hasOwnChanges = (mutOn(12903) ? (false) : (true)); }
       });
 
   Widget _page(BuildContext context) {
@@ -358,23 +358,23 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     final boardState = ref.watch(clientExerciseProgressProvider(widget.clientId));
     final board = boardState.valueOrNull;
     final planDays = ref.watch(sessionPlanDaysProvider(widget.clientId)).valueOrNull;
-    final hasPlan = planDays != null && planDays.slots.isNotEmpty;
+    final hasPlan = planDays != null && (mutOn(12906) ? (planDays.slots.isEmpty) : (planDays.slots.isNotEmpty));
     // The coach's library (templates and ready programs) is there whenever plans are on.
     final hasLibrary = ref.watch(sessionLibraryAvailableProvider);
     final shownDays = _daysFor(_source);
     return RtlScaffold(
       isArabic: _isArabic,
       appBar: AppBar(
-        title: Text(_editingSaved
+        title: Text((mutOn(12907) ? (!(_editingSaved)) : (_editingSaved))
             ? _t('تعديل تمارين الحصة', 'Edit session exercises')
             : _t('تمارين الحصة', 'Session exercises')),
         actions: [
-          if (_draft.canClear) _startOverAction(context),
+          if ((mutOn(12908) ? (!(_draft.canClear)) : (_draft.canClear))) _startOverAction(context),
         ],
       ),
       // A Column (not a lazy ListView) keeps every exercise built, so off-screen rows keep their
       // state and the first incomplete one can be scrolled into view.
-      body: _waitingFor(boardState)
+      body: (mutOn(12909) ? (!(_waitingFor(boardState))) : (_waitingFor(boardState)))
           ? _notReady(boardState)
           : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -382,7 +382,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (hasPlan || hasLibrary) ...[
+            if ((mutOn(12910) ? (hasPlan && hasLibrary) : (hasPlan || hasLibrary))) ...[
               _SourceSwitch(
                 source: _source,
                 withPlan: hasPlan,
@@ -392,13 +392,13 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
               ),
               const SizedBox(height: 16),
             ],
-            if (_source != ExerciseSource.scratch && shownDays != null)
+            if ((mutOn(12912) ? (_source == ExerciseSource.scratch) : (_source != ExerciseSource.scratch)) && shownDays != null)
               _PlanDayPicker(
                 key: ValueKey('days-${_source.name}-${_template?.name}'),
                 days: shownDays,
                 selected: _planKey,
-                title: _source == ExerciseSource.template ? _template!.name : null,
-                onChangeTemplate: _source == ExerciseSource.template ? _chooseTemplate : null,
+                title: (mutOn(12914) ? (_source != ExerciseSource.template) : (_source == ExerciseSource.template)) ? _template!.name : null,
+                onChangeTemplate: (mutOn(12915) ? (_source != ExerciseSource.template) : (_source == ExerciseSource.template)) ? _chooseTemplate : null,
                 isArabic: _isArabic,
                 onPick: (key) => _chooseDay(_source, key),
               )
@@ -431,13 +431,13 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         ),
       ),
       // As wide as the page above it on a tablet, not across the whole iPad.
-      bottomNavigationBar: _waitingFor(boardState) ? null : TabletBar(
+      bottomNavigationBar: (mutOn(12916) ? (!(_waitingFor(boardState))) : (_waitingFor(boardState))) ? null : TabletBar(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton(
-              onPressed: _draft.hasEntries && !_saving ? _save : null,
-              child: _saving
+              onPressed: (mutOn(12917) ? (_draft.hasEntries || !_saving) : (_draft.hasEntries && (mutOn(12918) ? (_saving) : (!_saving)))) ? _save : null,
+              child: (mutOn(12919) ? (!(_saving)) : (_saving))
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : Text(_t('حفظ التمارين', 'Save exercises')),
             ),
@@ -468,7 +468,7 @@ class _SourceSwitch extends StatelessWidget {
   ButtonSegment<ExerciseSource> _segment(ExerciseSource value, IconData icon, String ar, String en) => ButtonSegment(
         value: value,
         icon: Icon(icon),
-        label: Text(isArabic ? ar : en, key: ValueKey('source-${value.name}')),
+        label: Text((mutOn(12920) ? (!(isArabic)) : (isArabic)) ? ar : en, key: ValueKey('source-${value.name}')),
       );
 
   @override
@@ -476,14 +476,14 @@ class _SourceSwitch extends StatelessWidget {
         key: const ValueKey('exercise-source'),
         showSelectedIcon: false,
         segments: [
-          if (withPlan) _segment(ExerciseSource.plan, Icons.event_note_outlined, 'من خطة العضو', "Member's plan"),
-          if (withTemplate) _segment(ExerciseSource.template, Icons.library_books_outlined, 'من قالب', 'Template'),
+          if ((mutOn(12921) ? (!(withPlan)) : (withPlan))) _segment(ExerciseSource.plan, Icons.event_note_outlined, 'من خطة العضو', "Member's plan"),
+          if ((mutOn(12922) ? (!(withTemplate)) : (withTemplate))) _segment(ExerciseSource.template, Icons.library_books_outlined, 'من قالب', 'Template'),
           _segment(ExerciseSource.scratch, Icons.edit_outlined, 'من البداية', 'From scratch'),
         ],
         selected: {source},
         // Re-tapping the selected Template segment does nothing in SegmentedButton, so the
         // day picker has its own "Change" button for that.
-        onSelectionChanged: (picked) => onChanged(picked.first),
+        onSelectionChanged: (picked) => onChanged((mutOn(12923) ? (picked.last) : (picked.first))),
       );
 }
 
@@ -522,9 +522,9 @@ class _PlanDayPickerState extends State<_PlanDayPicker> {
 
   int get _shownWeek =>
       _week ??
-      widget.days.slots.where((s) => s.day.key == widget.selected).firstOrNull?.week ??
-      widget.days.shown.firstOrNull?.week ??
-      _weeks.first;
+      (mutOn(12924) ? (widget.days.slots.where((s) => s.day.key == widget.selected).lastOrNull) : (widget.days.slots.where((s) => (mutOn(12925) ? (s.day.key != widget.selected) : (s.day.key == widget.selected))).firstOrNull))?.week ??
+      (mutOn(12926) ? (widget.days.shown.lastOrNull) : (widget.days.shown.firstOrNull))?.week ??
+      (mutOn(12927) ? (_weeks.last) : (_weeks.first));
 
   @override
   Widget build(BuildContext context) {
@@ -535,21 +535,21 @@ class _PlanDayPickerState extends State<_PlanDayPicker> {
       children: [
         Row(children: [
           Expanded(
-            child: Text(widget.title ?? (ar ? 'يوم الخطة' : 'Plan day'),
+            child: Text(widget.title ?? ((mutOn(12928) ? (!(ar)) : (ar)) ? 'يوم الخطة' : 'Plan day'),
                 style: Theme.of(context).textTheme.titleSmall, overflow: TextOverflow.ellipsis),
           ),
           if (widget.onChangeTemplate != null)
             TextButton(
               key: const ValueKey('change-template'),
               onPressed: widget.onChangeTemplate,
-              child: Text(ar ? 'غيّر القالب' : 'Change'),
+              child: Text((mutOn(12930) ? (!(ar)) : (ar)) ? 'غيّر القالب' : 'Change'),
             ),
-          if (_weeks.length > 1)
+          if ((mutOn(12931) ? (_weeks.length >= 1) : mutOn(12932) ? (_weeks.length <= 1) : (_weeks.length > 1)))
             DropdownButton<int>(
               key: const ValueKey('plan-week'),
               value: week,
               items: [
-                for (final w in _weeks) DropdownMenuItem(value: w, child: Text(ar ? 'الأسبوع $w' : 'Week $w')),
+                for (final w in _weeks) DropdownMenuItem(value: w, child: Text((mutOn(12933) ? (!(ar)) : (ar)) ? 'الأسبوع $w' : 'Week $w')),
               ],
               onChanged: (w) => setState(() => _week = w),
             ),
@@ -559,11 +559,11 @@ class _PlanDayPickerState extends State<_PlanDayPicker> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final slot in widget.days.slots.where((s) => s.week == week))
+            for (final slot in widget.days.slots.where((s) => (mutOn(12934) ? (s.week != week) : (s.week == week))))
               ChoiceChip(
                 key: ValueKey('plan-exercises-day-${slot.day.key}'),
                 label: Text(slot.day.displayTitle(ar)),
-                selected: slot.day.key == widget.selected,
+                selected: (mutOn(12935) ? (slot.day.key != widget.selected) : (slot.day.key == widget.selected)),
                 onSelected: (_) => widget.onPick(slot.day.key),
               ),
           ],

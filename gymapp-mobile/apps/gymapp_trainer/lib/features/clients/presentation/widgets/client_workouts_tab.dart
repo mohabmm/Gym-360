@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
@@ -16,10 +16,10 @@ class ClientWorkoutsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (assignments.isEmpty) {
+    if ((mutOn(8288) ? (!(assignments.isEmpty)) : mutOn(8289) ? (assignments.isNotEmpty) : (assignments.isEmpty))) {
       return EmptyState(
         icon: Icons.fitness_center,
-        title: isArabic ? 'لا توجد تمارين معينة' : 'No workouts assigned',
+        title: (mutOn(8290) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين معينة' : 'No workouts assigned',
       );
     }
     final workouts = {for (final w in ref.watch(trainerWorkoutsProvider).valueOrNull ?? const <WorkoutModel>[]) w.id: w};
@@ -35,7 +35,7 @@ class ClientWorkoutsTab extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.fitness_center)),
-        title: Text(workout?.shownName(isArabic: isArabic) ?? (isArabic ? 'تمرين' : 'Workout')),
+        title: Text(workout?.shownName(isArabic: isArabic) ?? ((mutOn(8291) ? (!(isArabic)) : (isArabic)) ? 'تمرين' : 'Workout')),
         subtitle: from == null ? null : Text(DateFormat('dd/MM/yyyy').format(from)),
       ),
     );

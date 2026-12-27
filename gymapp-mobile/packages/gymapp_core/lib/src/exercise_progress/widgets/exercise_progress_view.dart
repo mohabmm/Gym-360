@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../progress_journey/progress_journey_model.dart';
 import '../../widgets/empty_state.dart';
@@ -84,18 +84,18 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
 
   /// The month of the latest session (so a quiet month never opens on zeros), else this month.
   /// The coach reads about the client, the member about themselves.
-  ExerciseProgressStrings get _strings => widget.audience == ProgressAudience.coach
+  ExerciseProgressStrings get _strings => (mutOn(808) ? (widget.audience != ProgressAudience.coach) : (widget.audience == ProgressAudience.coach))
       ? CoachBoardStrings(widget.isArabic)
       : ExerciseProgressStrings(widget.isArabic);
 
   ProgressMonth get _latestMonth => ProgressMonth.of(widget.board.latestSession?.date ?? _now);
 
-  ProgressMonth get _firstMonth => ProgressMonth.of(widget.board.sessions.firstOrNull?.date ?? _now);
+  ProgressMonth get _firstMonth => ProgressMonth.of((mutOn(809) ? (widget.board.sessions.lastOrNull) : (widget.board.sessions.firstOrNull))?.date ?? _now);
 
   @override
   void didUpdateWidget(covariant ExerciseProgressView old) {
     super.didUpdateWidget(old);
-    if (old.board.sessions.length != widget.board.sessions.length) _month = _latestMonth;
+    if ((mutOn(810) ? (old.board.sessions.length == widget.board.sessions.length) : (old.board.sessions.length != widget.board.sessions.length))) if (!mutOn(811)) { _month = _latestMonth; }
   }
 
   @override
@@ -106,7 +106,7 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.header != null) widget.header!,
-        if (board.isEmpty)
+        if ((mutOn(813) ? (!(board.isEmpty)) : (board.isEmpty)))
           widget.empty ?? EmptyState(icon: Icons.fitness_center, title: strings.emptyTitle, subtitle: widget.emptyBody ?? strings.emptyBody)
         else
           ..._board(board, strings),
@@ -124,15 +124,15 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
         streak: WeeklyStreak.of(board, _now),
         strings: strings,
         audience: widget.audience,
-        onPrevious: _month.isAfter(_firstMonth) ? () => setState(() => _month = _month.previous) : null,
-        onNext: ProgressMonth.of(_now).isAfter(_month) ? () => setState(() => _month = _month.next) : null,
+        onPrevious: (mutOn(816) ? (!(_month.isAfter(_firstMonth))) : (_month.isAfter(_firstMonth))) ? () => setState(() => _month = _month.previous) : null,
+        onNext: (mutOn(818) ? (!(ProgressMonth.of(_now).isAfter(_month))) : (ProgressMonth.of(_now).isAfter(_month))) ? () => setState(() => _month = _month.next) : null,
       ),
       const SizedBox(height: 12),
       BoardInsightCard(board: board, goal: widget.goal, strings: strings),
       const SizedBox(height: 12),
       ConsistencyHeatmap(heatmap: HeatmapMonth.of(board, _month, firstWeekday: strings.firstWeekday), strings: strings),
-      if (records.isNotEmpty) ...[const SizedBox(height: 16), PersonalRecordWall(records: records, strings: strings)],
-      if (muscles.isMeaningful) ...[
+      if ((mutOn(820) ? (!(records.isNotEmpty)) : mutOn(821) ? (records.isEmpty) : (records.isNotEmpty))) ...[const SizedBox(height: 16), PersonalRecordWall(records: records, strings: strings)],
+      if ((mutOn(822) ? (!(muscles.isMeaningful)) : (muscles.isMeaningful))) ...[
         const SizedBox(height: 16),
         MuscleBalanceCard(balance: muscles, strings: strings, audience: widget.audience),
       ],
@@ -140,7 +140,7 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
       const SizedBox(height: 16),
       _TabSwitch(tab: _tab, strings: strings, onChanged: (tab) => setState(() => _tab = tab)),
       const SizedBox(height: 12),
-      if (_tab == ExerciseBoardTab.sessions) ..._sessions(board, strings) else ..._exercises(board, strings),
+      if ((mutOn(824) ? (_tab != ExerciseBoardTab.sessions) : (_tab == ExerciseBoardTab.sessions))) ..._sessions(board, strings) else ..._exercises(board, strings),
     ];
   }
 
@@ -155,10 +155,10 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
   void _open(String sessionId) {
     final open = widget.onOpenSession;
     if (open != null) return open(sessionId);
-    final session = widget.board.sessions.where((s) => s.sessionId == sessionId).firstOrNull;
+    final session = (mutOn(827) ? (widget.board.sessions.where((s) => s.sessionId == sessionId).lastOrNull) : (widget.board.sessions.where((s) => (mutOn(828) ? (s.sessionId != sessionId) : (s.sessionId == sessionId))).firstOrNull));
     if (session == null) return;
     final strings = _strings;
-    Navigator.of(context).push(MaterialPageRoute<void>(
+    if (!mutOn(830)) { Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => RtlScaffold(
         isArabic: widget.isArabic,
         appBar: AppBar(title: Text(strings.sessionDetails)),
@@ -167,13 +167,13 @@ class _ExerciseProgressViewState extends State<ExerciseProgressView> {
           children: [SessionRecapView(board: widget.board, session: session, strings: strings)],
         ),
       ),
-    ));
+    )); }
   }
 
   List<Widget> _exercises(ExerciseProgressModel board, ExerciseProgressStrings strings) {
     final lead = ExerciseLead.forGoal(widget.goal);
     return [
-      if (board.days.length > 1) _DayChips(days: board.days, selected: _day, strings: strings, onSelected: _select),
+      if ((mutOn(831) ? (board.days.length >= 1) : mutOn(832) ? (board.days.length <= 1) : (board.days.length > 1))) _DayChips(days: board.days, selected: _day, strings: strings, onSelected: _select),
       const SizedBox(height: 8),
       for (final exercise in board.exercisesFor(_day)) ExerciseCard(exercise: exercise, lead: lead, strings: strings),
     ];
@@ -205,7 +205,7 @@ class _TabSwitch extends StatelessWidget {
           ),
         ],
         selected: {tab},
-        onSelectionChanged: (selection) => onChanged(selection.first),
+        onSelectionChanged: (selection) => onChanged((mutOn(833) ? (selection.last) : (selection.first))),
       );
 }
 

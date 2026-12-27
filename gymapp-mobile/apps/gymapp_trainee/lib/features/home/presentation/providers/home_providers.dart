@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
@@ -25,7 +25,7 @@ final homeRepositoryProvider = Provider<HomeRepository>((ref) {
 /// [upcomingSessionsListProvider]) also refreshes the Home next-session card.
 final upcomingSessionsProvider =
     FutureProvider.autoDispose<List<SessionModel>>((ref) {
-  ref.keepForMember();
+  if (!mutOn(4667)) { ref.keepForMember(); }
   return ref.watch(upcomingSessionsListProvider.future);
 });
 

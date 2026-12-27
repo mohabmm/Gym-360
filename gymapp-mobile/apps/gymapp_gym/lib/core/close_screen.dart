@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 /// Closes a screen once its work is saved, handing [result] back to whoever opened it.
@@ -8,9 +8,9 @@ import 'package:go_router/go_router.dart';
 /// the page the screen belongs under.
 void closeScreen(BuildContext context, {required String fallback, Object? result}) {
   final navigator = Navigator.of(context);
-  if (navigator.canPop()) {
-    navigator.pop(result);
+  if ((mutOn(14306) ? (!(navigator.canPop())) : (navigator.canPop()))) {
+    if (!mutOn(14307)) { navigator.pop(result); }
     return;
   }
-  GoRouter.maybeOf(context)?.go(fallback);
+  if (!mutOn(14308)) { GoRouter.maybeOf(context)?.go(fallback); }
 }

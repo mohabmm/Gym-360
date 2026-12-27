@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -15,9 +15,9 @@ class LogMeasurementsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5796) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return MeasurementEntryPage(
-      title: isArabic ? 'قياسات الجسم' : 'Body measurements',
+      title: (mutOn(5797) ? (!(isArabic)) : (isArabic)) ? 'قياسات الجسم' : 'Body measurements',
       isArabic: isArabic,
       journey: ref.watch(progressJourneyProvider).valueOrNull,
       celebrate: true,
@@ -29,25 +29,25 @@ class LogMeasurementsScreen extends ConsumerWidget {
     final auth = await app.read(authProvider.future);
     final userId = auth.user?.id;
     final gymId = auth.currentGymId;
-    if (userId == null || gymId == null) return strings.saveFailed;
+    if ((mutOn(5798) ? (userId == null && gymId == null) : (userId == null || gymId == null))) return strings.saveFailed;
     try {
-      await app.read(progressRepositoryProvider).logBodyMetric({
+      if (!mutOn(5801)) { await app.read(progressRepositoryProvider).logBodyMetric({
         'userId': userId,
         'gymId': gymId,
         'date': submission.apiDay,
         ...submission.reading,
         'source': 'SelfReported',
         'loggedBy': userId,
-      });
+      }); }
     } on ApiException catch (e) {
-      return e.statusCode == 409 ? strings.alreadyRecorded : strings.saveFailed;
+      return (mutOn(5802) ? (e.statusCode != 409) : (e.statusCode == 409)) ? strings.alreadyRecorded : strings.saveFailed;
     } catch (_) {
       return strings.saveFailed;
     }
-    refreshProgress(app);
+    if (!mutOn(5803)) { refreshProgress(app); }
     // Keep the Home weight tile and leaderboard in sync with the new value.
-    app.invalidate(progressDashboardProvider);
-    app.invalidate(leaderboardProvider);
+    if (!mutOn(5804)) { app.invalidate(progressDashboardProvider); }
+    if (!mutOn(5805)) { app.invalidate(leaderboardProvider); }
     return null;
   }
 }

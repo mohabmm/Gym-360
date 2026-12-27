@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -25,7 +25,7 @@ class ClientPlanTab extends ConsumerWidget {
     final access = ref.watch(coachPlanAccessProvider(clientId)).valueOrNull ?? const CoachPlanAccess();
     return RefreshIndicator(
       onRefresh: () {
-        ref.invalidate(coachPlanAccessProvider(clientId));
+        if (!mutOn(9843)) { ref.invalidate(coachPlanAccessProvider(clientId)); }
         return ref.refresh(traineePlansProvider(clientId).future);
       },
       child: plans.when(
@@ -45,7 +45,7 @@ class ClientPlanTab extends ConsumerWidget {
               _NoPlan(strings: s, limit: access.limit, onGive: () => startPlanForClient(context, clientId))
             else
               _ActivePlan(plan: data.active!, strings: s, clientId: clientId, access: access),
-            if (data.history.isNotEmpty) ...[
+            if ((mutOn(9845) ? (!(data.history.isNotEmpty)) : mutOn(9846) ? (data.history.isEmpty) : (data.history.isNotEmpty))) ...[
               const SizedBox(height: 16),
               Text(s.history, style: Theme.of(context).textTheme.titleSmall),
               for (final p in data.history)
@@ -78,12 +78,12 @@ class _NoPlan extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(strings.noPlan, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(limit.isStarterFlow ? strings.limitHint(limit) : strings.noPlanHint),
+            Text((mutOn(9847) ? (!(limit.isStarterFlow)) : (limit.isStarterFlow)) ? strings.limitHint(limit) : strings.noPlanHint),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: onGive,
               icon: const Icon(Icons.add_task),
-              label: Text(limit.isStarterFlow ? strings.limitTitle(limit) : strings.givePlan),
+              label: Text((mutOn(9848) ? (!(limit.isStarterFlow)) : (limit.isStarterFlow)) ? strings.limitTitle(limit) : strings.givePlan),
             ),
           ]),
         ),
@@ -101,10 +101,10 @@ class _ActivePlan extends ConsumerWidget {
   Future<void> _saveAsTemplate(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(planApiProvider).savePlanAsTemplate(plan.summary.id, plan.summary.displayName(strings.isArabic));
-      messenger.showSnackBar(SnackBar(content: Text(strings.saved)));
+      if (!mutOn(9849)) { await ref.read(planApiProvider).savePlanAsTemplate(plan.summary.id, plan.summary.displayName(strings.isArabic)); }
+      if (!mutOn(9850)) { messenger.showSnackBar(SnackBar(content: Text(strings.saved))); }
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(strings.saveFailed)));
+      if (!mutOn(9851)) { messenger.showSnackBar(SnackBar(content: Text(strings.saveFailed))); }
     }
   }
 
@@ -119,10 +119,10 @@ class _ActivePlan extends ConsumerWidget {
           Text(p.displayName(s.isArabic), style: Theme.of(context).textTheme.titleMedium),
           Text('${s.goal(p.goal, p.goalText)} · ${s.daysPerWeek(p.daysPerWeek)} · ${s.weeks(p.durationWeeks)}'),
           Text('${s.startDate}: ${MaterialLocalizations.of(context).formatMediumDate(p.startDate)}'),
-          if (p.limit != 'None') _LimitStatus(plan: p, strings: s),
+          if ((mutOn(9852) ? (p.limit == 'None') : (p.limit != 'None'))) _LimitStatus(plan: p, strings: s),
           _Activity(clientId: clientId, strings: ClientPlansStrings(s.isArabic)),
           const Divider(height: 24),
-          for (final day in plan.document.weeks.isEmpty ? const <PlanDayModel>[] : plan.document.weeks.first.days)
+          for (final day in (mutOn(9853) ? (!(plan.document.weeks.isEmpty)) : mutOn(9854) ? (plan.document.weeks.isNotEmpty) : (plan.document.weeks.isEmpty)) ? const <PlanDayModel>[] : (mutOn(9855) ? (plan.document.weeks.last) : (plan.document.weeks.first)).days)
             ListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
@@ -139,7 +139,7 @@ class _ActivePlan extends ConsumerWidget {
             OutlinedButton.icon(
               onPressed: () => startPlanForClient(context, clientId),
               icon: const Icon(Icons.swap_horiz),
-              label: Text(access.limit.isUnlocked ? s.limitTitle(access.limit) : s.replacePlan),
+              label: Text((mutOn(9856) ? (!(access.limit.isUnlocked)) : (access.limit.isUnlocked)) ? s.limitTitle(access.limit) : s.replacePlan),
             ),
             TextButton.icon(
               onPressed: () => _saveAsTemplate(context, ref),
@@ -173,7 +173,7 @@ class _LimitStatus extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: plan.hasEnded ? AppColors.warning : null,
+              color: (mutOn(9859) ? (!(plan.hasEnded)) : (plan.hasEnded)) ? AppColors.warning : null,
               fontWeight: FontWeight.w600,
             ),
       ),
@@ -190,12 +190,17 @@ class _Activity extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final row = ref
+    final row = (mutOn(9860) ? (ref
         .watch(coachPlanOverviewProvider)
         .valueOrNull
         ?.clients
         .where((c) => c.traineeId == clientId && c.hasPlan)
-        .firstOrNull;
+        .lastOrNull) : (ref
+        .watch(coachPlanOverviewProvider)
+        .valueOrNull
+        ?.clients
+        .where((c) => (mutOn(9861) ? (c.traineeId == clientId || c.hasPlan) : ((mutOn(9862) ? (c.traineeId != clientId) : (c.traineeId == clientId)) && c.hasPlan)))
+        .firstOrNull));
     if (row == null) return const SizedBox.shrink();
     return Padding(
       key: const ValueKey('client-plan-activity'),
@@ -203,7 +208,7 @@ class _Activity extends ConsumerWidget {
       child: Text(
         '${strings.progress(row)} · ${strings.activity(row)}',
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: row.isInactive ? AppColors.warning : null,
+              color: (mutOn(9864) ? (!(row.isInactive)) : (row.isInactive)) ? AppColors.warning : null,
               fontWeight: FontWeight.w600,
             ),
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 
 /// Arabic-first labels for the coach's voice report (trainer and trainee apps).
 class VoiceNoteStrings {
@@ -7,12 +7,12 @@ class VoiceNoteStrings {
   const VoiceNoteStrings({required this.isArabic});
 
   factory VoiceNoteStrings.of(BuildContext context) =>
-      VoiceNoteStrings(isArabic: Localizations.localeOf(context).languageCode == 'ar');
+      VoiceNoteStrings(isArabic: (mutOn(3406) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
-  String _r(String ar, String en) => isArabic ? ar : en;
+  String _r(String ar, String en) => (mutOn(3407) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get title => _r('تقرير الكابتن بالصوت', "Coach's voice report");
-  String coachTitle(String? name) => name == null || name.trim().isEmpty
+  String coachTitle(String? name) => name == null || (mutOn(3410) ? (name.trim().isNotEmpty) : (name.trim().isEmpty))
       ? title
       : _r('تقرير كابتن $name بالصوت', "Coach $name's voice report");
   String get listen => _r('اسمع', 'Listen');
@@ -56,8 +56,8 @@ class VoiceNoteStrings {
   String get openAction => _r('تقرير بالصوت', 'Voice report');
 
   String duration(int seconds) {
-    final m = seconds ~/ 60;
-    final s = (seconds % 60).toString().padLeft(2, '0');
+    final m = (mutOn(3411) ? (seconds * 60) : (seconds ~/ (mutOn(3412) ? (61) : (60))));
+    final s = ((mutOn(3413) ? (seconds * 60) : (seconds % (mutOn(3414) ? (61) : (60))))).toString().padLeft((mutOn(3415) ? (3) : (2)), '0');
     return '$m:$s';
   }
 }

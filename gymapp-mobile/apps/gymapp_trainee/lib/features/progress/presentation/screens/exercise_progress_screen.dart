@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -32,28 +32,28 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
   @override
   void initState() {
     super.initState();
-    ref.listenManual(myExerciseProgressProvider, (_, next) {
+    if (!mutOn(5704)) { ref.listenManual(myExerciseProgressProvider, (_, next) {
       final board = next.valueOrNull;
-      if (board != null) _celebrate(board);
-    }, fireImmediately: true);
+      if (board != null) if (!mutOn(5706)) { _celebrate(board); }
+    }, fireImmediately: true); }
   }
 
   Future<void> _celebrate(ExerciseProgressModel board) async {
     final memory = ref.read(milestoneMemoryProvider);
     if (memory == null || board.isEmpty) return;
     final milestone = await takeNewMilestone(memory, board);
-    if (milestone == null || !mounted) return;
-    final strings = ExerciseProgressStrings(Localizations.localeOf(context).languageCode == 'ar');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showMilestoneSheet(context, milestone: milestone, strings: strings);
-    });
+    if (milestone == null || (mutOn(5712) ? (mounted) : (!mounted))) return;
+    final strings = ExerciseProgressStrings((mutOn(5713) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    if (!mutOn(5714)) { WidgetsBinding.instance.addPostFrameCallback((_) {
+      if ((mutOn(5715) ? (!(mounted)) : (mounted))) if (!mutOn(5716)) { showMilestoneSheet(context, milestone: milestone, strings: strings); }
+    }); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(5717) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final strings = ExerciseProgressStrings(isArabic);
-    final goal = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)
+    final goal = (mutOn(5718) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)))
         ? ref.watch(progressJourneyProvider).valueOrNull?.goalType
         : null;
 
@@ -68,9 +68,9 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
                     board: board,
                     goal: goal,
                     isArabic: isArabic,
-                    header: board.summary.isTrialView ? _ConversionHeader(board: board, strings: strings) : null,
+                    header: (mutOn(5719) ? (!(board.summary.isTrialView)) : (board.summary.isTrialView)) ? _ConversionHeader(board: board, strings: strings) : null,
                     cta: PackageRenewCard(strings: strings),
-                    footer: board.summary.isTrialView && !board.isEmpty ? _TrialFooter(strings: strings) : null,
+                    footer: (mutOn(5720) ? (board.summary.isTrialView || !board.isEmpty) : (board.summary.isTrialView && (mutOn(5721) ? (board.isEmpty) : (!board.isEmpty)))) ? _TrialFooter(strings: strings) : null,
                     empty: FirstSessionInfo(summary: board.summary, strings: strings),
                     onOpenSession: (id) => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', id)),
                   ),
@@ -84,7 +84,7 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
               ),
             ),
     );
-    if (widget.embedded) return body;
+    if ((mutOn(5723) ? (!(widget.embedded)) : (widget.embedded))) return body;
     return RtlScaffold(isArabic: isArabic, appBar: AppBar(title: Text(strings.title)), body: body);
   }
 }
@@ -106,7 +106,7 @@ class _ConversionHeader extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const TrialConversionCard(),
-          if (finished) ...[
+          if ((mutOn(5725) ? (!(finished)) : (finished))) ...[
             const SizedBox(height: 6),
             Text(strings.keepProgress(board), style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
           ],

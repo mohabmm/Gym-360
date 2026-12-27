@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
@@ -63,10 +63,10 @@ class SessionRecapView extends StatelessWidget {
         _Header(highlights: highlights, strings: strings, forMember: forMember),
         const SizedBox(height: 14),
         if (record != null) ...[_RecordBanner(row: record, strings: strings, onShare: onShare), const SizedBox(height: 12)],
-        if (recap != null && (recap.hasFeedback || recap.hasFocus))
+        if (recap != null && ((mutOn(948) ? (recap.hasFeedback && recap.hasFocus) : (recap.hasFeedback || recap.hasFocus))))
           _CoachRecapCard(recap: recap, strings: strings, coachName: coachName),
         if (coachVoiceNote != null) coachVoiceNote!,
-        if (forMember && highlights.recap.rows.isNotEmpty)
+        if ((mutOn(950) ? (forMember || highlights.recap.rows.isNotEmpty) : (forMember && (mutOn(951) ? (highlights.recap.rows.isEmpty) : (highlights.recap.rows.isNotEmpty)))))
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 8),
             child: Text(strings.whatYouDid,
@@ -108,19 +108,19 @@ class _Header extends StatelessWidget {
               strings.longDate(s.date),
               strings.session(s.sessionNumber),
               if (s.durationMinutes != null) strings.minutesShort(s.durationMinutes!),
-              if (s.isTrialSession) strings.trial,
+              if ((mutOn(954) ? (!(s.isTrialSession)) : (s.isTrialSession))) strings.trial,
             ].join(' · '),
             style: text.bodySmall?.copyWith(color: const Color(0xFF94A3B8)),
           ),
           const SizedBox(height: 4),
           Text(strings.dayLabel(s.dayLabel), style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
-          if (highlights.muscles.isNotEmpty) ...[
+          if ((mutOn(955) ? (!(highlights.muscles.isNotEmpty)) : mutOn(956) ? (highlights.muscles.isEmpty) : (highlights.muscles.isNotEmpty))) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final m in highlights.muscles) _DarkChip(label: strings.muscle(m))]),
           ],
-          if (volume > 0) ...[
+          if ((mutOn(957) ? (volume >= 0) : mutOn(958) ? (volume <= 0) : (volume > 0))) ...[
             const SizedBox(height: 14),
-            if (forMember)
+            if ((mutOn(959) ? (!(forMember)) : (forMember)))
               Text(strings.thisSessionYouLifted,
                   key: const Key('recap_today_you_lifted'),
                   style: text.labelLarge?.copyWith(color: const Color(0xFFCBD5E1), fontWeight: FontWeight.w600)),
@@ -132,7 +132,7 @@ class _Header extends StatelessWidget {
             children: [
               _HeaderStat(label: strings.wentUp, value: strings.ofTotal(highlights.recap.improved, rows.length)),
               _HeaderStat(label: strings.sets, value: '${highlights.totals.sets}'),
-              _HeaderStat(label: strings.effort, value: effort > 0 ? strings.effortOutOf(effort) : '-', note: effort > 0 ? strings.byCoach : null),
+              _HeaderStat(label: strings.effort, value: (mutOn(961) ? (effort >= 0) : mutOn(962) ? (effort <= 0) : (effort > 0)) ? strings.effortOutOf(effort) : '-', note: (mutOn(964) ? (effort <= 0) : mutOn(963) ? (effort >= 0) : (effort > 0)) ? strings.byCoach : null),
             ],
           ),
         ],
@@ -167,14 +167,14 @@ class _VolumeHeadline extends StatelessWidget {
                 key: const Key('recap_volume'),
                 style: text.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
             const SizedBox(width: 8),
-            Flexible(child: Text(shortUnit ? (strings.isArabic ? 'كجم' : 'kg') : strings.kgLifted, style: text.bodyMedium?.copyWith(color: const Color(0xFFCBD5E1)))),
+            Flexible(child: Text((mutOn(965) ? (!(shortUnit)) : (shortUnit)) ? ((mutOn(966) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'كجم' : 'kg') : strings.kgLifted, style: text.bodyMedium?.copyWith(color: const Color(0xFFCBD5E1)))),
           ],
         ),
         if (pct != null)
           Text(
             strings.vsSimilar(pct),
             style: text.labelMedium?.copyWith(
-              color: pct >= 0 ? const Color(0xFF6EE7A8) : const Color(0xFFFCD34D),
+              color: (mutOn(968) ? (pct > 0) : mutOn(969) ? (pct < 0) : (pct >= 0)) ? const Color(0xFF6EE7A8) : const Color(0xFFFCD34D),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -238,9 +238,9 @@ class _RecordBanner extends StatelessWidget {
   /// The best earlier time the exercise was done the same way (kilos, or longest hold).
   ExerciseEntryModel? _bestBefore() {
     final timed = row.entry.isTimed;
-    double metric(ExerciseEntryModel e) => (timed ? e.bestSeconds?.toDouble() : e.weight) ?? 0;
-    final before = row.exercise.entries.takeWhile((e) => e.sessionId != row.entry.sessionId).where((e) => e.isTimed == timed);
-    return before.isEmpty ? null : before.reduce((a, b) => metric(b) > metric(a) ? b : a);
+    double metric(ExerciseEntryModel e) => ((mutOn(971) ? (!(timed)) : (timed)) ? e.bestSeconds?.toDouble() : e.weight) ?? 0;
+    final before = row.exercise.entries.takeWhile((e) => (mutOn(972) ? (e.sessionId == row.entry.sessionId) : (e.sessionId != row.entry.sessionId))).where((e) => (mutOn(973) ? (e.isTimed != timed) : (e.isTimed == timed)));
+    return (mutOn(974) ? (!(before.isEmpty)) : mutOn(975) ? (before.isNotEmpty) : (before.isEmpty)) ? null : before.reduce((a, b) => (mutOn(976) ? (metric(b) >= metric(a)) : mutOn(977) ? (metric(b) <= metric(a)) : (metric(b) > metric(a))) ? b : a);
   }
 
   @override
@@ -297,7 +297,7 @@ class DeltaText extends StatelessWidget {
   Widget build(BuildContext context) => Text(
         strings.delta(delta),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: delta.isUp ? AppColors.success : (delta.isFirstTime ? AppColors.info : AppColors.grey600),
+              color: (mutOn(980) ? (!(delta.isUp)) : (delta.isUp)) ? AppColors.success : ((mutOn(981) ? (!(delta.isFirstTime)) : (delta.isFirstTime)) ? AppColors.info : AppColors.grey600),
               fontWeight: FontWeight.w700,
             ),
       );
@@ -311,9 +311,9 @@ class _CoachRecapCard extends StatelessWidget {
   const _CoachRecapCard({required this.recap, required this.strings, this.coachName});
 
   String get _initials {
-    final parts = (coachName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '';
-    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
+    final parts = (coachName ?? '').trim().split(RegExp(r'\s+')).where((p) => (mutOn(982) ? (p.isEmpty) : (p.isNotEmpty))).toList();
+    if ((mutOn(983) ? (!(parts.isEmpty)) : mutOn(984) ? (parts.isNotEmpty) : (parts.isEmpty))) return '';
+    return (mutOn(985) ? (parts.skip(2)) : (parts.take(2))).map((p) => (mutOn(986) ? (p.characters.first.toLowerCase()) : ((mutOn(987) ? (p.characters.last) : (p.characters.first)).toUpperCase()))).join();
   }
 
   @override
@@ -330,7 +330,7 @@ class _CoachRecapCard extends StatelessWidget {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                child: _initials.isEmpty
+                child: (mutOn(988) ? (!(_initials.isEmpty)) : mutOn(989) ? (_initials.isNotEmpty) : (_initials.isEmpty))
                     ? const Icon(Icons.format_quote, color: AppColors.primary, size: 18)
                     : Text(_initials, style: text.labelLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w800)),
               ),
@@ -346,11 +346,11 @@ class _CoachRecapCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (recap.effortRating > 0) EffortDots(rating: recap.effortRating, label: strings.effort),
+              if ((mutOn(992) ? (recap.effortRating >= 0) : mutOn(993) ? (recap.effortRating <= 0) : (recap.effortRating > 0))) EffortDots(rating: recap.effortRating, label: strings.effort),
             ],
           ),
-          if (recap.hasFeedback) ...[const SizedBox(height: 8), Text('“${recap.feedback!}”', style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic))],
-          if (recap.hasFocus) ...[
+          if ((mutOn(994) ? (!(recap.hasFeedback)) : (recap.hasFeedback))) ...[const SizedBox(height: 8), Text('“${recap.feedback!}”', style: text.bodyLarge?.copyWith(fontStyle: FontStyle.italic))],
+          if ((mutOn(995) ? (!(recap.hasFocus)) : (recap.hasFocus))) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(10),

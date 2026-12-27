@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -26,32 +26,32 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10395) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final sessionsAsync = ref.watch(calendarSessionsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الجدول' : 'Schedule'),
+        title: Text((mutOn(10396) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule'),
         actions: [
           IconButton(
             icon: const Icon(Icons.schedule_outlined),
-            tooltip: isArabic ? 'الأوقات المتاحة' : 'Availability',
+            tooltip: (mutOn(10397) ? (!(isArabic)) : (isArabic)) ? 'الأوقات المتاحة' : 'Availability',
             onPressed: () => context.push(AppRoutes.availability),
           ),
           IconButton(
             icon: const Icon(Icons.pending_actions_outlined),
-            tooltip: isArabic ? 'طلبات الحجز' : 'Booking Requests',
+            tooltip: (mutOn(10398) ? (!(isArabic)) : (isArabic)) ? 'طلبات الحجز' : 'Booking Requests',
             onPressed: () => context.push(AppRoutes.bookingRequests),
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
               switch (value) {
                 case 'recurring':
-                  context.push(AppRoutes.recurringSession);
+                  if (!mutOn(10399)) { context.push(AppRoutes.recurringSession); }
                   break;
                 case 'leave':
-                  context.push(AppRoutes.leaveManagement);
+                  if (!mutOn(10400)) { context.push(AppRoutes.leaveManagement); }
                   break;
               }
             },
@@ -62,7 +62,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   dense: true,
                   leading: const Icon(Icons.repeat),
                   title: Text(
-                      isArabic ? 'جلسات متكررة' : 'Recurring Sessions'),
+                      (mutOn(10401) ? (!(isArabic)) : (isArabic)) ? 'جلسات متكررة' : 'Recurring Sessions'),
                 ),
               ),
               PopupMenuItem(
@@ -70,7 +70,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 child: ListTile(
                   dense: true,
                   leading: const Icon(Icons.event_busy),
-                  title: Text(isArabic ? 'إدارة الاجازات' : 'Leave Management'),
+                  title: Text((mutOn(10402) ? (!(isArabic)) : (isArabic)) ? 'إدارة الاجازات' : 'Leave Management'),
                 ),
               ),
             ],
@@ -82,7 +82,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           // Calendar widget
           sessionsAsync.whenLastData(
             data: (sessions) => TableCalendar(
-              locale: isArabic ? 'ar' : 'en',
+              locale: (mutOn(10403) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
               firstDay: DateTime.now().subtract(const Duration(days: calendarPastDays)),
               lastDay: DateTime.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,
@@ -90,8 +90,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
               calendarFormat: _calendarFormat,
               availableCalendarFormats: {
-                CalendarFormat.month: isArabic ? 'شهر' : 'Month',
-                CalendarFormat.week: isArabic ? 'أسبوع' : 'Week',
+                CalendarFormat.month: (mutOn(10404) ? (!(isArabic)) : (isArabic)) ? 'شهر' : 'Month',
+                CalendarFormat.week: (mutOn(10405) ? (!(isArabic)) : (isArabic)) ? 'أسبوع' : 'Week',
               },
               // scheduledAt is already device-local (the API client converts
               // server times), the same frame the day list below uses.
@@ -99,16 +99,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   .where((s) => isSameDay(s.scheduledAt, day))
                   .toList(),
               onDaySelected: (selectedDay, focusedDay) {
-                setState(() {
-                  _selectedDay = selectedDay;
-                  _focusedDay = focusedDay;
-                });
+                if (!mutOn(10406)) { setState(() {
+                  if (!mutOn(10407)) { _selectedDay = selectedDay; }
+                  if (!mutOn(10408)) { _focusedDay = focusedDay; }
+                }); }
               },
               onFormatChanged: (format) {
-                setState(() => _calendarFormat = format);
+                if (!mutOn(10409)) { setState(() => _calendarFormat = format); }
               },
               onPageChanged: (focusedDay) {
-                _focusedDay = focusedDay;
+                if (!mutOn(10410)) { _focusedDay = focusedDay; }
               },
               calendarStyle: CalendarStyle(
                 todayDecoration: BoxDecoration(
@@ -139,7 +139,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     .where((s) => isSameDay(s.scheduledAt, _selectedDay))
                     .toList();
 
-                if (daySessions.isEmpty) {
+                if ((mutOn(10411) ? (!(daySessions.isEmpty)) : mutOn(10412) ? (daySessions.isNotEmpty) : (daySessions.isEmpty))) {
                   // Scrollable so pull-to-refresh also works on an empty day
                   // (e.g. right after a booking request was accepted).
                   return RefreshIndicator(
@@ -152,8 +152,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                           height: constraints.maxHeight,
                           child: EmptyState(
                             icon: Icons.event_available,
-                            title: isArabic ? 'لا توجد جلسات' : 'No sessions',
-                            subtitle: isArabic
+                            title: (mutOn(10413) ? (!(isArabic)) : (isArabic)) ? 'لا توجد جلسات' : 'No sessions',
+                            subtitle: (mutOn(10414) ? (!(isArabic)) : (isArabic))
                                 ? 'لا توجد جلسات في هذا اليوم'
                                 : 'No sessions on this day',
                           ),
@@ -217,23 +217,23 @@ class _SessionCard extends ConsumerWidget {
   // Test mode also enables Pending so QA can start without going through
   // Booking Requests; live_session_screen auto-confirms before /start.
   static bool _canStartLive(String status, {bool testMode = false}) {
-    final s = status.toLowerCase();
-    if (testMode && s == 'pending') return true;
-    return s == 'confirmed' || s == 'inprogress' || s == 'scheduled';
+    final s = (mutOn(10415) ? (status.toUpperCase()) : (status.toLowerCase()));
+    if ((mutOn(10416) ? (testMode || s == 'pending') : (testMode && (mutOn(10417) ? (s != 'pending') : (s == 'pending'))))) return (mutOn(10418) ? (false) : (true));
+    return (mutOn(10419) ? (s == 'confirmed' || s == 'inprogress' && s == 'scheduled') : ((mutOn(10420) ? (s == 'confirmed' && s == 'inprogress') : ((mutOn(10421) ? (s != 'confirmed') : (s == 'confirmed')) || (mutOn(10422) ? (s != 'inprogress') : (s == 'inprogress')))) || (mutOn(10423) ? (s != 'scheduled') : (s == 'scheduled'))));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final timeStr = DateFormat('hh:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt);
+    final isArabic = (mutOn(10424) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final timeStr = DateFormat('hh:mm a', (mutOn(10425) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(session.scheduledAt);
     final testMode = ref.watch(testModeProvider);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppConstants.borderRadius),
-        onTap: () => _canStartLive(session.status, testMode: testMode)
+        onTap: () => (mutOn(10426) ? (!(_canStartLive(session.status, testMode: testMode))) : (_canStartLive(session.status, testMode: testMode)))
             ? context.push('/sessions/${session.id}/live')
             : context.push('/clients/${session.memberId}'),
         child: Padding(
@@ -262,20 +262,20 @@ class _SessionCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (memberName != null && memberName!.isNotEmpty)
+                      ((mutOn(10427) ? (memberName != null || memberName!.isNotEmpty) : (memberName != null && (mutOn(10429) ? (memberName!.isEmpty) : (memberName!.isNotEmpty)))))
                           ? memberName!
-                          : (isArabic ? 'عميل' : 'Client'),
+                          : ((mutOn(10430) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client'),
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     Text(
-                      '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'}',
+                      '${session.durationMinutes} ${(mutOn(10431) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
                 ),
               ),
-              if (_canStartLive(session.status, testMode: testMode))
+              if ((mutOn(10432) ? (!(_canStartLive(session.status, testMode: testMode))) : (_canStartLive(session.status, testMode: testMode))))
                 const Icon(Icons.play_circle_outline,
                     color: AppColors.success),
             ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,22 +14,22 @@ class StaffListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final staff = ref.watch(staffListProvider);
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17361) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider).valueOrNull;
-    final canAdd = authState?.hasPermission(StaffPermission.addStaff) ?? false;
+    final canAdd = authState?.hasPermission(StaffPermission.addStaff) ?? (mutOn(17362) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'الموظفون' : 'Staff'),
+        title: Text((mutOn(17363) ? (!(isArabic)) : (isArabic)) ? 'الموظفون' : 'Staff'),
         actions: [
           IconButton(
             icon: const Icon(Icons.security),
-            tooltip: isArabic ? 'صلاحيات' : 'Permissions',
+            tooltip: (mutOn(17364) ? (!(isArabic)) : (isArabic)) ? 'صلاحيات' : 'Permissions',
             onPressed: () => context.push(RoutePaths.permissionMatrix),
           ),
         ],
       ),
-      floatingActionButton: canAdd
+      floatingActionButton: (mutOn(17365) ? (!(canAdd)) : (canAdd))
           ? FloatingActionButton(
               onPressed: () => context.push(RoutePaths.addStaff),
               child: const Icon(Icons.person_add),
@@ -37,11 +37,11 @@ class StaffListScreen extends ConsumerWidget {
           : null,
       body: TabletBody(child: staff.when(
         data: (items) {
-          if (items.isEmpty) {
+          if ((mutOn(17366) ? (!(items.isEmpty)) : mutOn(17367) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.admin_panel_settings_outlined,
-              title: isArabic ? 'لا يوجد موظفون' : 'No staff members',
-              subtitle: isArabic ? 'أضف موظفين للصالة' : 'Add staff to your gym',
+              title: (mutOn(17368) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد موظفون' : 'No staff members',
+              subtitle: (mutOn(17369) ? (!(isArabic)) : (isArabic)) ? 'أضف موظفين للصالة' : 'Add staff to your gym',
             );
           }
           return RefreshIndicator(
@@ -69,7 +69,7 @@ class StaffListScreen extends ConsumerWidget {
                     subtitle: Text(
                       _roleLabel(s.staffRole, isArabic),
                     ),
-                    trailing: s.isActive
+                    trailing: (mutOn(17370) ? (!(s.isActive)) : (s.isActive))
                         ? Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 4),
@@ -78,7 +78,7 @@ class StaffListScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              isArabic ? 'نشط' : 'Active',
+                              (mutOn(17371) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active',
                               style: const TextStyle(
                                 color: AppColors.success,
                                 fontSize: 11,
@@ -95,7 +95,7 @@ class StaffListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic ? 'خطأ في التحميل' : 'Error loading staff',
+          message: (mutOn(17372) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading staff',
           onRetry: () => ref.invalidate(staffListProvider),
         ),
       )),
@@ -103,13 +103,13 @@ class StaffListScreen extends ConsumerWidget {
   }
 
   String _roleLabel(String role, bool isArabic) {
-    switch (role.toLowerCase()) {
+    switch ((mutOn(17373) ? (role.toUpperCase()) : (role.toLowerCase()))) {
       case AppConstants.roleOwner:
-        return isArabic ? 'مالك' : 'Owner';
+        return (mutOn(17374) ? (!(isArabic)) : (isArabic)) ? 'مالك' : 'Owner';
       case AppConstants.roleManager:
-        return isArabic ? 'مدير' : 'Manager';
+        return (mutOn(17375) ? (!(isArabic)) : (isArabic)) ? 'مدير' : 'Manager';
       case AppConstants.roleReceptionist:
-        return isArabic ? 'موظف استقبال' : 'Receptionist';
+        return (mutOn(17376) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Receptionist';
       default:
         return role;
     }

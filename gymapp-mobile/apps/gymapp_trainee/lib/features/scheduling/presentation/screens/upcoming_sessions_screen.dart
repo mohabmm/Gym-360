@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -18,36 +18,36 @@ class UpcomingSessionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(6907) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final bookable = ref.watch(bookableSessionsProvider);
-    final canBook = (bookable ?? 0) > 0;
+    final canBook = (mutOn(6908) ? ((bookable ?? 0) >= 0) : mutOn(6909) ? ((bookable ?? 0) <= 0) : ((bookable ?? 0) > 0));
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(isArabic ? 'الجدول' : 'Schedule'),
+          title: Text((mutOn(6910) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule'),
           actions: [
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: canBook
-                  ? (isArabic ? 'احجز جلسة' : 'Book Session')
-                  : (isArabic
+              tooltip: (mutOn(6911) ? (!(canBook)) : (canBook))
+                  ? ((mutOn(6912) ? (!(isArabic)) : (isArabic)) ? 'احجز جلسة' : 'Book Session')
+                  : ((mutOn(6913) ? (!(isArabic)) : (isArabic))
                       ? 'بلغت الحد الأقصى للجلسات المحجوزة'
                       : 'Booking capacity reached'),
               onPressed:
-                  canBook ? () => context.push(AppRoutes.bookSession) : null,
+                  (mutOn(6914) ? (!(canBook)) : (canBook)) ? () => context.push(AppRoutes.bookSession) : null,
             ),
           ],
           bottom: TabBar(
             tabs: [
               Tab(
                 icon: const Icon(Icons.event_note),
-                text: isArabic ? 'جلساتي' : 'My Sessions',
+                text: (mutOn(6915) ? (!(isArabic)) : (isArabic)) ? 'جلساتي' : 'My Sessions',
               ),
               Tab(
                 icon: const Icon(Icons.groups),
-                text: isArabic ? 'الحصص' : 'Classes',
+                text: (mutOn(6916) ? (!(isArabic)) : (isArabic)) ? 'الحصص' : 'Classes',
               ),
             ],
           ),
@@ -68,79 +68,79 @@ class _MySessionsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(6917) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final sessionsAsync = ref.watch(upcomingSessionsListProvider);
     final allSessionsAsync = ref.watch(mySessionsAllProvider);
     final packagesAsync = ref.watch(activePackagesProvider);
 
     final packages = packagesAsync.valueOrNull ?? const <SessionPackageModel>[];
     final activePackages = packages
-        .where((p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0)
+        .where((p) => (mutOn(6918) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(6919) ? (p.status.toLowerCase() != 'active') : ((mutOn(6920) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(6921) ? (p.remainingSessions >= 0) : mutOn(6922) ? (p.remainingSessions <= 0) : (p.remainingSessions > 0)))))
         .toList();
 
     final now = DateTime.now();
     final pastSessions = (allSessionsAsync.valueOrNull ?? const <SessionModel>[])
-        .where((s) => s.scheduledAt.isBefore(now))
+        .where((s) => (mutOn(6923) ? (s.scheduledAt.isAfter(now)) : (s.scheduledAt.isBefore(now))))
         .toList()
       ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
 
     return RefreshIndicator(
       onRefresh: () async {
-        ref.invalidate(upcomingSessionsListProvider);
-        ref.invalidate(mySessionsAllProvider);
-        ref.invalidate(activePackagesProvider);
+        if (!mutOn(6924)) { ref.invalidate(upcomingSessionsListProvider); }
+        if (!mutOn(6925)) { ref.invalidate(mySessionsAllProvider); }
+        if (!mutOn(6926)) { ref.invalidate(activePackagesProvider); }
       },
       child: sessionsAsync.when(
         skipError: ref.watch(keepLastDataProvider),
         data: (sessions) {
           final children = <Widget>[];
-          if (activePackages.isNotEmpty) {
-            children.add(_PackagesSection(packages: activePackages, isArabic: isArabic));
+          if ((mutOn(6927) ? (!(activePackages.isNotEmpty)) : mutOn(6928) ? (activePackages.isEmpty) : (activePackages.isNotEmpty))) {
+            if (!mutOn(6929)) { children.add(_PackagesSection(packages: activePackages, isArabic: isArabic)); }
           }
-          if (sessions.isEmpty) {
-            children.addAll([
+          if ((mutOn(6930) ? (!(sessions.isEmpty)) : mutOn(6931) ? (sessions.isNotEmpty) : (sessions.isEmpty))) {
+            if (!mutOn(6932)) { children.addAll([
               const SizedBox(height: 40),
               EmptyState(
                 icon: Icons.calendar_today_outlined,
-                title: isArabic
+                title: (mutOn(6933) ? (!(isArabic)) : (isArabic))
                     ? 'لا توجد جلسات قادمة'
                     : 'No upcoming sessions',
-                subtitle: activePackages.isNotEmpty
-                    ? (isArabic
+                subtitle: (mutOn(6934) ? (!(activePackages.isNotEmpty)) : mutOn(6935) ? (activePackages.isEmpty) : (activePackages.isNotEmpty))
+                    ? ((mutOn(6936) ? (!(isArabic)) : (isArabic))
                         ? 'احجز جلستك التالية من الباقة أعلاه'
                         : 'Book your next session from the package above')
-                    : (isArabic
+                    : ((mutOn(6937) ? (!(isArabic)) : (isArabic))
                         ? 'احجز جلستك الأولى مع المدرب'
                         : 'Book your first session with a trainer'),
-                actionLabel: isArabic ? 'احجز الآن' : 'Book Now',
+                actionLabel: (mutOn(6938) ? (!(isArabic)) : (isArabic)) ? 'احجز الآن' : 'Book Now',
                 onAction: () => context.push(AppRoutes.bookSession),
               ),
-            ]);
+            ]); }
           } else {
-            children.addAll([
+            if (!mutOn(6939)) { children.addAll([
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
                 child: Text(
-                  isArabic ? 'الجلسات القادمة' : 'Upcoming sessions',
+                  (mutOn(6940) ? (!(isArabic)) : (isArabic)) ? 'الجلسات القادمة' : 'Upcoming sessions',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
               ...sessions.map((s) => _SessionTile(session: s, isArabic: isArabic)),
-            ]);
+            ]); }
           }
-          if (pastSessions.isNotEmpty) {
-            children.addAll([
+          if ((mutOn(6941) ? (!(pastSessions.isNotEmpty)) : mutOn(6942) ? (pastSessions.isEmpty) : (pastSessions.isNotEmpty))) {
+            if (!mutOn(6943)) { children.addAll([
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
                 child: Text(
-                  isArabic ? 'الجلسات السابقة' : 'Past sessions',
+                  (mutOn(6944) ? (!(isArabic)) : (isArabic)) ? 'الجلسات السابقة' : 'Past sessions',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
-              ...pastSessions.take(20).map(
+              ...(mutOn(6945) ? (pastSessions.skip(20)) : (pastSessions.take(20))).map(
                   (s) => _SessionTile(session: s, isArabic: isArabic)),
-            ]);
+            ]); }
           }
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -150,7 +150,7 @@ class _MySessionsView extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: isArabic
+          message: (mutOn(6946) ? (!(isArabic)) : (isArabic))
               ? 'تعذر تحميل الجلسات. يرجى المحاولة مرة أخرى.'
               : 'Could not load sessions. Please try again.',
           onRetry: () => ref.invalidate(upcomingSessionsListProvider),
@@ -174,7 +174,7 @@ class _PackagesSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
           child: Text(
-            isArabic ? 'باقاتي مع المدرب' : 'My Trainer Packages',
+            (mutOn(6947) ? (!(isArabic)) : (isArabic)) ? 'باقاتي مع المدرب' : 'My Trainer Packages',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -193,13 +193,13 @@ class _PackageCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookable = ref.watch(bookableSessionsProvider);
-    final canBook = (bookable ?? 0) > 0;
+    final canBook = (mutOn(6948) ? ((bookable ?? 0) >= 0) : mutOn(6949) ? ((bookable ?? 0) <= 0) : ((bookable ?? 0) > 0));
     final used = package.totalSessions - package.remainingSessions;
-    final progress = package.totalSessions > 0
+    final progress = (mutOn(6950) ? (package.totalSessions >= 0) : mutOn(6951) ? (package.totalSessions <= 0) : (package.totalSessions > 0))
         ? used / package.totalSessions
         : 0.0;
-    final trainerName = (package.trainerName ?? '').trim().isEmpty
-        ? (isArabic ? 'مدرب' : 'Trainer')
+    final trainerName = (mutOn(6952) ? (!((package.trainerName ?? '').trim().isEmpty)) : mutOn(6953) ? ((package.trainerName ?? '').trim().isNotEmpty) : ((package.trainerName ?? '').trim().isEmpty))
+        ? ((mutOn(6954) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Trainer')
         : package.trainerName!;
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -222,7 +222,7 @@ class _PackageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${isArabic ? 'المدرب: ' : 'Trainer: '}$trainerName',
+              '${(mutOn(6955) ? (!(isArabic)) : (isArabic)) ? 'المدرب: ' : 'Trainer: '}$trainerName',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -235,7 +235,7 @@ class _PackageCard extends ConsumerWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              isArabic
+              (mutOn(6956) ? (!(isArabic)) : (isArabic))
                   ? '${package.remainingSessions} متبقية من ${package.totalSessions}'
                   : '${package.remainingSessions} of ${package.totalSessions} sessions left',
               style: Theme.of(context).textTheme.bodySmall,
@@ -245,13 +245,13 @@ class _PackageCard extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 icon: const Icon(Icons.add, size: 18),
-                label: Text(canBook
-                    ? (isArabic ? 'احجز جلسة' : 'Book Session')
-                    : (isArabic
+                label: Text((mutOn(6957) ? (!(canBook)) : (canBook))
+                    ? ((mutOn(6958) ? (!(isArabic)) : (isArabic)) ? 'احجز جلسة' : 'Book Session')
+                    : ((mutOn(6959) ? (!(isArabic)) : (isArabic))
                         ? 'بلغت الحد الأقصى للجلسات المحجوزة'
                         : 'Booking capacity reached')),
                 onPressed:
-                    canBook ? () => context.push(AppRoutes.bookSession) : null,
+                    (mutOn(6960) ? (!(canBook)) : (canBook)) ? () => context.push(AppRoutes.bookSession) : null,
               ),
             ),
           ],
@@ -270,7 +270,7 @@ class _IconLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(6961) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Icon(icon, size: 14),
           const SizedBox(width: 4),
@@ -293,19 +293,22 @@ class _SessionTile extends ConsumerWidget {
   String _trainerDisplayName(WidgetRef ref) {
     final memberships =
         ref.read(authProvider).valueOrNull?.user?.gymMemberships ?? const [];
-    final match = memberships.firstWhere(
+    final match = (mutOn(6962) ? (memberships.lastWhere(
       (m) => m.assignedTrainerId == session.trainerId,
       orElse: () => const GymMembershipModel(gymId: ''),
-    );
+    )) : (memberships.firstWhere(
+      (m) => (mutOn(6963) ? (m.assignedTrainerId != session.trainerId) : (m.assignedTrainerId == session.trainerId)),
+      orElse: () => const GymMembershipModel(gymId: ''),
+    )));
     final name = match.assignedTrainerName;
-    if (name != null && name.trim().isNotEmpty) return name;
-    return isArabic ? 'مدرب' : 'Trainer';
+    if (name != null && (mutOn(6966) ? (name.trim().isEmpty) : (name.trim().isNotEmpty))) return name;
+    return (mutOn(6967) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Trainer';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dateStr = DateFormat(isArabic ? 'EEEE، dd MMMM' : 'EEEE, MMM dd',
-            isArabic ? 'ar' : 'en')
+    final dateStr = DateFormat((mutOn(6968) ? (!(isArabic)) : (isArabic)) ? 'EEEE، dd MMMM' : 'EEEE, MMM dd',
+            (mutOn(6969) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
         .format(session.scheduledAt);
     final timeStr =
         DateFormat('HH:mm').format(session.scheduledAt);
@@ -317,9 +320,12 @@ class _SessionTile extends ConsumerWidget {
             .valueOrNull
             ?.cancellationWindowHours ??
         24;
-    final canCancel = _canCancel(session.status) &&
+    final canCancel = (mutOn(6970) ? (_canCancel(session.status) ||
         DateTime.now().isBefore(
-            session.scheduledAt.subtract(Duration(hours: windowHours)));
+            session.scheduledAt.subtract(Duration(hours: windowHours)))) : (_canCancel(session.status) &&
+        (mutOn(6971) ? (DateTime.now().isAfter(
+            session.scheduledAt.subtract(Duration(hours: windowHours)))) : (DateTime.now().isBefore(
+            session.scheduledAt.subtract(Duration(hours: windowHours)))))));
 
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -367,7 +373,7 @@ class _SessionTile extends ConsumerWidget {
                   _IconLine(icon: Icons.access_time, text: timeStr),
                 ],
               ),
-              if (canCancel)
+              if ((mutOn(6972) ? (!(canCancel)) : (canCancel)))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Align(
@@ -375,7 +381,7 @@ class _SessionTile extends ConsumerWidget {
                     child: TextButton.icon(
                       icon: const Icon(Icons.cancel_outlined, size: 18),
                       label: Text(
-                        isArabic ? 'إلغاء الحجز' : 'Cancel Booking',
+                        (mutOn(6973) ? (!(isArabic)) : (isArabic)) ? 'إلغاء الحجز' : 'Cancel Booking',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       style: TextButton.styleFrom(
@@ -393,16 +399,16 @@ class _SessionTile extends ConsumerWidget {
   }
 
   bool _canCancel(String status) {
-    final s = status.toLowerCase();
-    return s == 'scheduled' || s == 'confirmed' || s == 'pending';
+    final s = (mutOn(6974) ? (status.toUpperCase()) : (status.toLowerCase()));
+    return (mutOn(6975) ? (s == 'scheduled' || s == 'confirmed' && s == 'pending') : ((mutOn(6976) ? (s == 'scheduled' && s == 'confirmed') : ((mutOn(6977) ? (s != 'scheduled') : (s == 'scheduled')) || (mutOn(6978) ? (s != 'confirmed') : (s == 'confirmed')))) || (mutOn(6979) ? (s != 'pending') : (s == 'pending'))));
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
     final cancelled = await cancelBooking(context, ref, session.id);
-    if (!cancelled || !context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(isArabic ? 'تم إلغاء الحجز' : 'Session cancelled'),
-    ));
+    if ((mutOn(6980) ? (!cancelled && !context.mounted) : ((mutOn(6981) ? (cancelled) : (!cancelled)) || (mutOn(6982) ? (context.mounted) : (!context.mounted))))) return;
+    if (!mutOn(6983)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text((mutOn(6984) ? (!(isArabic)) : (isArabic)) ? 'تم إلغاء الحجز' : 'Session cancelled'),
+    )); }
   }
 
   String _statusLabel(String status, bool isArabic) =>

@@ -1,9 +1,9 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// yyyy-MM-dd, as the API expects.
 String apiDay(DateTime day) =>
-    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    '${day.year.toString().padLeft((mutOn(5647) ? (5) : (4)), '0')}-${day.month.toString().padLeft((mutOn(5648) ? (3) : (2)), '0')}-${day.day.toString().padLeft((mutOn(5649) ? (3) : (2)), '0')}';
 
 /// One progress photo to upload: the image bytes and how it is labelled.
 class ProgressPhotoUpload {
@@ -37,7 +37,7 @@ class ProgressPhotoUploadApi {
       );
 
   /// The id from the response (the photo, or just its id).
-  static String _photoId(Object? data) => data is Map ? data['id']?.toString() ?? '' : data.toString();
+  static String _photoId(Object? data) => data is Map ? (mutOn(5651) ? (('')) : (data['id']?.toString() ?? '')) : data.toString();
 
   /// The member corrects the day [photoId] was taken.
   Future<void> changeDay(ProgressPhotoId photoId, DateTime day) => _client.put<void>(

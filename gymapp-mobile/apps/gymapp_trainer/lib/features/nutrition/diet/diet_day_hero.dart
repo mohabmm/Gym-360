@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_draft.dart';
@@ -24,7 +24,7 @@ class DietDayHero extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
           children: [
-            NavyNumber(key: const Key('diet-day-energy'), '${energy.calories.round()}', s.ofTarget(draft.targetCalories)),
+            NavyNumber(key: const Key('diet-day-energy'), '${(mutOn(8817) ? (energy.calories.floor()) : (energy.calories.round()))}', s.ofTarget(draft.targetCalories)),
             left == null ? _setTarget() : _left(context, left),
           ],
         ),
@@ -32,7 +32,7 @@ class DietDayHero extends StatelessWidget {
           const SizedBox(height: 8),
           NavyBar(energy.calories / draft.targetCalories!),
         ],
-        if (_notes(energy) case final notes when notes.isNotEmpty) ...[
+        if (_notes(energy) case final notes when (mutOn(8820) ? (notes.isEmpty) : (notes.isNotEmpty))) ...[
           const SizedBox(height: 8),
           Text(notes, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NavyCard.quiet)),
         ],
@@ -41,15 +41,15 @@ class DietDayHero extends StatelessWidget {
   }
 
   String _notes(DietEnergy energy) => [
-        if (energy.protein >= 1) '${s.protein} ${s.grams(energy.protein)}',
-        if (draft.hasTypedOn(day)) s.typedNotCounted,
+        if ((mutOn(8821) ? (energy.protein > 1) : mutOn(8822) ? (energy.protein < 1) : (energy.protein >= 1))) '${s.protein} ${s.grams(energy.protein)}',
+        if ((mutOn(8823) ? (!(draft.hasTypedOn(day))) : (draft.hasTypedOn(day)))) s.typedNotCounted,
       ].join(' · ');
 
   Widget _left(BuildContext context, int left) => Text(
         s.left(left),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
-              color: left < 0 ? AppColors.accentGold : NavyCard.mint,
+              color: (mutOn(8824) ? (left <= 0) : mutOn(8825) ? (left >= 0) : (left < 0)) ? AppColors.accentGold : NavyCard.mint,
             ),
       );
 

@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// Every session a client has had with the coach, and the ones booked ahead, newest first.
 ///
@@ -19,11 +19,11 @@ class ClientSessionsLoader {
   static const maxPages = 20;
 
   Future<List<SessionModel>> load(String clientId, {required DateTime today}) async {
-    final first = await _page(clientId, 1, today);
+    final first = await _page(clientId, (mutOn(7898) ? (2) : (1)), today);
     final sessions = [...first.sessions];
-    final oldestKept = first.totalPages > maxPages ? first.totalPages - maxPages + 2 : 2;
+    final oldestKept = (mutOn(7899) ? (first.totalPages >= maxPages) : mutOn(7900) ? (first.totalPages <= maxPages) : (first.totalPages > maxPages)) ? (mutOn(7901) ? (first.totalPages - maxPages - 2) : ((mutOn(7902) ? (first.totalPages + maxPages) : (first.totalPages - maxPages)) + (mutOn(7903) ? (3) : (2)))) : (mutOn(7904) ? (3) : (2));
     for (var page = oldestKept; page <= first.totalPages; page++) {
-      sessions.addAll((await _page(clientId, page, today)).sessions);
+      if (!mutOn(7905)) { sessions.addAll((await _page(clientId, page, today)).sessions); }
     }
     return sessions..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
   }
@@ -33,8 +33,8 @@ class ClientSessionsLoader {
         queryParameters: {
           'gymId': gymId,
           'memberId': clientId,
-          'from': _day(DateTime(today.year - yearsBack, today.month, today.day)),
-          'to': _day(DateTime(today.year + yearsAhead, today.month, today.day)),
+          'from': _day(DateTime((mutOn(7906) ? (today.year + yearsBack) : (today.year - yearsBack)), today.month, today.day)),
+          'to': _day(DateTime((mutOn(7907) ? (today.year - yearsAhead) : (today.year + yearsAhead)), today.month, today.day)),
           'page': page,
           'pageSize': pageSize,
         },
@@ -42,7 +42,7 @@ class ClientSessionsLoader {
       );
 
   static String _day(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      '${d.year}-${d.month.toString().padLeft((mutOn(7908) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(7909) ? (3) : (2)), '0')}';
 }
 
 class _SessionsPage {
@@ -58,7 +58,7 @@ class _SessionsPage {
     if (items is! List) return const _SessionsPage([]);
     return _SessionsPage(
       [for (final item in items) SessionModel.fromJson(item as Map<String, dynamic>)],
-      totalPages: (paged['totalPages'] as num?)?.toInt() ?? 1,
+      totalPages: (mutOn(7913) ? ((1)) : ((paged['totalPages'] as num?)?.toInt() ?? (mutOn(7914) ? (2) : (1)))),
     );
   }
 }

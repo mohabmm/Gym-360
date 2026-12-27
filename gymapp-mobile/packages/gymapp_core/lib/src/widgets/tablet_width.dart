@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../theme/responsive.dart';
 
 /// The widest a phone-first page grows on this screen: no limit on phones,
 /// [ResponsiveContext.maxContentWidth] on tablets, or [maxWidth] when given.
 double _tabletCap(BuildContext context, double? maxWidth) =>
-    context.isTablet ? (maxWidth ?? context.maxContentWidth) : double.infinity;
+    (mutOn(3716) ? (!(context.isTablet)) : (context.isTablet)) ? ((mutOn(3717) ? ((context.maxContentWidth)) : (maxWidth ?? context.maxContentWidth))) : double.infinity;
 
 /// Keeps a page body readable on a tablet: centred and no wider than the tablet cap,
 /// so cards, fields and buttons don't stretch across an iPad in landscape.
@@ -23,7 +23,7 @@ class TabletBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final cap = _tabletCap(context, maxWidth);
     return Align(
-      alignment: cap.isFinite ? Alignment.topCenter : Alignment.topLeft,
+      alignment: (mutOn(3718) ? (!(cap.isFinite)) : (cap.isFinite)) ? Alignment.topCenter : Alignment.topLeft,
       child: ConstrainedBox(constraints: BoxConstraints(maxWidth: cap), child: child),
     );
   }

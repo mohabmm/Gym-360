@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,10 +27,10 @@ typedef DietSize = ({int? calories});
 /// real amounts below. Null when closed without "Done".
 Future<DietSize?> showDietSizeSheet(BuildContext context, DietSizeRequest request, int? calories) => showModalBottomSheet<DietSize>(
       context: context,
-      showDragHandle: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) => _SizeSheet(request: request, calories: calories ?? request.template.calories),
+      showDragHandle: (mutOn(9513) ? (false) : (true)),
+      useSafeArea: (mutOn(9514) ? (false) : (true)),
+      isScrollControlled: (mutOn(9515) ? (false) : (true)),
+      builder: (_) => _SizeSheet(request: request, calories: (mutOn(9516) ? ((request.template.calories)) : (calories ?? request.template.calories))),
     );
 
 class _SizeSheet extends ConsumerStatefulWidget {
@@ -60,61 +60,61 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+    if (!mutOn(9517)) { _timer?.cancel(); }
     super.dispose();
   }
 
   /// To [wanted], or the nearest the template can be sized to.
   void _set(int wanted) {
-    setState(() {
-      _calories = wanted.clamp(_sizes.min, _sizes.max);
-      _wasOutside = _calories != wanted;
-    });
-    _timer?.cancel();
-    _timer = Timer(_settle, () => setState(() => _shown = _calories));
+    if (!mutOn(9518)) { setState(() {
+      if (!mutOn(9519)) { _calories = wanted.clamp((mutOn(9520) ? (_sizes.max) : (_sizes.min)), (mutOn(9521) ? (_sizes.min) : (_sizes.max))); }
+      if (!mutOn(9522)) { _wasOutside = (mutOn(9523) ? (_calories == wanted) : (_calories != wanted)); }
+    }); }
+    if (!mutOn(9524)) { _timer?.cancel(); }
+    if (!mutOn(9525)) { _timer = Timer(_settle, () => setState(() => _shown = _calories)); }
   }
 
   Future<void> _calculate() async {
-    setState(() => _isOpeningCalculator = true);
+    if (!mutOn(9526)) { setState(() => _isOpeningCalculator = (mutOn(9527) ? (false) : (true))); }
     final calories = await calculateCaloriesFor(context, widget.request.clientId);
-    if (!mounted) return;
-    setState(() => _isOpeningCalculator = false);
-    if (calories != null) _set(calories);
+    if ((mutOn(9528) ? (mounted) : (!mounted))) return;
+    if (!mutOn(9529)) { setState(() => _isOpeningCalculator = (mutOn(9530) ? (true) : (false))); }
+    if (calories != null) if (!mutOn(9532)) { _set(calories); }
   }
 
-  void _done() => Navigator.pop<DietSize>(context, (calories: _calories == _template.calories ? null : _calories));
+  void _done() => Navigator.pop<DietSize>(context, (calories: (mutOn(9533) ? (_calories != _template.calories) : (_calories == _template.calories)) ? null : _calories));
 
   @override
   Widget build(BuildContext context) {
-    final s = DietTemplateStrings(Localizations.localeOf(context).languageCode == 'ar');
+    final s = DietTemplateStrings((mutOn(9534) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final text = Theme.of(context).textTheme;
     return Directionality(
-      textDirection: s.isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(9535) ? (!(s.isArabic)) : (s.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child: Column(mainAxisSize: (mutOn(9536) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(s.sizeOf(widget.request.name), style: text.titleLarge),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   const SizedBox(height: 12),
                   _stepper(s),
-                  Text(_wasOutside ? s.onlyBetween(_sizes) : s.writtenFor(_template.calories),
+                  Text((mutOn(9537) ? (!(_wasOutside)) : (_wasOutside)) ? s.onlyBetween(_sizes) : s.writtenFor(_template.calories),
                       textAlign: TextAlign.center, style: text.bodySmall),
                   const SizedBox(height: 4),
                   Center(
                     child: TextButton.icon(
                       key: const Key('diet-size-calculate'),
-                      onPressed: _isOpeningCalculator ? null : _calculate,
-                      icon: _isOpeningCalculator
+                      onPressed: (mutOn(9538) ? (!(_isOpeningCalculator)) : (_isOpeningCalculator)) ? null : _calculate,
+                      icon: (mutOn(9539) ? (!(_isOpeningCalculator)) : (_isOpeningCalculator))
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.calculate_outlined, size: 20),
                       label: Text(s.fromBody),
                     ),
                   ),
                   _amounts(s),
-                  if (_template.hasTypedFoods) Text(s.typedStays, style: text.bodySmall),
+                  if ((mutOn(9540) ? (!(_template.hasTypedFoods)) : (_template.hasTypedFoods))) Text(s.typedStays, style: text.bodySmall),
                   const SizedBox(height: 12),
                 ]),
               ),
@@ -139,7 +139,7 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       IconButton.filledTonal(
         tooltip: s.less,
-        onPressed: _calories <= _sizes.min ? null : () => _set(less < _sizes.min ? _sizes.min : less),
+        onPressed: (mutOn(9541) ? (_calories < _sizes.min) : mutOn(9542) ? (_calories > _sizes.min) : (_calories <= (mutOn(9543) ? (_sizes.max) : (_sizes.min)))) ? null : () => _set((mutOn(9545) ? (less >= _sizes.min) : mutOn(9544) ? (less <= _sizes.min) : (less < (mutOn(9546) ? (_sizes.max) : (_sizes.min)))) ? (mutOn(9547) ? (_sizes.max) : (_sizes.min)) : less),
         icon: const Icon(Icons.remove_rounded),
       ),
       Flexible(
@@ -153,25 +153,25 @@ class _SizeSheetState extends ConsumerState<_SizeSheet> {
       ),
       IconButton.filledTonal(
         tooltip: s.more,
-        onPressed: _calories >= _sizes.max ? null : () => _set(more > _sizes.max ? _sizes.max : more),
+        onPressed: (mutOn(9548) ? (_calories > _sizes.max) : mutOn(9549) ? (_calories < _sizes.max) : (_calories >= (mutOn(9550) ? (_sizes.min) : (_sizes.max)))) ? null : () => _set((mutOn(9551) ? (more >= _sizes.max) : mutOn(9552) ? (more <= _sizes.max) : (more > (mutOn(9553) ? (_sizes.min) : (_sizes.max)))) ? (mutOn(9554) ? (_sizes.min) : (_sizes.max)) : more),
         icon: const Icon(Icons.add_rounded),
       ),
     ]);
   }
 
   Widget _day(List<DietDayModel> days, DietTemplateStrings s) {
-    final first = days.first;
-    final differs = days.any((d) => d.content != first.content);
+    final first = (mutOn(9555) ? (days.last) : (days.first));
+    final differs = (mutOn(9556) ? (days.every((d) => d.content != first.content)) : (days.any((d) => (mutOn(9557) ? (d.content == first.content) : (d.content != first.content)))));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DietDayPreview(day: first, s: s),
-      if (differs) Text(s.restOfWeek(s.weekday(first.weekdayIndex)), style: Theme.of(context).textTheme.bodySmall),
+      if ((mutOn(9558) ? (!(differs)) : (differs))) Text(s.restOfWeek(s.weekday(first.weekdayIndex)), style: Theme.of(context).textTheme.bodySmall),
     ]);
   }
 
   Widget _amounts(DietTemplateStrings s) {
     final preview = dietTemplatePreviewProvider((id: _template.id, calories: _shown));
     return ref.watch(preview).when(
-          data: (days) => days.isEmpty ? const SizedBox.shrink() : _day(days, s),
+          data: (days) => (mutOn(9559) ? (!(days.isEmpty)) : mutOn(9560) ? (days.isNotEmpty) : (days.isEmpty)) ? const SizedBox.shrink() : _day(days, s),
           loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
           error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(preview)),
         );

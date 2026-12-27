@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import '../theme/app_colors.dart';
 
@@ -17,11 +17,11 @@ class LoadingShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDark = (mutOn(3609) ? (Theme.of(context).brightness != Brightness.dark) : (Theme.of(context).brightness == Brightness.dark));
     return Shimmer.fromColors(
-      baseColor: isDark ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
+      baseColor: (mutOn(3610) ? (!(isDark)) : (isDark)) ? AppColors.shimmerBaseDark : AppColors.shimmerBase,
       highlightColor:
-          isDark ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
+          (mutOn(3611) ? (!(isDark)) : (isDark)) ? AppColors.shimmerHighlightDark : AppColors.shimmerHighlight,
       child: Container(
         width: width,
         height: height,

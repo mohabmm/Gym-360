@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -14,26 +14,26 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(16700) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final trials = ref.watch(notConvertedTrialsProvider);
-    final date = DateFormat('d MMM', isArabic ? 'ar' : 'en');
+    final date = DateFormat('d MMM', (mutOn(16701) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en');
 
     return Scaffold(
       appBar: AppBar(
-          title: Text(isArabic
+          title: Text((mutOn(16702) ? (!(isArabic)) : (isArabic))
               ? 'أنهوا التجربة ولم يشتركوا'
               : 'Finished trial, not converted')),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(notConvertedTrialsProvider.future),
         child: trials.when(
-          data: (list) => list.isEmpty
+          data: (list) => (mutOn(16703) ? (!(list.isEmpty)) : mutOn(16704) ? (list.isNotEmpty) : (list.isEmpty))
               ? ListView(children: [
                   const SizedBox(height: 60),
                   EmptyState(
                     icon: Icons.verified_outlined,
                     title:
-                        isArabic ? 'لا أحد في القائمة' : 'Nobody to follow up',
-                    subtitle: isArabic
+                        (mutOn(16705) ? (!(isArabic)) : (isArabic)) ? 'لا أحد في القائمة' : 'Nobody to follow up',
+                    subtitle: (mutOn(16706) ? (!(isArabic)) : (isArabic))
                         ? 'كل من أنهى التجربة اشترك في باقة.'
                         : 'Everyone who finished a trial bought a package.',
                   ),
@@ -46,7 +46,7 @@ class NotConvertedTrialsScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(
             message:
-                isArabic ? 'تعذر تحميل القائمة' : 'Could not load the list',
+                (mutOn(16707) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل القائمة' : 'Could not load the list',
             onRetry: () => ref.invalidate(notConvertedTrialsProvider),
           ),
         ),
@@ -64,12 +64,12 @@ class _TrialCard extends StatelessWidget {
 
   const _TrialCard({required this.trial, required this.isArabic, required this.endedOn});
 
-  String get _name => trial.memberName.isEmpty ? (isArabic ? 'متدرب' : 'Trainee') : trial.memberName;
+  String get _name => (mutOn(16708) ? (!(trial.memberName.isEmpty)) : mutOn(16709) ? (trial.memberName.isNotEmpty) : (trial.memberName.isEmpty)) ? ((mutOn(16710) ? (!(isArabic)) : (isArabic)) ? 'متدرب' : 'Trainee') : trial.memberName;
 
   String get _ago {
     final days = trial.daysSinceFinished;
-    if (days <= 0) return isArabic ? 'اليوم' : 'today';
-    return isArabic ? 'من ${daysAr(days)}' : '$days ${days == 1 ? 'day' : 'days'} ago';
+    if ((mutOn(16711) ? (days < 0) : mutOn(16712) ? (days > 0) : (days <= 0))) return (mutOn(16713) ? (!(isArabic)) : (isArabic)) ? 'اليوم' : 'today';
+    return (mutOn(16714) ? (!(isArabic)) : (isArabic)) ? 'من ${daysAr(days)}' : '$days ${(mutOn(16715) ? (days != 1) : (days == 1)) ? 'day' : 'days'} ago';
   }
 
   @override
@@ -82,21 +82,21 @@ class _TrialCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(child: Text(_name.characters.first)),
+          CircleAvatar(child: Text((mutOn(16716) ? (_name.characters.last) : (_name.characters.first)))),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(
-                isArabic
+                (mutOn(16717) ? (!(isArabic)) : (isArabic))
                     ? 'المدرب: ${asName(trial.trainerName)} · انتهت $endedOn ($_ago)'
                     : 'Coach: ${trial.trainerName} · ended $endedOn ($_ago)',
                 style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
               ),
-              if (trial.windowClosed) ...[
+              if ((mutOn(16718) ? (!(trial.windowClosed)) : (trial.windowClosed))) ...[
                 const SizedBox(height: 8),
-                DeskPill(isArabic ? 'أكثر من 14 يوم' : 'Over 14 days', color: AppColors.error, icon: Icons.schedule),
+                DeskPill((mutOn(16719) ? (!(isArabic)) : (isArabic)) ? 'أكثر من 14 يوم' : 'Over 14 days', color: AppColors.error, icon: Icons.schedule),
               ],
             ]),
           ),

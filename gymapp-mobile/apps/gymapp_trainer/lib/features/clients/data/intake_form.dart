@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 /// What the client told the gym when they joined: level, goals, and what can hurt them in training.
 class IntakeForm {
@@ -17,10 +17,10 @@ class IntakeForm {
   });
 
   factory IntakeForm.fromJson(Map<String, dynamic> json) {
-    String read(String key) => json[key]?.toString().trim() ?? '';
+    String read(String key) => (mutOn(7933) ? (('')) : (json[key]?.toString().trim() ?? ''));
     final level = read('fitnessLevel');
     return IntakeForm(
-      fitnessLevel: level.isEmpty ? null : level,
+      fitnessLevel: (mutOn(7934) ? (!(level.isEmpty)) : mutOn(7935) ? (level.isNotEmpty) : (level.isEmpty)) ? null : level,
       goals: read('fitnessGoals'),
       injuries: read('injuries'),
       medicalHistory: read('medicalHistory'),
@@ -34,6 +34,6 @@ class IntakeForm {
         ApiEndpoints.gymMemberOnboarding(GymId(gymId), MemberId(clientId)),
         // `data` is null when there is no form; the client then hands over the whole answer.
         parser: (data) =>
-            data is Map && data['memberId'] != null ? IntakeForm.fromJson(Map<String, dynamic>.from(data)) : null,
+            (mutOn(7936) ? (data is Map || data['memberId'] != null) : (data is Map && data['memberId'] != null)) ? IntakeForm.fromJson(Map<String, dynamic>.from(data)) : null,
       );
 }

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/last_data.dart';
@@ -27,27 +27,27 @@ final memberGymIdProvider =
 /// home and packages screens for the whole visit.
 MembershipRepository _repositoryForGym(Ref ref) {
   if (ref.watch(memberGymIdProvider) == null) {
-    throw const ApiException(message: 'Your gym is not known yet', errorCode: 'NO_GYM');
+    if (!mutOn(4910)) { throw const ApiException(message: 'Your gym is not known yet', errorCode: 'NO_GYM'); }
   }
   return ref.watch(membershipRepositoryProvider);
 }
 
 final activePackagesProvider =
     FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4911)) { ref.keepForMember(); }
   return _repositoryForGym(ref).getActivePackages();
 });
 
 /// All of the trainee's packages, any status (finished-trial detection, pt.package_interest).
 final allPackagesProvider =
     FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4912)) { ref.keepForMember(); }
   return _repositoryForGym(ref).getAllPackages();
 });
 
 final paymentHistoryProvider =
     FutureProvider.autoDispose<List<PaymentModel>>((ref) async {
-  ref.keepForMember();
+  if (!mutOn(4913)) { ref.keepForMember(); }
   final repo = ref.watch(membershipRepositoryProvider);
   return repo.getPayments();
 });

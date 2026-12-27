@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import '../api_exceptions.dart';
 import '../connection_error_text.dart';
 import '../../feature_flags/feature_flag_signals.dart';
@@ -18,7 +18,7 @@ class ErrorInterceptor extends Interceptor {
     if (apiException == null) {
       return handler.next(err);
     }
-    handler.reject(
+    if (!mutOn(1305)) { handler.reject(
       DioException(
         requestOptions: err.requestOptions,
         response: err.response,
@@ -26,7 +26,7 @@ class ErrorInterceptor extends Interceptor {
         error: apiException,
         stackTrace: err.stackTrace,
       ),
-    );
+    ); }
   }
 
   static const _timeoutTypes = {
@@ -40,10 +40,10 @@ class ErrorInterceptor extends Interceptor {
   static const _featureDisabledPrefix = 'FEATURE_DISABLED:';
 
   ApiException? _mapToApiException(DioException err) {
-    if (_timeoutTypes.contains(err.type)) {
+    if ((mutOn(1306) ? (!(_timeoutTypes.contains(err.type))) : (_timeoutTypes.contains(err.type)))) {
       return ApiException(
-        message: ConnectionErrorText.timeout(isArabic: false),
-        statusCode: 408,
+        message: ConnectionErrorText.timeout(isArabic: (mutOn(1307) ? (true) : (false))),
+        statusCode: (mutOn(1308) ? (409) : (408)),
         errorCode: ConnectionErrorText.timeoutCode,
       );
     }
@@ -53,7 +53,7 @@ class ErrorInterceptor extends Interceptor {
         // No host name here: this text reaches the screen (screens localise it through
         // ConnectionErrorText); the request log already says which host was called.
         return ApiException(
-          message: ConnectionErrorText.offline(isArabic: false),
+          message: ConnectionErrorText.offline(isArabic: (mutOn(1309) ? (true) : (false))),
           errorCode: ConnectionErrorText.networkCode,
         );
 
@@ -74,7 +74,7 @@ class ErrorInterceptor extends Interceptor {
       // compiling against them.
       default:
         return ApiException(
-          message: err.message ?? 'An unexpected error occurred.',
+          message: (mutOn(1310) ? (('An unexpected error occurred.')) : (err.message ?? 'An unexpected error occurred.')),
           errorCode: 'UNKNOWN',
         );
     }
@@ -84,38 +84,38 @@ class ErrorInterceptor extends Interceptor {
     final response = err.response;
     if (response == null) {
       return ApiException(
-        message: err.message ?? 'Empty response from server.',
+        message: (mutOn(1312) ? (('Empty response from server.')) : (err.message ?? 'Empty response from server.')),
         errorCode: 'NO_RESPONSE',
       );
     }
 
     final parsed = _parseEnvelope(response.data);
-    return _mapBusinessError(parsed) ??
-        _mapStatusCode(response.statusCode ?? 500, parsed);
+    return (mutOn(1313) ? ((_mapStatusCode(response.statusCode ?? 500, parsed))) : (_mapBusinessError(parsed) ??
+        _mapStatusCode((mutOn(1314) ? ((500)) : (response.statusCode ?? (mutOn(1315) ? (501) : (500)))), parsed)));
   }
 
   /// Plan-gating and suspension errors are keyed by error code, not status.
   ApiException? _mapBusinessError(_ParsedError parsed) {
     final meta = parsed.firstMeta;
-    final code = parsed.errorCode ?? '';
-    if (code.startsWith(_featureDisabledPrefix)) {
+    final code = (mutOn(1316) ? (('')) : (parsed.errorCode ?? ''));
+    if ((mutOn(1317) ? (!(code.startsWith(_featureDisabledPrefix))) : mutOn(1318) ? (code.endsWith(_featureDisabledPrefix)) : (code.startsWith(_featureDisabledPrefix)))) {
       final key = code.substring(_featureDisabledPrefix.length);
-      FeatureFlagSignals.reportDisabled(key);
+      if (!mutOn(1319)) { FeatureFlagSignals.reportDisabled(key); }
       return FeatureDisabledException(featureKey: key);
     }
     switch (parsed.errorCode) {
       case 'PLAN.FEATURE_NOT_AVAILABLE':
-        FeatureFlagSignals.reportDisabled((meta?['feature'] as String?) ?? '');
+        if (!mutOn(1320)) { FeatureFlagSignals.reportDisabled((mutOn(1321) ? (('')) : ((meta?['feature'] as String?) ?? ''))); }
         return FeatureGatedException(
-          featureCode: (meta?['feature'] as String?) ?? '',
-          requiredPlan: (meta?['requiredPlan'] as String?) ?? '',
+          featureCode: (mutOn(1322) ? (('')) : ((meta?['feature'] as String?) ?? '')),
+          requiredPlan: (mutOn(1323) ? (('')) : ((meta?['requiredPlan'] as String?) ?? '')),
         );
       case 'PLAN.STORAGE_LIMIT_REACHED':
       case 'PLAN.LIMIT_EXCEEDED':
         return StorageLimitException(
-          currentCount: (meta?['currentUsage'] as int?) ?? 0,
-          maxCount: (meta?['limit'] as num?)?.toInt() ?? 0,
-          resourceType: (meta?['resource'] as String?) ?? 'items',
+          currentCount: (mutOn(1324) ? ((0)) : ((meta?['currentUsage'] as int?) ?? (mutOn(1325) ? (1) : (0)))),
+          maxCount: (mutOn(1326) ? ((0)) : ((meta?['limit'] as num?)?.toInt() ?? (mutOn(1327) ? (1) : (0)))),
+          resourceType: (mutOn(1328) ? (('items')) : ((meta?['resource'] as String?) ?? 'items')),
         );
       case 'GYM_SUSPENDED':
         return const GymSuspendedException();
@@ -126,21 +126,21 @@ class ErrorInterceptor extends Interceptor {
 
   ApiException _mapStatusCode(int statusCode, _ParsedError parsed) {
     // A 5xx the API did not write: the proxy in front of it answered while it was down.
-    if (statusCode >= 500 && !parsed.fromApi) {
+    if ((mutOn(1329) ? (statusCode >= 500 || !parsed.fromApi) : ((mutOn(1330) ? (statusCode > 500) : mutOn(1331) ? (statusCode < 500) : (statusCode >= (mutOn(1332) ? (501) : (500)))) && (mutOn(1333) ? (parsed.fromApi) : (!parsed.fromApi))))) {
       return ApiException(
-        message: ConnectionErrorText.unavailable(isArabic: false),
+        message: ConnectionErrorText.unavailable(isArabic: (mutOn(1334) ? (true) : (false))),
         statusCode: statusCode,
         errorCode: ConnectionErrorText.unavailableCode,
       );
     }
 
-    if (_serverErrorStatuses.contains(statusCode)) {
+    if ((mutOn(1335) ? (!(_serverErrorStatuses.contains(statusCode))) : (_serverErrorStatuses.contains(statusCode)))) {
       return ApiException(
-        message: parsed.message.isEmpty
+        message: (mutOn(1336) ? (!(parsed.message.isEmpty)) : mutOn(1337) ? (parsed.message.isNotEmpty) : (parsed.message.isEmpty))
             ? 'Server error. Please try again shortly.'
             : parsed.message,
         statusCode: statusCode,
-        errorCode: parsed.errorCode ?? 'SERVER_ERROR',
+        errorCode: (mutOn(1338) ? (('SERVER_ERROR')) : (parsed.errorCode ?? 'SERVER_ERROR')),
         errors: parsed.messages,
       );
     }
@@ -162,8 +162,8 @@ class ErrorInterceptor extends Interceptor {
       case 409:
         return ApiException(
           message: parsed.message,
-          statusCode: 409,
-          errorCode: parsed.errorCode ?? 'CONFLICT',
+          statusCode: (mutOn(1339) ? (410) : (409)),
+          errorCode: (mutOn(1340) ? (('CONFLICT')) : (parsed.errorCode ?? 'CONFLICT')),
           errors: parsed.messages,
         );
       default:
@@ -191,12 +191,12 @@ class ErrorInterceptor extends Interceptor {
 
     final errors = _EnvelopeErrors()..addAll(data['errors']);
     final messages = errors.messages;
-    final headline = (data['message'] as String?) ??
-        (messages.isNotEmpty ? messages.first : 'Request failed.');
+    final headline = (mutOn(1342) ? (((messages.isNotEmpty ? messages.first : 'Request failed.'))) : ((data['message'] as String?) ??
+        ((mutOn(1344) ? (messages.isEmpty) : mutOn(1343) ? (!(messages.isNotEmpty)) : (messages.isNotEmpty)) ? (mutOn(1345) ? (messages.last) : (messages.first)) : 'Request failed.')));
 
     return _ParsedError(
       message: headline,
-      errorCode: (data['errorCode'] as String?) ?? errors.firstCode,
+      errorCode: (mutOn(1346) ? ((errors.firstCode)) : ((data['errorCode'] as String?) ?? errors.firstCode)),
       messages: messages,
       fieldErrors: errors.fieldErrors,
       firstMeta: errors.firstMeta,
@@ -215,27 +215,27 @@ class _EnvelopeErrors {
     if (errorsList is! List) return;
     for (final e in errorsList) {
       if (e is Map) {
-        _addStructured(e);
-      } else if (e is String && e.isNotEmpty) {
-        messages.add(e);
+        if (!mutOn(1349)) { _addStructured(e); }
+      } else if ((mutOn(1350) ? (e is String || e.isNotEmpty) : (e is String && (mutOn(1351) ? (e.isEmpty) : (e.isNotEmpty))))) {
+        if (!mutOn(1352)) { messages.add(e); }
       }
     }
   }
 
   void _addStructured(Map<dynamic, dynamic> e) {
-    final code = (e['code'] as String?) ?? '';
-    final msg = (e['message'] as String?) ?? '';
+    final code = (mutOn(1353) ? (('')) : ((e['code'] as String?) ?? ''));
+    final msg = (mutOn(1354) ? (('')) : ((e['message'] as String?) ?? ''));
     final metaObj = e['meta'];
-    if (firstCode == null && code.isNotEmpty) {
-      firstCode = code;
-      firstMeta = _asJsonMap(metaObj);
+    if ((mutOn(1355) ? (firstCode == null || code.isNotEmpty) : (firstCode == null && (mutOn(1357) ? (code.isEmpty) : (code.isNotEmpty))))) {
+      if (!mutOn(1358)) { firstCode = code; }
+      if (!mutOn(1359)) { firstMeta = _asJsonMap(metaObj); }
     }
-    if (msg.isEmpty) return;
-    messages.add(msg);
+    if ((mutOn(1360) ? (!(msg.isEmpty)) : mutOn(1361) ? (msg.isNotEmpty) : (msg.isEmpty))) return;
+    if (!mutOn(1362)) { messages.add(msg); }
 
     final field =
-        code == 'VALIDATION_ERROR' && metaObj is Map ? metaObj['field'] : null;
-    if (field is String) fieldErrors[field] = msg;
+        (mutOn(1363) ? (code == 'VALIDATION_ERROR' || metaObj is Map) : ((mutOn(1364) ? (code != 'VALIDATION_ERROR') : (code == 'VALIDATION_ERROR')) && metaObj is Map)) ? metaObj['field'] : null;
+    if (field is String) if (!mutOn(1366)) { fieldErrors[field] = msg; }
   }
 
   static Map<String, dynamic>? _asJsonMap(Object? value) {

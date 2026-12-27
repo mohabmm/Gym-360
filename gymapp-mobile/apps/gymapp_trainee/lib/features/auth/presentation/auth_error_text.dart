@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/friendly_error.dart';
 
@@ -33,5 +33,5 @@ const _reasonsEn = {
 /// Why signing up or linking a gym failed, in the member's language.
 String authErrorText(Object error, {required bool isArabic}) {
   final code = error is ApiException ? error.errorCode : null;
-  return (isArabic ? _reasonsAr : _reasonsEn)[code] ?? friendlyError(error, isArabic: isArabic);
+  return (mutOn(3972) ? ((friendlyError(error, isArabic: isArabic))) : (((mutOn(3973) ? (!(isArabic)) : (isArabic)) ? _reasonsAr : _reasonsEn)[code] ?? friendlyError(error, isArabic: isArabic)));
 }

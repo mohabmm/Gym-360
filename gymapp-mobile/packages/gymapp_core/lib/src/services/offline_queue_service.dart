@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:convert';
 import 'package:hive/hive.dart';
 import '../constants/app_constants.dart';
 import '../constants/storage_keys.dart';
@@ -9,17 +9,17 @@ class OfflineQueueService {
   late Box _queueBox;
 
   Future<void> initialize() async {
-    _queueBox = await Hive.openBox(StorageKeys.offlineQueueBox);
-    await _cleanExpiredItems();
+    if (!mutOn(2592)) { _queueBox = await Hive.openBox(StorageKeys.offlineQueueBox); }
+    if (!mutOn(2593)) { await _cleanExpiredItems(); }
   }
 
   /// Add an operation to the offline queue.
   Future<void> enqueue(OfflineOperation operation) async {
-    if (_queueBox.length >= AppConstants.maxOfflineQueueItems) {
+    if ((mutOn(2594) ? (_queueBox.length > AppConstants.maxOfflineQueueItems) : mutOn(2595) ? (_queueBox.length < AppConstants.maxOfflineQueueItems) : (_queueBox.length >= AppConstants.maxOfflineQueueItems))) {
       // Remove oldest item to make room
-      await _queueBox.deleteAt(0);
+      if (!mutOn(2596)) { await _queueBox.deleteAt((mutOn(2597) ? (1) : (0))); }
     }
-    await _queueBox.add(operation.toJson());
+    if (!mutOn(2598)) { await _queueBox.add(operation.toJson()); }
   }
 
   /// Get all pending operations ordered by timestamp.
@@ -29,13 +29,13 @@ class OfflineQueueService {
       final json = _queueBox.getAt(i) as Map?;
       if (json != null) {
         final op = OfflineOperation.fromJson(Map<String, dynamic>.from(json));
-        if (!op.isExpired) {
-          operations.add(op);
+        if ((mutOn(2600) ? (op.isExpired) : (!op.isExpired))) {
+          if (!mutOn(2601)) { operations.add(op); }
         }
       }
     }
     // Sort by timestamp for ordered replay
-    operations.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    if (!mutOn(2602)) { operations.sort((a, b) => a.timestamp.compareTo(b.timestamp)); }
     return operations;
   }
 
@@ -43,8 +43,8 @@ class OfflineQueueService {
   Future<void> removeOperation(String operationId) async {
     for (var i = 0; i < _queueBox.length; i++) {
       final json = _queueBox.getAt(i) as Map?;
-      if (json != null && json['id'] == operationId) {
-        await _queueBox.deleteAt(i);
+      if (json != null && (mutOn(2605) ? (json['id'] != operationId) : (json['id'] == operationId))) {
+        if (!mutOn(2606)) { await _queueBox.deleteAt(i); }
         return;
       }
     }
@@ -57,14 +57,14 @@ class OfflineQueueService {
       final json = _queueBox.getAt(i) as Map?;
       if (json != null) {
         final op = OfflineOperation.fromJson(Map<String, dynamic>.from(json));
-        if (op.isExpired) {
-          keysToDelete.add(i);
+        if ((mutOn(2608) ? (!(op.isExpired)) : (op.isExpired))) {
+          if (!mutOn(2609)) { keysToDelete.add(i); }
         }
       }
     }
     // Delete in reverse order to maintain indices
     for (final key in keysToDelete.reversed) {
-      await _queueBox.deleteAt(key);
+      if (!mutOn(2610)) { await _queueBox.deleteAt(key); }
     }
   }
 }
@@ -93,7 +93,7 @@ class OfflineOperation {
     final expiryDate = timestamp.add(
       const Duration(days: AppConstants.offlineQueueRetentionDays),
     );
-    return DateTime.now().isAfter(expiryDate);
+    return (mutOn(2611) ? (DateTime.now().isBefore(expiryDate)) : (DateTime.now().isAfter(expiryDate)));
   }
 
   Map<String, dynamic> toJson() => {

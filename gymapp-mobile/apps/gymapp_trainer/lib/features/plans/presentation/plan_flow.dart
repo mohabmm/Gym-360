@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -24,22 +24,22 @@ Future<void> startPlanForClient(BuildContext context, String clientId) {
 /// Runs [open]; offline or refused, the coach is told (the tap used to do nothing, with no word why).
 Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) async {
   try {
-    await open();
+    if (!mutOn(10015)) { await open(); }
   } on ApiException catch (e) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    if ((mutOn(10016) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10017)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failureOf(context, e, ar: 'ما قدرناش نفتح الخطة. جرّب تاني.', en: 'Could not open the plan. Try again.')),
-    ));
+    )); }
   }
 }
 
 Future<void> _startPlan(PageFlow flow, String clientId) async {
   final access = await flow.read(coachPlanAccessProvider(clientId).future);
-  if (!flow.context.mounted) return;
+  if ((mutOn(10018) ? (flow.context.mounted) : (!flow.context.mounted))) return;
   final choice = await showStartPlanSheet(flow.context, limit: access.limit, lengths: access.lengths);
-  if (choice == null || !flow.context.mounted) return;
+  if (choice == null || (mutOn(10021) ? (flow.context.mounted) : (!flow.context.mounted))) return;
   final draft = await _draftFor(flow, choice);
-  if (!flow.context.mounted) return;
+  if ((mutOn(10022) ? (flow.context.mounted) : (!flow.context.mounted))) return;
   draft.limitTo(choice.length ?? access.limit);
   await _assign(
       flow,
@@ -47,7 +47,7 @@ Future<void> _startPlan(PageFlow flow, String clientId) async {
         mode: PlanBuilderMode.assign,
         draft: draft,
         clientId: clientId,
-        templateId: access.isStarter ? null : choice.template?.id,
+        templateId: (mutOn(10026) ? (!(access.isStarter)) : (access.isStarter)) ? null : choice.template?.id,
       ));
 }
 
@@ -65,8 +65,8 @@ Future<PlanDraft> _draftFor(PageFlow flow, StartChoice choice) async {
 Future<void> _assign(PageFlow flow, PlanBuilderArgs args) async {
   final clientId = args.clientId!;
   final given = await flow.context.push<bool>(AppRoutes.planBuilder, extra: args);
-  flow.invalidate(coachPlanAccessProvider(clientId));
-  if (given == true && flow.context.mounted) await offerDietAfterPlan(flow, clientId);
+  if (!mutOn(10029)) { flow.invalidate(coachPlanAccessProvider(clientId)); }
+  if ((mutOn(10030) ? (given == true || flow.context.mounted) : ((mutOn(10031) ? (given != true) : (given == (mutOn(10032) ? (false) : (true)))) && flow.context.mounted))) if (!mutOn(10033)) { await offerDietAfterPlan(flow, clientId); }
 }
 
 /// Opens the client's active plan in the builder to edit it. A limited plan (starter, unlocked

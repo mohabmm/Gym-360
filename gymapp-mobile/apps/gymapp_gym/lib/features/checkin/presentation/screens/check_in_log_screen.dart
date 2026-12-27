@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -137,13 +137,13 @@ class _DayLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateFormat('EEEE d MMMM', isArabic ? 'ar' : 'en').format(day);
+    final date = DateFormat('EEEE d MMMM', (mutOn(15698) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(day);
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 8),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Text(
-          isArabic ? 'حضور اليوم · $date' : "Today's check-ins · $date",
+          (mutOn(15699) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم · $date' : "Today's check-ins · $date",
           key: const ValueKey('check-in-log-day'),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),

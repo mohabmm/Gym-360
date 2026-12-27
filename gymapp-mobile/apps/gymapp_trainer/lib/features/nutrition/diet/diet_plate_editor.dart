@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/number_inputs.dart';
@@ -39,20 +39,20 @@ class DietPlateEditor extends StatelessWidget {
   });
 
   void _add(DietFoodModel food) {
-    plate.foods.add(food);
-    search.clear();
-    onChanged();
+    if (!mutOn(9333)) { plate.foods.add(food); }
+    if (!mutOn(9334)) { search.clear(); }
+    if (!mutOn(9335)) { onChanged(); }
   }
 
   /// Enter adds what is typed when it is clear which food it is; otherwise the matches stay open.
   void _submit(String text) {
-    final food = text.trim().isEmpty ? null : finder.read(text);
-    if (food != null) _add(food);
+    final food = (mutOn(9336) ? (!(text.trim().isEmpty)) : mutOn(9337) ? (text.trim().isNotEmpty) : (text.trim().isEmpty)) ? null : finder.read(text);
+    if (food != null) if (!mutOn(9339)) { _add(food); }
   }
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (plate.foods.length < _maxFoods) ...[
+        if ((mutOn(9340) ? (plate.foods.length <= _maxFoods) : mutOn(9341) ? (plate.foods.length >= _maxFoods) : (plate.foods.length < _maxFoods))) ...[
           const SizedBox(height: 8),
           TextField(
             controller: search,
@@ -61,7 +61,7 @@ class DietPlateEditor extends StatelessWidget {
               prefixIcon: const Icon(Icons.search_rounded),
               labelText: s.foodSearch,
               counterText: '',
-              errorText: askToPick ? s.pickOrAdd : null,
+              errorText: (mutOn(9342) ? (!(askToPick)) : (askToPick)) ? s.pickOrAdd : null,
             ),
             onChanged: (_) => onSearch(),
             onSubmitted: _submit,
@@ -76,12 +76,12 @@ class DietPlateEditor extends StatelessWidget {
             finder: finder,
             s: s,
             onAmount: (amount) {
-              plate.foods[i] = plate.foods[i].withQuantity(amount);
-              onChanged();
+              if (!mutOn(9343)) { plate.foods[i] = plate.foods[i].withQuantity(amount); }
+              if (!mutOn(9344)) { onChanged(); }
             },
             onRemove: () {
-              plate.foods.removeAt(i);
-              onChanged();
+              if (!mutOn(9345)) { plate.foods.removeAt(i); }
+              if (!mutOn(9346)) { onChanged(); }
             },
           ),
       ]);
@@ -89,9 +89,9 @@ class DietPlateEditor extends StatelessWidget {
   /// What to add: the matches while typing, the usual foods of this meal before that.
   List<Widget> _choices(BuildContext context) {
     final typed = search.text.trim();
-    if (typed.isEmpty) return [_usual()];
+    if ((mutOn(9347) ? (!(typed.isEmpty)) : mutOn(9348) ? (typed.isNotEmpty) : (typed.isEmpty))) return [_usual()];
     return [
-      for (final f in finder.search(typed).take(8))
+      for (final f in (mutOn(9349) ? (finder.search(typed).skip(8)) : (finder.search(typed).take(8))))
         ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
@@ -113,12 +113,12 @@ class DietPlateEditor extends StatelessWidget {
   }
 
   Widget _usual() {
-    final added = {for (final f in plate.foods) f.displayName(true)};
+    final added = {for (final f in plate.foods) f.displayName((mutOn(9350) ? (false) : (true)))};
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Wrap(spacing: 8, runSpacing: 4, children: [
         for (final f in finder.usualFor(mealType))
-          if (!added.contains(f.nameAr))
+          if ((mutOn(9351) ? (added.contains(f.nameAr)) : (!added.contains(f.nameAr))))
             ActionChip(
               avatar: const Icon(Icons.add, size: 18),
               label: Text(f.displayName(s.isArabic)),
@@ -148,14 +148,14 @@ class _FoodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 330;
+    final roomy = (mutOn(9352) ? (MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) > 330) : mutOn(9353) ? (MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) < 330) : (MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 330));
     final remove = IconButton(
       icon: const Icon(Icons.close_rounded, size: 20),
       color: context.mutedText,
       tooltip: '${s.remove} ${food.displayName(s.isArabic)}',
       onPressed: onRemove,
     );
-    final amount = food.isTyped ? null : _amount(context);
+    final amount = (mutOn(9354) ? (!(food.isTyped)) : (food.isTyped)) ? null : _amount(context);
     return DecoratedBox(
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor))),
       child: Padding(
@@ -166,7 +166,7 @@ class _FoodRow extends StatelessWidget {
             if (amount != null && roomy) amount,
             remove,
           ]),
-          if (amount != null && !roomy) amount,
+          if (amount != null && (mutOn(9359) ? (roomy) : (!roomy))) amount,
         ]),
       ),
     );
@@ -174,7 +174,7 @@ class _FoodRow extends StatelessWidget {
 
   Widget _name(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(food.displayName(s.isArabic), style: Theme.of(context).textTheme.titleMedium),
-        Text(food.isTyped ? s.typedHint : s.kcal(food.calories), style: Theme.of(context).textTheme.bodySmall),
+        Text((mutOn(9360) ? (!(food.isTyped)) : (food.isTyped)) ? s.typedHint : s.kcal(food.calories), style: Theme.of(context).textTheme.bodySmall),
       ]);
 
   Widget _amount(BuildContext context) {
@@ -182,14 +182,14 @@ class _FoodRow extends StatelessWidget {
     final unit = s.unitOf(food);
     return DecoratedBox(
       decoration: BoxDecoration(color: context.trackFill, borderRadius: BorderRadius.circular(12)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(mainAxisSize: (mutOn(9361) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         IconButton(
           icon: const Icon(Icons.remove_rounded, size: 20),
           tooltip: s.less,
-          onPressed: food.quantity > down ? () => onAmount(food.quantity - down) : null,
+          onPressed: (mutOn(9362) ? (food.quantity >= down) : mutOn(9363) ? (food.quantity <= down) : (food.quantity > down)) ? () => onAmount(food.quantity - down) : null,
         ),
         _AmountField(food: food, label: s.amountOf(food), onAmount: onAmount),
-        if (unit.isNotEmpty) Text(unit, style: Theme.of(context).textTheme.bodySmall),
+        if ((mutOn(9364) ? (!(unit.isNotEmpty)) : mutOn(9365) ? (unit.isEmpty) : (unit.isNotEmpty))) Text(unit, style: Theme.of(context).textTheme.bodySmall),
         IconButton(
           icon: const Icon(Icons.add_rounded, size: 20),
           tooltip: s.more,
@@ -216,19 +216,19 @@ class _AmountField extends StatefulWidget {
 class _AmountFieldState extends State<_AmountField> {
   late final _text = TextEditingController(text: _shown(widget.food.quantity));
 
-  static String _shown(double v) => v == v.truncate() ? '${v.truncate()}' : v.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
+  static String _shown(double v) => (mutOn(9366) ? (v != v.truncate()) : (v == v.truncate())) ? '${v.truncate()}' : v.toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
 
   @override
   void didUpdateWidget(_AmountField old) {
     super.didUpdateWidget(old);
     final typed = parseDecimalNumber(_text.text);
-    final moved = old.food.quantity != widget.food.quantity;
-    if (moved && typed != widget.food.quantity) _text.text = _shown(widget.food.quantity);
+    final moved = (mutOn(9367) ? (old.food.quantity == widget.food.quantity) : (old.food.quantity != widget.food.quantity));
+    if ((mutOn(9368) ? (moved || typed != widget.food.quantity) : (moved && (mutOn(9369) ? (typed == widget.food.quantity) : (typed != widget.food.quantity))))) if (!mutOn(9370)) { _text.text = _shown(widget.food.quantity); }
   }
 
   @override
   void dispose() {
-    _text.dispose();
+    if (!mutOn(9371)) { _text.dispose(); }
     super.dispose();
   }
 
@@ -253,12 +253,12 @@ class _AmountFieldState extends State<_AmountField> {
             ),
             onChanged: (v) {
               final amount = parseDecimalNumber(v);
-              if (amount != null && amount > 0) widget.onAmount(amount);
+              if (amount != null && (mutOn(9374) ? (amount >= 0) : mutOn(9375) ? (amount <= 0) : (amount > 0))) if (!mutOn(9376)) { widget.onAmount(amount); }
             },
             onTapOutside: (_) => FocusScope.of(context).unfocus(),
             onEditingComplete: () {
-              _text.text = _shown(widget.food.quantity);
-              FocusScope.of(context).unfocus();
+              if (!mutOn(9377)) { _text.text = _shown(widget.food.quantity); }
+              if (!mutOn(9378)) { FocusScope.of(context).unfocus(); }
             },
           ),
         ),

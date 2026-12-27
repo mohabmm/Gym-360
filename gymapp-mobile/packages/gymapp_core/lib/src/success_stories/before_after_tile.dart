@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../network/api_client.dart';
 import '../widgets/media/auth_image.dart';
@@ -22,7 +22,7 @@ class BeforeAfterTile extends StatelessWidget {
     final result = strings.result(story);
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Column(mainAxisSize: (mutOn(2803) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Never taller than 360: on a wide tablet card the photos stay on screen.
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 360),
@@ -38,14 +38,14 @@ class BeforeAfterTile extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (result.isNotEmpty || story.isSameCoach) Row(children: [
+            if ((mutOn(2804) ? (result.isNotEmpty && story.isSameCoach) : ((mutOn(2805) ? (result.isEmpty) : (result.isNotEmpty)) || story.isSameCoach))) Row(children: [
               Expanded(
                 child: Text(result,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: primary)),
               ),
-              if (story.isSameCoach)
+              if ((mutOn(2806) ? (!(story.isSameCoach)) : (story.isSameCoach)))
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: primary.withValues(alpha: 0.1),
@@ -58,7 +58,7 @@ class BeforeAfterTile extends StatelessWidget {
                 ),
             ]),
             Text(
-              [story.displayName ?? strings.anonymousMember, strings.goal(story.goal)].where((s) => s.isNotEmpty).join(' · '),
+              [story.displayName ?? strings.anonymousMember, strings.goal(story.goal)].where((s) => (mutOn(2807) ? (s.isEmpty) : (s.isNotEmpty))).join(' · '),
               style: text.bodySmall,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -17,10 +17,10 @@ class LimitedPlanStatus {
     if (json is! Map) return null;
     final map = Map<String, dynamic>.from(json);
     return LimitedPlanStatus(
-      planId: map['planId'] as String? ?? '',
+      planId: (mutOn(9687) ? (('')) : (map['planId'] as String? ?? '')),
       limit: PlanLimit.parse(map['limit'] as String?),
-      endsOn: DateTime.tryParse(map['endsOn'] as String? ?? '') ?? DateTime.now(),
-      hasEnded: map['hasEnded'] as bool? ?? false,
+      endsOn: (mutOn(9688) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(9689) ? (('')) : (map['endsOn'] as String? ?? ''))) ?? DateTime.now())),
+      hasEnded: (mutOn(9690) ? ((false)) : (map['hasEnded'] as bool? ?? (mutOn(9691) ? (true) : (false)))),
     );
   }
 }
@@ -37,13 +37,13 @@ class CoachPlanAccess {
 
   const CoachPlanAccess({this.limit = PlanLimit.none, this.limitedPlan, this.lengths = const []});
 
-  bool get isStarter => limit == PlanLimit.starter;
+  bool get isStarter => (mutOn(9692) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
 
   factory CoachPlanAccess.fromJson(Map<String, dynamic> json) => CoachPlanAccess(
         limit: PlanLimit.parse(json['limit'] as String?),
         limitedPlan: LimitedPlanStatus.fromJson(json['limitedPlan']),
         lengths: [
-          for (final l in (json['allowedLengths'] as List?) ?? const [])
+          for (final l in (mutOn(9693) ? ((const [])) : ((json['allowedLengths'] as List?) ?? const [])))
             if (PlanLimit.parseLength(l as String?) case final length?) length,
         ],
       );

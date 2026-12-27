@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'client_diet_strings.dart';
@@ -19,7 +19,7 @@ class DietWeekCard extends StatelessWidget {
       key: const Key('client-diet-week'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(s.last7Days, style: text.bodySmall),
-        if (!week.isEmpty) _Total(week: week, s: s),
+        if ((mutOn(9429) ? (week.isEmpty) : (!week.isEmpty))) _Total(week: week, s: s),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final day in week.days) Expanded(child: _Day(day: day, week: week, s: s)),
@@ -71,8 +71,8 @@ class _Day extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            week.isToday(day) ? s.today : s.weekdayShort(day.date.weekday % 7),
-            style: asked ? label?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface) : label,
+            (mutOn(9431) ? (!(week.isToday(day))) : (week.isToday(day))) ? s.today : s.weekdayShort(day.date.weekday % 7),
+            style: (mutOn(9432) ? (!(asked)) : (asked)) ? label?.copyWith(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface) : label,
           ),
         ),
       ]),
@@ -97,14 +97,14 @@ class _DayMark extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: _fill(context),
-          border: asked ? Border.all(color: AppColors.warning, width: 2) : null,
+          border: (mutOn(9433) ? (!(asked)) : (asked)) ? Border.all(color: AppColors.warning, width: 2) : null,
         ),
         child: _content(context),
       );
 
   Color _fill(BuildContext context) => switch (mark) {
         DietDayMark.full => AppColors.success,
-        DietDayMark.short => AppColors.warning.withValues(alpha: context.isDarkMode ? 0.22 : 0.16),
+        DietDayMark.short => AppColors.warning.withValues(alpha: (mutOn(9434) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? 0.22 : 0.16),
         DietDayMark.noPlan || DietDayMark.open => context.trackFill,
       };
 

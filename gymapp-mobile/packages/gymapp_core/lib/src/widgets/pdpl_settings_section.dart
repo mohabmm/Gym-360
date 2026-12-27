@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../constants/api_endpoints.dart';
 import '../network/api_client.dart';
 import '../network/connection_error_text.dart';
@@ -25,7 +25,7 @@ class PdplSettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(3632) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Container(
@@ -45,7 +45,7 @@ class PdplSettingsSection extends StatelessWidget {
                 Icon(Icons.privacy_tip_rounded, size: 18, color: AppColors.primary),
                 const SizedBox(width: 8),
                 Text(
-                  isArabic ? 'الخصوصية وبياناتك' : 'Privacy & Your Data',
+                  (mutOn(3633) ? (!(isArabic)) : (isArabic)) ? 'الخصوصية وبياناتك' : 'Privacy & Your Data',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -56,7 +56,7 @@ class PdplSettingsSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Text(
-              isArabic
+              (mutOn(3634) ? (!(isArabic)) : (isArabic))
                   ? 'وفقا لقانون حماية البيانات الشخصية المصري، يمكنك الوصول إلى بياناتك أو حذف حسابك في أي وقت.'
                   : 'Under the Egyptian PDPL you can access or delete your data at any time.',
               style: theme.textTheme.bodySmall?.copyWith(
@@ -67,16 +67,16 @@ class PdplSettingsSection extends StatelessWidget {
           const Divider(height: 1),
           _PdplRow(
             icon: Icons.download_rounded,
-            label: isArabic ? 'تحميل بياناتي' : 'Download my data',
-            subtitle: isArabic
+            label: (mutOn(3635) ? (!(isArabic)) : (isArabic)) ? 'تحميل بياناتي' : 'Download my data',
+            subtitle: (mutOn(3636) ? (!(isArabic)) : (isArabic))
                 ? 'نسخة JSON من ملفك الشخصي وسجلاتك'
                 : 'A JSON copy of your profile and history',
             onTap: () => _downloadData(context, isArabic),
           ),
           _PdplRow(
             icon: Icons.delete_forever_rounded,
-            label: isArabic ? 'حذف الحساب' : 'Delete my account',
-            subtitle: isArabic
+            label: (mutOn(3637) ? (!(isArabic)) : (isArabic)) ? 'حذف الحساب' : 'Delete my account',
+            subtitle: (mutOn(3638) ? (!(isArabic)) : (isArabic))
                 ? 'إزالة دائمة. لا يمكن التراجع.'
                 : 'Permanent removal. This cannot be undone.',
             destructive: true,
@@ -90,11 +90,11 @@ class PdplSettingsSection extends StatelessWidget {
 
   Future<void> _downloadData(BuildContext context, bool isArabic) async {
     final messenger = ScaffoldMessenger.of(context);
-    showDialog(
+    if (!mutOn(3639)) { showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    ); }
     try {
       final export = await apiClient
           .get<Map<String, dynamic>>(
@@ -102,20 +102,20 @@ class PdplSettingsSection extends StatelessWidget {
             parser: (data) => Map<String, dynamic>.from(data as Map),
           )
           .whenComplete(() {
-        if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+        if ((mutOn(3640) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(3641)) { Navigator.of(context, rootNavigator: true).pop(); }
       });
-      if (context.mounted) await SharedFile.myData(export).share(context);
+      if ((mutOn(3642) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(3643)) { await SharedFile.myData(export).share(context); }
     } catch (_) {
-      messenger.showSnackBar(
+      if (!mutOn(3644)) { messenger.showSnackBar(
         SnackBar(
           content: Text(
-            isArabic
+            (mutOn(3645) ? (!(isArabic)) : (isArabic))
                 ? 'ماقدرناش نجهّز بياناتك دلوقتي. جرّب تاني بعد شوية.'
                 : "We couldn't prepare your data right now. Please try again in a bit.",
           ),
           backgroundColor: AppColors.error,
         ),
-      );
+      ); }
     }
   }
 
@@ -124,39 +124,39 @@ class PdplSettingsSection extends StatelessWidget {
       context: context,
       builder: (ctx) => _DeleteAccountDialog(isArabic: isArabic),
     );
-    if (confirmed != true) return;
-    if (!context.mounted) return;
+    if ((mutOn(3646) ? (confirmed == true) : (confirmed != (mutOn(3647) ? (false) : (true))))) return;
+    if ((mutOn(3648) ? (context.mounted) : (!context.mounted))) return;
     final messenger = ScaffoldMessenger.of(context);
 
-    showDialog(
+    if (!mutOn(3649)) { showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    ); }
     try {
-      await apiClient.delete(ApiEndpoints.deleteAccount);
+      if (!mutOn(3650)) { await apiClient.delete(ApiEndpoints.deleteAccount); }
     } catch (e) {
-      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
-      messenger.showSnackBar(
+      if ((mutOn(3651) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(3652)) { Navigator.of(context, rootNavigator: true).pop(); }
+      if (!mutOn(3653)) { messenger.showSnackBar(
         SnackBar(
           content: Text(ConnectionErrorText.of(e, isArabic: isArabic) ??
-              (isArabic
+              ((mutOn(3654) ? (!(isArabic)) : (isArabic))
                   ? 'حسابك ماتحذفش. جرّب تاني بعد شوية.'
                   : "Your account wasn't deleted. Please try again in a bit.")),
           backgroundColor: AppColors.error,
         ),
-      );
+      ); }
       return;
     }
-    if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
-    messenger.showSnackBar(
+    if ((mutOn(3655) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(3656)) { Navigator.of(context, rootNavigator: true).pop(); }
+    if (!mutOn(3657)) { messenger.showSnackBar(
       SnackBar(
         content: Text(
-          isArabic ? 'تم حذف حسابك.' : 'Your account has been deleted.',
+          (mutOn(3658) ? (!(isArabic)) : (isArabic)) ? 'تم حذف حسابك.' : 'Your account has been deleted.',
         ),
       ),
-    );
-    await onAfterDeletion?.call();
+    ); }
+    if (!mutOn(3659)) { await onAfterDeletion?.call(); }
   }
 }
 
@@ -179,7 +179,7 @@ class _PdplRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? AppColors.error : AppColors.primary;
+    final color = (mutOn(3660) ? (!(destructive)) : (destructive)) ? AppColors.error : AppColors.primary;
     return Column(
       children: [
         InkWell(
@@ -206,7 +206,7 @@ class _PdplRow extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: destructive ? AppColors.error : null,
+                          color: (mutOn(3661) ? (!(destructive)) : (destructive)) ? AppColors.error : null,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -226,7 +226,7 @@ class _PdplRow extends StatelessWidget {
             ),
           ),
         ),
-        if (!isLast) const Divider(height: 1, indent: 16, endIndent: 16),
+        if ((mutOn(3662) ? (isLast) : (!isLast))) const Divider(height: 1, indent: 16, endIndent: 16),
       ],
     );
   }
@@ -245,20 +245,20 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   bool _canConfirm = false;
 
   /// An Arabic keyboard has no Latin letters, so the Arabic page asks for an Arabic word.
-  String get _confirmWord => widget.isArabic ? 'حذف' : 'DELETE';
+  String get _confirmWord => (mutOn(3663) ? (!(widget.isArabic)) : (widget.isArabic)) ? 'حذف' : 'DELETE';
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() {
-      final ok = _controller.text.trim().toUpperCase() == _confirmWord;
-      if (ok != _canConfirm) setState(() => _canConfirm = ok);
-    });
+    if (!mutOn(3664)) { _controller.addListener(() {
+      final ok = (mutOn(3665) ? (_controller.text.trim().toUpperCase() != _confirmWord) : ((mutOn(3666) ? (_controller.text.trim().toLowerCase()) : (_controller.text.trim().toUpperCase())) == _confirmWord));
+      if ((mutOn(3667) ? (ok == _canConfirm) : (ok != _canConfirm))) if (!mutOn(3668)) { setState(() => _canConfirm = ok); }
+    }); }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    if (!mutOn(3669)) { _controller.dispose(); }
     super.dispose();
   }
 
@@ -268,21 +268,21 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     return AlertDialog(
       icon: Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 40),
       title: Text(
-        isArabic ? 'حذف الحساب نهائيا' : 'Delete account permanently',
+        (mutOn(3670) ? (!(isArabic)) : (isArabic)) ? 'حذف الحساب نهائيا' : 'Delete account permanently',
         textAlign: TextAlign.center,
       ),
       content: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(3671) ? (MainAxisSize.max) : (MainAxisSize.min)),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isArabic
+            (mutOn(3672) ? (!(isArabic)) : (isArabic))
                 ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من فريق جيم 360.'
                 : 'Your account closes now and cannot be opened again. To have your old data erased as well, ask the Gym 360 team.',
           ),
           const SizedBox(height: 16),
           Text(
-            isArabic
+            (mutOn(3673) ? (!(isArabic)) : (isArabic))
                 ? 'اكتب "$_confirmWord" للتأكيد:'
                 : 'Type "$_confirmWord" to confirm:',
             style: Theme.of(context).textTheme.bodySmall,
@@ -304,13 +304,13 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+          onPressed: () => Navigator.of(context).pop((mutOn(3674) ? (true) : (false))),
+          child: Text((mutOn(3675) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
         ),
         FilledButton(
-          onPressed: _canConfirm ? () => Navigator.of(context).pop(true) : null,
+          onPressed: (mutOn(3676) ? (!(_canConfirm)) : (_canConfirm)) ? () => Navigator.of(context).pop((mutOn(3677) ? (false) : (true))) : null,
           style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-          child: Text(isArabic ? 'حذف نهائيا' : 'Delete forever'),
+          child: Text((mutOn(3678) ? (!(isArabic)) : (isArabic)) ? 'حذف نهائيا' : 'Delete forever'),
         ),
       ],
     );

@@ -1,4 +1,4 @@
-import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'pagination_model.freezed.dart';
 part 'pagination_model.g.dart';
@@ -17,8 +17,8 @@ class PaginationMeta with _$PaginationMeta {
   factory PaginationMeta.fromJson(Map<String, dynamic> json) =>
       _$PaginationMetaFromJson(json);
 
-  bool get hasNextPage => currentPage < totalPages;
-  bool get hasPreviousPage => currentPage > 1;
+  bool get hasNextPage => (mutOn(1104) ? (currentPage <= totalPages) : mutOn(1105) ? (currentPage >= totalPages) : (currentPage < totalPages));
+  bool get hasPreviousPage => (mutOn(1106) ? (currentPage >= 1) : mutOn(1107) ? (currentPage <= 1) : (currentPage > (mutOn(1108) ? (2) : (1))));
 }
 
 @freezed
@@ -46,6 +46,6 @@ class PaginationParams {
         'page': page.toString(),
         'pageSize': pageSize.toString(),
         if (sortBy != null) 'sortBy': sortBy!,
-        if (sortDescending) 'sortDesc': 'true',
+        if ((mutOn(1110) ? (!(sortDescending)) : (sortDescending))) 'sortDesc': 'true',
       };
 }

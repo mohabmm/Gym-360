@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -31,52 +31,52 @@ class _MealPlanViewState extends ConsumerState<MealPlanView> {
   @override
   void initState() {
     super.initState();
-    _checkToday();
+    if (!mutOn(5090)) { _checkToday(); }
   }
 
   @override
   void didUpdateWidget(MealPlanView old) {
     super.didUpdateWidget(old);
-    if (old.plan.id != widget.plan.id) _checkToday();
+    if ((mutOn(5091) ? (old.plan.id == widget.plan.id) : (old.plan.id != widget.plan.id))) if (!mutOn(5092)) { _checkToday(); }
   }
 
   /// The home card may still hold today's meals from the plan before this one.
   void _checkToday() {
-    if (_differs(ref.read(todayMealsProvider).valueOrNull)) Future.microtask(() => ref.invalidate(todayMealsProvider));
+    if ((mutOn(5093) ? (!(_differs(ref.read(todayMealsProvider).valueOrNull))) : (_differs(ref.read(todayMealsProvider).valueOrNull)))) if (!mutOn(5094)) { Future.microtask(() => ref.invalidate(todayMealsProvider)); }
   }
 
   bool _differs(TodayMealsModel? today) =>
-      today != null && today.planId != widget.plan.id && _reloaded.add((today.planId, widget.plan.id));
+      today != null && (mutOn(5098) ? (today.planId == widget.plan.id) : (today.planId != widget.plan.id)) && _reloaded.add((today.planId, widget.plan.id));
 
-  DietDayModel? _written(int day) => widget.plan.days.where((d) => d.weekdayIndex == day && d.meals.isNotEmpty).firstOrNull;
+  DietDayModel? _written(int day) => widget.plan.days.where((d) => (mutOn(5100) ? (d.weekdayIndex == day || d.meals.isNotEmpty) : ((mutOn(5101) ? (d.weekdayIndex != day) : (d.weekdayIndex == day)) && (mutOn(5102) ? (d.meals.isEmpty) : (d.meals.isNotEmpty))))).firstOrNull;
 
   /// Today, or the next day that has meals.
   int _firstDay() {
     final ahead = [for (var i = 0; i < 7; i++) (_today + i) % 7];
-    return ahead.firstWhere((day) => _written(day) != null, orElse: () => _today);
+    return (mutOn(5103) ? (ahead.lastWhere((day) => _written(day) != null, orElse: () => _today)) : (ahead.firstWhere((day) => _written(day) != null, orElse: () => _today)));
   }
 
   /// Today's meals came again: the first to know that the coach changed the plan while this page was
   /// open, or that a new day began.
   void _onToday(TodayMealsModel? today) {
-    if (_differs(today)) ref.invalidate(myDietPlanProvider);
+    if ((mutOn(5105) ? (!(_differs(today))) : (_differs(today)))) if (!mutOn(5106)) { ref.invalidate(myDietPlanProvider); }
     final now = DateTime.now().weekday % 7;
-    if (now == _today) return;
-    final wasOnToday = _day == _today;
-    _today = now;
-    if (wasOnToday) setState(() => _day = _firstDay());
+    if ((mutOn(5107) ? (now != _today) : (now == _today))) return;
+    final wasOnToday = (mutOn(5108) ? (_day != _today) : (_day == _today));
+    if (!mutOn(5109)) { _today = now; }
+    if ((mutOn(5110) ? (!(wasOnToday)) : (wasOnToday))) if (!mutOn(5111)) { setState(() => _day = _firstDay()); }
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(todayMealsProvider, (_, today) => _onToday(today.valueOrNull));
+    if (!mutOn(5112)) { ref.listen(todayMealsProvider, (_, today) => _onToday(today.valueOrNull)); }
     final s = widget.s;
     final plan = widget.plan;
     final day = _written(_day);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        if (plan.dailyCalories > 0 || plan.hasMacros) ...[_TargetHero(plan: plan, s: s), const SizedBox(height: 12)],
+        if ((mutOn(5113) ? (plan.dailyCalories > 0 && plan.hasMacros) : ((mutOn(5114) ? (plan.dailyCalories >= 0) : mutOn(5115) ? (plan.dailyCalories <= 0) : (plan.dailyCalories > 0)) || plan.hasMacros))) ...[_TargetHero(plan: plan, s: s), const SizedBox(height: 12)],
         WeekStrip(
           selected: _day,
           onPick: (day) => setState(() => _day = day),
@@ -84,7 +84,7 @@ class _MealPlanViewState extends ConsumerState<MealPlanView> {
           fullName: s.weekday,
         ),
         const SizedBox(height: 8),
-        Text(plan.isSameEveryDay ? s.sameEveryDay : s.mealsOf(_day), style: Theme.of(context).textTheme.bodySmall),
+        Text((mutOn(5116) ? (!(plan.isSameEveryDay)) : (plan.isSameEveryDay)) ? s.sameEveryDay : s.mealsOf(_day), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 10),
         if (day == null) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(s.noMealsThisDay)) else _meals(day),
       ],
@@ -101,9 +101,9 @@ class _MealPlanViewState extends ConsumerState<MealPlanView> {
 
   /// The ticks are of this plan and of this very day.
   bool _isTodayIn(TodayMealsModel today, DietDayModel day) =>
-      today.planId == widget.plan.id &&
+      (mutOn(5122) ? (today.planId != widget.plan.id) : (today.planId == widget.plan.id)) &&
       (today.date ?? DateTime.now()).weekday % 7 == day.weekdayIndex &&
-      today.meals.length == day.meals.length;
+      (mutOn(5124) ? (today.meals.length != day.meals.length) : (today.meals.length == day.meals.length));
 }
 
 /// Today's meals in the plan, each with its circle.
@@ -136,9 +136,9 @@ class _TodayInPlanState extends ConsumerState<_TodayInPlan> with TicksMeals {
           s: widget.s,
           tick: PlanMealTick(
             meal: meal,
-            sending: tapped?.index == meal.index,
-            onAte: waiting ? null : ate,
-            onTakeBack: waiting ? null : () => takeBack(meal.index),
+            sending: (mutOn(5125) ? (tapped?.index != meal.index) : (tapped?.index == meal.index)),
+            onAte: (mutOn(5126) ? (!(waiting)) : (waiting)) ? null : ate,
+            onTakeBack: (mutOn(5127) ? (!(waiting)) : (waiting)) ? null : () => takeBack(meal.index),
           ),
         ),
     ]);
@@ -156,8 +156,8 @@ class _TargetHero extends StatelessWidget {
   Widget build(BuildContext context) => NavyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(s.targetInDay, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NavyCard.quiet)),
-          if (plan.dailyCalories > 0) NavyNumber('${plan.dailyCalories}', s.kcalUnit),
-          if (plan.hasMacros) ...[
+          if ((mutOn(5128) ? (plan.dailyCalories >= 0) : mutOn(5129) ? (plan.dailyCalories <= 0) : (plan.dailyCalories > 0))) NavyNumber('${plan.dailyCalories}', s.kcalUnit),
+          if ((mutOn(5130) ? (!(plan.hasMacros)) : (plan.hasMacros))) ...[
             const SizedBox(height: 10),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (final (label, grams) in [(s.protein, plan.proteinGrams), (s.carbs, plan.carbsGrams), (s.fat, plan.fatGrams)])

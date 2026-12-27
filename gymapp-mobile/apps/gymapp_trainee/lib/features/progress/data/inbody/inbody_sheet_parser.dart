@@ -5,7 +5,7 @@
 /// always reviews and edits the values before they are saved.
 library;
 
-import 'package:gymapp_core/gymapp_core.dart' show OcrLine;
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart' show OcrLine;
 
 export 'package:gymapp_core/gymapp_core.dart' show OcrLine;
 
@@ -19,7 +19,7 @@ class ReadValue {
 
   const ReadValue(this.value, this.confidence);
 
-  bool get isLow => confidence == ReadConfidence.low;
+  bool get isLow => (mutOn(5545) ? (confidence != ReadConfidence.low) : (confidence == ReadConfidence.low));
 }
 
 /// Everything the parser could read. Masses in kg, height in cm.
@@ -42,11 +42,21 @@ class InBodyReading {
 
   /// True when nothing usable was found, e.g. the photo is not an InBody sheet.
   bool get isEmpty =>
-      weightKg == null &&
+      (mutOn(5546) ? (weightKg == null &&
       heightCm == null &&
       bodyFatPercent == null &&
-      skeletalMuscleMassKg == null &&
-      bodyWaterKg == null;
+      skeletalMuscleMassKg == null ||
+      bodyWaterKg == null) : ((mutOn(5547) ? (weightKg == null &&
+      heightCm == null &&
+      bodyFatPercent == null ||
+      skeletalMuscleMassKg == null) : ((mutOn(5548) ? (weightKg == null &&
+      heightCm == null ||
+      bodyFatPercent == null) : ((mutOn(5549) ? (weightKg == null ||
+      heightCm == null) : (weightKg == null &&
+      heightCm == null)) &&
+      bodyFatPercent == null)) &&
+      skeletalMuscleMassKg == null)) &&
+      bodyWaterKg == null));
 }
 
 /// One field: the labels that name it on the sheet, the row words that rule a row out, and the
@@ -67,7 +77,7 @@ class _Field {
     required this.max,
     this.excludeRowsWith = const [],
     this.wholeNumberIsConfident = false,
-  }) : labels = labels.map((l) => RegExp(l, caseSensitive: false)).toList();
+  }) : labels = labels.map((l) => RegExp(l, caseSensitive: (mutOn(5555) ? (true) : (false)))).toList();
 }
 
 final _weight = _Field(
@@ -126,23 +136,23 @@ class InBodySheetParser {
     final rows = <List<OcrLine>>[];
 
     for (final line in sorted) {
-      final row = rows.isEmpty ? null : rows.last;
-      if (row != null && _sameRow(row.first, line)) {
-        row.add(line);
+      final row = (mutOn(5556) ? (!(rows.isEmpty)) : mutOn(5557) ? (rows.isNotEmpty) : (rows.isEmpty)) ? null : (mutOn(5558) ? (rows.first) : (rows.last));
+      if (row != null && _sameRow((mutOn(5561) ? (row.last) : (row.first)), line)) {
+        if (!mutOn(5562)) { row.add(line); }
       } else {
-        rows.add([line]);
+        if (!mutOn(5563)) { rows.add([line]); }
       }
     }
 
     return rows.map((row) {
-      row.sort((a, b) => a.left.compareTo(b.left));
+      if (!mutOn(5564)) { row.sort((a, b) => a.left.compareTo(b.left)); }
       return _normalize(row.map((l) => l.text).join(' '));
     }).toList();
   }
 
   static bool _sameRow(OcrLine anchor, OcrLine line) {
-    final tolerance = (anchor.height < line.height ? anchor.height : line.height) / 2;
-    return (anchor.centerY - line.centerY).abs() <= tolerance;
+    final tolerance = (mutOn(5565) ? ((anchor.height < line.height ? anchor.height : line.height) * 2) : (((mutOn(5566) ? (anchor.height <= line.height) : mutOn(5567) ? (anchor.height >= line.height) : (anchor.height < line.height)) ? anchor.height : line.height) / (mutOn(5568) ? (3) : (2))));
+    return (mutOn(5569) ? ((anchor.centerY - line.centerY).abs() < tolerance) : mutOn(5570) ? ((anchor.centerY - line.centerY).abs() > tolerance) : (((mutOn(5571) ? (anchor.centerY + line.centerY) : (anchor.centerY - line.centerY))).abs() <= tolerance));
   }
 
   /// Decimal commas ("80,1") become points.
@@ -155,32 +165,32 @@ class InBodySheetParser {
     for (final row in rows) {
       final value = _readRow(row, field);
       if (value == null) continue;
-      if (!value.isLow) return value;
-      fallback ??= value;
+      if ((mutOn(5573) ? (value.isLow) : (!value.isLow))) return value;
+      if (!mutOn(5574)) { fallback ??= value; }
     }
 
     return fallback;
   }
 
   static ReadValue? _readRow(String row, _Field field) {
-    final lower = row.toLowerCase();
-    if (field.excludeRowsWith.any(lower.contains)) return null;
+    final lower = (mutOn(5575) ? (row.toUpperCase()) : (row.toLowerCase()));
+    if ((mutOn(5576) ? (!(field.excludeRowsWith.any(lower.contains))) : mutOn(5577) ? (field.excludeRowsWith.every(lower.contains)) : (field.excludeRowsWith.any(lower.contains)))) return null;
 
     final afterLabel = _textAfterLabel(row, field);
     if (afterLabel == null) return null;
 
-    final factor = _pounds.hasMatch(afterLabel) ? _kgPerPound : 1.0;
+    final factor = (mutOn(5579) ? (!(_pounds.hasMatch(afterLabel))) : (_pounds.hasMatch(afterLabel))) ? _kgPerPound : (mutOn(5580) ? (2.0) : (1.0));
     final candidates = _withoutScaleTicks(afterLabel.replaceAll(_normalRange, ' '))
-        .map((raw) => (raw: raw, value: double.parse(raw) * factor))
-        .where((c) => c.value >= field.min && c.value <= field.max)
+        .map((raw) => (raw: raw, value: (mutOn(5581) ? (double.parse(raw) / factor) : (double.parse(raw) * factor))))
+        .where((c) => (mutOn(5582) ? (c.value >= field.min || c.value <= field.max) : ((mutOn(5583) ? (c.value > field.min) : mutOn(5584) ? (c.value < field.min) : (c.value >= (mutOn(5585) ? (field.max) : (field.min)))) && (mutOn(5586) ? (c.value < field.max) : mutOn(5587) ? (c.value > field.max) : (c.value <= (mutOn(5588) ? (field.min) : (field.max)))))))
         .toList();
-    if (candidates.isEmpty) return null;
+    if ((mutOn(5589) ? (!(candidates.isEmpty)) : mutOn(5590) ? (candidates.isNotEmpty) : (candidates.isEmpty))) return null;
 
     final decimal = candidates.where((c) => c.raw.contains('.'));
-    if (decimal.isNotEmpty) return ReadValue(_round1(decimal.first.value), ReadConfidence.high);
+    if ((mutOn(5591) ? (!(decimal.isNotEmpty)) : mutOn(5592) ? (decimal.isEmpty) : (decimal.isNotEmpty))) return ReadValue(_round1((mutOn(5593) ? (decimal.last) : (decimal.first)).value), ReadConfidence.high);
 
-    final confident = field.wholeNumberIsConfident || candidates.length == 1;
-    return ReadValue(_round1(candidates.first.value), confident ? ReadConfidence.high : ReadConfidence.low);
+    final confident = (mutOn(5594) ? (field.wholeNumberIsConfident && candidates.length == 1) : (field.wholeNumberIsConfident || (mutOn(5595) ? (candidates.length != 1) : (candidates.length == (mutOn(5596) ? (2) : (1))))));
+    return ReadValue(_round1((mutOn(5597) ? (candidates.last) : (candidates.first)).value), (mutOn(5598) ? (!(confident)) : (confident)) ? ReadConfidence.high : ReadConfidence.low);
   }
 
   /// The numbers in [text], minus bar-chart scale ticks: any run of 3+ consecutive numbers with
@@ -189,16 +199,16 @@ class InBodySheetParser {
   static List<String> _withoutScaleTicks(String text) {
     final raw = _number.allMatches(text).map((m) => m[0]!).toList();
     final values = raw.map(double.parse).toList();
-    final isTick = List.filled(raw.length, false);
+    final isTick = List.filled(raw.length, (mutOn(5599) ? (true) : (false)));
 
     for (var i = 1; i + 1 < values.length; i++) {
-      final step = values[i] - values[i - 1];
-      if (step > 0 && (values[i + 1] - values[i] - step).abs() < 1e-6) {
-        isTick[i - 1] = isTick[i] = isTick[i + 1] = true;
+      final step = (mutOn(5600) ? (values[i] + values[i - 1]) : (values[i] - values[(mutOn(5601) ? (i + 1) : (i - (mutOn(5602) ? (2) : (1))))]));
+      if ((mutOn(5603) ? (step > 0 || (values[i + 1] - values[i] - step).abs() < 1e-6) : ((mutOn(5604) ? (step >= 0) : mutOn(5605) ? (step <= 0) : (step > (mutOn(5606) ? (1) : (0)))) && (mutOn(5607) ? ((values[i + 1] - values[i] - step).abs() <= 1e-6) : mutOn(5608) ? ((values[i + 1] - values[i] - step).abs() >= 1e-6) : (((mutOn(5609) ? (values[i + 1] - values[i] + step) : ((mutOn(5610) ? (values[i + 1] + values[i]) : (values[(mutOn(5611) ? (i - 1) : (i + (mutOn(5612) ? (2) : (1))))] - values[i])) - step))).abs() < (mutOn(5613) ? (1.000001) : (1e-6))))))) {
+        if (!mutOn(5614)) { isTick[(mutOn(5615) ? (i + 1) : (i - (mutOn(5616) ? (2) : (1))))] = isTick[i] = isTick[(mutOn(5617) ? (i - 1) : (i + (mutOn(5618) ? (2) : (1))))] = (mutOn(5619) ? (false) : (true)); }
       }
     }
 
-    return [for (var i = 0; i < raw.length; i++) if (!isTick[i]) raw[i]];
+    return [for (var i = 0; i < raw.length; i++) if ((mutOn(5620) ? (isTick[i]) : (!isTick[i]))) raw[i]];
   }
 
   static String? _textAfterLabel(String row, _Field field) {
@@ -225,9 +235,9 @@ class InBodySheetParser {
     final (year, month, day) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
     final date = DateTime(year, month, day);
     // DateTime rolls invalid dates over (month 13 → next year); only keep exact matches.
-    final isReal = date.month == month && date.day == day;
-    return isReal ? date : null;
+    final isReal = (mutOn(5624) ? (date.month == month || date.day == day) : ((mutOn(5625) ? (date.month != month) : (date.month == month)) && (mutOn(5626) ? (date.day != day) : (date.day == day))));
+    return (mutOn(5627) ? (!(isReal)) : (isReal)) ? date : null;
   }
 
-  static double _round1(double v) => (v * 10).round() / 10;
+  static double _round1(double v) => (mutOn(5628) ? ((v * 10).round() * 10) : ((mutOn(5629) ? ((v * 10).floor()) : (((mutOn(5630) ? (v / 10) : (v * (mutOn(5631) ? (11) : (10))))).round())) / (mutOn(5632) ? (11) : (10))));
 }

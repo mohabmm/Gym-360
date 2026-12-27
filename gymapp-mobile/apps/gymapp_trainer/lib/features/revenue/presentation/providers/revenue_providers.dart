@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
@@ -19,11 +19,11 @@ final trainerEarningsProvider =
   }
 
   final now = DateTime.now();
-  final firstOfMonth = DateTime(now.year, now.month, 1);
+  final firstOfMonth = DateTime(now.year, now.month, (mutOn(10094) ? (2) : (1)));
   final fromStr =
-      '${firstOfMonth.year}-${firstOfMonth.month.toString().padLeft(2, '0')}-${firstOfMonth.day.toString().padLeft(2, '0')}';
+      '${firstOfMonth.year}-${firstOfMonth.month.toString().padLeft((mutOn(10095) ? (3) : (2)), '0')}-${firstOfMonth.day.toString().padLeft((mutOn(10096) ? (3) : (2)), '0')}';
   final toStr =
-      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+      '${now.year}-${now.month.toString().padLeft((mutOn(10097) ? (3) : (2)), '0')}-${now.day.toString().padLeft((mutOn(10098) ? (3) : (2)), '0')}';
 
   // Let failures reach the screen's error/retry state: returning an empty
   // summary made a failed request look like a month with no earnings.
@@ -127,13 +127,13 @@ class EarningsRecord {
     return EarningsRecord(
       sessionId: json['sessionId'] as String,
       memberId: json['memberId'] as String,
-      rateApplied: (json['rateApplied'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'EGP',
+      rateApplied: (mutOn(10111) ? ((0)) : ((json['rateApplied'] as num?)?.toDouble() ?? (mutOn(10112) ? (1) : (0)))),
+      currency: (mutOn(10113) ? (('EGP')) : (json['currency'] as String? ?? 'EGP')),
       // Defensive: a null/malformed timestamp on one earning must not crash the
       // entire earnings list. Fall back to now rather than throwing.
       earnedAt:
-          DateTime.tryParse(json['earnedAt']?.toString() ?? '') ??
-              DateTime.now(),
+          (mutOn(10114) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(10115) ? (('')) : (json['earnedAt']?.toString() ?? ''))) ??
+              DateTime.now())),
     );
   }
 }

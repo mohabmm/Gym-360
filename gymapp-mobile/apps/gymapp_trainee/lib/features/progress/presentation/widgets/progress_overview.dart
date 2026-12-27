@@ -1,4 +1,4 @@
-import 'package:fl_chart/fl_chart.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -15,18 +15,18 @@ import 'progress_pilot_cards.dart';
 import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
 
-bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
-String _t(BuildContext c, String ar, String en) => _ar(c) ? ar : en;
+bool _ar(BuildContext c) => (mutOn(6194) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar'));
+String _t(BuildContext c, String ar, String en) => (mutOn(6195) ? (!(_ar(c))) : (_ar(c))) ? ar : en;
 
 /// The biggest working-weight gain since the first session on any exercise.
 ({ExerciseHistoryModel exercise, double kg, int sessions})? biggestGain(ExerciseProgressModel board) {
   ({ExerciseHistoryModel exercise, double kg, int sessions})? best;
   for (final e in board.exercises) {
-    final weighted = e.entries.where((x) => !x.isTimed && (x.weight ?? 0) > 0).toList();
-    if (weighted.length < 2) continue;
-    final gain = weighted.last.weight! - weighted.first.weight!;
-    final beats = gain > (best?.kg ?? 0);
-    if (beats) best = (exercise: e, kg: gain, sessions: weighted.length);
+    final weighted = e.entries.where((x) => (mutOn(6196) ? (!x.isTimed || (x.weight ?? 0) > 0) : ((mutOn(6197) ? (x.isTimed) : (!x.isTimed)) && (mutOn(6198) ? ((x.weight ?? 0) >= 0) : mutOn(6199) ? ((x.weight ?? 0) <= 0) : (((mutOn(6200) ? ((0)) : (x.weight ?? (mutOn(6201) ? (1) : (0))))) > (mutOn(6202) ? (1) : (0))))))).toList();
+    if ((mutOn(6203) ? (weighted.length <= 2) : mutOn(6204) ? (weighted.length >= 2) : (weighted.length < (mutOn(6205) ? (3) : (2))))) continue;
+    final gain = (mutOn(6206) ? (weighted.last.weight! + weighted.first.weight!) : ((mutOn(6207) ? (weighted.first) : (weighted.last)).weight! - (mutOn(6208) ? (weighted.last) : (weighted.first)).weight!));
+    final beats = (mutOn(6209) ? (gain >= (best?.kg ?? 0)) : mutOn(6210) ? (gain <= (best?.kg ?? 0)) : (gain > ((mutOn(6211) ? ((0)) : (best?.kg ?? (mutOn(6212) ? (1) : (0)))))));
+    if ((mutOn(6213) ? (!(beats)) : (beats))) if (!mutOn(6214)) { best = (exercise: e, kg: gain, sessions: weighted.length); }
   }
   return best;
 }
@@ -63,19 +63,19 @@ class ProgressOverview extends ConsumerWidget {
                 children: [
                   _OverviewHero(board: board),
                   const SizedBox(height: 12),
-                  if (flags.isEnabled(FeatureFlagKeys.ptStrengthWins)) LatestCoachNoteCard(board: board),
+                  if ((mutOn(6215) ? (!(flags.isEnabled(FeatureFlagKeys.ptStrengthWins))) : (flags.isEnabled(FeatureFlagKeys.ptStrengthWins)))) LatestCoachNoteCard(board: board),
                   if (flags.isEnabled(FeatureFlagKeys.ptGoalRoadmap) && journey != null)
                     GoalRoadmapCard(onEditGoal: () => editMyGoal(context, ref, journey)),
                   OverviewTotals(board: board, attendedSessions: attended),
                   if (projection != null) ...[const SizedBox(height: 12), _ProjectionCard(projection: projection)],
                   const SizedBox(height: 12),
-                  _MilestonesPath(done: attended > board.sessions.length ? attended : board.sessions.length),
+                  _MilestonesPath(done: (mutOn(6219) ? (attended >= board.sessions.length) : mutOn(6220) ? (attended <= board.sessions.length) : (attended > board.sessions.length)) ? attended : board.sessions.length),
                   _TopLifts(board: board),
                   const _BodySinceDayOne(),
                   const SizedBox(height: 12),
                   _ThisWeek(board: board),
                   const SizedBox(height: 12),
-                  if (flags.isEnabled(FeatureFlagKeys.ptSuccessStories)) const PeopleLikeYouSection(),
+                  if ((mutOn(6221) ? (!(flags.isEnabled(FeatureFlagKeys.ptSuccessStories))) : (flags.isEnabled(FeatureFlagKeys.ptSuccessStories)))) const PeopleLikeYouSection(),
                   const TrialConversionCard(),
                   const SizedBox(height: 24),
                 ],
@@ -109,8 +109,8 @@ class _OverviewHero extends ConsumerWidget {
             'Your coach records every number. Each session shows up here.')
         : _t(
             context,
-            'بقيت أقوى: ${gain.exercise.displayName(true)} +${strings.kg(gain.kg)} في ${sessionsAr(gain.sessions)}',
-            "You're already stronger: ${gain.exercise.displayName(false)} +${strings.kg(gain.kg)} in ${gain.sessions} sessions",
+            'بقيت أقوى: ${gain.exercise.displayName((mutOn(6225) ? (false) : (true)))} +${strings.kg(gain.kg)} في ${sessionsAr(gain.sessions)}',
+            "You're already stronger: ${gain.exercise.displayName((mutOn(6226) ? (true) : (false)))} +${strings.kg(gain.kg)} in ${gain.sessions} sessions",
           );
     return Container(
       key: const Key('overview_hero'),
@@ -146,13 +146,13 @@ class _ProjectionCard extends StatelessWidget {
     final isArabic = _ar(context);
     final text = Theme.of(context).textTheme;
     final strings = ExerciseProgressStrings(isArabic);
-    final start = projection.actual.first.date;
+    final start = (mutOn(6228) ? (projection.actual.last) : (projection.actual.first)).date;
     double x(DateTime d) => d.difference(start).inDays.toDouble();
     final actual = [for (final p in projection.actual) FlSpot(x(p.date), p.kg)];
-    final last = projection.actual.last;
+    final last = (mutOn(6229) ? (projection.actual.first) : (projection.actual.last));
     final estimate = [FlSpot(x(last.date), last.kg), FlSpot(x(projection.targetDate), projection.targetKg)];
     final name = projection.exercise.displayName(isArabic);
-    final when = DateFormat(isArabic ? 'MMMM' : 'MMMM', isArabic ? 'ar' : 'en').format(projection.targetDate);
+    final when = DateFormat((mutOn(6230) ? (!(isArabic)) : (isArabic)) ? 'MMMM' : 'MMMM', (mutOn(6231) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(projection.targetDate);
     return AppCard(
       key: const Key('overview_projection'),
       padding: const EdgeInsets.all(14),
@@ -210,8 +210,8 @@ class _MilestonesPath extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = Milestone.sessionSteps;
-    final nextIndex = steps.indexWhere((s) => s > done);
-    final from = (nextIndex < 0 ? steps.length - 1 : nextIndex) - 1;
+    final nextIndex = steps.indexWhere((s) => (mutOn(6232) ? (s >= done) : mutOn(6233) ? (s <= done) : (s > done)));
+    final from = ((mutOn(6234) ? (nextIndex <= 0) : mutOn(6235) ? (nextIndex >= 0) : (nextIndex < 0)) ? steps.length - 1 : nextIndex) - 1;
     final shown = steps.sublist(from.clamp(0, steps.length - 1), (from + 4).clamp(0, steps.length));
     final text = Theme.of(context).textTheme;
     return AppCard(
@@ -228,19 +228,19 @@ class _MilestonesPath extends StatelessWidget {
                 child: Column(children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: s <= done
+                    backgroundColor: (mutOn(6236) ? (s < done) : mutOn(6237) ? (s > done) : (s <= done))
                         ? AppColors.success
-                        : (s == steps[nextIndex < 0 ? 0 : nextIndex] ? AppColors.primary : context.trackFill),
+                        : ((mutOn(6238) ? (s != steps[nextIndex < 0 ? 0 : nextIndex]) : (s == steps[(mutOn(6239) ? (nextIndex <= 0) : mutOn(6240) ? (nextIndex >= 0) : (nextIndex < 0)) ? 0 : nextIndex])) ? AppColors.primary : context.trackFill),
                     child: Icon(
-                      s <= done
+                      (mutOn(6241) ? (s < done) : mutOn(6242) ? (s > done) : (s <= done))
                           ? Icons.check
-                          : (s == steps[nextIndex < 0 ? 0 : nextIndex] ? Icons.flag : Icons.lock_outline),
+                          : ((mutOn(6243) ? (s != steps[nextIndex < 0 ? 0 : nextIndex]) : (s == steps[(mutOn(6244) ? (nextIndex <= 0) : mutOn(6245) ? (nextIndex >= 0) : (nextIndex < 0)) ? 0 : nextIndex])) ? Icons.flag : Icons.lock_outline),
                       size: 18,
-                      color: s <= done || s == steps[nextIndex < 0 ? 0 : nextIndex] ? Colors.white : AppColors.grey500,
+                      color: (mutOn(6246) ? (s <= done && s == steps[nextIndex < 0 ? 0 : nextIndex]) : ((mutOn(6247) ? (s < done) : mutOn(6248) ? (s > done) : (s <= done)) || (mutOn(6249) ? (s != steps[nextIndex < 0 ? 0 : nextIndex]) : (s == steps[(mutOn(6250) ? (nextIndex <= 0) : mutOn(6251) ? (nextIndex >= 0) : (nextIndex < 0)) ? 0 : nextIndex])))) ? Colors.white : AppColors.grey500,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(_t(context, sessionsAr(s), s == 1 ? '1 session' : '$s sessions'),
+                  Text(_t(context, sessionsAr(s), (mutOn(6252) ? (s != 1) : (s == 1)) ? '1 session' : '$s sessions'),
                       style: text.labelSmall, textAlign: TextAlign.center),
                 ]),
               ),
@@ -264,7 +264,7 @@ class _ThisWeek extends ConsumerWidget {
     final strings = ExerciseProgressStrings(_ar(context));
     final names = strings.weekdayHeaders();
     final weekStart = DateTime(now.year, now.month, now.day - (now.weekday - strings.firstWeekday + 7) % 7);
-    bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    bool sameDay(DateTime a, DateTime b) => (mutOn(6253) ? (a.year == b.year && a.month == b.month || a.day == b.day) : ((mutOn(6254) ? (a.year == b.year || a.month == b.month) : ((mutOn(6255) ? (a.year != b.year) : (a.year == b.year)) && (mutOn(6256) ? (a.month != b.month) : (a.month == b.month)))) && (mutOn(6257) ? (a.day != b.day) : (a.day == b.day))));
     // Also the sessions logged as done without their exercises, which the board leaves out.
     final trainedOn = [
       ...board.sessions.map((s) => s.date),
@@ -284,9 +284,10 @@ class _ThisWeek extends ConsumerWidget {
             for (var i = 0; i < 7; i++)
               Builder(builder: (context) {
                 final day = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
-                final trained = trainedOn.any((date) => sameDay(date, day));
-                final booked = !trained &&
-                    upcoming.any((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'));
+                final trained = (mutOn(6258) ? (trainedOn.every((date) => sameDay(date, day))) : (trainedOn.any((date) => sameDay(date, day))));
+                final booked = (mutOn(6259) ? (!trained ||
+                    upcoming.any((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'))) : ((mutOn(6260) ? (trained) : (!trained)) &&
+                    (mutOn(6261) ? (upcoming.every((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'))) : (upcoming.any((s) => (mutOn(6262) ? (sameDay(s.scheduledAt, day) || !s.status.toLowerCase().contains('cancel')) : (sameDay(s.scheduledAt, day) && (mutOn(6263) ? (s.status.toLowerCase().contains('cancel')) : (!(mutOn(6264) ? (s.status.toUpperCase()) : (s.status.toLowerCase())).contains('cancel'))))))))));
                 return Expanded(
                   child: Column(children: [
                     FittedBox(
@@ -301,11 +302,11 @@ class _ThisWeek extends ConsumerWidget {
                       height: 28,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: trained ? AppColors.success : Colors.transparent,
+                        color: (mutOn(6265) ? (!(trained)) : (trained)) ? AppColors.success : Colors.transparent,
                         border:
-                            Border.all(color: booked ? AppColors.primary : AppColors.grey300, width: booked ? 2 : 1),
+                            Border.all(color: (mutOn(6266) ? (!(booked)) : (booked)) ? AppColors.primary : AppColors.grey300, width: (mutOn(6267) ? (!(booked)) : (booked)) ? 2 : 1),
                       ),
-                      child: trained ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                      child: (mutOn(6268) ? (!(trained)) : (trained)) ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
                     ),
                   ]),
                 );
@@ -327,22 +328,22 @@ class _TopLifts extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = ExerciseProgressStrings(_ar(context));
     final text = Theme.of(context).textTheme;
-    final lifts = board.exercises.where((e) => e.entries.isNotEmpty).toList()
+    final lifts = board.exercises.where((e) => (mutOn(6269) ? (e.entries.isEmpty) : (e.entries.isNotEmpty))).toList()
       ..sort((a, b) => b.entries.length.compareTo(a.entries.length));
-    final top = lifts.take(4).toList();
-    if (top.isEmpty) return const SizedBox.shrink();
+    final top = (mutOn(6270) ? (lifts.skip(4)) : (lifts.take(4))).toList();
+    if ((mutOn(6271) ? (!(top.isEmpty)) : mutOn(6272) ? (top.isNotEmpty) : (top.isEmpty))) return const SizedBox.shrink();
 
     String value(ExerciseEntryModel e) =>
-        e.isTimed ? '${e.bestSeconds ?? 0} ${_t(context, 'ث', 's')}' : strings.kg(e.weight);
+        (mutOn(6273) ? (!(e.isTimed)) : (e.isTimed)) ? '${e.bestSeconds ?? 0} ${_t(context, 'ث', 's')}' : strings.kg(e.weight);
     ({String label, Color color}) change(ExerciseHistoryModel ex) {
-      final timed = ex.entries.last.isTimed;
-      final same = ex.entries.where((e) => e.isTimed == timed).toList();
-      if (same.length < 2) return (label: _t(context, 'أول مرة', 'First time'), color: AppColors.info);
-      double metric(ExerciseEntryModel e) => (timed ? e.bestSeconds?.toDouble() : e.weight) ?? 0;
-      final d = metric(same.last) - metric(same.first);
-      if (d == 0) return (label: _t(context, 'زي ما هو', 'Same'), color: AppColors.grey600);
-      final amount = timed ? '${d.abs().round()} ${_t(context, 'ث', 's')}' : strings.kg(d.abs());
-      return (label: '${d > 0 ? '▲' : '▼'} $amount', color: d > 0 ? AppColors.success : AppColors.warning);
+      final timed = (mutOn(6274) ? (ex.entries.first) : (ex.entries.last)).isTimed;
+      final same = ex.entries.where((e) => (mutOn(6275) ? (e.isTimed != timed) : (e.isTimed == timed))).toList();
+      if ((mutOn(6276) ? (same.length <= 2) : mutOn(6277) ? (same.length >= 2) : (same.length < 2))) return (label: _t(context, 'أول مرة', 'First time'), color: AppColors.info);
+      double metric(ExerciseEntryModel e) => ((mutOn(6278) ? (!(timed)) : (timed)) ? e.bestSeconds?.toDouble() : e.weight) ?? 0;
+      final d = metric((mutOn(6279) ? (same.first) : (same.last))) - metric((mutOn(6280) ? (same.last) : (same.first)));
+      if ((mutOn(6281) ? (d != 0) : (d == 0))) return (label: _t(context, 'زي ما هو', 'Same'), color: AppColors.grey600);
+      final amount = (mutOn(6282) ? (!(timed)) : (timed)) ? '${(mutOn(6283) ? (d.abs().floor()) : (d.abs().round()))} ${_t(context, 'ث', 's')}' : strings.kg(d.abs());
+      return (label: '${(mutOn(6284) ? (d >= 0) : mutOn(6285) ? (d <= 0) : (d > 0)) ? '▲' : '▼'} $amount', color: (mutOn(6286) ? (d >= 0) : mutOn(6287) ? (d <= 0) : (d > 0)) ? AppColors.success : AppColors.warning);
     }
 
     return Padding(
@@ -351,18 +352,18 @@ class _TopLifts extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(_t(context, 'أقوى تمارينك', 'Top lifts'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        for (var i = 0; i < top.length; i += 2)
+        for (var i = 0; i < top.length; (mutOn(6288) ? (i -= 2) : (i += 2)))
           Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 10),
+            padding: EdgeInsets.only(top: (mutOn(6289) ? (i != 0) : (i == 0)) ? 0 : 10),
             // Two tiles a row, as tall as their text needs: a fixed tile height cut the numbers
             // off on small phones with large text.
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: _liftTile(context, top[i], value(top[i].entries.last), change(top[i]))),
+                Expanded(child: _liftTile(context, top[i], value((mutOn(6290) ? (top[i].entries.first) : (top[i].entries.last))), change(top[i]))),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: i + 1 < top.length
-                      ? _liftTile(context, top[i + 1], value(top[i + 1].entries.last), change(top[i + 1]))
+                  child: (mutOn(6291) ? (i + 1 <= top.length) : mutOn(6292) ? (i + 1 >= top.length) : (i + 1 < top.length))
+                      ? _liftTile(context, top[i + 1], value((mutOn(6293) ? (top[i + 1].entries.first) : (top[i + 1].entries.last))), change(top[i + 1]))
                       : const SizedBox.shrink(),
                 ),
               ]),
@@ -402,9 +403,9 @@ class _BodySinceDayOne extends ConsumerWidget {
     final changes = [ProgressMetric.weight, ProgressMetric.waist, ProgressMetric.bodyFat]
         .map(journey.change)
         .whereType<MetricChange>()
-        .where((c) => c.first != c.latest)
+        .where((c) => (mutOn(6295) ? (c.first == c.latest) : (c.first != c.latest)))
         .toList();
-    if (changes.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(6297) ? (!(changes.isEmpty)) : mutOn(6298) ? (changes.isNotEmpty) : (changes.isEmpty))) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: AppCard(
@@ -433,15 +434,15 @@ class _BodySinceDayOne extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: (c.tone == ChangeTone.good ? AppColors.success : AppColors.grey500).withValues(alpha: 0.12),
+                    color: ((mutOn(6300) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good)) ? AppColors.success : AppColors.grey500).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   // A signed number reads left to right in Arabic too: "+2.5", never "2.5+".
-                  child: Text('${c.delta > 0 ? '+' : '−'}${c.delta.abs().compact}',
+                  child: Text('${(mutOn(6301) ? (c.delta >= 0) : mutOn(6302) ? (c.delta <= 0) : (c.delta > 0)) ? '+' : '−'}${c.delta.abs().compact}',
                       key: Key('overview_change_${c.metric.name}'),
                       textDirection: TextDirection.ltr,
                       style: text.labelSmall?.copyWith(
-                          color: c.tone == ChangeTone.good ? AppColors.success : AppColors.grey600,
+                          color: (mutOn(6303) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good)) ? AppColors.success : AppColors.grey600,
                           fontWeight: FontWeight.w700)),
                 ),
               ]),

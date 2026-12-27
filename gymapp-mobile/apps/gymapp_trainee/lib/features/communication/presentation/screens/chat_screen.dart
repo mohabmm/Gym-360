@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -16,15 +16,15 @@ class ChatScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(4293) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final conversationsAsync = ref.watch(conversationsProvider);
     final activeConversationId = ref.watch(activeConversationIdProvider);
 
     // Refresh the conversation list (unread badges, previews) when a new_message
     // push lands while the list is open.
-    ref.listen(incomingChatMessageProvider, (_, __) {
-      ref.invalidate(conversationsProvider);
-    });
+    if (!mutOn(4294)) { ref.listen(incomingChatMessageProvider, (_, __) {
+      if (!mutOn(4295)) { ref.invalidate(conversationsProvider); }
+    }); }
 
     if (activeConversationId != null) {
       return _ConversationScreen(
@@ -35,17 +35,17 @@ class ChatScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'المحادثات' : 'Chat'),
+        title: Text((mutOn(4297) ? (!(isArabic)) : (isArabic)) ? 'المحادثات' : 'Chat'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(conversationsProvider),
         child: conversationsAsync.when(
           data: (conversations) {
-            if (conversations.isEmpty) {
+            if ((mutOn(4298) ? (!(conversations.isEmpty)) : mutOn(4299) ? (conversations.isNotEmpty) : (conversations.isEmpty))) {
               return EmptyState(
                 icon: Icons.chat_outlined,
-                title: isArabic ? 'لا توجد محادثات' : 'No conversations',
-                subtitle: isArabic
+                title: (mutOn(4300) ? (!(isArabic)) : (isArabic)) ? 'لا توجد محادثات' : 'No conversations',
+                subtitle: (mutOn(4301) ? (!(isArabic)) : (isArabic))
                     ? 'محادثاتك مع المدرب ستظهر هنا'
                     : 'Your trainer conversations will appear here',
               );
@@ -60,7 +60,7 @@ class ChatScreen extends ConsumerWidget {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: isArabic
+            message: (mutOn(4302) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل المحادثات. يرجى المحاولة مرة أخرى.'
                 : 'Could not load conversations. Please try again.',
             onRetry: () => ref.invalidate(conversationsProvider),
@@ -82,7 +82,7 @@ class _ConversationTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final myId = authState.valueOrNull?.user?.id ?? '';
-    final other = conversation.participants.firstWhere(
+    final other = (mutOn(4303) ? (conversation.participants.lastWhere(
       (p) => p.userId != myId,
       orElse: () => conversation.participants.isNotEmpty
           ? conversation.participants.first
@@ -91,11 +91,20 @@ class _ConversationTile extends ConsumerWidget {
               name: '',
               role: '',
             ),
-    );
-    final displayName = other.name.isNotEmpty
+    )) : (conversation.participants.firstWhere(
+      (p) => (mutOn(4304) ? (p.userId == myId) : (p.userId != myId)),
+      orElse: () => (mutOn(4305) ? (!(conversation.participants.isNotEmpty)) : mutOn(4306) ? (conversation.participants.isEmpty) : (conversation.participants.isNotEmpty))
+          ? (mutOn(4307) ? (conversation.participants.last) : (conversation.participants.first))
+          : const ConversationParticipantModel(
+              userId: '',
+              name: '',
+              role: '',
+            ),
+    )));
+    final displayName = (mutOn(4308) ? (!(other.name.isNotEmpty)) : mutOn(4309) ? (other.name.isEmpty) : (other.name.isNotEmpty))
         ? other.name
-        : (isArabic ? 'محادثة' : 'Conversation');
-    final hasUnread = conversation.unreadCount > 0;
+        : ((mutOn(4310) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Conversation');
+    final hasUnread = (mutOn(4311) ? (conversation.unreadCount >= 0) : mutOn(4312) ? (conversation.unreadCount <= 0) : (conversation.unreadCount > 0));
 
     return ListTile(
       leading: AvatarWidget(
@@ -106,7 +115,7 @@ class _ConversationTile extends ConsumerWidget {
       title: Text(
         displayName,
         style: TextStyle(
-          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w600,
+          fontWeight: (mutOn(4313) ? (!(hasUnread)) : (hasUnread)) ? FontWeight.w700 : FontWeight.w600,
         ),
       ),
       subtitle: conversation.lastMessage != null
@@ -115,11 +124,11 @@ class _ConversationTile extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                fontWeight: (mutOn(4315) ? (!(hasUnread)) : (hasUnread)) ? FontWeight.w600 : FontWeight.normal,
               ),
             )
           : null,
-      trailing: hasUnread
+      trailing: (mutOn(4316) ? (!(hasUnread)) : (hasUnread))
           ? Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
@@ -133,8 +142,8 @@ class _ConversationTile extends ConsumerWidget {
             )
           : null,
       onTap: () {
-        ref.read(activeConversationIdProvider.notifier).state =
-            conversation.id;
+        if (!mutOn(4317)) { ref.read(activeConversationIdProvider.notifier).state =
+            conversation.id; }
       },
     );
   }
@@ -173,21 +182,21 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     super.initState();
     // Capture the realtime handle now; `ref` is safe in initState but not in
     // dispose, where we still need to leave the conversation group.
-    _realtime = ref.read(chatRealtimeProvider);
+    if (!mutOn(4318)) { _realtime = ref.read(chatRealtimeProvider); }
     // Mark messages as read when opening the conversation.
-    _markAsRead();
+    if (!mutOn(4319)) { _markAsRead(); }
     // Join the SignalR conversation group for live message_received /
     // messages_read events.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _realtime?.joinConversation(widget.conversationId);
-    });
+    if (!mutOn(4320)) { WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mutOn(4321)) { _realtime?.joinConversation(widget.conversationId); }
+    }); }
   }
 
   Future<void> _markAsRead() async {
     try {
       final repo = ref.read(communicationRepositoryProvider);
-      await repo.markMessagesRead(conversationId: widget.conversationId);
-      ref.invalidate(conversationsProvider);
+      if (!mutOn(4322)) { await repo.markMessagesRead(conversationId: widget.conversationId); }
+      if (!mutOn(4323)) { ref.invalidate(conversationsProvider); }
     } catch (_) {
       // Silent fail — marking read is non-critical.
     }
@@ -195,42 +204,42 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
 
   @override
   void dispose() {
-    _realtime?.leaveConversation(widget.conversationId);
-    _messageController.dispose();
-    _scrollController.dispose();
+    if (!mutOn(4324)) { _realtime?.leaveConversation(widget.conversationId); }
+    if (!mutOn(4325)) { _messageController.dispose(); }
+    if (!mutOn(4326)) { _scrollController.dispose(); }
     super.dispose();
   }
 
   void _scrollToBottom({bool animate = false}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
+    if (!mutOn(4327)) { WidgetsBinding.instance.addPostFrameCallback((_) {
+      if ((mutOn(4328) ? (_scrollController.hasClients) : (!_scrollController.hasClients))) return;
       final target = _scrollController.position.maxScrollExtent;
-      if (animate) {
-        _scrollController.animateTo(
+      if ((mutOn(4329) ? (!(animate)) : (animate))) {
+        if (!mutOn(4330)) { _scrollController.animateTo(
           target,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
-        );
+        ); }
       } else {
-        _scrollController.jumpTo(target);
+        if (!mutOn(4331)) { _scrollController.jumpTo(target); }
       }
-    });
+    }); }
   }
 
   /// Waits for the fresh list, so the optimistic copy is dropped without a flicker. A failure
   /// here is the list's to show: the message was sent, and calling it unsent had it sent twice.
   Future<void> _reloadMessages(ProviderContainer app) async {
-    app
+    if (!mutOn(4332)) { app
       ..invalidate(messagesProvider(widget.conversationId))
-      ..invalidate(conversationsProvider);
+      ..invalidate(conversationsProvider); }
     try {
-      await app.read(messagesProvider(widget.conversationId).future);
+      if (!mutOn(4333)) { await app.read(messagesProvider(widget.conversationId).future); }
     } catch (_) {}
   }
 
   Future<void> _sendMessage() async {
     final content = _messageController.text.trim();
-    if (content.isEmpty) return;
+    if ((mutOn(4334) ? (!(content.isEmpty)) : mutOn(4335) ? (content.isNotEmpty) : (content.isEmpty))) return;
 
     final app = appOf(context);
     final myId = ref.read(authProvider).valueOrNull?.user?.id ?? '';
@@ -242,39 +251,39 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
       sentAt: DateTime.now(),
     );
 
-    setState(() {
-      _isSending = true;
-      _pending.add(optimistic);
-    });
-    _messageController.clear();
-    _scrollToBottom(animate: true);
+    if (!mutOn(4336)) { setState(() {
+      if (!mutOn(4337)) { _isSending = (mutOn(4338) ? (false) : (true)); }
+      if (!mutOn(4339)) { _pending.add(optimistic); }
+    }); }
+    if (!mutOn(4340)) { _messageController.clear(); }
+    if (!mutOn(4341)) { _scrollToBottom(animate: true); }
 
     try {
       // Sender derived from JWT — server no longer accepts senderId in body.
       final repo = ref.read(communicationRepositoryProvider);
-      await repo.sendMessage(
+      if (!mutOn(4342)) { await repo.sendMessage(
         conversationId: widget.conversationId,
         draft: MessageDraft(content),
-      );
-      await _reloadMessages(app);
-      if (!mounted) return;
-      setState(() => _pending.removeWhere((m) => m.id == optimistic.id));
-      _scrollToBottom(animate: true);
+      ); }
+      if (!mutOn(4343)) { await _reloadMessages(app); }
+      if ((mutOn(4344) ? (mounted) : (!mounted))) return;
+      if (!mutOn(4345)) { setState(() => _pending.removeWhere((m) => (mutOn(4346) ? (m.id != optimistic.id) : (m.id == optimistic.id)))); }
+      if (!mutOn(4347)) { _scrollToBottom(animate: true); }
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _pending.removeWhere((m) => m.id == optimistic.id);
+      if ((mutOn(4348) ? (mounted) : (!mounted))) return;
+      if (!mutOn(4349)) { setState(() {
+        if (!mutOn(4350)) { _pending.removeWhere((m) => (mutOn(4351) ? (m.id != optimistic.id) : (m.id == optimistic.id))); }
         // What they started to write meanwhile stays, under the one that did not go.
-        _messageController.text = [content, _messageController.text].where((t) => t.isNotEmpty).join('\n');
-      });
-      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
+        if (!mutOn(4352)) { _messageController.text = [content, _messageController.text].where((t) => (mutOn(4353) ? (t.isEmpty) : (t.isNotEmpty))).join('\n'); }
+      }); }
+      final isArabic = (mutOn(4354) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+      if (!mutOn(4355)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(4356) ? (!(isArabic)) : (isArabic))
             ? 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.'
             : 'Could not send the message. Please try again.'),
-      ));
+      )); }
     } finally {
-      if (mounted) setState(() => _isSending = false);
+      if ((mutOn(4357) ? (!(mounted)) : (mounted))) if (!mutOn(4358)) { setState(() => _isSending = (mutOn(4359) ? (true) : (false))); }
     }
   }
 
@@ -288,47 +297,47 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
 
     // Live refresh + mark-read when a message_received event lands for THIS
     // conversation, then scroll to the new bottom.
-    ref.listen(incomingChatMessageProvider, (_, next) {
+    if (!mutOn(4360)) { ref.listen(incomingChatMessageProvider, (_, next) {
       // A SignalR stream event can land while this screen is being disposed;
       // touching `ref` after that throws "Cannot use ref after the widget was
       // disposed". Bail if we are no longer mounted.
-      if (!mounted) return;
+      if ((mutOn(4361) ? (mounted) : (!mounted))) return;
       final convId = next.valueOrNull?['conversationId']?.toString();
-      if (convId != null && convId != widget.conversationId) return;
-      ref.invalidate(messagesProvider(widget.conversationId));
-      _markAsRead();
-      _scrollToBottom(animate: true);
-    });
+      if ((mutOn(4362) ? (convId != null || convId != widget.conversationId) : (convId != null && (mutOn(4364) ? (convId == widget.conversationId) : (convId != widget.conversationId))))) return;
+      if (!mutOn(4365)) { ref.invalidate(messagesProvider(widget.conversationId)); }
+      if (!mutOn(4366)) { _markAsRead(); }
+      if (!mutOn(4367)) { _scrollToBottom(animate: true); }
+    }); }
 
     // Counterpart read our messages — refetch so ✓ flips to ✓✓ live.
-    ref.listen(chatMessagesReadProvider, (_, next) {
-      if (!mounted) return;
+    if (!mutOn(4368)) { ref.listen(chatMessagesReadProvider, (_, next) {
+      if ((mutOn(4369) ? (mounted) : (!mounted))) return;
       final convId = next.valueOrNull?['conversationId']?.toString();
-      if (convId != null && convId != widget.conversationId) return;
-      ref.invalidate(messagesProvider(widget.conversationId));
-    });
+      if ((mutOn(4370) ? (convId != null || convId != widget.conversationId) : (convId != null && (mutOn(4372) ? (convId == widget.conversationId) : (convId != widget.conversationId))))) return;
+      if (!mutOn(4373)) { ref.invalidate(messagesProvider(widget.conversationId)); }
+    }); }
     final counterpartName = conversationsAsync.maybeWhen(
       data: (conversations) {
         ConversationModel? convo;
         for (final c in conversations) {
-          if (c.id == widget.conversationId) {
-            convo = c;
+          if ((mutOn(4374) ? (c.id != widget.conversationId) : (c.id == widget.conversationId))) {
+            if (!mutOn(4375)) { convo = c; }
             break;
           }
         }
         if (convo == null) return '';
         final others =
-            convo.participants.where((p) => p.userId != myId).toList();
-        if (others.isNotEmpty) return others.first.name;
-        return convo.participants.isNotEmpty
-            ? convo.participants.first.name
+            convo.participants.where((p) => (mutOn(4377) ? (p.userId == myId) : (p.userId != myId))).toList();
+        if ((mutOn(4378) ? (!(others.isNotEmpty)) : mutOn(4379) ? (others.isEmpty) : (others.isNotEmpty))) return (mutOn(4380) ? (others.last) : (others.first)).name;
+        return (mutOn(4381) ? (!(convo.participants.isNotEmpty)) : mutOn(4382) ? (convo.participants.isEmpty) : (convo.participants.isNotEmpty))
+            ? (mutOn(4383) ? (convo.participants.last) : (convo.participants.first)).name
             : '';
       },
       orElse: () => '',
     );
-    final titleText = counterpartName.isNotEmpty
+    final titleText = (mutOn(4384) ? (!(counterpartName.isNotEmpty)) : mutOn(4385) ? (counterpartName.isEmpty) : (counterpartName.isNotEmpty))
         ? counterpartName
-        : (isArabic ? 'المحادثة' : 'Chat');
+        : ((mutOn(4386) ? (!(isArabic)) : (isArabic)) ? 'المحادثة' : 'Chat');
 
     // System back / swipe pops the whole chat route. Treat it like the AppBar
     // back button (return to the list) so the next visit, or a new-message
@@ -336,8 +345,8 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          ref.read(activeConversationIdProvider.notifier).state = null;
+        if ((mutOn(4387) ? (didPop) : (!didPop))) {
+          if (!mutOn(4388)) { ref.read(activeConversationIdProvider.notifier).state = null; }
         }
       },
       child: Scaffold(
@@ -345,7 +354,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
           title: Text(titleText),
           leading: BackButton(
             onPressed: () {
-              ref.read(activeConversationIdProvider.notifier).state = null;
+              if (!mutOn(4389)) { ref.read(activeConversationIdProvider.notifier).state = null; }
             },
           ),
         ),
@@ -360,20 +369,20 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                     final messages = [...serverMessages, ..._pending]
                       ..sort((a, b) => a.sentAt.compareTo(b.sentAt));
 
-                    if (messages.isEmpty) {
+                    if ((mutOn(4391) ? (messages.isNotEmpty) : mutOn(4390) ? (!(messages.isEmpty)) : (messages.isEmpty))) {
                       return EmptyState(
                         icon: Icons.chat_bubble_outline,
                         title:
-                            isArabic ? 'لا توجد رسائل بعد' : 'No messages yet',
-                        subtitle: isArabic
+                            (mutOn(4392) ? (!(isArabic)) : (isArabic)) ? 'لا توجد رسائل بعد' : 'No messages yet',
+                        subtitle: (mutOn(4393) ? (!(isArabic)) : (isArabic))
                             ? 'ابدأ المحادثة مع مدربك'
                             : 'Start the conversation with your trainer',
                       );
                     }
 
-                    if (!_didInitialScroll) {
-                      _didInitialScroll = true;
-                      _scrollToBottom();
+                    if ((mutOn(4394) ? (_didInitialScroll) : (!_didInitialScroll))) {
+                      if (!mutOn(4395)) { _didInitialScroll = (mutOn(4396) ? (false) : (true)); }
+                      if (!mutOn(4397)) { _scrollToBottom(); }
                     }
 
                     return ListView.builder(
@@ -382,7 +391,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                       itemCount: messages.length,
                       itemBuilder: (context, index) {
                         final msg = messages[index];
-                        final isMe = msg.senderId == myId;
+                        final isMe = (mutOn(4398) ? (msg.senderId != myId) : (msg.senderId == myId));
                         return _MessageBubble(message: msg, isMe: isMe);
                       },
                     );
@@ -390,7 +399,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
                   error: (e, _) => AppErrorWidget(
-                    message: isArabic
+                    message: (mutOn(4399) ? (!(isArabic)) : (isArabic))
                         ? 'تعذر تحميل الرسائل. يرجى المحاولة مرة أخرى.'
                         : 'Could not load messages. Please try again.',
                     onRetry: () => ref.invalidate(
@@ -420,7 +429,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                         controller: _messageController,
                         decoration: InputDecoration(
                           hintText:
-                              isArabic ? 'اكتب رسالتك...' : 'Type a message...',
+                              (mutOn(4400) ? (!(isArabic)) : (isArabic)) ? 'اكتب رسالتك...' : 'Type a message...',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(24),
                           ),
@@ -434,16 +443,16 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      onPressed: _isSending ? null : _sendMessage,
-                      tooltip: isArabic ? 'إرسال' : 'Send',
-                      icon: _isSending
+                      onPressed: (mutOn(4401) ? (!(_isSending)) : (_isSending)) ? null : _sendMessage,
+                      tooltip: (mutOn(4402) ? (!(isArabic)) : (isArabic)) ? 'إرسال' : 'Send',
+                      icon: (mutOn(4403) ? (!(_isSending)) : (_isSending))
                           ? const SizedBox(
                               height: 16,
                               width: 16,
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: Colors.white))
                           : Icon(Icons.send,
-                              semanticLabel: isArabic ? 'إرسال' : 'Send'),
+                              semanticLabel: (mutOn(4404) ? (!(isArabic)) : (isArabic)) ? 'إرسال' : 'Send'),
                     ),
                   ],
                 ),
@@ -462,13 +471,13 @@ class _MessageBubble extends StatelessWidget {
 
   const _MessageBubble({required this.message, required this.isMe});
 
-  bool get _isPending => message.id.startsWith(_optimisticPrefix);
+  bool get _isPending => (mutOn(4405) ? (message.id.endsWith(_optimisticPrefix)) : (message.id.startsWith(_optimisticPrefix)));
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Align(
-      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: (mutOn(4406) ? (!(isMe)) : (isMe)) ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -476,38 +485,38 @@ class _MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.7,
         ),
         decoration: BoxDecoration(
-          color: isMe
+          color: (mutOn(4407) ? (!(isMe)) : (isMe))
               ? theme.colorScheme.primary
               : theme.colorScheme.surfaceVariant,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isMe ? 16 : 4),
-            bottomRight: Radius.circular(isMe ? 4 : 16),
+            bottomLeft: Radius.circular((mutOn(4408) ? (!(isMe)) : (isMe)) ? 16 : 4),
+            bottomRight: Radius.circular((mutOn(4409) ? (!(isMe)) : (isMe)) ? 4 : 16),
           ),
         ),
         child: Column(
           crossAxisAlignment:
-              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              (mutOn(4410) ? (!(isMe)) : (isMe)) ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
             Text(
               message.content,
-              style: TextStyle(color: isMe ? Colors.white : null),
+              style: TextStyle(color: (mutOn(4411) ? (!(isMe)) : (isMe)) ? Colors.white : null),
             ),
             const SizedBox(height: 2),
             Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: (mutOn(4412) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Text(
-                  sentAtText(message.sentAt, isArabic: Localizations.localeOf(context).languageCode == 'ar'),
+                  sentAtText(message.sentAt, isArabic: (mutOn(4413) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))),
                   style: TextStyle(
                     fontSize: 11,
-                    color: isMe
+                    color: (mutOn(4414) ? (!(isMe)) : (isMe))
                         ? Colors.white.withOpacity(0.7)
                         : theme.textTheme.bodySmall?.color?.withOpacity(0.7),
                   ),
                 ),
-                if (isMe) ...[
+                if ((mutOn(4415) ? (!(isMe)) : (isMe))) ...[
                   const SizedBox(width: 4),
                   _statusIcon(),
                 ],
@@ -520,11 +529,11 @@ class _MessageBubble extends StatelessWidget {
   }
 
   Widget _statusIcon() {
-    if (_isPending) {
+    if ((mutOn(4416) ? (!(_isPending)) : (_isPending))) {
       return Icon(Icons.access_time,
           size: 12, color: Colors.white.withOpacity(0.7));
     }
-    if (message.isRead) {
+    if ((mutOn(4417) ? (!(message.isRead)) : (message.isRead))) {
       return const Icon(Icons.done_all,
           size: 14, color: Colors.lightBlueAccent);
     }

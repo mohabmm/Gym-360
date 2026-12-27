@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -19,7 +19,7 @@ class MemberVoiceNoteSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog);
-    if (!on || sessionId.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(6082) ? (!on && sessionId.isEmpty) : ((mutOn(6083) ? (on) : (!on)) || (mutOn(6084) ? (sessionId.isNotEmpty) : (sessionId.isEmpty))))) return const SizedBox.shrink();
     final note = ref.watch(sessionVoiceNoteProvider(sessionId)).valueOrNull;
     if (note == null) return const SizedBox.shrink();
     final api = SessionVoiceNoteApi(ref.watch(apiClientProvider));

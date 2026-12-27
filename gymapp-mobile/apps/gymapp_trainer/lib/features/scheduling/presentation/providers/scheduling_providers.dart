@@ -1,11 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 
 List<dynamic> _asList(dynamic data) {
   if (data is List) return data;
-  if (data is Map<String, dynamic> && data['items'] is List) {
+  if ((mutOn(10159) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -18,7 +18,7 @@ final pendingBookingRequestsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if (gymId == null || trainerId == null) return <SessionModel>[];
+  if ((mutOn(10160) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.sessions,
@@ -26,8 +26,8 @@ final pendingBookingRequestsProvider =
       'gymId': gymId,
       'trainerId': trainerId,
       'status': 'pending',
-      'page': 1,
-      'pageSize': 50,
+      'page': (mutOn(10163) ? (2) : (1)),
+      'pageSize': (mutOn(10164) ? (51) : (50)),
     },
     parser: (data) => _asList(data)
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
@@ -41,7 +41,7 @@ final upcomingSessionsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if (gymId == null || trainerId == null) return <SessionModel>[];
+  if ((mutOn(10165) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.upcomingSessions,

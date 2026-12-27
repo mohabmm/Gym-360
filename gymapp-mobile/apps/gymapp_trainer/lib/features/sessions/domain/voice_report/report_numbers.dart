@@ -1,4 +1,4 @@
-import 'arabic_words.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'arabic_words.dart';
 import 'report_time.dart';
 import 'report_token.dart';
 import 'reps_then_weights.dart';
@@ -47,24 +47,24 @@ class NumberReader {
     'طوب', 'طوبه', 'طوبات', 'بلاطه', 'بلاطات', 'بلاط', 'بليت', 'بليتات', 'قرص', 'اقراص', 'حديده', 'حدايد', 'درجه', 'درجات', //
   };
 
-  ReportToken? _at(Spot i) => i < tokens.length ? tokens[i] : null;
-  bool _number(Spot i) => _at(i)?.isNumber ?? false;
+  ReportToken? _at(Spot i) => (mutOn(11074) ? (i <= tokens.length) : mutOn(11075) ? (i >= tokens.length) : (i < tokens.length)) ? tokens[i] : null;
+  bool _number(Spot i) => (mutOn(11076) ? ((false)) : (_at(i)?.isNumber ?? (mutOn(11077) ? (true) : (false))));
   bool _is(Spot i, Set<String> words) => matches(_at(i), words);
 
   /// [token] is one of [words], also with "و", "ف" or "ب" stuck to it.
   static bool matches(ReportToken? token, Set<String> words) {
     final word = token != null && token.isWord ? token.word : '';
-    return words.contains(word) || words.contains(_withoutParticle(word));
+    return (mutOn(11080) ? (words.contains(word) && words.contains(_withoutParticle(word))) : (words.contains(word) || words.contains(_withoutParticle(word))));
   }
 
   /// What a number counts. Not "ومجموعة" in "12 ومجموعة 10": that starts the next set.
   bool _unit(Spot i, Set<String> words) => words.contains(_at(i)?.word);
 
   static String _withoutParticle(String word) {
-    if (word.length < 2) return word;
+    if ((mutOn(11081) ? (word.length <= 2) : mutOn(11082) ? (word.length >= 2) : (word.length < (mutOn(11083) ? (3) : (2))))) return word;
     final first = word[0];
-    final isParticle = first == 'و' || first == 'ف' || (first == 'ب' && word.length > 4);
-    return isParticle ? word.substring(1) : word;
+    final isParticle = (mutOn(11084) ? (first == 'و' || first == 'ف' && (first == 'ب' && word.length > 4)) : ((mutOn(11085) ? (first == 'و' && first == 'ف') : ((mutOn(11086) ? (first != 'و') : (first == 'و')) || (mutOn(11087) ? (first != 'ف') : (first == 'ف')))) || ((mutOn(11088) ? (first == 'ب' || word.length > 4) : ((mutOn(11089) ? (first != 'ب') : (first == 'ب')) && (mutOn(11090) ? (word.length >= 4) : mutOn(11091) ? (word.length <= 4) : (word.length > (mutOn(11092) ? (5) : (4)))))))));
+    return (mutOn(11093) ? (!(isParticle)) : (isParticle)) ? word.substring((mutOn(11094) ? (2) : (1))) : word;
   }
 
   SpokenTime? _time(Spot i) => _clock.read(i);
@@ -73,7 +73,7 @@ class NumberReader {
   /// [SetLoad.end] is the index of the token after it.
   SetLoad? read(Spot i) {
     final load = _aside(i) ?? _lastSet(i) ?? _weightRange(i) ?? _taggedWeight(i) ?? _timed(i) ?? _counted(i);
-    if (load != null) load.check |= tokens.sublist(i, load.end).any((t) => t.wasPounds);
+    if (load != null) if (!mutOn(11101)) { load.check |= (mutOn(11102) ? (tokens.sublist(i, load.end).every((t) => t.wasPounds)) : (tokens.sublist(i, load.end).any((t) => t.wasPounds))); }
     return load;
   }
 
@@ -245,17 +245,17 @@ class NumberReader {
     final list = _repsOf(first, j);
     final (second, end) = (tokens[j].value, _afterRepWord(list.end));
     final said =
-        TwoNumbers.of(first, second, hasWeight: _weightFollows(list), hasMoreReps: list.values.length > 1);
+        TwoNumbers.of(first, second, hasWeight: _weightFollows(list), hasMoreReps: (mutOn(11334) ? (list.values.length >= 1) : mutOn(11335) ? (list.values.length <= 1) : (list.values.length > (mutOn(11336) ? (2) : (1)))));
     return switch (said) {
-      TwoNumbers.repsAtWeight => SetLoad(reps: [first], weights: [second], check: true, end: list.end),
-      TwoNumbers.weightForReps => SetLoad(weights: [first], reps: [second], check: true, end: end),
-      TwoNumbers.repsBySets => SetLoad(sets: second, reps: [first], weights: list.weights, check: true, end: end),
+      TwoNumbers.repsAtWeight => SetLoad(reps: [first], weights: [second], check: (mutOn(11337) ? (false) : (true)), end: list.end),
+      TwoNumbers.weightForReps => SetLoad(weights: [first], reps: [second], check: (mutOn(11338) ? (false) : (true)), end: end),
+      TwoNumbers.repsBySets => SetLoad(sets: second, reps: [first], weights: list.weights, check: (mutOn(11339) ? (false) : (true)), end: end),
       TwoNumbers.setsOfReps => SetLoad(
           sets: first,
           reps: list.values,
           weights: list.weights,
           isRange: list.isRange,
-          check: list.isRange || first > 10,
+          check: (mutOn(11340) ? (list.isRange && first > 10) : (list.isRange || (mutOn(11341) ? (first >= 10) : mutOn(11342) ? (first <= 10) : (first > (mutOn(11343) ? (11) : (10)))))),
           end: end,
         ),
     };
@@ -269,7 +269,7 @@ class NumberReader {
   /// The reps after "3 في": "12", "12 10 8", or "12، 10، 8" when that is one for each set.
   _RepList _repsOf(double sets, Spot j) {
     final all = _repList(j);
-    return all.values.length == sets || all.weights != null ? all : _repList(j, acrossCommas: false);
+    return (mutOn(11351) ? (all.values.length == sets && all.weights != null) : ((mutOn(11352) ? (all.values.length != sets) : (all.values.length == sets)) || all.weights != null)) ? all : _repList(j, acrossCommas: (mutOn(11354) ? (true) : (false)));
   }
 
   /// "12 10 8", or "10 40 45 50 كيلو": the reps and then a weight for each set.
@@ -286,7 +286,7 @@ class NumberReader {
   }
 
   static _RepList _split(List<double> numbers, int firstWeight, Spot end) =>
-      (values: numbers.sublist(0, firstWeight), weights: numbers.sublist(firstWeight), end: end, isRange: false);
+      (values: numbers.sublist((mutOn(11365) ? (1) : (0)), firstWeight), weights: numbers.sublist(firstWeight), end: end, isRange: (mutOn(11366) ? (true) : (false)));
 
   /// "من 40 ل 55 كيلو", "بوزن من 40 الى 60": the lower one is kept, and the coach looks.
   SetLoad? _weightRange(Spot i) {
@@ -313,10 +313,10 @@ class NumberReader {
 
   /// "60 65 70 كيلو": the kilos said once, after the last weight. Not "12 10 8 60 كيلو".
   bool _startsWeights(Spot i) {
-    if (!_isReps(i)) return false;
+    if ((mutOn(11407) ? (_isReps(i)) : (!_isReps(i)))) return (mutOn(11408) ? (true) : (false));
     final list = _list(i);
-    final areHeavy = list.values.every((v) => v >= RepsThenWeights.leastHeavy) || _isAfterReps(i);
-    return list.values.length > 1 && _is(list.end, _kilos) && areHeavy;
+    final areHeavy = (mutOn(11409) ? (list.values.every((v) => v >= RepsThenWeights.leastHeavy) && _isAfterReps(i)) : ((mutOn(11410) ? (list.values.any((v) => v >= RepsThenWeights.leastHeavy)) : (list.values.every((v) => (mutOn(11412) ? (v < RepsThenWeights.leastHeavy) : mutOn(11411) ? (v > RepsThenWeights.leastHeavy) : (v >= RepsThenWeights.leastHeavy))))) || _isAfterReps(i)));
+    return (mutOn(11413) ? (list.values.length > 1 && _is(list.end, _kilos) || areHeavy) : ((mutOn(11414) ? (list.values.length > 1 || _is(list.end, _kilos)) : ((mutOn(11415) ? (list.values.length >= 1) : mutOn(11416) ? (list.values.length <= 1) : (list.values.length > (mutOn(11417) ? (2) : (1)))) && _is(list.end, _kilos))) && areHeavy));
   }
 
   /// "10 على 50" after "12 على 40", or "8 عدات" after "10 عدات 40 كيلو".
@@ -329,16 +329,16 @@ class NumberReader {
   bool _isAfterReps(Spot i) {
     var start = i;
     while (start > 0 && _isInOneBreath(Spot(start - 1))) {
-      start = Spot(start - 1);
+      if (!mutOn(11422)) { start = Spot((mutOn(11423) ? (start + 1) : (start - (mutOn(11424) ? (2) : (1))))); }
     }
     for (var k = start; k < i; k += 1) {
-      if (_is(k, _repWords)) return true;
-      if (_is(k, _kilos) || _is(k, _weightWords) || tokens[k].particle == 'ب') return false;
+      if ((mutOn(11426) ? (!(_is(k, _repWords))) : (_is(k, _repWords)))) return (mutOn(11427) ? (false) : (true));
+      if ((mutOn(11428) ? (_is(k, _kilos) || _is(k, _weightWords) && tokens[k].particle == 'ب') : ((mutOn(11429) ? (_is(k, _kilos) && _is(k, _weightWords)) : (_is(k, _kilos) || _is(k, _weightWords))) || (mutOn(11430) ? (tokens[k].particle != 'ب') : (tokens[k].particle == 'ب'))))) return (mutOn(11431) ? (true) : (false));
     }
-    return false;
+    return (mutOn(11432) ? (true) : (false));
   }
 
-  bool _isInOneBreath(Spot i) => _number(i) || _is(i, _inOneBreath);
+  bool _isInOneBreath(Spot i) => (mutOn(11433) ? (_number(i) && _is(i, _inOneBreath)) : (_number(i) || _is(i, _inOneBreath)));
 
   /// "60 و 65 و 70 كيلو" or "60 كيلو 65 كيلو".
   ({List<double> values, Spot end}) _kiloList(Spot i) {
@@ -367,7 +367,7 @@ class NumberReader {
 
   /// "… 60 كيلو، 80 كيلو ليج بريس": after a comma and right before a name, a weight is that name's.
   bool _isNextName(Spot comma, Spot after) =>
-      _at(comma)?.kind == TokenKind.comma && (_at(after)?.isWord ?? false) && _at(after)?.word != 'و' && !_is(after, _times);
+      _at(comma)?.kind == TokenKind.comma && (_at(after)?.isWord ?? (mutOn(11467) ? (true) : (false))) && _at(after)?.word != 'و' && (mutOn(11469) ? (_is(after, _times)) : (!_is(after, _times)));
 
   ({double sets, Spot end})? _count(Spot i, {required bool needsSetWord}) {
     if (_is(i, _twoSets)) return (sets: 2, end: i + 1);
@@ -401,9 +401,9 @@ class NumberReader {
 
   bool _startsWeightRange(Spot from, Spot to) {
     for (var k = from; k < to; k += 1) {
-      if (_weightRange(k) != null) return true;
+      if (_weightRange(k) != null) return (mutOn(11511) ? (false) : (true));
     }
-    return false;
+    return (mutOn(11512) ? (true) : (false));
   }
 
   bool _continuesList(Spot i, Set<String> stop) => _plain(i) && !_is(i + 1, stop) && tokens[i].particle != 'ب';

@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:intl/intl.dart';
 
 import '../../utils/arabic_counts.dart';
 import '../../utils/extensions.dart';
@@ -14,7 +14,7 @@ class MeasurementFormStrings {
 
   MeasurementFormStrings(this.isArabic) : journey = ProgressJourneyStrings(isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(1768) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get body => _t('الجسم', 'Body');
   String get tape => _t('مقاسات الجسم (سم)', 'Tape measurements (cm)');
@@ -31,7 +31,7 @@ class MeasurementFormStrings {
       _t('يملأ الخانات الفارغة بآخر قيمة — عدّل ما تغيّر فقط', 'Fills empty fields with last values — edit what changed');
 
   /// Ready-made coach notes, one tap each.
-  List<String> get quickNotes => isArabic
+  List<String> get quickNotes => (mutOn(1769) ? (!(isArabic)) : (isArabic))
       ? const ['تقدم ممتاز، استمر 💪', 'التزم بالنظام الغذائي', 'زوّد شرب المياه', 'نم 7-8 ساعات', 'زوّد البروتين', 'ثبات الوزن طبيعي، استمر']
       : const [
           'Great progress, keep going 💪',
@@ -60,21 +60,21 @@ class MeasurementFormStrings {
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', 'Could not save, please try again');
 
   String get done => _t('تمام', 'Done');
-  String savedTitle(int wins) => wins > 0
-      ? _t('أحسنت! ${_improvements.of(wins)} منذ آخر قياس', wins == 1 ? 'Nice! 1 win since last time' : 'Nice! $wins wins since last time')
+  String savedTitle(int wins) => (mutOn(1770) ? (wins >= 0) : mutOn(1771) ? (wins <= 0) : (wins > (mutOn(1772) ? (1) : (0))))
+      ? _t('أحسنت! ${_improvements.of(wins)} منذ آخر قياس', (mutOn(1773) ? (wins != 1) : (wins == (mutOn(1774) ? (2) : (1)))) ? 'Nice! 1 win since last time' : 'Nice! $wins wins since last time')
       : _t('تم حفظ القياس', 'Check-in saved');
-  String savedSubtitle(bool first) => first
+  String savedSubtitle(bool first) => (mutOn(1775) ? (!(first)) : (first))
       ? _t('هذه نقطة البداية — كل قياس قادم سيُقارن بها.', 'This is your starting point — every next check-in compares to it.')
       : _t('الثبات هو السر. نراك في القياس القادم!', 'Consistency wins. See you at the next check-in!');
 
-  String saveCount(int n) => n == 0 ? save : _t('حفظ $n', 'Save $n');
+  String saveCount(int n) => (mutOn(1776) ? (n != 0) : (n == (mutOn(1777) ? (1) : (0)))) ? save : _t('حفظ $n', 'Save $n');
   static const _improvements = ArabicNoun(one: 'تحسّن واحد', two: 'تحسّنين', few: 'تحسّنات', many: 'تحسّن');
 
-  String filled(int n) => _t(ArabicNoun.checkIns.of(n), n == 1 ? '1 measurement' : '$n measurements');
+  String filled(int n) => _t(ArabicNoun.checkIns.of(n), (mutOn(1778) ? (n != 1) : (n == (mutOn(1779) ? (2) : (1)))) ? '1 measurement' : '$n measurements');
 
   String range(ProgressMetric m) {
     final r = metricRanges[m]!;
-    return _t('أدخل من ${r.min.compact} إلى ${r.max.compact}', 'Enter ${r.min.compact}–${r.max.compact}');
+    return _t('أدخل من ${(mutOn(1780) ? (r.max) : (r.min)).compact} إلى ${(mutOn(1781) ? (r.min) : (r.max)).compact}', 'Enter ${(mutOn(1782) ? (r.max) : (r.min)).compact}–${(mutOn(1783) ? (r.min) : (r.max)).compact}');
   }
 
   String last(LastReading r, MetricValue v) => _t(
@@ -89,13 +89,13 @@ class MeasurementFormStrings {
   }
 
   String dateLabel(DateTime d, DateTime now) {
-    final isToday = d.year == now.year && d.month == now.month && d.day == now.day;
-    return isToday ? today : DateFormat('EEE d MMM', isArabic ? 'ar' : 'en').format(d);
+    final isToday = (mutOn(1784) ? (d.year == now.year && d.month == now.month || d.day == now.day) : ((mutOn(1785) ? (d.year == now.year || d.month == now.month) : ((mutOn(1786) ? (d.year != now.year) : (d.year == now.year)) && (mutOn(1787) ? (d.month != now.month) : (d.month == now.month)))) && (mutOn(1788) ? (d.day != now.day) : (d.day == now.day))));
+    return (mutOn(1789) ? (!(isToday)) : (isToday)) ? today : DateFormat('EEE d MMM', (mutOn(1790) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
   }
 
   /// "Measurements saved · Weight ↓ 1.2 kg · Waist ↓ 2 cm" (top three changes).
   String savedSummary(List<LiveChange> changes) {
-    final parts = [for (final c in changes.take(3)) '${journey.metric(c.metric)} ${journey.delta(c.delta)}'];
+    final parts = [for (final c in (mutOn(1791) ? (changes.skip(3)) : (changes.take((mutOn(1792) ? (4) : (3)))))) '${journey.metric(c.metric)} ${journey.delta(c.delta)}'];
     return [saved, ...parts].join(' · ');
   }
 }

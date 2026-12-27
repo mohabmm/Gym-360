@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 /// Small tinted pill: "New best", "+2.5 kg", "Next target: 3 × 10 @ 65 kg".
 class ProgressBadge extends StatelessWidget {
@@ -13,7 +13,7 @@ class ProgressBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(846) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 3)],
             Flexible(

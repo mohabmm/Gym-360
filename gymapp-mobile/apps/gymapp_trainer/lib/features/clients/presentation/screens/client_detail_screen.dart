@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -34,7 +34,7 @@ class ClientDetailScreen extends ConsumerStatefulWidget {
 class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8003) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final clientAsync = ref.watch(clientDetailProvider(widget.clientId));
     final flags = ref.watch(featureFlagsProvider);
     bool on(String key) => flags.isEnabled(key);
@@ -47,62 +47,62 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (d) => _OverviewTab(data: d, isArabic: isArabic)
       ),
       // pt.plan_assignment off: plans are the coach's library only, members get none.
-      if (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))
+      if ((mutOn(8004) ? (on(FeatureFlagKeys.ptTrainingPlan) || on(FeatureFlagKeys.ptPlanAssignment)) : (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.ptPlanAssignment))))
         (
           'الخطة',
           'Plan',
           (_) => ClientPlanTab(clientId: widget.clientId, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.nutrition))
+      if ((mutOn(8005) ? (!(on(FeatureFlagKeys.nutrition))) : (on(FeatureFlagKeys.nutrition))))
         (
           'التغذية',
           'Diet',
           (_) => ClientDietTab(clientId: widget.clientId, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.ptProgressMeasurements))
+      if ((mutOn(8006) ? (!(on(FeatureFlagKeys.ptProgressMeasurements))) : (on(FeatureFlagKeys.ptProgressMeasurements))))
         (
           'التقدم',
           'Progress',
           (_) => _ProgressTab(clientId: widget.clientId, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.ptExerciseProgress))
+      if ((mutOn(8007) ? (!(on(FeatureFlagKeys.ptExerciseProgress))) : (on(FeatureFlagKeys.ptExerciseProgress))))
         (
           'تقدم التمارين',
           'Exercises',
           (d) => ClientExerciseProgressTab(clientId: widget.clientId, sessions: d.sessions, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.ptDualSessionLogging))
+      if ((mutOn(8008) ? (!(on(FeatureFlagKeys.ptDualSessionLogging))) : (on(FeatureFlagKeys.ptDualSessionLogging))))
         (
           'الحصص',
           'Sessions',
-          (d) => d.sessionsFailed ? _PartFailed(clientId: widget.clientId) : _SessionsTab(data: d, isArabic: isArabic)
+          (d) => (mutOn(8009) ? (!(d.sessionsFailed)) : (d.sessionsFailed)) ? _PartFailed(clientId: widget.clientId) : _SessionsTab(data: d, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.trainingWorkouts))
+      if ((mutOn(8010) ? (!(on(FeatureFlagKeys.trainingWorkouts))) : (on(FeatureFlagKeys.trainingWorkouts))))
         (
           'التمارين',
           'Workouts',
-          (d) => d.workoutsFailed
+          (d) => (mutOn(8011) ? (!(d.workoutsFailed)) : (d.workoutsFailed))
               ? _PartFailed(clientId: widget.clientId)
               : ClientWorkoutsTab(assignments: d.workoutAssignments, isArabic: isArabic)
         ),
-      if (on(FeatureFlagKeys.gymMemberRecords))
+      if ((mutOn(8012) ? (!(on(FeatureFlagKeys.gymMemberRecords))) : (on(FeatureFlagKeys.gymMemberRecords))))
         (
           'ملاحظات',
           'Notes',
-          (d) => d.notesFailed
+          (d) => (mutOn(8013) ? (!(d.notesFailed)) : (d.notesFailed))
               ? _PartFailed(clientId: widget.clientId)
               : _NotesTab(data: d, clientId: widget.clientId, isArabic: isArabic)
         ),
     ];
     final menu = <(String, IconData, String, String)>[
-      if (on(FeatureFlagKeys.gymMemberRecords))
+      if ((mutOn(8014) ? (!(on(FeatureFlagKeys.gymMemberRecords))) : (on(FeatureFlagKeys.gymMemberRecords))))
         (
           'onboarding',
           Icons.assignment_outlined,
           'نموذج الاستقبال',
           'Intake Form'
         ),
-      if (on(FeatureFlagKeys.trainingWorkouts))
+      if ((mutOn(8015) ? (!(on(FeatureFlagKeys.trainingWorkouts))) : (on(FeatureFlagKeys.trainingWorkouts))))
         (
           'assign_workout',
           Icons.fitness_center,
@@ -124,29 +124,29 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ),
           actions: [
             ClientWhatsAppButton(phone: clientAsync.valueOrNull?.user.phone),
-            if (on(FeatureFlagKeys.communicationChat))
+            if ((mutOn(8016) ? (!(on(FeatureFlagKeys.communicationChat))) : (on(FeatureFlagKeys.communicationChat))))
               IconButton(
                 icon: const Icon(Icons.chat_bubble_outline),
-                tooltip: isArabic ? 'محادثة' : 'Chat',
+                tooltip: (mutOn(8017) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
                 onPressed: () => _startChat(context, ref),
               ),
-            if (on(FeatureFlagKeys.gymMemberRecords))
+            if ((mutOn(8018) ? (!(on(FeatureFlagKeys.gymMemberRecords))) : (on(FeatureFlagKeys.gymMemberRecords))))
               IconButton(
                 icon: const Icon(Icons.note_add_outlined),
-                tooltip: isArabic ? 'ملاحظات' : 'Notes',
+                tooltip: (mutOn(8019) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
                 onPressed: () =>
                     context.push('/clients/${widget.clientId}/notes'),
               ),
-            if (menu.isNotEmpty)
+            if ((mutOn(8020) ? (!(menu.isNotEmpty)) : mutOn(8021) ? (menu.isEmpty) : (menu.isNotEmpty)))
               PopupMenuButton<String>(
                 onSelected: (value) {
                   switch (value) {
                     case 'onboarding':
-                      context.push('/clients/${widget.clientId}/onboarding');
+                      if (!mutOn(8022)) { context.push('/clients/${widget.clientId}/onboarding'); }
                       break;
                     case 'assign_workout':
-                      context
-                          .push('/clients/${widget.clientId}/assign-workout');
+                      if (!mutOn(8023)) { context
+                          .push('/clients/${widget.clientId}/assign-workout'); }
                       break;
                   }
                 },
@@ -157,7 +157,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
                       child: ListTile(
                         dense: true,
                         leading: Icon(m.$2),
-                        title: Text(isArabic ? m.$3 : m.$4),
+                        title: Text((mutOn(8024) ? (!(isArabic)) : (isArabic)) ? m.$3 : m.$4),
                       ),
                     ),
                 ],
@@ -165,7 +165,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ],
           bottom: TabBar(
             isScrollable: true,
-            tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
+            tabs: [for (final t in tabs) Tab(text: (mutOn(8025) ? (!(isArabic)) : (isArabic)) ? t.$1 : t.$2)],
           ),
         ),
         body: TabletBody(child: clientAsync.when(
@@ -184,13 +184,13 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
   }
 
   Future<void> _startChat(BuildContext context, WidgetRef ref) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8026) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final gymId = ref.read(activeGymIdProvider);
     if (gymId == null) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'لا يوجد جيم نشط' : 'No active gym'),
-      ));
+      if ((mutOn(8028) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(8029)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(8030) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد جيم نشط' : 'No active gym'),
+      )); }
       return;
     }
     try {
@@ -203,16 +203,16 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         },
         parser: (data) => data.toString(),
       );
-      ref.invalidate(conversationsProvider);
-      if (!context.mounted) return;
-      context.push('/more/chat/$conversationId');
+      if (!mutOn(8031)) { ref.invalidate(conversationsProvider); }
+      if ((mutOn(8032) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(8033)) { context.push('/more/chat/$conversationId'); }
     } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
+      if ((mutOn(8034) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(8035)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(8036) ? (!(isArabic)) : (isArabic))
             ? 'تعذر بدء المحادثة. حاول مرة أخرى.'
             : 'Could not start chat. Try again.'),
-      ));
+      )); }
     }
   }
 }
@@ -286,9 +286,9 @@ class _OverviewTab extends StatelessWidget {
             _ActivePackageCard(package: package, count: data.runningPackages, isArabic: isArabic),
             const SizedBox(height: 16),
           ],
-          if (data.packageFailed) _PackageFailed(clientId: data.user.id),
+          if ((mutOn(8037) ? (!(data.packageFailed)) : (data.packageFailed))) _PackageFailed(clientId: data.user.id),
           if (data.intake case final intake?) ClientIntakeCard(form: intake, isArabic: isArabic),
-          if (data.intakeFailed) _IntakeFailed(clientId: data.user.id),
+          if ((mutOn(8038) ? (!(data.intakeFailed)) : (data.intakeFailed))) _IntakeFailed(clientId: data.user.id),
         ],
       ),
     );
@@ -314,7 +314,7 @@ class _ClientHeaderCard extends StatelessWidget {
           AvatarWidget(imageUrl: user.photoUrl, name: name, size: 72),
           const SizedBox(height: 12),
           Text(name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          if (user.email.isNotEmpty) ...[
+          if ((mutOn(8039) ? (!(user.email.isNotEmpty)) : mutOn(8040) ? (user.email.isEmpty) : (user.email.isNotEmpty))) ...[
             const SizedBox(height: 2),
             Text(
               user.email,
@@ -348,20 +348,20 @@ class _ActivePackageCard extends StatelessWidget {
   static const _packages = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
 
   String get _label {
-    if (count > 1) return isArabic ? 'الباقات الحالية' : 'Active packages';
-    return isArabic ? 'الباقة الحالية' : 'Active package';
+    if ((mutOn(8041) ? (count >= 1) : mutOn(8042) ? (count <= 1) : (count > 1))) return (mutOn(8043) ? (!(isArabic)) : (isArabic)) ? 'الباقات الحالية' : 'Active packages';
+    return (mutOn(8044) ? (!(isArabic)) : (isArabic)) ? 'الباقة الحالية' : 'Active package';
   }
 
   /// BE SessionPackageDto carries the label as `name`; `packageName` only exists on older payloads.
   String get _name {
-    if (count > 1) return isArabic ? _packages.of(count) : '$count packages';
+    if ((mutOn(8045) ? (count >= 1) : mutOn(8046) ? (count <= 1) : (count > 1))) return (mutOn(8047) ? (!(isArabic)) : (isArabic)) ? _packages.of(count) : '$count packages';
     return packageDisplayName(package.packageName ?? package.name, isArabic);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lowColor = package.remainingSessions == 1 ? AppColors.error : AppColors.warning;
+    final lowColor = (mutOn(8048) ? (package.remainingSessions != 1) : (package.remainingSessions == 1)) ? AppColors.error : AppColors.warning;
     return AppCard(
       key: const ValueKey('active-package-card'),
       child: Column(
@@ -374,11 +374,11 @@ class _ActivePackageCard extends StatelessWidget {
               Expanded(
                 child: Text(_name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               ),
-              if (package.isRunningLow)
+              if ((mutOn(8049) ? (!(package.isRunningLow)) : (package.isRunningLow)))
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: lowColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
-                  child: Text(isArabic ? 'منخفض' : 'Low',
+                  child: Text((mutOn(8050) ? (!(isArabic)) : (isArabic)) ? 'منخفض' : 'Low',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: lowColor)),
                 ),
             ],
@@ -400,7 +400,7 @@ class _ProgressTab extends ConsumerWidget {
 
   /// Opens Record measurements while the coach may still measure (first check-in); else null.
   VoidCallback? _record(BuildContext context, ProgressJourney journey) =>
-      journey.coachMayMeasure(DateTime.now()) ? () => context.push(measurementsRoute(clientId)) : null;
+      (mutOn(8051) ? (!(journey.coachMayMeasure(DateTime.now()))) : (journey.coachMayMeasure(DateTime.now()))) ? () => context.push(measurementsRoute(clientId)) : null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -412,7 +412,7 @@ class _ProgressTab extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 // After the first check-in the member logs measurements, not the coach.
-                if (!journey.coachMayMeasure(DateTime.now())) ...[
+                if ((mutOn(8052) ? (journey.coachMayMeasure(DateTime.now())) : (!journey.coachMayMeasure(DateTime.now())))) ...[
                   Text(ProgressJourneyStrings(isArabic).memberLogsNext,
                       key: const ValueKey('member-logs-next'), style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 12),
@@ -442,17 +442,17 @@ class _ProgressTab extends ConsumerWidget {
       context,
       strings: CoachJourneyStrings(isArabic),
       current: journey.goal,
-      roadmap: ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)
+      roadmap: (mutOn(8053) ? (!(ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap))) : (ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptGoalRoadmap)))
           ? GoalRoadmapMode.coach
           : GoalRoadmapMode.off,
     );
     if (selection == null) return;
     try {
-      await setClientGoal(ref, clientId, selection);
+      if (!mutOn(8055)) { await setClientGoal(ref, clientId, selection); }
     } on ApiException catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again."),
-      ));
+      if (!mutOn(8056)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(8057) ? (!(isArabic)) : (isArabic)) ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again."),
+      )); }
     }
   }
 }
@@ -466,10 +466,10 @@ class _SessionsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (data.sessions.isEmpty) {
+    if ((mutOn(8059) ? (data.sessions.isNotEmpty) : mutOn(8058) ? (!(data.sessions.isEmpty)) : (data.sessions.isEmpty))) {
       return EmptyState(
         icon: Icons.event_outlined,
-        title: isArabic ? 'لا توجد حصص بعد' : 'No sessions yet',
+        title: (mutOn(8060) ? (!(isArabic)) : (isArabic)) ? 'لا توجد حصص بعد' : 'No sessions yet',
       );
     }
 
@@ -477,17 +477,17 @@ class _SessionsTab extends StatelessWidget {
     final sorted = [...data.sessions]
       ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
     final upcoming = sorted
-        .where((s) => s.scheduledAt.isAfter(now))
+        .where((s) => (mutOn(8061) ? (s.scheduledAt.isBefore(now)) : (s.scheduledAt.isAfter(now))))
         .toList()
         .reversed
         .toList();
-    final past = sorted.where((s) => !s.scheduledAt.isAfter(now)).toList();
+    final past = sorted.where((s) => (mutOn(8062) ? (s.scheduledAt.isAfter(now)) : (!(mutOn(8063) ? (s.scheduledAt.isBefore(now)) : (s.scheduledAt.isAfter(now)))))).toList();
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (upcoming.isNotEmpty) ...[
-          Text(isArabic ? 'القادمة' : 'Upcoming',
+        if ((mutOn(8064) ? (!(upcoming.isNotEmpty)) : mutOn(8065) ? (upcoming.isEmpty) : (upcoming.isNotEmpty))) ...[
+          Text((mutOn(8066) ? (!(isArabic)) : (isArabic)) ? 'القادمة' : 'Upcoming',
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
@@ -495,8 +495,8 @@ class _SessionsTab extends StatelessWidget {
               (s) => _SessionRow(session: s, isArabic: isArabic, parent: this)),
           const SizedBox(height: 16),
         ],
-        if (past.isNotEmpty) ...[
-          Text(isArabic ? 'السابقة' : 'Past',
+        if ((mutOn(8067) ? (!(past.isNotEmpty)) : mutOn(8068) ? (past.isEmpty) : (past.isNotEmpty))) ...[
+          Text((mutOn(8069) ? (!(isArabic)) : (isArabic)) ? 'السابقة' : 'Past',
               style: theme.textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
@@ -508,7 +508,7 @@ class _SessionsTab extends StatelessWidget {
   }
 
   void showDetailSheet(BuildContext context, SessionModel session) {
-    showModalBottomSheet(
+    if (!mutOn(8070)) { showModalBottomSheet(
       context: context,
       showDragHandle: true,
       builder: (ctx) {
@@ -517,21 +517,27 @@ class _SessionsTab extends StatelessWidget {
           final testMode = ref.watch(testModeProvider);
           final lead = const Duration(minutes: 10);
           final canStartByTime =
-              !DateTime.now().isBefore(session.scheduledAt.subtract(lead));
-          final s = session.status.toLowerCase();
-          final canStart = (testMode || canStartByTime) &&
+              (mutOn(8071) ? (DateTime.now().isBefore(session.scheduledAt.subtract(lead))) : (!(mutOn(8072) ? (DateTime.now().isAfter(session.scheduledAt.subtract(lead))) : (DateTime.now().isBefore(session.scheduledAt.subtract(lead))))));
+          final s = (mutOn(8073) ? (session.status.toUpperCase()) : (session.status.toLowerCase()));
+          final canStart = (mutOn(8074) ? ((testMode || canStartByTime) ||
               (s == 'confirmed' ||
                   s == 'inprogress' ||
-                  (testMode && s == 'pending'));
+                  (testMode && s == 'pending'))) : (((mutOn(8075) ? (testMode && canStartByTime) : (testMode || canStartByTime))) &&
+              ((mutOn(8076) ? (s == 'confirmed' ||
+                  s == 'inprogress' &&
+                  (testMode && s == 'pending')) : ((mutOn(8077) ? (s == 'confirmed' &&
+                  s == 'inprogress') : ((mutOn(8078) ? (s != 'confirmed') : (s == 'confirmed')) ||
+                  (mutOn(8079) ? (s != 'inprogress') : (s == 'inprogress')))) ||
+                  ((mutOn(8080) ? (testMode || s == 'pending') : (testMode && (mutOn(8081) ? (s != 'pending') : (s == 'pending'))))))))));
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                mainAxisSize: (mutOn(8082) ? (MainAxisSize.max) : (MainAxisSize.min)),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DateFormat('EEEE, MMM dd yyyy', isArabic ? 'ar' : 'en')
+                    DateFormat('EEEE, MMM dd yyyy', (mutOn(8083) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                         .format(session.scheduledAt),
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700),
@@ -539,44 +545,46 @@ class _SessionsTab extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${DateFormat('HH:mm').format(session.scheduledAt)} • '
-                    '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • '
+                    '${session.durationMinutes} ${(mutOn(8084) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'} • '
                     '${sessionTypeLabel(session.sessionType, isArabic)}',
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${isArabic ? 'الحالة:' : 'Status:'} ${_statusLabel(session.status, isArabic)}',
+                    '${(mutOn(8085) ? (!(isArabic)) : (isArabic)) ? 'الحالة:' : 'Status:'} ${_statusLabel(session.status, isArabic)}',
                     style: TextStyle(color: _statusColor(session.status)),
                   ),
-                  if ((session.focus ?? '').isNotEmpty) ...[
+                  if ((mutOn(8086) ? (!((session.focus ?? '').isNotEmpty)) : mutOn(8087) ? ((session.focus ?? '').isEmpty) : ((session.focus ?? '').isNotEmpty))) ...[
                     const SizedBox(height: 12),
-                    Text(isArabic ? 'التركيز' : 'Focus',
+                    Text((mutOn(8088) ? (!(isArabic)) : (isArabic)) ? 'التركيز' : 'Focus',
                         style: theme.textTheme.labelMedium),
                     Text(session.focus!),
                   ],
                   const SizedBox(height: 16),
                   // pt.voice_session_log: a voice report for a session logged earlier, too.
-                  if (s == 'completed' &&
-                      ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog))
+                  if ((mutOn(8089) ? (s == 'completed' ||
+                      ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog)) : ((mutOn(8090) ? (s != 'completed') : (s == 'completed')) &&
+                      ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog))))
                     OutlinedButton.icon(
                       key: const ValueKey('session-voice-note'),
                       icon: const Icon(Icons.mic_none),
                       label: Text(VoiceNoteStrings.of(ctx).recordTitle),
                       onPressed: () {
-                        Navigator.pop(ctx);
-                        context.push(AppRoutes.sessionVoiceNoteFor(session.id));
+                        if (!mutOn(8091)) { Navigator.pop(ctx); }
+                        if (!mutOn(8092)) { context.push(AppRoutes.sessionVoiceNoteFor(session.id)); }
                       },
                     ),
-                  if (canStart)
+                  if ((mutOn(8093) ? (!(canStart)) : (canStart)))
                     FilledButton.icon(
                       icon: const Icon(Icons.play_arrow),
-                      label: Text(isArabic ? 'ابدأ الحصة' : 'Start session'),
+                      label: Text((mutOn(8094) ? (!(isArabic)) : (isArabic)) ? 'ابدأ الحصة' : 'Start session'),
                       onPressed: () {
-                        Navigator.pop(ctx);
-                        context.push('/sessions/${session.id}/live');
+                        if (!mutOn(8095)) { Navigator.pop(ctx); }
+                        if (!mutOn(8096)) { context.push('/sessions/${session.id}/live'); }
                       },
                     )
-                  else if (session.status.toLowerCase() == 'confirmed' ||
-                      session.status.toLowerCase() == 'inprogress')
+                  else if ((mutOn(8097) ? (session.status.toLowerCase() == 'confirmed' &&
+                      session.status.toLowerCase() == 'inprogress') : ((mutOn(8098) ? (session.status.toLowerCase() != 'confirmed') : ((mutOn(8099) ? (session.status.toUpperCase()) : (session.status.toLowerCase())) == 'confirmed')) ||
+                      (mutOn(8100) ? (session.status.toLowerCase() != 'inprogress') : ((mutOn(8101) ? (session.status.toUpperCase()) : (session.status.toLowerCase())) == 'inprogress')))))
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
@@ -584,7 +592,7 @@ class _SessionsTab extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        isArabic
+                        (mutOn(8102) ? (!(isArabic)) : (isArabic))
                             ? 'لا يمكن بدء الحصة قبل موعدها'
                             : 'Session cannot start before its scheduled time',
                         style: theme.textTheme.bodySmall,
@@ -596,13 +604,13 @@ class _SessionsTab extends StatelessWidget {
           );
         });
       },
-    );
+    ); }
   }
 
   // BE SessionStatus enum (PascalCase): Pending, Confirmed, InProgress,
   // Completed, CancelledByTrainer, CancelledByMember, LateCancelled, NoShow.
   // Normalize to lowercase for switch matching so callers don't have to.
-  String _normalizeStatus(String s) => s.toLowerCase();
+  String _normalizeStatus(String s) => (mutOn(8103) ? (s.toUpperCase()) : (s.toLowerCase()));
 
   Color _statusColor(String status) {
     switch (_normalizeStatus(status)) {
@@ -643,20 +651,20 @@ class _SessionsTab extends StatelessWidget {
   String _statusLabel(String status, bool isArabic) {
     switch (_normalizeStatus(status)) {
       case 'completed':
-        return isArabic ? 'مكتمل' : 'Completed';
+        return (mutOn(8104) ? (!(isArabic)) : (isArabic)) ? 'مكتمل' : 'Completed';
       case 'cancelled':
       case 'cancelledbytrainer':
-        return isArabic ? 'ملغي' : 'Cancelled';
+        return (mutOn(8105) ? (!(isArabic)) : (isArabic)) ? 'ملغي' : 'Cancelled';
       case 'cancelledbymember':
-        return isArabic ? 'ألغاه المتدرب' : 'Cancelled by trainee';
+        return (mutOn(8106) ? (!(isArabic)) : (isArabic)) ? 'ألغاه المتدرب' : 'Cancelled by trainee';
       case 'latecancelled':
       case 'late_cancelled':
-        return isArabic ? 'إلغاء متأخر' : 'Late Cancel';
+        return (mutOn(8107) ? (!(isArabic)) : (isArabic)) ? 'إلغاء متأخر' : 'Late Cancel';
       case 'noshow':
       case 'no_show':
-        return isArabic ? 'لم يحضر' : 'No Show';
+        return (mutOn(8108) ? (!(isArabic)) : (isArabic)) ? 'لم يحضر' : 'No Show';
       default:
-        return isArabic ? 'مجدول' : 'Scheduled';
+        return (mutOn(8109) ? (!(isArabic)) : (isArabic)) ? 'مجدول' : 'Scheduled';
     }
   }
 }
@@ -687,12 +695,12 @@ class _SessionRow extends StatelessWidget {
           ),
         ),
         title: Text(
-          DateFormat('dd/MM/yyyy hh:mm a', isArabic ? 'ar' : 'en')
+          DateFormat('dd/MM/yyyy hh:mm a', (mutOn(8110) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
               .format(session.scheduledAt),
           style: theme.textTheme.titleSmall,
         ),
         subtitle: Text(
-            '${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+            '${session.durationMinutes} ${(mutOn(8111) ? (!(isArabic)) : (isArabic)) ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
         trailing: Text(
           parent._statusLabel(session.status, isArabic),
           style: TextStyle(
@@ -720,21 +728,21 @@ class _NotesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    if (data.notes.isEmpty) {
+    if ((mutOn(8113) ? (data.notes.isNotEmpty) : mutOn(8112) ? (!(data.notes.isEmpty)) : (data.notes.isEmpty))) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             EmptyState(
               icon: Icons.note_outlined,
-              title: isArabic ? 'لا توجد ملاحظات' : 'No notes yet',
-              subtitle: isArabic
+              title: (mutOn(8114) ? (!(isArabic)) : (isArabic)) ? 'لا توجد ملاحظات' : 'No notes yet',
+              subtitle: (mutOn(8115) ? (!(isArabic)) : (isArabic))
                   ? 'أضف ملاحظات خاصة عن هذا العميل'
                   : 'Add private notes about this client',
             ),
             const SizedBox(height: 16),
             AppButton.outlined(
-              text: isArabic ? 'إضافة ملاحظة' : 'Add Note',
+              text: (mutOn(8116) ? (!(isArabic)) : (isArabic)) ? 'إضافة ملاحظة' : 'Add Note',
               onPressed: () => context.push('/clients/$clientId/notes'),
               width: 200,
             ),
@@ -761,7 +769,7 @@ class _NotesTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  DateFormat('dd/MM/yyyy hh:mm a', isArabic ? 'ar' : 'en')
+                  DateFormat('dd/MM/yyyy hh:mm a', (mutOn(8117) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                       .format(DateFormatter.apiUtcToLocal(note.createdAt)),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: AppColors.grey400,
@@ -783,26 +791,26 @@ class _PtActionBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(8118) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final flags = ref.watch(featureFlagsProvider);
     final canLog = flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging);
     final canMeasure =
-        flags.isEnabled(FeatureFlagKeys.ptProgressMeasurements) && ref.watch(coachMayMeasureProvider(clientId));
-    if (!canLog && !canMeasure) return const SizedBox.shrink();
+        (mutOn(8119) ? (flags.isEnabled(FeatureFlagKeys.ptProgressMeasurements) || ref.watch(coachMayMeasureProvider(clientId))) : (flags.isEnabled(FeatureFlagKeys.ptProgressMeasurements) && ref.watch(coachMayMeasureProvider(clientId))));
+    if ((mutOn(8120) ? (!canLog || !canMeasure) : ((mutOn(8121) ? (canLog) : (!canLog)) && (mutOn(8122) ? (canMeasure) : (!canMeasure))))) return const SizedBox.shrink();
 
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Row(
           children: [
-            if (canLog) Expanded(child: QuickLogButton(memberId: clientId)),
-            if (canLog && canMeasure) const SizedBox(width: 12),
-            if (canMeasure)
+            if ((mutOn(8123) ? (!(canLog)) : (canLog))) Expanded(child: QuickLogButton(memberId: clientId)),
+            if ((mutOn(8124) ? (canLog || canMeasure) : (canLog && canMeasure))) const SizedBox(width: 12),
+            if ((mutOn(8125) ? (!(canMeasure)) : (canMeasure)))
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => context.push(measurementsRoute(clientId)),
                   icon: const Icon(Icons.straighten, size: 18),
-                  label: Text(isArabic ? 'القياسات' : 'Measurements'),
+                  label: Text((mutOn(8126) ? (!(isArabic)) : (isArabic)) ? 'القياسات' : 'Measurements'),
                 ),
               ),
           ],

@@ -1,11 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
 
-DietPlanModel? _plan(dynamic data) => data is Map && data.containsKey('id') ? DietPlanModel.fromJson(Map<String, dynamic>.from(data)) : null;
+DietPlanModel? _plan(dynamic data) => (mutOn(5072) ? (data is Map || data.containsKey('id')) : (data is Map && data.containsKey('id'))) ? DietPlanModel.fromJson(Map<String, dynamic>.from(data)) : null;
 
-TodayMealsModel? _today(dynamic data) => data is Map && data.containsKey('planId') ? TodayMealsModel.fromJson(Map<String, dynamic>.from(data)) : null;
+TodayMealsModel? _today(dynamic data) => (mutOn(5073) ? (data is Map || data.containsKey('planId')) : (data is Map && data.containsKey('planId'))) ? TodayMealsModel.fromJson(Map<String, dynamic>.from(data)) : null;
 
 /// The diet the coach gave (null = none yet).
 final myDietPlanProvider = FutureProvider.autoDispose<DietPlanModel?>((ref) async {
@@ -18,7 +18,7 @@ final todayMealsProvider = FutureProvider.autoDispose<TodayMealsModel?>((ref) as
 });
 
 /// A tick is on its way to the server: a second tap meanwhile would log the meal twice.
-final mealTickBusyProvider = StateProvider<bool>((ref) => false);
+final mealTickBusyProvider = StateProvider<bool>((ref) => (mutOn(5074) ? (true) : (false)));
 
 /// "أكلتها ✓": logs the meal (or its alternative) into today's food log, once. [planId] is the
 /// plan the member was looking at: when the coach changed it meanwhile the server refuses (409)
@@ -43,14 +43,14 @@ class DietActions {
   /// after a failure: the plan may have changed or the tick arrived.
   Future<bool> _send(Future<void> Function() request) async {
     final busy = _ref.read(mealTickBusyProvider.notifier);
-    if (busy.state) return false;
-    busy.state = true;
+    if ((mutOn(5075) ? (!(busy.state)) : (busy.state))) return (mutOn(5076) ? (true) : (false));
+    if (!mutOn(5077)) { busy.state = (mutOn(5078) ? (false) : (true)); }
     try {
-      await request();
-      return true;
+      if (!mutOn(5079)) { await request(); }
+      return (mutOn(5080) ? (false) : (true));
     } finally {
-      _ref.invalidate(todayMealsProvider);
-      busy.state = false;
+      if (!mutOn(5081)) { _ref.invalidate(todayMealsProvider); }
+      if (!mutOn(5082)) { busy.state = (mutOn(5083) ? (true) : (false)); }
     }
   }
 }

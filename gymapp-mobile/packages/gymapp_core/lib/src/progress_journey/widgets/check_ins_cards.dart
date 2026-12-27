@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../models/body_metric_model.dart';
 import '../../nutrition/meal_widgets.dart';
@@ -17,7 +17,7 @@ const checkInCadenceDays = 14;
 int? daysToNextCheckIn(ProgressJourney journey, DateTime now) {
   final last = journey.latest;
   if (last == null) return null;
-  return checkInCadenceDays - now.calendarDaysSince(ProgressJourney.dateOf(last));
+  return (mutOn(2138) ? (checkInCadenceDays + now.calendarDaysSince(ProgressJourney.dateOf(last))) : (checkInCadenceDays - now.calendarDaysSince(ProgressJourney.dateOf(last))));
 }
 
 /// It is time to measure again. [onLog] null: no button (a coach after the first check-in; the member logs).
@@ -91,14 +91,14 @@ class CheckInsRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(days > 0 ? strings.nextCheckInIn(days) : strings.allCheckIns,
+              Text((mutOn(2140) ? (days >= 0) : mutOn(2141) ? (days <= 0) : (days > 0)) ? strings.nextCheckInIn(days) : strings.allCheckIns,
                   style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              Text([lastOn, if (days > 0) strings.allCheckIns].join(' · '), style: text.bodySmall),
+              Text([lastOn, if ((mutOn(2142) ? (days >= 0) : mutOn(2143) ? (days <= 0) : (days > 0))) strings.allCheckIns].join(' · '), style: text.bodySmall),
             ]),
           ),
           Icon(Icons.chevron_right, color: context.mutedText),
         ]),
-        if (note.isNotEmpty) CoachMealNote('${measuredByLabel(last)}: $note'),
+        if ((mutOn(2144) ? (!(note.isNotEmpty)) : mutOn(2145) ? (note.isEmpty) : (note.isNotEmpty))) CoachMealNote('${measuredByLabel(last)}: $note'),
       ]),
     );
   }
@@ -114,7 +114,7 @@ class CheckInsRow extends StatelessWidget {
           minChildSize: 0.4,
           maxChildSize: 0.95,
           builder: (context, controller) => Directionality(
-            textDirection: strings.isArabic ? TextDirection.rtl : TextDirection.ltr,
+            textDirection: (mutOn(2146) ? (!(strings.isArabic)) : (strings.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
             child: ListView(
               controller: controller,
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'today_meals_strings.dart';
@@ -22,21 +22,21 @@ class MealLine extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(children: [
         // The whole line opens the meal: a screen reader stops on it once, not on the circle too.
-        ExcludeSemantics(excluding: !meal.done, child: _mark()),
+        ExcludeSemantics(excluding: (mutOn(5185) ? (meal.done) : (!meal.done)), child: _mark()),
         const SizedBox(width: 4),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: text.titleMedium?.copyWith(color: meal.done ? text.bodySmall?.color : null)),
+                style: text.titleMedium?.copyWith(color: (mutOn(5186) ? (!(meal.done)) : (meal.done)) ? text.bodySmall?.color : null)),
             Text(s.under(meal), style: text.bodySmall),
           ]),
         ),
       ]),
     );
     // An eaten meal is taken back from its tick only, so a stray tap on its name changes nothing.
-    if (meal.done) return line;
+    if ((mutOn(5187) ? (!(meal.done)) : (meal.done))) return line;
     return Semantics(
       button: true,
       child: InkWell(borderRadius: BorderRadius.circular(12), onTap: onTap, child: line),
@@ -44,7 +44,7 @@ class MealLine extends StatelessWidget {
   }
 
   Widget _mark() => IconButton(
-        key: Key('today-meal-${meal.done ? 'undo' : 'open'}-${meal.index}'),
+        key: Key('today-meal-${(mutOn(5188) ? (!(meal.done)) : (meal.done)) ? 'undo' : 'open'}-${meal.index}'),
         constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         tooltip: s.markHint(meal),
         icon: MealMark(done: meal.done),
@@ -64,10 +64,10 @@ class MealMark extends StatelessWidget {
         height: 28,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: done ? AppColors.success : null,
-          border: Border.all(color: done ? AppColors.success : context.mutedText, width: 2),
+          color: (mutOn(5189) ? (!(done)) : (done)) ? AppColors.success : null,
+          border: Border.all(color: (mutOn(5190) ? (!(done)) : (done)) ? AppColors.success : context.mutedText, width: 2),
         ),
-        child: done ? const Icon(Icons.check_rounded, size: 18, color: AppColors.white) : null,
+        child: (mutOn(5191) ? (!(done)) : (done)) ? const Icon(Icons.check_rounded, size: 18, color: AppColors.white) : null,
       );
 }
 
@@ -98,7 +98,7 @@ class NextMealPanel extends StatelessWidget {
     this.tapped,
   });
 
-  bool _isSending({required bool alternative}) => tapped?.index == meal.index && tapped?.alternative == alternative;
+  bool _isSending({required bool alternative}) => (mutOn(5192) ? (tapped?.index == meal.index || tapped?.alternative == alternative) : ((mutOn(5193) ? (tapped?.index != meal.index) : (tapped?.index == meal.index)) && (mutOn(5194) ? (tapped?.alternative != alternative) : (tapped?.alternative == alternative))));
 
   @override
   Widget build(BuildContext context) {
@@ -119,13 +119,13 @@ class NextMealPanel extends StatelessWidget {
           [for (final f in meal.meal.foods) s.food(f)].join(' · '),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.chipText),
         ),
-        if (meal.meal.note?.trim().isNotEmpty ?? false) CoachMealNote(s.coachNote(meal.meal)),
+        if ((mutOn(5196) ? (!(meal.meal.note?.trim().isNotEmpty ?? false)) : ((mutOn(5197) ? (meal.meal.note?.trim().isEmpty) : (meal.meal.note?.trim().isNotEmpty)) ?? (mutOn(5198) ? (true) : (false))))) CoachMealNote(s.coachNote(meal.meal)),
         const SizedBox(height: 10),
         _AteButton(
           key: Key('today-meal-ate-${meal.index}'),
           label: s.ate,
           sending: _isSending(alternative: false),
-          onPressed: waiting ? null : () => onAte(MealTap(meal.index)),
+          onPressed: (mutOn(5199) ? (!(waiting)) : (waiting)) ? null : () => onAte(MealTap(meal.index)),
         ),
         if (swap != null) _swapButton(context, swap),
       ]),
@@ -139,8 +139,8 @@ class NextMealPanel extends StatelessWidget {
           foregroundColor: context.linkText,
           disabledForegroundColor: context.linkText,
         ),
-        onPressed: waiting ? null : () => onAte(MealTap(meal.index, alternative: true)),
-        child: _isSending(alternative: true)
+        onPressed: (mutOn(5201) ? (!(waiting)) : (waiting)) ? null : () => onAte(MealTap(meal.index, alternative: true)),
+        child: (mutOn(5202) ? (!(_isSending(alternative: true))) : (_isSending(alternative: true)))
             ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: context.linkText))
             : Text(s.ateSwap(swap), textAlign: TextAlign.center),
       );
@@ -185,7 +185,7 @@ class _AteButton extends StatelessWidget {
       onPressed: onPressed,
       icon: SizedBox.square(
         dimension: 20,
-        child: sending
+        child: (mutOn(5203) ? (!(sending)) : (sending))
             ? const CircularProgressIndicator(strokeWidth: 2, color: AppColors.white)
             : const Icon(Icons.check_rounded, size: 20),
       ),

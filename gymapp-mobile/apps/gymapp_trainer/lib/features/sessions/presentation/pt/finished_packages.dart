@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -7,7 +7,7 @@ import '../../../../core/widgets/forward_chevron.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
 
-bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
+bool _isArabic(BuildContext context) => (mutOn(12947) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
 /// The template the server gives packages brought in from a gym's old records: sold before the gym
 /// joined, so they carry no price here.
@@ -30,18 +30,18 @@ enum ClientSessionsLeft {
 
 /// Works out [ClientSessionsLeft] for [memberId] from every package the coach has (any status).
 ClientSessionsLeft sessionsLeftFor(List<SessionPackageModel>? all, String memberId) {
-  final mine = all?.where((p) => p.memberId == memberId).toList() ?? const <SessionPackageModel>[];
-  if (mine.isEmpty) return ClientSessionsLeft.unknown;
-  final canLog = mine.any((p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0);
-  if (canLog) return ClientSessionsLeft.some;
-  final triedOnly = mine.any((p) => p.isTrial) && !mine.any(_wasBought);
-  return triedOnly ? ClientSessionsLeft.finishedTrial : ClientSessionsLeft.finishedPaid;
+  final mine = (mutOn(12948) ? ((const <SessionPackageModel>[])) : (all?.where((p) => (mutOn(12949) ? (p.memberId != memberId) : (p.memberId == memberId))).toList() ?? const <SessionPackageModel>[]));
+  if ((mutOn(12950) ? (!(mine.isEmpty)) : mutOn(12951) ? (mine.isNotEmpty) : (mine.isEmpty))) return ClientSessionsLeft.unknown;
+  final canLog = (mutOn(12952) ? (mine.every((p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0)) : (mine.any((p) => (mutOn(12953) ? (p.status.toLowerCase() == 'active' || p.remainingSessions > 0) : ((mutOn(12954) ? (p.status.toLowerCase() != 'active') : ((mutOn(12955) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')) && (mutOn(12956) ? (p.remainingSessions >= 0) : mutOn(12957) ? (p.remainingSessions <= 0) : (p.remainingSessions > (mutOn(12958) ? (1) : (0)))))))));
+  if ((mutOn(12959) ? (!(canLog)) : (canLog))) return ClientSessionsLeft.some;
+  final triedOnly = (mutOn(12960) ? (mine.any((p) => p.isTrial) || !mine.any(_wasBought)) : ((mutOn(12961) ? (mine.every((p) => p.isTrial)) : (mine.any((p) => p.isTrial))) && (mutOn(12962) ? (mine.any(_wasBought)) : (!(mutOn(12963) ? (mine.every(_wasBought)) : (mine.any(_wasBought)))))));
+  return (mutOn(12964) ? (!(triedOnly)) : (triedOnly)) ? ClientSessionsLeft.finishedTrial : ClientSessionsLeft.finishedPaid;
 }
 
 /// The server's rule for its own follow-up list: sessions the desk gave away (price 0) are not a
 /// purchase, a package from the gym's old records is.
 bool _wasBought(SessionPackageModel p) =>
-    !p.isTrial && (p.totalPrice?.amount != 0 || p.templateId.toLowerCase() == importedPackageTemplateId);
+    (mutOn(12965) ? (!p.isTrial || (p.totalPrice?.amount != 0 || p.templateId.toLowerCase() == importedPackageTemplateId)) : ((mutOn(12966) ? (p.isTrial) : (!p.isTrial)) && ((mutOn(12967) ? (p.totalPrice?.amount != 0 && p.templateId.toLowerCase() == importedPackageTemplateId) : ((mutOn(12968) ? (p.totalPrice?.amount == 0) : (p.totalPrice?.amount != (mutOn(12969) ? (1) : (0)))) || (mutOn(12970) ? (p.templateId.toLowerCase() != importedPackageTemplateId) : ((mutOn(12971) ? (p.templateId.toUpperCase()) : (p.templateId.toLowerCase())) == importedPackageTemplateId)))))));
 
 final clientSessionsLeftProvider = Provider.autoDispose.family<ClientSessionsLeft, String>(
     (ref, memberId) => sessionsLeftFor(ref.watch(allClientPackagesProvider).valueOrNull, memberId));
@@ -49,20 +49,20 @@ final clientSessionsLeftProvider = Provider.autoDispose.family<ClientSessionsLef
 /// Clients whose paid package ran out and who have nothing active with this coach, one entry
 /// each. They drop off "My clients" (active packages only), so home lists them to follow up.
 final finishedPackagesProvider = Provider.autoDispose<List<SessionPackageModel>>((ref) {
-  final all = ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+  final all = (mutOn(12972) ? ((const <SessionPackageModel>[])) : (ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
   final byMember = <String, SessionPackageModel>{};
-  for (final p in all.where((p) => !p.isTrial)) {
-    if (sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedPaid) byMember.putIfAbsent(p.memberId, () => p);
+  for (final p in all.where((p) => (mutOn(12973) ? (p.isTrial) : (!p.isTrial)))) {
+    if ((mutOn(12974) ? (sessionsLeftFor(all, p.memberId) != ClientSessionsLeft.finishedPaid) : (sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedPaid))) if (!mutOn(12975)) { byMember.putIfAbsent(p.memberId, () => p); }
   }
   return byMember.values.toList();
 });
 
 /// What the coach is told when a client has no sessions left.
-String sessionsFinishedMessage(ClientSessionsLeft state, bool isArabic) => state == ClientSessionsLeft.finishedTrial
-    ? (isArabic
+String sessionsFinishedMessage(ClientSessionsLeft state, bool isArabic) => (mutOn(12976) ? (state != ClientSessionsLeft.finishedTrial) : (state == ClientSessionsLeft.finishedTrial))
+    ? ((mutOn(12977) ? (!(isArabic)) : (isArabic))
         ? 'الحصص التجريبية خلصت، كلّم الاستقبال يعمل له باقة'
         : 'The free trial sessions are used up. Ask the desk to set up a package.')
-    : (isArabic ? 'الباقة خلصت، كلّم الاستقبال للتجديد' : 'The package is finished. Ask the desk to renew it.');
+    : ((mutOn(12978) ? (!(isArabic)) : (isArabic)) ? 'الباقة خلصت، كلّم الاستقبال للتجديد' : 'The package is finished. Ask the desk to renew it.');
 
 /// Client page: a clear "package finished" notice. Renders nothing while sessions remain.
 class PackageFinishedNotice extends ConsumerWidget {
@@ -72,7 +72,7 @@ class PackageFinishedNotice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(clientSessionsLeftProvider(memberId));
-    if (state != ClientSessionsLeft.finishedPaid && state != ClientSessionsLeft.finishedTrial) {
+    if ((mutOn(12979) ? (state != ClientSessionsLeft.finishedPaid || state != ClientSessionsLeft.finishedTrial) : ((mutOn(12980) ? (state == ClientSessionsLeft.finishedPaid) : (state != ClientSessionsLeft.finishedPaid)) && (mutOn(12981) ? (state == ClientSessionsLeft.finishedTrial) : (state != ClientSessionsLeft.finishedTrial))))) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -95,7 +95,7 @@ class PackageFinishedNotice extends ConsumerWidget {
           TextButton(
             key: const ValueKey('package-finished-refresh'),
             onPressed: () => ref.invalidate(allClientPackagesProvider),
-            child: Text(_isArabic(context) ? 'تحديث' : 'Refresh'),
+            child: Text((mutOn(12982) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'تحديث' : 'Refresh'),
           ),
         ]),
       ),
@@ -111,7 +111,7 @@ class FinishedPackagesPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final finished = ref.watch(finishedPackagesProvider);
-    if (finished.isEmpty) return const SizedBox.shrink();
+    if ((mutOn(12983) ? (!(finished.isEmpty)) : mutOn(12984) ? (finished.isNotEmpty) : (finished.isEmpty))) return const SizedBox.shrink();
     final isArabic = _isArabic(context);
     final names = ref.watch(clientNameByIdProvider);
     final theme = Theme.of(context);
@@ -123,11 +123,11 @@ class FinishedPackagesPanel extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(isArabic ? 'باقات خلصت' : 'Finished packages',
+            Text((mutOn(12985) ? (!(isArabic)) : (isArabic)) ? 'باقات خلصت' : 'Finished packages',
                 style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
-              isArabic ? 'كلّم العميل والاستقبال عشان يجدد قبل ما ينقطع.' : 'Talk to the client and the desk about renewing before they drop off.',
+              (mutOn(12986) ? (!(isArabic)) : (isArabic)) ? 'كلّم العميل والاستقبال عشان يجدد قبل ما ينقطع.' : 'Talk to the client and the desk about renewing before they drop off.',
               style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 4),
@@ -141,7 +141,7 @@ class FinishedPackagesPanel extends ConsumerWidget {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(_name(p, names, isArabic), maxLines: 2, overflow: TextOverflow.ellipsis),
-                        Text(isArabic ? 'خلّص ${sessionsAr(p.totalSessions)}' : 'Used all ${p.totalSessions} sessions',
+                        Text((mutOn(12987) ? (!(isArabic)) : (isArabic)) ? 'خلّص ${sessionsAr(p.totalSessions)}' : 'Used all ${p.totalSessions} sessions',
                             style: theme.textTheme.bodySmall),
                       ]),
                     ),
@@ -157,6 +157,6 @@ class FinishedPackagesPanel extends ConsumerWidget {
 
   static String _name(SessionPackageModel p, Map<String, String> names, bool isArabic) {
     final name = p.memberName ?? names[p.memberId] ?? '';
-    return name.isEmpty ? (isArabic ? 'عميل' : 'Client') : name;
+    return (mutOn(12988) ? (!(name.isEmpty)) : mutOn(12989) ? (name.isNotEmpty) : (name.isEmpty)) ? ((mutOn(12990) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client') : name;
   }
 }

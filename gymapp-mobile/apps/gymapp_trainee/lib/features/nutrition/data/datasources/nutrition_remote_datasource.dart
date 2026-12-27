@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/nutrition_requests.dart';
 
@@ -36,12 +36,12 @@ class NutritionRemoteDataSource {
   /// `DELETE /nutrition/food-log/meals/{mealId}/items/{index}`.
   Future<void> deleteFoodEntry(String entryId) async {
     final sep = entryId.lastIndexOf(':');
-    if (sep <= 0 || sep == entryId.length - 1) {
-      throw ArgumentError('Invalid food entry id: "$entryId"');
+    if ((mutOn(5042) ? (sep <= 0 && sep == entryId.length - 1) : ((mutOn(5043) ? (sep < 0) : mutOn(5044) ? (sep > 0) : (sep <= (mutOn(5045) ? (1) : (0)))) || (mutOn(5046) ? (sep != entryId.length - 1) : (sep == (mutOn(5047) ? (entryId.length + 1) : (entryId.length - (mutOn(5048) ? (2) : (1))))))))) {
+      if (!mutOn(5049)) { throw ArgumentError('Invalid food entry id: "$entryId"'); }
     }
-    final mealId = entryId.substring(0, sep);
-    final index = entryId.substring(sep + 1);
-    await _apiClient.delete('${ApiEndpoints.foodLog}/meals/$mealId/items/$index');
+    final mealId = entryId.substring((mutOn(5050) ? (1) : (0)), sep);
+    final index = entryId.substring((mutOn(5051) ? (sep - 1) : (sep + (mutOn(5052) ? (2) : (1)))));
+    if (!mutOn(5053)) { await _apiClient.delete('${ApiEndpoints.foodLog}/meals/$mealId/items/$index'); }
   }
 
   Future<WaterLogModel> getWaterLog(DailyLogQuery query) async {
@@ -84,7 +84,7 @@ class NutritionRemoteDataSource {
 /// A bare list, or the `items` of a paged `{ items: [...] }` payload.
 List<dynamic> _itemsOf(dynamic data) {
   if (data is List) return data;
-  if (data is Map && data['items'] is List) return data['items'] as List;
+  if ((mutOn(5055) ? (data is Map || data['items'] is List) : (data is Map && data['items'] is List))) return data['items'] as List;
   return const [];
 }
 
@@ -101,9 +101,9 @@ FoodLogModel _foodLogFromDto(Map<String, dynamic> dto) {
   ];
 
   return FoodLogModel(
-    id: (dto['id'] ?? '').toString(),
-    userId: (dto['userId'] ?? '').toString(),
-    date: DateTime.parse((dto['date'] ?? DateTime.now().toIso8601String()).toString()),
+    id: ((mutOn(5057) ? (('')) : (dto['id'] ?? ''))).toString(),
+    userId: ((mutOn(5058) ? (('')) : (dto['userId'] ?? ''))).toString(),
+    date: DateTime.parse(((mutOn(5059) ? ((DateTime.now().toIso8601String())) : (dto['date'] ?? DateTime.now().toIso8601String()))).toString()),
     entries: entries,
     totalCalories: (dto['totalCalories'] as num?)?.toInt(),
     totalProtein: (dto['totalProtein'] as num?)?.toDouble(),
@@ -114,8 +114,8 @@ FoodLogModel _foodLogFromDto(Map<String, dynamic> dto) {
 
 /// Flattens one meal's `foodItems` into entries with `"<mealId>:<index>"` ids.
 List<FoodLogEntryModel> _mealEntries(Map<String, dynamic> meal) {
-  final mealId = (meal['id'] ?? '').toString();
-  final mealType = (meal['mealType'] ?? '').toString();
+  final mealId = ((mutOn(5060) ? (('')) : (meal['id'] ?? ''))).toString();
+  final mealType = ((mutOn(5061) ? (('')) : (meal['mealType'] ?? ''))).toString();
   final foodItems = meal['foodItems'];
   if (foodItems is! List) return const [];
   return [
@@ -136,10 +136,10 @@ FoodLogEntryModel _entryFromItem(
   return FoodLogEntryModel(
     id: id,
     mealType: mealType,
-    name: (item['name'] ?? '').toString(),
-    quantity: (item['quantity'] as num?)?.toDouble() ?? 0,
-    unit: (item['unit'] ?? '').toString(),
-    calories: (item['calories'] as num?)?.toInt() ?? 0,
+    name: ((mutOn(5063) ? (('')) : (item['name'] ?? ''))).toString(),
+    quantity: (mutOn(5064) ? ((0)) : ((item['quantity'] as num?)?.toDouble() ?? (mutOn(5065) ? (1) : (0)))),
+    unit: ((mutOn(5066) ? (('')) : (item['unit'] ?? ''))).toString(),
+    calories: (mutOn(5067) ? ((0)) : ((item['calories'] as num?)?.toInt() ?? (mutOn(5068) ? (1) : (0)))),
     protein: (item['protein'] as num?)?.toDouble(),
     carbs: (item['carbs'] as num?)?.toDouble(),
     fat: (item['fat'] as num?)?.toDouble(),

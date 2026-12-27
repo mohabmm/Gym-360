@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -33,9 +33,9 @@ Future<StartChoice?> showStartPlanSheet(BuildContext context,
         {PlanLimit limit = PlanLimit.none, List<PlanLimit> lengths = const []}) =>
     showModalBottomSheet<StartChoice>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => FractionallySizedBox(heightFactor: 0.85, child: _StartPlanSheet(limit: limit, lengths: lengths)),
+      isScrollControlled: (mutOn(10057) ? (false) : (true)),
+      showDragHandle: (mutOn(10058) ? (false) : (true)),
+      builder: (_) => FractionallySizedBox(heightFactor: (mutOn(10059) ? (1.85) : (0.85)), child: _StartPlanSheet(limit: limit, lengths: lengths)),
     );
 
 class _StartPlanSheet extends ConsumerStatefulWidget {
@@ -53,24 +53,24 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
       ? widget.limit
       : (widget.lengths.isEmpty ? widget.limit : widget.lengths.first);
 
-  PlanLimit? get _chosen => widget.lengths.isEmpty ? null : _length;
+  PlanLimit? get _chosen => (mutOn(10060) ? (!(widget.lengths.isEmpty)) : mutOn(10061) ? (widget.lengths.isNotEmpty) : (widget.lengths.isEmpty)) ? null : _length;
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(10062) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     final limit = _chosen ?? widget.limit;
-    final starter = limit == PlanLimit.starter;
+    final starter = (mutOn(10063) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
     final limited = limit.isStarterFlow;
     return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(10064) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text(limited ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
-          if (limited) Text(s.limitHint(limit)),
-          if (widget.lengths.length > 1) ...[
+          Text((mutOn(10065) ? (!(limited)) : (limited)) ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
+          if ((mutOn(10066) ? (!(limited)) : (limited))) Text(s.limitHint(limit)),
+          if ((mutOn(10067) ? (widget.lengths.length >= 1) : mutOn(10068) ? (widget.lengths.length <= 1) : (widget.lengths.length > 1))) ...[
             const SizedBox(height: 12),
             Text(s.planLengthLabel, style: Theme.of(context).textTheme.labelLarge),
             Wrap(spacing: 8, children: [
@@ -78,7 +78,7 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
                 ChoiceChip(
                   key: ValueKey('plan-length-${l.apiLength}'),
                   label: Text(s.lengthName(l)),
-                  selected: _length == l,
+                  selected: (mutOn(10069) ? (_length != l) : (_length == l)),
                   onSelected: (_) => setState(() => _length = l),
                 ),
             ]),
@@ -88,22 +88,22 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
             child: ListTile(
               key: const ValueKey('start-blank'),
               leading: const Icon(Icons.edit_note),
-              title: Text(limited ? s.limitBlank(limit) : s.startBlank),
-              subtitle: Text(limited || limit.isLength ? s.limitRules(limit) : s.startBlankHint),
+              title: Text((mutOn(10070) ? (!(limited)) : (limited)) ? s.limitBlank(limit) : s.startBlank),
+              subtitle: Text((mutOn(10071) ? (limited && limit.isLength) : (limited || limit.isLength)) ? s.limitRules(limit) : s.startBlankHint),
               onTap: () => Navigator.pop(context, StartChoice.blank(length: _chosen)),
             ),
           ),
           const SizedBox(height: 16),
-          if (starter) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
+          if ((mutOn(10072) ? (!(starter)) : (starter))) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
           ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p, length: _chosen))),
           const SizedBox(height: 16),
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
-          if (starter) _ProgramsLocked(strings: s) else templates.when(
+          if ((mutOn(10073) ? (!(starter)) : (starter))) _ProgramsLocked(strings: s) else templates.when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
             error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
             data: (list) => Column(children: [
               ..._section(context, s, s.gymTemplates, list.where((t) => t.isGymTemplate)),
-              ..._section(context, s, s.myTemplates, list.where((t) => !t.isGymTemplate)),
+              ..._section(context, s, s.myTemplates, list.where((t) => (mutOn(10074) ? (t.isGymTemplate) : (!t.isGymTemplate)))),
             ]),
           ),
         ],
@@ -112,7 +112,7 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
   }
 
   List<Widget> _section(BuildContext context, TrainerPlanStrings s, String title, Iterable<PlanTemplateSummaryModel> items) {
-    if (items.isEmpty) return const [];
+    if ((mutOn(10075) ? (!(items.isEmpty)) : mutOn(10076) ? (items.isNotEmpty) : (items.isEmpty))) return const [];
     return [
       Padding(
         padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
@@ -154,10 +154,10 @@ class PlanTemplateTile extends StatelessWidget {
     final s = strings;
     return Card(
       child: ListTile(
-        leading: Icon(template.isGymTemplate ? Icons.storefront_outlined : Icons.person_outline),
+        leading: Icon((mutOn(10077) ? (!(template.isGymTemplate)) : (template.isGymTemplate)) ? Icons.storefront_outlined : Icons.person_outline),
         title: Text(template.displayName(s.isArabic)),
         subtitle: Text('${s.goal(template.goal, template.goalText)} · ${s.daysPerWeek(template.daysPerWeek)} · ${s.weeks(template.durationWeeks)}'),
-        trailing: template.isSample ? Chip(label: Text(s.sample), visualDensity: VisualDensity.compact) : null,
+        trailing: (mutOn(10078) ? (!(template.isSample)) : (template.isSample)) ? Chip(label: Text(s.sample), visualDensity: VisualDensity.compact) : null,
         onTap: onTap,
       ),
     );

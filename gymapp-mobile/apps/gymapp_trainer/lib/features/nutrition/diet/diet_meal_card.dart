@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import 'diet_draft.dart';
@@ -37,12 +37,12 @@ class DietMealCard extends StatelessWidget {
         IconTile(mealIcon(meal.type), tone: IconTileTone.gold),
         const SizedBox(width: 12),
         Expanded(child: _words(context)),
-        if (calories > 0) ...[
+        if ((mutOn(9240) ? (calories >= 0) : mutOn(9241) ? (calories <= 0) : (calories > 0))) ...[
           const SizedBox(width: 8),
           Semantics(
             label: s.kcal(calories),
             excludeSemantics: true,
-            child: Text('${calories.round()}', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            child: Text('${(mutOn(9242) ? (calories.floor()) : (calories.round()))}', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ),
         ],
         PopupMenuButton<VoidCallback>(
@@ -62,8 +62,8 @@ class DietMealCard extends StatelessWidget {
       Text(s.mealType(meal.type), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       Text(_listed(meal.plate), style: text.bodySmall),
       if (swap != null) Text('${s.alternative}: ${_listed(swap)}', style: text.bodySmall?.copyWith(color: context.mutedText)),
-      if (meal.note.trim().isNotEmpty) CoachMealNote(meal.note.trim()),
-      if (showDays) Text(s.days(meal.days), style: text.bodySmall?.copyWith(color: context.linkText)),
+      if ((mutOn(9244) ? (!(meal.note.trim().isNotEmpty)) : mutOn(9245) ? (meal.note.trim().isEmpty) : (meal.note.trim().isNotEmpty))) CoachMealNote(meal.note.trim()),
+      if ((mutOn(9246) ? (!(showDays)) : (showDays))) Text(s.days(meal.days), style: text.bodySmall?.copyWith(color: context.linkText)),
     ]);
   }
 
@@ -95,7 +95,7 @@ class DietMissingMealCard extends StatelessWidget {
     return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
-      border: isNext ? Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5) : null,
+      border: (mutOn(9247) ? (!(isNext)) : (isNext)) ? Border.all(color: Theme.of(context).colorScheme.primary, width: 1.5) : null,
       onTap: onWrite,
       child: Row(children: [
         IconTile(mealIcon(type), tone: IconTileTone.quiet),
@@ -114,7 +114,7 @@ class DietMissingMealCard extends StatelessWidget {
 
   String get _hint {
     final room = left;
-    return room != null && room >= 1 ? s.leftForIt(room) : s.notWritten;
+    return room != null && (mutOn(9250) ? (room > 1) : mutOn(9251) ? (room < 1) : (room >= 1)) ? s.leftForIt(room) : s.notWritten;
   }
 
   Widget _button() {
@@ -123,7 +123,7 @@ class DietMissingMealCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
-    final make = isNext ? FilledButton.icon : FilledButton.tonalIcon;
+    final make = (mutOn(9252) ? (!(isNext)) : (isNext)) ? FilledButton.icon : FilledButton.tonalIcon;
     return make(
       key: Key('diet-add-$type'),
       style: style,

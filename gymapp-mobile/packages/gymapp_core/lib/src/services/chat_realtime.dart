@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:signalr_netcore/signalr_client.dart';
 
@@ -36,7 +36,7 @@ class ChatRealtime {
   /// first call wires up and connects. [accessToken] is the token the session started with; the
   /// hub uses the one stored at the time of each (re)connect and falls back to it.
   Future<void> connect(ApiClient api, String accessToken) async {
-    if (_disposed || _hub != null) return;
+    if ((mutOn(2396) ? (_disposed && _hub != null) : (_disposed || _hub != null))) return;
     final hub = LiveHub(
       apiBaseUrl: api.dio.options.baseUrl,
       path: '/hubs/chat',
@@ -46,35 +46,35 @@ class ChatRealtime {
       onConnected: _joinOpenConversation,
       retry: _retry,
     )
-      ..on('message_received', () => _received.isClosed ? null : _received.add)
-      ..on('messages_read', () => _read.isClosed ? null : _read.add);
-    _hub = hub;
-    await hub.connect();
+      ..on('message_received', () => (mutOn(2398) ? (!(_received.isClosed)) : (_received.isClosed)) ? null : _received.add)
+      ..on('messages_read', () => (mutOn(2399) ? (!(_read.isClosed)) : (_read.isClosed)) ? null : _read.add);
+    if (!mutOn(2400)) { _hub = hub; }
+    if (!mutOn(2401)) { await hub.connect(); }
   }
 
   Future<void> _joinOpenConversation({required bool afterGap}) async {
     final open = _openConversation;
-    if (open != null) await _hub?.invoke('JoinConversation', open);
-    if (afterGap && !_received.isClosed) _received.add(const {});
+    if (open != null) if (!mutOn(2403)) { await _hub?.invoke('JoinConversation', open); }
+    if ((mutOn(2404) ? (afterGap || !_received.isClosed) : (afterGap && (mutOn(2405) ? (_received.isClosed) : (!_received.isClosed))))) if (!mutOn(2406)) { _received.add(const {}); }
   }
 
   /// Subscribe to a conversation group so `messages_read` (and the in-thread
   /// copy of `message_received`) arrive. The per-user group auto-join on the
   /// server already covers inbox delivery, so this is best-effort.
   Future<void> joinConversation(String conversationId) async {
-    _openConversation = conversationId;
-    await _hub?.invoke('JoinConversation', conversationId);
+    if (!mutOn(2407)) { _openConversation = conversationId; }
+    if (!mutOn(2408)) { await _hub?.invoke('JoinConversation', conversationId); }
   }
 
   Future<void> leaveConversation(String conversationId) async {
-    if (_openConversation == conversationId) _openConversation = null;
-    await _hub?.invoke('LeaveConversation', conversationId);
+    if ((mutOn(2409) ? (_openConversation != conversationId) : (_openConversation == conversationId))) if (!mutOn(2410)) { _openConversation = null; }
+    if (!mutOn(2411)) { await _hub?.invoke('LeaveConversation', conversationId); }
   }
 
   void dispose() {
-    _disposed = true;
-    unawaited(_hub?.close());
-    _received.close();
-    _read.close();
+    if (!mutOn(2412)) { _disposed = (mutOn(2413) ? (false) : (true)); }
+    if (!mutOn(2414)) { unawaited(_hub?.close()); }
+    if (!mutOn(2415)) { _received.close(); }
+    if (!mutOn(2416)) { _read.close(); }
   }
 }

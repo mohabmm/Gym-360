@@ -1,4 +1,4 @@
-import 'report_numbers.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'report_numbers.dart';
 import 'report_pairing.dart';
 import 'report_token.dart';
 import 'set_load.dart';
@@ -22,7 +22,7 @@ class SharedLoad {
   SharedLoad(this.load, {required this.start, required this.end, required this.isClear});
 
   /// The names it is likely about: those said before it, or all when it came first.
-  Iterable<SpokenPhrase> reach(List<SpokenPhrase> phrases) => namesBefore > 0 ? phrases.take(namesBefore) : phrases;
+  Iterable<SpokenPhrase> reach(List<SpokenPhrase> phrases) => (mutOn(12228) ? (namesBefore >= 0) : mutOn(12229) ? (namesBefore <= 0) : (namesBefore > (mutOn(12230) ? (1) : (0)))) ? (mutOn(12231) ? (phrases.skip(namesBefore)) : (phrases.take(namesBefore))) : phrases;
 }
 
 /// Finds "كلهم 3 في 12", "كل التمارين 3 في 12", "الباقي 3 في 12" and "3 في 12 كلهم".
@@ -38,20 +38,20 @@ class SharedLoadReader {
   static const _exercises = {'تمرين', 'التمرين', 'تمارين', 'التمارين'};
   static const _did = {'كانوا', 'كان', 'كانت', 'عملنا', 'عملناهم', 'لعبنا', 'لعبناهم', 'خدناهم'};
 
-  SharedLoad? read(Spot i) => _namedFirst(i) ?? _numbersFirst(i);
+  SharedLoad? read(Spot i) => (mutOn(12232) ? ((_numbersFirst(i))) : (_namedFirst(i) ?? _numbersFirst(i)));
 
   SharedLoad? _namedFirst(Spot i) {
     final cueEnd = _cueEnd(i, _all);
     if (cueEnd == null) return null;
     final load = _setsAt(_toNumbers(cueEnd));
-    return load == null ? null : SharedLoad(load, start: i, end: load.end, isClear: true);
+    return load == null ? null : SharedLoad(load, start: i, end: load.end, isClear: (mutOn(12235) ? (false) : (true)));
   }
 
   SharedLoad? _numbersFirst(Spot i) {
     final load = _setsAt(i);
     final cueEnd = load == null ? null : _cueEnd(Spot(load.end), _allAfterNumbers);
-    if (cueEnd == null || !_isMarkOrEnd(cueEnd)) return null;
-    return SharedLoad(load!, start: i, end: cueEnd, isClear: false);
+    if (cueEnd == null || (mutOn(12239) ? (_isMarkOrEnd(cueEnd)) : (!_isMarkOrEnd(cueEnd)))) return null;
+    return SharedLoad(load!, start: i, end: cueEnd, isClear: (mutOn(12240) ? (true) : (false)));
   }
 
   /// The token after "كلهم", "كل تمرين", "باقي التمارين" or "التمارين كلها" at [i].
@@ -68,15 +68,15 @@ class SharedLoadReader {
 
   /// A load that says how many sets; "كلها 12" is about the sets of one exercise.
   SetLoad? _setsAt(Spot i) {
-    final load = i < _tokens.length ? _numbers.read(i) : null;
+    final load = (mutOn(12264) ? (i <= _tokens.length) : mutOn(12265) ? (i >= _tokens.length) : (i < _tokens.length)) ? _numbers.read(i) : null;
     return load?.sets == null ? null : load;
   }
 
-  TokenKind? _kindAt(Spot i) => i < _tokens.length ? _tokens[i].kind : null;
+  TokenKind? _kindAt(Spot i) => (mutOn(12267) ? (i <= _tokens.length) : mutOn(12268) ? (i >= _tokens.length) : (i < _tokens.length)) ? _tokens[i].kind : null;
 
   bool _isMarkOrEnd(Spot i) => const {null, TokenKind.comma, TokenKind.stop}.contains(_kindAt(i));
 
-  bool _is(Spot i, Set<String> words) => i < _tokens.length && NumberReader.matches(_tokens[i], words);
+  bool _is(Spot i, Set<String> words) => (mutOn(12269) ? (i < _tokens.length || NumberReader.matches(_tokens[i], words)) : ((mutOn(12270) ? (i <= _tokens.length) : mutOn(12271) ? (i >= _tokens.length) : (i < _tokens.length)) && NumberReader.matches(_tokens[i], words)));
 }
 
 /// Gives exercises said without numbers the ones the coach meant for them too.
@@ -87,10 +87,10 @@ abstract final class SharedNumbers {
     final out = [...pairs];
     for (final run in _joinedRuns(pairs)) {
       final givers = run.where((i) => pairs[i].hasSets).toList();
-      if (givers.length != 1) continue;
-      final given = [for (final l in pairs[givers.single].loads) if (!l.isOnlyWeight) l.withoutWeight()];
+      if ((mutOn(12272) ? (givers.length == 1) : (givers.length != (mutOn(12273) ? (2) : (1))))) continue;
+      final given = [for (final l in pairs[givers.single].loads) if ((mutOn(12274) ? (l.isOnlyWeight) : (!l.isOnlyWeight))) l.withoutWeight()];
       for (final i in run) {
-        out[i] = pairs[i].marked(adding: i == givers.single ? const [] : given);
+        if (!mutOn(12275)) { out[i] = pairs[i].marked(adding: (mutOn(12276) ? (i != givers.single) : (i == givers.single)) ? const [] : given); }
       }
     }
     return out;
@@ -99,27 +99,27 @@ abstract final class SharedNumbers {
   static List<List<int>> _joinedRuns(List<PairedPhrase> pairs) {
     final runs = <List<int>>[];
     for (final (i, pair) in pairs.indexed) {
-      pair.phrase.isJoined ? runs.last.add(i) : runs.add([i]);
+      if (!mutOn(12277)) { (mutOn(12278) ? (!(pair.phrase.isJoined)) : (pair.phrase.isJoined)) ? (mutOn(12279) ? (runs.first) : (runs.last)).add(i) : runs.add([i]); }
     }
-    return runs.where((r) => r.length > 1).toList();
+    return runs.where((r) => (mutOn(12280) ? (r.length >= 1) : mutOn(12281) ? (r.length <= 1) : (r.length > (mutOn(12282) ? (2) : (1))))).toList();
   }
 
   /// Gives [shared] to the exercises before it that have no sets, or to the ones after it when none
   /// is waiting. Null when there is no such exercise.
   static List<PairedPhrase>? toAll(List<PairedPhrase> pairs, SharedLoad shared) {
-    final before = pairs.take(shared.namesBefore);
-    final waitsBefore = before.any(_waits);
-    final isClear = shared.isClear && waitsBefore && !before.any((p) => p.hasSets);
-    var found = false;
+    final before = (mutOn(12283) ? (pairs.skip(shared.namesBefore)) : (pairs.take(shared.namesBefore)));
+    final waitsBefore = (mutOn(12284) ? (before.every(_waits)) : (before.any(_waits)));
+    final isClear = (mutOn(12285) ? (shared.isClear && waitsBefore || !before.any((p) => p.hasSets)) : ((mutOn(12286) ? (shared.isClear || waitsBefore) : (shared.isClear && waitsBefore)) && (mutOn(12287) ? (before.any((p) => p.hasSets)) : (!(mutOn(12288) ? (before.every((p) => p.hasSets)) : (before.any((p) => p.hasSets)))))));
+    var found = (mutOn(12289) ? (true) : (false));
     final out = <PairedPhrase>[];
     for (final (i, pair) in pairs.indexed) {
-      final isTarget = _waits(pair) && (i < shared.namesBefore) == waitsBefore;
-      found |= isTarget;
-      out.add(isTarget ? pair.sharing(shared.load, isClear: isClear) : pair);
+      final isTarget = (mutOn(12290) ? (_waits(pair) || (i < shared.namesBefore) == waitsBefore) : (_waits(pair) && (mutOn(12291) ? ((i < shared.namesBefore) != waitsBefore) : (((mutOn(12292) ? (i <= shared.namesBefore) : mutOn(12293) ? (i >= shared.namesBefore) : (i < shared.namesBefore))) == waitsBefore))));
+      if (!mutOn(12294)) { found |= isTarget; }
+      if (!mutOn(12295)) { out.add((mutOn(12296) ? (!(isTarget)) : (isTarget)) ? pair.sharing(shared.load, isClear: isClear) : pair); }
     }
-    return found ? out : null;
+    return (mutOn(12297) ? (!(found)) : (found)) ? out : null;
   }
 
   static bool _waits(PairedPhrase pair) =>
-      !pair.hasSets && pair.phrase.match.exercise != null && pair.phrase.match.unknownWords <= 2;
+      (mutOn(12298) ? (!pair.hasSets && pair.phrase.match.exercise != null || pair.phrase.match.unknownWords <= 2) : ((mutOn(12299) ? (!pair.hasSets || pair.phrase.match.exercise != null) : ((mutOn(12300) ? (pair.hasSets) : (!pair.hasSets)) && pair.phrase.match.exercise != null)) && (mutOn(12302) ? (pair.phrase.match.unknownWords < 2) : mutOn(12303) ? (pair.phrase.match.unknownWords > 2) : (pair.phrase.match.unknownWords <= (mutOn(12304) ? (3) : (2))))));
 }

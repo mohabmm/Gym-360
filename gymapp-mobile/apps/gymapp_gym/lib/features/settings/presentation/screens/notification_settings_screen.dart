@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -38,15 +38,15 @@ class _NotificationSettingsScreenState
   @override
   void initState() {
     super.initState();
-    _loadPreferences();
+    if (!mutOn(17084)) { _loadPreferences(); }
   }
 
   void _retry() {
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
-    _loadPreferences();
+    if (!mutOn(17085)) { setState(() {
+      if (!mutOn(17086)) { _loading = (mutOn(17087) ? (false) : (true)); }
+      if (!mutOn(17088)) { _failed = (mutOn(17089) ? (true) : (false)); }
+    }); }
+    if (!mutOn(17090)) { _loadPreferences(); }
   }
 
   Future<void> _loadPreferences() async {
@@ -55,54 +55,63 @@ class _NotificationSettingsScreenState
       final gymId = ref.read(currentGymIdProvider);
       final data = await apiClient.get<Map<String, dynamic>>(
         ApiEndpoints.notificationPreferences,
-        queryParameters: gymId.isNotEmpty ? {'gymId': gymId} : null,
+        queryParameters: (mutOn(17091) ? (!(gymId.isNotEmpty)) : mutOn(17092) ? (gymId.isEmpty) : (gymId.isNotEmpty)) ? {'gymId': gymId} : null,
         parser: (data) => data as Map<String, dynamic>,
       );
-      if (mounted) {
+      if ((mutOn(17093) ? (!(mounted)) : (mounted))) {
         final prefs = (data['preferences'] as List<dynamic>?) ?? [];
         bool findPush(String type) {
-          final entry = prefs
+          final entry = (mutOn(17094) ? (prefs
               .cast<Map<String, dynamic>>()
               .where((e) =>
                   (e['notificationType'] as String?)
                       ?.toLowerCase() ==
                   type.toLowerCase())
-              .firstOrNull;
-          return entry?['pushEnabled'] as bool? ?? true;
+              .lastOrNull) : (prefs
+              .cast<Map<String, dynamic>>()
+              .where((e) =>
+                  (mutOn(17095) ? ((e['notificationType'] as String?)
+                      ?.toLowerCase() !=
+                  type.toLowerCase()) : ((mutOn(17096) ? ((e['notificationType'] as String?)
+                      ?.toUpperCase()) : ((e['notificationType'] as String?)
+                      ?.toLowerCase())) ==
+                  (mutOn(17097) ? (type.toUpperCase()) : (type.toLowerCase())))))
+              .firstOrNull));
+          return entry?['pushEnabled'] as bool? ?? (mutOn(17098) ? (false) : (true));
         }
-        setState(() {
-          _newMemberNotif = findPush(_kTypeGeneral);
-          _paymentNotif = findPush(_kTypePayment);
-          _lowAttendanceNotif = findPush(_kTypePackageLow);
-          _checkInNotif = findPush(_kTypeAnnouncement);
-          _quietHours = {
+        if (!mutOn(17099)) { setState(() {
+          if (!mutOn(17100)) { _newMemberNotif = findPush(_kTypeGeneral); }
+          if (!mutOn(17101)) { _paymentNotif = findPush(_kTypePayment); }
+          if (!mutOn(17102)) { _lowAttendanceNotif = findPush(_kTypePackageLow); }
+          if (!mutOn(17103)) { _checkInNotif = findPush(_kTypeAnnouncement); }
+          if (!mutOn(17104)) { _quietHours = {
             for (final key in const ['quietHoursStart', 'quietHoursEnd'])
               if (data[key] != null) key: data[key],
-          };
-          _loading = false;
-        });
+          }; }
+          if (!mutOn(17106)) { _loading = (mutOn(17107) ? (true) : (false)); }
+        }); }
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _failed = true;
-        });
+      if ((mutOn(17108) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(17109)) { setState(() {
+          if (!mutOn(17110)) { _loading = (mutOn(17111) ? (true) : (false)); }
+          if (!mutOn(17112)) { _failed = (mutOn(17113) ? (false) : (true)); }
+        }); }
       }
     }
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
+    if (!mutOn(17114)) { setState(() => _saving = (mutOn(17115) ? (false) : (true))); }
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
       final userId = ref.read(authProvider).valueOrNull?.user?.id ?? '';
-      await apiClient.put<void>(
+      if (!mutOn(17116)) { await apiClient.put<void>(
         ApiEndpoints.notificationPreferences,
         data: {
           'userId': userId,
-          if (gymId.isNotEmpty) 'gymId': gymId,
+          if ((mutOn(17117) ? (!(gymId.isNotEmpty)) : mutOn(17118) ? (gymId.isEmpty) : (gymId.isNotEmpty))) 'gymId': gymId,
           ..._quietHours,
           'preferences': [
             {'notificationType': _kTypeGeneral, 'pushEnabled': _newMemberNotif, 'inAppEnabled': _newMemberNotif},
@@ -112,45 +121,45 @@ class _NotificationSettingsScreenState
           ],
         },
         parser: (_) {},
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      ); }
+      if ((mutOn(17119) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(17120)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              Localizations.localeOf(context).languageCode == 'ar'
+              (mutOn(17121) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
                   ? 'تم حفظ الإعدادات'
                   : 'Settings saved',
             ),
           ),
-        );
+        ); }
       }
     } catch (e) {
-      if (mounted) {
+      if ((mutOn(17122) ? (!(mounted)) : (mounted))) {
         final msg = staffErrorText(
           e,
-          isArabic: Localizations.localeOf(context).languageCode == 'ar',
+          isArabic: (mutOn(17123) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')),
         );
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
+        if (!mutOn(17124)) { ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg))); }
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(17125) ? (!(mounted)) : (mounted))) if (!mutOn(17126)) { setState(() => _saving = (mutOn(17127) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(17128) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'إعدادات الإشعارات' : 'Notification Settings'),
+        title: Text((mutOn(17129) ? (!(isArabic)) : (isArabic)) ? 'إعدادات الإشعارات' : 'Notification Settings'),
       ),
-      body: TabletBody(child: _loading
+      body: TabletBody(child: (mutOn(17130) ? (!(_loading)) : (_loading))
           ? const Center(child: CircularProgressIndicator())
-          : _failed
+          : (mutOn(17131) ? (!(_failed)) : (_failed))
           ? AppErrorWidget(
-              message: isArabic ? 'خطأ في التحميل' : 'Error loading settings',
+              message: (mutOn(17132) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading settings',
               onRetry: _retry,
             )
           : Column(
@@ -167,8 +176,8 @@ class _NotificationSettingsScreenState
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(isArabic ? 'إشعارات عامة' : 'General'),
-                          subtitle: Text(isArabic
+                          title: Text((mutOn(17133) ? (!(isArabic)) : (isArabic)) ? 'إشعارات عامة' : 'General'),
+                          subtitle: Text((mutOn(17134) ? (!(isArabic)) : (isArabic))
                               ? 'تحديثات عامة من النظام'
                               : 'General system updates'),
                           value: _newMemberNotif,
@@ -176,8 +185,8 @@ class _NotificationSettingsScreenState
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(isArabic ? 'دفع جديد' : 'New Payment'),
-                          subtitle: Text(isArabic
+                          title: Text((mutOn(17135) ? (!(isArabic)) : (isArabic)) ? 'دفع جديد' : 'New Payment'),
+                          subtitle: Text((mutOn(17136) ? (!(isArabic)) : (isArabic))
                               ? 'إشعار عند استلام دفع'
                               : 'Notify when a payment is received'),
                           value: _paymentNotif,
@@ -186,8 +195,8 @@ class _NotificationSettingsScreenState
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
-                              isArabic ? 'انخفاض رصيد الباقة' : 'Package Running Low'),
-                          subtitle: Text(isArabic
+                              (mutOn(17137) ? (!(isArabic)) : (isArabic)) ? 'انخفاض رصيد الباقة' : 'Package Running Low'),
+                          subtitle: Text((mutOn(17138) ? (!(isArabic)) : (isArabic))
                               ? 'إشعار عند قرب انتهاء جلسات باقة العضو'
                               : "Notify when a member's package is nearly used up"),
                           value: _lowAttendanceNotif,
@@ -195,8 +204,8 @@ class _NotificationSettingsScreenState
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
-                          subtitle: Text(isArabic
+                          title: Text((mutOn(17139) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements'),
+                          subtitle: Text((mutOn(17140) ? (!(isArabic)) : (isArabic))
                               ? 'إشعار بالاعلانات الجديدة'
                               : 'Notify about new announcements'),
                           value: _checkInNotif,
@@ -212,7 +221,7 @@ class _NotificationSettingsScreenState
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: isArabic ? 'حفظ الإعدادات' : 'Save Settings',
+              text: (mutOn(17141) ? (!(isArabic)) : (isArabic)) ? 'حفظ الإعدادات' : 'Save Settings',
               isLoading: _saving,
               onPressed: _save,
             ),

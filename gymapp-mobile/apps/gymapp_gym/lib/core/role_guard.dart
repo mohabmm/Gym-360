@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import 'permissions.dart';
 import 'router.dart';
@@ -53,6 +53,6 @@ final _listedPrefix = FeatureRouteGuard(
 /// broken PT dashboard, the staff list and the Add Staff form.
 String? roleRedirect(String location, String? role) {
   final needed = staffRoutePermissions[_listedPrefix.flagFor(location)];
-  if (needed == null || StaffPermissions.hasPermission(role ?? '', needed)) return null;
+  if (needed == null || StaffPermissions.hasPermission((mutOn(14570) ? (('')) : (role ?? '')), needed)) return null;
   return RoutePaths.dashboard;
 }

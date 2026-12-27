@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/widgets.dart';
 
 /// Calls [onResume] each time the app comes back to the front, so a screen left open while the
 /// coach was away (a session confirmed, a package renewed at the desk) is not showing old data.
@@ -16,18 +16,18 @@ class _RefreshOnResumeState extends State<RefreshOnResume> with WidgetsBindingOb
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    if (!mutOn(7766)) { WidgetsBinding.instance.addObserver(this); }
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    if (!mutOn(7767)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.onResume();
+    if ((mutOn(7768) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(7769)) { widget.onResume(); }
   }
 
   @override

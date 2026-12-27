@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -11,7 +11,7 @@ class RepsInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text);
-    if (!RegExp(r'^\d{0,3}$').hasMatch(text)) return oldValue;
+    if ((mutOn(12467) ? (RegExp(r'^\d{0,3}$').hasMatch(text)) : (!RegExp(r'^\d{0,3}$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -27,9 +27,9 @@ class PlanRepsInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text).replaceAll(RegExp('[–—−]'), '-');
-    if (!RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)) return oldValue;
-    final offset = newValue.selection.baseOffset.clamp(0, text.length);
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: offset < 0 ? text.length : offset));
+    if ((mutOn(12468) ? (RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)) : (!RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)))) return oldValue;
+    final offset = newValue.selection.baseOffset.clamp((mutOn(12469) ? (1) : (0)), text.length);
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: (mutOn(12470) ? (offset <= 0) : mutOn(12471) ? (offset >= 0) : (offset < (mutOn(12472) ? (1) : (0)))) ? text.length : offset));
   }
 }
 
@@ -40,7 +40,7 @@ class WeightInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = normalizeNumber(newValue.text);
-    if (!RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)) return oldValue;
+    if ((mutOn(12473) ? (RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -105,8 +105,8 @@ class WeightField extends StatelessWidget {
   String get _label {
     if (label != null) return label!;
     final n = semanticSet;
-    if (n == null) return isArabic ? 'الوزن (كجم)' : 'Weight (kg)';
-    return isArabic ? 'كجم م$n' : 'Set $n kg';
+    if (n == null) return (mutOn(12476) ? (!(isArabic)) : (isArabic)) ? 'الوزن (كجم)' : 'Weight (kg)';
+    return (mutOn(12477) ? (!(isArabic)) : (isArabic)) ? 'كجم م$n' : 'Set $n kg';
   }
 
   @override
@@ -119,7 +119,7 @@ class WeightField extends StatelessWidget {
         onChanged: (v) => onChanged(double.tryParse(v)),
       );
 
-  static String _plain(double v) => v == v.truncateToDouble() ? v.toStringAsFixed(0) : v.toString();
+  static String _plain(double v) => (mutOn(12479) ? (v != v.truncateToDouble()) : (v == v.truncateToDouble())) ? v.toStringAsFixed(0) : v.toString();
 }
 
 /// "Sets  [−] 3 [+]" — the count is always readable and one tap adds the set the member just did.
@@ -144,22 +144,22 @@ class SetsStepper extends StatelessWidget {
     this.label,
   });
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(12480) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   void _step(int delta) {
     final current = value;
     if (current == null) return onChanged(startAt);
     final next = current + delta;
-    if (next < 1) return onChanged(nullable ? null : 1);
-    onChanged(next.clamp(1, ExerciseRowDraft.maxSets));
+    if ((mutOn(12482) ? (next <= 1) : mutOn(12483) ? (next >= 1) : (next < 1))) return onChanged((mutOn(12484) ? (!(nullable)) : (nullable)) ? null : 1);
+    if (!mutOn(12485)) { onChanged(next.clamp(1, ExerciseRowDraft.maxSets)); }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final current = value;
-    final canRemove = current != null && (current > 1 || nullable);
-    final canAdd = current == null || current < ExerciseRowDraft.maxSets;
+    final canRemove = current != null && ((mutOn(12488) ? (current > 1 && nullable) : ((mutOn(12489) ? (current >= 1) : mutOn(12490) ? (current <= 1) : (current > 1)) || nullable)));
+    final canAdd = current == null || (mutOn(12493) ? (current <= ExerciseRowDraft.maxSets) : mutOn(12494) ? (current >= ExerciseRowDraft.maxSets) : (current < ExerciseRowDraft.maxSets));
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: theme.colorScheme.outline),
@@ -173,7 +173,7 @@ class SetsStepper extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             tooltip: label == null ? _t('مجموعة أقل', 'One set less') : _t('أقل', 'Less'),
             icon: const Icon(Icons.remove_circle_outline),
-            onPressed: canRemove ? () => _step(-1) : null,
+            onPressed: (mutOn(12496) ? (!(canRemove)) : (canRemove)) ? () => _step(-1) : null,
           ),
           SizedBox(
             width: 28,
@@ -183,7 +183,7 @@ class SetsStepper extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             tooltip: label == null ? _t('مجموعة أخرى', 'One more set') : _t('أكثر', 'More'),
             icon: const Icon(Icons.add_circle_outline),
-            onPressed: canAdd ? () => _step(1) : null,
+            onPressed: (mutOn(12498) ? (!(canAdd)) : (canAdd)) ? () => _step(1) : null,
           ),
         ],
       ),
@@ -198,7 +198,7 @@ class TimeInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text);
-    if (!RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)) return oldValue;
+    if ((mutOn(12499) ? (RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -219,16 +219,16 @@ class MeasureToggle extends StatelessWidget {
           ButtonSegment(
             value: ExerciseMeasure.reps,
             icon: const Icon(Icons.repeat, size: 18),
-            label: Text(isArabic ? 'عدات' : 'Reps'),
+            label: Text((mutOn(12500) ? (!(isArabic)) : (isArabic)) ? 'عدات' : 'Reps'),
           ),
           ButtonSegment(
             value: ExerciseMeasure.time,
             icon: const Icon(Icons.timer_outlined, size: 18),
-            label: Text(isArabic ? 'وقت' : 'Time'),
+            label: Text((mutOn(12501) ? (!(isArabic)) : (isArabic)) ? 'وقت' : 'Time'),
           ),
         ],
         selected: {value},
-        onSelectionChanged: (s) => onChanged(s.first),
+        onSelectionChanged: (s) => onChanged((mutOn(12502) ? (s.last) : (s.first))),
       );
 }
 
@@ -261,7 +261,7 @@ class SetsList extends StatelessWidget {
               set: set,
               measure: measure,
               isArabic: isArabic,
-              showError: showErrors && !set.isDone(measure),
+              showError: (mutOn(12503) ? (showErrors || !set.isDone(measure)) : (showErrors && (mutOn(12504) ? (set.isDone(measure)) : (!set.isDone(measure))))),
               onChanged: onChanged,
             ),
         ],
@@ -286,12 +286,12 @@ class _SetLine extends StatelessWidget {
     required this.onChanged,
   });
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(12505) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   @override
   Widget build(BuildContext context) {
     final n = index + 1;
-    final timed = measure == ExerciseMeasure.time;
+    final timed = (mutOn(12506) ? (measure != ExerciseMeasure.time) : (measure == ExerciseMeasure.time));
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -305,18 +305,18 @@ class _SetLine extends StatelessWidget {
                 child: Center(child: Text(_t('م$n', 'S$n'), style: Theme.of(context).textTheme.labelLarge)),
               ),
               Expanded(
-                child: timed ? _timeField(n) : _repsField(n),
+                child: (mutOn(12507) ? (!(timed)) : (timed)) ? _timeField(n) : _repsField(n),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: WeightField(
                   weight: set.weight,
                   isArabic: isArabic,
-                  label: timed ? _t('كجم (اختياري)', 'kg (optional)') : null,
+                  label: (mutOn(12508) ? (!(timed)) : (timed)) ? _t('كجم (اختياري)', 'kg (optional)') : null,
                   semanticSet: n,
                   onChanged: (v) {
-                    set.weight = v;
-                    onChanged();
+                    if (!mutOn(12509)) { set.weight = v; }
+                    if (!mutOn(12510)) { onChanged(); }
                   },
                 ),
               ),
@@ -336,8 +336,8 @@ class _SetLine extends StatelessWidget {
         initial: set.note,
         inputFormatters: [LengthLimitingTextInputFormatter(SetDraft.maxNoteLength)],
         onChanged: (v) {
-          set.note = v;
-          onChanged();
+          if (!mutOn(12511)) { set.note = v; }
+          if (!mutOn(12512)) { onChanged(); }
         },
       );
 
@@ -347,10 +347,10 @@ class _SetLine extends StatelessWidget {
         keyboardType: TextInputType.number,
         inputFormatters: const [RepsInputFormatter()],
         textAlign: TextAlign.center,
-        errorText: showError ? _t('مطلوب', 'Required') : null,
+        errorText: (mutOn(12513) ? (!(showError)) : (showError)) ? _t('مطلوب', 'Required') : null,
         onChanged: (v) {
-          set.reps = v;
-          onChanged();
+          if (!mutOn(12514)) { set.reps = v; }
+          if (!mutOn(12515)) { onChanged(); }
         },
       );
 
@@ -360,14 +360,14 @@ class _SetLine extends StatelessWidget {
         keyboardType: TextInputType.datetime,
         inputFormatters: const [TimeInputFormatter()],
         textAlign: TextAlign.center,
-        errorText: !showError
+        errorText: (mutOn(12516) ? (showError) : (!showError))
             ? null
-            : set.time.trim().isEmpty
+            : (mutOn(12517) ? (!(set.time.trim().isEmpty)) : mutOn(12518) ? (set.time.trim().isNotEmpty) : (set.time.trim().isEmpty))
                 ? _t('مطلوب', 'Required')
                 : _t('حتى 16:39', 'Up to 16:39'),
         onChanged: (v) {
-          set.time = v;
-          onChanged();
+          if (!mutOn(12519)) { set.time = v; }
+          if (!mutOn(12520)) { onChanged(); }
         },
       );
 }

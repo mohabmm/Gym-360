@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -46,19 +46,19 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final to = _to;
     if (to is! ClientDestination) return null;
     final name = ref.watch(clientDetailProvider(to.clientId)).valueOrNull?.user.firstName.trim();
-    return name == null || name.isEmpty ? null : name;
+    return name == null || (mutOn(9016) ? (name.isNotEmpty) : (name.isEmpty)) ? null : name;
   }
 
-  DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
+  DietEditorStrings get _s => DietEditorStrings((mutOn(9017) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   void _edit(VoidCallback change) => setState(() {
-        change();
-        _changed = true;
+        if (!mutOn(9018)) { change(); }
+        if (!mutOn(9019)) { _changed = (mutOn(9020) ? (false) : (true)); }
       });
 
   /// The meal as the coach left it; null when they closed it.
   Future<MealDraft?> _open(MealDraft meal, {MealDraft? inPlaceOf, int? onlyDay}) {
-    ScaffoldMessenger.of(context).clearSnackBars();
+    if (!mutOn(9021)) { ScaffoldMessenger.of(context).clearSnackBars(); }
     return showDietMealSheet(
       context,
       meal,
@@ -69,63 +69,63 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   Future<void> _editDetails() async {
     final details = await showDietDetailsSheet(context, _draft, nameHelp: _to.nameHelp(_s));
-    if (details == null || details == (name: _draft.name, target: _draft.targetCalories)) return;
-    _edit(() => _draft
+    if (details == null || (mutOn(9024) ? (details != (name: _draft.name, target: _draft.targetCalories)) : (details == (name: _draft.name, target: _draft.targetCalories)))) return;
+    if (!mutOn(9025)) { _edit(() => _draft
       ..name = details.name
-      ..targetCalories = details.target);
+      ..targetCalories = details.target); }
   }
 
   /// A new meal is for every day, or for the open day when the coach writes day by day.
-  Set<int> get _daysOfNewMeal => _draft.isEveryDay ? {...weekFromSaturday} : {_day};
+  Set<int> get _daysOfNewMeal => (mutOn(9026) ? (!(_draft.isEveryDay)) : (_draft.isEveryDay)) ? {...weekFromSaturday} : {_day};
 
   Future<void> _addMeal(String type) async {
     final meal = await _open(MealDraft(type: type, days: _daysOfNewMeal));
     if (meal == null) return;
-    _edit(() => _draft.add(meal));
-    _openADayOf(meal);
+    if (!mutOn(9028)) { _edit(() => _draft.add(meal)); }
+    if (!mutOn(9029)) { _openADayOf(meal); }
   }
 
   /// With one day open, a meal of several days is changed there only or on all of them: the coach says
   /// which. Before they pick a day, a plan that is the same every day is changed as a whole.
   Future<void> _tapMeal(MealDraft meal) async {
-    final isWhole = _draft.isEveryDay && !_pickedDay;
-    if (isWhole || meal.days.length == 1) return _editMeal(meal);
+    final isWhole = (mutOn(9030) ? (_draft.isEveryDay || !_pickedDay) : (_draft.isEveryDay && (mutOn(9031) ? (_pickedDay) : (!_pickedDay))));
+    if ((mutOn(9032) ? (isWhole && meal.days.length == 1) : (isWhole || (mutOn(9033) ? (meal.days.length != 1) : (meal.days.length == 1))))) return _editMeal(meal);
     final onlyHere = await showDietChoice<bool>(context, choices: [
-      (true, _s.on(_day).edit),
-      (false, _s.editAllDays(meal.days)),
+      ((mutOn(9034) ? (false) : (true)), _s.on(_day).edit),
+      ((mutOn(9035) ? (true) : (false)), _s.editAllDays(meal.days)),
     ]);
-    if (onlyHere == null || !mounted) return;
-    await (onlyHere ? _editOn(_day, meal) : _editMeal(meal));
+    if (onlyHere == null || (mutOn(9038) ? (mounted) : (!mounted))) return;
+    if (!mutOn(9039)) { await (onlyHere ? _editOn(_day, meal) : _editMeal(meal)); }
   }
 
   Future<void> _editMeal(MealDraft meal) async {
     final edited = await _open(meal);
     if (edited == null) return;
-    _edit(() => _draft.replace(meal, edited));
-    _openADayOf(edited);
+    if (!mutOn(9042)) { _edit(() => _draft.replace(meal, edited)); }
+    if (!mutOn(9043)) { _openADayOf(edited); }
   }
 
   /// Changes [meal] on [day] and leaves its other days as they are.
   Future<void> _editOn(int day, MealDraft meal) async {
     final edited = await _open(meal.copy(onDays: {day}), inPlaceOf: meal, onlyDay: day);
     if (edited == null) return;
-    _edit(() => _draft.replace(_draft.splitOff(meal, day), edited));
-    _openADayOf(edited);
+    if (!mutOn(9045)) { _edit(() => _draft.replace(_draft.splitOff(meal, day), edited)); }
+    if (!mutOn(9046)) { _openADayOf(edited); }
   }
 
   void _openADayOf(MealDraft meal) {
-    if (!meal.days.contains(_day)) setState(() => _day = weekFromSaturday.firstWhere(meal.days.contains));
+    if ((mutOn(9047) ? (meal.days.contains(_day)) : (!meal.days.contains(_day)))) if (!mutOn(9048)) { setState(() => _day = (mutOn(9049) ? (weekFromSaturday.lastWhere(meal.days.contains)) : (weekFromSaturday.firstWhere(meal.days.contains)))); }
   }
 
   void _remove(MealDraft meal) {
     final at = _draft.meals.indexOf(meal);
-    _edit(() => _draft.meals.removeAt(at));
-    _offerUndo(() => _draft.meals.insert(at.clamp(0, _draft.meals.length), meal));
+    if (!mutOn(9050)) { _edit(() => _draft.meals.removeAt(at)); }
+    if (!mutOn(9051)) { _offerUndo(() => _draft.meals.insert(at.clamp(0, _draft.meals.length), meal)); }
   }
 
   void _removeOn(int day, MealDraft meal) {
-    _edit(() => meal.days.remove(day));
-    _offerUndo(() => meal.days.add(day));
+    if (!mutOn(9052)) { _edit(() => meal.days.remove(day)); }
+    if (!mutOn(9053)) { _offerUndo(() => meal.days.add(day)); }
   }
 
   /// Puts back only what was removed, and only for a few seconds: what was written since stays.
@@ -137,7 +137,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
       action: SnackBarAction(
         label: _s.undo,
         onPressed: () {
-          if (mounted) setState(putBack);
+          if ((mutOn(9054) ? (!(mounted)) : (mounted))) if (!mutOn(9055)) { setState(putBack); }
         },
       ),
     ));
@@ -145,7 +145,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   /// A meal of several days can be changed or removed on the open day alone.
   List<(String, VoidCallback)> _actionsFor(MealDraft meal) {
     final s = _s;
-    if (meal.days.length == 1) return [(s.removeMeal, () => _remove(meal))];
+    if ((mutOn(9056) ? (meal.days.length != 1) : (meal.days.length == 1))) return [(s.removeMeal, () => _remove(meal))];
     return [
       (s.on(_day).edit, () => _editOn(_day, meal)),
       (s.on(_day).remove, () => _removeOn(_day, meal)),
@@ -155,25 +155,25 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   /// A new template has no name until it is worth keeping: it is asked for once, here.
   Future<bool> _isNamed() async {
-    if (_draft.name.trim().isEmpty && _draft.meals.isNotEmpty) await _editDetails();
-    return _draft.name.trim().isNotEmpty || _draft.meals.isEmpty;
+    if ((mutOn(9057) ? (_draft.name.trim().isEmpty || _draft.meals.isNotEmpty) : ((mutOn(9058) ? (_draft.name.trim().isNotEmpty) : (_draft.name.trim().isEmpty)) && (mutOn(9059) ? (_draft.meals.isEmpty) : (_draft.meals.isNotEmpty))))) if (!mutOn(9060)) { await _editDetails(); }
+    return (mutOn(9061) ? (_draft.name.trim().isNotEmpty && _draft.meals.isEmpty) : ((mutOn(9062) ? (_draft.name.trim().isEmpty) : (_draft.name.trim().isNotEmpty)) || (mutOn(9063) ? (_draft.meals.isNotEmpty) : (_draft.meals.isEmpty))));
   }
 
   Future<void> _save() async {
     final s = _s;
-    if (!await _isNamed() || !mounted) return;
-    if (!_draft.isValid) return _snack(_draft.isTargetValid ? s.incomplete : s.targetRange);
-    setState(() => _busy = true);
+    if ((mutOn(9064) ? (!await _isNamed() && !mounted) : ((mutOn(9065) ? (await _isNamed()) : (!await _isNamed())) || (mutOn(9066) ? (mounted) : (!mounted))))) return;
+    if ((mutOn(9067) ? (_draft.isValid) : (!_draft.isValid))) return _snack((mutOn(9068) ? (!(_draft.isTargetValid)) : (_draft.isTargetValid)) ? s.incomplete : s.targetRange);
+    if (!mutOn(9069)) { setState(() => _busy = (mutOn(9070) ? (false) : (true))); }
     try {
-      await _to.save(ref, _draft);
-      if (!mounted) return;
-      _snack(_to.savedText(s, _draft));
-      setState(() => _changed = _busy = false);
-      Navigator.of(context).pop(true);
+      if (!mutOn(9071)) { await _to.save(ref, _draft); }
+      if ((mutOn(9072) ? (mounted) : (!mounted))) return;
+      if (!mutOn(9073)) { _snack(_to.savedText(s, _draft)); }
+      if (!mutOn(9074)) { setState(() => _changed = _busy = (mutOn(9075) ? (true) : (false))); }
+      if (!mutOn(9076)) { Navigator.of(context).pop((mutOn(9077) ? (false) : (true))); }
     } on ApiException catch (e) {
-      if (mounted) _snack(e.statusCode == 403 ? s.notYourClient : s.failed);
+      if ((mutOn(9078) ? (!(mounted)) : (mounted))) if (!mutOn(9079)) { _snack((mutOn(9080) ? (e.statusCode != 403) : (e.statusCode == 403)) ? s.notYourClient : s.failed); }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if ((mutOn(9081) ? (!(mounted)) : (mounted))) if (!mutOn(9082)) { setState(() => _busy = (mutOn(9083) ? (true) : (false))); }
     }
   }
 
@@ -183,22 +183,22 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   Future<void> _askToLeave() async {
     final navigator = Navigator.of(context);
-    if (!await confirmDiscard(context, _s) || !mounted) return;
-    setState(() => _changed = false);
-    navigator.pop(false);
+    if ((mutOn(9084) ? (!await confirmDiscard(context, _s) && !mounted) : ((mutOn(9085) ? (await confirmDiscard(context, _s)) : (!await confirmDiscard(context, _s))) || (mutOn(9086) ? (mounted) : (!mounted))))) return;
+    if (!mutOn(9087)) { setState(() => _changed = (mutOn(9088) ? (true) : (false))); }
+    if (!mutOn(9089)) { navigator.pop((mutOn(9090) ? (true) : (false))); }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = _s;
     // Loads the foods while the coach is still on this page, before the first meal is opened.
-    ref.watch(dietFoodsProvider);
+    if (!mutOn(9091)) { ref.watch(dietFoodsProvider); }
     final client = _clientName;
     return PopScope(
       // While it is being saved too: leaving then would hide whether it was, and invite saving it twice.
-      canPop: !_changed && !_busy,
+      canPop: (mutOn(9092) ? (!_changed || !_busy) : ((mutOn(9093) ? (_changed) : (!_changed)) && (mutOn(9094) ? (_busy) : (!_busy)))),
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && !_busy) _askToLeave();
+        if ((mutOn(9095) ? (!popped || !_busy) : ((mutOn(9096) ? (popped) : (!popped)) && (mutOn(9097) ? (_busy) : (!_busy))))) if (!mutOn(9098)) { _askToLeave(); }
       },
       child: RtlScaffold(
         isArabic: s.isArabic,
@@ -215,8 +215,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
                 WeekStrip(
                   selected: _day,
                   onPick: (day) => setState(() {
-                    _day = day;
-                    _pickedDay = true;
+                    if (!mutOn(9099)) { _day = day; }
+                    if (!mutOn(9100)) { _pickedDay = (mutOn(9101) ? (false) : (true)); }
                   }),
                   shortName: s.weekdayShort,
                   fullName: s.weekday,
@@ -250,34 +250,34 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     final missing = _draft.missingOn(_day);
     final places = _draft.placesOn(_day);
     return [
-      Text(everyDay ? s.sameEveryDay : s.on(_day).meals, style: Theme.of(context).textTheme.bodySmall),
+      Text((mutOn(9102) ? (!(everyDay)) : (everyDay)) ? s.sameEveryDay : s.on(_day).meals, style: Theme.of(context).textTheme.bodySmall),
       const SizedBox(height: 10),
-      if (places.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(s.noMealsThisDay)),
+      if ((mutOn(9103) ? (!(places.isEmpty)) : mutOn(9104) ? (places.isNotEmpty) : (places.isEmpty))) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(s.noMealsThisDay)),
       for (final (type, meal) in places)
         meal == null
             ? DietMissingMealCard(
                 type: type,
                 s: s,
-                isNext: type == missing.first,
-                left: missing.length == 1 && !_draft.hasTypedOn(_day) ? _draft.leftOn(_day) : null,
+                isNext: (mutOn(9106) ? (type != missing.first) : (type == (mutOn(9107) ? (missing.last) : (missing.first)))),
+                left: (mutOn(9108) ? (missing.length == 1 || !_draft.hasTypedOn(_day)) : ((mutOn(9109) ? (missing.length != 1) : (missing.length == 1)) && (mutOn(9110) ? (_draft.hasTypedOn(_day)) : (!_draft.hasTypedOn(_day))))) ? _draft.leftOn(_day) : null,
                 onWrite: () => _addMeal(type),
               )
             : DietMealCard(
                 key: ObjectKey(meal),
                 meal: meal,
                 s: s,
-                showDays: !everyDay,
+                showDays: (mutOn(9111) ? (everyDay) : (!everyDay)),
                 onEdit: () => _tapMeal(meal),
                 actions: _actionsFor(meal),
               ),
-      if (!_daysOfNewMeal.any(_draft.isFullOn)) _addButtons(context, s, missing),
+      if ((mutOn(9112) ? (_daysOfNewMeal.any(_draft.isFullOn)) : (!(mutOn(9113) ? (_daysOfNewMeal.every(_draft.isFullOn)) : (_daysOfNewMeal.any(_draft.isFullOn)))))) _addButtons(context, s, missing),
     ];
   }
 
   /// A snack, and any meal that has no place of its own above.
   Widget _addButtons(BuildContext context, DietEditorStrings s, List<String> missing) => Wrap(spacing: 8, runSpacing: 8, children: [
         for (final type in mealTypes)
-          if (!missing.contains(type) && (type == 'snack' || !_draft.isFromScratch))
+          if ((mutOn(9114) ? (!missing.contains(type) || (type == 'snack' || !_draft.isFromScratch)) : ((mutOn(9115) ? (missing.contains(type)) : (!missing.contains(type))) && ((mutOn(9116) ? (type == 'snack' && !_draft.isFromScratch) : ((mutOn(9117) ? (type != 'snack') : (type == 'snack')) || (mutOn(9118) ? (_draft.isFromScratch) : (!_draft.isFromScratch))))))))
             OutlinedButton.icon(
               key: Key('diet-add-$type'),
               style: OutlinedButton.styleFrom(
@@ -296,7 +296,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   /// Quiet while main meals are missing, so the coach finishes the day first; it can still be sent.
   /// As wide as the page above it on a tablet, not across the whole iPad.
   Widget _saveBar(DietEditorStrings s, String? client) {
-    final make = _draft.isWeekWritten ? FilledButton.new : FilledButton.tonal;
+    final make = (mutOn(9119) ? (!(_draft.isWeekWritten)) : (_draft.isWeekWritten)) ? FilledButton.new : FilledButton.tonal;
     return TabletBar(
       child: SafeArea(
         child: Padding(
@@ -307,8 +307,8 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
               minimumSize: const Size.fromHeight(50),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: _busy || (_draft.isEdit && !_changed) ? null : _save,
-            child: _busy
+            onPressed: (mutOn(9120) ? (_busy && (_draft.isEdit && !_changed)) : (_busy || ((mutOn(9121) ? (_draft.isEdit || !_changed) : (_draft.isEdit && (mutOn(9122) ? (_changed) : (!_changed))))))) ? null : _save,
+            child: (mutOn(9123) ? (!(_busy)) : (_busy))
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(_to.saveLabel(s, _draft, client)),
           ),

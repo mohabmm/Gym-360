@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -56,25 +56,25 @@ class DietTemplatesApi {
     final saved = id == null
         ? await _api.post<String>(ApiEndpoints.dietTemplates, data: draft.toJson(), parser: idOf)
         : await _api.put<String>(ApiEndpoints.dietTemplateById(id), data: draft.toJson(), parser: idOf);
-    _ref.invalidate(dietTemplatesProvider);
-    _ref.invalidate(dietTemplateProvider(saved));
+    if (!mutOn(9614)) { _ref.invalidate(dietTemplatesProvider); }
+    if (!mutOn(9615)) { _ref.invalidate(dietTemplateProvider(saved)); }
     return saved;
   }
 
   Future<void> delete(String id) async {
-    await _api.delete(ApiEndpoints.dietTemplateById(id));
-    _ref.invalidate(dietTemplatesProvider);
+    if (!mutOn(9616)) { await _api.delete(ApiEndpoints.dietTemplateById(id)); }
+    if (!mutOn(9617)) { _ref.invalidate(dietTemplatesProvider); }
   }
 
   /// Gives each client a plan from the template [id], sized to their calories (null = as written).
   Future<void> share(String id, Map<String, int?> caloriesOf) async {
-    await _api.postVoid(ApiEndpoints.dietTemplateShare(id), data: {
+    if (!mutOn(9618)) { await _api.postVoid(ApiEndpoints.dietTemplateShare(id), data: {
       'clients': [
         for (final MapEntry(key: clientId, value: calories) in caloriesOf.entries) {'clientId': clientId, 'calories': calories},
       ],
-    });
-    _ref.invalidate(dietClientsProvider);
-    caloriesOf.keys.map(clientDietProvider.call).forEach(_ref.invalidate);
+    }); }
+    if (!mutOn(9619)) { _ref.invalidate(dietClientsProvider); }
+    if (!mutOn(9620)) { caloriesOf.keys.map(clientDietProvider.call).forEach(_ref.invalidate); }
   }
 }
 

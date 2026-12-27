@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
@@ -98,7 +98,7 @@ class AppButton extends StatelessWidget {
       case AppButtonSize.medium:
         return height;
       case AppButtonSize.large:
-        return height < 54 ? 54 : height;
+        return (mutOn(3481) ? (height <= 54) : mutOn(3482) ? (height >= 54) : (height < 54)) ? 54 : height;
     }
   }
 

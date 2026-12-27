@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../plans/data/session_plan_days.dart';
@@ -46,13 +46,13 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
 
   @override
   void dispose() {
-    _note.dispose();
+    if (!mutOn(13055)) { _note.dispose(); }
     super.dispose();
   }
 
   void _update(VoidCallback change) => setState(() {
-        change();
-        _error = null;
+        if (!mutOn(13056)) { change(); }
+        if (!mutOn(13057)) { _error = null; }
       });
 
   Future<void> _pickOtherDay() async {
@@ -63,41 +63,41 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
       lastDate: _draft.today,
       helpText: _s.when,
     );
-    if (picked != null) _update(() => _draft.setDay(picked));
+    if (picked != null) if (!mutOn(13059)) { _update(() => _draft.setDay(picked)); }
   }
 
   Future<void> _pickStart() async {
     final picked = await showTimePicker(context: context, initialTime: _draft.start, helpText: _s.startTime);
-    if (picked != null) _update(() => _draft.setStart(picked));
+    if (picked != null) if (!mutOn(13061)) { _update(() => _draft.setStart(picked)); }
   }
 
   Future<void> _submit() async {
     // A second tap can land before the button turns grey: one request per tap round.
-    if (_saving) return;
+    if ((mutOn(13062) ? (!(_saving)) : (_saving))) return;
     final navigator = Navigator.of(context);
-    setState(() => _saving = true);
+    if (!mutOn(13063)) { setState(() => _saving = (mutOn(13064) ? (false) : (true))); }
     try {
       final note = _note.text.trim();
       final planDay = _planDayKey;
       final result = await widget.onSubmit({
         ..._draft.toPayload(),
-        if (note.isNotEmpty) 'notes': note,
+        if ((mutOn(13065) ? (!(note.isNotEmpty)) : mutOn(13066) ? (note.isEmpty) : (note.isNotEmpty))) 'notes': note,
         if (planDay != null && widget.planDays != null) 'planDay': widget.planDays!.payload(planDay),
       });
-      navigator.pop(result);
+      if (!mutOn(13070)) { navigator.pop(result); }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = _friendly(e));
+      if ((mutOn(13071) ? (!(mounted)) : (mounted))) if (!mutOn(13072)) { setState(() => _error = _friendly(e)); }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if ((mutOn(13073) ? (!(mounted)) : (mounted))) if (!mutOn(13074)) { setState(() => _saving = (mutOn(13075) ? (true) : (false))); }
     }
   }
 
   String _friendly(ApiException e) {
     final code = e.errorCode ?? '';
-    if (code.contains('QuickLog.TooOld')) return _s.issue(SessionTimeIssue.tooOld);
-    if (code.contains('QuickLog.NotStarted')) return _s.issue(SessionTimeIssue.notStarted);
-    if (code.contains('NoSessionsRemaining')) return _s.noSessionsLeft;
-    if (code.contains('ClientNotAssignedToTrainer')) return _s.notYourClient;
+    if ((mutOn(13076) ? (!(code.contains('QuickLog.TooOld'))) : (code.contains('QuickLog.TooOld')))) return _s.issue(SessionTimeIssue.tooOld);
+    if ((mutOn(13077) ? (!(code.contains('QuickLog.NotStarted'))) : (code.contains('QuickLog.NotStarted')))) return _s.issue(SessionTimeIssue.notStarted);
+    if ((mutOn(13078) ? (!(code.contains('NoSessionsRemaining'))) : (code.contains('NoSessionsRemaining')))) return _s.noSessionsLeft;
+    if ((mutOn(13079) ? (!(code.contains('ClientNotAssignedToTrainer'))) : (code.contains('ClientNotAssignedToTrainer')))) return _s.notYourClient;
     return ConnectionErrorText.of(e, isArabic: _s.isArabic) ?? _s.saveFailed;
   }
 
@@ -110,7 +110,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(13081) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Header(name: widget.clientName, package: widget.package, strings: _s),
@@ -143,8 +143,8 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
               const SizedBox(height: 8),
               FilledButton(
                 key: const ValueKey('record-session'),
-                onPressed: _saving || issue != null ? null : _submit,
-                child: _saving
+                onPressed: (mutOn(13083) ? (_saving && issue != null) : (_saving || issue != null)) ? null : _submit,
+                child: (mutOn(13085) ? (!(_saving)) : (_saving))
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_s.record),
               ),
@@ -156,7 +156,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   }
 
   Widget _dayChips() {
-    final other = !_draft.isToday && !_draft.isYesterday;
+    final other = (mutOn(13086) ? (!_draft.isToday || !_draft.isYesterday) : ((mutOn(13087) ? (_draft.isToday) : (!_draft.isToday)) && (mutOn(13088) ? (_draft.isYesterday) : (!_draft.isYesterday))));
     return Wrap(spacing: 8, runSpacing: 8, children: [
       ChoiceChip(
         key: const ValueKey('day-today'),
@@ -173,7 +173,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
       ChoiceChip(
         key: const ValueKey('day-other'),
         avatar: const Icon(Icons.event, size: 18),
-        label: Text(other ? _s.day(_draft.day, _draft) : _s.otherDay),
+        label: Text((mutOn(13089) ? (!(other)) : (other)) ? _s.day(_draft.day, _draft) : _s.otherDay),
         selected: other,
         onSelected: (_) => _pickOtherDay(),
       ),
@@ -184,8 +184,8 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
   /// line under it say what it is): with its words it wrapped onto three lines.
   String _startLabel(BuildContext context) {
     final time = _draft.start.format(context);
-    final roomy = MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1);
-    return roomy ? '${_s.startTime}: $time' : time;
+    final roomy = (mutOn(13090) ? (MediaQuery.sizeOf(context).width > 350 * MediaQuery.textScalerOf(context).scale(1)) : mutOn(13091) ? (MediaQuery.sizeOf(context).width < 350 * MediaQuery.textScalerOf(context).scale(1)) : (MediaQuery.sizeOf(context).width >= 350 * MediaQuery.textScalerOf(context).scale(1)));
+    return (mutOn(13092) ? (!(roomy)) : (roomy)) ? '${_s.startTime}: $time' : time;
   }
 
   Widget _startAndDuration() => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
@@ -201,7 +201,7 @@ class _RecordSessionSheetState extends State<RecordSessionSheet> {
           ),
         ),
         // One tap back to "going on now" after picking another day or time.
-        if (!_draft.isNow)
+        if ((mutOn(13093) ? (_draft.isNow) : (!_draft.isNow)))
           TextButton(
             key: const ValueKey('start-now'),
             onPressed: () => _update(_draft.resetToNow),
@@ -236,17 +236,17 @@ class _Header extends StatelessWidget {
       const SizedBox(height: 4),
       Row(children: [
         Flexible(
-          child: Text(name.isEmpty ? strings.client : name,
+          child: Text((mutOn(13097) ? (!(name.isEmpty)) : mutOn(13098) ? (name.isNotEmpty) : (name.isEmpty)) ? strings.client : name,
               style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
-        if (p?.isTrial ?? false) ...[const SizedBox(width: 8), TrialBadge(isArabic: strings.isArabic)],
+        if ((mutOn(13099) ? (!(p?.isTrial ?? false)) : (p?.isTrial ?? (mutOn(13100) ? (true) : (false))))) ...[const SizedBox(width: 8), TrialBadge(isArabic: strings.isArabic)],
       ]),
       if (p != null) ...[
         const SizedBox(height: 4),
         Text(strings.leftAfter(p.remainingSessions, p.totalSessions),
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: low ? AppColors.warning : null,
-              fontWeight: low ? FontWeight.w700 : null,
+              color: (mutOn(13102) ? (!(low)) : (low)) ? AppColors.warning : null,
+              fontWeight: (mutOn(13103) ? (!(low)) : (low)) ? FontWeight.w700 : null,
             )),
       ],
     ]);
@@ -279,7 +279,7 @@ class _PlanDayPicker extends StatelessWidget {
           ChoiceChip(
             key: ValueKey('plan-day-${slot.day.key}'),
             label: Text(_label(slot)),
-            selected: selected == slot.day.key,
+            selected: (mutOn(13105) ? (selected != slot.day.key) : (selected == slot.day.key)),
             onSelected: (_) => onSelected(slot.day.key),
           ),
       ]),
@@ -288,7 +288,7 @@ class _PlanDayPicker extends StatelessWidget {
 
   String _label(PlanSlot slot) {
     final title = slot.day.displayTitle(strings.isArabic);
-    return slot.day.key == days.suggestedKey ? '$title · ${strings.nextPlanDay}' : title;
+    return (mutOn(13106) ? (slot.day.key != days.suggestedKey) : (slot.day.key == days.suggestedKey)) ? '$title · ${strings.nextPlanDay}' : title;
   }
 }
 

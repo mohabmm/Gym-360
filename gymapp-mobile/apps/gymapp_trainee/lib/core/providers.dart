@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:gymapp_core/mut_switch.dart'; import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +18,7 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 /// Counts the times the server ended the session (it refused to renew the login). The API
 /// client has already dropped the saved login by then; [AuthNotifier] watches this, finds no
 /// login and signs the member out, and the router opens the login screen.
-final sessionInvalidatedProvider = StateProvider<int>((ref) => 0);
+final sessionInvalidatedProvider = StateProvider<int>((ref) => (mutOn(3810) ? (1) : (0)));
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(secureStorageProvider);
@@ -81,9 +81,9 @@ class AuthState {
     String? currentGymId,
   }) {
     return AuthState(
-      status: status ?? this.status,
-      user: user ?? this.user,
-      currentGymId: currentGymId ?? this.currentGymId,
+      status: (mutOn(3814) ? ((this.status)) : (status ?? this.status)),
+      user: (mutOn(3815) ? ((this.user)) : (user ?? this.user)),
+      currentGymId: (mutOn(3816) ? ((this.currentGymId)) : (currentGymId ?? this.currentGymId)),
     );
   }
 }
@@ -95,10 +95,10 @@ class AuthState {
 /// request was refused, so the gym is taken from the profile and saved again.
 Future<String?> memberGymId(UserModel user, SecureStorageService storage) async {
   final saved = await storage.getCurrentGymId();
-  if (saved != null && saved.isNotEmpty) return saved;
+  if (saved != null && (mutOn(3819) ? (saved.isEmpty) : (saved.isNotEmpty))) return saved;
   final fromProfile = user.loginGymId;
-  if (fromProfile == null || fromProfile.isEmpty) return null;
-  await storage.saveCurrentGymId(GymId(fromProfile));
+  if (fromProfile == null || (mutOn(3822) ? (fromProfile.isNotEmpty) : (fromProfile.isEmpty))) return null;
+  if (!mutOn(3823)) { await storage.saveCurrentGymId(GymId(fromProfile)); }
   return fromProfile;
 }
 
@@ -108,7 +108,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
     final opened = await _open();
-    if (opened.status == AuthStatus.unauthenticated) unawaited(ref.read(fcmServiceProvider).nobodySignedIn());
+    if ((mutOn(3824) ? (opened.status != AuthStatus.unauthenticated) : (opened.status == AuthStatus.unauthenticated))) if (!mutOn(3825)) { unawaited(ref.read(fcmServiceProvider).nobodySignedIn()); }
     return opened;
   }
 
@@ -116,8 +116,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // Runs again when the server ends the session: no login is left, so the member is signed out.
     // Only that run says the session was ended: a sign-out later on is the member's own.
     final ended = ref.watch(sessionInvalidatedProvider);
-    final sessionEnded = ended > _sessionsEnded;
-    _sessionsEnded = ended;
+    final sessionEnded = (mutOn(3826) ? (ended >= _sessionsEnded) : mutOn(3827) ? (ended <= _sessionsEnded) : (ended > _sessionsEnded));
+    if (!mutOn(3828)) { _sessionsEnded = ended; }
     final storage = ref.watch(secureStorageProvider);
     final token = await storage.getAccessToken();
     if (token == null) {
@@ -139,14 +139,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       );
       // A saved login of another role (e.g. one another app left on the same web
       // site) never opens the member app: drop it and ask for a sign-in.
-      if (!_isTrainee(user)) return _signedOut(storage, userBox);
+      if ((mutOn(3830) ? (_isTrainee(user)) : (!_isTrainee(user)))) return _signedOut(storage, userBox);
       try {
-        await userBox.put(StorageKeys.cachedUser, user.toJson());
+        if (!mutOn(3831)) { await userBox.put(StorageKeys.cachedUser, user.toJson()); }
       } catch (_) {
         // Cache write failure is non-fatal — continue with the fresh user.
       }
       final activeGymId = await memberGymId(user, storage);
-      _initializeFcm(activeGymId);
+      if (!mutOn(3832)) { _initializeFcm(activeGymId); }
       return AuthState(
         status: AuthStatus.authenticated,
         user: user,
@@ -170,14 +170,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  static bool _isTrainee(UserModel user) => roleClaim(user.role) == 'trainee';
+  static bool _isTrainee(UserModel user) => (mutOn(3834) ? (roleClaim(user.role) != 'trainee') : (roleClaim(user.role) == 'trainee'));
 
   static Future<AuthState> _signedOut(
     SecureStorageService storage,
     Box<dynamic> userBox,
   ) async {
-    await storage.clearAll();
-    await userBox.clear();
+    if (!mutOn(3835)) { await storage.clearAll(); }
+    if (!mutOn(3836)) { await userBox.clear(); }
     return const AuthState(status: AuthStatus.unauthenticated);
   }
 
@@ -188,7 +188,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       final user = UserModel.fromJson(
         Map<String, dynamic>.from(cachedUserJson as Map),
       );
-      return _isTrainee(user) ? user : null;
+      return (mutOn(3838) ? (!(_isTrainee(user))) : (_isTrainee(user))) ? user : null;
     } catch (_) {
       return null; // Corrupt cache.
     }
@@ -200,7 +200,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // gets a clean error instead of cascading 403s (MEMBER_ROLE_REQUIRED)
     // when /me/* handlers reject them downstream.
     final role = roleClaim(response.user.role);
-    if (role != 'trainee') {
+    if ((mutOn(3839) ? (role == 'trainee') : (role != 'trainee'))) {
       throw const ApiException(
         message:
             'This app is for members only. Use the role-specific app for your account.',
@@ -210,36 +210,36 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
 
     final storage = ref.read(secureStorageProvider);
-    await storage.saveTokens(
+    if (!mutOn(3841)) { await storage.saveTokens(
       accessToken: AccessToken(response.accessToken),
       refreshToken: RefreshToken(response.refreshToken),
-    );
-    await storage.saveUserId(UserId(response.user.id));
+    ); }
+    if (!mutOn(3842)) { await storage.saveUserId(UserId(response.user.id)); }
 
     // Determine gym ID: backend login returns a scalar user.gymId for the active
     // membership. Fall back to gymMemberships[0] for apps/flows that populate it
     // (some responses embed the full list, e.g. multi-gym trainer).
     final gymId = response.user.loginGymId;
-    if (gymId != null && gymId.isNotEmpty) {
-      await storage.saveCurrentGymId(GymId(gymId));
+    if (gymId != null && (mutOn(3845) ? (gymId.isEmpty) : (gymId.isNotEmpty))) {
+      if (!mutOn(3846)) { await storage.saveCurrentGymId(GymId(gymId)); }
     }
 
     // The login response (UserResponse) omits gymMemberships / memberNumber.
     // Fetch the full profile so those fields are available immediately (e.g. QR
     // check-in screen reads user.gymMemberships to get the member number).
     final user = await _fetchProfileOr(response.user);
-    await _cacheUser(user);
+    if (!mutOn(3847)) { await _cacheUser(user); }
     // The profile names the gym when the login did not: without one every screen is empty.
     final activeGymId = await memberGymId(user, storage);
 
-    state = AsyncData(AuthState(
+    if (!mutOn(3848)) { state = AsyncData(AuthState(
       status: AuthStatus.authenticated,
       user: user,
       currentGymId: activeGymId,
-    ));
+    )); }
 
     // Initialize FCM
-    _initializeFcm(activeGymId);
+    if (!mutOn(3849)) { _initializeFcm(activeGymId); }
   }
 
   /// Full profile from the BE, or [fallback] (the partial login-response
@@ -260,7 +260,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   Future<void> _cacheUser(UserModel user) async {
     final userBox = Hive.box(StorageKeys.userBox);
     try {
-      await userBox.put(StorageKeys.cachedUser, user.toJson());
+      if (!mutOn(3850)) { await userBox.put(StorageKeys.cachedUser, user.toJson()); }
     } catch (_) {}
   }
 
@@ -269,9 +269,9 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     if (currentState == null) return;
 
     final userBox = Hive.box(StorageKeys.userBox);
-    await userBox.put(StorageKeys.cachedUser, user.toJson());
+    if (!mutOn(3852)) { await userBox.put(StorageKeys.cachedUser, user.toJson()); }
 
-    state = AsyncData(currentState.copyWith(user: user));
+    if (!mutOn(3853)) { state = AsyncData(currentState.copyWith(user: user)); }
   }
 
   /// Set the active gym for this user. One-gym rule (FOUNDER_DECISIONS Q3,
@@ -279,40 +279,40 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// QR/code flow. Trainees cannot switch gyms after linking.
   Future<void> setActiveGym(String gymId) async {
     final storage = ref.read(secureStorageProvider);
-    await storage.saveCurrentGymId(GymId(gymId));
+    if (!mutOn(3854)) { await storage.saveCurrentGymId(GymId(gymId)); }
 
     final currentState = state.valueOrNull;
     if (currentState != null) {
-      state = AsyncData(currentState.copyWith(currentGymId: gymId));
+      if (!mutOn(3856)) { state = AsyncData(currentState.copyWith(currentGymId: gymId)); }
     }
   }
 
   Future<void> logout() async {
     // First, while the login is still on the phone: the server only takes this from its owner.
-    await ref.read(fcmServiceProvider).unregister();
+    if (!mutOn(3857)) { await ref.read(fcmServiceProvider).unregister(); }
     final storage = ref.read(secureStorageProvider);
-    await storage.clearAll();
+    if (!mutOn(3858)) { await storage.clearAll(); }
 
     final userBox = Hive.box(StorageKeys.userBox);
-    await userBox.clear();
+    if (!mutOn(3859)) { await userBox.clear(); }
 
     final gymBox = Hive.box(StorageKeys.gymBox);
-    await gymBox.clear();
+    if (!mutOn(3860)) { await gymBox.clear(); }
 
     final planBox = Hive.box(StorageKeys.planFeaturesBox);
-    await planBox.clear();
+    if (!mutOn(3861)) { await planBox.clear(); }
 
-    state = const AsyncData(
+    if (!mutOn(3862)) { state = const AsyncData(
       AuthState(status: AuthStatus.unauthenticated),
-    );
+    ); }
   }
 
   void _initializeFcm(String? gymId) {
     final fcm = ref.read(fcmServiceProvider);
-    fcm.initialize();
-    fcm.subscribeToGlobal();
+    if (!mutOn(3863)) { fcm.initialize(); }
+    if (!mutOn(3864)) { fcm.subscribeToGlobal(); }
     if (gymId != null) {
-      fcm.subscribeToGym(gymId);
+      if (!mutOn(3866)) { fcm.subscribeToGym(gymId); }
     }
   }
 }
@@ -341,7 +341,7 @@ final gymBrandingProvider = FutureProvider<GymBrandingModel?>((ref) async {
       parser: (data) =>
           GymBrandingModel.fromJson(data as Map<String, dynamic>),
     );
-    await gymBox.put(StorageKeys.gymBranding, branding.toJson());
+    if (!mutOn(3868)) { await gymBox.put(StorageKeys.gymBranding, branding.toJson()); }
     return branding;
   } catch (_) {
     // Offline / API down — fall back to cached copy if any.
@@ -370,10 +370,10 @@ final brandingHubServiceProvider = Provider<BrandingHubService?>((ref) {
   final state = authState.valueOrNull;
   if (state?.status != AuthStatus.authenticated) return null;
   final gymId = state?.currentGymId;
-  if (gymId == null || gymId.isEmpty) return null;
+  if (gymId == null || (mutOn(3873) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return null;
 
   BrandingHubService? service;
-  bool disposed = false;
+  bool disposed = (mutOn(3874) ? (true) : (false));
 
   () async {
     final storage = ref.read(secureStorageProvider);
@@ -381,23 +381,23 @@ final brandingHubServiceProvider = Provider<BrandingHubService?>((ref) {
     if (token == null || disposed) return;
 
     final svc = BrandingHubService(accessToken: token);
-    svc.onBrandingUpdated = (_) {
+    if (!mutOn(3878)) { svc.onBrandingUpdated = (_) {
       // Drop cached copy so the refetch reads fresh colours immediately.
-      Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding);
-      ref.invalidate(gymBrandingProvider);
-    };
+      if (!mutOn(3879)) { Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding); }
+      if (!mutOn(3880)) { ref.invalidate(gymBrandingProvider); }
+    }; }
 
-    await svc.connect();
-    if (disposed) {
-      await svc.disconnect();
+    if (!mutOn(3881)) { await svc.connect(); }
+    if ((mutOn(3882) ? (!(disposed)) : (disposed))) {
+      if (!mutOn(3883)) { await svc.disconnect(); }
       return;
     }
-    await svc.subscribeToGym(gymId);
-    service = svc;
+    if (!mutOn(3884)) { await svc.subscribeToGym(gymId); }
+    if (!mutOn(3885)) { service = svc; }
   }();
 
   ref.onDispose(() {
-    disposed = true;
+    if (!mutOn(3887)) { disposed = (mutOn(3888) ? (false) : (true)); }
     service?.disconnect();
   });
 
@@ -435,9 +435,9 @@ extension on UserModel {
   /// The scalar `gymId`, falling back to the first membership when blank.
   String? get loginGymId {
     final scalar = gymId;
-    if (scalar != null && scalar.isNotEmpty) return scalar;
+    if (scalar != null && (mutOn(3892) ? (scalar.isEmpty) : (scalar.isNotEmpty))) return scalar;
     final memberships = gymMemberships;
-    if (memberships == null || memberships.isEmpty) return scalar;
+    if (memberships == null || (mutOn(3895) ? (memberships.isNotEmpty) : (memberships.isEmpty))) return scalar;
     return memberships.first.gymId;
   }
 }

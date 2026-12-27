@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -27,33 +27,33 @@ class _TemplateLibraryScreenState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() {
-      if (_tabController.index != _currentTab) {
-        setState(() => _currentTab = _tabController.index);
+    if (!mutOn(14119)) { _tabController = TabController(length: 3, vsync: this); }
+    if (!mutOn(14120)) { _tabController.addListener(() {
+      if ((mutOn(14121) ? (_tabController.index == _currentTab) : (_tabController.index != _currentTab))) {
+        if (!mutOn(14122)) { setState(() => _currentTab = _tabController.index); }
       }
-    });
+    }); }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
-    _searchController.dispose();
+    if (!mutOn(14123)) { _tabController.dispose(); }
+    if (!mutOn(14124)) { _searchController.dispose(); }
     super.dispose();
   }
 
   /// Opens the builder, which reloads the lists when it saves.
   void _buildWorkout({bool template = false}) =>
-      context.push(template ? AppRoutes.templateBuilder : AppRoutes.workoutBuilder);
+      context.push((mutOn(14125) ? (!(template)) : (template)) ? AppRoutes.templateBuilder : AppRoutes.workoutBuilder);
 
   /// What the button at the bottom makes, by the tab that is open.
   (String, VoidCallback) _newItem(bool isArabic) => switch (_currentTab) {
-        1 => (isArabic ? 'قالب جديد' : 'New Template', () => _buildWorkout(template: true)),
-        2 => (isArabic ? 'برنامج جديد' : 'New Program', () => context.push(AppRoutes.programBuilder)),
-        _ => (isArabic ? 'تمرين جديد' : 'New Workout', _buildWorkout),
+        1 => ((mutOn(14126) ? (!(isArabic)) : (isArabic)) ? 'قالب جديد' : 'New Template', () => _buildWorkout(template: true)),
+        2 => ((mutOn(14127) ? (!(isArabic)) : (isArabic)) ? 'برنامج جديد' : 'New Program', () => context.push(AppRoutes.programBuilder)),
+        _ => ((mutOn(14128) ? (!(isArabic)) : (isArabic)) ? 'تمرين جديد' : 'New Workout', _buildWorkout),
       };
 
-  bool get _isSearching => _searchQuery.trim().isNotEmpty;
+  bool get _isSearching => (mutOn(14129) ? (_searchQuery.trim().isEmpty) : (_searchQuery.trim().isNotEmpty));
 
   Widget _workoutCard(WorkoutModel workout, bool isArabic) => _WorkoutCard(
         workout: workout,
@@ -64,12 +64,12 @@ class _TemplateLibraryScreenState
   // The server's list of workouts has the templates too; those have their own tab.
   Widget _workoutsTab(bool isArabic) => _ListTab<WorkoutModel>(
         provider: trainerWorkoutsProvider,
-        isShown: (w) => !w.isTemplate && w.isNamed(_searchQuery),
+        isShown: (w) => (mutOn(14130) ? (!w.isTemplate || w.isNamed(_searchQuery)) : ((mutOn(14131) ? (w.isTemplate) : (!w.isTemplate)) && w.isNamed(_searchQuery))),
         isSearching: _isSearching,
         whenEmpty: EmptyState(
           icon: Icons.fitness_center,
-          title: isArabic ? 'لا توجد تمارين' : 'No workouts yet',
-          subtitle: isArabic ? 'انشئ أول تمرين لك' : 'Create your first workout',
+          title: (mutOn(14132) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين' : 'No workouts yet',
+          subtitle: (mutOn(14133) ? (!(isArabic)) : (isArabic)) ? 'انشئ أول تمرين لك' : 'Create your first workout',
         ),
         cardOf: (w) => _workoutCard(w, isArabic),
       );
@@ -80,7 +80,7 @@ class _TemplateLibraryScreenState
         isSearching: _isSearching,
         whenEmpty: EmptyState(
           icon: Icons.library_books_outlined,
-          title: isArabic ? 'لا توجد قوالب' : 'No templates',
+          title: (mutOn(14134) ? (!(isArabic)) : (isArabic)) ? 'لا توجد قوالب' : 'No templates',
         ),
         cardOf: (w) => _workoutCard(w, isArabic),
       );
@@ -91,42 +91,42 @@ class _TemplateLibraryScreenState
         isSearching: _isSearching,
         whenEmpty: EmptyState(
           icon: Icons.event_note_outlined,
-          title: isArabic ? 'لا توجد برامج' : 'No programs yet',
-          subtitle: isArabic ? 'انشئ برنامجا متعدد الاسابيع' : 'Create a multi-week program',
+          title: (mutOn(14135) ? (!(isArabic)) : (isArabic)) ? 'لا توجد برامج' : 'No programs yet',
+          subtitle: (mutOn(14136) ? (!(isArabic)) : (isArabic)) ? 'انشئ برنامجا متعدد الاسابيع' : 'Create a multi-week program',
         ),
         cardOf: (p) => _ProgramCard(program: p, isArabic: isArabic),
       );
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(14137) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final (newLabel, makeNew) = _newItem(isArabic);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'التمارين' : 'Workouts'),
+        title: Text((mutOn(14138) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Workouts'),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: isArabic ? 'إنشاء تمرين' : 'Create Workout',
+            tooltip: (mutOn(14139) ? (!(isArabic)) : (isArabic)) ? 'إنشاء تمرين' : 'Create Workout',
             onPressed: _buildWorkout,
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
-              if (value == 'exercises') {
-                context.push(AppRoutes.exerciseManager);
-              } else if (value == 'programs') {
-                context.push(AppRoutes.programBuilder);
+              if ((mutOn(14140) ? (value != 'exercises') : (value == 'exercises'))) {
+                if (!mutOn(14141)) { context.push(AppRoutes.exerciseManager); }
+              } else if ((mutOn(14142) ? (value != 'programs') : (value == 'programs'))) {
+                if (!mutOn(14143)) { context.push(AppRoutes.programBuilder); }
               }
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'exercises',
-                child: Text(isArabic ? 'إدارة التمارين' : 'Exercise Manager'),
+                child: Text((mutOn(14144) ? (!(isArabic)) : (isArabic)) ? 'إدارة التمارين' : 'Exercise Manager'),
               ),
               PopupMenuItem(
                 value: 'programs',
-                child: Text(isArabic ? 'بناء برنامج' : 'Program Builder'),
+                child: Text((mutOn(14145) ? (!(isArabic)) : (isArabic)) ? 'بناء برنامج' : 'Program Builder'),
               ),
             ],
           ),
@@ -134,9 +134,9 @@ class _TemplateLibraryScreenState
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            Tab(text: isArabic ? 'تماريني' : 'My Workouts'),
-            Tab(text: isArabic ? 'القوالب' : 'Templates'),
-            Tab(text: isArabic ? 'البرامج' : 'Programs'),
+            Tab(text: (mutOn(14146) ? (!(isArabic)) : (isArabic)) ? 'تماريني' : 'My Workouts'),
+            Tab(text: (mutOn(14147) ? (!(isArabic)) : (isArabic)) ? 'القوالب' : 'Templates'),
+            Tab(text: (mutOn(14148) ? (!(isArabic)) : (isArabic)) ? 'البرامج' : 'Programs'),
           ],
         ),
       ),
@@ -146,11 +146,11 @@ class _TemplateLibraryScreenState
             padding: const EdgeInsets.all(16),
             child: AppSearchField(
               controller: _searchController,
-              hint: isArabic ? 'بحث...' : 'Search...',
+              hint: (mutOn(14149) ? (!(isArabic)) : (isArabic)) ? 'بحث...' : 'Search...',
               onChanged: (v) => setState(() => _searchQuery = v),
               onClear: () => setState(() {
-                _searchQuery = '';
-                _searchController.clear();
+                if (!mutOn(14150)) { _searchQuery = ''; }
+                if (!mutOn(14151)) { _searchController.clear(); }
               }),
             ),
           ),
@@ -193,13 +193,13 @@ class _ListTab<T> extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = (mutOn(14152) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return ref.watch(provider).when(
           data: (all) {
             final items = all.where(isShown).toList();
-            if (items.isEmpty) {
-              return isSearching
-                  ? EmptyState(icon: Icons.search_off, title: isArabic ? 'لا توجد نتائج' : 'No results')
+            if ((mutOn(14153) ? (!(items.isEmpty)) : mutOn(14154) ? (items.isNotEmpty) : (items.isEmpty))) {
+              return (mutOn(14155) ? (!(isSearching)) : (isSearching))
+                  ? EmptyState(icon: Icons.search_off, title: (mutOn(14156) ? (!(isArabic)) : (isArabic)) ? 'لا توجد نتائج' : 'No results')
                   : whenEmpty;
             }
             return RefreshIndicator(

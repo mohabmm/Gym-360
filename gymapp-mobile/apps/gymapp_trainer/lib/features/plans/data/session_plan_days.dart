@@ -1,4 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
@@ -15,8 +15,8 @@ class SessionPlanDays {
 
   /// The days shown: the week of the suggested day (week 1 when there is none).
   List<PlanSlot> get shown {
-    final week = slots.where((s) => s.day.key == suggestedKey).firstOrNull?.week ?? slots.firstOrNull?.week;
-    return slots.where((s) => s.week == week).toList();
+    final week = (mutOn(9835) ? ((slots.firstOrNull?.week)) : ((mutOn(9836) ? (slots.where((s) => s.day.key == suggestedKey).lastOrNull) : (slots.where((s) => (mutOn(9837) ? (s.day.key != suggestedKey) : (s.day.key == suggestedKey))).firstOrNull))?.week ?? (mutOn(9838) ? (slots.lastOrNull) : (slots.firstOrNull))?.week));
+    return slots.where((s) => (mutOn(9839) ? (s.week != week) : (s.week == week))).toList();
   }
 
   /// `planDay` for the quick-log payload.
@@ -26,8 +26,8 @@ class SessionPlanDays {
 /// null when plans are off, members get no plans (pt.plan_assignment), or the client has no active plan. Never fails the session sheet:
 /// if the next day cannot be loaded, the days are offered without a suggestion.
 final sessionPlanDaysProvider = FutureProvider.autoDispose.family<SessionPlanDays?, String>((ref, clientId) async {
-  if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrainingPlan))) return null;
-  if (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPlanAssignment))) return null;
+  if ((mutOn(9840) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrainingPlan))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptTrainingPlan))))) return null;
+  if ((mutOn(9841) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPlanAssignment))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPlanAssignment))))) return null;
   final plans = await ref.watch(traineePlansProvider(clientId).future);
   final active = plans.active;
   if (active == null) return null;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 /// Full-screen overlay shown when a gym is suspended.
@@ -24,14 +24,14 @@ class GymSuspensionOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
+        (mutOn(3594) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-    if (isKiosk) {
+    if ((mutOn(3595) ? (!(isKiosk)) : (isKiosk))) {
       return Container(
         color: AppColors.kioskBackground,
         child: Center(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(3596) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               const Icon(
                 Icons.block,
@@ -40,7 +40,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                isArabic
+                (mutOn(3597) ? (!(isArabic)) : (isArabic))
                     ? 'هذه الصالة غير متاحة حاليا'
                     : 'This gym is temporarily unavailable',
                 style: const TextStyle(
@@ -52,7 +52,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                isArabic
+                (mutOn(3598) ? (!(isArabic)) : (isArabic))
                     ? 'يرجى التواصل مع إدارة الصالة'
                     : 'Please contact gym management',
                 style: TextStyle(
@@ -67,7 +67,7 @@ class GymSuspensionOverlay extends StatelessWidget {
       );
     }
 
-    if (isStaffApp) {
+    if ((mutOn(3599) ? (!(isStaffApp)) : (isStaffApp))) {
       // Staff app: read-only mode with banner
       return Stack(
         children: [
@@ -103,7 +103,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        isArabic
+                        (mutOn(3601) ? (!(isArabic)) : (isArabic))
                             ? 'اشتراكك معلق. تواصل مع دعم جيم 360 لإعادة التفعيل.'
                             : 'Your subscription is suspended. Contact Gym 360 support to reactivate.',
                         style: const TextStyle(
@@ -129,7 +129,7 @@ class GymSuspensionOverlay extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: (mutOn(3602) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Container(
                   padding: const EdgeInsets.all(24),
@@ -145,7 +145,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 Text(
-                  isArabic ? 'الاشتراك معلق' : 'Subscription Suspended',
+                  (mutOn(3603) ? (!(isArabic)) : (isArabic)) ? 'الاشتراك معلق' : 'Subscription Suspended',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -153,7 +153,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  isArabic
+                  (mutOn(3604) ? (!(isArabic)) : (isArabic))
                       ? 'تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.'
                       : 'Your gym\'s subscription has been suspended. Please contact your gym management.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(

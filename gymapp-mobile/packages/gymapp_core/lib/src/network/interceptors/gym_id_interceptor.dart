@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:dio/dio.dart';
 import '../../services/secure_storage_service.dart';
 
 /// Injects the X-Gym-Id header into every request.
@@ -16,7 +16,7 @@ class GymIdInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     // Skip if already set (e.g., for specific gym queries)
-    if (options.headers.containsKey('X-Gym-Id')) {
+    if ((mutOn(1369) ? (!(options.headers.containsKey('X-Gym-Id'))) : (options.headers.containsKey('X-Gym-Id')))) {
       return handler.next(options);
     }
 
@@ -24,12 +24,12 @@ class GymIdInterceptor extends Interceptor {
     // the screen keeps loading. Send it without the header and let the API answer.
     String? gymId;
     try {
-      gymId = await _storage.getCurrentGymId();
+      if (!mutOn(1370)) { gymId = await _storage.getCurrentGymId(); }
     } catch (_) {
-      gymId = null;
+      if (!mutOn(1371)) { gymId = null; }
     }
-    if (gymId != null && gymId.isNotEmpty) {
-      options.headers['X-Gym-Id'] = gymId;
+    if (gymId != null && (mutOn(1374) ? (gymId.isEmpty) : (gymId.isNotEmpty))) {
+      if (!mutOn(1375)) { options.headers['X-Gym-Id'] = gymId; }
     }
 
     return handler.next(options);

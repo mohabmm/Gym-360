@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -12,18 +12,18 @@ import 'providers/communication_providers.dart';
 /// first. False when it could not be opened (no gym, no connection, chat switched off).
 Future<bool> openConversationWith(WidgetRef ref, String otherUserId) async {
   final gymId = ref.read(authProvider).valueOrNull?.currentGymId;
-  if (gymId == null) return false;
+  if (gymId == null) return (mutOn(4250) ? (true) : (false));
   try {
     final conversationId = await ref.read(apiClientProvider).post<String>(
           ApiEndpoints.conversations,
           data: {'gymId': gymId, 'participant2': otherUserId},
           parser: (data) => data.toString(),
         );
-    ref.read(activeConversationIdProvider.notifier).state = conversationId;
-    ref.invalidate(conversationsProvider);
-    return true;
+    if (!mutOn(4251)) { ref.read(activeConversationIdProvider.notifier).state = conversationId; }
+    if (!mutOn(4252)) { ref.invalidate(conversationsProvider); }
+    return (mutOn(4253) ? (false) : (true));
   } catch (_) {
-    return false;
+    return (mutOn(4254) ? (true) : (false));
   }
 }
 
@@ -31,10 +31,10 @@ Future<bool> openConversationWith(WidgetRef ref, String otherUserId) async {
 /// not be opened.
 Future<void> openChatWith(BuildContext context, WidgetRef ref, String otherUserId) async {
   final opened = await openConversationWith(ref, otherUserId);
-  if (!context.mounted) return;
-  if (opened) return context.go(AppRoutes.chat);
-  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(isArabic ? 'تعذر بدء المحادثة. حاول مرة أخرى.' : 'Could not start chat. Try again.'),
-  ));
+  if ((mutOn(4255) ? (context.mounted) : (!context.mounted))) return;
+  if ((mutOn(4256) ? (!(opened)) : (opened))) return context.go(AppRoutes.chat);
+  final isArabic = (mutOn(4257) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+  if (!mutOn(4258)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text((mutOn(4259) ? (!(isArabic)) : (isArabic)) ? 'تعذر بدء المحادثة. حاول مرة أخرى.' : 'Could not start chat. Try again.'),
+  )); }
 }

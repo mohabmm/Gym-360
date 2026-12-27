@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../../theme/app_colors.dart';
 import '../measurement_form_strings.dart';
@@ -46,8 +46,8 @@ class MeasurementSaveBar extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton.icon(
               key: const ValueKey('save-measurements'),
-              onPressed: saving || reason != null ? null : onSave,
-              icon: saving
+              onPressed: (mutOn(1892) ? (saving && reason != null) : (saving || reason != null)) ? null : onSave,
+              icon: (mutOn(1894) ? (!(saving)) : (saving))
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check),
               label: Text(strings.saveCount(filled)),

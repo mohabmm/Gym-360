@@ -1,4 +1,4 @@
-import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/progress_photo_sets.dart';
 
@@ -51,7 +51,7 @@ class ProgressRemoteDataSource {
         'page': page,
         'pageSize': pageSize,
       },
-      parser: (data) => photoSetsFrom(data is Map ? data['items'] as List? ?? const [] : data as List? ?? const []),
+      parser: (data) => photoSetsFrom(data is Map ? (mutOn(5534) ? ((const [])) : (data['items'] as List? ?? const [])) : (mutOn(5535) ? ((const [])) : (data as List? ?? const []))),
     );
   }
 
@@ -60,9 +60,9 @@ class ProgressRemoteDataSource {
     String id, {
     required String userId,
   }) async {
-    await _apiClient.delete(
+    if (!mutOn(5536)) { await _apiClient.delete(
       ApiEndpoints.progressPhotoById(ProgressPhotoId(id)),
       queryParameters: {'userId': userId},
-    );
+    ); }
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../theme/trend_icons.dart';
@@ -53,13 +53,13 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = (mutOn(3700) ? (theme.brightness != Brightness.dark) : (theme.brightness == Brightness.dark));
     final effectiveIconColor = iconColor ?? theme.colorScheme.primary;
     final effectiveBgColor =
         backgroundColor ?? effectiveIconColor.withOpacity(0.12);
     final radius = BorderRadius.circular(AppConstants.borderRadiusLarge);
 
-    if (gradient) {
+    if ((mutOn(3701) ? (!(gradient)) : (gradient))) {
       return InkWell(
         onTap: onTap,
         borderRadius: radius,
@@ -72,7 +72,7 @@ class StatCard extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(3702) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Row(
                 children: [
@@ -114,7 +114,7 @@ class StatCard extends StatelessWidget {
       );
     }
 
-    if (compact) {
+    if ((mutOn(3704) ? (!(compact)) : (compact))) {
       return InkWell(
         onTap: onTap,
         borderRadius: radius,
@@ -125,13 +125,13 @@ class StatCard extends StatelessWidget {
             borderRadius: radius,
             border: Border.all(
               color:
-                  isDark ? AppColors.dividerDark : AppColors.dividerLight,
+                  (mutOn(3705) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
               width: 0.6,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: (mutOn(3706) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -178,14 +178,14 @@ class StatCard extends StatelessWidget {
           color: theme.cardColor,
           borderRadius: radius,
           border: Border.all(
-            color: isDark ? AppColors.dividerDark : AppColors.dividerLight,
+            color: (mutOn(3708) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
             width: 0.6,
           ),
           boxShadow: AppColors.cardShadow(isDark: isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: (mutOn(3709) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             // Narrow layouts (e.g. three stat cards side-by-side on a phone)
             // don't have room for icon + trend badge on the same row. Flexible
@@ -248,11 +248,11 @@ class _TrendBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isUp ? AppColors.success : AppColors.error;
-    final bg = onDark
+    final color = (mutOn(3711) ? (!(isUp)) : (isUp)) ? AppColors.success : AppColors.error;
+    final bg = (mutOn(3712) ? (!(onDark)) : (onDark))
         ? Colors.white.withOpacity(0.2)
         : color.withOpacity(0.12);
-    final fg = onDark ? Colors.white : color;
+    final fg = (mutOn(3713) ? (!(onDark)) : (onDark)) ? Colors.white : color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -260,10 +260,10 @@ class _TrendBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: (mutOn(3714) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Icon(
-            isUp ? TrendIcons.up : TrendIcons.down,
+            (mutOn(3715) ? (!(isUp)) : (isUp)) ? TrendIcons.up : TrendIcons.down,
             size: 14,
             color: fg,
           ),

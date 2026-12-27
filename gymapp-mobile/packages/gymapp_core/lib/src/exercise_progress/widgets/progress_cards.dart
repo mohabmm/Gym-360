@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/app_card.dart';
@@ -205,7 +205,7 @@ class MuscleBalanceCard extends StatelessWidget {
           Text(strings.muscleBalance, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           Text(strings.setsThisMonth, style: text.bodySmall?.copyWith(color: context.mutedText)),
           const SizedBox(height: 10),
-          for (final g in balance.groups.take(6)) _MuscleBar(group: g, top: balance.topSets, strings: strings, lagging: g.key == behind),
+          for (final g in (mutOn(849) ? (balance.groups.skip(6)) : (balance.groups.take(6)))) _MuscleBar(group: g, top: balance.topSets, strings: strings, lagging: (mutOn(850) ? (g.key != behind) : (g.key == behind))),
           if (behind != null) ...[
             const SizedBox(height: 6),
             _Nudge(text: strings.behindNudge(behind, audience)),
@@ -236,10 +236,10 @@ class _MuscleBar extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(5),
               child: LinearProgressIndicator(
-                value: top == 0 ? 0 : group.value / top,
+                value: (mutOn(852) ? (top != 0) : (top == 0)) ? 0 : group.value / top,
                 minHeight: 10,
                 backgroundColor: const Color(0xFFEEF1F5),
-                color: lagging ? AppColors.warning : AppColors.primary,
+                color: (mutOn(853) ? (!(lagging)) : (lagging)) ? AppColors.warning : AppColors.primary,
               ),
             ),
           ),

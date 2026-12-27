@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart' show sessionsAr;
 import 'package:intl/intl.dart';
 
@@ -10,7 +10,7 @@ class RecordSessionStrings {
 
   const RecordSessionStrings(this.isArabic);
 
-  String _t(String ar, String en) => isArabic ? ar : en;
+  String _t(String ar, String en) => (mutOn(13107) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get title => _t('تسجيل حصة', 'Record session');
   String get when => _t('متى الحصة؟', 'When is the session?');
@@ -44,13 +44,13 @@ class RecordSessionStrings {
   String minutes(int m) => _t('$m د', '$m min');
 
   String leftAfter(int left, int total) => _t(
-        'متبقي $left من $total ← ${left - 1} بعد هذه الحصة',
-        '$left of $total left → ${left - 1} after this',
+        'متبقي $left من $total ← ${(mutOn(13108) ? (left + 1) : (left - (mutOn(13109) ? (2) : (1))))} بعد هذه الحصة',
+        '$left of $total left → ${(mutOn(13110) ? (left + 1) : (left - (mutOn(13111) ? (2) : (1))))} after this',
       );
 
-  String left(int n) => _t(n <= 0 ? 'مفيش حصص متبقية' : 'متبقي ${sessionsAr(n)}', n == 1 ? '1 session left' : '$n sessions left');
+  String left(int n) => _t((mutOn(13112) ? (n < 0) : mutOn(13113) ? (n > 0) : (n <= (mutOn(13114) ? (1) : (0)))) ? 'مفيش حصص متبقية' : 'متبقي ${sessionsAr(n)}', (mutOn(13115) ? (n != 1) : (n == (mutOn(13116) ? (2) : (1)))) ? '1 session left' : '$n sessions left');
 
-  String willConfirm(String name) => name.isEmpty
+  String willConfirm(String name) => (mutOn(13117) ? (!(name.isEmpty)) : mutOn(13118) ? (name.isNotEmpty) : (name.isEmpty))
       ? _t('سيُطلب من العميل تأكيد الحصة.', 'The client will be asked to confirm.')
       : _t('سيُطلب من $name تأكيد الحصة.', '$name will be asked to confirm.');
 
@@ -63,9 +63,9 @@ class RecordSessionStrings {
       };
 
   String day(DateTime d, SessionTimeDraft draft) {
-    if (DateUtils.isSameDay(d, draft.today)) return today;
-    if (DateUtils.isSameDay(d, draft.yesterday)) return yesterday;
-    return DateFormat('EEE d MMM', isArabic ? 'ar' : 'en').format(d);
+    if ((mutOn(13119) ? (!(DateUtils.isSameDay(d, draft.today))) : (DateUtils.isSameDay(d, draft.today)))) return today;
+    if ((mutOn(13120) ? (!(DateUtils.isSameDay(d, draft.yesterday))) : (DateUtils.isSameDay(d, draft.yesterday)))) return yesterday;
+    return DateFormat('EEE d MMM', (mutOn(13121) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
   }
 
   String _clock(BuildContext context, DateTime t) =>
