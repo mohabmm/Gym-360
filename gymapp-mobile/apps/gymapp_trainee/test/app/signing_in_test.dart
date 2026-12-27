@@ -299,7 +299,9 @@ void _nextMemberTests() {
     await app.go(tester, AppRoutes.waterTracker);
     expect(find.text('1.5L'), findsNothing);
   });
+}
 
+void _signOutTests() {
   memberTest('forgets the photos it showed: the next one\'s phone asks the server for them itself', (tester, app) async {
     const photo = 'api/v1/progress/photos/ph-1/file';
     app.server.answers[ApiEndpoints.progressPhotos] = [
@@ -318,9 +320,7 @@ void _nextMemberTests() {
 
     expect(app.server.reads('/$photo'), 2);
   });
-}
 
-void _signOutTests() {
   memberTest('keeps nothing of the member on the phone itself', (tester, app) async {
     await app.open(tester);
     const kept = [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox];
