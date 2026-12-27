@@ -119,9 +119,6 @@ function SeasonalList({ overrides, onChange, onLeave, onRemove }: SeasonalListPr
             ))}
           </div>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">
-          Configured: {gymName} ({gymId.slice(0, 8)})
-        </p>
     </>
   );
 }
@@ -396,6 +393,9 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
           </button>
         </div>
         <SeasonalList overrides={seasonalOverrides} onChange={updateSeasonal} onLeave={saveSeasonalEdits} onRemove={removeSeasonal} />
+        <p className="mt-3 text-xs text-muted-foreground">
+          Configured: {gymName} ({gymId.slice(0, 8)})
+        </p>
       </section>
     </div>
   );
