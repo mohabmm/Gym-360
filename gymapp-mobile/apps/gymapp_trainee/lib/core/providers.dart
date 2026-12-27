@@ -229,15 +229,17 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // check-in screen reads user.gymMemberships to get the member number).
     final user = await _fetchProfileOr(response.user);
     await _cacheUser(user);
+    // The profile names the gym when the login did not: without one every screen is empty.
+    final activeGymId = await memberGymId(user, storage);
 
     state = AsyncData(AuthState(
       status: AuthStatus.authenticated,
       user: user,
-      currentGymId: gymId,
+      currentGymId: activeGymId,
     ));
 
     // Initialize FCM
-    _initializeFcm(gymId);
+    _initializeFcm(activeGymId);
   }
 
   /// Full profile from the BE, or [fallback] (the partial login-response

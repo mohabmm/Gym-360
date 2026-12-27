@@ -25,7 +25,7 @@ void _signedOutTests() {
     await app.open(tester, signedIn: false);
 
     // Members are added at the desk: the sign-up screens are closed too.
-    for (final address in [AppRoutes.home, AppRoutes.membership, AppRoutes.settings, AppRoutes.register, AppRoutes.consent]) {
+    for (final address in [AppRoutes.home, AppRoutes.membership, AppRoutes.settings, AppRoutes.register, AppRoutes.consent, AppRoutes.profileSetup, AppRoutes.linkGym]) {
       await app.go(tester, address);
       expect(app.at, AppRoutes.login, reason: address);
     }
@@ -55,6 +55,32 @@ void _signInTests() {
     expect(find.text('باقي 7 من 10 حصص'), findsOneWidget);
     expect(app.server.reads(ApiEndpoints.featureFlagsMe), 1);
     expect(find.text('التمارين'), findsNothing, reason: 'this gym has no workouts tab');
+  });
+
+  // Nothing loaded for them until they closed the app and opened it again.
+  memberTest('works when only the profile names the member\'s gym', (tester, app) async {
+    final reply = app.server.replies['POST ${ApiEndpoints.login}'] as Map;
+    app.server.replies['POST ${ApiEndpoints.login}'] = {
+      ...reply,
+      'user': {...member(), 'gymId': null, 'gymMemberships': null},
+    };
+    await app.open(tester, signedIn: false);
+
+    await _signIn(tester, app);
+
+    expect(find.text('باقي 7 من 10 حصص'), findsOneWidget);
+  });
+
+  memberTest('a coach\'s account is told this app is for members, and is not signed in', (tester, app) async {
+    final reply = app.server.replies['POST ${ApiEndpoints.login}'] as Map;
+    app.server.replies['POST ${ApiEndpoints.login}'] = {...reply, 'user': {...member(), 'role': 'Trainer'}};
+    await app.open(tester, signedIn: false);
+
+    await _signIn(tester, app);
+
+    expect(app.at, AppRoutes.login);
+    expect(await app.storage.getAccessToken(), isNull);
+    expect(find.text('الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.'), findsOneWidget);
   });
 
   for (final (what, email, password, says) in const [

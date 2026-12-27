@@ -115,6 +115,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
 /// accounts at the front desk. Turn this on once self sign-up links to a gym.
 const bool kSelfSignupEnabled = false;
 
+/// The steps of signing up alone, all closed with it.
+const _signupRoutes = {AppRoutes.register, AppRoutes.consent, AppRoutes.profileSetup, AppRoutes.linkGym};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = _AuthChangeNotifier(ref);
   ref.onDispose(authNotifier.dispose);
@@ -129,21 +132,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoading = authState.isLoading;
       final auth = authState.valueOrNull;
 
-      final isAuthRoute = state.matchedLocation == AppRoutes.login ||
-          state.matchedLocation == AppRoutes.register ||
-          state.matchedLocation == AppRoutes.consent ||
-          state.matchedLocation == AppRoutes.profileSetup ||
-          state.matchedLocation == AppRoutes.linkGym;
+      final isSignup = _signupRoutes.contains(state.matchedLocation);
+      final isAuthRoute = isSignup || state.matchedLocation == AppRoutes.login;
+      if (isSignup && !kSelfSignupEnabled) return AppRoutes.login;
 
       // While auth is loading (checking token/fetching profile), redirect
       // non-auth routes to login so the user never sees the home screen
       // before authentication is confirmed.
-      if (!kSelfSignupEnabled &&
-          (state.matchedLocation == AppRoutes.register ||
-              state.matchedLocation == AppRoutes.consent)) {
-        return AppRoutes.login;
-      }
-
       if (isLoading || auth == null || auth.status == AuthStatus.unknown) {
         return isAuthRoute ? null : AppRoutes.login;
       }
