@@ -61,7 +61,7 @@ const usualPlan = (plans: SubscriptionPlan[]) => (plans.find((p) => p.code === '
 
 export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
   const { data, isError } = usePlans();
-  const plans = (data?.data ?? []).filter((p) => p.isActive);
+  const plans = data?.data ?? [];
   const [picked, setPicked] = useState<string>();
   const approve = useApproveGym();
   const changePlan = useChangePlan();

@@ -9,7 +9,6 @@ import { useGuardedSave } from '@/components/plans/use-guarded-save';
 
 export interface EditGymForm {
   name: string;
-  ownerName: string;
 }
 
 export interface ChangePlanInput {

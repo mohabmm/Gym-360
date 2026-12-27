@@ -21,7 +21,7 @@ interface FeatureRef {
 interface GymOverrideRef {
   id: string;
   featureId: string;
-  overrideValue: string;
+  overrideValue: boolean;
 }
 
 interface UsageBarProps {
@@ -88,10 +88,9 @@ function CurrentPlanCard({ gym, summary, onChangePlan }: { gym: Gym; summary: Gy
   );
 }
 
-function OverrideCell({ overrideValue }: { overrideValue: string | undefined }) {
-  if (!overrideValue) return <span className="text-xs text-muted-foreground">Plan Default</span>;
-  const forcedOn = overrideValue === 'force_on';
-  return <StatusBadge variant={forcedOn ? 'active' : 'suspended'} label={forcedOn ? 'Force ON' : 'Force OFF'} />;
+function OverrideCell({ override }: { override: GymOverrideRef | undefined }) {
+  if (!override) return <span className="text-xs text-muted-foreground">Plan Default</span>;
+  return <StatusBadge variant={override.overrideValue ? 'active' : 'suspended'} label={override.overrideValue ? 'Force ON' : 'Force OFF'} />;
 }
 
 function overrideActionLabel(isBusy: boolean, hasOverride: boolean): string {
@@ -141,7 +140,7 @@ function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrid
                     <StatusBadge variant={planDefault ? 'active' : 'inactive'} label={planDefault ? 'ON' : 'OFF'} />
                   </td>
                   <td className="py-2 px-3">
-                    <OverrideCell overrideValue={override?.overrideValue} />
+                    <OverrideCell override={override} />
                   </td>
                   <td className="py-2 px-3">
                     <ChangesOnly>

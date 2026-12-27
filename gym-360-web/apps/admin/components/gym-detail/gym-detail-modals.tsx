@@ -156,7 +156,7 @@ export function DeleteGymModal({ gym, actions, onClose }: GymModalProps) {
 }
 
 export function EditGymModal({ gym, actions, onClose }: GymModalProps) {
-  const [form, setForm] = useState({ name: gym.name, ownerName: gym.ownerName ?? '' });
+  const [form, setForm] = useState({ name: gym.name });
 
   return (
     <Modal
@@ -168,7 +168,7 @@ export function EditGymModal({ gym, actions, onClose }: GymModalProps) {
         <ModalFooter
           onCancel={onClose}
           onConfirm={() => actions.saveEdit(form, onClose)}
-          disabled={actions.busyAction}
+          disabled={actions.busyAction || !form.name.trim()}
           busy={actions.busyAction}
           busyLabel="Saving..."
           label="Save"
@@ -177,25 +177,11 @@ export function EditGymModal({ gym, actions, onClose }: GymModalProps) {
       }
     >
       <div className="space-y-4">
-        {actions.actionError && (
-          <div role="alert" data-testid="gym-edit-error" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>{actions.actionError}</span>
-          </div>
-        )}
         <Field label="Gym Name">
           <input
             type="text"
             value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
-          />
-        </Field>
-        <Field label="Owner Name">
-          <input
-            type="text"
-            value={form.ownerName}
-            onChange={(e) => setForm((f) => ({ ...f, ownerName: e.target.value }))}
+            onChange={(e) => setForm({ name: e.target.value })}
             className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
           />
         </Field>
@@ -214,8 +200,6 @@ interface ChangePlanModalProps {
 export function ChangePlanModal({ actions, plans, currentPlanId, onClose }: ChangePlanModalProps) {
   const [targetPlanId, setTargetPlanId] = useState(currentPlanId);
   const [reason, setReason] = useState('');
-  // A plan that is switched off can't be given to a gym; the one it is on is shown so that nothing looks changed.
-  const offered = plans.filter((p) => p.isActive || p.id === currentPlanId);
   const canSubmit = targetPlanId !== currentPlanId && Boolean(reason.trim());
   const handleChangePlan = async () => {
     if (!canSubmit) return;
@@ -248,7 +232,7 @@ export function ChangePlanModal({ actions, plans, currentPlanId, onClose }: Chan
             className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
           >
             {!currentPlanId && <option value="">Choose a plan</option>}
-            {offered.map((p) => (
+            {plans.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} — {formatCurrency(p.monthlyPriceEgp)}/mo
               </option>
