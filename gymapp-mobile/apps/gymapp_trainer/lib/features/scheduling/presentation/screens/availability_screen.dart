@@ -341,10 +341,12 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  isArabic ? 'الاجازات وايام التوقف' : 'Time off',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                Expanded(
+                  child: Text(
+                    isArabic ? 'الإجازات وأيام التوقف' : 'Time off',
+                    style: theme.textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: () => _addBlockedDates(context, isArabic),
