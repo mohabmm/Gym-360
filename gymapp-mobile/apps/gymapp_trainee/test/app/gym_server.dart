@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../exercise_progress_fixtures.dart';
@@ -91,7 +93,19 @@ class GymServer {
   /// The server's own code for a failing address.
   final Map<String, String> codes = {};
 
+  final Map<String, Completer<void>> _held = {};
+
+  /// [method] on [path] gets no answer until the returned function is called.
+  void Function() hold(String method, String path) {
+    final answer = _held['$method $path'] = Completer<void>();
+    return () {
+      _held.remove('$method $path');
+      answer.complete();
+    };
+  }
+
   GymServer() {
+    http.delay = (request) => _held['${request.method} ${request.path}']?.future;
     http.onAny(respond: (request) {
       final failure = failing[request.path];
       if (failure != null) {

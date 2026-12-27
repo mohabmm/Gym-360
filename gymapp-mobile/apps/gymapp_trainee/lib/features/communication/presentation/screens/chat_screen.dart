@@ -261,7 +261,8 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
       if (!mounted) return;
       setState(() {
         _pending.removeWhere((m) => m.id == optimistic.id);
-        _messageController.text = content;
+        // What they started to write meanwhile stays, under the one that did not go.
+        _messageController.text = [content, _messageController.text].where((t) => t.isNotEmpty).join('\n');
       });
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

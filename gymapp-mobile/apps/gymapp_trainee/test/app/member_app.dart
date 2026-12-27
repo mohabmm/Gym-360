@@ -66,6 +66,27 @@ class PhoneShareSheet extends SharePlatform {
   }
 }
 
+/// The live line of the chat: the test sends what the coach's side would.
+class LiveChat extends Fake implements ChatRealtime {
+  final _received = StreamController<Map<String, dynamic>>.broadcast();
+  final _read = StreamController<Map<String, dynamic>>.broadcast();
+
+  /// The conversations the app listens to now.
+  final joined = <String>{};
+
+  @override
+  Stream<Map<String, dynamic>> get onMessageReceived => _received.stream;
+  @override
+  Stream<Map<String, dynamic>> get onMessagesRead => _read.stream;
+  @override
+  Future<void> joinConversation(String conversationId) async => joined.add(conversationId);
+  @override
+  Future<void> leaveConversation(String conversationId) async => joined.remove(conversationId);
+
+  void messageIn(String conversationId) => _received.add({'conversationId': conversationId});
+  void readIn(String conversationId) => _read.add({'conversationId': conversationId});
+}
+
 const _boxes = [
   StorageKeys.userBox,
   StorageKeys.gymBox,
@@ -98,6 +119,7 @@ void memberTest(String description, Future<void> Function(WidgetTester tester, M
 class MemberApp {
   final GymServer server = GymServer();
   final PhonePushes pushes = PhonePushes();
+  final LiveChat liveChat = LiveChat();
   final PhoneShareSheet shareSheet = PhoneShareSheet();
   final FakeSecureStorage storage = FakeSecureStorage();
   ProviderContainer? _container;
@@ -153,7 +175,7 @@ class MemberApp {
       fcmServiceProvider.overrideWithValue(pushes),
       featureFlagServiceProvider.overrideWith(createTraineeFeatureFlagService),
       brandingHubServiceProvider.overrideWithValue(null),
-      chatRealtimeProvider.overrideWithValue(null),
+      chatRealtimeProvider.overrideWithValue(liveChat),
     ]);
     container.read(apiClientProvider).dio
       ..httpClientAdapter = server.http

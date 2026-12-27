@@ -83,18 +83,6 @@ final unreadNotificationCountProvider = FutureProvider.autoDispose<int>((ref) as
   return repo.getUnreadNotificationCount(gymId: gymId);
 });
 
-final notificationPreferencesProvider =
-    FutureProvider.autoDispose<NotificationPreferenceModel>((ref) async {
-  ref.keepForMember();
-  final authState = ref.watch(authProvider).valueOrNull;
-  if (authState?.user == null) {
-    throw Exception('No authenticated user');
-  }
-  final gymId = authState?.currentGymId;
-  final repo = ref.watch(notificationsRepositoryProvider);
-  return repo.getNotificationPreferences(gymId: gymId);
-});
-
 /// Active conversation ID for the chat screen
 final activeConversationIdProvider = StateProvider<String?>((ref) => null);
 

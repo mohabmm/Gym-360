@@ -128,26 +128,4 @@ void main() {
       expect(await notifications.getUnreadNotificationCount(), 5);
     });
   });
-
-  group('Notification preferences screen', () {
-    test('GET + PUT cycle', () async {
-      t.adapter.onGet(
-        ApiEndpoints.notificationPreferences,
-        respond: (_) => t.adapter.ok(Samples.notificationPrefs()),
-      );
-      t.adapter.onPut(
-        ApiEndpoints.notificationPreferences,
-        respond: (_) => t.adapter.noContent(),
-      );
-
-      final prefs = await notifications.getNotificationPreferences(gymId: 'gym-1');
-      expect(prefs.promotions, false);
-      await notifications.updateNotificationPreferences({
-        'userId': 'user-1',
-        'gymId': 'gym-1',
-        'promotions': true,
-      });
-      expect(t.adapter.recorded.last.bodyAsMap!['promotions'], true);
-    });
-  });
 }

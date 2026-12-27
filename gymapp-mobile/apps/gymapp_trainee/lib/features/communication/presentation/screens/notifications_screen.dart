@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
+import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 
 /// Notifications inbox. Reached from the bell in the home app bar. Lists the
@@ -34,8 +35,8 @@ class NotificationsScreen extends ConsumerWidget {
               final repo = ref.read(notificationsRepositoryProvider);
               try {
                 await repo.markAllNotificationsRead();
-              } catch (_) {
-                // Non-critical.
+              } catch (e) {
+                if (context.mounted) showFriendlyError(context, e);
               }
               ref.invalidate(notificationsProvider);
               ref.invalidate(unreadNotificationCountProvider);

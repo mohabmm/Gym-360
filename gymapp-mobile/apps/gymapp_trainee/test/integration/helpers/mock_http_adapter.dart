@@ -38,6 +38,9 @@ class MockHttpAdapter implements HttpClientAdapter {
   final List<RecordedRequest> recorded = [];
   final List<_Route> _routes = [];
 
+  /// Waited for before a request is answered: a slow connection.
+  Future<void>? Function(RecordedRequest request)? delay;
+
   /// Register a responder for a method + path.
   ///
   /// Path matching is an exact string match against the full request path
@@ -137,6 +140,7 @@ class MockHttpAdapter implements HttpClientAdapter {
       body: requestBody,
     );
     recorded.add(recordedRequest);
+    await delay?.call(recordedRequest);
 
     final route = _routes.firstWhere(
       (r) => r.matches(recordedRequest),
