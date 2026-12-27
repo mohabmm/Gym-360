@@ -16,14 +16,14 @@ public sealed class NotificationPreferenceTests
         var preference = Preference();
 
         foreach (var type in Enum.GetValues<NotificationType>())
-            (preference.IsPushEnabled(type), preference.IsInAppEnabled(type), preference.IsEnabled(type)).Should().Be((true, true, true));
+            (preference.IsPushEnabled(type), preference.IsInAppEnabled(type)).Should().Be((true, true));
     }
 
     [Theory]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
-    [InlineData(false, false, false)]
-    public void A_notice_is_off_only_when_both_its_switches_are_off(bool push, bool inApp, bool enabled)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Each_of_a_notices_two_switches_moves_on_its_own(bool push, bool inApp)
     {
         var preference = Preference();
 
@@ -31,7 +31,6 @@ public sealed class NotificationPreferenceTests
 
         preference.IsPushEnabled(NotificationType.PackageLow).Should().Be(push);
         preference.IsInAppEnabled(NotificationType.PackageLow).Should().Be(inApp);
-        preference.IsEnabled(NotificationType.PackageLow).Should().Be(enabled);
         preference.IsPushEnabled(NotificationType.Message).Should().BeTrue("the other switches are not touched");
         preference.Preferences.Should().ContainSingle(p => p.NotificationType == NotificationType.PackageLow);
     }

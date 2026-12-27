@@ -14,9 +14,9 @@ public static class BillingSeeder
         var ctx = sp.GetRequiredService<BillingDbContext>();
         var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("BillingSeeder");
 
-        // Per-row upsert by stable key. The previous all-or-nothing gate skipped
-        // any catalog change made in BillingSeedData.cs (new plan, new feature,
-        // toggled plan_feature, edited storage limit) once the tables had rows.
+        // Adds the plans, features and plan features that are missing, row by row. What is already
+        // there is left alone: the super admin switches plan features on and off, and a restart
+        // must not put the built-in values back.
 
         var newPlanCount = await InsertNewPlansAsync(ctx, logger, ct);
         var newFeatureCount = await InsertNewFeaturesAsync(ctx, logger, ct);
@@ -25,9 +25,9 @@ public static class BillingSeeder
         if (newPlanCount > 0 || newFeatureCount > 0)
             await ctx.SaveChangesAsync(ct);
 
-        var planFeatures = await SyncPlanFeaturesAsync(ctx, ct);
-        if (planFeatures.HasChanges)
-            logger.LogInformation("BillingSeeder: plan_features +{Added} / ~{Updated}", planFeatures.Added, planFeatures.Updated);
+        var newPlanFeatureCount = await InsertNewPlanFeaturesAsync(ctx, ct);
+        if (newPlanFeatureCount > 0)
+            logger.LogInformation("BillingSeeder: plan_features +{Added}", newPlanFeatureCount);
 
         var storageLimits = await SyncStorageLimitsAsync(ctx, ct);
         if (storageLimits.HasChanges)
@@ -68,43 +68,21 @@ public static class BillingSeeder
         return newFeatures.Count;
     }
 
-    private static async Task<SyncCounts> SyncPlanFeaturesAsync(BillingDbContext ctx, CancellationToken ct)
+    private static async Task<int> InsertNewPlanFeaturesAsync(BillingDbContext ctx, CancellationToken ct)
     {
         // Rebuild the plan-feature matrix using the actual Feature ids in the DB
         // (not the just-generated in-memory ones, which were discarded if a
         // matching code already existed).
         var allFeatures = await ctx.Features.AsNoTracking().ToListAsync(ct);
         var seedPlanFeatures = BillingSeedData.GetPlanFeatures(allFeatures);
-        var existingPlanFeatures = await ctx.PlanFeatures.ToListAsync(ct);
-        var existingByKey = existingPlanFeatures
-            .ToDictionary(pf => (pf.PlanId, pf.FeatureId));
+        var existing = (await ctx.PlanFeatures.AsNoTracking()
+                .Select(pf => new { pf.PlanId, pf.FeatureId })
+                .ToListAsync(ct))
+            .ToHashSet();
 
-        var counts = new SyncCounts();
-        foreach (var pf in seedPlanFeatures)
-        {
-            if (existingByKey.TryGetValue((pf.PlanId, pf.FeatureId), out var current))
-            {
-                counts.Updated += SyncIsEnabled(current, pf);
-                continue;
-            }
-
-            await ctx.PlanFeatures.AddAsync(pf, ct);
-            counts.Added++;
-        }
-
-        return counts;
-    }
-
-    // Sync IsEnabled if BillingSeedData was edited. LimitValue is
-    // intentionally not synced here — it's per-plan-per-feature
-    // override territory and admins may tune it via the UI.
-    private static int SyncIsEnabled(PlanFeature current, PlanFeature seed)
-    {
-        if (current.IsEnabled == seed.IsEnabled)
-            return 0;
-
-        current.Update(seed.IsEnabled, current.LimitValue);
-        return 1;
+        var missing = seedPlanFeatures.Where(pf => !existing.Contains(new { pf.PlanId, pf.FeatureId })).ToList();
+        await ctx.PlanFeatures.AddRangeAsync(missing, ct);
+        return missing.Count;
     }
 
     private static async Task<SyncCounts> SyncStorageLimitsAsync(BillingDbContext ctx, CancellationToken ct)

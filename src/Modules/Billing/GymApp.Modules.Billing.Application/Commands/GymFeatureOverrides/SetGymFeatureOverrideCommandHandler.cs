@@ -78,7 +78,7 @@ internal sealed class SetGymFeatureOverrideCommandHandler : ICommandHandler<SetG
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         // Bust GymPlanService cache so the override takes effect immediately (cache TTL is 5 min).
-        await _cacheService.RemoveAsync($"v2:plan-features:{request.GymId}", cancellationToken);
+        await _cacheService.RemoveAsync(GymPlanCache.KeyFor(request.GymId), cancellationToken);
 
         return Result.Success();
     }

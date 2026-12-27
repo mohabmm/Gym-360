@@ -42,6 +42,9 @@ internal sealed class AddMemberCommandHandler : ICommandHandler<AddMemberCommand
         if (seat.IsFailure)
             return seat;
 
+        if (await IsNumberTakenAsync(request, cancellationToken))
+            return Result.Failure(GymErrors.MemberNumberTaken);
+
         var result = gym.AddMember(new MemberId(request.UserId));
         if (result.IsFailure)
             return result;
@@ -59,5 +62,13 @@ internal sealed class AddMemberCommandHandler : ICommandHandler<AddMemberCommand
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
+    }
+    private async Task<bool> IsNumberTakenAsync(AddMemberCommand request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.MemberNumber))
+            return false;
+
+        var holder = await _memberDirectory.FindMemberIdByNumberAsync(request.GymId, request.MemberNumber, cancellationToken);
+        return holder is not null && holder != request.UserId;
     }
 }

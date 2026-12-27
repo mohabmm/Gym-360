@@ -141,11 +141,9 @@ public sealed class User : Entity
 
     public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
     {
-        if (IsActiveAt(gymId, role))
-            return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
-
-        if (IsSingleGymRole(role) && IsActiveElsewhere(gymId))
-            return Result.Failure(Errors.UserErrors.AlreadyActiveInAnotherGym);
+        var allowed = MayJoin(gymId, role);
+        if (allowed.IsFailure)
+            return allowed;
 
         // Trainees must always have a MemberNumber so the trainee app's QR check-in
         // works. Non-trainee roles (Owner/Staff/Trainer) don't need one.
@@ -163,11 +161,30 @@ public sealed class User : Entity
         return Result.Success();
     }
 
-    private bool IsActiveAt(Guid gymId, UserRole role) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId == gymId && m.Role == role);
+    private Result MayJoin(Guid gymId, UserRole role)
+    {
+        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
+            return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
 
-    private bool IsActiveElsewhere(Guid gymId) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId != gymId);
+        var current = IsSingleGymRole(role) ? _gymMemberships.Find(m => m.IsActive) : null;
+        if (current is null)
+            return Result.Success();
+
+        return Result.Failure(current.GymId == gymId
+            ? Errors.UserErrors.AlreadyInGymInAnotherRole
+            : Errors.UserErrors.AlreadyActiveInAnotherGym);
+    }
+
+    /// <summary>
+    /// The person no longer belongs to the gym in this role, so they are free to join another one.
+    /// The old membership stays as history; joining again starts a new one.
+    /// </summary>
+    public void LeaveGym(Guid gymId, UserRole role)
+    {
+        foreach (var membership in _gymMemberships.Where(m => m.IsActiveAs(gymId, role)))
+            membership.Deactivate();
+        UpdatedAt = DateTime.UtcNow;
+    }
 
     // One-Gym principal rule (CLAUDE.md Rule 11): Trainer/Trainee/GymStaff hold at
     // most one Active membership across ALL gyms — enforced in the DB by the filtered

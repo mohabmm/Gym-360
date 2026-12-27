@@ -11,11 +11,6 @@ public interface IStreakRepository
         StreakType streakType,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Streak>> GetAllByUserAsync(
-        Guid userId,
-        Guid gymId,
-        CancellationToken cancellationToken = default);
-
     Task AddAsync(Streak streak, CancellationToken cancellationToken = default);
 
     void Update(Streak streak);

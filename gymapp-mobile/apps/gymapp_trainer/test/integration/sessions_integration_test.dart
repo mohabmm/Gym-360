@@ -1,134 +1,248 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/core/providers.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/screens/live_session_screen.dart';
+import 'package:gymapp_trainer/features/sessions/presentation/screens/post_session_log_screen.dart';
 
+import 'helpers/coach_page.dart';
 import 'helpers/sample_payloads.dart';
+import 'helpers/signed_in_coach.dart';
 import 'helpers/test_api_client.dart';
 
-/// Covers LiveSessionScreen and PostSessionLogScreen (the two session-flow
-/// entry points the trainer app uses).
-void main() {
-  late TestApiClient t;
+/// A booked session from its start to its closed log, in a gym that takes bookings. (These tests
+/// used to send the requests themselves, so the screens could break without a failure.)
+late TestApiClient t;
 
+/// What the server has saved for the session. Like the real one, each save replaces the whole list.
+late List<Map<String, dynamic>> _saved;
+late String _status;
+
+const _session = SessionId('session-1');
+const _path = '/api/v1/scheduling/sessions/session-1';
+
+/// `SessionExerciseLogDto` made from what the app sent.
+Map<String, dynamic> _log(Map<String, dynamic> sent) => {
+      'id': 'log-${sent['orderIndex']}',
+      'sessionId': 'session-1',
+      'exerciseId': null,
+      'exerciseName': sent['exerciseName'],
+      'exerciseNameAr': null,
+      'orderIndex': sent['orderIndex'],
+      'sets': sent['sets'] ?? (sent['setEntries'] as List).length,
+      'reps': sent['reps'] ?? '10',
+      'weight': sent['weight'],
+      'notes': sent['notes'],
+      'createdAt': '2026-12-20T10:00:00',
+      'updatedAt': null,
+      'target': null,
+      'measure': sent['measure'] ?? 'reps',
+      'setEntries': [
+        for (final s in sent['setEntries'] as List? ?? const [])
+          {'reps': (s as Map)['reps'], 'seconds': s['seconds'], 'weight': s['weight'], 'note': s['note']},
+      ],
+    };
+
+/// Opens the app on the live session; its log and Home are where the app goes next.
+Future<void> _open(WidgetTester tester, {String at = '/sessions/session-1/live'}) async {
+  final container = (await tester.runAsync(
+    () => signedInCoach(t, overrides: [testModeProvider.overrideWith((ref) => false)]),
+  ))!;
+  addTearDown(container.dispose);
+  tester.view.physicalSize = const Size(1200, 2800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp.router(
+      routerConfig: GoRouter(initialLocation: at, routes: [
+        GoRoute(path: '/sessions/:id/live', builder: (_, s) => LiveSessionScreen(sessionId: s.pathParameters['id']!)),
+        GoRoute(
+          path: '/sessions/:id/log',
+          builder: (_, s) => PostSessionLogScreen(sessionId: s.pathParameters['id']!, initialNotes: s.extra as String?),
+        ),
+        GoRoute(path: '/home', builder: (_, __) => const Text('home')),
+      ]),
+      supportedLocales: const [Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _addSet(WidgetTester tester, String exercise, String reps, String weight) async {
+  await tapAndSettle(tester, find.text('Add Set'));
+  await fillFields(tester, {'Exercise': exercise, 'Reps': reps, 'Weight (kg)': weight});
+  await tapAndSettle(tester, find.text('Log'));
+}
+
+Future<void> _complete(WidgetTester tester) async {
+  await tapAndSettle(tester, find.text('Complete Session'));
+  await tapAndSettle(tester, find.text('Yes, complete'));
+}
+
+/// The exercises the server has at the end, each with its sets: "Squat 10x60.0 8x70.0".
+List<String> _kept() => [
+      for (final log in _saved)
+        [log['exerciseName'], for (final s in log['setEntries'] as List) '${(s as Map)['reps']}x${s['weight']}'].join(' '),
+    ];
+
+void main() {
   setUp(() {
     t = buildTestApiClient();
+    _saved = [];
+    _status = 'Confirmed';
+    void moves(String step, {required String from, required String to}) => t.adapter.onPost('$_path/$step', respond: (_) {
+          if (_status != from) return t.adapter.error(400, code: 'Scheduling.InvalidStatusTransition');
+          _status = to;
+          return t.adapter.noContent();
+        });
+    moves('start', from: 'Confirmed', to: 'InProgress');
+    moves('complete', from: 'InProgress', to: 'Completed');
+    t.adapter
+      ..onGet(ApiEndpoints.sessionById(_session), respond: (_) => t.adapter.ok(Samples.session(status: _status)))
+      ..onGet(ApiEndpoints.sessionExerciseLogs(_session), respond: (_) => t.adapter.ok(_saved))
+      ..onPost(ApiEndpoints.sessionTrainerLog(_session), respond: (_) => t.adapter.noContent())
+      ..onGet(ApiEndpoints.gymMembers(kGym), respond: (_) => t.adapter.ok({'items': [Samples.clientUser()]}));
+  });
+  group('the session', _liveTests);
+  group('its log', _logTests);
+}
+
+void _serverSavesExercises() => t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session), respond: (r) {
+      _saved = [for (final i in r.bodyAsMap!['items'] as List) _log(Map<String, dynamic>.from(i as Map))];
+      return t.adapter.created(_saved);
+    });
+
+void _liveTests() {
+  testWidgets('it is started, completed, and only then its sets are saved, one exercise with all its sets', (tester) async {
+    _serverSavesExercises();
+    await _open(tester);
+    expect(find.text('Mona Ali'), findsOneWidget);
+    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, 'Squat', '8', '70');
+    await _addSet(tester, 'Push up', '15', '');
+
+    await _complete(tester);
+
+    expect([for (final r in t.adapter.recorded) if (r.method == 'POST' && r.path.startsWith(_path)) r.path.substring(_path.length)],
+        ['/start', '/complete', '/exercise-logs']);
+    expect(_kept(), ['Squat 10x60.0 8x70.0', 'Push up 15xnull']);
+    expect(find.text('Session completed!'), findsOneWidget);
   });
 
-  test('GET /scheduling/sessions/{id} returns single session', () async {
-    t.adapter.onGet(
-      ApiEndpoints.sessionById(const SessionId('session-1')),
-      respond: (_) => t.adapter.ok(Samples.session()),
-    );
+  testWidgets('a session that is already running opens again instead of refusing', (tester) async {
+    _status = 'InProgress';
+    await _open(tester);
 
-    final s = await t.apiClient.get<SessionModel>(
-      ApiEndpoints.sessionById(const SessionId('session-1')),
-      parser: (d) => SessionModel.fromJson(d as Map<String, dynamic>),
-    );
-
-    final req = t.onlyRequest;
-    expect(req.method, 'GET');
-    expect(req.path, '/api/v1/scheduling/sessions/session-1');
-    expect(s.id, 'session-1');
-    expect(s.trainerId, 'trainer-1');
+    expect(find.text('Live Session'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  test('LiveSessionScreen — POST /sessions/{id}/trainer-log on complete',
-      () async {
-    t.adapter.onPost(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-      respond: (_) => t.adapter.noContent(),
-    );
+  testWidgets('a session that is over is not run again: the coach is told, and no timer starts', (tester) async {
+    _status = 'Completed';
+    await _open(tester);
 
-    await t.apiClient.postVoid(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-      data: {
-        'trainerId': kTrainerId,
-        'exercisesPerformed':
-            'ex:ex-1 set 1 10x60.0; ex:ex-1 set 2 10x60.0',
-        'clientEffortRating': 5,
-        'feedback': 'Nice form on bench',
-        'attendanceConfirmed': true,
-      },
-    );
-
-    final req = t.onlyRequest;
-    expect(req.method, 'POST');
-    expect(req.path, '/api/v1/scheduling/sessions/session-1/trainer-log');
-    expect(req.bodyAsMap!['trainerId'], kTrainerId);
-    expect(req.bodyAsMap!['clientEffortRating'], 5);
-    expect(req.bodyAsMap!['attendanceConfirmed'], true);
-    expect(req.bodyAsMap!['exercisesPerformed'], contains('ex:ex-1'));
+    expect(find.text('This session cannot be started in its current status.'), findsOneWidget);
+    expect(find.text('Live Session'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  test('LiveSessionScreen — attendance=true but no performed sets sends "-"',
-      () async {
-    t.adapter.onPost(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-2')),
-      respond: (_) => t.adapter.noContent(),
-    );
+  testWidgets('a session that is not completed keeps the coach on it, with the sets still there', (tester) async {
+    await _open(tester);
+    await _addSet(tester, 'Squat', '10', '60');
 
-    // Simulate UI path: _sets empty, notes empty → exercisesSummary = '-'.
-    await t.apiClient.postVoid(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-2')),
-      data: {
-        'trainerId': kTrainerId,
-        'exercisesPerformed': '-',
-        'clientEffortRating': 5,
-        'feedback': null,
-        'attendanceConfirmed': true,
-      },
-    );
+    await tapAndSettle(tester, find.text('Complete Session'));
+    await tapAndSettle(tester, find.text('Cancel'));
 
-    expect(t.onlyRequest.bodyAsMap!['exercisesPerformed'], '-');
-    expect(t.onlyRequest.bodyAsMap!.containsKey('feedback'), true);
+    expect(_status, 'InProgress');
+    expect(find.text('Squat'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
-  test('PostSessionLogScreen — trainer-log carries nextSessionFocus', () async {
-    t.adapter.onPost(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-      respond: (_) => t.adapter.noContent(),
-    );
+  testWidgets('sets that could not be saved are said, so the coach writes them again', (tester) async {
+    t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session), respond: (_) => t.adapter.error(503));
+    await _open(tester);
+    await _addSet(tester, 'Squat', '10', '60');
 
-    await t.apiClient.postVoid(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-      data: {
-        'trainerId': kTrainerId,
-        'exercisesPerformed': 'Focus on pull day tomorrow',
-        'clientEffortRating': 4,
-        'nextSessionFocus': 'Focus on pull day tomorrow',
-        'attendanceConfirmed': true,
-      },
-    );
+    await _complete(tester);
 
-    final body = t.onlyRequest.bodyAsMap!;
-    expect(body['clientEffortRating'], 4);
-    expect(body['nextSessionFocus'], 'Focus on pull day tomorrow');
+    expect(find.text('Session completed!'), findsOneWidget);
+    expect(find.text('The session is done, but its exercises were not saved. Add them here.'), findsOneWidget);
+  });
+}
+
+void _logTests() {
+  Future<void> addExercise(WidgetTester tester, String name) async {
+    await tapAndSettle(tester, find.text('Exercise'));
+    await fillFields(tester, {'Exercise name': name, 'Sets': '2', 'Reps': '12', 'Weight (kg)': '20'});
+  }
+
+  testWidgets('an exercise added on the log is saved after the ones done live, which stay as they were', (tester) async {
+    _serverSavesExercises();
+    await _open(tester);
+    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, 'Squat', '8', '70');
+    await _complete(tester);
+    expect(find.text('Saved from the session: Squat'), findsOneWidget);
+
+    await addExercise(tester, 'Row');
+    await tapAndSettle(tester, find.text('Close Session'));
+
+    expect([for (final log in _saved) (log['exerciseName'], log['orderIndex'])], [('Squat', 0), ('Row', 1)]);
+    expect(_kept().first, 'Squat 10x60.0 8x70.0');
+    expect((_saved.last['sets'], _saved.last['reps'], _saved.last['weight']), (2, '12', 20.0));
+    expect(find.text('home'), findsOneWidget);
   });
 
-  test('403 feature-gated error maps to FeatureGatedException', () async {
-    t.adapter.onPost(
-      ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-      respond: (_) => t.adapter.error(
-        403,
-        code: 'PLAN.FEATURE_NOT_AVAILABLE',
-        message: 'Not available on Free plan',
-        extras: {
-          'feature': 'session_logging',
-          'requiredPlan': 'Starter',
-        },
-      ),
-    );
+  testWidgets("the coach's notes go with the log, and no empty list of exercises", (tester) async {
+    await _open(tester, at: '/sessions/session-1/log');
 
-    await expectLater(
-      t.apiClient.postVoid(
-        ApiEndpoints.sessionTrainerLog(const SessionId('session-1')),
-        data: {
-          'trainerId': kTrainerId,
-          'exercisesPerformed': '-',
-          'clientEffortRating': 5,
-          'attendanceConfirmed': true,
-        },
-      ),
-      throwsA(isA<FeatureGatedException>()),
-    );
+    await fillFields(tester, {'Notes': ' Pull day next '});
+    await tapAndSettle(tester, find.text('Close Session'));
+
+    expect(t.sent('POST', '$_path/trainer-log').single.bodyAsMap, {
+      'trainerId': kTrainerId,
+      'exercisesPerformed': 'Pull day next',
+      'clientEffortRating': 5,
+      'nextSessionFocus': 'Pull day next',
+      'attendanceConfirmed': true,
+    });
+    expect(t.sent('POST', '$_path/exercise-logs'), isEmpty, reason: 'an empty list would wipe what is saved');
+  });
+
+  testWidgets('trying again after the exercises failed does not send the notes twice', (tester) async {
+    var online = false;
+    t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session),
+        respond: (_) => online ? t.adapter.created(<Object>[]) : t.adapter.error(503));
+    await _open(tester, at: '/sessions/session-1/log');
+    await addExercise(tester, 'Row');
+
+    await tapAndSettle(tester, find.text('Close Session'));
+    expect(find.text('home'), findsNothing);
+    online = true;
+    await tapAndSettle(tester, find.text('Close Session'));
+
+    expect(t.sent('POST', '$_path/trainer-log'), hasLength(1), reason: 'the server refuses a second one');
+    expect(t.sent('POST', '$_path/exercise-logs'), hasLength(2));
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('when what was saved live cannot be read, nothing is saved over it', (tester) async {
+    _serverSavesExercises();
+    await _open(tester);
+    await _addSet(tester, 'Squat', '10', '60');
+    await _complete(tester);
+    final squat = _saved;
+    await addExercise(tester, 'Row');
+    _saved = [{'broken': true}];
+
+    await tapAndSettle(tester, find.text('Close Session'));
+
+    expect(t.sent('POST', '$_path/exercise-logs'), hasLength(1), reason: 'only the live save of $squat');
+    expect(find.text('home'), findsNothing);
   });
 }

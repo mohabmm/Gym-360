@@ -63,6 +63,7 @@ internal sealed class DataImportSessionPackageIntegrationEventHandler : INotific
 
         var package = SessionPackage.Create(new SessionPackageDetails
         {
+            Id = n.PackageId,
             GymId = n.GymId,
             TrainerId = trainerId.Value,
             MemberId = memberId.Value,

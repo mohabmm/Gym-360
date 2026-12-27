@@ -26,7 +26,8 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
 
   Future<void> _send() async {
     final content = _messageController.text.trim();
-    if (content.isEmpty) return;
+    // A second tap before the button is redrawn as busy must not send it to everyone twice.
+    if (content.isEmpty || _isSending) return;
 
     setState(() => _isSending = true);
     try {
@@ -142,16 +143,14 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      height: 220,
-                      child: AppTextField(
-                        label: isArabic ? 'الرسالة' : 'Message',
-                        hint: isArabic
-                            ? 'اكتب رسالتك هنا...'
-                            : 'Type your message here...',
-                        controller: _messageController,
-                        maxLines: 10,
-                      ),
+                    // No fixed height: ten lines did not fit in it and ran under the button.
+                    AppTextField(
+                      label: isArabic ? 'الرسالة' : 'Message',
+                      hint: isArabic
+                          ? 'اكتب رسالتك هنا...'
+                          : 'Type your message here...',
+                      controller: _messageController,
+                      maxLines: 7,
                     ),
                     const SizedBox(height: 16),
                     AppButton(

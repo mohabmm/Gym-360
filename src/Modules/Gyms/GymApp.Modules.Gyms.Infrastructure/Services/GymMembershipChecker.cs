@@ -37,7 +37,8 @@ internal sealed class GymMembershipChecker : IGymMembershipChecker
             .Select(g => (GymStatus?)g.Status)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return status == GymStatus.Suspended;
+        // A gym suspended for 30 days is terminated: it closes for good, its members don't get back in.
+        return status is GymStatus.Suspended or GymStatus.Terminated;
     }
 
     public async Task<bool> IsMemberFrozenAsync(

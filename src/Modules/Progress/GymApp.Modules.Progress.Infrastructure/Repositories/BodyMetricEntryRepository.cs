@@ -15,12 +15,6 @@ internal sealed class BodyMetricEntryRepository : IBodyMetricEntryRepository
         _dbContext = dbContext;
     }
 
-    public async Task<BodyMetricEntry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.BodyMetricEntries
-            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-    }
-
     public async Task<IReadOnlyList<BodyMetricEntry>> GetByUserAsync(
         Guid userId,
         Guid gymId,

@@ -148,6 +148,7 @@ void _reopenTests() {
 
       final asked = t.requestWhere(method: 'GET', path: '/api/v1/identity/profile');
       expect((asked.header('authorization'), asked.header('x-gym-id')), ('Bearer new-access-token', kGymId));
+      expect(asked.header('accept-language'), 'ar', reason: 'the server answers in the language of the app');
       expect(app.read(authProvider).status, expected);
     });
   }

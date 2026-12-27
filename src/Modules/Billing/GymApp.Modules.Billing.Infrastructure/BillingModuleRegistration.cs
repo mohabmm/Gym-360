@@ -49,8 +49,6 @@ public static class BillingModuleRegistration
         services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
         services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
         services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
-        services.AddScoped<IPlanStorageLimitRepository, PlanStorageLimitRepository>();
-        services.AddScoped<IGymStorageUsageRepository, GymStorageUsageRepository>();
         services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
 
         // Services
@@ -58,9 +56,11 @@ public static class BillingModuleRegistration
         services.AddScoped<IUserDataProvider, GymApp.Modules.Billing.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.BillingUserDataEraser>();
         services.AddScoped<GymApp.Modules.Billing.Application.Queries.PlanFeatures.PlanFeatureCatalog>();
+        services.AddScoped<IPlanCatalogPublisher, PlanCatalogPublisher>();
         services.AddScoped<IPlatformAnalyticsReader, PlatformAnalyticsReader>();
         services.AddScoped<ITrainerAssignmentLookup, TrainerAssignmentLookup>();
         services.AddScoped<IPtProgressScopeLookup, PtProgressScopeLookup>();
+        services.AddScoped<IImportedMoneyCheck, ImportedMoneyCheck>();
 
         services.AddMediatR(cfg =>
         {

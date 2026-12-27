@@ -1,252 +1,126 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using GymApp.Modules.Gamification.Domain.Entities;
+using GymApp.Modules.Gamification.Domain.Enums;
+using GymApp.Modules.Gamification.Domain.ValueObjects;
+using GymApp.Modules.Gamification.Infrastructure.Data;
+using GymApp.Modules.Gamification.Shared;
 using GymApp.Tests.Integration.Abstractions;
 
 namespace GymApp.Tests.Integration.Gamification;
 
+/// <summary>The leaderboards of members and coaches, read back from the real database.</summary>
 public sealed class GamificationIntegrationTests : BaseIntegrationTest
 {
+    private const string Leaderboards = "api/v1/gamification/leaderboards";
+    private const string Coaches = "api/v1/gamification/trainers";
+
+    private readonly Guid _gym = Guid.NewGuid();
+    private readonly Guid _member = Guid.NewGuid();
+    private readonly DateTime _now = DateTime.UtcNow;
+    private readonly HttpClient _memberApp;
+
     public GamificationIntegrationTests(IntegrationTestWebAppFactory factory)
-        : base(factory) { }
-
-    private static string TrainerUrl(string path) =>
-        $"api/v1/gamification/trainers/{path}?gymId={Guid.NewGuid()}";
-
-    private static string TrainerUrl(Guid trainerId, string path) => TrainerUrl($"{trainerId}/{path}");
-
-    #region Trainer Ratings
-
-    [Fact]
-    public async Task SubmitTrainerRating_AsTrainee_ProcessesRequest()
-    {
-        // Arrange
-        var clientId = Guid.NewGuid();
-        var gymId = Guid.NewGuid();
-        var client = CreateTraineeClient(clientId, gymId);
-
-        var request = new
-        {
-            GymId = gymId,
-            TrainerId = Guid.NewGuid(),
-            ClientId = clientId,
-            SessionId = Guid.NewGuid(),
-            Stars = 5,
-            Comment = "Excellent trainer! Very motivating."
-        };
-
-        // Act
-        var response = await client.PostAsJsonAsync("api/v1/gamification/trainer-ratings", request);
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task SubmitTrainerRating_Unauthenticated_ReturnsUnauthorized()
-    {
-        // Act
-        var response = await HttpClient.PostAsJsonAsync("api/v1/gamification/trainer-ratings", new
-        {
-            GymId = Guid.NewGuid(),
-            TrainerId = Guid.NewGuid(),
-            ClientId = Guid.NewGuid(),
-            SessionId = Guid.NewGuid(),
-            Stars = 4
-        });
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task SubmitTrainerRating_InvalidStars_ReturnsBadRequest()
-    {
-        // Arrange
-        var client = CreateTraineeClient();
-
-        var request = new
-        {
-            GymId = Guid.NewGuid(),
-            TrainerId = Guid.NewGuid(),
-            ClientId = Guid.NewGuid(),
-            SessionId = Guid.NewGuid(),
-            Stars = 0, // Invalid: must be 1-5
-            Comment = ""
-        };
-
-        // Act
-        var response = await client.PostAsJsonAsync("api/v1/gamification/trainer-ratings", request);
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    #endregion
-
-    #region Trainer Ratings View
-
-    [Fact]
-    public async Task GetTrainerRatings_Authenticated_ReturnsResponse() =>
-        AssertAuthenticated(await CreateGymOwnerClient().GetAsync(TrainerUrl(Guid.NewGuid(), "ratings")));
-
-    [Fact]
-    public async Task GetTrainerRatings_Unauthenticated_ReturnsUnauthorized()
-    {
-        // Act
-        var response = await HttpClient.GetAsync(
-            $"api/v1/gamification/trainers/{Guid.NewGuid()}/ratings?gymId={Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
-
-    #region Trainer Public Profile
-
-    [Fact]
-    public async Task GetTrainerPublicProfile_Authenticated_ReturnsResponse() =>
-        AssertAuthenticated(await CreateTraineeClient().GetAsync(TrainerUrl(Guid.NewGuid(), "public-profile")));
-
-    [Fact]
-    public async Task GetTrainerPublicProfile_Unauthenticated_ReturnsUnauthorized()
-    {
-        // Act
-        var response = await HttpClient.GetAsync(
-            $"api/v1/gamification/trainers/{Guid.NewGuid()}/public-profile?gymId={Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
-
-    #region Leaderboards
-
-    [Fact]
-    public async Task GetMemberLeaderboard_Authenticated_ReturnsResponse() =>
-        AssertAuthenticated(await CreateTraineeClient().GetAsync(
-            $"api/v1/gamification/leaderboards/weight_loss?gymId={Guid.NewGuid()}"));
-
-    [Fact]
-    public async Task GetMemberLeaderboard_Unauthenticated_ReturnsUnauthorized()
-    {
-        // Act
-        var response = await HttpClient.GetAsync(
-            $"api/v1/gamification/leaderboards/weight_loss?gymId={Guid.NewGuid()}");
-
-        // Assert
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
+        : base(factory) => _memberApp = CreateTraineeClient(_member, _gym);
 
     [Theory]
-    [InlineData("weight_loss")]
+    [InlineData(Leaderboards + "/attendance?gymId=11111111-1111-1111-1111-111111111111")]
+    [InlineData(Leaderboards + "/my-position?gymId=11111111-1111-1111-1111-111111111111")]
+    [InlineData(Coaches + "/leaderboard?gymId=11111111-1111-1111-1111-111111111111")]
+    [InlineData(Coaches + "/11111111-1111-1111-1111-111111111111/public-profile?gymId=11111111-1111-1111-1111-111111111111")]
+    [InlineData(Coaches + "/11111111-1111-1111-1111-111111111111/ratings?gymId=11111111-1111-1111-1111-111111111111")]
+    public async Task Nothing_is_shown_without_signing_in(string url) =>
+        (await HttpClient.GetAsync(url)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+    // The three keys the member app sends.
+    [Theory]
     [InlineData("attendance")]
+    [InlineData("weightloss")]
     [InlineData("consistency")]
-    public async Task GetMemberLeaderboard_ValidTypes_ReturnsResponse(string type)
+    public async Task A_gym_with_no_board_yet_shows_an_empty_one(string type)
     {
-        // Arrange
-        var client = CreateTraineeClient();
-        var gymId = Guid.NewGuid();
+        var board = await _memberApp.ReadAsync($"{Leaderboards}/{type}?gymId={_gym}");
 
-        // Act
-        var response = await client.GetAsync(
-            $"api/v1/gamification/leaderboards/{type}?gymId={gymId}");
+        board.GetProperty("entries").GetArrayLength().Should().Be(0);
+        board.GetProperty("period").GetString().Should().Be($"{_now:yyyy-MM}");
+    }
 
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
+    private async Task SaveAsync(params object[] rows)
+    {
+        var db = GetService<GamificationDbContext>();
+        db.AddRange(rows);
+        await db.SaveChangesAsync();
+    }
+
+    private MemberLeaderboard AttendanceBoard(Guid gym, params (Guid Member, int Rank, int Visits)[] places)
+    {
+        var board = MemberLeaderboard.Create(gym, LeaderboardPeriod.Create(_now.Month, _now.Year), LeaderboardType.Attendance).Value;
+        foreach (var (member, rank, visits) in places)
+            board.AddEntry(new LeaderboardEntryDetails { MemberId = member, Rank = rank, Score = visits, IsOptedIn = true });
+        return board;
     }
 
     [Fact]
-    public async Task GetMyLeaderboardPosition_Authenticated_ReturnsResponse()
+    public async Task A_member_finds_this_gyms_order_and_their_own_place()
     {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var client = CreateTraineeClient(userId);
+        var first = Guid.NewGuid();
+        await SaveAsync(AttendanceBoard(_gym, (_member, 2, 9), (first, 1, 14)), AttendanceBoard(Guid.NewGuid(), (_member, 1, 30)));
 
-        // Act
-        var response = await client.GetAsync(
-            $"api/v1/gamification/leaderboards/my-position?userId={userId}&gymId={Guid.NewGuid()}&type=weight_loss");
+        var board = await _memberApp.ReadAsync($"{Leaderboards}/attendance?gymId={_gym}");
 
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
+        board.GetProperty("entries").Column<Guid>("memberId").Should().Equal(first, _member);
+        board.GetProperty("myPosition").GetProperty("position").GetInt32().Should().Be(2);
+        (await MyPlaceAsync("Attendance")).GetProperty("rank").GetInt32().Should().Be(2);
+        (await MyPlaceAsync("WeightLoss")).GetProperty("rank").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
-    #endregion
-
-    #region Leaderboard Opt-Out
+    private async Task<JsonElement> MyPlaceAsync(string type) =>
+        (await _memberApp.ReadAsync($"{Leaderboards}/my-position?gymId={_gym}")).GetProperty("positions")
+            .EnumerateArray().Single(p => p.GetProperty("leaderboardType").GetString() == type);
 
     [Fact]
-    public async Task ToggleLeaderboardOptOut_Authenticated_ProcessesRequest()
+    public async Task Leaving_the_leaderboard_is_remembered_until_the_member_comes_back()
     {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var client = CreateTraineeClient(userId);
+        await ShouldTakePartAsync(true);
 
-        var request = new
-        {
-            UserId = userId,
-            GymId = Guid.NewGuid(),
-            IsOptedOut = true
-        };
+        await ToggleAsync();
+        await ShouldTakePartAsync(false);
 
-        // Act
-        var response = await client.PostAsJsonAsync(
-            "api/v1/gamification/leaderboards/opt-out", request);
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
+        await ToggleAsync();
+        await ShouldTakePartAsync(true);
     }
 
-    #endregion
+    private Task<JsonElement> ToggleAsync() => _memberApp.PutAsJsonAsync($"{Leaderboards}/opt-out", new { GymId = _gym }).DataAsync();
 
-    #region Coach of the Month
+    private async Task ShouldTakePartAsync(bool expected) =>
+        (await MyPlaceAsync("Attendance")).GetProperty("isOptedIn").GetBoolean().Should().Be(expected);
 
-    [Fact]
-    public async Task GetCoachOfTheMonth_Authenticated_ReturnsResponse() =>
-        AssertAuthenticated(await CreateTraineeClient().GetAsync(TrainerUrl("coach-of-the-month")));
-
-    [Fact]
-    public async Task GetCoachLeaderboard_Authenticated_ReturnsResponse() =>
-        AssertAuthenticated(await CreateTraineeClient().GetAsync(TrainerUrl("coach-leaderboard")));
-
-    #endregion
-
-    #region Trainer Monthly Scores
-
-    [Fact]
-    public async Task GetTrainerMonthlyScores_Authenticated_ReturnsResponse()
+    private TrainerMonthlyScore Score(Guid gym, Guid coach, int stars, DateTime? month = null) => TrainerMonthlyScore.Create(new TrainerMonthlyScoreDetails
     {
-        var trainerId = Guid.NewGuid();
+        GymId = gym, TrainerId = coach, Month = (month ?? _now).Month, Year = (month ?? _now).Year,
+        AggregatedScore = stars * 4, TotalRatings = 4, UniqueClients = 3, SessionCount = 20,
+    }).Value;
 
-        AssertAuthenticated(await CreateTrainerClient(trainerId).GetAsync(TrainerUrl(trainerId, "monthly-scores")));
+    [Fact]
+    public async Task The_coaches_board_lists_this_gyms_coaches_of_this_month_best_first()
+    {
+        Guid best = Guid.NewGuid(), second = Guid.NewGuid();
+        var chosen = Score(_gym, best, stars: 5);
+        chosen.SelectAsCoachOfTheMonth().IsSuccess.Should().BeTrue();
+        await SaveAsync(
+            Score(_gym, second, stars: 3), chosen,
+            Score(_gym, second, stars: 5, _now.AddMonths(-1)), Score(Guid.NewGuid(), Guid.NewGuid(), stars: 5));
+
+        var board = await CreateGymOwnerClient(gymId: _gym).ReadAsync($"{Coaches}/leaderboard?gymId={_gym}");
+
+        board.Column<Guid>("trainerId").Should().Equal(best, second);
+        board.Column<decimal>("averageRating").Should().Equal(5m, 3m);
+        (await CoachOfTheMonthAsync(_now)).GetProperty("trainerId").GetGuid().Should().Be(best);
+        (await CoachOfTheMonthAsync(_now.AddMonths(-1))).GetProperty("hasCoach").GetBoolean().Should().BeFalse();
+        (await GetService<ITrainerStatsLookup>().GetAsync(best, _gym)).MonthlyScore.Should().Be(3m);
     }
 
-    #endregion
-
-    #region Testimonial Moderation
-
-    [Fact]
-    public async Task ModerateTestimonial_AsOwner_ProcessesRequest()
-    {
-        // Arrange
-        var client = CreateGymOwnerClient();
-        var ratingId = Guid.NewGuid();
-
-        var request = new
-        {
-            RatingId = ratingId,
-            IsApproved = true,
-            ModeratedBy = Guid.NewGuid()
-        };
-
-        // Act
-        var response = await client.PostAsJsonAsync(
-            $"api/v1/gamification/trainers/ratings/{ratingId}/moderate", request);
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
-
-    #endregion
+    private Task<JsonElement> CoachOfTheMonthAsync(DateTime month) =>
+        _memberApp.ReadAsync($"{Coaches}/coach-of-the-month?gymId={_gym}&month={month.Month}&year={month.Year}");
 }

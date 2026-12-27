@@ -8,8 +8,5 @@ public interface IGymPlanService
     Task<int> GetTrainerLimitAsync(Guid gymId, CancellationToken cancellationToken = default);
     Task<int> GetStaffLimitAsync(Guid gymId, CancellationToken cancellationToken = default);
     Task<string> GetPlanCodeAsync(Guid gymId, CancellationToken cancellationToken = default);
-    Task<long> GetStorageLimitBytesAsync(Guid gymId, CancellationToken cancellationToken = default);
-    Task<long> GetCurrentStorageUsedBytesAsync(Guid gymId, CancellationToken cancellationToken = default);
     Task<int> GetPhotoLimitPerMemberAsync(Guid gymId, CancellationToken cancellationToken = default);
-    Task<int> GetCheckInRetentionDaysAsync(Guid gymId, CancellationToken cancellationToken = default);
 }

@@ -1,9 +1,11 @@
+using GymApp.Common.Application.Exceptions;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Common.Infrastructure.Outbox;
 using GymApp.Modules.Gyms.Application.Abstractions;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Infrastructure.Jobs;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Gyms.Infrastructure.Data;
@@ -43,6 +45,26 @@ public sealed class GymsDbContext : DbContext, IGymsUnitOfWork
     /// without referencing Billing.Infrastructure or Billing.Domain directly.
     /// </summary>
     internal DbSet<GymSubscriptionReadModel> GymSubscriptions => Set<GymSubscriptionReadModel>();
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (SomeoneElseSavedFirst(ex))
+        {
+            // Saving anyway would silently undo what the other person just did (a member they added
+            // would drop off the gym's list). The caller gets a 409 and tries again.
+            throw new ConflictException(
+                "Gyms.ChangedMeanwhile.Conflict",
+                "Someone else changed the gym at the same moment. Please try again.");
+        }
+    }
+
+    // SQL Server unique-constraint/index violation = error 2627 (constraint) or 2601 (index).
+    private static bool SomeoneElseSavedFirst(DbUpdateException ex) =>
+        ex is DbUpdateConcurrencyException || ex.InnerException is SqlException { Number: 2601 or 2627 };
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

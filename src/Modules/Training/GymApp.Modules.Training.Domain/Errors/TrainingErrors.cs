@@ -12,8 +12,6 @@ public static class TrainingErrors
     public static readonly Error AssignmentNotFound = new("Training.AssignmentNotFound", "The assignment was not found.");
     public static readonly Error DuplicateExerciseName = new("Training.DuplicateExerciseName", "An exercise with this name already exists.");
     public static readonly Error InvalidProgramDuration = new("Training.InvalidProgramDuration", "Program duration must be between 1 and 52 weeks.");
-    public static readonly Error RemoteWorkoutAlreadyActive = new("Training.RemoteWorkoutAlreadyActive", "Remote workout is already active for this client.");
-    public static readonly Error RemoteWorkoutNotActive = new("Training.RemoteWorkoutNotActive", "Remote workout is not currently active for this client.");
     public static readonly Error TrainerNotAssignedToClient = new("Training.TrainerNotAssignedToClient", "The trainer is not assigned to this client.");
     public static readonly Error InvalidReps = new("Training.InvalidReps", "The reps value is invalid.");
 }

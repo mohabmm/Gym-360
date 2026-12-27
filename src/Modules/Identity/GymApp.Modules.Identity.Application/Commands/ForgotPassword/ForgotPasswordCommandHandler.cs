@@ -16,6 +16,7 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IOtpSender _otpSender;
 
+    private const int MaxCodesPerHour = 5;
     private static readonly TimeSpan OtpValidity = TimeSpan.FromMinutes(15);
 
     public ForgotPasswordCommandHandler(
@@ -39,6 +40,13 @@ internal sealed class ForgotPasswordCommandHandler : ICommandHandler<ForgotPassw
         var user = await _userRepository.GetByEmailAsync(emailResult.Value, cancellationToken);
         if (user is null)
             return Result.Success(); // Don't reveal if email exists
+
+        // Nobody signs in to ask for this, so it is limited: every new code gives five more guesses
+        // at the account, and lands in the person's inbox. The answer stays the same.
+        var sentLastHour = await _otpCodeRepository.GetCountInWindowAsync(
+            user.Id, OtpPurpose.PasswordReset, TimeSpan.FromHours(1), cancellationToken);
+        if (sentLastHour >= MaxCodesPerHour)
+            return Result.Success();
 
         var code = Random.Shared.Next(100000, 999999).ToString();
         var otpCode = OtpCode.Create(user.Id, code, OtpPurpose.PasswordReset, OtpValidity);

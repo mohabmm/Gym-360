@@ -47,9 +47,10 @@ internal sealed class UpdatePlanEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
+        .ChangesPlanCatalog()
         .WithSummary("Update a subscription plan")
-        .WithDescription("Updates pricing, limits, visibility, or active status of a subscription plan. Requires platform_admin role.")
+        .WithDescription("Updates pricing, limits, visibility, or active status of a subscription plan. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(400)

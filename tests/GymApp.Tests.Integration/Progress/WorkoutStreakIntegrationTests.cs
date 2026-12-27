@@ -1,7 +1,8 @@
 using GymApp.Common.Infrastructure.Outbox;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Infrastructure.Data;
-using GymApp.Modules.Progress.Application.Contracts;
+using GymApp.Modules.Progress.Domain.Enums;
+using GymApp.Modules.Progress.Domain.Repositories;
 using GymApp.Modules.Training.Application.Commands.LogWorkout;
 using GymApp.Modules.Training.Application.DTOs;
 using GymApp.Modules.Training.IntegrationEvents;
@@ -37,8 +38,8 @@ public sealed class WorkoutStreakIntegrationTests : BaseIntegrationTest
     private async Task<int> GetStreakAsync()
     {
         using var scope = Factory.Services.CreateScope();
-        var query = scope.ServiceProvider.GetRequiredService<IProgressQueryService>();
-        return await query.GetWorkoutStreakAsync(_userId, _gymId);
+        var streaks = scope.ServiceProvider.GetRequiredService<IStreakRepository>();
+        return (await streaks.GetByUserAndTypeAsync(_userId, _gymId, StreakType.DailyWorkout))?.CurrentStreak ?? 0;
     }
 
     [Fact]

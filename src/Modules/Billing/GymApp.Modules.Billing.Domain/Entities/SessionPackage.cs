@@ -52,7 +52,7 @@ public sealed class SessionPackage : Entity
         var remaining = details.RemainingSessions ?? details.TotalSessions;
         return new SessionPackage
         {
-            Id = Guid.NewGuid(),
+            Id = details.Id ?? Guid.NewGuid(),
             GymId = details.GymId,
             TrainerId = details.TrainerId,
             MemberId = details.MemberId,

@@ -58,6 +58,21 @@ internal sealed class GymProvisioningService : IGymProvisioningService, IGymProv
         _registry.Gyms.Add(registration);
         await _registry.SaveChangesAsync(cancellationToken);
 
+        try
+        {
+            await FillNewGymAsync(registration, cancellationToken);
+        }
+        catch
+        {
+            await UndoAsync(registration);
+            throw;
+        }
+
+        return registration;
+    }
+
+    private async Task FillNewGymAsync(GymRegistration registration, CancellationToken cancellationToken)
+    {
         // Run per-gym EF migrations so the g{N}_* tables exist (the schemas alone
         // are empty containers). Each per-gym DbContext is resolved inside a fresh
         // scope with the tenant accessor pointed at this prefix.
@@ -67,8 +82,22 @@ internal sealed class GymProvisioningService : IGymProvisioningService, IGymProv
         // default subscription. Without this, IsFeatureEnabledAsync defaults to
         // "free" for every fresh gym because g{N}_billing.subscription_plans is empty.
         await HydrateBillingAsync(registration, cancellationToken);
+    }
 
-        return registration;
+    /// <summary>
+    /// A gym that could not be filled must not stay registered: it would be an active gym with
+    /// half its tables, which every job and dashboard then trips over.
+    /// </summary>
+    private async Task UndoAsync(GymRegistration registration)
+    {
+        try
+        {
+            await DeprovisionAsync(registration.GymId, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Provisioning {Prefix}: could not remove the half-made gym", registration.SchemaPrefix);
+        }
     }
 
     public Task RehydrateBillingAsync(GymRegistration gym, CancellationToken cancellationToken = default)

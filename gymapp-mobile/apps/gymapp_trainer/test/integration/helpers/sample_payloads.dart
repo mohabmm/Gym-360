@@ -71,72 +71,102 @@ class Samples {
         'createdAt': '2026-04-10T08:00:00.000Z',
       };
 
-  static Map<String, dynamic> workout({String id = 'workout-1'}) => {
+  /// `WorkoutDto`: a list names how many exercises a workout has, not which.
+  static Map<String, dynamic> workoutInList({String id = 'workout-1'}) => {
         'id': id,
+        'trainerId': 'trainer-1',
+        'gymId': 'gym-1',
         'name': 'Push Day A',
         'nameAr': 'يوم الدفع أ',
         'description': 'Chest + triceps',
-        'trainerId': 'trainer-1',
+        'estimatedDurationMinutes': 55,
+        'targetMuscleGroups': ['Chest'],
+        'isTemplate': false,
+        'exerciseCount': 2,
+        'createdAt': '2026-04-10T08:00:00',
+        'updatedAt': '2026-04-10T08:00:00',
+      };
+
+  /// `WorkoutDetailDto`: a bench press on a rep range with a weight, then a timed plank.
+  static Map<String, dynamic> workout() => {
+        ...workoutInList()..remove('exerciseCount'),
         'exercises': [
           {
             'id': 'we-1',
             'exerciseId': 'ex-1',
             'orderIndex': 0,
             'sets': 4,
-            'reps': '10',
+            'reps': '8-12',
             'weight': 60.0,
+            'durationSeconds': null,
             'restSeconds': 90,
+            'notes': 'Slow down',
+            'supersetGroupId': 'super-1',
+          },
+          {
+            'id': 'we-2',
+            'exerciseId': 'ex-2',
+            'orderIndex': 1,
+            'sets': 3,
+            'reps': '1',
+            'weight': null,
+            'durationSeconds': 45,
+            'restSeconds': 30,
+            'notes': null,
+            'supersetGroupId': null,
           },
         ],
-        'isTemplate': false,
-        'estimatedDurationMinutes': 55,
       };
 
   static Map<String, dynamic> exercise({String id = 'ex-1'}) => {
         'id': id,
         'name': 'Bench Press',
+        'nameAr': 'ضغط بنش',
         'muscleGroups': ['Chest'],
         'equipment': 'Barbell',
-        'category': 'Compound',
+        'category': 'Strength',
         'scope': 'Global',
         'isActive': true,
       };
 
+  /// `ProgramDetailDto`: two weeks, trained on the first Monday only.
   static Map<String, dynamic> program() => {
         'id': 'prog-1',
-        'name': '8-Week Strength',
         'trainerId': 'trainer-1',
-        'durationWeeks': 8,
-        'days': [
+        'gymId': 'gym-1',
+        'name': '8-Week Strength',
+        'nameAr': null,
+        'description': 'Heavy basics',
+        'durationWeeks': 2,
+        'isTemplate': false,
+        'weeks': [
           {
-            'id': 'pd-1',
             'weekNumber': 1,
-            'dayOfWeek': 1,
-            'workoutId': 'workout-1',
+            'theme': null,
+            'dayWorkouts': [
+              {'dayOfWeek': 'Monday', 'workoutId': 'workout-1'},
+            ],
           },
+          {'weekNumber': 2, 'theme': null, 'dayWorkouts': <Object>[]},
         ],
+        'createdAt': '2026-04-10T08:00:00',
+        'updatedAt': '2026-04-10T08:00:00',
       };
 
+  /// `AvailabilityResponse`: Sunday 10 to 12 and Monday evening, one day off.
   static Map<String, dynamic> availability() => {
-        'id': 'av-1',
         'trainerId': 'trainer-1',
-        'slots': [
-          {
-            'id': 'slot-1',
-            'dayOfWeek': 1,
-            'startTime': '09:00',
-            'endTime': '12:00',
-            'isActive': true,
-          },
+        'gymId': 'gym-1',
+        'sessionDurationMinutes': 45,
+        'bufferMinutes': 10,
+        'weeklySlots': [
+          {'dayOfWeek': 'sunday', 'startTime': '10:00:00', 'endTime': '12:00:00'},
+          {'dayOfWeek': 'monday', 'startTime': '18:00:00', 'endTime': '21:30:00'},
         ],
-        'bufferMinutes': 15,
         'blockedDates': [
-          {
-            'id': 'bd-1',
-            'date': '2026-04-25T00:00:00.000Z',
-            'allDay': true,
-          },
+          {'date': '2027-03-05', 'reason': null, 'autoNotifyClients': true},
         ],
+        'updatedAt': '2026-12-01T08:00:00',
       };
 
   static Map<String, dynamic> conversation() => {
@@ -161,6 +191,7 @@ class Samples {
         'createdAt': '2026-04-15T10:00:00.000Z',
         'updatedAt': '2026-04-15T18:00:00.000Z',
         'lastMessageAt': '2026-04-15T18:00:00.000Z',
+        'lastMessage': message(),
       };
 
   static Map<String, dynamic> message() => {
@@ -170,41 +201,11 @@ class Samples {
         'senderName': 'Mona Ali',
         'senderPhotoUrl': null,
         'content': 'Thanks coach!',
+        'mediaUrl': null,
         'mediaType': 'None',
         'isRead': false,
+        'readAt': null,
         'sentAt': '2026-04-15T18:00:00.000Z',
-      };
-
-  static Map<String, dynamic> mealPlan() => {
-        'id': 'mp-1',
-        'name': 'Cut plan',
-        'trainerId': 'trainer-1',
-        'traineeId': '',
-        'status': 'Active',
-        'assignedByTrainerId': 'trainer-1',
-        'dailyCalorieTarget': 2000,
-        'macroTargets': {
-          'proteinGrams': 150,
-          'carbsGrams': 200,
-          'fatGrams': 60,
-        },
-        'days': <Map<String, dynamic>>[],
-      };
-
-  /// Mirrors backend `FoodDatabaseItemDto` — per-serving macros +
-  /// `nameArabic`, not the per-100g/`nameAr` shape `FoodItemModel` declares.
-  /// Clients must go through `FoodItemModel.fromFoodDatabaseJson` to parse it.
-  static Map<String, dynamic> foodItem() => {
-        'id': 'food-1',
-        'name': 'Ful medames',
-        'nameArabic': 'فول مدمس',
-        'servingSize': 100.0,
-        'servingUnit': 'g',
-        'caloriesPerServing': 160.0,
-        'proteinPerServing': 7.0,
-        'carbsPerServing': 20.0,
-        'fatPerServing': 4.0,
-        'category': 'Protein',
       };
 
   static Map<String, dynamic> bodyMetric() => {
@@ -256,34 +257,19 @@ class Samples {
         ],
       };
 
+  /// `TrainerPublicProfileResponse`: approved testimonials only, with no name on them.
   static Map<String, dynamic> trainerPublicProfile() => {
         'trainerId': 'trainer-1',
-        'trainerName': 'Coach Omar',
-        'averageRating': 4.7,
+        'gymId': 'gym-1',
         'displayRating': 4.7,
-        'totalReviews': 31,
-        'badges': <dynamic>[],
+        'coachOfTheMonthCount': 2,
         'testimonials': [
-          {'memberInitials': 'M.A.', 'comment': 'Great coach!', 'rating': 5},
+          {'id': 'tst-1', 'commentText': 'Great coach!', 'isApproved': true, 'createdAt': '2026-04-10T10:00:00'},
         ],
-        'totalClients': 12,
-        'totalSessions': 220,
-        'specialization': 'Strength',
       };
 
-  static Map<String, dynamic> gym() => {
-        'id': 'gym-1',
-        'name': 'Tameeni Test Gym',
-        'gymCode': 'TAMEENI-1',
-        'status': 'Active',
-        'address': {
-          'street': '1 Test St',
-          'city': 'Cairo',
-          'country': 'EG',
-        },
-      };
-
-  static Map<String, dynamic> planFeatures() => {
+  /// `PlanFeaturesResponse`: the gym's plan, with the coach's own exercises in it or not.
+  static Map<String, dynamic> planFeatures({required bool ownExercises}) => {
         'gymId': 'gym-1',
         'planCode': 'pro',
         'planName': 'Pro',
@@ -292,23 +278,9 @@ class Samples {
         'staffLimit': 5,
         'features': [
           {
-            'featureCode': 'remote_workouts',
-            'featureName': 'Remote workouts',
-            'isEnabled': true,
-            'limitValue': null,
-            'isOverridden': false,
-          },
-          {
-            'featureCode': 'meal_plans',
-            'featureName': 'Meal plans',
-            'isEnabled': true,
-            'limitValue': null,
-            'isOverridden': false,
-          },
-          {
-            'featureCode': 'broadcasts',
-            'featureName': 'Broadcasts',
-            'isEnabled': true,
+            'featureCode': 'custom_exercise_library',
+            'featureName': 'Custom exercises',
+            'isEnabled': ownExercises,
             'limitValue': null,
             'isOverridden': false,
           },

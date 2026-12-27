@@ -13,6 +13,7 @@ import { type ColumnDef } from '@tanstack/react-table';
 import { Plus, Filter, AlertCircle } from 'lucide-react';
 import { useGyms, useAdminUsers } from '@/lib/hooks';
 import { AddGymModal } from '@/components/add-gym-modal';
+import { ChangesOnly } from '@/components/changes-only';
 import type { GymListItem } from '@gym360/ui';
 import { TableSkeleton } from '@gym360/ui';
 
@@ -181,13 +182,15 @@ export default function GymsPage() {
         title="All Gyms"
         description={isLoading ? 'Loading...' : `${allGyms.length} gyms across Egypt`}
         actions={
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" />
-            Add Gym
-          </button>
+          <ChangesOnly>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
+            >
+              <Plus className="h-4 w-4" />
+              Add Gym
+            </button>
+          </ChangesOnly>
         }
       />
 

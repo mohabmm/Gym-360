@@ -11,6 +11,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../pt/exercises/session_exercises_draft.dart';
+import '../pt/report_exercises/report_exercises_providers.dart';
 import '../providers/session_providers.dart';
 
 class PostSessionLogScreen extends ConsumerStatefulWidget {
@@ -83,31 +84,7 @@ class _PostSessionLogScreenState
         _trainerLogSaved = true;
       }
 
-      final items = _exercises
-          .where((e) => e.nameController.text.trim().isNotEmpty)
-          .toList();
-      if (items.isNotEmpty) {
-        final payload = <Map<String, dynamic>>[];
-        for (var i = 0; i < items.length; i++) {
-          final row = items[i];
-          payload.add({
-            'exerciseName': row.nameController.text.trim(),
-            'orderIndex': i,
-            'sets': parseWholeNumber(row.setsController.text) ?? 1,
-            'reps': row.repsController.text.trim().isEmpty
-                ? '1'
-                : ExerciseRowDraft.westernDigits(row.repsController.text.trim()),
-            'weight': parseDecimalNumber(row.weightController.text),
-            'notes': row.notesController.text.trim().isEmpty
-                ? null
-                : row.notesController.text.trim(),
-          });
-        }
-        await apiClient.postVoid(
-          ApiEndpoints.sessionExerciseLogs(SessionId(widget.sessionId)),
-          data: {'items': payload},
-        );
-      }
+      await _saveExercises();
 
       refreshCoachLists(ref.invalidate);
       if (mounted) context.go(AppRoutes.home);
@@ -118,6 +95,23 @@ class _PostSessionLogScreenState
             .showSnackBar(SnackBar(content: Text(failureOf(context, e))));
       }
     }
+  }
+
+  /// Saves the exercises added here after the ones done live: a save replaces the session's whole
+  /// list, so sending only the new ones wiped every set logged during the session.
+  Future<void> _saveExercises() async {
+    final added = _exercises.where((e) => e.nameController.text.trim().isNotEmpty).toList();
+    if (added.isEmpty) return;
+    final saved = await ref.refresh(savedSessionExercisesProvider(widget.sessionId).future);
+    await ref.read(apiClientProvider).postVoid(
+      ApiEndpoints.sessionExerciseLogs(SessionId(widget.sessionId)),
+      data: {
+        'items': [
+          for (final (i, row) in saved.indexed) row.toJson(i),
+          for (final (i, row) in added.indexed) row.toJson(saved.length + i),
+        ],
+      },
+    );
   }
 
   @override
@@ -220,6 +214,7 @@ class _PostSessionLogScreenState
               ),
             ],
           ),
+          _SavedLive(sessionId: widget.sessionId, isArabic: isArabic),
           if (_exercises.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -276,6 +271,25 @@ class _PostSessionLogScreenState
   }
 }
 
+/// The exercises already saved during the session, so the coach does not type them again.
+class _SavedLive extends ConsumerWidget {
+  final String sessionId;
+  final bool isArabic;
+
+  const _SavedLive({required this.sessionId, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(savedSessionExercisesProvider(sessionId)).valueOrNull ?? const <ExerciseRowDraft>[];
+    if (saved.isEmpty) return const SizedBox.shrink();
+    final names = saved.map((e) => e.name).join(isArabic ? '، ' : ', ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Text(isArabic ? 'اتسجل في الحصة: $names' : 'Saved from the session: $names'),
+    );
+  }
+}
+
 class _ExerciseRow {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController setsController =
@@ -284,6 +298,19 @@ class _ExerciseRow {
       TextEditingController(text: '10');
   final TextEditingController weightController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+
+  Map<String, dynamic> toJson(int orderIndex) {
+    final reps = repsController.text.trim();
+    final notes = notesController.text.trim();
+    return {
+      'exerciseName': nameController.text.trim(),
+      'orderIndex': orderIndex,
+      'sets': parseWholeNumber(setsController.text) ?? 1,
+      'reps': reps.isEmpty ? '1' : ExerciseRowDraft.westernDigits(reps),
+      'weight': parseDecimalNumber(weightController.text),
+      'notes': notes.isEmpty ? null : notes,
+    };
+  }
 
   void dispose() {
     nameController.dispose();

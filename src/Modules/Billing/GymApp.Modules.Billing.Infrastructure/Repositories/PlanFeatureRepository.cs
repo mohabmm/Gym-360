@@ -40,14 +40,4 @@ internal sealed class PlanFeatureRepository : IPlanFeatureRepository
     {
         _dbContext.PlanFeatures.Update(planFeature);
     }
-
-    public async Task DeleteByPlanAndFeatureAsync(
-        Guid planId,
-        Guid featureId,
-        CancellationToken cancellationToken = default)
-    {
-        await _dbContext.PlanFeatures
-            .Where(pf => pf.PlanId == planId && pf.FeatureId == featureId)
-            .ExecuteDeleteAsync(cancellationToken);
-    }
 }

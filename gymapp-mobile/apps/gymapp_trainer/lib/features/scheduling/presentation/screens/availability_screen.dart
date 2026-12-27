@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
-import '../providers/scheduling_providers.dart';
+import '../leave_days.dart';
 import 'availability_parser.dart';
 
 class AvailabilityScreen extends ConsumerStatefulWidget {
@@ -181,99 +181,96 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
   Widget _buildForm(BuildContext context, bool isArabic, ThemeData theme,
       List<String> dayNames) {
-    return RefreshIndicator(
-        onRefresh: () async => ref.invalidate(availabilitySlotsProvider),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _buildSessionSettingsCard(theme, isArabic),
-            const SizedBox(height: 16),
-            Text(
-              isArabic
-                  ? 'حدد أوقات توفرك الاسبوعية'
-                  : 'Set your weekly availability',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.grey500,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ...List.generate(7, (dayIndex) {
-              final slots = _slots[dayIndex]!;
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _buildSessionSettingsCard(theme, isArabic),
+        const SizedBox(height: 16),
+        Text(
+          isArabic
+              ? 'حدد أوقات توفرك الاسبوعية'
+              : 'Set your weekly availability',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: AppColors.grey500,
+          ),
+        ),
+        const SizedBox(height: 8),
+        ...List.generate(7, (dayIndex) {
+          final slots = _slots[dayIndex]!;
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            dayNames[dayIndex],
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                _addSlot(context, dayIndex, isArabic),
-                            icon: const Icon(Icons.add, size: 16),
-                            label: Text(
-                                isArabic ? 'إضافة' : 'Add'),
-                          ),
-                        ],
+                      Text(
+                        dayNames[dayIndex],
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      if (slots.isEmpty)
-                        Text(
-                          isArabic ? 'غير متاح' : 'Not available',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.grey400,
-                          ),
-                        )
-                      else
-                        ...slots.asMap().entries.map((entry) {
-                          final slot = entry.value;
-                          return Row(
-                            children: [
-                              Icon(Icons.access_time,
-                                  size: 16, color: AppColors.grey400),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${slot.startTime.format(context)} - ${slot.endTime.format(context)}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                              const Spacer(),
-                              IconButton(
-                                icon: const Icon(Icons.close,
-                                    size: 16, color: AppColors.error),
-                                onPressed: () {
-                                  setState(() =>
-                                      _slots[dayIndex]!.removeAt(entry.key));
-                                },
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                              ),
-                            ],
-                          );
-                        }),
+                      TextButton.icon(
+                        onPressed: () =>
+                            _addSlot(context, dayIndex, isArabic),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: Text(
+                            isArabic ? 'إضافة' : 'Add'),
+                      ),
                     ],
                   ),
-                ),
-              );
-            }),
-            const SizedBox(height: 16),
-            _buildBlockedDatesCard(theme, isArabic),
-            const SizedBox(height: 24),
-            AppButton(
-              text: isArabic ? 'حفظ الأوقات' : 'Save Availability',
-              onPressed: _isSaving ? null : _save,
-              isLoading: _isSaving,
+                  if (slots.isEmpty)
+                    Text(
+                      isArabic ? 'غير متاح' : 'Not available',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.grey400,
+                      ),
+                    )
+                  else
+                    ...slots.asMap().entries.map((entry) {
+                      final slot = entry.value;
+                      return Row(
+                        children: [
+                          Icon(Icons.access_time,
+                              size: 16, color: AppColors.grey400),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${slot.startTime.format(context)} - ${slot.endTime.format(context)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.close,
+                                size: 16, color: AppColors.error),
+                            onPressed: () {
+                              setState(() =>
+                                  _slots[dayIndex]!.removeAt(entry.key));
+                            },
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        ],
+                      );
+                    }),
+                ],
+              ),
             ),
-          ],
+          );
+        }),
+        const SizedBox(height: 16),
+        _buildBlockedDatesCard(theme, isArabic),
+        const SizedBox(height: 24),
+        AppButton(
+          text: isArabic ? 'حفظ الأوقات' : 'Save Availability',
+          onPressed: _isSaving ? null : _save,
+          isLoading: _isSaving,
         ),
-      );
+      ],
+    );
   }
 
   Widget _buildSessionSettingsCard(ThemeData theme, bool isArabic) {
@@ -396,32 +393,15 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     );
     if (picked == null) return;
 
-    final trainerId = ref.read(authProvider).user?.id;
     final gymId = ref.read(activeGymIdProvider);
-    if (trainerId == null || gymId == null) return;
+    if (gymId == null) return;
     final apiClient = ref.read(apiClientProvider);
 
     setState(() => _isSaving = true);
     try {
-      for (var day = picked.start;
-          !day.isAfter(picked.end);
-          day = day.add(const Duration(days: 1))) {
-        // Skip duplicates so re-picking an existing range is a no-op rather
-        // than a bunch of "DateAlreadyBlocked" 400s.
-        if (_blockedDates.any((d) =>
-            d.year == day.year && d.month == day.month && d.day == day.day)) {
-          continue;
-        }
-        final dateStr = day.toIso8601String().split('T')[0];
-        await apiClient.postVoid(
-          ApiEndpoints.blockDate,
-          data: {
-            'gymId': gymId,
-            'date': dateStr,
-            'autoNotifyClients': true,
-          },
-        );
-        _blockedDates.add(DateTime(day.year, day.month, day.day));
+      for (final day in newLeaveDays(picked, alreadyOff: [..._blockedDates])) {
+        await takeDayOff(apiClient, gymId, day);
+        _blockedDates.add(DateUtils.dateOnly(day));
       }
       _blockedDates.sort();
       setState(() {});
@@ -443,13 +423,8 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
 
     setState(() => _isSaving = true);
     try {
-      final dateStr = date.toIso8601String().split('T')[0];
-      await apiClient.postVoid(
-        ApiEndpoints.unblockDate,
-        data: {'gymId': gymId, 'date': dateStr},
-      );
-      _blockedDates.removeWhere((d) =>
-          d.year == date.year && d.month == date.month && d.day == date.day);
+      await openDayAgain(apiClient, gymId, date);
+      _blockedDates.removeWhere((d) => DateUtils.isSameDay(d, date));
       setState(() {});
     } catch (e) {
       if (mounted) {
@@ -567,7 +542,6 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
         },
       );
 
-      ref.invalidate(availabilitySlotsProvider);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {

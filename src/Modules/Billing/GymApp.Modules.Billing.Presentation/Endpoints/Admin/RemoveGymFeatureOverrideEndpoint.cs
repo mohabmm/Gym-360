@@ -23,9 +23,9 @@ internal sealed class RemoveGymFeatureOverrideEndpoint : IEndpoint
                 ? Results.NoContent()
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("platform_admin")
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
         .WithSummary("Remove gym feature override")
-        .WithDescription("Removes a per-gym feature override so the feature reverts to the plan default. Requires platform_admin role.")
+        .WithDescription("Removes a per-gym feature override so the feature reverts to the plan default. Requires an admin or the super admin.")
         .Produces(204)
         .WithTags("Billing")
         .Produces<ApiResponse<object>>(401)

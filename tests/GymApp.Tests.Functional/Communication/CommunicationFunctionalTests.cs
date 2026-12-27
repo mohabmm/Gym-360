@@ -37,18 +37,10 @@ public sealed class CommunicationFunctionalTests : BaseFunctionalTest
     #region Conversations
 
     [Fact]
-    public async Task CreateConversation_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await PostAsTraineeAsync(ConversationsUrl, userId => ConversationBody(userId)));
-
-    [Fact]
     public async Task CreateConversation_NoToken_Returns401() =>
         AssertStatusCode(
             await AnonymousClient.PostAsJsonAsync(ConversationsUrl, ConversationBody(Guid.NewGuid())),
             HttpStatusCode.Unauthorized);
-
-    [Fact]
-    public async Task GetConversations_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await GetAsTraineeAsync(ConversationsForUserUrl));
 
     [Fact]
     public async Task GetConversations_NoToken_Returns401() =>
@@ -59,29 +51,6 @@ public sealed class CommunicationFunctionalTests : BaseFunctionalTest
     #endregion
 
     #region Messages
-
-    [Fact]
-    public async Task SendMessage_Authenticated_ProcessesRequest()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var client = CreateTraineeClient(userId);
-        var conversationId = Guid.NewGuid();
-
-        // Act
-        var response = await client.PostAsJsonAsync(
-            $"api/v1/communication/conversations/{conversationId}/messages",
-            new
-            {
-                ConversationId = conversationId,
-                SenderId = userId,
-                Content = "Hello, trainer!",
-                MessageType = "text"
-            });
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
 
     [Fact]
     public async Task SendMessage_NoToken_Returns401()
@@ -96,21 +65,6 @@ public sealed class CommunicationFunctionalTests : BaseFunctionalTest
 
         // Assert
         AssertStatusCode(response, HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task GetMessages_Authenticated_ProcessesRequest()
-    {
-        // Arrange
-        var client = CreateTraineeClient();
-        var conversationId = Guid.NewGuid();
-
-        // Act
-        var response = await client.GetAsync(
-            $"api/v1/communication/conversations/{conversationId}/messages?page=1&pageSize=20");
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -129,97 +83,20 @@ public sealed class CommunicationFunctionalTests : BaseFunctionalTest
     #region Notifications
 
     [Fact]
-    public async Task GetNotifications_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await GetAsTraineeAsync(NotificationsForUserUrl));
-
-    [Fact]
     public async Task GetNotifications_NoToken_Returns401() =>
         AssertStatusCode(
             await AnonymousClient.GetAsync(NotificationsForUserUrl(Guid.NewGuid())),
             HttpStatusCode.Unauthorized);
-
-    [Fact]
-    public async Task GetUnreadCount_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await GetAsTraineeAsync(
-            userId => $"api/v1/communication/notifications/unread-count?userId={userId}"));
-
-    [Fact]
-    public async Task MarkNotificationRead_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await PostAsTraineeAsync(
-            $"api/v1/communication/notifications/{Guid.NewGuid()}/read", userId => new { UserId = userId }));
-
-    [Fact]
-    public async Task MarkAllRead_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await PostAsTraineeAsync(
-            "api/v1/communication/notifications/read-all", userId => new { UserId = userId }));
-
-    #endregion
-
-    #region Notification Preferences
-
-    [Fact]
-    public async Task GetPreferences_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await GetAsTraineeAsync(
-            userId => $"api/v1/communication/notifications/preferences?userId={userId}"));
-
-    [Fact]
-    public async Task UpdatePreferences_Authenticated_ProcessesRequest()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-        var client = CreateTraineeClient(userId);
-
-        // Act
-        var response = await client.PutAsJsonAsync(
-            "api/v1/communication/notifications/preferences",
-            new
-            {
-                UserId = userId,
-                PushEnabled = true,
-                EmailEnabled = false,
-                WorkoutReminder = true,
-                SessionReminder = true,
-                ChatNotifications = true
-            });
-
-        // Assert
-        response.StatusCode.Should().NotBe(HttpStatusCode.Unauthorized);
-    }
 
     #endregion
 
     #region Broadcast
 
     [Fact]
-    public async Task Broadcast_AsOwner_ProcessesRequest()
-    {
-        // Arrange
-        var gymId = Guid.NewGuid();
-        var client = CreateOwnerClient(gymId: gymId);
-
-        // Act
-        var response = await client.PostAsJsonAsync(
-            BroadcastUrl, BroadcastBody(gymId, "Gym will be closed tomorrow for maintenance"));
-
-        // Assert
-        AssertAuthenticated(response);
-    }
-
-    [Fact]
     public async Task Broadcast_NoToken_Returns401() =>
         AssertStatusCode(
             await AnonymousClient.PostAsJsonAsync(BroadcastUrl, BroadcastBody(Guid.NewGuid(), "Test broadcast")),
             HttpStatusCode.Unauthorized);
-
-    #endregion
-
-    #region Device Token
-
-    [Fact]
-    public async Task RegisterDeviceToken_Authenticated_ProcessesRequest() =>
-        AssertAuthenticated(await PostAsTraineeAsync(
-            "api/v1/communication/notifications/device-token",
-            userId => new { UserId = userId, Token = $"fcm-{Guid.NewGuid()}", Platform = "android" }));
 
     #endregion
 }

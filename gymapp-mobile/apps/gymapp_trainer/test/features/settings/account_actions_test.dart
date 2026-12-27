@@ -58,7 +58,24 @@ void main() {
     _dir.deleteSync(recursive: true);
   });
   _profileTests();
+  _choicesTests();
   _leavingTests();
+}
+
+void _choicesTests() {
+  testWidgets('the language and the dark look are used at once and kept on the phone', (tester) async {
+    await _open(tester, const SettingsScreen());
+
+    await _tapForReal(tester, find.byType(Switch).first);
+    await tapAndSettle(tester, find.text('المظهر').last);
+    await _tapForReal(tester, find.text('داكن'));
+
+    expect((_app.read(localeProvider).languageCode, _app.read(themeModeProvider)), ('en', ThemeMode.dark));
+    final reopened = ProviderContainer();
+    addTearDown(reopened.dispose);
+    expect((reopened.read(localeProvider).languageCode, reopened.read(themeModeProvider)), ('en', ThemeMode.dark),
+        reason: 'the app opens on them the next time');
+  });
 }
 
 void _profileTests() {

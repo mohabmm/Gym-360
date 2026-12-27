@@ -16,6 +16,37 @@ test('a gym shows its owner, its real plan and its payment state', async ({ page
   await expect(page.getByText('Payment: overdue')).toBeVisible();
 });
 
+// The server refuses these to support, so the buttons could only fail.
+test('support reads a gym and is offered no change to it', async ({ page, room, enter }) => {
+  await room.answers({ ...settingsWith([]), 'GET /gyms/g1/staff': [] });
+  await enter('/gyms/g1', 'support');
+  await expect(page.getByText('Plan: Pro')).toBeVisible();
+  for (const change of [/^Edit/, /Suspend/, /Delete/]) await expect(button(page, change)).toHaveCount(0);
+
+  await button(page, 'Subscription & Features').click();
+  await expect(row(page, 'Data import')).toBeVisible();
+  for (const change of ['Change Plan', 'Add Override']) await expect(button(page, change)).toHaveCount(0);
+
+  await button(page, 'Staff').click();
+  await expect(page.getByText(/No staff members at this gym yet/)).toBeVisible();
+  await expect(button(page, /Add Staff/)).toHaveCount(0);
+
+  await button(page, 'Settings').click();
+  await expect(button(page, 'Save').first()).toBeDisabled();
+});
+
+test('support and analysts are not offered to suspend, add or delete anybody', async ({ page, enter }) => {
+  await enter('/', 'analyst');
+  await expect(page.getByText('1 gym with payment issues')).toBeVisible();
+  await expect(button(page, /Bulk Suspend/)).toHaveCount(0);
+  await enter('/gyms', 'support');
+  await expect(row(page, 'Gold House')).toBeVisible();
+  await expect(button(page, /Add Gym/)).toHaveCount(0);
+  await enter('/users', 'support');
+  await expect(row(page, 'samy@x.com')).toBeVisible();
+  for (const change of [/Add Gym Owner/, /^Suspend/, /^Delete/]) await expect(button(page, change)).toHaveCount(0);
+});
+
 test('suspending needs a reason; a refusal can be read over the window', async ({ page, room, enter }) => {
   await room.refuses('POST /admin/gyms/g1/suspend', 'This gym paid an hour ago');
   await enter('/gyms/g1');

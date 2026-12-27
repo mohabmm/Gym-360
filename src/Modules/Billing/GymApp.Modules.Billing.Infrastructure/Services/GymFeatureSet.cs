@@ -11,9 +11,5 @@ internal sealed class GymFeatureSet
     public int MemberLimit { get; init; }
     public int TrainerLimit { get; init; }
     public int StaffLimit { get; init; }
-    public long StorageLimitBytes { get; init; }
     public int PhotoLimitPerMember { get; init; }
-    public int CheckInRetentionDays { get; init; }
-
-    public bool IsEnabled(string featureCode) => EnabledFeatures.Contains(featureCode);
 }

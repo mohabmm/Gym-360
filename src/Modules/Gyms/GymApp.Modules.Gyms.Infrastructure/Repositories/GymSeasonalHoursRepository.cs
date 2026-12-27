@@ -26,6 +26,5 @@ internal sealed class GymSeasonalHoursRepository : IGymSeasonalHoursRepository
         await _dbContext.GymSeasonalHours.AddAsync(hours, cancellationToken);
     }
 
-    public void Update(GymSeasonalHours hours) => _dbContext.GymSeasonalHours.Update(hours);
     public void Remove(GymSeasonalHours hours) => _dbContext.GymSeasonalHours.Remove(hours);
 }

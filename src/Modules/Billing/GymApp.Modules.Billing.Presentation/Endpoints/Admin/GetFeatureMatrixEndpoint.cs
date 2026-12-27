@@ -22,6 +22,7 @@ internal sealed class GetFeatureMatrixEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithSummary("Get plan-feature matrix")
         .WithDescription("Returns all plans and features with their enabled/limit configuration as a matrix. Requires platform_admin role.")
         .WithTags("Billing")

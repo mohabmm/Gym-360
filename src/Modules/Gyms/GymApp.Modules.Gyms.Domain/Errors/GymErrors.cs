@@ -11,6 +11,7 @@ public static class GymErrors
     public static readonly Error NotApproved = new("Gyms.NotApproved", "The gym is not in an active state.");
     public static readonly Error NotPendingApproval = new("Gyms.NotPendingApproval", "The gym is not pending approval.");
     public static readonly Error MemberAlreadyAdded = new("Gyms.MemberAlreadyAdded", "The member is already added to this gym.");
+    public static readonly Error MemberNumberTaken = new("Gyms.MemberNumber.AlreadyExists", "Another member of this gym already has this member number.");
     public static readonly Error MemberNotFound = new("Gyms.MemberNotFound", "The member was not found in this gym.");
     // Editing a member's phone answers with the same codes as adding a member (the Identity
     // module's User.* codes), so the apps handle both screens the same way: 400 and 409.
@@ -30,6 +31,7 @@ public static class GymErrors
     public static readonly Error InvalidRate = new("Gyms.InvalidRate", "The rate must be between 0 and 10,000 EGP.");
 
     public static readonly Error DataImportJobNotFound = new("Gyms.DataImportJobNotFound", "The data import job was not found.");
+    public static readonly Error DataImportReportGone = new("Gyms.DataImportReportNotFound", "The error file is no longer kept on the server. Upload a sheet with only the rows that failed to get a new one.");
     public static readonly Error DataImportInvalidTransition = new("Gyms.DataImportInvalidTransition", "The import job cannot transition to the requested state.");
     public static readonly Error DataImportInvalidFile = new("Gyms.DataImportInvalidFile", "The uploaded file is empty or not a supported format.");
     public static readonly Error DataImportFileTooLarge = new("Gyms.DataImportFileTooLarge", "The uploaded file exceeds the maximum size of 10 MB.");

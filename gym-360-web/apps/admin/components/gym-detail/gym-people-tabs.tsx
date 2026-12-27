@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { StatusBadge } from '@gym360/ui';
 import { Shield, UserPlus } from 'lucide-react';
 import { useGymMembers, useGymTrainers, useGymStaff } from '@/lib/hooks';
+import { ChangesOnly } from '@/components/changes-only';
 
 const TH_LEFT = 'text-left py-2 px-3 font-semibold text-muted-foreground';
 const TH_RIGHT = 'text-right py-2 px-3 font-semibold text-muted-foreground';
@@ -153,17 +154,19 @@ export function GymStaffTab({ gymId, onAddStaff }: { gymId: string; onAddStaff: 
           <Shield className="h-4 w-4" />
           Staff ({staff.length})
         </h3>
-        <button
-          onClick={onAddStaff}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90"
-        >
-          <UserPlus className="h-4 w-4" /> Add Staff
-        </button>
+        <ChangesOnly>
+          <button
+            onClick={onAddStaff}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90"
+          >
+            <UserPlus className="h-4 w-4" /> Add Staff
+          </button>
+        </ChangesOnly>
       </div>
       <PeopleTable
         isLoading={isLoading}
         isEmpty={staff.length === 0}
-        emptyText='No staff members at this gym yet. Click "Add Staff" to create one.'
+        emptyText="No staff members at this gym yet."
         head={
           <>
             <th className={TH_LEFT}>Name</th>

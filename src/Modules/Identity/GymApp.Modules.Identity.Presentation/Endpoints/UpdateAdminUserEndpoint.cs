@@ -28,6 +28,7 @@ internal sealed class UpdateAdminUserEndpoint : IEndpoint
             .Produces<ApiResponse<object>>(401)
             .Produces<ApiResponse<object>>(403)
             .Produces<ApiResponse<object>>(404)
-            .RequireAuthorization("platform_admin");
+            .RequireAuthorization(PlatformAdminAccess.AdminOrAbove)
+        .RequireSuperAdminForAdminAccounts();
     }
 }

@@ -15,21 +15,6 @@ internal sealed class TrainerMonthlyScoreRepository : ITrainerMonthlyScoreReposi
         _dbContext = dbContext;
     }
 
-    public async Task<TrainerMonthlyScore?> GetByTrainerAsync(
-        Guid gymId,
-        Guid trainerId,
-        LeaderboardPeriod period,
-        CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.TrainerMonthlyScores
-            .FirstOrDefaultAsync(
-                tms => tms.GymId == gymId
-                    && tms.TrainerId == trainerId
-                    && tms.Month == period.Month
-                    && tms.Year == period.Year,
-                cancellationToken);
-    }
-
     public async Task<IReadOnlyList<TrainerMonthlyScore>> GetByGymAsync(
         Guid gymId,
         int month,

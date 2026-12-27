@@ -3,6 +3,7 @@
 import { StatusBadge, formatDate } from '@gym360/ui';
 import type { AdminUser } from '@gym360/ui';
 import { type ColumnDef } from '@tanstack/react-table';
+import { ChangesOnly } from '@/components/changes-only';
 import { UserRowActions } from './user-row-actions';
 import type { UserActions } from './use-user-actions';
 
@@ -77,7 +78,7 @@ export function buildUserColumns(actions: UserActions): ColumnDef<AdminUser, unk
     {
       id: 'actions',
       header: '',
-      cell: ({ row }) => <UserRowActions user={row.original} actions={actions} />,
+      cell: ({ row }) => <ChangesOnly><UserRowActions user={row.original} actions={actions} /></ChangesOnly>,
     },
   ];
 }

@@ -26,6 +26,25 @@ Future<void> pumpCoachPage(WidgetTester tester, ProviderContainer container, Wid
   await tester.pumpAndSettle();
 }
 
+/// Opens [page] from a page with one button, for pages that close themselves when they are done:
+/// the coach is back once `find.text('open')` shows again.
+Future<void> openCoachPage(WidgetTester tester, ProviderContainer container, Widget page, {String locale = 'en'}) async {
+  await pumpCoachPage(
+    tester,
+    container,
+    Builder(
+      builder: (context) => Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+    locale: locale,
+  );
+  await tapAndSettle(tester, find.text('open'));
+}
+
 /// Taps [target] and waits for what it starts.
 Future<void> tapAndSettle(WidgetTester tester, Finder target) async {
   await tester.tap(target);

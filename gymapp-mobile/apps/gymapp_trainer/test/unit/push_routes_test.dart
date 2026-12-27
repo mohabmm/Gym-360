@@ -7,6 +7,14 @@ void main() {
     expect(trainerPushRoute({'type': 'plan_programs_unlocked', 'route': '/clients/m-1'}), '/clients/m-1');
   });
 
+  // The phone rang for a client's message, and tapping it did nothing.
+  test('a chat message opens the chats, and only the chats', () {
+    expect(trainerPushRoute({'type': 'chat_message', 'route': '/more/chat', 'conversationId': 'c-1'}), '/more/chat');
+    expect(trainerPushRoute({'type': 'chat_message', 'route': '/more/settings'}), isNull);
+    expect(trainerPushRoute({'type': 'chat_message', 'route': '/clients/m-1'}), isNull);
+    expect(trainerPushRoute({'type': 'new_client_assigned', 'route': '/more/chat'}), isNull);
+  });
+
   test('other notifications and foreign routes stay put', () {
     expect(trainerPushRoute({'type': 'meal_plan_assigned', 'route': '/more/nutrition/meal-plan'}), isNull);
     expect(trainerPushRoute({'type': 'new_client_assigned', 'route': '/plan'}), isNull);
