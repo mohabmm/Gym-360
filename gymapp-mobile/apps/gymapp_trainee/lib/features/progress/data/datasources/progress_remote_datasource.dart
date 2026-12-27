@@ -55,15 +55,6 @@ class ProgressRemoteDataSource {
     );
   }
 
-  /// BE POST /progress/photos returns Guid (photo ID), 201.
-  Future<String> uploadProgressPhoto(Map<String, dynamic> body) async {
-    return _apiClient.post<String>(
-      ApiEndpoints.progressPhotos,
-      data: body,
-      parser: (data) => data.toString(),
-    );
-  }
-
   /// BE DELETE /progress/photos/{photoId} requires userId query param.
   Future<void> deleteProgressPhoto(
     String id, {

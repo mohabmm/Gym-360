@@ -53,34 +53,6 @@ void main() {
     expect(sets.first.front!.imageUrl, contains('cdn.test'));
   });
 
-  test('POST /progress/photos — storage limit (403) surfaces as typed error',
-      () async {
-    t.adapter.onPost(
-      ApiEndpoints.progressPhotos,
-      respond: (_) => t.adapter.rawResponse(403, {
-        'data': null,
-        'errors': [
-          {
-            'code': 'PLAN.STORAGE_LIMIT_REACHED',
-            'message': 'Photo limit reached',
-            'meta': {'currentUsage': 20, 'limit': 20, 'resource': 'photos'},
-          },
-        ],
-      }),
-    );
-    await expectLater(
-      ds.uploadProgressPhoto({
-        'userId': 'user-1',
-        'gymId': 'gym-1',
-        'type': 'Front',
-        'imageUrl': 'https://cdn.test/new.jpg',
-      }),
-      throwsA(isA<StorageLimitException>()
-          .having((e) => e.maxCount, 'maxCount', 20)
-          .having((e) => e.resourceType, 'resourceType', 'photos')),
-    );
-  });
-
   test('DELETE /progress/photos/{id} carries userId query', () async {
     t.adapter.onDelete(
       ApiEndpoints.progressPhotoById(const ProgressPhotoId('ph-1')),

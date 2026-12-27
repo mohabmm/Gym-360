@@ -44,6 +44,7 @@ class SuccessStoryStrings {
   String get submitted => _t('تمام! هتظهر بعد موافقة الجيم.', 'Done! It shows once the gym approves it.');
   String get failed => _t('تعذر الإرسال، حاول تاني', "Couldn't send. Try again.");
   String get withdraw => _t('سحب القصة', 'Withdraw story');
+  String get withdrawFailed => _t('القصة ماتسحبتش. جرّب تاني.', "The story was not withdrawn. Try again.");
   String get withdrawn => _t('القصة اتسحبت', 'Story withdrawn');
   String get myStory => _t('قصتك', 'Your story');
 

@@ -17,6 +17,14 @@ Map<String, dynamic> _food(String name, int calories) =>
 class _FoodLog {
   final api = buildTestApiClient();
 
+  /// What is in the breakfast.
+  List<Map<String, dynamic>> breakfast = [_food('Foul', 110), _food('Eggs', 150)];
+
+  /// What a search finds; null when it fails.
+  List<Map<String, dynamic>>? found = [
+    {...Samples.foodItem(id: 'rice'), 'name': 'Rice', 'nameArabic': 'رز', 'caloriesPerServing': 130.0},
+  ];
+
   _FoodLog() {
     final server = api.adapter;
     server
@@ -25,14 +33,13 @@ class _FoodLog {
                 'id': 'log-1',
                 'userId': 'm1',
                 'date': '2026-12-26',
+                'totalCalories': 390,
+                'totalProtein': 21,
                 'meals': [
-                  {'id': 'meal-1', 'mealType': 'Breakfast', 'foodItems': [_food('Foul', 110), _food('Eggs', 150)]},
+                  {'id': 'meal-1', 'mealType': 'Breakfast', 'foodItems': breakfast},
                 ],
               }))
-      ..onGet(ApiEndpoints.foodDatabase,
-          respond: (_) => server.ok([
-{...Samples.foodItem(id: 'rice'), 'name': 'Rice', 'nameArabic': 'رز', 'caloriesPerServing': 130.0},
-              ]))
+      ..onGet(ApiEndpoints.foodDatabase, respond: (_) => found == null ? server.error(500) : server.ok(found))
       ..onPost(ApiEndpoints.foodLog, respond: (_) => server.created('log-1'));
     for (final i in [0, 1]) {
       server.onDelete('${ApiEndpoints.foodLog}/meals/meal-1/items/$i', respond: (_) => server.noContent());
@@ -67,6 +74,8 @@ class _FoodLog {
 
 void main() {
   group('adding food', _addTests);
+  group('searching a food', _searchTests);
+  group('the day', _dayTests);
   group('removing food', _removeTests);
 }
 
@@ -80,10 +89,28 @@ void _addTests() {
     final body = log.sent('POST').single.bodyAsMap!;
     expect((body['userId'], body['gymId'], body['mealType']), ('m1', 'g1', 'breakfast'));
     expect(body['foodItems'], [
-      {'name': 'Rice', 'quantity': 200.0, 'unit': 'g', 'calories': 260.0, 'protein': 14.0, 'carbs': 40.0, 'fat': 8.0},
+      {'name': 'رز (Rice)', 'quantity': 200.0, 'unit': 'g', 'calories': 260.0, 'protein': 14.0, 'carbs': 40.0, 'fat': 8.0},
     ]);
     expect(find.text('إضافة طعام'), findsNothing, reason: 'the sheet closes once it is saved');
     expect(log.sent('GET').where((r) => r.path == ApiEndpoints.foodLog), hasLength(2), reason: 'the day shows it');
+  });
+
+  testWidgets('a food with another name in brackets is saved under its first one', (tester) async {
+    final log = _FoodLog();
+    log.found = [{...log.found!.single, 'name': "Ta'ameya (Falafel)", 'nameArabic': 'رز (فلافل)'}];
+    await log.open(tester);
+    await tester.tap(find.text('إضافة وجبة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'رز');
+    await letNetworkAnswer(tester);
+    await tester.tap(find.text('رز (فلافل)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إضافة'));
+    await letNetworkAnswer(tester);
+
+    final saved = (log.sent('POST').single.bodyAsMap!['foodItems'] as List).single['name'] as String;
+    final shown = DietFoodModel(name: saved, quantity: 100, unit: 'g');
+    expect((shown.displayName(true), shown.displayName(false)), ('رز', "Ta'ameya (Falafel)"));
   });
 
   testWidgets('grams typed on an Arabic keyboard count too', (tester) async {
@@ -106,6 +133,57 @@ void _addTests() {
       expect(find.text('الرجاء إدخال كمية أكبر من صفر'), findsOneWidget);
     });
   }
+}
+
+void _searchTests() {
+  Future<void> search(WidgetTester tester, String words) async {
+    await tester.tap(find.text('إضافة وجبة'));
+    await tester.pumpAndSettle();
+    if (words.isNotEmpty) await tester.enterText(find.byType(TextField).first, words);
+    await letNetworkAnswer(tester);
+  }
+
+  testWidgets('the next time the box is empty, and so is the list under it', (tester) async {
+    final log = _FoodLog();
+    await log.open(tester);
+    await search(tester, 'رز');
+    expect(find.text('130 سعرة / 100 جم'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    await search(tester, '');
+
+    expect(find.text('130 سعرة / 100 جم'), findsNothing);
+  });
+
+  for (final (what, found, says) in [
+    ('a food the list does not have', <Map<String, dynamic>>[], 'مفيش أكل بالاسم ده'),
+    ('a search the server could not answer', null, 'البحث ماتمّش، جرّب تاني'),
+  ]) {
+    testWidgets('$what says so', (tester) async {
+      final log = _FoodLog()..found = found;
+      await log.open(tester);
+
+      await search(tester, 'كشري');
+
+      expect(find.text(says), findsOneWidget);
+    });
+  }
+}
+
+void _dayTests() {
+  testWidgets('each food reads in the app\'s language with its amount and calories', (tester) async {
+    final log = _FoodLog()
+      ..breakfast = [
+        {..._food('فول مدمس (Ful medames)', 165), 'quantity': 150},
+        {..._food('عيش بلدي (loaf)', 225), 'quantity': 1.5, 'unit': 'pc'},
+      ];
+    await log.open(tester);
+
+    for (final text in ['390 سعرة حرارية', '21 جم', 'فول مدمس', '150 جم • 165 سعرة', 'عيش بلدي', '1½ رغيف • 225 سعرة']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
 }
 
 void _removeTests() {

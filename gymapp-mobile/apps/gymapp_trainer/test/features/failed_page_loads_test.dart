@@ -6,7 +6,6 @@ import 'package:gymapp_trainer/features/clients/presentation/screens/client_note
 import 'package:gymapp_trainer/features/communication/presentation/providers/communication_providers.dart';
 import 'package:gymapp_trainer/features/communication/presentation/screens/chat_screen.dart';
 import 'package:gymapp_trainer/features/gamification/presentation/screens/my_ratings_dashboard_screen.dart';
-import 'package:gymapp_trainer/features/nutrition/presentation/screens/client_nutrition_view_screen.dart';
 import 'package:gymapp_trainer/features/revenue/presentation/screens/client_packages_screen.dart';
 import 'package:gymapp_trainer/features/revenue/presentation/screens/earnings_dashboard_screen.dart';
 import 'package:gymapp_trainer/features/scheduling/presentation/screens/availability_screen.dart';
@@ -39,7 +38,6 @@ final _pages = <String, (Widget, String?)>{
   'earnings': (const EarningsDashboardScreen(), null),
   'my ratings': (const MyRatingsDashboardScreen(), null),
   'client notes': (const ClientNotesScreen(clientId: kClientId), null),
-  'client nutrition': (const ClientNutritionViewScreen(clientId: kClientId), null),
   'a chat': (const ChatScreen(conversationId: 'chat-1'), null),
   'my workouts': (const TemplateLibraryScreen(), null),
   'workout templates': (const TemplateLibraryScreen(), 'القوالب'),

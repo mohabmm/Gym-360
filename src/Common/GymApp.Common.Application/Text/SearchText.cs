@@ -1,14 +1,14 @@
 using System.Globalization;
 using System.Text;
 
-namespace GymApp.Modules.Identity.Application.Common;
+namespace GymApp.Common.Application.Text;
 
 /// <summary>
-/// Writes a name or a search term the way people expect search to see it: «أحمد», «احمد» and
+/// Writes a name (a person's, a food's) or a search term the way people expect search to see it: «أحمد», «احمد» and
 /// «أَحْمَد» are one name, and so are «فاطمة»/«فاطمه», «مصطفى»/«مصطفي» and «محـمد»/«محمد».
 /// Used on both sides of a match (the typed term and the stored value), in memory.
 /// </summary>
-internal static class SearchText
+public static class SearchText
 {
     private const char Tatweel = '\u0640';
 

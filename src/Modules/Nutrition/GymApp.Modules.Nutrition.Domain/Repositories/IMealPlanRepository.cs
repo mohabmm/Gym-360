@@ -27,7 +27,6 @@ public interface IMealPlanRepository
     Task<MealPlan?> GetTemplateAsync(GymCoach coach, Guid id, CancellationToken cancellationToken = default);
 
     Task AddAsync(MealPlan mealPlan, CancellationToken cancellationToken = default);
-    void Update(MealPlan mealPlan);
     void Remove(MealPlan mealPlan);
 }
 
