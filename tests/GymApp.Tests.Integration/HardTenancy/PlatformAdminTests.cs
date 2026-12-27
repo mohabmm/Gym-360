@@ -50,6 +50,10 @@ public sealed class PlatformAdminTests : HardTenancyTest
         await gyms.SaveChangesAsync();
     }
 
+    private static int GymsIn(JsonElement analytics, string city) =>
+        analytics.GetProperty("cityRevenue").EnumerateArray()
+            .Where(c => c.GetProperty("city").GetString() == city).Sum(c => c.GetProperty("gymCount").GetInt32());
+
     private static int Kpi(JsonElement analytics, string name) => analytics.GetProperty("kpis").GetProperty(name).GetInt32();
 
     [Fact]
@@ -70,8 +74,7 @@ public sealed class PlatformAdminTests : HardTenancyTest
             .Should().Be(2 * proPrice, "both new gyms are on Pro");
         after.GetProperty("gymGrowth").EnumerateArray().Last().GetProperty("value").GetDecimal()
             .Should().Be(Kpi(after, "totalGyms"), "every gym here joined this month");
-        after.GetProperty("cityRevenue").EnumerateArray().Single().GetProperty("gymCount").GetInt32()
-            .Should().Be(Kpi(after, "totalGyms"), "every gym here is in New Cairo");
+        (GymsIn(after, "New Cairo") - GymsIn(before, "New Cairo")).Should().Be(2);
         var plans = after.GetProperty("planDistribution").EnumerateArray().ToList();
         plans.Sum(p => p.GetProperty("percentage").GetDecimal()).Should().BeApproximately(100m, 0.05m);
         plans.Select(p => p.GetProperty("plan").GetString()).Should().OnlyHaveUniqueItems();
@@ -84,13 +87,27 @@ public sealed class PlatformAdminTests : HardTenancyTest
             .GetProperty("metrics").GetProperty("churnRate").GetDecimal();
         var (_, left) = (await OpenSubscribedGymAsync(), await OpenSubscribedGymAsync());
         (await ChurnAsync()).Should().Be(0m);
-        var gyms = Kpi(await GetDataAsync(AdminClient(), "api/v1/admin/analytics"), "totalGyms");
+        var gyms = await SubscribedGymsAsync();
 
         await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 0");
         var churn = await ChurnAsync();
         await ExecuteSqlAsync($"UPDATE {left.SchemaPrefix}_billing.gym_subscriptions SET IsActive = 1");
 
         churn.Should().Be(Math.Round(100m / gyms, 2));
+    }
+
+    // Other tests leave gyms behind that were refused before they ever had a plan.
+    private async Task<int> SubscribedGymsAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var subscribed = 0;
+        foreach (var gym in await scope.ServiceProvider.GetRequiredService<IGymRegistry>().GetActiveAsync(default))
+        {
+            using var own = Factory.ScopeFor(gym);
+            subscribed += await own.ServiceProvider.GetRequiredService<BillingDbContext>().GymSubscriptions.CountAsync();
+        }
+
+        return subscribed;
     }
 
     // Plan changes used to be saved in the first gym's own copy only: no other gym ever got them,
