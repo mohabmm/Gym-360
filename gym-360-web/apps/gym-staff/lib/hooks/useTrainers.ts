@@ -67,13 +67,13 @@ export function useTrainer(id: string) {
   const { data: session } = useSession();
   const gymId = session?.user?.gymId;
   const isAlias = /^t\d+$/i.test(id);
-  return useQuery<TrainerListItem | undefined>({
+  return useQuery<TrainerListItem | null>({
     queryKey: ['trainers', gymId, id],
     enabled: !!gymId && !!id && !isAlias,
     queryFn: async () => {
       const res = await apiClient.get(`/gyms/${gymId}/trainers/${id}`);
       const t = res.data.data;
-      return t ? normaliseTrainer(t) : undefined;
+      return t ? normaliseTrainer(t) : null;
     },
   });
 }

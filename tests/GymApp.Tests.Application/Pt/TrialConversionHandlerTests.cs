@@ -132,6 +132,7 @@ public class TrialConversionHandlerTests
         result.Value.AlreadyPending.Should().BeFalse();
         saved!.MemberId.Should().Be(trial.MemberId);
         _events.Received(1).Enqueue(Arg.Is<PackageInterestCreatedIntegrationEvent>(e => e.InterestId == saved.Id && e.Source == "TrialFollowUp"));
+        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -350,7 +351,7 @@ public class TrialConversionHandlerTests
 
         var result = await MineHandler().Handle(new GetMyPackageInterestQuery(Gym, member), CancellationToken.None);
 
-        result.Value.Should().Be(MyPackageInterestDto.None);
+        result.Value.Should().Be(new MyPackageInterestDto(false, null, null, null));
     }
 
     [Fact]
@@ -387,13 +388,20 @@ public class TrialConversionHandlerTests
         return trial;
     }
 
+    /// <summary>The job must ask for the 14 days the reminders cover; asking for other days finds nobody.</summary>
+    private void FinishedInTheLast14Days(params SessionPackage[] trials)
+    {
+        var from = _clock.UtcNow.AddDays(-14);
+        _packages.GetFinishedTrialsAsync(from, Arg.Any<CancellationToken>()).Returns(trials);
+    }
+
     [Fact]
     public async Task Day_three_reminder_is_raised_for_a_trainee_who_has_not_subscribed()
     {
         // ExhaustedAt is "now" (real clock), so move the handler clock 4 days ahead of it.
         var trial = FinishedTrial();
         _clock.UtcNow.Returns(trial.ExhaustedAt!.Value.AddDays(4));
-        _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { trial });
+        FinishedInTheLast14Days(trial);
 
         var result = await FollowUpHandler().Handle(new SendTrialFollowUpsCommand(), CancellationToken.None);
 
@@ -409,7 +417,7 @@ public class TrialConversionHandlerTests
         var bought = FinishedTrial();
         var interested = FinishedTrial();
         _clock.UtcNow.Returns(bought.ExhaustedAt!.Value.AddDays(4));
-        _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { bought, interested });
+        FinishedInTheLast14Days(bought, interested);
         _packages.GetByMemberAsync(Gym, bought.MemberId, Arg.Any<CancellationToken>())
             .Returns(new[] { Package(8, isTrial: false, bought.MemberId) });
         _interests.GetByMemberAsync(Arg.Is<PackageOwner>(o => o.MemberId == interested.MemberId), Arg.Any<CancellationToken>())
@@ -426,7 +434,7 @@ public class TrialConversionHandlerTests
     {
         var trial = FinishedTrial();
         _clock.UtcNow.Returns(trial.ExhaustedAt!.Value.AddDays(4));
-        _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { trial });
+        FinishedInTheLast14Days(trial);
         _packages.GetByMemberAsync(Gym, trial.MemberId, Arg.Any<CancellationToken>())
             .Returns(new[] { FreeSessionsAfter(trial) });
 
@@ -441,7 +449,7 @@ public class TrialConversionHandlerTests
         _flags.IsEnabledAsync(Gym, FeatureKeys.PtTrialFollowUps, Arg.Any<CancellationToken>()).Returns(false);
         var trial = FinishedTrial();
         _clock.UtcNow.Returns(trial.ExhaustedAt!.Value.AddDays(4));
-        _packages.GetFinishedTrialsAsync(default, default).ReturnsForAnyArgs(new[] { trial });
+        FinishedInTheLast14Days(trial);
 
         var result = await FollowUpHandler().Handle(new SendTrialFollowUpsCommand(), CancellationToken.None);
 

@@ -74,6 +74,12 @@ public class SessionStartConfirmTimeZoneTests
         result.Error.Code.Should().Be(expectedCode);
     }
 
+    private async Task AssertSaved(Session session)
+    {
+        _sessionRepository.Received(1).Update(session);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Start_TenMinutesBeforeCairoStartTime_Succeeds()
     {
@@ -83,6 +89,7 @@ public class SessionStartConfirmTimeZoneTests
 
         result.IsSuccess.Should().BeTrue();
         session.Status.Should().Be(SessionStatus.InProgress);
+        await AssertSaved(session);
     }
 
     [Fact]
@@ -115,6 +122,7 @@ public class SessionStartConfirmTimeZoneTests
 
         result.IsSuccess.Should().BeTrue();
         session.Status.Should().Be(SessionStatus.Confirmed);
+        await AssertSaved(session);
     }
 
     [Fact]

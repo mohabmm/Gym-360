@@ -38,7 +38,7 @@ async function cardsShowDetails({ page }: PageFixtures) {
 
 async function addOpensModal({ page }: PageFixtures) {
   const addBtn = addAnnouncementButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await expect(page.locator('label:has-text("Title (English)")').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -46,7 +46,7 @@ async function addOpensModal({ page }: PageFixtures) {
 
 async function addHasBilingualFields({ page }: PageFixtures) {
   const addBtn = addAnnouncementButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await page.waitForTimeout(400);
   // Look for Arabic label or "Ar" suffix
@@ -58,7 +58,7 @@ async function addHasBilingualFields({ page }: PageFixtures) {
 
 async function editOpensPrefilled({ page }: PageFixtures) {
   const editBtn = page.locator('button[aria-label*="Edit"]').or(page.locator('button:has-text("Edit")').first());
-  if (!(await isShown(editBtn.first(), 3000))) return;
+  test.skip(!(await isShown(editBtn.first(), 3000)), 'Not on the page: nothing was checked');
   await editBtn.first().click();
   await page.waitForTimeout(400);
   const val = await page.locator('input').first().inputValue();
@@ -68,7 +68,7 @@ async function editOpensPrefilled({ page }: PageFixtures) {
 
 async function deleteOpensConfirm({ page }: PageFixtures) {
   const deleteBtn = page.locator('button[aria-label*="Delete"]').or(page.locator('button:has-text("Delete")'));
-  if (!(await isShown(deleteBtn.first(), 3000))) return;
+  test.skip(!(await isShown(deleteBtn.first(), 3000)), 'Not on the page: nothing was checked');
   const nativeAlert = watchDialog(page);
   await deleteBtn.first().click();
   await page.waitForTimeout(400);

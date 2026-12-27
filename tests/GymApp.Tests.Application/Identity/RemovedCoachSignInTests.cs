@@ -182,6 +182,7 @@ public sealed class RemovedCoachSignInTests
         signIn.IsSuccess.Should().BeTrue();
         signIn.Value.AccessToken.Should().Be("access");
         signIn.Value.User.GymId.Should().Be(_gymA);
+        await _unitOfWork.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>()); // once each
         refresh.IsSuccess.Should().BeTrue();
         refresh.Value.RefreshToken.Should().Be("rt-new");
         refresh.Value.User.GymId.Should().Be(_gymA);

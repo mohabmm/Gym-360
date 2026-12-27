@@ -1,11 +1,12 @@
-namespace GymApp.Modules.Gyms.Application.Services;
+namespace GymApp.Common.Application.Time;
 
 /// <summary>
 /// Gym-local calendar days. All gyms are in Egypt (MVP), so the zone is fixed to Africa/Cairo.
-/// "Today" for check-ins must come from here, not from the UTC date: between midnight and
-/// 02:00 (winter) / 03:00 (summer) Cairo time the UTC date is still yesterday.
+/// "Today", "December" and the like (check-ins, money, growth charts) must come from here, not
+/// from the UTC date: between midnight and 02:00 (winter) / 03:00 (summer) Cairo time the UTC
+/// date is still yesterday.
 /// </summary>
-internal static class GymCalendar
+public static class GymCalendar
 {
     private static readonly TimeZoneInfo Egypt = Resolve();
 
@@ -30,6 +31,15 @@ internal static class GymCalendar
     }
 
     /// <summary>
+    /// The last UTC instant of the given gym-local day, for a period that includes that day.
+    /// </summary>
+    public static DateTime EndOfDayUtc(DateOnly day) =>
+        day == DateOnly.MaxValue ? DateTime.MaxValue : StartOfDayUtc(day.AddDays(1)).AddTicks(-1);
+
+    /// <summary>The UTC instant at which the gym's current month starts.</summary>
+    public static DateTime StartOfMonthUtc(DateTime utcNow) => StartOfDayUtc(FirstOfMonth(utcNow));
+
+    /// <summary>
     /// Where the gym's current day, week (from Saturday) and month start, as UTC instants to
     /// compare with stored check-in times.
     /// </summary>
@@ -39,7 +49,23 @@ internal static class GymCalendar
         return new CheckInWindows(
             StartOfDayUtc(today),
             StartOfDayUtc(today.AddDays(-DaysSinceSaturday(today))),
-            StartOfDayUtc(new DateOnly(today.Year, today.Month, 1)));
+            StartOfMonthUtc(utcNow));
+    }
+
+    /// <summary>The last <paramref name="count"/> gym months, oldest first; the last one is the current month.</summary>
+    public static IReadOnlyList<GymMonth> LastMonths(int count, DateTime utcNow)
+    {
+        var current = FirstOfMonth(utcNow);
+        return Enumerable.Range(1 - count, count)
+            .Select(offset => current.AddMonths(offset))
+            .Select(first => new GymMonth(first, StartOfDayUtc(first), StartOfDayUtc(first.AddMonths(1))))
+            .ToList();
+    }
+
+    private static DateOnly FirstOfMonth(DateTime utcNow)
+    {
+        var today = LocalDate(utcNow);
+        return new DateOnly(today.Year, today.Month, 1);
     }
 
     // DayOfWeek counts from Sunday; a gym week in Egypt opens the day before it.
@@ -57,4 +83,10 @@ internal static class GymCalendar
     }
 }
 
-internal sealed record CheckInWindows(DateTime TodayStartUtc, DateTime WeekStartUtc, DateTime MonthStartUtc);
+public sealed record CheckInWindows(DateTime TodayStartUtc, DateTime WeekStartUtc, DateTime MonthStartUtc);
+
+/// <summary>One gym-local month: its first day and the UTC instants it runs between (the end is not in it).</summary>
+public sealed record GymMonth(DateOnly FirstDay, DateTime StartUtc, DateTime EndUtc)
+{
+    public bool Contains(DateTime utc) => utc >= StartUtc && utc < EndUtc;
+}

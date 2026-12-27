@@ -9,6 +9,7 @@ import {
   type FeatureMatrixLookup,
   type GymPlanSummary,
 } from '@/lib/gym-detail';
+import { ActionErrorBanner } from './gym-detail-header';
 import { useFeatureOverrideToggle } from './use-gym-detail-actions';
 
 interface FeatureRef {
@@ -104,10 +105,11 @@ interface FeatureOverridesCardProps {
 }
 
 function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrides }: FeatureOverridesCardProps) {
-  const { busyOverrideCode, toggleOverride } = useFeatureOverrideToggle(gymId);
+  const { busyOverrideCode, toggleOverride, saveError, clearSaveError } = useFeatureOverrideToggle(gymId);
 
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <ActionErrorBanner message={saveError} onDismiss={clearSaveError} />
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold">Feature Overrides</h3>
         <span className="text-xs text-muted-foreground">

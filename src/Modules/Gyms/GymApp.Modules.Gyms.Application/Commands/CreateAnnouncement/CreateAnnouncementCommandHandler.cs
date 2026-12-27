@@ -31,10 +31,10 @@ internal sealed class CreateAnnouncementCommandHandler : ICommandHandler<CreateA
         if (gym is null)
             return Result.Failure<Guid>(GymErrors.NotFound);
 
-        if (!Enum.TryParse<AnnouncementCategory>(request.Category, ignoreCase: true, out var category))
+        if (!Enum.TryParse<AnnouncementCategory>(request.Category, ignoreCase: true, out var category) || !Enum.IsDefined(category))
             category = AnnouncementCategory.General;
 
-        if (!Enum.TryParse<TargetAudience>(request.TargetAudience, ignoreCase: true, out var audience))
+        if (!Enum.TryParse<TargetAudience>(request.TargetAudience, ignoreCase: true, out var audience) || !Enum.IsDefined(audience))
             audience = TargetAudience.All;
 
         var announcement = Announcement.Create(

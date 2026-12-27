@@ -45,7 +45,7 @@ async function createPlanDisablesSave({ page }: PageFixtures) {
 async function addFeatureOpens({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   const addFeatureBtn = page.locator('button:has-text("Add Feature")');
-  if (!(await addFeatureBtn.isVisible())) return;
+  test.skip(!(await addFeatureBtn.isVisible()), 'Not on the page: nothing was checked');
   await addFeatureBtn.click();
   await expect(page.locator('text=Feature Name').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -54,11 +54,11 @@ async function addFeatureOpens({ page }: PageFixtures) {
 async function deployShowsOnPendingChanges({ page }: PageFixtures) {
   await page.waitForTimeout(3000);
   const toggleBtn = page.locator('table button').first();
-  if (!(await toggleBtn.isVisible())) return;
+  test.skip(!(await toggleBtn.isVisible()), 'Not on the page: nothing was checked');
   await toggleBtn.click();
   await page.waitForTimeout(1000);
   const deployBtn = page.locator('button:has-text("Deploy")');
-  if (!(await deployBtn.isVisible())) return;
+  test.skip(!(await deployBtn.isVisible()), 'Not on the page: nothing was checked');
   await expect(deployBtn).toBeVisible();
   // Undo by clicking again
   await toggleBtn.click();
@@ -77,7 +77,7 @@ async function activeSubscriptionsRender({ page }: PageFixtures) {
 async function editPlanOpens({ page }: PageFixtures) {
   await page.waitForTimeout(3000);
   const editBtn = page.locator('button:has-text("Edit")').first();
-  if (!(await editBtn.isVisible())) return;
+  test.skip(!(await editBtn.isVisible()), 'Not on the page: nothing was checked');
   await editBtn.click();
   await expect(page.locator('text=Plan Name').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -86,7 +86,7 @@ async function editPlanOpens({ page }: PageFixtures) {
 async function createPlanButtonOpens({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   const createBtn = page.locator('button:has-text("Create Plan")');
-  if (!(await createBtn.isVisible())) return;
+  test.skip(!(await createBtn.isVisible()), 'Not on the page: nothing was checked');
   await createBtn.click();
   await page.waitForTimeout(500);
   await clickCancel(page);

@@ -1,0 +1,14 @@
+{
+  "extends": "./apps/gym-staff/tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "plugins": [],
+    "baseUrl": ".",
+    "paths": {
+      "@gym360/ui": ["packages/@gym360/ui/src"],
+      "@gym360/ui/*": ["packages/@gym360/ui/src/*"]
+    }
+  },
+  "include": ["test-support/**/*.ts", "flows/**/*.ts", "packages/@gym360/ui/src/**/__tests__/**/*.ts", "playwright.unit.config.ts", "playwright.flows.config.ts"],
+  "exclude": ["node_modules"]
+}

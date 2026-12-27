@@ -1,5 +1,5 @@
 using System.Globalization;
-using GymApp.Modules.Gyms.Application.Services;
+using GymApp.Common.Application.Time;
 
 namespace GymApp.Tests.Application.Gyms;
 
@@ -40,6 +40,35 @@ public class GymCalendarTests
         start.Should().Be(Utc("2026-04-23T22:00:00Z"));
         GymCalendar.LocalDate(start).Should().Be(new DateOnly(2026, 4, 24));
         GymCalendar.LocalDate(start.AddMinutes(-1)).Should().Be(new DateOnly(2026, 4, 23));
+    }
+
+    // A day ends just before the next one starts, so every payment belongs to exactly one day.
+    [Fact]
+    public void EndOfDayUtc_IsTheLastInstantBeforeTheNextGymDay()
+    {
+        var newYearsEve = new DateOnly(2026, 12, 31);
+
+        GymCalendar.EndOfDayUtc(newYearsEve).Should().Be(Utc("2026-12-31T22:00:00Z").AddTicks(-1));
+        GymCalendar.LocalDate(GymCalendar.EndOfDayUtc(newYearsEve)).Should().Be(newYearsEve);
+    }
+
+    // "From the beginning" / "to the end of time" are asked for with the first and last date there is.
+    [Fact]
+    public void TheFirstAndLastDatesThereAre_DoNotThrow()
+    {
+        GymCalendar.StartOfDayUtc(DateOnly.MinValue).Year.Should().Be(1);
+        GymCalendar.EndOfDayUtc(DateOnly.MaxValue).Year.Should().Be(9999);
+    }
+
+    [Fact]
+    public void LastMonths_AreGymMonthsAcrossTheYearEnd()
+    {
+        // 1 January 2027, 00:30 in Cairo.
+        var months = GymCalendar.LastMonths(2, Utc("2026-12-31T22:30:00Z"));
+
+        months.Should().Equal(
+            new GymMonth(new DateOnly(2026, 12, 1), Utc("2026-11-30T22:00:00Z"), Utc("2026-12-31T22:00:00Z")),
+            new GymMonth(new DateOnly(2027, 1, 1), Utc("2026-12-31T22:00:00Z"), Utc("2027-01-31T22:00:00Z")));
     }
 
     private static DateTime Utc(string instant) => DateTime.Parse(

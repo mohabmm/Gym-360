@@ -32,7 +32,7 @@ internal sealed class QuickLogStateLoader
     /// <param name="doubleTapWindow">
     /// A quick-log by the same coach for the same trainee created within this window counts as
     /// already recorded: always without a picked time (one-tap clients), and with a picked time
-    /// when it is for the same calendar day and starts within a quarter hour of the picked start.
+    /// when it starts within a quarter hour of the picked start.
     /// With a picked time, the same slot always does.
     /// </param>
     public async Task<QuickLogState> LoadAsync(
@@ -65,14 +65,13 @@ internal sealed class QuickLogStateLoader
     /// When the first request was saved but the phone timed out, the retry can carry the next
     /// quarter hour: a different slot, which used to log a second session and take a second
     /// session off the package. A session this coach logged for this trainee moments ago (by the
-    /// record's creation time) is that first request only when it is for the same calendar day and
-    /// starts within a quarter hour of the requested start. Anything further apart is another
+    /// record's creation time) is that first request only when it starts within a quarter hour of the
+    /// requested start, midnight included (23:45, retried as 00:00). Anything further apart is another
     /// session: a coach catching up in the evening logs the 10:00 and the 18:00 back to back.
     /// </summary>
     private static Session? RetryOf(Session? justLogged, SessionSchedule schedule) =>
         justLogged is not null && StartsWithinAQuarterHour(justLogged, schedule) ? justLogged : null;
 
     private static bool StartsWithinAQuarterHour(Session logged, SessionSchedule asked) =>
-        logged.ScheduledDate == asked.Date
-        && (logged.ScheduledTime.ToTimeSpan() - asked.Time.ToTimeSpan()).Duration() <= RetryStartDrift;
+        (logged.ScheduledDate.ToDateTime(logged.ScheduledTime) - asked.Date.ToDateTime(asked.Time)).Duration() <= RetryStartDrift;
 }

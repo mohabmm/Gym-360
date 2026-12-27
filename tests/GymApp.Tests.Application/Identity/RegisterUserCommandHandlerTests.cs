@@ -52,8 +52,31 @@ public class RegisterUserCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.AccessToken.Should().Be("access_token");
         result.Value.RefreshToken.Should().Be("refresh_token");
-        await _userRepository.Received(1).AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+        // Saved ready to use, and the refresh token the app got is the one on file.
+        await _userRepository.Received(1).AddAsync(
+            Arg.Is<User>(u => u.Status == UserStatus.Active && u.PasswordHash == "hashed_password"
+                && u.PhoneNumber.Value == "+201234567890" && u.RefreshTokens.Single().Token == "refresh_token"),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // PDPL: only the boxes the person ticked are recorded as agreed.
+    [Theory]
+    [InlineData(true, false, "data_processing")]
+    [InlineData(false, true, "marketing")]
+    [InlineData(true, true, "data_processing,marketing")]
+    [InlineData(false, false, "")]
+    public async Task Only_the_consents_the_person_ticked_are_recorded(bool dataProcessing, bool marketing, string recorded)
+    {
+        var consents = new List<string>();
+        await _userConsentRepository.AddAsync(Arg.Do<UserConsent>(c => consents.Add(c.ConsentType)), Arg.Any<CancellationToken>());
+        _passwordHasher.Hash(default!).ReturnsForAnyArgs("hashed_password");
+
+        await _sut.Handle(
+            CreateValidCommand() with { DataProcessingConsent = dataProcessing, MarketingConsent = marketing },
+            CancellationToken.None);
+
+        string.Join(",", consents).Should().Be(recorded);
     }
 
     [Fact]

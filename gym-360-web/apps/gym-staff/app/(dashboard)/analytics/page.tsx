@@ -7,8 +7,10 @@ import { useGymAnalytics, useClassesForUtilization, usePeakHours } from '@/lib/h
 import { toHeatRows, toClassUtilization } from '@/lib/analytics';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
 import { MemberGrowthChart, PeakHoursHeatmap, ClassUtilizationChart } from '@/components/analytics/AnalyticsCharts';
+import { useGymName } from '@/lib/hooks/query-helpers';
 
 export default function AnalyticsPage() {
+  const gymName = useGymName();
   const { data: revenueData } = useRevenue();
   const monthlyRevenue = revenueData?.monthlyRevenue ?? [];
   const totalRevenue = monthlyRevenue.reduce((sum, m) => sum + m.revenue, 0);
@@ -21,7 +23,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Analytics" description="First Gym performance insights" />
+      <PageHeader title="Analytics" description={`${gymName} performance insights`} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard value={formatNumber(analytics?.totalMembers ?? 0)} label="Active Members" icon={<Users className="h-5 w-5" />} variant="success" />

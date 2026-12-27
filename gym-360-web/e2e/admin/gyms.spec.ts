@@ -19,7 +19,7 @@ async function loadsWithTable({ page }: PageFixtures) {
 async function statusFilterWorks({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   const statusFilter = page.locator('select').first();
-  if (!(await statusFilter.isVisible())) return;
+  test.skip(!(await statusFilter.isVisible()), 'Not on the page: nothing was checked');
   await statusFilter.selectOption('active');
   await page.waitForTimeout(500);
   await statusFilter.selectOption({ index: 0 });
@@ -54,7 +54,7 @@ async function createDisabledWhenEmpty({ page }: PageFixtures) {
 async function rowNavigatesToDetail({ page }: PageFixtures) {
   await page.waitForTimeout(3000);
   const firstRow = page.locator('tbody tr').first();
-  if (!(await firstRow.isVisible())) return;
+  test.skip(!(await firstRow.isVisible()), 'Not on the page: nothing was checked');
   await firstRow.click();
   await page.waitForURL(/\/gyms\/[^/]+$/, { timeout: 8000 });
   expect(page.url()).toMatch(/\/gyms\//);
@@ -77,12 +77,12 @@ async function openDetailTab(page: Page, tab: string, settleMs: number) {
 }
 
 async function detailLoadsWithTabs({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   await expect(page.locator('button:has-text("Overview")').first()).toBeVisible({ timeout: 10000 });
 }
 
 async function overviewShowsKpis({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   await openDetailTab(page, 'Overview', 1000);
   await expect(page.locator('h1, h2, h3').first()).toBeVisible();
 }
@@ -90,14 +90,14 @@ async function overviewShowsKpis({ page }: PageFixtures) {
 /** Returns a test body that opens `tab` and expects the tab button to stay visible. */
 function tabButtonRenders(tab: string) {
   return async ({ page }: PageFixtures) => {
-    if (!(await openFirstGymOrSkip(page))) return;
+    test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
     await openDetailTab(page, tab, 1000);
     await expect(page.locator(`button:has-text("${tab}")`)).toBeVisible();
   };
 }
 
 async function revenueRendersChart({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   await openDetailTab(page, 'Revenue', 3000);
   const svgCount = await page.locator('svg').count();
   expect(svgCount).toBeGreaterThan(0);
@@ -106,35 +106,35 @@ async function revenueRendersChart({ page }: PageFixtures) {
 /** Returns a test body that opens `tab` and expects `text` to render. */
 function tabShowsText(tab: string, text: string) {
   return async ({ page }: PageFixtures) => {
-    if (!(await openFirstGymOrSkip(page))) return;
+    test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
     await openDetailTab(page, tab, 2000);
     await expect(page.locator(`text=${text}`).first()).toBeVisible({ timeout: 10000 });
   };
 }
 
 async function changePlanOpens({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   await openDetailTab(page, 'Subscription & Features', 2000);
   const changePlanBtn = page.locator('button:has-text("Change Plan")');
-  if (!(await changePlanBtn.isVisible())) return;
+  test.skip(!(await changePlanBtn.isVisible()), 'Not on the page: nothing was checked');
   await changePlanBtn.click();
   await expect(page.locator('text=Change Plan').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
 }
 
 async function editGymToggles({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   const editBtn = page.locator('button:has-text("Edit")');
-  if (!(await editBtn.isVisible())) return;
+  test.skip(!(await editBtn.isVisible()), 'Not on the page: nothing was checked');
   await editBtn.click();
   await page.waitForTimeout(500);
   await clickCancel(page);
 }
 
 async function suspendRequiresReason({ page }: PageFixtures) {
-  if (!(await openFirstGymOrSkip(page))) return;
+  test.skip(!(await openFirstGymOrSkip(page)), 'Not on the page: nothing was checked');
   const suspendBtn = page.locator('button:has-text("Suspend")').first();
-  if (!(await suspendBtn.isVisible())) return;
+  test.skip(!(await suspendBtn.isVisible()), 'Not on the page: nothing was checked');
   await suspendBtn.click();
   await page.waitForTimeout(500);
   // Confirm button inside modal should be disabled without reason
@@ -165,7 +165,7 @@ function pendingModalOpens(action: string, selector: string) {
   return async ({ page }: PageFixtures) => {
     await page.waitForTimeout(3000);
     const actionBtn = page.locator(`button:has-text("${action}")`).first();
-    if (!(await actionBtn.isVisible())) return;
+    test.skip(!(await actionBtn.isVisible()), 'Not on the page: nothing was checked');
     await actionBtn.click();
     await expect(page.locator(selector).first()).toBeVisible({ timeout: 5000 });
     await clickCancel(page);

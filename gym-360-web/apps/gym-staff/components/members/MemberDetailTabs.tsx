@@ -58,7 +58,7 @@ function PaymentsTab({ payments }: { payments: PaymentListItem[] }) {
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold mb-4">Payment History</h3>
       <div className="space-y-3">
-        {payments.slice(0, 3).map((p) => (
+        {payments.map((p) => (
           <div key={p.id} className="flex items-center justify-between py-2 border-b last:border-0">
             <div>
               <p className="text-sm font-medium capitalize">{p.type?.replace(/_/g, ' ')}</p>

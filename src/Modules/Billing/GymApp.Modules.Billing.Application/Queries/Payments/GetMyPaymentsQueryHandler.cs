@@ -1,6 +1,7 @@
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Application.Messaging;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Entities;
@@ -68,13 +69,13 @@ internal sealed class GetMyPaymentsQueryHandler
     {
         if (from is { } fromDate)
         {
-            var fromUtc = fromDate.ToDateTime(TimeOnly.MinValue);
+            var fromUtc = GymCalendar.StartOfDayUtc(fromDate);
             payments = payments.Where(p => p.PaidAt is not null && p.PaidAt.Value >= fromUtc);
         }
 
         if (to is { } toDate)
         {
-            var toUtc = toDate.ToDateTime(TimeOnly.MaxValue);
+            var toUtc = GymCalendar.EndOfDayUtc(toDate);
             payments = payments.Where(p => p.PaidAt is not null && p.PaidAt.Value <= toUtc);
         }
 

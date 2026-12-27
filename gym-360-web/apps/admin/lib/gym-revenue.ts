@@ -1,3 +1,5 @@
+import { toIsoDay } from '@gym360/ui';
+
 export type RevenueRange = '6m' | '12m' | 'ytd';
 
 export type PaymentRow = {
@@ -53,10 +55,6 @@ export const METHOD_COLORS: Record<string, string> = {
   bank_transfer: '#6366F1',
 };
 
-function toDateOnly(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-
 function firstOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
 }
@@ -80,12 +78,12 @@ function bucketCountFor(range: RevenueRange, now: Date) {
 }
 
 export function rangeBounds(range: RevenueRange, now = new Date()) {
-  const end = toDateOnly(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const end = toIsoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
   const start =
     range === 'ytd'
       ? new Date(now.getFullYear(), 0, 1)
       : subMonths(firstOfMonth(now), RANGE_MONTHS[range] - 1);
-  return { from: toDateOnly(start), to: end };
+  return { from: toIsoDay(start), to: end };
 }
 
 /** The list endpoint may return either a bare array or a paged envelope. */

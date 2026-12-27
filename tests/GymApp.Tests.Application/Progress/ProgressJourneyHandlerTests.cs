@@ -146,6 +146,7 @@ public sealed class ProgressJourneyHandlerTests
         existing.Goal.Should().Be(ProgressGoalType.BuildMuscle);
         existing.SetBy.Should().Be(_member);
         await _goals.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -181,7 +182,7 @@ public sealed class ProgressJourneyHandlerTests
     [Fact]
     public async Task Client_progress_summary_is_forbidden_for_a_coach_who_is_not_assigned()
     {
-        var handler = new GetClientProgressQueryHandler(_metrics, _photos, _streaks, _assignments);
+        var handler = new GetClientProgressQueryHandler(_metrics, _photos, _streaks, _assignments, _clock);
         var otherCoach = Guid.NewGuid();
         _assignments.GetClientsForTrainerAsync(otherCoach, _gym, Arg.Any<CancellationToken>())
             .Returns(new List<Guid>());
@@ -195,7 +196,7 @@ public sealed class ProgressJourneyHandlerTests
     [Fact]
     public async Task Client_progress_summary_still_works_for_the_assigned_coach()
     {
-        var handler = new GetClientProgressQueryHandler(_metrics, _photos, _streaks, _assignments);
+        var handler = new GetClientProgressQueryHandler(_metrics, _photos, _streaks, _assignments, _clock);
         HasEntries(Entry("2026-09-01", 95m, MetricSource.TrainerMeasured), Entry("2026-10-01", 91m, MetricSource.TrainerMeasured));
 
         var result = await handler.Handle(new GetClientProgressQuery(_coach, _member, _gym), default);

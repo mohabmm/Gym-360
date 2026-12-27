@@ -42,10 +42,12 @@ public class FeatureRegistryTests
         FeatureRegistry.Find(key)!.InPtModule.Should().BeFalse();
     }
 
-    [Fact]
-    public void Auto_expiry_is_a_setting_that_defaults_off_in_both_presets()
+    [Theory]
+    [InlineData(FeatureKeys.PtAutoExpiry)]
+    [InlineData(FeatureKeys.PtLateCancelPaysCoach)]
+    public void Settings_are_off_in_both_presets(string key)
     {
-        var def = FeatureRegistry.Find(FeatureKeys.PtAutoExpiry)!;
+        var def = FeatureRegistry.Find(key)!;
 
         def.Kind.Should().Be(FeatureKind.Setting);
         def.InPtModule.Should().BeFalse();

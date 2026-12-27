@@ -144,6 +144,7 @@ public sealed class TrialConversionDomainTests
         var lead = PackageInterest.ForPackage(Package(2, isTrial: true), Now);
 
         lead.IsPendingGiven(new[] { Now.AddDays(-30) }).Should().BeTrue("an older package is not this sale");
+        lead.IsConvertedBy(new[] { Now }).Should().BeTrue("sold in the same minute as the lead");
         lead.IsConvertedBy(new[] { Now.AddHours(2) }).Should().BeTrue();
         lead.IsPendingGiven(new[] { Now.AddHours(2) }).Should().BeFalse();
     }
@@ -188,5 +189,28 @@ public sealed class TrialConversionDomainTests
     public void Only_follow_up_milestones_can_be_marked()
     {
         FinishedTrial().TryMarkFollowUp(PackageMilestone.RenewalOneLeft).Should().BeFalse();
+    }
+
+    // A lead only takes a package that is on sale, in the lead's own gym.
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void A_lead_takes_only_a_package_on_sale_in_its_own_gym(bool ownGym, bool onSale, bool accepted)
+    {
+        var lead = PackageInterest.ForPackage(Package(2, isTrial: true), Now);
+        var offer = SessionPackageTemplate.Create(new SessionPackageTemplateDetails
+        {
+            GymId = ownGym ? lead.GymId : Guid.NewGuid(),
+            Name = "12 Sessions",
+            SessionCount = 12,
+            PricePerSession = Money.Create(200m),
+            TotalPrice = Money.Create(2400m),
+        });
+        if (!onSale) offer.Deactivate();
+
+        lead.ChoosePackage(offer).IsSuccess.Should().Be(accepted);
+
+        lead.RequestedSessions.Should().Be(accepted ? 12 : null);
     }
 }

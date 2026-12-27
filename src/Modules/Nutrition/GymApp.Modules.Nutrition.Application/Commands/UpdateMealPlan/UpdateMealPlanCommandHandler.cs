@@ -37,11 +37,7 @@ internal sealed class UpdateMealPlanCommandHandler : ICommandHandler<UpdateMealP
             mealPlan.UpdateDetails(MergeDetails(mealPlan, request));
 
         if (request.Days is not null)
-        {
-            // Clear existing days and rebuild — full replacement strategy
-            foreach (var dayDto in request.Days)
-                mealPlan.AddDay(NutritionInputMapper.ToMealPlanDay(mealPlan.Id, dayDto));
-        }
+            mealPlan.ReplaceDays(request.Days.Select(day => NutritionInputMapper.ToMealPlanDay(mealPlan.Id, day)).ToList());
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -50,6 +46,7 @@ internal sealed class UpdateMealPlanCommandHandler : ICommandHandler<UpdateMealP
 
     private static bool HasDetailChanges(UpdateMealPlanCommand request) =>
         request.Name is not null
+        || request.Description is not null
         || request.DailyCalorieTarget.HasValue
         || request.MacroTargets is not null;
 

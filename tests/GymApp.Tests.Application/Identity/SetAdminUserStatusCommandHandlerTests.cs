@@ -49,6 +49,7 @@ public class SetAdminUserStatusCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         user.Status.Should().Be(UserStatus.Active);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await _lockoutCache.Received(1).ClearAsync(user.Id, Arg.Any<CancellationToken>());
     }
 

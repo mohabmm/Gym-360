@@ -48,7 +48,8 @@ public class SendMessageCommandHandlerTests
         var gymId = Guid.NewGuid();
 
         // Create a real conversation with the sender as participant
-        var conversation = Conversation.Create(gymId, ConversationType.Direct, new List<Guid> { senderId, Guid.NewGuid() });
+        var coachId = Guid.NewGuid();
+        var conversation = Conversation.Create(gymId, ConversationType.Direct, new List<Guid> { senderId, coachId });
         _conversationRepository.GetByIdAsync(conversationId, Arg.Any<CancellationToken>())
             .Returns(conversation);
 
@@ -62,5 +63,35 @@ public class SendMessageCommandHandlerTests
         result.Value.Should().NotBeEmpty();
         _conversationRepository.DidNotReceive().Update(Arg.Any<Conversation>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        // It pops up on the other person's screen, not on the sender's.
+        await _chatNotifier.Received(1).NotifyMessageReceivedAsync(
+            Arg.Is<ChatMessageNotification>(m => m.RecipientId == coachId && m.SenderId == senderId && m.Content == "Hello trainer!"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_photo_is_sent_as_a_photo()
+    {
+        var sender = Guid.NewGuid();
+        var conversation = Conversation.Create(Guid.NewGuid(), ConversationType.Direct, new List<Guid> { sender, Guid.NewGuid() });
+        _conversationRepository.GetByIdAsync(conversation.Id, Arg.Any<CancellationToken>()).Returns(conversation);
+
+        await _sut.Handle(new SendMessageCommand(conversation.Id, sender, "My form", "squat.jpg", "image"), CancellationToken.None);
+
+        (conversation.Messages.Single().MediaType, conversation.Messages.Single().MediaUrl).Should().Be((MediaType.Image, "squat.jpg"));
+    }
+
+    // The message is saved before the live alert; a broken connection must not tell the sender it failed.
+    [Fact]
+    public async Task A_message_counts_as_sent_even_when_the_live_alert_fails()
+    {
+        var sender = Guid.NewGuid();
+        var conversation = Conversation.Create(Guid.NewGuid(), ConversationType.Direct, new List<Guid> { sender, Guid.NewGuid() });
+        _conversationRepository.GetByIdAsync(conversation.Id, Arg.Any<CancellationToken>()).Returns(conversation);
+        _chatNotifier.NotifyMessageReceivedAsync(default!, default).ReturnsForAnyArgs(Task.FromException(new Exception("offline")));
+
+        var result = await _sut.Handle(new SendMessageCommand(conversation.Id, sender, "Hi", null, null), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
     }
 }

@@ -69,6 +69,7 @@ internal sealed class DataImportSessionPackageIntegrationEventHandler : INotific
             TemplateId = ImportedPackageTemplateId,
             Name = n.PackageName,
             TotalSessions = n.TotalSessions,
+            RemainingSessions = n.RemainingSessions,
             PricePerSession = pricePer,
             TotalPrice = total,
             AssignedBy = trainerId.Value,

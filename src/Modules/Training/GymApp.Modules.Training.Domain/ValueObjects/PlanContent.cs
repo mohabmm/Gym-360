@@ -24,6 +24,8 @@ public sealed record PlanContent
         var name = draft.Name.OrNull();
         if (name is null || name.Length > PlanDocumentRules.MaxNameLength)
             return Fail("The plan needs a name.");
+        if (new[] { draft.NameAr, draft.GoalText }.Any(t => t.OrNull()?.Length > PlanDocumentRules.MaxNameLength))
+            return Fail($"The Arabic name and the goal are at most {PlanDocumentRules.MaxNameLength} characters.");
         var goalText = draft.Goal == PlanGoal.Other ? draft.GoalText.OrNull() : null;
         if (draft.Goal == PlanGoal.Other && goalText is null)
             return Fail("Describe the goal.");

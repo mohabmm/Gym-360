@@ -27,7 +27,7 @@ internal sealed class UpdateOperatingHoursCommandHandler : ICommandHandler<Updat
         var schedules = new List<DaySchedule>();
         foreach (var dto in request.Hours)
         {
-            if (!Enum.TryParse<DayOfWeek>(dto.DayOfWeek, ignoreCase: true, out var day))
+            if (!Enum.TryParse<DayOfWeek>(dto.DayOfWeek, ignoreCase: true, out var day) || !Enum.IsDefined(day))
                 return Result.Failure(new Error("Gyms.InvalidDayOfWeek", $"Invalid day of week: {dto.DayOfWeek}"));
 
             if (!TimeOnly.TryParse(dto.OpenTime, out var open))

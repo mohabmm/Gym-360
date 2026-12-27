@@ -34,9 +34,10 @@ internal sealed class UpdateWorkoutCommandHandler : ICommandHandler<UpdateWorkou
         {
             Name = request.Name ?? workout.Name,
             NameAr = request.NameAr ?? workout.NameAr,
-            Description = request.Description,
-            EstimatedDurationMinutes = request.EstimatedDuration,
-            TargetMuscleGroups = null
+            Description = request.Description ?? workout.Description,
+            EstimatedDurationMinutes = request.EstimatedDuration ?? workout.EstimatedDurationMinutes,
+            // The request has no muscles to change; the ones chosen when it was made stay.
+            TargetMuscleGroups = workout.TargetMuscleGroups.ToList()
         });
 
         if (request.Exercises is not null)

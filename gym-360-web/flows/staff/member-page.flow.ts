@@ -1,0 +1,126 @@
+import { box, button, dialog, field } from '../support/page';
+import { expect, test } from '../support/staff';
+import { ALI, GYM, PAYMENT } from '../support/staff-data';
+
+const ASSIGN = 'POST /billing/packages/quick-assign';
+const UNLOCKS = '/training/plan-unlocks';
+
+test.beforeEach(async ({ room }) => {
+  await room.answers({
+    [`GET ${GYM}/members/m1`]: ALI,
+    'GET /billing/members/m1/payments': [{ ...PAYMENT, id: 'own', amount: 1750, purpose: 'Membership' }],
+    [`GET ${UNLOCKS}`]: { traineeId: 'm1', coaches: [] },
+  });
+});
+
+test("the page shows this member's details", async ({ page, enter }) => {
+  await enter('receptionist', '/members/m1');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ali Hassan' })).toBeVisible();
+  const details = box(page, 'Personal Information');
+  for (const text of ['01001234567', 'ali@x.com', '29001011234567']) await expect(details).toContainText(text);
+});
+
+test("the payments tab holds this member's own payments, not the gym's", async ({ page, enter }) => {
+  await enter('receptionist', '/members/m1');
+  await button(page, 'Payments').click();
+  await expect(box(page, 'Payment History')).toContainText('1,750');
+  await expect(box(page, 'Payment History')).not.toContainText('3,000');
+});
+
+test('the sessions tab shows what is used and what is left, with the coach', async ({ page, room, enter }) => {
+  await enter('receptionist', '/members/m1');
+  await button(page, 'Sessions').click();
+  await expect(box(page, 'Training Packages')).toContainText('7/12 used · 5 left');
+  await expect(box(page, 'Training Packages')).toContainText('Omar Fathy');
+  expect((await room.sent('GET /billing/packages')).query.memberId).toBe('m1');
+});
+
+test('a coach is assigned with paid sessions', async ({ page, room, enter }) => {
+  await room.answers({ [ASSIGN]: 'pk9' });
+  await enter('receptionist', '/members/m1');
+  await button(page, /Assign Trainer/).click();
+  const window = dialog(page, 'Assign Trainer');
+  await expect(field(window, 'Trainer').getByRole('option')).toHaveText(['Select a trainer…', 'Omar Fathy — Strength']);
+  await field(window, 'Trainer').selectOption('t1');
+  await field(window, /^Sessions$/).selectOption('12');
+  await field(window, 'Total price').fill('3600');
+  await field(window, 'Payment method').selectOption({ label: 'Mobile Wallet / InstaPay' });
+  await button(window, 'Assign').click();
+  await expect(page.getByText('Assigned 12 sessions.')).toBeVisible();
+  expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 12, totalPrice: 3600, paymentMethod: 'Online', assignedBy: 'desk-1' });
+});
+
+test('a free trial takes no money', async ({ page, room, enter }) => {
+  await room.answers({ [ASSIGN]: 'pk9' });
+  await enter('receptionist', '/members/m1');
+  await button(page, /Assign Trainer/).click();
+  const window = dialog(page, 'Assign Trainer');
+  await field(window, 'Trainer').selectOption('t1');
+  await window.getByRole('checkbox').check();
+  await expect(window.getByText('Total price')).toHaveCount(0);
+  await field(window, 'Trial sessions').selectOption('2');
+  await button(window, 'Assign').click();
+  const body = await room.bodySent(ASSIGN);
+  expect(body).toMatchObject({ sessionCount: 2, isTrial: true });
+  expect(body).not.toHaveProperty('totalPrice');
+});
+
+test('a second free trial is refused with the reason, and the window stays open', async ({ page, room, enter }) => {
+  await room.refuses(ASSIGN, 'This trainee already had a free trial.', 409, 'Billing.Trial.AlreadyExists');
+  await enter('receptionist', '/members/m1');
+  await button(page, /Assign Trainer/).click();
+  await field(dialog(page, 'Assign Trainer'), 'Trainer').selectOption('t1');
+  await button(dialog(page, 'Assign Trainer'), 'Assign').click();
+  await expect(page.getByText('This trainee already had a free trial.')).toBeVisible();
+  await expect(dialog(page, 'Assign Trainer')).toBeVisible();
+});
+
+test('editing saves the new phone; a refusal keeps what was typed', async ({ page, room, enter }) => {
+  await room.refuses(`PATCH ${GYM}/members/m1`, 'Phone is used by another member', 409);
+  await enter('receptionist', '/members/m1');
+  await button(page, /Edit/).click();
+  const window = dialog(page, 'Edit Profile');
+  await field(window, 'Phone').fill('01234567890');
+  await button(window, 'Save Changes').click();
+  await expect(page.getByText('Phone is used by another member')).toBeVisible();
+  await expect(field(window, 'Phone')).toHaveValue('01234567890');
+  await room.answers({ [`PATCH ${GYM}/members/m1`]: {} });
+  await button(window, 'Save Changes').click();
+  await expect(page.getByText('Member updated.')).toBeVisible();
+  expect(await room.bodySent(`PATCH ${GYM}/members/m1`)).toMatchObject({ name: 'Ali Hassan', phone: '01234567890' });
+});
+
+test('only the owner can remove a member, after a warning', async ({ page, room, enter }) => {
+  await room.answers({ [`DELETE ${GYM}/members/m1`]: {} });
+  await enter('owner', '/members/m1');
+  await button(page, /Remove/).click();
+  await expect(dialog(page, 'Remove Member')).toContainText('Remove Ali Hassan from this gym?');
+  expect(await room.calls(`DELETE ${GYM}/members/m1`)).toEqual([]);
+  await button(dialog(page, 'Remove Member'), 'Remove').click();
+  await expect(page).toHaveURL(/\/members$/);
+  await room.sent(`DELETE ${GYM}/members/m1`);
+});
+
+test('the desk has no remove button', async ({ page, enter }) => {
+  await enter('receptionist', '/members/m1');
+  await expect(button(page, /Edit/)).toBeVisible();
+  await expect(button(page, /Remove/)).toHaveCount(0);
+});
+
+const COACH = { trainerId: 't1', trainerName: 'Omar Fathy', unlocked: false, length: 'OneWeek', changedAt: null, limitedPlan: null };
+
+test("the desk opens a 30-day program for a member's coach", async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${UNLOCKS}`]: { traineeId: 'm1', coaches: [COACH] }, [`PUT ${UNLOCKS}`]: { ...COACH, unlocked: true, length: 'ThirtyDays' } });
+  await enter('receptionist', '/members/m1');
+  const programs = page.getByTestId('monthly-programs-card');
+  await expect(programs).toContainText('No plan right now');
+  await programs.getByRole('button').nth(1).click();
+  expect(await room.bodySent(`PUT ${UNLOCKS}`)).toEqual({ trainerId: 't1', traineeId: 'm1', unlocked: true, length: 'ThirtyDays' });
+});
+
+test('a member who does not exist says so', async ({ page, room, enter }) => {
+  await room.refuses(`GET ${GYM}/members/zz`, 'Member not found', 404);
+  await room.answers({ 'GET /billing/members/zz/payments': [] });
+  await enter('receptionist', '/members/zz');
+  await expect(page.getByRole('heading', { name: 'Member Not Found' })).toBeVisible();
+});

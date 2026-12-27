@@ -26,13 +26,14 @@ final journeySnapshotProvider = Provider.autoDispose.family<JourneySnapshot?, bo
   final board = flags.isEnabled(FeatureFlagKeys.ptExerciseProgress)
       ? ref.watch(myExerciseProgressProvider).valueOrNull
       : null;
+  final attendedOn = SessionsBook.attendedOn(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]);
   return JourneySnapshot.of(
-    board: board,
+    recorded: CoachRecord(board: board, attendedOn: attendedOn),
     packages: packagesAsync.valueOrNull ?? const <SessionPackageModel>[],
     now: DateTime.now(),
     firstWeekday: ExerciseProgressStrings(isArabic).firstWeekday,
     fallbackCoachName: ref.watch(myCoachNameProvider),
-  ).countingAttended(SessionsBook.attended(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]));
+  ).countingAttended(attendedOn.length);
 });
 
 /// Home, first thing under the greeting: sessions left with the coach on a ring, lifetime numbers

@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # The gyms' clock: Egypt moves it twice a year, and day counts must survive that.
+  TZ: Africa/Cairo
+
 concurrency:
   group: mobile-checks-${{ github.ref }}
   cancel-in-progress: true

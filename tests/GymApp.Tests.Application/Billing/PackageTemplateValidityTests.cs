@@ -3,6 +3,7 @@ using GymApp.Modules.Billing.Application.Commands.PackageTemplates;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Billing.Shared;
 
 namespace GymApp.Tests.Application.Billing;
 
@@ -79,5 +80,70 @@ public class PackageTemplateValidityTests
         template.Update(new PackageTerms("20 Sessions", 20, Money.Create(135), Money.Create(2700), 50));
 
         template.ValidityDays.Should().Be(50);
+    }
+
+    // The price list never shows a package with no name, no sessions or a price of zero.
+    [Fact]
+    public void A_new_package_needs_a_gym_a_name_sessions_and_a_price()
+    {
+        var valid = Create(null) with { TotalPrice = 1800m };
+        var validator = new CreatePackageTemplateCommandValidator();
+
+        validator.Validate(valid).IsValid.Should().BeTrue();
+        new[]
+        {
+            valid with { GymId = Guid.Empty },
+            valid with { Name = "" },
+            valid with { Name = new string('x', 201) },
+            valid with { SessionCount = 0 },
+            valid with { PricePerSession = 0m },
+            valid with { TotalPrice = 0m },
+        }.Should().OnlyContain(c => !validator.Validate(c).IsValid);
+    }
+
+    [Fact]
+    public void An_edit_is_checked_only_for_the_fields_it_sends()
+    {
+        var edit = new UpdatePackageTemplateCommand(Guid.NewGuid(), Guid.NewGuid(), null, null, null, IsActive: false);
+        var validator = new UpdatePackageTemplateCommandValidator();
+
+        validator.Validate(edit).IsValid.Should().BeTrue();
+        new[]
+        {
+            edit with { TemplateId = Guid.Empty },
+            edit with { SessionCount = 0 },
+            edit with { SessionCount = 1001 },
+            edit with { PricePerSession = -1m },
+            edit with { TotalPrice = -1m },
+            edit with { Name = new string('x', 201) },
+        }.Should().OnlyContain(c => !validator.Validate(c).IsValid);
+    }
+
+    // The desk types the total it charges; without one the total is sessions times price.
+    [Fact]
+    public async Task A_new_package_is_saved_with_the_total_the_desk_charges()
+    {
+        var tenSessionsAt180 = Create(null);
+
+        var untyped = await SavedAsync(tenSessionsAt180 with { TotalPrice = null });
+        var typed = await SavedAsync(tenSessionsAt180 with { TotalPrice = 1700m });
+
+        (untyped.PricePerSession.Amount, untyped.TotalPrice.Amount).Should().Be((180m, 1800m));
+        (typed.PricePerSession.Amount, typed.TotalPrice.Amount).Should().Be((170m, 1700m));
+    }
+
+    private static async Task<SessionPackageTemplate> SavedAsync(CreatePackageTemplateCommand command)
+    {
+        var templates = Substitute.For<ISessionPackageTemplateRepository>();
+        SessionPackageTemplate? saved = null;
+        await templates.AddAsync(Arg.Do<SessionPackageTemplate>(t => saved = t), Arg.Any<CancellationToken>());
+        var plans = Substitute.For<IGymPlanService>();
+        plans.IsFeatureEnabledAsync(Arg.Any<Guid>(), "session_packages", Arg.Any<CancellationToken>()).Returns(true);
+        var unitOfWork = Substitute.For<IBillingUnitOfWork>();
+
+        await new CreatePackageTemplateCommandHandler(templates, plans, unitOfWork).Handle(command, CancellationToken.None);
+
+        await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        return saved!;
     }
 }

@@ -38,6 +38,7 @@ public class DeleteAdminUserCommandHandlerTests
         var result = await _sut.Handle(new DeleteAdminUserCommand(user.Id, Guid.NewGuid()), default);
 
         result.IsSuccess.Should().BeTrue();
+        user.Status.Should().Be(UserStatus.Suspended);
         user.RefreshTokens.Should().OnlyContain(t => t.IsRevoked);
         Received.InOrder(() =>
         {
@@ -50,12 +51,17 @@ public class DeleteAdminUserCommandHandlerTests
         });
     }
 
-    [Fact]
-    public async Task OwnerWithGyms_IsRejectedAndNothingIsTouched()
+    // A gym is registered under its owner's user id (gyms added from the admin panel) or under the
+    // owner record's id (older gyms). Only the second was checked, so deleting an owner could
+    // leave a running gym with nobody to sign in to it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OwnerWithGyms_IsRejectedAndNothingIsTouched(bool registeredUnderUserId)
     {
         var user = GivenUser(UserRole.GymOwner);
-        var ownerId = Guid.NewGuid();
-        user.LinkToOwner(ownerId);
+        user.LinkToOwner(Guid.NewGuid());
+        var ownerId = registeredUnderUserId ? user.Id : user.OwnerId!.Value;
         _gymRegistry.GetByOwnerAsync(ownerId, Arg.Any<CancellationToken>())
             .Returns(new[] { new GymRegistration { GymId = Guid.NewGuid(), OwnerId = ownerId } });
 
@@ -65,6 +71,17 @@ public class DeleteAdminUserCommandHandlerTests
         user.Status.Should().Be(UserStatus.Active);
         _userRepository.DidNotReceive().Remove(Arg.Any<User>());
         await _purger.DidNotReceiveWithAnyArgs().PurgeAsync(default);
+    }
+
+    [Fact]
+    public async Task OwnerWithNoGymsLeft_IsDeleted()
+    {
+        var user = GivenUser(UserRole.GymOwner);
+        user.LinkToOwner(Guid.NewGuid());
+
+        (await _sut.Handle(new DeleteAdminUserCommand(user.Id, Guid.NewGuid()), default)).IsSuccess.Should().BeTrue();
+
+        _userRepository.Received(1).Remove(user);
     }
 
     [Theory]

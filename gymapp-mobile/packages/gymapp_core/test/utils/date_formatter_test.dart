@@ -69,10 +69,10 @@ void main() {
       }
     });
 
-    test('falls back to short date after 7 days', () {
-      final d = DateTime.now().subtract(const Duration(days: 30));
-      final result = DateFormatter.formatRelative(d, locale: 'en');
-      expect(result, DateFormatter.formatShort(d));
+    test('falls back to the date from the 7th day on', () {
+      final now = DateTime(2026, 12, 27, 12);
+      String at(int days) => DateFormatter.formatRelative(now.subtract(Duration(days: days)), locale: 'en', now: now);
+      expect([at(6), at(7), at(30)], ['6d ago', '20/12/2026', '27/11/2026']);
     });
   });
 
@@ -96,6 +96,7 @@ void main() {
     });
 
     test('exact hours', () {
+      expect(DateFormatter.formatDuration(60, locale: 'en'), '1h');
       expect(DateFormatter.formatDuration(120, locale: 'en'), '2h');
       expect(DateFormatter.formatDuration(120, locale: 'ar'), '2 س');
     });

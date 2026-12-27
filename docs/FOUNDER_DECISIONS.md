@@ -62,7 +62,7 @@ NOTES: [Any extra context]
 ### Q5 — Late cancel + no-show consequences
 **ANSWER:**
 - **(a) Cancellation time policy is CONFIGURABLE by the gym** — NOT hardcoded to 24 hours. The gym owner/manager sets the cancellation window (e.g., 2h, 6h, 12h, 24h, 48h) from the Gym Staff app → Settings → Session Policies. Default: 24 hours.
-- **(a) If the member cancels WITHIN the policy window (late cancel) → the session IS deducted from their session package.** The trainer is considered to have earned that session (they blocked their schedule). Trainer should be paid for late-cancelled sessions.
+- **(a) If the member cancels WITHIN the policy window (late cancel) → the session IS deducted from their session package.** **The trainer earns nothing for it (changed by the founder on 27 December 2026; it used to say the trainer is paid).** A gym that does pay its coaches for late cancels turns on the per-gym setting `pt.late_cancel_pays_coach` (off by default; Super Admin → feature flags).
 - **(b) No additional fee** beyond the deducted session.
 - **(c) No-show/late-cancel suspension threshold is CONFIGURABLE by the gym** from the Staff app → Settings → Session Policies. The gym sets: "After X no-shows/late-cancels in Y days → [action]". Actions: `flag_only` (default), `notify_trainer`, `suspend_booking`. Default: 3 in 30 days → notify trainer + flag on profile.
 **DECIDED BY:** Founder

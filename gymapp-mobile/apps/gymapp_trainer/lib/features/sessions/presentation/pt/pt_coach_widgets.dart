@@ -23,7 +23,7 @@ import 'record_session/unanswered_sessions.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
-/// The coach's active client packages (trial and paid), most sessions left first.
+/// The coach's active client packages (trial and paid), fewest sessions left first.
 final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
   return ref.watch(allClientPackagesProvider).lastDataAs((packages) => packages
       .where((p) => p.status.toLowerCase() == 'active')
@@ -52,11 +52,13 @@ class QuickLogButton extends ConsumerStatefulWidget {
 }
 
 class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
-  SessionPackageModel? get _package => ref
-      .read(activeClientPackagesProvider)
-      .valueOrNull
-      ?.where((p) => p.memberId == widget.memberId && p.remainingSessions > 0)
-      .firstOrNull;
+  /// What the client has left with this coach, every package they can still train on added up: the
+  /// server counts the same way, so "12 left" after recording follows from "13 left" before it.
+  SessionPackageModel? get _package {
+    final active = ref.read(activeClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+    return oneEntryPerClient(
+        [for (final p in active) if (p.memberId == widget.memberId && p.remainingSessions > 0) p]).firstOrNull;
+  }
 
   String get _clientName {
     final fromPackage = _package?.memberName ?? '';

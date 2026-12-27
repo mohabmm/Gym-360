@@ -40,6 +40,7 @@ public static class FeatureKeys
 
     // --- Settings (not features): default value comes from the registry ---
     public const string PtAutoExpiry = "pt.auto_expiry";
+    public const string PtLateCancelPaysCoach = "pt.late_cancel_pays_coach";
 
     // --- Every other module: OFF in pt_module ---
     public const string GymMemberships = "gym.memberships";

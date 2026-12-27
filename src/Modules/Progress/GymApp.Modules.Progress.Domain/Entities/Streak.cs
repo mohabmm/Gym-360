@@ -75,41 +75,30 @@ public sealed class Streak : Entity
         RaiseMilestoneIfReached();
     }
 
+    /// <summary>The streak to show on <paramref name="today"/>: zero once a day (or week) was missed.</summary>
+    public int CurrentOn(DateOnly today) => IsBrokenBy(today) ? 0 : CurrentStreak;
+
     public void ResetIfBroken(DateOnly today)
     {
-        if (LastActivityDate == DateOnly.MinValue)
-        {
-            return;
-        }
-
-        bool isBroken = StreakType switch
-        {
-            StreakType.DailyWorkout or StreakType.DailyCheckIn =>
-                today.DayNumber - LastActivityDate.DayNumber > 1,
-            StreakType.WeeklyWorkout =>
-                GetIsoWeekNumber(today) - GetIsoWeekNumber(LastActivityDate) > 1,
-            _ => false
-        };
-
-        if (isBroken)
+        if (IsBrokenBy(today))
         {
             CurrentStreak = 0;
             UpdatedAt = DateTime.UtcNow;
         }
     }
 
-    private bool IsContinuation(DateOnly date) => StreakType switch
-    {
-        StreakType.DailyWorkout or StreakType.DailyCheckIn =>
-            date.DayNumber - LastActivityDate.DayNumber == 1,
-        StreakType.WeeklyWorkout =>
-            GetIsoWeekNumber(date) - GetIsoWeekNumber(LastActivityDate) == 1
-            || IsSameIsoWeek(date, LastActivityDate),
-        _ => false
-    };
+    private bool IsBrokenBy(DateOnly today) =>
+        LastActivityDate != DateOnly.MinValue && StepsSinceLastActivity(today) > 1;
+
+    private bool IsContinuation(DateOnly date) => StepsSinceLastActivity(date) == 1;
 
     private bool IsRepeatWithinSameWeek(DateOnly date) =>
-        StreakType == StreakType.WeeklyWorkout && IsSameIsoWeek(date, LastActivityDate);
+        StreakType == StreakType.WeeklyWorkout && StepsSinceLastActivity(date) == 0;
+
+    // Days for a daily streak, weeks for a weekly one.
+    private int StepsSinceLastActivity(DateOnly date) => StreakType == StreakType.WeeklyWorkout
+        ? WeekIndex(date) - WeekIndex(LastActivityDate)
+        : date.DayNumber - LastActivityDate.DayNumber;
 
     private void TouchLastActivity(DateOnly date)
     {
@@ -131,11 +120,8 @@ public sealed class Streak : Entity
             CurrentStreak));
     }
 
-    private static bool IsSameIsoWeek(DateOnly a, DateOnly b) =>
-        GetIsoWeekNumber(a) == GetIsoWeekNumber(b);
-
-    private static int GetIsoWeekNumber(DateOnly date)
-    {
-        return System.Globalization.ISOWeek.GetWeekOfYear(date.ToDateTime(TimeOnly.MinValue));
-    }
+    // The gym's week runs Saturday to Friday (day 0, 0001-01-01, was a Monday, hence the 2). Weeks are
+    // counted from year 1, not by their number in the year: that starts again at 1, which broke every
+    // weekly streak at the new year.
+    private static int WeekIndex(DateOnly date) => (date.DayNumber + 2) / 7;
 }

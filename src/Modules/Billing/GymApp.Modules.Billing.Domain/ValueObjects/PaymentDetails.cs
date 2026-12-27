@@ -13,4 +13,7 @@ public sealed record PaymentDetails
     public required string ReceiptNumber { get; init; }
     public required Guid RecordedBy { get; init; }
     public Guid? ReferenceId { get; init; }
+
+    /// <summary>When it was paid; null means now. Set by the import of old records.</summary>
+    public DateTime? PaidAt { get; init; }
 }

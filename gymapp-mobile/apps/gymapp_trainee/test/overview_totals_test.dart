@@ -81,6 +81,14 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
 String _text(WidgetTester tester, String key) => tester.widget<Text>(find.byKey(Key(key))).data!;
 
 void main() {
+  test('"day N with your coach" moves on at midnight, also after the clocks went forward', () {
+    final first = DateTime(2026, 4, 1);
+
+    expect(dayWithCoach(first, DateTime(2026, 4, 1, 20)), 1);
+    expect(dayWithCoach(first, DateTime(2026, 4, 30, 0, 30)), 30);
+    expect(dayWithCoach(null, DateTime(2026, 4, 1)), isNull);
+  });
+
   testWidgets('first session: kg moved is reps × kg (timed plank left out), bests wait for session 2', (tester) async {
     await _pump(tester, OverviewTotals(board: _firstSessionBoard()));
 

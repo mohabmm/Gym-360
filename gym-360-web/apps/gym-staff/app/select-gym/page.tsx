@@ -85,8 +85,8 @@ function useGymSelection() {
     setSubmitting(gymId);
     setError(null);
     try {
-      const { accessToken, gymId: newGymId, gymName, schemaPrefix } = await requestGymToken(gymId);
-      await update({ accessToken, gymId: newGymId, gymName, schemaPrefix });
+      const { accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix } = await requestGymToken(gymId);
+      await update({ accessToken, refreshToken, gymId: newGymId, gymName, schemaPrefix });
       router.replace('/');
     } catch (e: any) {
       setError(e.message ?? 'Selection failed');

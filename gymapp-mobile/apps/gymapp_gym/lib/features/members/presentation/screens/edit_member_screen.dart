@@ -102,14 +102,14 @@ class _EditMemberScreenState extends ConsumerState<EditMemberScreen> {
                   controller: _firstNameController,
                   label: isArabic ? 'الاسم الأول' : 'First Name',
                   validator: (v) =>
-                      v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                      v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
                   controller: _lastNameController,
                   label: isArabic ? 'الاسم الأخير' : 'Last Name',
                   validator: (v) =>
-                      v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                      v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(

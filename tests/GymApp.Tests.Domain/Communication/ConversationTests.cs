@@ -55,8 +55,10 @@ public sealed class ConversationTests
         message.Content.Should().Be("Hello!");
         message.IsRead.Should().BeFalse();
         conversation.LastMessageAt.Should().NotBeNull();
+        // The other person is told, never the one who wrote it.
         conversation.GetDomainEvents().Should().ContainSingle()
-            .Which.Should().BeOfType<MessageSentDomainEvent>();
+            .Which.Should().BeOfType<MessageSentDomainEvent>()
+            .Which.ReceiverId.Should().Be(User2Id);
     }
 
     [Fact]

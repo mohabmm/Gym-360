@@ -107,6 +107,12 @@ public sealed class User : Entity
         RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id));
     }
 
+    public void ChangeGender(Gender gender)
+    {
+        Gender = gender;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void Activate()
     {
         Status = UserStatus.Active;

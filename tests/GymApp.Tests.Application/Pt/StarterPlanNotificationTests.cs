@@ -53,6 +53,7 @@ public class StarterPlanNotificationTests
         _pushed.Should().ContainSingle();
         _pushed[0].To.Should().Be(Coach);
         _pushed[0].Content.Data!["type"].Should().Be(StarterPlanIntegrationEventHandlers.NewClientType);
+        _pushed[0].Content.Body.Should().Contain(trial ? "حصص تجريبية (2)" : "باقة 12 حصة");
         _pushed[0].Content.Data!["route"].Should().Be($"/clients/{Member}");
     }
 
@@ -73,7 +74,8 @@ public class StarterPlanNotificationTests
         await _sut.Handle(new PlanProgramsUnlockedIntegrationEvent(Gym, Coach, Member, Guid.NewGuid()), CancellationToken.None);
 
         _pushed.Should().ContainSingle(p => p.To == Coach
-            && p.Content.Data!["type"] == StarterPlanIntegrationEventHandlers.ProgramsUnlockedType);
+            && p.Content.Data!["type"] == StarterPlanIntegrationEventHandlers.ProgramsUnlockedType
+            && p.Content.Title.Contains("أسبوع"));
     }
 
     [Fact]

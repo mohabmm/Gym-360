@@ -44,12 +44,13 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             return Result.Failure<Guid>(PlanErrors.FeatureNotAvailable("payment_recording", currentPlan, "Starter"));
         }
 
-        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var paymentMethod))
+        // TryParse takes any number ("99"), so the value must also be one of ours.
+        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, true, out var paymentMethod) || !Enum.IsDefined(paymentMethod))
         {
             return Result.Failure<Guid>(new Error("Billing.InvalidPaymentMethod", "Invalid payment method."));
         }
 
-        if (!Enum.TryParse<PaymentPurpose>(request.Purpose, true, out var purpose))
+        if (!Enum.TryParse<PaymentPurpose>(request.Purpose, true, out var purpose) || !Enum.IsDefined(purpose))
         {
             return Result.Failure<Guid>(new Error("Billing.InvalidPurpose", "Invalid payment purpose."));
         }

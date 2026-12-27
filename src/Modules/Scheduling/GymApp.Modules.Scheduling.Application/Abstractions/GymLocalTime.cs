@@ -24,9 +24,15 @@ internal static class GymLocalTime
     /// <summary>The gym's calendar date right now.</summary>
     public static DateOnly Today() => Today(DateTime.UtcNow);
 
-    /// <summary>UTC instant for the given gym-local wall-clock value.</summary>
-    public static DateTime ToUtc(DateTime gymLocal) =>
-        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(gymLocal, DateTimeKind.Unspecified), EgyptTimeZone);
+    /// <summary>
+    /// UTC instant for the given gym-local wall-clock value. The hour that summer time skips
+    /// (00:00 to 01:00 on one Friday in April) reads as an hour later instead of throwing.
+    /// </summary>
+    public static DateTime ToUtc(DateTime gymLocal)
+    {
+        var local = DateTime.SpecifyKind(gymLocal, DateTimeKind.Unspecified);
+        return TimeZoneInfo.ConvertTimeToUtc(EgyptTimeZone.IsInvalidTime(local) ? local.AddHours(1) : local, EgyptTimeZone);
+    }
 
     /// <summary>
     /// The real UTC instant of a session's gym-local date and time. This is what

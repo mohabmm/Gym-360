@@ -1,7 +1,7 @@
 using GymApp.Common.Application.Abstractions;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Contracts;
-using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;

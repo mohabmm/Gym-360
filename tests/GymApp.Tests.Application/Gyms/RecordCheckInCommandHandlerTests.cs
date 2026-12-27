@@ -94,7 +94,48 @@ public class RecordCheckInCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Success.Should().BeTrue();
         result.Value.CheckInId.Should().NotBeNull();
-        await _checkInRepository.Received(1).AddAsync(Arg.Any<CheckIn>(), Arg.Any<CancellationToken>());
+        await _checkInRepository.Received(1).AddAsync(
+            Arg.Is<CheckIn>(c => c.MemberId == memberId && c.Method == CheckInMethod.QR), Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The screen at the door greets the member by name.
+    [Fact]
+    public async Task Handle_KnownMember_AnswersWithTheirNameAndTheGyms()
+    {
+        var (gymId, memberId) = (Guid.NewGuid(), Guid.NewGuid());
+        GivenActiveGym(gymId, memberId);
+        _userProfileLookup.GetProfileAsync(memberId, Arg.Any<CancellationToken>())
+            .Returns(new UserProfileInfo(memberId, "a@x.com", "Ahmed", "Ali", null, "a.jpg", "Trainee", "Active"));
+
+        var result = await _sut.Handle(
+            new RecordCheckInCommand(gymId, "manual", null, null, memberId, null), CancellationToken.None);
+
+        (result.Value.MemberName, result.Value.MemberPhotoUrl, result.Value.GymName).Should().Be(("Ahmed Ali", "a.jpg", "Test Gym"));
+    }
+
+    [Fact]
+    public async Task Handle_FrozenMembership_IsRefusedAtTheDoor()
+    {
+        var (gymId, memberId) = (Guid.NewGuid(), Guid.NewGuid());
+        GivenActiveGym(gymId, memberId);
+        var frozen = GymMember.Create(gymId, memberId, "M-1", null);
+        frozen.Freeze();
+        _gymMemberRepository.GetAsync(gymId, memberId, Arg.Any<CancellationToken>()).Returns(frozen);
+
+        await AssertHandleFailsWith(new RecordCheckInCommand(gymId, "QR", null, null, memberId, null), GymErrors.MemberFrozen);
+        await _checkInRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Theory]
+    [InlineData("Telepathy")]
+    [InlineData("99")]
+    public async Task Handle_UnknownMethod_IsRefused(string method)
+    {
+        var (gymId, memberId) = (Guid.NewGuid(), Guid.NewGuid());
+        GivenActiveGym(gymId, memberId);
+
+        await AssertHandleFailsWith(new RecordCheckInCommand(gymId, method, null, null, memberId, null), GymErrors.InvalidCheckIn);
     }
 
     [Fact]

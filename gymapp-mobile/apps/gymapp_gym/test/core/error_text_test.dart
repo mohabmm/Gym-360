@@ -2,7 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_gym/core/error_text.dart';
 
+import '../integration/helpers/test_api_client.dart';
+
 void main() {
+  group('through the real client', _throughTheRealClientTests);
   group('staffErrorText', () {
     test('translates known backend messages to Arabic', () {
       const error = ApiException(
@@ -106,5 +109,31 @@ void main() {
       expect(staffErrorText(crash, isArabic: false), 'Something went wrong. Please try again.');
       expect(staffErrorText(Exception('No active gym selected'), isArabic: true), 'الحساب ده مش مربوط بجيم. سجّل الدخول تاني.');
     });
+  });
+}
+
+/// What the desk reads when the server really answers [status] with [code].
+Future<String> _readAfter(int status, String code) async {
+  final server = buildTestApiClient();
+  server.adapter.onPut('/x', respond: (_) => server.adapter.error(status, code: code, message: 'in English'));
+  try {
+    await server.apiClient.put<void>('/x', parser: (_) {});
+  } catch (e) {
+    return staffErrorText(e, isArabic: true);
+  }
+  throw StateError('the server should have refused');
+}
+
+/// The tests above build the error by hand; these go through the client the app uses, which
+/// used to drop the reason of every 400 on the way.
+void _throughTheRealClientTests() {
+  test('a wrong phone number is named, not "check the details"', () async {
+    expect(await _readAfter(400, 'User.InvalidPhoneNumber'), 'رقم الموبايل مش صحيح. اكتبه زي 01012345678.');
+  });
+
+  test("another account's email, a taken phone and a used-up trial each say what is wrong", () async {
+    expect(await _readAfter(400, 'User.EmailReservedForOtherRole'), startsWith('الإيميل ده مستخدم في حساب تاني'));
+    expect(await _readAfter(409, 'User.Phone.AlreadyExists'), 'رقم الموبايل ده متسجل قبل كده باسم عضو تاني.');
+    expect(await _readAfter(409, 'Billing.Trial.AlreadyExists'), startsWith('العضو ده أخد حصص تجريبية مجانية'));
   });
 }

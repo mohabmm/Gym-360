@@ -1,3 +1,4 @@
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Domain.Entities;
@@ -27,7 +28,9 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
 
     public async Task Handle(DataImportMemberIntegrationEvent n, CancellationToken ct)
     {
-        var phoneResult = PhoneNumber.Create(n.Phone);
+        // Old sheets hold local numbers ("010...", or "10..." once Excel drops the 0): read them the
+        // way reception's typing is read, so the member is found by phone later.
+        var phoneResult = PhoneNumber.Create(MemberPhoneNormalizer.Normalize(n.Phone));
         if (phoneResult.IsFailure)
         {
             _logger.LogWarning("DataImport job {JobId} row {Row}: invalid phone '{Phone}'", n.ImportJobId, n.RowNumber, n.Phone);
@@ -89,5 +92,5 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
     }
 
     private static Gender ParseGenderOrDefault(string? raw) =>
-        Enum.TryParse<Gender>(raw, ignoreCase: true, out var gender) ? gender : Gender.Male;
+        Enum.TryParse<Gender>(raw, ignoreCase: true, out var gender) && Enum.IsDefined(gender) ? gender : Gender.Male;
 }

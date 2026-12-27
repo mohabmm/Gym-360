@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/providers.dart';
+import 'package:gymapp_trainee/features/settings/presentation/screens/settings_screen.dart';
+
+import '../../integration/helpers/let_network_answer.dart';
+import '../../integration/helpers/mock_http_adapter.dart';
+import '../../integration/helpers/test_api_client.dart';
+import '../../phone/phone_harness.dart';
+
+/// The signed-in member, noting when the app signs them out.
+class _Member extends SignedInMember {
+  bool signedOut = false;
+
+  @override
+  Future<void> logout() async => signedOut = true;
+}
+
+/// The settings screen in Arabic over a mocked server.
+class _Settings {
+  final api = buildTestApiClient();
+  final member = _Member();
+
+  MockHttpAdapter get server => api.adapter;
+
+  List<RecordedRequest> sent(String method) => server.recorded.where((r) => r.method == method).toList();
+
+  Future<void> open(WidgetTester tester) => PhoneScene(const SettingsScreen(), overrides: [
+        authProvider.overrideWith(() => member),
+        apiClientProvider.overrideWithValue(api.apiClient),
+        themeModeProvider.overrideWith((ref) => ThemeMode.light),
+        unitSystemProvider.overrideWith((ref) => UnitSystem.metric),
+        testModeProvider.overrideWith((ref) => false),
+      ]).show(tester, Phone.iphone);
+
+  Future<void> tapRow(WidgetTester tester, String title) async {
+    await tester.scrollUntilVisible(find.text(title), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text(title));
+    await letNetworkAnswer(tester);
+  }
+}
+
+/// Taps [answer] in the question that is open.
+Future<void> _answer(WidgetTester tester, String answer) async {
+  await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(answer)));
+  await letNetworkAnswer(tester);
+}
+
+SwitchListTile _switch(WidgetTester tester, String title) =>
+    tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title));
+
+void main() {
+  group('signing out', _signOutTests);
+  group('deleting the account', _deleteTests);
+  group('notification choices', _notificationTests);
+  group('privacy choices', _consentTests);
+}
+
+void _signOutTests() {
+  for (final (answer, signedOut) in const [('خروج', true), ('إلغاء', false)]) {
+    testWidgets('answering «$answer» ${signedOut ? 'signs the member out' : 'keeps them signed in'}', (tester) async {
+      final settings = _Settings();
+      await settings.open(tester);
+
+      await settings.tapRow(tester, 'تسجيل الخروج');
+      await _answer(tester, answer);
+
+      expect(settings.member.signedOut, signedOut);
+    });
+  }
+}
+
+void _deleteTests() {
+  testWidgets('is asked about first, and backing out deletes nothing', (tester) async {
+    final settings = _Settings();
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'حذف الحساب');
+    expect(find.textContaining('لا يمكن التراجع عنه'), findsOneWidget);
+    await _answer(tester, 'إلغاء');
+
+    expect(settings.sent('DELETE'), isEmpty);
+    expect(settings.member.signedOut, isFalse);
+  });
+
+  testWidgets('a yes deletes it on the server, then signs the member out', (tester) async {
+    final settings = _Settings();
+    settings.server.onDelete(ApiEndpoints.deleteAccount, respond: (_) => settings.server.noContent());
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'حذف الحساب');
+    await _answer(tester, 'حذف نهائياً');
+
+    expect(settings.sent('DELETE').single.path, ApiEndpoints.deleteAccount);
+    expect(settings.member.signedOut, isTrue);
+  });
+
+  testWidgets('when the server could not delete it, the member is told and stays signed in', (tester) async {
+    final settings = _Settings();
+    settings.server.onDelete(ApiEndpoints.deleteAccount, respond: (_) => settings.server.error(500));
+    await settings.open(tester);
+
+    await settings.tapRow(tester, 'حذف الحساب');
+    await _answer(tester, 'حذف نهائياً');
+
+    expect(settings.member.signedOut, isFalse);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+}
+
+void _notificationTests() {
+  _Settings withSaved({required bool saves}) {
+    final settings = _Settings();
+    settings.server
+      ..onGet(ApiEndpoints.notificationPreferences,
+          respond: (_) => settings.server.ok({
+                'preferences': [
+                  {'notificationType': 'SessionReminder', 'pushEnabled': true},
+                  {'notificationType': 'General', 'pushEnabled': false},
+                ],
+              }))
+      ..onPut(ApiEndpoints.notificationPreferences,
+          respond: (_) => saves ? settings.server.noContent() : settings.server.error(500));
+    return settings;
+  }
+
+  testWidgets('open as they were saved, and turning reminders off saves that and nothing else', (tester) async {
+    final settings = withSaved(saves: true);
+    await settings.open(tester);
+    await settings.tapRow(tester, 'تفضيلات الإشعارات');
+    expect((_switch(tester, 'تذكيرات الحصص').value, _switch(tester, 'العروض').value), (true, false));
+
+    await tester.tap(find.text('تذكيرات الحصص'));
+    await letNetworkAnswer(tester);
+
+    final body = settings.sent('PUT').single.bodyAsMap!;
+    final saved = {for (final p in body['preferences'] as List) p['notificationType']: p['pushEnabled']};
+    expect(body['gymId'], 'g1');
+    expect(saved, {
+      'SessionReminder': false,
+      'MembershipExpiry': true,
+      'Announcement': true,
+      'Message': true,
+      'General': false,
+      'WorkoutAssigned': true,
+      'Achievement': true,
+    });
+    expect(_switch(tester, 'تذكيرات الحصص').value, isFalse);
+  });
+
+  testWidgets('a choice the server did not save goes back to what is saved', (tester) async {
+    final settings = withSaved(saves: false);
+    await settings.open(tester);
+    await settings.tapRow(tester, 'تفضيلات الإشعارات');
+
+    await tester.tap(find.text('تذكيرات الحصص'));
+    await letNetworkAnswer(tester);
+
+    expect(_switch(tester, 'تذكيرات الحصص').value, isTrue, reason: 'the reminders still come');
+  });
+}
+
+void _consentTests() {
+  _Settings withSaved({required bool saves}) {
+    final settings = _Settings();
+    settings.server
+      ..onGet(ApiEndpoints.consent,
+          respond: (_) => settings.server.ok([
+                {
+                  'id': 'c-1',
+                  'userId': 'm1',
+                  'consentType': 'ThirdPartySharing',
+                  'isGranted': true,
+                  'consentedAt': '2026-12-01T10:00:00Z',
+                  'consentText': 'v1',
+                },
+              ]))
+      ..onPost(ApiEndpoints.consent, respond: (_) => saves ? settings.server.noContent() : settings.server.error(500));
+    return settings;
+  }
+
+  testWidgets('open as they were saved, and a change is sent with the words the member read', (tester) async {
+    final settings = withSaved(saves: true);
+    await settings.open(tester);
+    await settings.tapRow(tester, 'إعدادات الموافقة');
+    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(_switch(tester, 'الرسائل التسويقية').value, isFalse);
+
+    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await letNetworkAnswer(tester);
+
+    final body = settings.sent('POST').single.bodyAsMap!;
+    expect((body['consentType'], body['isGranted']), ('ThirdPartySharing', false));
+    expect(body['consentText'], 'السماح لمدربك برؤية التقدم والقياسات والسجلات.');
+  });
+
+  testWidgets('a choice the server did not save goes back to what is saved', (tester) async {
+    final settings = withSaved(saves: false);
+    await settings.open(tester);
+    await settings.tapRow(tester, 'إعدادات الموافقة');
+
+    await tester.tap(find.text('مشاركة البيانات مع المدرب'));
+    await letNetworkAnswer(tester);
+
+    expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+  });
+}

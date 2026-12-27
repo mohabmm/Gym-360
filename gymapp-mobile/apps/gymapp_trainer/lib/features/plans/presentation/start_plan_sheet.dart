@@ -100,7 +100,7 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
           if (starter) _ProgramsLocked(strings: s) else templates.when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
             data: (list) => Column(children: [
               ..._section(context, s, s.gymTemplates, list.where((t) => t.isGymTemplate)),
               ..._section(context, s, s.myTemplates, list.where((t) => !t.isGymTemplate)),

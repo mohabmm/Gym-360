@@ -1,5 +1,6 @@
 using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Progress.Application.Commands.UpdateStreak;
+using GymApp.Modules.Progress.Application.Queries.Shared;
 using MediatR;
 
 namespace GymApp.Modules.Progress.Application.IntegrationEventHandlers;
@@ -19,7 +20,7 @@ internal sealed class CheckInRecordedIntegrationEventHandler : INotificationHand
             notification.MemberId,
             notification.GymId,
             "DailyCheckIn",
-            DateOnly.FromDateTime(notification.CheckedInAt));
+            ProgressCalendar.DateOf(notification.CheckedInAt));
 
         await _sender.Send(command, cancellationToken);
     }

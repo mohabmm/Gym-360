@@ -31,7 +31,7 @@ internal sealed class UpdateSessionPolicyCommandHandler : ICommandHandler<Update
         if (gym is null)
             return Result.Failure(GymErrors.NotFound);
 
-        if (!Enum.TryParse<NoshowAction>(request.NoshowAction, ignoreCase: true, out var noshowAction))
+        if (!Enum.TryParse<NoshowAction>(request.NoshowAction, ignoreCase: true, out var noshowAction) || !Enum.IsDefined(noshowAction))
             return Result.Failure(new Error("Gyms.InvalidNoshowAction", "The specified no-show action is invalid."));
 
         var rules = new SessionPolicyRules

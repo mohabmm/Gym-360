@@ -46,7 +46,7 @@ type PendingActionCheck = { button: string; logLabel: string; bugMessage: string
 function pendingActionWithoutDialog(check: PendingActionCheck) {
   return async ({ page }: PageFixtures) => {
     const actionBtn = page.locator(`button:has-text("${check.button}")`).first();
-    if (!(await actionBtn.isVisible())) return;
+    test.skip(!(await actionBtn.isVisible()), 'Not on the page: nothing was checked');
     // Will FAIL confirming bug
     await expectClickWithoutDialog(page, {
       target: actionBtn,
@@ -73,7 +73,7 @@ const rejectUsesNoConfirm = pendingActionWithoutDialog({
 
 async function addTrainerOpensAndCloses({ page }: PageFixtures) {
   const addBtn = page.locator('button:has-text("Add Trainer")');
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await expect(page.locator('input').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -82,7 +82,7 @@ async function addTrainerOpensAndCloses({ page }: PageFixtures) {
 async function submitEmptyTrainerForm(page: Page) {
   // Click Create without filling in fields
   const createBtn = page.locator('button:has-text("Create Trainer")').or(page.locator('button[type="submit"]'));
-  if (!(await createBtn.first().isVisible())) return;
+  test.skip(!(await createBtn.first().isVisible()), 'Not on the page: nothing was checked');
   const nativeAlert = watchDialog(page);
   await createBtn.first().click();
   await page.waitForTimeout(500);
@@ -93,7 +93,7 @@ async function submitEmptyTrainerForm(page: Page) {
 
 async function addTrainerValidates({ page }: PageFixtures) {
   const addBtn = page.locator('button:has-text("Add Trainer")');
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await page.waitForTimeout(400);
   await submitEmptyTrainerForm(page);
@@ -102,10 +102,10 @@ async function addTrainerValidates({ page }: PageFixtures) {
 
 async function cardNavigatesToDetail({ page }: PageFixtures) {
   const trainerCard = page.locator('text=Captain Mohamed Ali').first();
-  if (!(await trainerCard.isVisible())) return;
+  test.skip(!(await trainerCard.isVisible()), 'Not on the page: nothing was checked');
   // Find the parent link or card and click it
   const trainerLink = page.locator('a').filter({ hasText: 'Captain Mohamed Ali' }).first();
-  if (!(await trainerLink.isVisible())) return;
+  test.skip(!(await trainerLink.isVisible()), 'Not on the page: nothing was checked');
   await trainerLink.click();
   await page.waitForURL(/\/trainers\/[^/]+$/, { timeout: 8000 });
   expect(page.url()).toMatch(/\/trainers\//);
@@ -113,7 +113,7 @@ async function cardNavigatesToDetail({ page }: PageFixtures) {
 
 async function detailLoadsWithTabs({ page }: PageFixtures) {
   // Navigate to a real trainer via the trainers list (avoid hardcoded mock IDs)
-  if (!(await openFirstTrainerDetail(page))) return;
+  test.skip(!(await openFirstTrainerDetail(page)), 'Not on the page: nothing was checked');
   // Page may show: Profile tabs, "Trainer not found", or "Loading trainer"
   // GET /trainers/{id} endpoint now exists — page should show Profile tabs with real data
   const resolved = await Promise.race([
@@ -127,7 +127,7 @@ async function detailLoadsWithTabs({ page }: PageFixtures) {
 /** Returns a test body that opens the first trainer and switches to a tab when present. */
 function detailTabRenders(tabButtonOf: (page: Page) => Locator, settleMs: number) {
   return async ({ page }: PageFixtures) => {
-    if (!(await openFirstTrainerDetail(page))) return;
+    test.skip(!(await openFirstTrainerDetail(page)), 'Not on the page: nothing was checked');
     const tabButton = tabButtonOf(page);
     if (await isShown(tabButton, 3000)) {
       await tabButton.click();

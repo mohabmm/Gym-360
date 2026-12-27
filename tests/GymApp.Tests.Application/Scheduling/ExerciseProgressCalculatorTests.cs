@@ -207,6 +207,20 @@ public sealed class ExerciseProgressCalculatorTests
         Board(s1, s2, s3).Single.Trend.LatestIsPersonalBest.Should().BeFalse();
     }
 
+    // First time with no weight written, the next time the coach types 0 kg: the same thing. The board
+    // used to crash here, so the member could not open it at all.
+    [Theory]
+    [InlineData("12", true)]
+    [InlineData("8", false)]
+    public void Zero_kg_after_a_bodyweight_session_is_compared_by_reps(string reps, bool best)
+    {
+        var pullUp = Board(
+            Logged(new On(1), Lift("Pull up")),
+            Logged(new On(4), Lift("Pull up") with { Weight = 0m, Reps = reps })).Single;
+
+        pullUp.Trend.LatestIsPersonalBest.Should().Be(best);
+    }
+
     [Fact]
     public void Single_bodyweight_entry_has_no_volume_or_change()
     {

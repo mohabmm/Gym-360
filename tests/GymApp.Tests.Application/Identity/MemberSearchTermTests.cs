@@ -45,6 +45,7 @@ public class MemberSearchTermTests
     [InlineData("0100 159-6189")]
     [InlineData("+20100159")]
     [InlineData("6189")]
+    [InlineData("0")]                  // one 0 is in every number: still a phone search
     public void Matches_TermThatNamesTheMember_FindsThem(string term) =>
         Finds(term, Ahmed).Should().BeTrue();
 
@@ -52,6 +53,7 @@ public class MemberSearchTermTests
     [InlineData("أحمد مصطفى")]         // one word matches, the other does not
     [InlineData("محمود")]
     [InlineData("0111")]
+    [InlineData("مصطفى 0100")]         // a name with a number is a name search: not every 0100 member
     [InlineData("zzz-no-such-member-zzz")]
     public void Matches_TermThatDoesNotNameTheMember_SkipsThem(string term) =>
         Finds(term, Ahmed).Should().BeFalse();
@@ -67,4 +69,12 @@ public class MemberSearchTermTests
     [Fact]
     public void Matches_MemberWithMissingFields_DoesNotThrow() =>
         Finds("احمد", new MemberSearchFields("أحمد", null, null, null)).Should().BeTrue();
+
+    // "00" finds only numbers with 00 in them. It must not turn into "find everyone".
+    [Fact]
+    public void Matches_OnlyZeros_LooksForThoseZeros()
+    {
+        Finds("00", Ahmed).Should().BeTrue("+201001596189 has 00");
+        Finds("00", Fatma).Should().BeFalse();
+    }
 }

@@ -125,6 +125,36 @@ public class PlanWorkoutTests
         stats.LastWorkoutOn.Should().Be(new DateOnly(2026, 11, 21));
     }
 
+    // Friday 1 January 2027: the week began on Saturday in December, the month began today.
+    [Fact]
+    public void On_new_years_day_the_week_goes_on_and_the_month_starts_again()
+    {
+        var plan = TwoWeekPlan();
+        var newYear = new DateOnly(2027, 1, 1);
+        var december = Done(plan, 0, new DateOnly(2026, 12, 31));
+        var today = Done(plan, 1, newYear);
+
+        var stats = PlanProgress.Stats(new[] { december, today }, newYear, plan.DaysPerWeek);
+
+        stats.ThisWeek.Should().Be(2);
+        stats.ThisMonth.Should().Be(1);
+    }
+
+    [Fact]
+    public void Nothing_done_yet_counts_zero()
+    {
+        var stats = PlanProgress.Stats(Array.Empty<PlanWorkoutCompletion>(), Today, 3);
+
+        (stats.ThisWeek, stats.ThisMonth, stats.LastWorkoutOn).Should().Be((0, 0, null));
+    }
+
+    [Fact]
+    public void Done_today_means_today_not_another_day()
+    {
+        CursorAfter((0, 0)).DoneToday.Should().BeTrue();
+        CursorAfter((0, 1)).DoneToday.Should().BeFalse();
+    }
+
     [Fact]
     public void Last_weights_prefill_each_plan_exercise_with_the_latest_weight_done()
     {
@@ -176,6 +206,7 @@ public class PlanWorkoutTests
         var log = new PlanWorkoutLog { ClientId = Guid.NewGuid(), CompletedAt = DateTime.UtcNow, CompletedOn = Today, Sets = new[] { set } };
 
         PlanWorkoutLogRules.Validate(log).IsFailure.Should().BeTrue();
+        PlanWorkoutLogRules.Validate(log with { Sets = new[] { Set("Squat", 60) } }).IsSuccess.Should().BeTrue("only the number was wrong");
     }
 
     [Fact]

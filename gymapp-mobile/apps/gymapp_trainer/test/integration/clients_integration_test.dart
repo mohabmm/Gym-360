@@ -1,263 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/core/providers.dart';
+import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
+import 'package:gymapp_trainer/features/clients/presentation/screens/client_notes_screen.dart';
+import 'package:gymapp_trainer/features/clients/presentation/screens/onboarding_form_screen.dart';
 
+import '../phone/phone_harness.dart';
+import 'helpers/coach_page.dart';
+import 'helpers/recorded_request.dart';
 import 'helpers/sample_payloads.dart';
+import 'helpers/signed_in_coach.dart';
 import 'helpers/test_api_client.dart';
 
-/// Covers ClientRosterScreen, ClientDetailScreen, ClientNotesScreen,
-/// and OnboardingFormScreen.
-void main() {
-  late TestApiClient t;
+/// The coach's clients list, private notes and intake form against the server's answers. (These
+/// tests used to send the requests themselves, so the screens could break without a failure.)
+late TestApiClient t;
 
+/// A PT gym that also keeps member records (notes, intake form).
+class _RecordsFlags extends PtFlags {
+  @override
+  FeatureFlags get current => FeatureFlags(
+        values: {...super.current.values, FeatureFlagKeys.gymMemberRecords: true},
+        preset: 'test',
+        origin: FeatureFlagsOrigin.server,
+      );
+}
+
+final _notes = ApiEndpoints.gymMemberNotes(kGym, kClientMember);
+final _intake = ApiEndpoints.gymMemberOnboarding(kGym, kClientMember);
+
+Future<void> _open(WidgetTester tester, Widget page) async {
+  final overrides = [featureFlagServiceProvider.overrideWithValue(_RecordsFlags())];
+  final container = (await tester.runAsync(() => signedInCoach(t, overrides: overrides)))!;
+  addTearDown(container.dispose);
+  await pumpCoachPage(tester, container, page, locale: 'ar');
+}
+
+Iterable<RecordedRequest> _posted(String path) => t.adapter.recorded.where((r) => r.method == 'POST' && r.path == path);
+
+void main() {
   setUp(() {
     t = buildTestApiClient();
+    t.adapter.onGet(ApiEndpoints.gymMemberById(kGym, kClientMember), respond: (_) => t.adapter.ok(Samples.clientUser()));
+  });
+  _rosterTests();
+  _notesTests();
+  _intakeTests();
+}
+
+void _rosterTests() {
+  test("the clients list asks for this coach's clients only, and knows them by their member id", () async {
+    final member = {...Samples.clientUser(), 'memberId': 'client-9', 'phoneNumber': '+201001234567'}..remove('id');
+    t.adapter.onGet(ApiEndpoints.gymMembers(kGym), respond: (_) => t.adapter.ok({'items': [member], 'totalCount': 1}));
+    final container = await signedInCoach(t);
+    addTearDown(container.dispose);
+    container.listen(clientRosterProvider, (_, __) {});
+
+    final clients = await container.read(clientRosterProvider.future);
+
+    final asked = t.requestWhere(method: 'GET', path: '/api/v1/gyms/$kGymId/members');
+    expect(asked.q('trainerId'), kTrainerId, reason: 'without it the server answers with the whole gym');
+    expect((clients.single.user.id, clients.single.user.phone), ('client-9', '+201001234567'));
+    expect(clients.single.goalTags, ['WeightLoss', 'Toning']);
+    expect(container.read(clientNameByIdProvider), {'client-9': 'Mona Ali'});
+  });
+}
+
+void _notesTests() {
+  testWidgets('a note the coach writes is sent as typed, and the field is empty for the next one', (tester) async {
+    final saved = [Samples.clientNote()];
+    t.adapter.onGet(_notes, respond: (_) => t.adapter.ok(saved));
+    t.adapter.onPost(_notes, respond: (r) {
+      saved.add({...Samples.clientNote(), 'id': 'note-2', 'content': r.bodyAsMap!['content']});
+      return t.adapter.noContent();
+    });
+    await _open(tester, const ClientNotesScreen(clientId: kClientId));
+    expect(find.text('Client has right-shoulder tightness'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '  الكتف أحسن النهارده ');
+    await tapAndSettle(tester, find.byIcon(Icons.send));
+
+    expect(_posted(_notes).single.bodyAsMap, {'content': 'الكتف أحسن النهارده'});
+    expect(find.text('الكتف أحسن النهارده'), findsOneWidget, reason: 'the list is read again');
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
   });
 
-  /// Asserts the single recorded request was a GET (to [path], when given)
-  /// carrying each of [query]'s parameters.
-  void expectGet({String? path, Map<String, String> query = const {}}) {
-    final req = t.onlyRequest;
-    expect(req.method, 'GET');
-    if (path != null) expect(req.path, path);
-    expect({for (final key in query.keys) key: req.q(key)}, query);
-  }
+  testWidgets('a note that could not be saved stays in the field, and an empty one is not sent', (tester) async {
+    t.adapter.onPost(_notes, respond: (_) => t.adapter.error(500));
+    await _open(tester, const ClientNotesScreen(clientId: kClientId));
 
-  group('ClientRosterScreen', () {
-    test('GET /gyms/{gymId}/members with page+pageSize parses UserModel list',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.gymMembers(kGym),
-        respond: (_) => t.adapter.ok({
-          'items': [Samples.clientUser(), Samples.clientUser(id: 'client-2')],
-          'totalCount': 2,
-        }),
-      );
+    await tapAndSettle(tester, find.byIcon(Icons.send));
+    expect(_posted(_notes), isEmpty);
 
-      final users = await t.apiClient.get<List<UserModel>>(
-        ApiEndpoints.gymMembers(kGym),
-        queryParameters: {'page': 1, 'pageSize': 100},
-        parser: (data) {
-          final list = (data as Map<String, dynamic>)['items'] as List<dynamic>;
-          return list
-              .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-        },
-      );
-
-      expectGet(
-        path: '/api/v1/gyms/$kGymId/members',
-        query: {'page': '1', 'pageSize': '100'},
-      );
-      expect(users.map((u) => u.id), ['client-1', 'client-2']);
-      expect(users.first.goals, ['WeightLoss', 'Toning']);
-    });
+    await tester.enterText(find.byType(TextField), 'الكتف بيوجعها');
+    await tapAndSettle(tester, find.byIcon(Icons.send));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'الكتف بيوجعها');
   });
+}
 
-  group('ClientDetailScreen', () {
-    test('GET /gyms/{gymId}/members/{memberId} returns full profile',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.gymMemberById(kGym, kClientMember),
-        respond: (_) => t.adapter.ok(Samples.clientUser()),
-      );
+void _intakeTests() {
+  const stored = {
+    'memberId': kClientId,
+    'medicalHistory': 'ضغط',
+    'fitnessGoals': 'ينزل ٥ كيلو',
+    'injuries': 'ركبة قديمة',
+    'medications': null,
+    'fitnessLevel': 'Intermediate',
+  };
 
-      final user = await t.apiClient.get<UserModel>(
-        ApiEndpoints.gymMemberById(kGym, kClientMember),
-        parser: (d) => UserModel.fromJson(d as Map<String, dynamic>),
-      );
-
-      expect(t.onlyRequest.path, '/api/v1/gyms/$kGymId/members/$kClientId');
-      expect(user.id, kClientId);
-      expect(user.firstName, 'Mona');
-    });
-
-    test('GET /scheduling/sessions?memberId= returns client sessions',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.sessions,
-        respond: (_) => t.adapter.ok([Samples.session()]),
-      );
-
-      final sessions = await t.apiClient.get<List<SessionModel>>(
-        ApiEndpoints.sessions,
-        queryParameters: {
-          'gymId': kGymId,
-          'memberId': kClientId,
-          'page': 1,
-          'pageSize': 50,
-        },
-        parser: (data) => (data as List<dynamic>)
-            .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
-
-      expectGet(query: {'memberId': kClientId, 'gymId': kGymId});
-      expect(sessions.single.memberId, kClientId);
-    });
-
-    test('GET /progress/clients/{clientId} returns body metrics', () async {
-      t.adapter.onGet(
-        ApiEndpoints.clientProgress(kClient),
-        respond: (_) => t.adapter.ok([Samples.bodyMetric()]),
-      );
-
-      final metrics = await t.apiClient.get<List<BodyMetricEntryModel>>(
-        ApiEndpoints.clientProgress(kClient),
-        parser: (data) => (data as List<dynamic>)
-            .map((e) => BodyMetricEntryModel.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
-
-      expect(t.onlyRequest.path, '/api/v1/progress/clients/$kClientId');
-      expect(metrics.single.weight, 72.5);
-      expect(metrics.single.weightUnit, 'kg');
-    });
-
-    test('GET /billing/packages?memberId filters to active package', () async {
-      t.adapter.onGet(
-        ApiEndpoints.sessionPackages,
-        respond: (_) => t.adapter.ok([Samples.sessionPackage()]),
-      );
-
-      final packages = await t.apiClient.get<List<SessionPackageModel>>(
-        ApiEndpoints.sessionPackages,
-        queryParameters: {
-          'gymId': kGymId,
-          'memberId': kClientId,
-          'status': 'active',
-        },
-        parser: (data) => (data as List<dynamic>)
-            .map((e) => SessionPackageModel.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
-
-      expectGet(query: {'status': 'active', 'memberId': kClientId});
-      expect(packages.single.remainingSessions, 7);
-      expect(packages.single.price, 3000.0);
-    });
-
-  });
-
-  group('ClientNotesScreen', () {
-    test('GET /gyms/{gymId}/members/{clientId}/notes returns notes list',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.gymMemberNotes(kGym, kClientMember),
-        respond: (_) => t.adapter.ok([Samples.clientNote()]),
-      );
-
-      final raw = await t.apiClient.get<List<dynamic>>(
-        ApiEndpoints.gymMemberNotes(kGym, kClientMember),
-        parser: (d) => d as List<dynamic>,
-      );
-
-      expect(t.onlyRequest.path,
-          '/api/v1/gyms/$kGymId/members/$kClientId/notes');
-      expect((raw.single as Map<String, dynamic>)['id'], 'note-1');
-    });
-
-    test('POST /gyms/{gymId}/members/{clientId}/notes sends { content }',
-        () async {
-      t.adapter.onPost(
-        ApiEndpoints.gymMemberNotes(kGym, kClientMember),
-        respond: (_) => t.adapter.noContent(),
-      );
-
-      await t.apiClient.postVoid(
-        ApiEndpoints.gymMemberNotes(kGym, kClientMember),
-        data: {'content': 'Shoulder feels better today'},
-      );
-
-      expect(t.onlyRequest.bodyAsMap,
-          {'content': 'Shoulder feels better today'});
-    });
-  });
-
-  group('OnboardingFormScreen', () {
-    Map<String, dynamic>? parseSaved(dynamic data) =>
-        data is Map && data['memberId'] != null
-            ? Map<String, dynamic>.from(data)
-            : null;
-
-    test('GET /gyms/{gymId}/members/{clientId}/onboarding returns saved form',
-        () async {
-      t.adapter.onGet(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        respond: (_) => t.adapter.ok({
-          'id': 'onb-1',
-          'gymId': kGymId,
-          'memberId': kClientId,
-          'medicalHistory': 'none',
-          'fitnessGoals': 'lose 5kg',
-          'injuries': 'old knee injury',
-          'medications': null,
-          'fitnessLevel': 'intermediate',
-        }),
-      );
-
-      final saved = await t.apiClient.get<Map<String, dynamic>?>(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        parser: parseSaved,
-      );
-
-      expectGet(path: '/api/v1/gyms/$kGymId/members/$kClientId/onboarding');
-      expect(
-        saved,
-        allOf(
-          containsPair('fitnessGoals', 'lose 5kg'),
-          containsPair('injuries', 'old knee injury'),
-          containsPair('fitnessLevel', 'intermediate'),
+  testWidgets('the intake form opens on the saved answers and saving it again keeps them', (tester) async {
+    t.adapter.onGet(_intake, respond: (_) => t.adapter.ok(stored));
+    t.adapter.onPost(_intake, respond: (_) => t.adapter.noContent());
+    await _open(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const OnboardingFormScreen(clientId: kClientId)),
+          ),
+          child: const Text('open'),
         ),
-      );
-    });
+      ),
+    );
+    await tapAndSettle(tester, find.text('open'));
 
-    test('GET onboarding with null data means nothing saved yet', () async {
-      t.adapter.onGet(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        respond: (_) => t.adapter.ok(null),
-      );
+    await fillFields(tester, {'الادوية': 'كونكور'});
+    await tapAndSettle(tester, find.text('حفظ النموذج'));
 
-      final saved = await t.apiClient.get<Map<String, dynamic>?>(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        parser: parseSaved,
-      );
-
-      expect(saved, isNull);
-    });
-
-    test('POST /gyms/{gymId}/members/{clientId}/onboarding sends form fields',
-        () async {
-      t.adapter.onPost(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        respond: (_) => t.adapter.noContent(),
-      );
-
-      await t.apiClient.postVoid(
-        ApiEndpoints.gymMemberOnboarding(kGym, kClientMember),
-        data: {
-          'medicalHistory': 'none',
-          'fitnessGoals': 'lose 5kg',
-          'injuries': 'none',
-          'medications': 'none',
-          'fitnessLevel': 'Intermediate',
-        },
-      );
-
-      final body = t.onlyRequest.bodyAsMap!;
-      expect(body['fitnessGoals'], 'lose 5kg');
-      expect(body['fitnessLevel'], 'Intermediate');
-      expect(body['medicalHistory'], 'none');
+    expect(_posted(_intake).single.bodyAsMap, {
+      'medicalHistory': 'ضغط',
+      'fitnessGoals': 'ينزل ٥ كيلو',
+      'injuries': 'ركبة قديمة',
+      'medications': 'كونكور',
+      'fitnessLevel': 'intermediate',
     });
   });
 
-  test('NO_ACTIVE_GYM path — detail provider throws when gym missing', () {
-    // The provider code throws ApiException locally when activeGymIdProvider
-    // is null; no HTTP call is made. Enforce that ApiException shape here.
-    final e = ApiException(
-      message: 'No active gym selected.',
-      errorCode: 'NO_ACTIVE_GYM',
-    );
-    expect(e.errorCode, 'NO_ACTIVE_GYM');
-    expect(e.message, contains('gym'));
+  testWidgets('an intake form that could not load cannot be saved over the stored answers', (tester) async {
+    t.adapter.onGet(_intake, respond: (_) => t.adapter.error(500));
+    await _open(tester, const OnboardingFormScreen(clientId: kClientId));
+
+    expect(find.byType(AppErrorWidget), findsOneWidget);
+    expect(find.text('حفظ'), findsNothing);
+    expect(find.text('حفظ النموذج'), findsNothing);
+  });
+
+  testWidgets('a client with no intake form yet gets an empty one', (tester) async {
+    t.adapter.onGet(_intake, respond: (_) => t.adapter.ok(null));
+    await _open(tester, const OnboardingFormScreen(clientId: kClientId));
+
+    expect(find.text('حفظ'), findsOneWidget);
+    expect([for (final f in tester.widgetList<TextField>(find.byType(TextField))) f.controller!.text], everyElement(isEmpty));
   });
 }

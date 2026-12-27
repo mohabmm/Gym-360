@@ -83,6 +83,15 @@ Future<void> _pump(WidgetTester tester, _FakeStories api, List<ProgressPhotoSetM
 FilledButton _submit(WidgetTester tester) => tester.widget<FilledButton>(find.byKey(const Key('story_submit')));
 
 void main() {
+  // Egypt's clocks go forward on 24 April 2026: those 4 weeks are one hour short.
+  test('photos 28 days apart make a story, 27 do not, also over the clock change', () {
+    StoryPhotoChoice on(DateTime date) => (id: 'p${date.day}', url: 'u', date: date);
+    final before = on(DateTime(2026, 4, 1));
+
+    expect(storyPhotosFarEnough(before, on(DateTime(2026, 4, 29))), isTrue);
+    expect(storyPhotosFarEnough(before, on(DateTime(2026, 4, 28))), isFalse);
+  });
+
   testWidgets('needs two uploaded photos 4 weeks apart (old local photos do not count)', (tester) async {
     await _pump(tester, _FakeStories(), [
       _set(DateTime(2026, 9, 1), uploaded: false),

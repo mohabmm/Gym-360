@@ -1,4 +1,5 @@
 using FluentValidation;
+using GymApp.Modules.Progress.Application.Commands.Shared;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.LogInBodyScan;
@@ -9,7 +10,10 @@ internal sealed class LogInBodyScanCommandValidator : AbstractValidator<LogInBod
     {
         RuleFor(x => x.UserId).NotEmpty();
         RuleFor(x => x.GymId).NotEmpty();
-        RuleFor(x => x.Date).NotEmpty();
+        RuleFor(x => x.Date)
+            .NotEmpty()
+            .Must(date => date <= ProgressDates.LatestRecordable())
+            .WithMessage("The date of the sheet cannot be in the future.");
         RuleFor(x => x.Notes).MaximumLength(500);
         RuleFor(x => x.Values)
             .NotNull()
@@ -26,7 +30,9 @@ internal sealed class LogInBodyScanCommandValidator : AbstractValidator<LogInBod
     {
         public ValuesValidator()
         {
-            RuleFor(v => v.WeightKg).GreaterThan(0).When(v => v.WeightKg is not null);
+            RuleFor(v => v.WeightKg)
+                .InclusiveBetween(BodyMetricReadingValidator.MinWeightKg, BodyMetricReadingValidator.MaxWeightKg)
+                .When(v => v.WeightKg is not null);
             RuleFor(v => v.BodyFatPercentage).InclusiveBetween(0, 100).When(v => v.BodyFatPercentage is not null);
             RuleFor(v => v.HeightCm)
                 .InclusiveBetween(BodyComposition.MinHeightCm, BodyComposition.MaxHeightCm)

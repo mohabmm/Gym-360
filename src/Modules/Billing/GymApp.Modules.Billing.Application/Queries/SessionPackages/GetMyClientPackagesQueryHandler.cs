@@ -26,33 +26,6 @@ internal sealed class GetMyClientPackagesQueryHandler : IQueryHandler<GetMyClien
 
         // The coach's client list only knows members on an active package, so send the
         // member's name with every package; otherwise finished packages show up nameless.
-        var names = await _users.GetDisplayNamesAsync(
-            packages.Select(p => p.MemberId).Distinct(), cancellationToken);
-
-        var dtos = packages.Select(p => new SessionPackageDto(
-            p.Id,
-            p.GymId,
-            p.TrainerId,
-            p.MemberId,
-            p.TemplateId,
-            p.Name,
-            p.TotalSessions,
-            p.RemainingSessions,
-            p.PricePerSession.Amount,
-            p.TotalPrice.Amount,
-            p.PricePerSession.Currency,
-            p.Status.ToString(),
-            p.ExpiresAt,
-            p.UsageHistory.Select(u => new PackageUsageDto(
-                u.Id,
-                u.SessionId,
-                u.UsedAt,
-                u.UsageType.ToString())).ToList(),
-            p.AssignedBy,
-            p.CreatedAt,
-            p.IsTrial,
-            names.TryGetValue(p.MemberId, out var member) ? member.FullName : null)).ToList();
-
-        return Result.Success(dtos);
+        return Result.Success(await _users.WithMemberNamesAsync(packages, cancellationToken));
     }
 }

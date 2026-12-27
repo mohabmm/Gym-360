@@ -3,9 +3,11 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Progress.Application.Abstractions;
+using GymApp.Modules.Progress.Application.Commands.Shared;
 using GymApp.Modules.Progress.Application.Commands.UploadProgressPhoto;
 using GymApp.Modules.Progress.Application.DTOs;
 using GymApp.Modules.Progress.Application.Mappers;
+using GymApp.Modules.Progress.Domain;
 using GymApp.Modules.Progress.Domain.Entities;
 using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.Repositories;
@@ -40,6 +42,10 @@ internal sealed class UploadProgressPhotoFileCommandHandler : ICommandHandler<Up
         if (denied != Error.None)
             return Result.Failure<ProgressPhotoDto>(denied);
 
+        var angle = string.IsNullOrEmpty(request.Angle) ? PhotoAngle.Front : ProgressNames.Read<PhotoAngle>(request.Angle);
+        if (angle is null)
+            return Result.Failure<ProgressPhotoDto>(ProgressErrors.InvalidPhotoAngle);
+
         var stored = await _media.SaveAsync(new MediaUpload(request.GymId, Category, request.Content), cancellationToken);
         if (stored.IsFailure)
             return Result.Failure<ProgressPhotoDto>(stored.Error);
@@ -48,7 +54,7 @@ internal sealed class UploadProgressPhotoFileCommandHandler : ICommandHandler<Up
         {
             PhotoUrl = stored.Value.Key,
             ThumbnailUrl = stored.Value.Key,
-            Angle = Enum.TryParse<PhotoAngle>(request.Angle, true, out var angle) ? angle : PhotoAngle.Front,
+            Angle = angle.Value,
             Date = request.Date,
             Notes = request.Notes,
         }).Value;

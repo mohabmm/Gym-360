@@ -184,12 +184,15 @@ public class PtMetricsCalculatorTests
         var now = From.AddDays(20);
         var lost = Guid.NewGuid();
         var won = Guid.NewGuid();
+        var cameBackLate = Guid.NewGuid();
         var stillOnTrial = Guid.NewGuid();
         var packages = new[]
         {
             Trial(lost, CoachA, From, From.AddDays(2)),
             Trial(won, CoachA, From, From.AddDays(2)),
             Paid(won, CoachA, From.AddDays(3)),
+            Trial(cameBackLate, CoachA, From.AddDays(-30), From.AddDays(-20)),
+            Paid(cameBackLate, CoachA, From.AddDays(10)), // after the 14 days, but bought: nobody to call
             Trial(stillOnTrial, CoachA, From, finished: null),
         };
 
@@ -232,5 +235,67 @@ public class PtMetricsCalculatorTests
         var packages = new[] { Trial(member, CoachA, From, From.AddDays(2)), imported };
 
         PtMetricsCalculator.NotConverted(packages, From.AddDays(5)).Should().BeEmpty();
+    }
+
+    // A month is midnight to midnight: what happens on the first instant of the 1st belongs to the
+    // new month, and never to both.
+    [Fact]
+    public void The_first_instant_of_a_month_counts_in_that_month_only()
+    {
+        var sold = Paid(Guid.NewGuid(), CoachA, From);
+        var trial = Trial(Guid.NewGuid(), CoachA, From.AddDays(-5), finished: From);
+        var usage = new PtUsageFact(sold.PackageId, Guid.NewGuid(), From, IsReversal: false);
+
+        var november = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, From, To);
+        var october = PtMetricsCalculator.ByCoach(new[] { sold, trial }, new[] { usage }, From.AddMonths(-1), From);
+
+        var row = For(november, CoachA);
+        (row.NewPaidPackages, row.TrialsFinished, row.SessionsLogged).Should().Be((1, 1, 1));
+        october.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Renewals_count_towards_best_seller_like_new_packages()
+    {
+        var loyal = Guid.NewGuid();
+        var packages = new[]
+        {
+            Paid(loyal, CoachA, From.AddDays(-40)),
+            Paid(loyal, CoachA, From.AddDays(1)),
+            Paid(loyal, CoachA, From.AddDays(20)),              // CoachA: two renewals
+            Paid(Guid.NewGuid(), CoachB, From.AddDays(1)),      // CoachB: one new
+        };
+
+        var rows = PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To);
+
+        rows.Select(r => r.TrainerId).Should().Equal(CoachA, CoachB);
+    }
+
+    // An old package from last year does not cancel the purchase made after this trial.
+    [Fact]
+    public void One_purchase_after_the_trial_converts_it_whatever_was_bought_before()
+    {
+        var member = Guid.NewGuid();
+        var packages = new[]
+        {
+            Paid(member, CoachA, From.AddDays(-300)),
+            Trial(member, CoachA, From, From.AddDays(2)),
+            Paid(member, CoachA, From.AddDays(2) + PtMetricsCalculator.ConversionWindow), // the last moment
+        };
+
+        For(PtMetricsCalculator.ByCoach(packages, Array.Empty<PtUsageFact>(), From, To), CoachA)
+            .TrialsConverted.Should().Be(1);
+    }
+
+    [Fact]
+    public void The_follow_up_list_starts_with_the_trial_that_ended_last_and_is_still_open()
+    {
+        var older = Trial(Guid.NewGuid(), CoachA, From, From.AddDays(2));
+        var recent = Trial(Guid.NewGuid(), CoachA, From, From.AddDays(17));
+
+        var rows = PtMetricsCalculator.NotConverted(new[] { older, recent }, From.AddDays(20));
+
+        rows.Select(r => (r.MemberId, r.DaysSinceFinished, r.ConversionWindowClosed)).Should().Equal(
+            (recent.MemberId, 3, false), (older.MemberId, 18, true));
     }
 }

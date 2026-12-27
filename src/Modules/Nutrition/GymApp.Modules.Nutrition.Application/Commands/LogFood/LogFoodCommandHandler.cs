@@ -39,7 +39,7 @@ internal sealed class LogFoodCommandHandler : ICommandHandler<LogFoodCommand, Gu
                 "Starter"));
         }
 
-        if (!Enum.TryParse<MealType>(request.MealType, ignoreCase: true, out var mealType))
+        if (!Enum.TryParse<MealType>(request.MealType, ignoreCase: true, out var mealType) || !Enum.IsDefined(mealType))
         {
             return Result.Failure<Guid>(new Error(
                 "Nutrition.InvalidMealType",

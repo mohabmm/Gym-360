@@ -55,6 +55,7 @@ internal sealed class UpdateMemberCommandHandler : ICommandHandler<UpdateMemberC
         {
             UserProfileUpdateOutcome.InvalidPhone => GymErrors.MemberPhoneInvalid,
             UserProfileUpdateOutcome.PhoneTaken => GymErrors.MemberPhoneTaken,
+            UserProfileUpdateOutcome.UserNotFound => GymErrors.MemberNotFound,
             _ => null
         };
     }

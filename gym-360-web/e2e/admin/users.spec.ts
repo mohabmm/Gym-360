@@ -9,7 +9,7 @@ import type { PageFixtures } from '../helpers/ui';
 async function roleFilterWorks({ page }: PageFixtures) {
   await page.waitForTimeout(3000);
   const roleFilter = page.locator('select').first();
-  if (!(await roleFilter.isVisible())) return;
+  test.skip(!(await roleFilter.isVisible()), 'Not on the page: nothing was checked');
   await roleFilter.selectOption({ label: 'Gym Owner' });
   await page.waitForTimeout(500);
   await roleFilter.selectOption({ index: 0 });
@@ -18,7 +18,7 @@ async function roleFilterWorks({ page }: PageFixtures) {
 async function statusFilterWorks({ page }: PageFixtures) {
   await page.waitForTimeout(3000);
   const statusFilter = page.locator('select').nth(1);
-  if (!(await statusFilter.isVisible())) return;
+  test.skip(!(await statusFilter.isVisible()), 'Not on the page: nothing was checked');
   await statusFilter.selectOption({ label: 'Active' });
   await page.waitForTimeout(500);
 }

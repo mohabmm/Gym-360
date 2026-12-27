@@ -1,5 +1,6 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Commands.DeleteAccount;
+using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -38,6 +39,7 @@ public class DeleteAccountCommandHandlerTests
                 Gender = Gender.Male
             },
             UserRole.Trainee);
+        user.AddRefreshToken(RefreshToken.Create("phone", DateTime.UtcNow.AddDays(30)));
         _userRepository.GetByIdWithRefreshTokensAsync(userId, Arg.Any<CancellationToken>())
             .Returns(user);
 
@@ -48,6 +50,13 @@ public class DeleteAccountCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
+        user.Status.Should().Be(UserStatus.Deleted);
+        user.RefreshTokens.Should().ContainSingle().Which.IsRevoked.Should().BeTrue("their phone is signed out");
+        // The other modules are told, with the 30 days the law gives before the data is erased.
+        await _publisher.Received(1).Publish(
+            Arg.Is<AccountDeletionRequestedIntegrationEvent>(e =>
+                e.UserId == userId && e.ScheduledDeletionUtc > DateTime.UtcNow.AddDays(29)),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

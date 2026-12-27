@@ -369,20 +369,20 @@ public sealed class GymTests
     public void SetOperatingHours_ShouldReplaceHours()
     {
         var gym = CreateDefaultGym();
-        var hours = new List<DaySchedule>
-        {
-            new(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(22, 0), false)
-        };
+        var before = new DaySchedule(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(22, 0), false);
+        var after = new DaySchedule(DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(23, 0), false);
+        gym.SetOperatingHours(new List<DaySchedule> { before });
 
-        gym.SetOperatingHours(hours);
+        gym.SetOperatingHours(new List<DaySchedule> { after });
 
-        gym.OperatingHours.Should().HaveCount(1);
+        gym.OperatingHours.Should().Equal(after);
     }
 
     [Fact]
     public void SetAmenities_ShouldReplaceAmenities()
     {
         var gym = CreateDefaultGym();
+        gym.SetAmenities(new List<string> { "Jacuzzi" });
 
         gym.SetAmenities(new List<string> { "Pool", "Sauna" });
 

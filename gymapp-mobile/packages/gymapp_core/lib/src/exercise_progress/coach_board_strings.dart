@@ -1,4 +1,5 @@
 import '../progress_journey/progress_journey_model.dart';
+import '../utils/arabic_counts.dart';
 import 'exercise_insights.dart';
 import 'exercise_progress_strings.dart';
 
@@ -30,10 +31,10 @@ class CoachBoardStrings extends ExerciseProgressStrings {
     final n = insight.improved;
     final m = insight.comparable;
     return switch (insight.lead) {
-      ExerciseLead.weight => _t('العميل أصبح أقوى في $n من $m تمارين', 'Your client is stronger on $n of $m exercises'),
+      ExerciseLead.weight => _t('العميل أصبح أقوى في $n من $m ${ArabicNoun.exercises.beside(m)}', 'Your client is stronger on $n of $m exercises'),
       ExerciseLead.volume => super.headline(insight),
       ExerciseLead.oneRepMax =>
-        _t('القوة القصوى للعميل زادت في $n من $m تمارين', "Your client's estimated max went up on $n of $m exercises"),
+        _t('القوة القصوى للعميل زادت في $n من $m ${ArabicNoun.exercises.beside(m)}', "Your client's estimated max went up on $n of $m exercises"),
     };
   }
 

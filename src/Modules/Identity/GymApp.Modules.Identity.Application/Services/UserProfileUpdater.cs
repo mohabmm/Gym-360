@@ -30,7 +30,7 @@ internal sealed class UserProfileUpdater : IUserProfileUpdater
         // (not even the name that came with it).
         var phone = PhoneEdit.Read(changes.Phone, user.PhoneNumber);
         if (phone.IsInvalid) return UserProfileUpdateOutcome.InvalidPhone;
-        if (await IsTakenByAnotherUserAsync(phone.NewNumber, user, cancellationToken))
+        if (await _userRepository.IsUsedByAnotherAsync(phone.NewNumber, user, cancellationToken))
             return UserProfileUpdateOutcome.PhoneTaken;
 
         ApplyNameChanges(user, changes);
@@ -39,16 +39,6 @@ internal sealed class UserProfileUpdater : IUserProfileUpdater
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return UserProfileUpdateOutcome.Updated;
-    }
-
-    private async Task<bool> IsTakenByAnotherUserAsync(
-        PhoneNumber? newNumber, User user, CancellationToken cancellationToken)
-    {
-        if (newNumber is null)
-            return false;
-
-        var holder = await _userRepository.GetByPhoneAsync(newNumber, cancellationToken);
-        return holder is not null && holder.Id != user.Id;
     }
 
     private static void ApplyNameChanges(User user, UserProfileChanges changes)

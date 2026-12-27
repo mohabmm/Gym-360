@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '@gym360/ui';
 import { useCreateStaff } from '@/lib/hooks/useStaff';
+import { apiErrorMessage } from '@/lib/api-error';
 
 const INPUT_CLASS = 'w-full h-9 rounded-lg border border-input bg-background px-3 text-sm';
 
@@ -63,8 +64,8 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
           toast.success(`Invitation sent to ${newStaff.firstName} ${newStaff.lastName} (${newStaff.email}).`);
           close();
         },
-        onError: () => {
-          setFormError('Failed to add staff member. Please try again.');
+        onError: (err: unknown) => {
+          setFormError(apiErrorMessage(err, 'Failed to add staff member. Please try again.'));
         },
       },
     );
