@@ -17,25 +17,6 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 });
 
 // ---------------------------------------------------------------------------
-// Connectivity Service
-// ---------------------------------------------------------------------------
-final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
-  final service = ConnectivityService();
-  service.initialize();
-  ref.onDispose(service.dispose);
-  return service;
-});
-
-// ---------------------------------------------------------------------------
-// Offline Queue Service
-// ---------------------------------------------------------------------------
-final offlineQueueServiceProvider = Provider<OfflineQueueService>((ref) {
-  final service = OfflineQueueService();
-  service.initialize();
-  return service;
-});
-
-// ---------------------------------------------------------------------------
 // Session-invalidated pulse — incremented by ApiClient when refresh-token
 // fails so the AuthNotifier can clear state and route the user to /login.
 // ---------------------------------------------------------------------------
@@ -130,20 +111,6 @@ class AuthState {
     this.restoreFailure,
     this.dropped,
   });
-
-  AuthState copyWith({
-    AuthStatus? status,
-    UserModel? user,
-    String? currentGymId,
-    String? staffRole,
-  }) {
-    return AuthState(
-      status: status ?? this.status,
-      user: user ?? this.user,
-      currentGymId: currentGymId ?? this.currentGymId,
-      staffRole: staffRole ?? this.staffRole,
-    );
-  }
 
   /// Check if user has permission for a given action.
   bool hasPermission(StaffPermission permission) {
@@ -378,8 +345,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     );
     await storage.saveUserId(UserId(response.user.id));
 
-    final userBox = Hive.box(StorageKeys.userBox);
-    await userBox.put(StorageKeys.cachedUser, response.user.toJson());
+    await _forgetLastDesk();
+    await Hive.box(StorageKeys.userBox).put(StorageKeys.cachedUser, response.user.toJson());
 
     // Backend login returns a scalar user.gymId for the active membership.
     // Fall back to the gymMemberships list when it's embedded in the response.
@@ -409,30 +376,6 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     _initializeFcm(gymId);
   }
 
-  Future<void> updateUser(UserModel user) async {
-    final currentState = state.valueOrNull;
-    if (currentState == null) return;
-
-    final userBox = Hive.box(StorageKeys.userBox);
-    await userBox.put(StorageKeys.cachedUser, user.toJson());
-
-    state = AsyncData(currentState.copyWith(user: user));
-  }
-
-  Future<void> switchGym(String gymId) async {
-    final storage = ref.read(secureStorageProvider);
-    await storage.saveCurrentGymId(GymId(gymId));
-
-    final currentState = state.valueOrNull;
-    if (currentState != null) {
-      state = AsyncData(currentState.copyWith(currentGymId: gymId));
-    }
-
-    // Re-fetch plan features for new gym
-    ref.invalidate(gymPlanFeaturesProvider);
-    ref.invalidate(activeGymProvider);
-  }
-
   Future<void> logout() async {
     // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
     _hadLogin = false;
@@ -442,18 +385,20 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 
-    final userBox = Hive.box(StorageKeys.userBox);
-    await userBox.clear();
-
-    final gymBox = Hive.box(StorageKeys.gymBox);
-    await gymBox.clear();
-
-    final planBox = Hive.box(StorageKeys.planFeaturesBox);
-    await planBox.clear();
+    await _forgetLastDesk();
 
     state = const AsyncData(
       AuthState(status: AuthStatus.unauthenticated),
     );
+  }
+
+  /// Empties what the phone keeps of a person and their gym. Also before a sign-in: when the
+  /// server ends a session nobody presses "sign out", and the next person's gym page showed
+  /// the last person's gym.
+  static Future<void> _forgetLastDesk() async {
+    for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
+      await Hive.box(box).clear();
+    }
   }
 
   void _initializeFcm(String? gymId) {
@@ -502,43 +447,35 @@ Map<String, dynamic> _normalizeGymJson(Map<String, dynamic> json) {
   return normalized;
 }
 
+/// The gym as it is now, so a name or a phone changed on the web reaches the desk; the copy
+/// kept on the phone only with no network. Null when there is neither.
 final activeGymProvider = FutureProvider<GymModel?>((ref) async {
   final gymId = ref.watch(currentGymIdProvider);
   if (gymId.isEmpty) return null;
-
-  // Try cache first
   final gymBox = Hive.box(StorageKeys.gymBox);
-  final cachedJson = gymBox.get(StorageKeys.cachedGym);
-  if (cachedJson != null) {
-    try {
-      return GymModel.fromJson(
-        Map<String, dynamic>.from(cachedJson as Map),
-      );
-    } catch (_) {
-      // Fall through
-    }
-  }
-
   try {
-    final apiClient = ref.read(apiClientProvider);
-    final gym = await apiClient.get<GymModel>(
-      ApiEndpoints.gymById(GymId(gymId)),
-      parser: (data) =>
-          GymModel.fromJson(_normalizeGymJson(data as Map<String, dynamic>)),
-    );
-    // Cache write must not nullify the live response if Hive trips over a
-    // nested non-primitive (freezed toJson does not always recurse).
-    try {
-      await gymBox.put(StorageKeys.cachedGym, gym.toJson());
-    } catch (e) {
-      debugPrint('[activeGym] cache write failed: $e');
-    }
+    final json = await ref.read(apiClientProvider).get<Map<String, dynamic>>(
+          ApiEndpoints.gymById(GymId(gymId)),
+          parser: (data) => _normalizeGymJson(data as Map<String, dynamic>),
+        );
+    final gym = GymModel.fromJson(json);
+    await gymBox.put(StorageKeys.cachedGym, json);
     return gym;
   } catch (e, st) {
     debugPrint('[activeGym] fetch failed: $e\n$st');
-    return null;
+    return _keptGym(gymBox.get(StorageKeys.cachedGym));
   }
 });
+
+GymModel? _keptGym(Object? kept) {
+  if (kept == null) return null;
+  try {
+    // Through JSON text: the box hands back untyped maps, and the model wants typed ones.
+    return GymModel.fromJson(jsonDecode(jsonEncode(kept)) as Map<String, dynamic>);
+  } catch (_) {
+    return null; // Kept by an older version of the app.
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Plan Features -- overrides the core placeholder

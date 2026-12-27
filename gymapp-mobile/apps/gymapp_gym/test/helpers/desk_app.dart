@@ -190,6 +190,12 @@ class DeskApp {
 
   Future<void> tapText(String text) => tap(find.text(text).last);
 
+  /// Presses "try again" on a page that did not load.
+  Future<void> retry() async {
+    _tester.widget<AppErrorWidget>(find.byType(AppErrorWidget)).onRetry!();
+    await settle(_tester);
+  }
+
   /// Puts the phone down: ends the app and its timers.
   Future<void> close() => _tester.pumpWidget(const SizedBox());
 }
