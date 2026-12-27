@@ -85,8 +85,9 @@ public sealed class EverythingIsRegisteredTests : BaseIntegrationTest
                 scheduled.Add((await scheduler.GetJobDetail(key))!.JobType);
         }
 
-        // The import runs when a gym uploads a file, not at a time of its own.
-        var timed = ServerTypes.Where(type => typeof(IJob).IsAssignableFrom(type) && type.Name != "ProcessDataImportJob").ToList();
+        // The import runs when a gym uploads a file, and the daily copy only where a backup folder is set.
+        string[] untimed = ["ProcessDataImportJob", "DailyBackupJob"];
+        var timed = ServerTypes.Where(type => typeof(IJob).IsAssignableFrom(type) && !untimed.Contains(type.Name)).ToList();
         timed.Should().NotBeEmpty().And.BeSubsetOf(scheduled);
         foreach (var job in timed)
             FluentActions.Invoking(() => ActivatorUtilities.CreateInstance(Scope.ServiceProvider, job)).Should().NotThrow(job.Name);

@@ -1,6 +1,7 @@
 address: nobody, the member, another member, their coach, another coach, other gym: member, other gym: coach, other gym: desk, other gym: owner, the desk, the manager, the owner, analyst, support, super admin
 GET /api/v1/admin/analytics: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
 GET /api/v1/admin/analytics/churn: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
+GET /api/v1/admin/backup-status: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
 GET /api/v1/admin/feature-flags/audit: 401 403 403 403 403 403 403 403 403 403 403 403 403 403 200
 GET /api/v1/admin/feature-flags/catalog: 401 403 403 403 403 403 403 403 403 403 403 403 403 403 200
 GET /api/v1/admin/feature-flags/gyms: 401 403 403 403 403 403 403 403 403 403 403 403 403 403 200
