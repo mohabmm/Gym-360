@@ -2,6 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.DTOs;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -37,9 +38,9 @@ internal sealed class GetAdminUserByIdQueryHandler : IQueryHandler<GetAdminUserB
             .ToDictionary(g => g.GymId, g => g.Name);
 
         IReadOnlyList<AdminUserGymDto> gyms;
-        if (user.Role == UserRole.GymOwner && user.OwnerId.HasValue)
+        if (OwnerGymScope.IsOwner(user))
         {
-            var ownerGyms = await _gymRegistry.GetByOwnerAsync(user.OwnerId.Value, cancellationToken);
+            var ownerGyms = await OwnerGymScope.GetOwnedGymsAsync(_gymRegistry, user, cancellationToken);
             gyms = ownerGyms.Select(g => new AdminUserGymDto(g.GymId, g.Name)).ToList();
         }
         else if (user.Role == UserRole.PlatformAdmin)

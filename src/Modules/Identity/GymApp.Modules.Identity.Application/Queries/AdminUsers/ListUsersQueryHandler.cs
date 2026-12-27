@@ -2,6 +2,7 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.DTOs;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Repositories;
 
@@ -62,10 +63,10 @@ internal sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, List
         CancellationToken cancellationToken)
     {
         var gymsByOwner = new Dictionary<Guid, IReadOnlyList<AdminUserGymDto>>();
-        foreach (var ownerId in users.Where(u => u.OwnerId.HasValue).Select(u => u.OwnerId!.Value).Distinct())
+        foreach (var owner in users.Where(OwnerGymScope.IsOwner))
         {
-            var ownerGyms = await _gymRegistry.GetByOwnerAsync(ownerId, cancellationToken);
-            gymsByOwner[ownerId] = ownerGyms
+            var ownerGyms = await OwnerGymScope.GetOwnedGymsAsync(_gymRegistry, owner, cancellationToken);
+            gymsByOwner[owner.Id] = ownerGyms
                 .Select(g => new AdminUserGymDto(g.GymId, g.Name))
                 .ToList();
         }
@@ -75,7 +76,7 @@ internal sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, List
 
     private static IReadOnlyList<AdminUserGymDto> ResolveGyms(Domain.Entities.User user, GymLookups gyms)
     {
-        if (TryGetOwnedGyms(user, gyms.GymsByOwner, out var ownerGyms))
+        if (gyms.GymsByOwner.TryGetValue(user.Id, out var ownerGyms))
             return ownerGyms;
 
         if (user.Role == UserRole.PlatformAdmin)
@@ -87,16 +88,6 @@ internal sealed class ListUsersQueryHandler : IQueryHandler<ListUsersQuery, List
                 m.GymId,
                 gyms.GymsById.TryGetValue(m.GymId, out var name) ? name : string.Empty))
             .ToList();
-    }
-
-    private static bool TryGetOwnedGyms(
-        Domain.Entities.User user,
-        IReadOnlyDictionary<Guid, IReadOnlyList<AdminUserGymDto>> gymsByOwner,
-        out IReadOnlyList<AdminUserGymDto> ownerGyms)
-    {
-        ownerGyms = Array.Empty<AdminUserGymDto>();
-        var isOwnerWithAggregate = user.Role == UserRole.GymOwner && user.OwnerId.HasValue;
-        return isOwnerWithAggregate && gymsByOwner.TryGetValue(user.OwnerId!.Value, out ownerGyms!);
     }
 
     private static readonly Dictionary<string, UserRole> RoleAliases = new()

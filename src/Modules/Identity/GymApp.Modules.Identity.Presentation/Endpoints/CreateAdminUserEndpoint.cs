@@ -45,11 +45,11 @@ internal sealed class CreateAdminUserEndpoint : IEndpoint
         })
         .WithTags("Admin", "Identity")
         .WithSummary("Create an admin user")
-        .WithDescription("Creates a platform admin with the specified admin role. Requires platform_admin.")
+        .WithDescription("Creates a platform admin with the specified admin role. Requires super_admin.")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization("super_admin");
     }
 }

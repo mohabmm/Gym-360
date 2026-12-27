@@ -31,6 +31,7 @@ internal sealed class DeleteAdminUserEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization(AdminUserAccess.AdminOrAbove)
+        .RequireSuperAdminForAdminAccounts();
     }
 }

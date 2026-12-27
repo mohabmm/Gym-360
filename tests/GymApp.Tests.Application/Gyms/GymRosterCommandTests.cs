@@ -168,7 +168,7 @@ public class GymRosterCommandTests
     {
         _gym.AddMember(new MemberId(_person));
 
-        var result = await new RemoveMemberCommandHandler(_gyms, _unitOfWork).Handle(new(_gym.Id, _person), default);
+        var result = await new RemoveMemberCommandHandler(_gyms, _unitOfWork, _events).Handle(new(_gym.Id, _person), default);
 
         result.IsSuccess.Should().BeTrue();
         _gym.MemberIds.Should().BeEmpty();

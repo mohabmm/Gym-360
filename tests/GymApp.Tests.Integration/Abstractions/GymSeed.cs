@@ -1,3 +1,5 @@
+using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Infrastructure.Data;
@@ -25,6 +27,29 @@ internal static class GymSeed
         arrange?.Invoke(gym);
         await SaveAsync(services, gym);
         return gym;
+    }
+
+    /// <summary>A row in the registry of all gyms, which sign-in and the admin panel read.</summary>
+    public static async Task<GymRegistration> RegisterAsync(
+        IServiceProvider services, Guid ownerId, Guid? gymId = null, string? code = null)
+    {
+        var id = gymId ?? Guid.NewGuid();
+        var registration = new GymRegistration
+        {
+            GymId = id,
+            OwnerId = ownerId,
+            Name = $"Gym {id:N}",
+            Slug = id.ToString("N"),
+            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            Status = "Active",
+            CreatedAt = DateTime.UtcNow,
+            GymCode = code
+        };
+        using var scope = services.CreateScope();
+        var registry = scope.ServiceProvider.GetRequiredService<TenantRegistryDbContext>();
+        registry.Gyms.Add(registration);
+        await registry.SaveChangesAsync();
+        return registration;
     }
 
     public static async Task SaveAsync(IServiceProvider services, params object[] rows)

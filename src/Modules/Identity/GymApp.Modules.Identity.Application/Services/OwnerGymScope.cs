@@ -24,6 +24,18 @@ internal static class OwnerGymScope
         return registration is not null && Owns(user, registration) ? registration : null;
     }
 
+    /// <summary>Every active gym the user owns, under either id; empty for anyone but an owner.</summary>
+    public static async Task<IReadOnlyList<GymRegistration>> GetOwnedGymsAsync(
+        IGymRegistry registry, User user, CancellationToken cancellationToken)
+    {
+        if (!IsOwner(user))
+            return Array.Empty<GymRegistration>();
+
+        var byOwnerRecord = await registry.GetByOwnerAsync(user.OwnerId!.Value, cancellationToken);
+        var byUser = await registry.GetByOwnerAsync(user.Id, cancellationToken);
+        return byOwnerRecord.Concat(byUser).DistinctBy(g => g.GymId).ToList();
+    }
+
     public static bool Owns(User user, GymRegistration registration) =>
         registration.OwnerId == user.OwnerId || registration.OwnerId == user.Id;
 }

@@ -14,10 +14,12 @@ internal sealed class OtpCodeRepository : IOtpCodeRepository
         _dbContext = dbContext;
     }
 
+    // The last code sent, used or not: once it is used, the one sent before it must not open the
+    // account again.
     public async Task<OtpCode?> GetLatestAsync(Guid userId, OtpPurpose purpose, CancellationToken cancellationToken = default)
     {
         return await _dbContext.OtpCodes
-            .Where(o => o.UserId == userId && o.Purpose == purpose && !o.IsUsed)
+            .Where(o => o.UserId == userId && o.Purpose == purpose)
             .OrderByDescending(o => o.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
     }

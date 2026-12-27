@@ -43,7 +43,6 @@ public static class IdentityModuleRegistration
         // Register services
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
-        services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpSender, OtpSender>();
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();

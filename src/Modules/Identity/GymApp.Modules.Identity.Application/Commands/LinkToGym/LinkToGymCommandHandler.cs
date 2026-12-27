@@ -38,24 +38,23 @@ internal sealed class LinkToGymCommandHandler : ICommandHandler<LinkToGymCommand
         if (registration is null)
             return Result.Failure(new Error("Gyms.GymCodeNotFound", $"No active gym matches code '{request.GymCode}'."));
 
-        // Reuse existing user-side LinkToGym domain method. Note: Trainees require a
-        // memberNumber for QR check-in — this self-serve path does not allocate one,
-        // so trainees should still go through staff-create. Owners/Trainers/Staff
-        // (no memberNumber required) can self-serve link via gym code.
-        if (user.Role == UserRole.Trainee)
-            return Result.Failure(new Error("User.TraineeMustUseStaffCreate",
-                "Trainees cannot self-link by gym code; staff must register them via /identity/users/staff-create so a MemberNumber is allocated."));
+        // Only a coach joins by the gym's code. Members go through reception, which gives them their
+        // member number. Desk staff and owners are added by the gym: anyone who has seen the code
+        // could otherwise open the gym's data with an old staff account.
+        if (user.Role != UserRole.Trainer)
+            return Result.Failure(user.Role == UserRole.Trainee
+                ? UserErrors.TraineeMustUseStaffCreate
+                : UserErrors.MustBeAddedByGym);
 
-        var link = user.LinkToGym(registration.GymId, user.Role, section: null, memberNumber: null);
+        var link = user.LinkToGym(registration.GymId, UserRole.Trainer, section: null, memberNumber: null);
         if (link.IsFailure)
             return Result.Failure(link.Error);
 
         _userRepository.Update(user);
 
         // Keep the Gym aggregate's TrainerIds in sync for self-linked trainers.
-        if (user.Role == UserRole.Trainer)
-            _integrationEvents.Enqueue(new UserLinkedToGymIntegrationEvent(
-                user.Id, registration.GymId, UserRole.Trainer.ToString()));
+        _integrationEvents.Enqueue(new UserLinkedToGymIntegrationEvent(
+            user.Id, registration.GymId, UserRole.Trainer.ToString()));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
