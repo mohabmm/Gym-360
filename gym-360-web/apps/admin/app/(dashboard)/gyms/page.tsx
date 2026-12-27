@@ -96,7 +96,6 @@ function inDateRange(createdAt: string, range: DateRange | null) {
 }
 
 const uniqueSorted = (values: string[]) => [...new Set(values.filter(Boolean))].sort();
-const asOptions = (values: string[]) => values.map((value) => ({ value, label: value }));
 
 function FilterSelect({ value, onChange, allLabel, options }: {
   value: string;
@@ -134,6 +133,38 @@ function matchesGymFilters(gym: GymListItem, filters: GymFilters): boolean {
     && inDateRange(gym.createdAt, filters.dateRange);
 }
 
+interface GymFilterBarProps {
+  filters: GymFilters;
+  onChange: (patch: Partial<GymFilters>) => void;
+  gyms: GymListItem[];
+}
+
+function GymFilterBar({ filters, onChange, gyms }: GymFilterBarProps) {
+  const optionsOf = (pick: (gym: GymListItem) => string) => uniqueSorted(gyms.map(pick)).map((value) => ({ value, label: value }));
+  return (
+    <div className="flex items-center gap-3 flex-wrap">
+      <Filter className="h-4 w-4 text-muted-foreground" />
+      <FilterSelect value={filters.status} onChange={(status) => onChange({ status })} allLabel="All Statuses" options={STATUS_OPTIONS} />
+      <FilterSelect value={filters.city} onChange={(city) => onChange({ city })} allLabel="All Cities" options={optionsOf((g) => g.city)} />
+      <FilterSelect value={filters.plan} onChange={(plan) => onChange({ plan })} allLabel="All Plans" options={optionsOf((g) => g.planName)} />
+      <FilterSelect value={filters.payment} onChange={(payment) => onChange({ payment })} allLabel="All Payments" options={PAYMENT_OPTIONS} />
+      <DateRangePicker
+        value={filters.dateRange ?? undefined}
+        onChange={(dateRange) => onChange({ dateRange })}
+        className="ml-auto"
+      />
+      {filters.dateRange && (
+        <button
+          onClick={() => onChange({ dateRange: null })}
+          className="text-xs text-muted-foreground hover:text-foreground underline"
+        >
+          Clear date
+        </button>
+      )}
+    </div>
+  );
+}
+
 function GymsTableArea({ isError, isLoading, gyms, onRowClick }: {
   isError: boolean;
   isLoading: boolean;
@@ -156,12 +187,9 @@ function GymsTableArea({ isError, isLoading, gyms, onRowClick }: {
 
 export default function GymsPage() {
   const router = useRouter();
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [cityFilter, setCityFilter] = useState<string>('all');
-  const [planFilter, setPlanFilter] = useState<string>('all');
   // The dashboard's payment warning opens this page on the gyms it speaks of.
-  const [paymentFilter, setPaymentFilter] = useState(useSearchParams().get('paymentStatus') ?? 'all');
-  const [dateRange, setDateRange] = useState<DateRange | null>(null);
+  const paymentAsked = useSearchParams().get('paymentStatus') ?? 'all';
+  const [filters, setFilters] = useState<GymFilters>({ status: 'all', city: 'all', plan: 'all', payment: paymentAsked, dateRange: null });
   const [showAddModal, setShowAddModal] = useState(false);
 
   const { data: gymsData, isLoading, isError } = useGyms();
@@ -173,14 +201,7 @@ export default function GymsPage() {
     [usersData],
   );
 
-  const cities = useMemo(() => uniqueSorted(allGyms.map((g) => g.city)), [allGyms]);
-  const plans = useMemo(() => uniqueSorted(allGyms.map((g) => g.planName)), [allGyms]);
-
-  const filteredGyms = useMemo(
-    () => allGyms.filter((gym) =>
-      matchesGymFilters(gym, { status: statusFilter, city: cityFilter, plan: planFilter, payment: paymentFilter, dateRange })),
-    [allGyms, statusFilter, cityFilter, planFilter, paymentFilter, dateRange],
-  );
+  const filteredGyms = useMemo(() => allGyms.filter((gym) => matchesGymFilters(gym, filters)), [allGyms, filters]);
 
   return (
     <div className="space-y-6">
@@ -200,27 +221,7 @@ export default function GymsPage() {
         }
       />
 
-      {/* Filters */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Filter className="h-4 w-4 text-muted-foreground" />
-        <FilterSelect value={statusFilter} onChange={setStatusFilter} allLabel="All Statuses" options={STATUS_OPTIONS} />
-        <FilterSelect value={cityFilter} onChange={setCityFilter} allLabel="All Cities" options={asOptions(cities)} />
-        <FilterSelect value={planFilter} onChange={setPlanFilter} allLabel="All Plans" options={asOptions(plans)} />
-        <FilterSelect value={paymentFilter} onChange={setPaymentFilter} allLabel="All Payments" options={PAYMENT_OPTIONS} />
-        <DateRangePicker
-          value={dateRange ?? undefined}
-          onChange={(range) => setDateRange(range)}
-          className="ml-auto"
-        />
-        {dateRange && (
-          <button
-            onClick={() => setDateRange(null)}
-            className="text-xs text-muted-foreground hover:text-foreground underline"
-          >
-            Clear date
-          </button>
-        )}
-      </div>
+      <GymFilterBar filters={filters} onChange={(patch) => setFilters((before) => ({ ...before, ...patch }))} gyms={allGyms} />
 
       <GymsTableArea
         isError={isError}
