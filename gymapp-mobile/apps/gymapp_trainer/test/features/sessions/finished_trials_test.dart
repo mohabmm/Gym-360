@@ -43,4 +43,20 @@ void main() {
     expect(coach.read(finishedPackagesProvider).map((p) => p.id), ['p1']);
     expect(coach.read(finishedTrialsProvider), isEmpty);
   });
+
+  // The desk's own follow-up list keeps this client: sessions the gym gave away are not a purchase.
+  test('a client who used up the trial and then sessions the desk gave for free is still to follow up', () async {
+    final coach = await _coachOf([_trialUsedUp, _boughtAndUsedUp.copyWith(totalPrice: const MoneyModel(amount: 0))]);
+
+    expect(coach.read(finishedTrialsProvider).map((p) => p.id), ['t1']);
+    expect(coach.read(finishedPackagesProvider), isEmpty, reason: 'there is nothing to renew yet');
+  });
+
+  test('a package brought in from the gym\'s old records was bought, though it carries no price', () async {
+    final imported = _boughtAndUsedUp.copyWith(totalPrice: const MoneyModel(amount: 0), templateId: importedPackageTemplateId);
+    final coach = await _coachOf([_trialUsedUp, imported]);
+
+    expect(coach.read(finishedTrialsProvider), isEmpty);
+    expect(coach.read(finishedPackagesProvider).map((p) => p.id), ['p1']);
+  });
 }
