@@ -175,9 +175,9 @@ public sealed class GymPlanLimitsIntegrationTests : BaseIntegrationTest
         (await CreateStaffClient().GetAsync("api/v1/billing/my-subscription")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private static object Newcomer(string email, string? role = null) => new
+    private static object Newcomer(string email, string? role = null, string password = AccountSeed.Password) => new
     {
-        firstName = "Mona", lastName = "Adel", email, password = AccountSeed.Password, phone = AccountSeed.NewPhone(), staffSubRole = role,
+        firstName = "Mona", lastName = "Adel", email, password, phone = AccountSeed.NewPhone(), staffSubRole = role,
     };
 
     private Task<HttpResponseMessage> SignInAsync(string email) =>
@@ -199,6 +199,15 @@ public sealed class GymPlanLimitsIntegrationTests : BaseIntegrationTest
 
         (await SignInAsync(first)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await SignInAsync(second)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_new_colleague_needs_a_password_of_eight_letters()
+    {
+        var gym = await GymOnAsync("pro");
+
+        (await CreateGymOwnerClient(gymId: gym).PostAsJsonAsync($"api/v1/gyms/{gym}/staff/create", Newcomer("short@test.local", password: "short12")))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Theory]
