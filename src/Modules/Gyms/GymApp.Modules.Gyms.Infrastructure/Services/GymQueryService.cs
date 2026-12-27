@@ -3,6 +3,7 @@ using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Modules.Gyms.Application.DTOs;
+using GymApp.Modules.Gyms.Application.Queries.GetAnnouncements;
 using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
@@ -449,11 +450,13 @@ internal sealed class GymQueryService : IGymQueryService
     }
 
     public async Task<PagedResponse<AnnouncementDto>> GetAnnouncementsAsync(
-        GymId gymId, int page, int pageSize, CancellationToken cancellationToken = default)
+        GetAnnouncementsQuery request, CancellationToken cancellationToken = default)
     {
+        var (page, pageSize) = (request.Page, request.PageSize);
         var query = _dbContext.Announcements
             .AsNoTracking()
-            .Where(a => a.GymId == gymId.Value);
+            .Where(a => a.GymId == request.GymId)
+            .Where(AnnouncementVisibility.For(request));
 
         var totalCount = await query.CountAsync(cancellationToken);
         var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
