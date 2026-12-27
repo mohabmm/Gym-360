@@ -12,9 +12,13 @@ internal sealed class GetMealPlanDetailEndpoint : IEndpoint
     {
         app.MapGet("api/v1/nutrition/meal-plans/{mealPlanId:guid}", async (
             Guid mealPlanId,
+            HttpContext http,
             ISender sender) =>
         {
-            var query = new GetMealPlanDetailQuery(mealPlanId);
+            if (!UserContext.TryGetUserId(http, out var callerId))
+                return Results.Unauthorized();
+
+            var query = new GetMealPlanDetailQuery(mealPlanId, callerId);
 
             var result = await sender.Send(query);
 

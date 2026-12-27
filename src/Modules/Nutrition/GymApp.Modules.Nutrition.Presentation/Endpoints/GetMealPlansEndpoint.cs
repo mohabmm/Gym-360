@@ -13,9 +13,13 @@ internal sealed class GetMealPlansEndpoint : IEndpoint
         app.MapGet("api/v1/nutrition/meal-plans", async (
             Guid trainerId,
             Guid gymId,
+            HttpContext http,
             ISender sender) =>
         {
-            var query = new GetMealPlansQuery(trainerId, gymId);
+            if (!UserContext.TryGetUserId(http, out var callerId))
+                return Results.Unauthorized();
+
+            var query = new GetMealPlansQuery(trainerId, gymId, callerId);
 
             var result = await sender.Send(query);
 
@@ -25,7 +29,7 @@ internal sealed class GetMealPlansEndpoint : IEndpoint
         })
         .WithTags("Nutrition")
         .WithSummary("List trainer meal plans")
-        .WithDescription("Returns all meal plans created by a trainer at a given gym, including templates and client-assigned plans.")
+        .WithDescription("Returns all meal plans created by a trainer at a given gym, including client-assigned plans; the trainer also sees their own templates.")
         .Produces<ApiResponse<List<MealPlanDto>>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization();

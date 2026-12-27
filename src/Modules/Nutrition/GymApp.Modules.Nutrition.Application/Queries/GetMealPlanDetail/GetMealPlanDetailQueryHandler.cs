@@ -22,7 +22,8 @@ internal sealed class GetMealPlanDetailQueryHandler : IQueryHandler<GetMealPlanD
     {
         var mealPlan = await _mealPlanRepository.GetByIdAsync(request.MealPlanId, cancellationToken);
 
-        if (mealPlan is null)
+        // A coach's templates are private to them: for anyone else there is no such plan.
+        if (mealPlan is null || (mealPlan.IsTemplate && mealPlan.TrainerId != request.CallerId))
             return Result.Failure<MealPlanDetailDto>(NutritionErrors.MealPlanNotFound(request.MealPlanId));
 
         return Result.Success(NutritionMapper.ToMealPlanDetailDto(mealPlan));

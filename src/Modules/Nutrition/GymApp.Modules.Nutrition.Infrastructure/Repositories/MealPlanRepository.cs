@@ -60,13 +60,32 @@ internal sealed class MealPlanRepository : IMealPlanRepository
     private IQueryable<MealPlan> PlansOf(GymClient client) =>
         ReadOnlyPlansWithDays().Where(m => m.ClientId == client.ClientId && m.GymId == client.GymId && !m.IsTemplate);
 
-    public Task<List<MealPlan>> GetTemplatesAsync(
+    public async Task<List<CurrentPlan>> GetCurrentForClientsAsync(
         Guid gymId,
-        CancellationToken cancellationToken = default) =>
-        ReadOnlyPlansWithDays()
-            .Where(m => m.IsTemplate && m.GymId == gymId)
-            .OrderBy(m => m.Name)
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken = default)
+    {
+        var plans = await _dbContext.MealPlans
+            .AsNoTracking()
+            .Where(m => m.GymId == gymId && !m.IsTemplate && m.ClientId != null && clientIds.Contains(m.ClientId.Value))
+            .OrderByDescending(m => m.UpdatedAt)
+            .ThenByDescending(m => m.CreatedAt)
+            .Select(m => new CurrentPlan(m.ClientId!.Value, m.Name, m.Description, m.DailyCalorieTarget))
             .ToListAsync(cancellationToken);
+        return plans.DistinctBy(p => p.ClientId).ToList();
+    }
+
+    public Task<List<MealPlan>> GetTemplatesAsync(GymCoach coach, CancellationToken cancellationToken = default) =>
+        ListRecentlyUpdatedAsync(TemplatesOf(coach), cancellationToken);
+
+    public Task<MealPlan?> GetTemplateAsync(GymCoach coach, Guid id, CancellationToken cancellationToken = default) =>
+        _dbContext.MealPlans
+            .Include(m => m.Days)
+            .Where(TemplatesOf(coach))
+            .FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
+
+    private static Expression<Func<MealPlan, bool>> TemplatesOf(GymCoach coach) =>
+        m => m.IsTemplate && m.TrainerId == coach.TrainerId && m.GymId == coach.GymId;
 
     public async Task AddAsync(MealPlan mealPlan, CancellationToken cancellationToken = default)
     {
@@ -77,6 +96,8 @@ internal sealed class MealPlanRepository : IMealPlanRepository
     {
         _dbContext.MealPlans.Update(mealPlan);
     }
+
+    public void Remove(MealPlan mealPlan) => _dbContext.MealPlans.Remove(mealPlan);
 
     private Task<List<MealPlan>> ListRecentlyUpdatedAsync(
         Expression<Func<MealPlan, bool>> predicate,
