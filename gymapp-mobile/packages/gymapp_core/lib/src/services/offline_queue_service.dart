@@ -50,24 +50,6 @@ class OfflineQueueService {
     }
   }
 
-  /// Clear all pending operations.
-  Future<void> clearAll() async {
-    await _queueBox.clear();
-  }
-
-  /// Get count of pending operations.
-  int get pendingCount {
-    int count = 0;
-    for (var i = 0; i < _queueBox.length; i++) {
-      final json = _queueBox.getAt(i) as Map?;
-      if (json != null) {
-        final op = OfflineOperation.fromJson(Map<String, dynamic>.from(json));
-        if (!op.isExpired) count++;
-      }
-    }
-    return count;
-  }
-
   /// Remove items older than 7 days.
   Future<void> _cleanExpiredItems() async {
     final keysToDelete = <int>[];

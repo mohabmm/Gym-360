@@ -11,6 +11,8 @@ class TraineePlanStrings extends PlanStrings {
   /// The home card's title. Never "today's workout": the member does not train from the app,
   /// the card only shows what the coach will take them through next.
   String get nextWithCoach => _t('حصتك الجاية مع الكابتن', 'Your next session with your coach');
+  /// A logged session whose workout has no name. It was "a free workout", as if done alone.
+  String get sessionWithCoach => _t('حصة مع مدربك', 'Session with your coach');
   /// The same card once every session of the plan is done: there is no next session to announce.
   String get planWithCoach => _t('خطتك مع الكابتن', 'Your plan with your coach');
   String cardTitle(PlanCursorModel c) => c.finished ? planWithCoach : nextWithCoach;
@@ -47,9 +49,11 @@ class TraineePlanStrings extends PlanStrings {
     final more = day.exercises.length - 3;
     return more > 0 ? '$names ${_t('و$more كمان', '+$more more')}' : names;
   }
+  static const _minutes = ArabicNoun(one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة');
+
   String exercisesAndMinutes(PlanDayModel day) {
     final minutes = estimatedPlanDayMinutes(day);
-    return '${exerciseCount(day)} · ${_t('حوالي $minutes دقيقة', 'about $minutes min')}';
+    return '${exerciseCount(day)} · ${_t('حوالي ${_minutes.of(minutes)}', 'about $minutes min')}';
   }
   String get offlineCopy => _t('من غير نت – دي آخر نسخة من خطتك', 'Offline – showing the last copy of your plan');
   String get noPlan => _t('مدربك لسه ما بعتلكش خطة', 'Your coach has not sent you a plan yet');
@@ -67,10 +71,8 @@ class TraineePlanStrings extends PlanStrings {
   }
   String best(PlanExerciseTrendModel t) => _t('أعلى: ${kgText(t.best ?? 0)} كجم', 'Best: ${kgText(t.best ?? 0)} kg');
   String get withCoach => _t('مع المدرب', 'With coach');
-  String setsDone(PlanWorkoutModel w) {
-    final n = w.setsDone;
-    return _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
-  }
+  String setsDone(PlanWorkoutModel w) => setCount(w.setsDone);
+  String setCount(int n) => _t(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
   String get dayNotFound => _t('اليوم ده مش في خطتك دلوقتي', 'This day is no longer in your plan');
   String get retry => _t('حاول تاني', 'Try again');
   String get loadError => _t('مش قادرين نجيب خطتك دلوقتي', "Couldn't load your plan right now");

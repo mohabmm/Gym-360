@@ -7,6 +7,7 @@ import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/widgets/journey_strings.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 import '../providers/membership_providers.dart';
+import '../../../../core/friendly_error.dart';
 import '../../../../core/last_data.dart';
 
 /// "My packages": the running packages with what is left, then, when none is running, the renew
@@ -31,7 +32,8 @@ class SessionPackagesSection extends ConsumerWidget {
             if (running.isEmpty)
               _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
             else
-              for (final p in running) _RunningPackageCard(package: p, isArabic: isArabic),
+              for (final p in running)
+                _RunningPackageCard(package: p, timeToRenew: PackageBalance.of(running).isLow, isArabic: isArabic),
             if (past.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -57,14 +59,10 @@ class SessionPackagesSection extends ConsumerWidget {
 /// show the screen to) can tell a bad connection from a refusal by the API.
 String _loadFailed(Object error, {required bool isArabic}) {
   final title = isArabic ? 'تعذر تحميل باقاتك' : "Couldn't load your packages";
-  final reason = ConnectionErrorText.of(error, isArabic: isArabic) ?? _reasonOf(error);
-  return '$title\n$reason';
-}
-
-String _reasonOf(Object error) {
-  if (error is ApiException) return '${error.message} (${error.errorCode ?? error.statusCode})';
-  final text = error.toString();
-  return text.length > 140 ? text.substring(0, 140) : text;
+  final code = error is ApiException && ConnectionErrorText.of(error, isArabic: isArabic) == null
+      ? ' (${error.errorCode ?? error.statusCode})'
+      : '';
+  return '$title\n${friendlyError(error, isArabic: isArabic)}$code';
 }
 
 String _packageName(SessionPackageModel p, bool isArabic) {
@@ -79,9 +77,12 @@ String? _coachLine(SessionPackageModel p, bool isArabic) =>
 
 class _RunningPackageCard extends StatelessWidget {
   final SessionPackageModel package;
+
+  /// Every running package is almost used up. With a new one bought, the old one asks for nothing.
+  final bool timeToRenew;
   final bool isArabic;
 
-  const _RunningPackageCard({required this.package, required this.isArabic});
+  const _RunningPackageCard({required this.package, required this.timeToRenew, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +90,7 @@ class _RunningPackageCard extends StatelessWidget {
     final text = theme.textTheme;
     final s = JourneyStrings(isArabic);
     final total = package.totalSessions <= 0 ? 1 : package.totalSessions;
-    final low = !package.isTrial && package.isRunningLow;
+    final low = timeToRenew && !package.isTrial;
     final expiry = package.expiryDate ?? package.expiresAt;
     final coach = _coachLine(package, isArabic);
     return AppCard(

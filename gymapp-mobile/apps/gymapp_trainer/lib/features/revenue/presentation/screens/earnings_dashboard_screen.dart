@@ -67,7 +67,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                       child: StatCard(
                         label: isArabic ? 'إجمالي هذا الشهر' : 'Total This Month',
                         value:
-                            '${summary.totalEarningsEgp.toStringAsFixed(0)} ${isArabic ? 'ج.م' : 'EGP'}',
+                            _egp(summary.totalEarningsEgp, isArabic),
                         icon: Icons.account_balance_wallet_outlined,
                         iconColor: AppColors.success,
                       ),
@@ -99,7 +99,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                         trailing: Text(
-                          '${record.rateApplied.toStringAsFixed(0)} ${isArabic ? 'ج.م' : 'EGP'}',
+                          _egp(record.rateApplied, isArabic),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,
@@ -139,6 +139,10 @@ class EarningsDashboardScreen extends ConsumerWidget {
       )),
     );
   }
+
+  /// Pounds, with the piastres only when there are some: a rate of 62.5 used to read 63.
+  static String _egp(double amount, bool isArabic) =>
+      '${amount.toStringAsFixed(amount == amount.roundToDouble() ? 0 : 2)} ${isArabic ? 'ج.م' : 'EGP'}';
 
   String _formatDate(DateTime dt, bool isArabic) {
     final day = dt.day.toString().padLeft(2, '0');

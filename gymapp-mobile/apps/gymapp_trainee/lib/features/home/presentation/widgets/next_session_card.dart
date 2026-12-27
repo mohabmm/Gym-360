@@ -5,7 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
-import '../../../communication/presentation/providers/communication_providers.dart';
+import '../../../communication/presentation/open_conversation.dart';
 import '../providers/home_providers.dart';
 import '../../../../core/last_data.dart';
 
@@ -85,12 +85,14 @@ class NextSessionCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  IconButton(
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    tooltip: isArabic ? 'محادثة' : 'Chat',
-                    color: theme.colorScheme.primary,
-                    onPressed: () =>
-                        _startChat(context, ref, next.trainerId),
+                  FeatureFlagGate(
+                    flag: FeatureFlagKeys.communicationChat,
+                    child: IconButton(
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      tooltip: isArabic ? 'محادثة' : 'Chat',
+                      color: theme.colorScheme.primary,
+                      onPressed: () => openChatWith(context, ref, next.trainerId),
+                    ),
                   ),
                   Icon(
                     Icons.chevron_right,
@@ -108,40 +110,6 @@ class NextSessionCard extends ConsumerWidget {
       ),
       error: (_, __) => const SizedBox.shrink(),
     );
-  }
-
-  Future<void> _startChat(
-      BuildContext context, WidgetRef ref, String trainerId) async {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final auth = ref.read(authProvider).valueOrNull;
-    final gymId = auth?.currentGymId;
-    if (gymId == null) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'لا يوجد جيم نشط' : 'No active gym'),
-      ));
-      return;
-    }
-    try {
-      final apiClient = ref.read(apiClientProvider);
-      final conversationId = await apiClient.post<String>(
-        ApiEndpoints.conversations,
-        data: {'gymId': gymId, 'participant2': trainerId},
-        parser: (data) => data.toString(),
-      );
-      ref.read(activeConversationIdProvider.notifier).state =
-          conversationId;
-      ref.invalidate(conversationsProvider);
-      if (!context.mounted) return;
-      context.go(AppRoutes.chat);
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
-            ? 'تعذر بدء المحادثة. حاول مرة أخرى.'
-            : 'Could not start chat. Try again.'),
-      ));
-    }
   }
 }
 

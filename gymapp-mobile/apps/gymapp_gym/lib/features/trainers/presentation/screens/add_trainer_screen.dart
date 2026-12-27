@@ -7,6 +7,7 @@ import '../../../../core/error_text.dart';
 import '../../../../core/first_login.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/trainers_provider.dart';
 import '../../../../core/close_screen.dart';
 
@@ -99,7 +100,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    final phone = _phoneController.text.trim();
+    final phone = PackageNumbers.western(_phoneController.text);
     final email = _emailController.text.trim();
     try {
       final created = await createTrainerForGym(
@@ -164,8 +165,11 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
         : (_isArabic ? 'بريد إلكتروني غير صالح' : 'Invalid email address');
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = _isArabic;
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer')),

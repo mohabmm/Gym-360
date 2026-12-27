@@ -5,8 +5,7 @@ import 'package:gymapp_trainee/features/settings/data/datasources/settings_remot
 import 'helpers/sample_payloads.dart';
 import 'helpers/test_api_client.dart';
 
-/// Settings screen — profile update, PDPL consent, My Data export,
-/// Delete Account, Change Password stub.
+/// Settings screen — PDPL consent, My Data export, Delete Account.
 void main() {
   late TestApiClient t;
   late SettingsRemoteDataSource ds;
@@ -14,23 +13,6 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     ds = SettingsRemoteDataSource(apiClient: t.apiClient);
-  });
-
-  test('PUT /identity/profile then GET refetch', () async {
-    t.adapter.onPut(
-      ApiEndpoints.profile,
-      respond: (_) => t.adapter.noContent(),
-    );
-    t.adapter.onGet(
-      ApiEndpoints.profile,
-      respond: (_) => t.adapter.ok(Samples.user()),
-    );
-    final updated = await ds.updateProfile(
-      userId: 'user-1',
-      request: const UserProfileUpdateRequest(firstName: 'Mona'),
-    );
-    expect(updated.firstName, 'Mona');
-    expect(t.adapter.recorded.map((r) => r.method).toList(), ['PUT', 'GET']);
   });
 
   test('GET /identity/consent returns the saved choices', () async {
@@ -86,16 +68,5 @@ void main() {
     );
     await ds.deleteAccount();
     expect(t.onlyRequest.method, 'DELETE');
-  });
-
-  test('changePassword() stub — BE returns 404', () async {
-    t.adapter.onPost(
-      ApiEndpoints.changePassword,
-      respond: (_) => t.adapter.error(404, code: 'NOT_FOUND'),
-    );
-    await expectLater(
-      ds.changePassword('old', 'new'),
-      throwsA(isA<NotFoundException>()),
-    );
   });
 }

@@ -5,7 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'board_fixtures.dart';
 import 'exercise_progress_view_test.dart' show pump;
 
-SessionRecapView _recap({VoidCallback? onShare, String? coach = 'Ahmed Samir', bool arabic = false}) {
+SessionRecapView _recap({VoidCallback? onShare, String? coach = 'Ahmed Samir', bool arabic = false, bool forMember = false}) {
   final board = trialBoard();
   final session = board.sessions.firstWhere((s) => s.sessionId == 's3');
   return SessionRecapView(
@@ -14,6 +14,7 @@ SessionRecapView _recap({VoidCallback? onShare, String? coach = 'Ahmed Samir', b
     strings: ExerciseProgressStrings(arabic),
     coachName: coach,
     onShare: onShare,
+    forMember: forMember,
   );
 }
 
@@ -25,6 +26,15 @@ void main() {
     expect(find.text('kg lifted this session'), findsOneWidget);
     expect(find.text('Went up'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a member opening a session of weeks ago is never told it was today', (tester) async {
+    await pump(tester, _recap(forMember: true, arabic: true));
+    expect(find.text('رفعت في الحصة دي'), findsOneWidget);
+    await tester.tap(find.text('3 مجموعات').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('النهارده'), findsNothing);
+    expect(find.text('الحصة دي'), findsWidgets);
   });
 
   testWidgets('coach card (with name) comes before the exercises', (tester) async {

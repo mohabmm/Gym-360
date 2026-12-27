@@ -9,7 +9,7 @@ namespace GymApp.Modules.Identity.Presentation.Endpoints;
 
 internal sealed class ChangePasswordEndpoint : IEndpoint
 {
-    internal sealed record Request(string CurrentPassword, string NewPassword);
+    internal sealed record Request(string CurrentPassword, string NewPassword, string? RefreshToken);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -18,7 +18,7 @@ internal sealed class ChangePasswordEndpoint : IEndpoint
             if (!CallerContext.TryGetUserId(httpContext, out var userId))
                 return Results.Unauthorized();
 
-            var command = new ChangePasswordCommand(userId, request.CurrentPassword, request.NewPassword);
+            var command = new ChangePasswordCommand(userId, request.CurrentPassword, request.NewPassword) { KeepSession = request.RefreshToken };
             var result = await sender.Send(command);
 
             return result.IsSuccess
@@ -28,7 +28,7 @@ internal sealed class ChangePasswordEndpoint : IEndpoint
         .RequireAuthorization()
         .WithTags("Identity")
         .WithSummary("Change current user's password")
-        .WithDescription("Authenticated user changes their own password by supplying the current password plus the new password. Use this flow for first-login default password rotation (initial password = 123456 for staff-created users) and any subsequent change-from-settings flow. For forgotten passwords, use POST /identity/forgot-password + /identity/reset-password.")
+        .WithDescription("Authenticated user changes their own password by supplying the current password plus the new password. Use this flow for first-login default password rotation (initial password = 123456 for staff-created users) and any subsequent change-from-settings flow. Every other phone or browser is signed out; send this one's refreshToken to keep it signed in. For forgotten passwords, use POST /identity/forgot-password + /identity/reset-password.")
         .Produces<ApiResponse<object>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized);

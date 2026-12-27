@@ -229,15 +229,17 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // check-in screen reads user.gymMemberships to get the member number).
     final user = await _fetchProfileOr(response.user);
     await _cacheUser(user);
+    // The profile names the gym when the login did not: without one every screen is empty.
+    final activeGymId = await memberGymId(user, storage);
 
     state = AsyncData(AuthState(
       status: AuthStatus.authenticated,
       user: user,
-      currentGymId: gymId,
+      currentGymId: activeGymId,
     ));
 
     // Initialize FCM
-    _initializeFcm(gymId);
+    _initializeFcm(activeGymId);
   }
 
   /// Full profile from the BE, or [fallback] (the partial login-response
@@ -283,8 +285,6 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     if (currentState != null) {
       state = AsyncData(currentState.copyWith(currentGymId: gymId));
     }
-
-    ref.invalidate(planFeaturesProvider);
   }
 
   Future<void> logout() async {
@@ -314,61 +314,12 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     if (gymId != null) {
       fcm.subscribeToGym(gymId);
     }
-
-    // Listen for config refresh to invalidate plan features
-    fcm.onConfigRefresh.listen((_) {
-      ref.invalidate(planFeaturesProvider);
-    });
-
-    // Listen for gym suspension
-    fcm.onGymSuspensionChanged.listen((suspended) {
-      ref.read(gymSuspendedProvider.notifier).state = suspended;
-    });
   }
 }
 
 final authProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(
   AuthNotifier.new,
 );
-
-// ---------------------------------------------------------------------------
-// Plan Features — overrides the core placeholder
-// ---------------------------------------------------------------------------
-final trainePlanFeaturesProvider =
-    FutureProvider<PlanFeaturesModel>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final authState = ref.watch(authProvider);
-
-  if (authState.valueOrNull?.status != AuthStatus.authenticated) {
-    throw Exception('Not authenticated');
-  }
-
-  // Try cache first
-  final planBox = Hive.box(StorageKeys.planFeaturesBox);
-  final cachedJson = planBox.get(StorageKeys.cachedPlanFeatures);
-  if (cachedJson != null) {
-    try {
-      return PlanFeaturesModel.fromJson(
-        Map<String, dynamic>.from(cachedJson as Map),
-      );
-    } catch (_) {
-      // Fall through to API
-    }
-  }
-
-  final features = await apiClient.get<PlanFeaturesModel>(
-    ApiEndpoints.planFeatures,
-    parser: (data) => PlanFeaturesModel.fromJson(data as Map<String, dynamic>),
-  );
-
-  await planBox.put(StorageKeys.cachedPlanFeatures, features.toJson());
-  return features;
-});
-
-// ---------------------------------------------------------------------------
-// Gym Suspended State
-// ---------------------------------------------------------------------------
-final gymSuspendedProvider = StateProvider<bool>((ref) => false);
 
 // ---------------------------------------------------------------------------
 // Gym Branding
@@ -478,25 +429,6 @@ final themeModeProvider = StateProvider<ThemeMode>((ref) {
     default:
       return ThemeMode.system;
   }
-});
-
-// ---------------------------------------------------------------------------
-// Unit System (kg/lbs, cm/inches)
-// ---------------------------------------------------------------------------
-enum UnitSystem { metric, imperial }
-
-final unitSystemProvider = StateProvider<UnitSystem>((ref) {
-  final settingsBox = Hive.box(StorageKeys.settingsBox);
-  final saved = settingsBox.get(StorageKeys.unitSystem, defaultValue: 'metric');
-  return saved == 'imperial' ? UnitSystem.imperial : UnitSystem.metric;
-});
-
-/// Internal "Test Mode" toggle. When ON, time-based gates (e.g. starting a
-/// session before its scheduled time) are bypassed for QA. Persisted to Hive
-/// so it survives restarts; should be OFF in production.
-final testModeProvider = StateProvider<bool>((ref) {
-  final settingsBox = Hive.box(StorageKeys.settingsBox);
-  return settingsBox.get(StorageKeys.testMode, defaultValue: false) as bool;
 });
 
 extension on UserModel {

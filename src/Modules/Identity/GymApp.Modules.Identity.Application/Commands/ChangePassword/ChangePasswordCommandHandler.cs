@@ -25,13 +25,15 @@ internal sealed class ChangePasswordCommandHandler : ICommandHandler<ChangePassw
 
     public async Task<Result> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+        var user = await _userRepository.GetByIdWithRefreshTokensAsync(request.UserId, cancellationToken);
         if (user is null)
             return Result.Failure(UserErrors.InvalidCredentials);
 
         if (!_passwordHasher.Verify(request.CurrentPassword, user.PasswordHash))
             return Result.Failure(UserErrors.InvalidCredentials);
 
+        // As after a forgotten password: whoever knew the old one is signed out.
+        user.RevokeRefreshTokensExcept(request.KeepSession);
         user.UpdatePasswordHash(_passwordHasher.Hash(request.NewPassword));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

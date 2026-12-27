@@ -10,272 +10,149 @@ class MyRatingsDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
-    final summaryAsync = ref.watch(myRatingsSummaryProvider);
-    final testimonialsAsync = ref.watch(myTestimonialsProvider);
-
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isArabic ? 'تقييماتي' : 'My Ratings'),
-      ),
-      body: TabletBody(child: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(myRatingsSummaryProvider);
-          ref.invalidate(myTestimonialsProvider);
-        },
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Summary card
-            summaryAsync.when(
-              data: (data) {
-                final avg =
-                    (data['displayRating'] as num?)?.toDouble() ??
-                    (data['averageRating'] as num?)?.toDouble() ?? 0.0;
-                // The public profile has no ratings count today; only show
-                // one when the backend sends it, instead of a false "0".
-                final count = (data['totalRatings'] as num?)?.toInt();
-                final coachCount =
-                    (data['coachOfTheMonthCount'] as num?)?.toInt() ?? 0;
-
-                // Hide the phantom "4.8★ with 0 تقييم" state: if no ratings
-                // have been recorded yet, don't render the score block.
-                // Treat both an explicit 0-count and a 0 average as "no
-                // ratings" — the BE public profile doesn't always return a
-                // ratings count, so `avg == 0` is our primary signal.
-                if ((count ?? 0) == 0 && avg == 0) {
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.star_border_rounded,
-                            size: 48,
-                            color: AppColors.grey400,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            isArabic ? 'لا توجد تقييمات بعد' : 'No ratings yet',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            isArabic
-                                ? 'ستظهر تقييمات العملاء هنا بعد الجلسات'
-                                : "Client ratings will appear here after sessions",
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.grey500,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          if (coachCount > 0) ...[
-                            const Divider(height: 24),
-                            _StatItem(
-                              value: '$coachCount',
-                              label: isArabic
-                                  ? 'مدرب الشهر'
-                                  : 'Coach of the Month',
-                              color: Colors.amber,
-                            ),
-                          ],
-                        ],
-                      ),
+      appBar: AppBar(title: Text(isArabic ? 'تقييماتي' : 'My Ratings')),
+      body: TabletBody(
+        child: RefreshIndicator(
+          onRefresh: () async => ref.invalidate(myRatingsProvider),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: ref.watch(myRatingsProvider).when(
+                  data: (profile) => [
+                    _RatingCard(profile: profile, isArabic: isArabic),
+                    const SizedBox(height: 16),
+                    _Testimonials(profile: profile, isArabic: isArabic),
+                  ],
+                  loading: () => const [
+                    ShimmerCard(height: 200),
+                    SizedBox(height: 16),
+                    ShimmerCard(height: 100),
+                  ],
+                  error: (e, _) => [
+                    AppErrorWidget(
+                      message: loadFailureText(e, isArabic: isArabic),
+                      onRetry: () => ref.invalidate(myRatingsProvider),
                     ),
-                  );
-                }
-
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      children: [
-                        // Stars display
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(5, (i) {
-                            final filled = i < avg.floor();
-                            final half = !filled &&
-                                i < avg &&
-                                (avg - i) >= 0.5;
-                            return Icon(
-                              filled
-                                  ? Icons.star
-                                  : half
-                                      ? Icons.star_half
-                                      : Icons.star_border,
-                              color: Colors.amber,
-                              size: 32,
-                            );
-                          }),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          avg.toStringAsFixed(1),
-                          style:
-                              theme.textTheme.displaySmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (count != null)
-                          Text(
-                            '$count ${isArabic ? 'تقييم' : 'ratings'}',
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: AppColors.grey500),
-                          ),
-                        if (coachCount > 0) ...[
-                          const Divider(height: 24),
-                          Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.spaceAround,
-                            children: [
-                              _StatItem(
-                                value: '$coachCount',
-                                label: isArabic
-                                    ? 'مرات مدرب الشهر'
-                                    : 'Times Coach of the Month',
-                                color: Colors.amber,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-              loading: () => const ShimmerCard(height: 200),
-              error: (_, __) => const SizedBox.shrink(),
-            ),
-            const SizedBox(height: 16),
-
-            // Testimonials list (anonymized, from public profile)
-            Text(
-              isArabic ? 'اراء العملاء' : 'Client Testimonials',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            testimonialsAsync.when(
-              data: (testimonials) {
-                if (testimonials.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.star_outline,
-                    title:
-                        isArabic ? 'لا توجد اراء بعد' : 'No testimonials yet',
-                    subtitle: isArabic
-                        ? 'ستظهر اراء العملاء المعتمدة هنا'
-                        : 'Approved client testimonials will appear here',
-                  );
-                }
-
-                return Column(
-                  children: testimonials
-                      .map((t) => _TestimonialCard(
-                            testimonial: t,
-                            isArabic: isArabic,
-                          ))
-                      .toList(),
-                );
-              },
-              loading: () => Column(
-                children: List.generate(
-                  3,
-                  (_) => const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: ShimmerCard(height: 100),
-                  ),
+                  ],
                 ),
-              ),
-              error: (e, _) => AppErrorWidget(
-                message: loadFailureText(e, isArabic: isArabic),
-                onRetry: () => ref.invalidate(myTestimonialsProvider),
-              ),
-            ),
-          ],
-        ),
-      )),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final String value;
-  final String label;
-  final Color color;
-
-  const _StatItem({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: color,
           ),
         ),
-        Text(label, style: theme.textTheme.bodySmall),
-      ],
+      ),
     );
   }
 }
 
-class _TestimonialCard extends StatelessWidget {
-  final Map<String, dynamic> testimonial;
+/// The average in stars and how often the coach was coach of the month. The server sends no number
+/// of ratings, and an average of 0 while nobody has rated the coach.
+class _RatingCard extends StatelessWidget {
+  final Map<String, dynamic> profile;
   final bool isArabic;
 
-  const _TestimonialCard({required this.testimonial, required this.isArabic});
+  const _RatingCard({required this.profile, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final comment = testimonial['commentText'] as String? ??
-        testimonial['comment'] as String? ??
-        testimonial['text'] as String? ??
-        '';
-
+    final average = (profile['displayRating'] as num?)?.toDouble() ?? 0;
+    final timesBest = (profile['coachOfTheMonthCount'] as num?)?.toInt() ?? 0;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.format_quote, color: AppColors.grey400),
-                const SizedBox(width: 8),
-                Text(
-                  isArabic ? 'رأي عميل' : 'Client Testimonial',
-                  style: theme.textTheme.titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            if (comment.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                comment,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
+            if (average == 0) _NotRatedYet(isArabic: isArabic) else _Stars(average: average),
+            if (timesBest > 0) ...[
+              const Divider(height: 24),
+              Text('$timesBest', style: _boldAmber(context)),
+              Text(isArabic ? 'مرات مدرب الشهر' : 'Times Coach of the Month', style: Theme.of(context).textTheme.bodySmall),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  static TextStyle? _boldAmber(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: Colors.amber);
+}
+
+class _Stars extends StatelessWidget {
+  final double average;
+
+  const _Stars({required this.average});
+
+  /// Star number [i], from 0: full up to the average, half when at least half of it is earned.
+  IconData _star(int i) {
+    if (average >= i + 1) return Icons.star;
+    return average >= i + 0.5 ? Icons.star_half : Icons.star_border;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [for (var i = 0; i < 5; i++) Icon(_star(i), color: Colors.amber, size: 32)],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            average.toStringAsFixed(1),
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      );
+}
+
+class _NotRatedYet extends StatelessWidget {
+  final bool isArabic;
+
+  const _NotRatedYet({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) => EmptyState(
+        icon: Icons.star_border_rounded,
+        title: isArabic ? 'لا توجد تقييمات بعد' : 'No ratings yet',
+        subtitle: isArabic ? 'ستظهر تقييمات العملاء هنا بعد الجلسات' : 'Client ratings will appear here after sessions',
+      );
+}
+
+/// What clients wrote, without their names.
+class _Testimonials extends StatelessWidget {
+  final Map<String, dynamic> profile;
+  final bool isArabic;
+
+  const _Testimonials({required this.profile, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final comments = [
+      for (final t in profile['testimonials'] as List? ?? const [])
+        if ('${(t as Map)['commentText'] ?? ''}'.trim() case final text when text.isNotEmpty) text,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isArabic ? 'اراء العملاء' : 'Client Testimonials',
+          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        if (comments.isEmpty)
+          EmptyState(
+            icon: Icons.star_outline,
+            title: isArabic ? 'لا توجد اراء بعد' : 'No testimonials yet',
+            subtitle: isArabic ? 'ستظهر اراء العملاء المعتمدة هنا' : 'Approved client testimonials will appear here',
+          ),
+        for (final comment in comments)
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(Icons.format_quote, color: AppColors.grey400),
+              title: Text(comment, style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic)),
+            ),
+          ),
+      ],
     );
   }
 }

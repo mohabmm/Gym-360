@@ -1,3 +1,4 @@
+using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
@@ -17,19 +18,22 @@ internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckI
     private readonly CheckInEligibilityChecker _eligibilityChecker;
     private readonly IUserProfileLookup _userProfileLookup;
     private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public RecordCheckInCommandHandler(
         IGymRepository gymRepository,
         ICheckInRepository checkInRepository,
         CheckInEligibilityChecker eligibilityChecker,
         IUserProfileLookup userProfileLookup,
-        IGymsUnitOfWork unitOfWork)
+        IGymsUnitOfWork unitOfWork,
+        IIntegrationEventPublisher integrationEvents)
     {
         _gymRepository = gymRepository;
         _checkInRepository = checkInRepository;
         _eligibilityChecker = eligibilityChecker;
         _userProfileLookup = userProfileLookup;
         _unitOfWork = unitOfWork;
+        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<CheckInResultDto>> Handle(RecordCheckInCommand request, CancellationToken cancellationToken)
@@ -49,6 +53,8 @@ internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckI
         var checkIn = CheckIn.Create(request.GymId, memberId, method, request.StaffId);
 
         await _checkInRepository.AddAsync(checkIn, cancellationToken);
+        // The member's check-in streak is counted from these.
+        _integrationEvents.Enqueue(new CheckInRecordedIntegrationEvent(request.GymId, memberId, checkIn.CheckedInAt));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var profile = await _userProfileLookup.GetProfileAsync(memberId, cancellationToken);

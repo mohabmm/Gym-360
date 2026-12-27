@@ -41,7 +41,8 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
       final roster = await ref.read(clientRosterProvider.future);
       final recipientIds = roster.map((c) => c.user.id).toList();
       if (recipientIds.isEmpty) {
-        throw Exception('No recipients available');
+        _say(ar: 'لسه مفيش عملاء عندك تبعتلهم.', en: 'You have no clients to send this to yet.');
+        return;
       }
 
       final apiClient = ref.read(apiClientProvider);
@@ -54,21 +55,21 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
           'recipientIds': recipientIds,
         },
       );
-      setState(() => _sent = true);
+      if (mounted) setState(() => _sent = true);
     } catch (_) {
-      if (mounted) {
-        final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isArabic
-                ? 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.'
-                : 'Could not send the message. Please try again.'),
-          ),
-        );
-      }
+      _say(
+        ar: 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.',
+        en: 'Could not send the message. Please try again.',
+      );
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
+  }
+
+  void _say({required String ar, required String en}) {
+    if (!mounted) return;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isArabic ? ar : en)));
   }
 
   @override

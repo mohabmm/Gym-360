@@ -39,7 +39,10 @@ class TrainerDetailScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: trainer.when(
         data: (t) => RefreshIndicator(
-          onRefresh: () async => ref.invalidate(trainerDetailProvider(trainerId)),
+          onRefresh: () {
+            ref.invalidate(trainerRatingsProvider(trainerId));
+            return ref.refresh(trainersProvider.future);
+          },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -83,7 +86,8 @@ class TrainerDetailScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
           message: isArabic ? 'خطأ في تحميل الملف' : 'Error loading profile',
-          onRetry: () => ref.invalidate(trainerDetailProvider(trainerId)),
+          // The coach is read from the coach list: that is what failed.
+          onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),
     );

@@ -112,6 +112,14 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
       ),
       elevatedButtonTheme: _elevatedButtonTheme(textTheme, primary),
+      // The same letters as in the light theme: with Material's own, a button cannot be drawn while
+      // the look changes from one to the other.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
+      ),
       inputDecorationTheme: _darkInputDecorationTheme(textTheme, primary),
       chipTheme: _chipTheme(textTheme, fill: AppColors.white.withValues(alpha: 0.10), selected: primary.withValues(alpha: 0.45)),
       snackBarTheme: _snackBarTheme,

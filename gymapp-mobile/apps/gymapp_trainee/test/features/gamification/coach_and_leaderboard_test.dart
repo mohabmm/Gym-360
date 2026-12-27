@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
-import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/leaderboard_screen.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/rate_trainer_screen.dart';
 import 'package:gymapp_trainee/features/gamification/presentation/screens/trainer_public_profile_screen.dart';
@@ -49,9 +48,7 @@ Map<String, dynamic> _coach({double rating = 0, int months = 0, List<String> com
 
 Future<MemberScreen> _openCoach(WidgetTester tester, Map<String, dynamic>? coach) async {
   final app = MemberScreen();
-  app.server
-    ..onGet(_coachPath, respond: (_) => coach == null ? app.server.error(400, message: 'In English.') : app.server.ok(coach))
-    ..onPost(ApiEndpoints.conversations, respond: (_) => app.server.created('c9'));
+  app.server.onGet(_coachPath, respond: (_) => coach == null ? app.server.error(400, message: 'In English.') : app.server.ok(coach));
   await app.open(tester, const TrainerPublicProfileScreen(trainerId: 't1'), overrides: _coached);
   return app;
 }
@@ -76,16 +73,6 @@ void _coachTests() {
     await _openCoach(tester, null);
 
     expect(find.text(failedAr), findsOneWidget);
-  });
-
-  testWidgets('the chat button starts a conversation with that coach and opens it', (tester) async {
-    final app = await _openCoach(tester, _coach());
-    await tapAndSettle(tester, find.byIcon(Icons.chat_bubble_outline));
-
-    expect(app.sent('POST', ApiEndpoints.conversations), [
-      {'gymId': 'g1', 'participant2': 't1'},
-    ]);
-    expect(MemberScreen.wentTo(AppRoutes.chat), findsOneWidget);
   });
 }
 

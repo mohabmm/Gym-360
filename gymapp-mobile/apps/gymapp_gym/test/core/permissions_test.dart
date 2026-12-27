@@ -139,6 +139,12 @@ void main() {
       );
     });
 
+    test('an owner is an owner however the server spells it, from the token or from the login', () {
+      for (final (claim, login) in const [('Owner', 'staff'), (null, 'GymOwner'), (null, 'gym_owner'), (null, 'Owner')]) {
+        expect(StaffPermissions.roleFromAccessToken(token({if (claim != null) 'staffRole': claim}), login), AppConstants.roleOwner,
+            reason: '$claim $login');
+      }
+    });
     test('owner principals resolve to owner', () {
       expect(
         StaffPermissions.roleFromAccessToken(

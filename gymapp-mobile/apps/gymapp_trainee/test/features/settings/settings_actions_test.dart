@@ -30,8 +30,6 @@ class _Settings {
         authProvider.overrideWith(() => member),
         apiClientProvider.overrideWithValue(api.apiClient),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
-        unitSystemProvider.overrideWith((ref) => UnitSystem.metric),
-        testModeProvider.overrideWith((ref) => false),
       ]).show(tester, Phone.iphone);
 
   Future<void> tapRow(WidgetTester tester, String title) async {
@@ -204,5 +202,6 @@ void _consentTests() {
     await letNetworkAnswer(tester);
 
     expect(_switch(tester, 'مشاركة البيانات مع المدرب').value, isTrue);
+    expect(find.text('حصلت مشكلة. جرّب تاني بعد شوية.'), findsOneWidget);
   });
 }

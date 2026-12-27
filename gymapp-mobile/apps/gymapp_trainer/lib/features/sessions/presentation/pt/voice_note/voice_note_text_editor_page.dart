@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../../core/unsaved_guard.dart';
+
 /// Writes or fixes the text of a voice report on a page of its own. The text field lives here,
 /// away from the audio player and the screen that refreshes the report every few seconds, so
 /// typing, moving the cursor and saving never rebuild the player or reload the recording.
@@ -58,6 +60,19 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
   @override
   Widget build(BuildContext context) {
     final s = VoiceNoteStrings.of(context);
+    return ListenableBuilder(
+      listenable: _text,
+      builder: (_, page) => UnsavedGuard(
+        hasUnsaved: _text.text != widget.initialText,
+        isArabic: s.isArabic,
+        body: s.isArabic ? 'الكلام اللي كتبته لسه ماتحفظش.' : 'The text you wrote is not saved yet.',
+        child: page!,
+      ),
+      child: _page(s),
+    );
+  }
+
+  Widget _page(VoiceNoteStrings s) {
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(
@@ -66,7 +81,7 @@ class _VoiceNoteTextEditorPageState extends State<VoiceNoteTextEditorPage> {
           key: const Key('voice_note_text_cancel'),
           tooltip: s.cancel,
           icon: const Icon(Icons.close),
-          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          onPressed: _saving ? null : () => Navigator.of(context).maybePop(false),
         ),
         actions: [
           Padding(

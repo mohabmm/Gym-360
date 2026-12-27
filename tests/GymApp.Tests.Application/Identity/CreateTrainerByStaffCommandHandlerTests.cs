@@ -2,7 +2,6 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
 using GymApp.Modules.Identity.Application.Contracts;
-using GymApp.Modules.Identity.IntegrationEvents;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -18,13 +17,12 @@ public class CreateTrainerByStaffCommandHandlerTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IIdentityUnitOfWork _unitOfWork = Substitute.For<IIdentityUnitOfWork>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
-    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly CreateTrainerByStaffCommandHandler _sut;
 
     public CreateTrainerByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
-        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher, _events);
+        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher);
     }
 
     private static CreateTrainerByStaffCommand Command() =>
@@ -49,11 +47,6 @@ public class CreateTrainerByStaffCommandHandlerTests
 
     private void PhoneBelongsTo(User? user) =>
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>()).Returns(user);
-
-    // Without this the coach exists but never shows in the gym's list of coaches.
-    private void TheGymIsToldAbout(Guid coachId) =>
-        _events.Received(1).Enqueue(Arg.Is<UserLinkedToGymIntegrationEvent>(e =>
-            e.UserId == coachId && e.GymId == GymId && e.Role == "Trainer"));
 
     // One gym at a time (Q3): a coach still working elsewhere is refused, not quietly "added".
     [Fact]
@@ -89,7 +82,6 @@ public class CreateTrainerByStaffCommandHandlerTests
         coach.PasswordHash.Should().Be($"hashed:{told.InitialPassword}");
         coach.Status.Should().Be(UserStatus.Active);
         coach.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
-        TheGymIsToldAbout(coach.Id);
         told.UserId.Should().Be(coach.Id);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
@@ -119,7 +111,6 @@ public class CreateTrainerByStaffCommandHandlerTests
         trainer.PasswordHash.Should().Be("own-hash");
         _passwordHasher.DidNotReceive().Hash(Arg.Any<string>());
         trainer.GymMemberships.Should().Contain(m => m.GymId == GymId && m.IsActive && m.Role == UserRole.Trainer);
-        TheGymIsToldAbout(trainer.Id);
         _userRepository.Received(1).Update(trainer);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

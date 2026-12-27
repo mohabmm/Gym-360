@@ -1,0 +1,209 @@
+AddMemberCommand
+  GymId: needed, a real one
+  UserId: needed, a real one
+  Section: optional, up to 60 letters
+  MemberNumber: optional, up to 40 letters
+AddMemberNoteCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+  CreatedBy: needed, a real one
+  Content: needed, not blank, up to 2000 letters
+AddStaffCommand
+  GymId: needed, a real one
+  UserId: needed, a real one
+  Role: needed, not blank, any length
+AddTrainerCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  Bio: optional, up to 2000 letters
+  Specializations: optional
+  Specializations.0: optional, up to 100 letters
+ApproveGymCommand
+  GymId: needed, a real one
+ApproveTrainerCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+BookClassCommand
+  GymId: needed, a real one
+  ClassId: needed, a real one
+  MemberId: needed, a real one
+CancelBookingCommand
+  GymId: needed, a real one
+  ClassId: needed, a real one
+  BookingId: needed, a real one
+CancelClassCommand
+  GymId: optional
+  ClassId: optional
+ClearKioskPinCommand
+  GymId: needed, a real one
+  CurrentPin: needed, not blank, at least 4 letters, only in its own form, up to 8 letters
+CreateAnnouncementCommand
+  GymId: needed, a real one
+  Title: needed, not blank, up to 200 letters
+  Content: needed, not blank, up to 5000 letters
+  ImageUrl: optional, up to 500 letters
+  Category: needed, not blank, any length
+  TargetAudience: needed, not blank, any length
+  ScheduledAt: optional, not a past day
+  CreatedBy: needed, a real one
+CreateClassCommand
+  GymId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  Description: optional, up to 1000 letters
+  TrainerId: needed, a real one
+  Schedule: needed
+  Schedule.DayOfWeek: a number, any number
+  Schedule.DurationMinutes: a number, from 1
+  Capacity: a number, from 1, up to 500
+DeleteAnnouncementCommand
+  GymId: optional
+  AnnouncementId: optional
+DeleteGymCommand
+  GymId: needed, a real one
+FreezeMemberCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+ReactivateGymCommand
+  GymId: needed, a real one
+RecordCheckInCommand
+  GymId: needed, a real one
+  Method: needed, not blank, any length
+  QrToken: optional, any length
+  MemberNumber: optional, any length
+  MemberId: optional
+  StaffId: optional
+RegisterGymCommand
+  OwnerId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  Description: optional, up to 1000 letters
+  Address: needed
+  Address.Street: needed, not blank, up to 200 letters
+  Address.City: needed, not blank, up to 100 letters
+  Address.State: needed, not blank, up to 100 letters
+  Address.Country: needed, not blank, up to 100 letters
+  Address.ZipCode: needed, not blank, up to 20 letters
+  Address.Latitude: optional
+  Address.Longitude: optional
+  Contact: needed
+  Contact.Email: needed, not blank, at least 6 letters, only in its own form, up to 256 letters
+  Contact.Phone: needed, not blank, up to 20 letters
+  Contact.Website: optional, up to 500 letters
+RejectGymCommand
+  GymId: needed, a real one
+  Reason: needed, not blank, up to 1000 letters
+RejectTrainerCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+RemoveMemberCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+SaveMemberOnboardingCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+  MedicalHistory: optional, up to 2000 letters
+  FitnessGoals: optional, up to 2000 letters
+  Injuries: optional, up to 2000 letters
+  Medications: optional, up to 2000 letters
+  FitnessLevel: optional, up to 50 letters
+SetKioskPinCommand
+  GymId: needed, a real one
+  NewPin: needed, not blank, at least 4 letters, only in its own form, up to 8 letters
+  CurrentPin: optional, at least 4 letters, only in its own form, up to 8 letters
+SetTrainerRateCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  RatePerSession: a number, from 0, up to 10000
+  SetByUserId: needed, a real one
+StartDataImportCommand
+  GymId: needed, a real one
+  UploadedByUserId: needed, a real one
+  Source: a number, any number
+  OriginalFileName: needed, not blank, up to 260 letters
+  FileSizeBytes: a number, from 1
+SuspendGymCommand
+  GymId: needed, a real one
+  Reason: needed, not blank, up to 1000 letters
+UnfreezeMemberCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+UpdateAnnouncementCommand
+  GymId: optional
+  AnnouncementId: optional
+  Title: optional, not blank, up to 200 letters
+  Content: optional, not blank, up to 5000 letters
+  Category: optional, any length
+  TargetAudience: optional, any length
+UpdateBrandingCommand
+  GymId: needed, a real one
+  LogoUrl: optional, up to 500 letters
+  PrimaryColor: optional, up to 7 letters
+  SecondaryColor: optional, up to 7 letters
+  CoverPhotoUrl: optional, up to 500 letters
+UpdateClassCommand
+  GymId: needed, a real one
+  ClassId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  Description: optional, up to 1000 letters
+  Schedule: needed
+  Schedule.DayOfWeek: a number, any number
+  Schedule.DurationMinutes: a number, from 1
+  Capacity: a number, from 1, up to 500
+UpdateGymCommand
+  GymId: needed, a real one
+  Name: optional, up to 200 letters
+  Description: optional, up to 1000 letters
+  Address: optional
+  Address.Street: needed, not blank, up to 200 letters
+  Address.City: needed, not blank, up to 100 letters
+  Address.State: needed, up to 100 letters
+  Address.Country: needed, not blank, up to 100 letters
+  Address.ZipCode: needed, up to 20 letters
+  Address.Latitude: optional
+  Address.Longitude: optional
+  Contact: optional
+  Contact.Email: needed, not blank, at least 6 letters, only in its own form, up to 256 letters
+  Contact.Phone: needed, not blank, up to 20 letters
+  Contact.Website: optional, up to 500 letters
+  Amenities: optional
+  Amenities.0: optional, any length
+UpdateMemberCommand
+  GymId: needed, a real one
+  MemberId: needed, a real one
+  Name: optional, up to 100 letters
+  Phone: optional, any length
+  Section: optional, up to 60 letters
+UpdateOperatingHoursCommand
+  GymId: needed, a real one
+  Hours: needed
+  Hours.0: optional
+  Hours.0.DayOfWeek: needed, not blank, any length
+  Hours.0.OpenTime: needed, not blank, any length
+  Hours.0.CloseTime: needed, not blank, any length
+UpdateSeasonalHoursCommand
+  GymId: needed, a real one
+  Overrides: needed
+  Overrides.0: optional
+  Overrides.0.Name: needed, not blank, up to 200 letters
+  Overrides.0.StartDate: needed, not blank, any length
+  Overrides.0.EndDate: needed, not blank, any length
+  Overrides.0.DaySchedules: optional
+  Overrides.0.DaySchedules.0: optional
+  Overrides.0.DaySchedules.0.DayOfWeek: optional, any length
+  Overrides.0.DaySchedules.0.OpenTime: optional, any length
+  Overrides.0.DaySchedules.0.CloseTime: optional, any length
+UpdateSectionsCommand
+  GymId: needed, a real one
+  Sections: needed
+  Sections.0: optional, any length
+UpdateSessionPolicyCommand
+  GymId: needed, a real one
+  CancellationWindowHours: a number, from 0, up to 168
+  NoshowThreshold: a number, from 1, up to 100
+  NoshowWindowDays: a number, from 1, up to 365
+  NoshowAction: needed, not blank, any length
+UpdateTrainerProfileCommand
+  GymId: optional
+  TrainerId: optional
+  Bio: optional, up to 2000 letters
+  Specializations: optional
+  Specializations.0: optional, up to 100 letters

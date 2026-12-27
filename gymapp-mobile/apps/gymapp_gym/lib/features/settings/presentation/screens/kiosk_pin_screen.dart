@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../../../../core/providers.dart';
 import '../providers/settings_provider.dart';
 
@@ -35,9 +36,9 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
   Future<void> _save({required bool isSet, required bool isArabic}) async {
     setState(() => _error = null);
 
-    final newPin = _newCtrl.text.trim();
-    final confirmPin = _confirmCtrl.text.trim();
-    final currentPin = _currentCtrl.text.trim();
+    final newPin = PackageNumbers.western(_newCtrl.text);
+    final confirmPin = PackageNumbers.western(_confirmCtrl.text);
+    final currentPin = PackageNumbers.western(_currentCtrl.text);
 
     if (!_isPinShape(newPin)) {
       setState(() => _error = isArabic
@@ -69,11 +70,11 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
           if (isSet) 'currentPin': currentPin,
         },
       );
+      if (!mounted) return;
       ref.invalidate(kioskPinInfoProvider);
       _currentCtrl.clear();
       _newCtrl.clear();
       _confirmCtrl.clear();
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(isArabic ? 'تم حفظ PIN' : 'PIN saved')),
       );
@@ -83,14 +84,14 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
               ? 'ليس لديك صلاحية لتغيير PIN الكيوسك'
               : 'You do not have permission to change the Kiosk PIN')
           : staffErrorText(e, isArabic: isArabic);
-      setState(() => _error = msg);
+      if (mounted) setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _remove({required bool isArabic}) async {
-    final currentPin = _currentCtrl.text.trim();
+    final currentPin = PackageNumbers.western(_currentCtrl.text);
     if (!_isPinShape(currentPin)) {
       setState(() => _error = isArabic
           ? 'أدخل PIN الحالي للإزالة'
@@ -132,9 +133,9 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
         ApiEndpoints.kioskPin(GymId(gymId)),
         data: {'currentPin': currentPin},
       );
+      if (!mounted) return;
       ref.invalidate(kioskPinInfoProvider);
       _currentCtrl.clear();
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(isArabic ? 'تمت إزالة PIN' : 'PIN removed')),
       );
@@ -144,7 +145,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
               ? 'ليس لديك صلاحية لإزالة PIN الكيوسك'
               : 'You do not have permission to remove the Kiosk PIN')
           : staffErrorText(e, isArabic: isArabic);
-      setState(() => _error = msg);
+      if (mounted) setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -303,7 +304,9 @@ class _PinField extends StatelessWidget {
       obscureText: true,
       keyboardType: TextInputType.number,
       inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
+        // Western or Arabic-Indic digits: digitsOnly dropped ٤٣٢١ as it was typed, so an
+        // Arabic keyboard could not set a PIN at all.
+        FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩]')),
         LengthLimitingTextInputFormatter(8),
       ],
       decoration: InputDecoration(

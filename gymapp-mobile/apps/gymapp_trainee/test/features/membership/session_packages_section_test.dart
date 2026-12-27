@@ -37,7 +37,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining("Couldn't load your packages"), findsOneWidget);
-    expect(find.textContaining('Gym not found (GYM_NOT_FOUND)'), findsOneWidget);
+    // The server's own sentence is English and technical; its code stays, for whoever helps them.
+    expect(find.textContaining('Something went wrong. Please try again in a bit. (GYM_NOT_FOUND)'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
   });
 
@@ -84,6 +85,15 @@ void _finishedTests() {
 
     expect(find.text('Renew with Coach Bassem'), findsOneWidget);
     expect(find.text('Renew with Coach Omar'), findsNothing);
+  });
+
+  testWidgets('the renew step names the package they paid for, not a free trial given after it', (tester) async {
+    await _show(tester, [
+      boughtPackage('spring', coach: 'Omar', at: DateTime(2026, 3, 1)),
+      finishedTrial.copyWith(assignedAt: DateTime(2026, 9, 1)),
+    ]);
+
+    expect(find.text('Renew with Coach Omar'), findsOneWidget);
   });
 
   testWidgets('the finished package stays as history', (tester) async {

@@ -30,6 +30,8 @@ class ReportReviewStrings {
   String get checkNumbers => _r('راجع المجموعات والعدات على كلامك.', 'Check the sets and reps against what you said.');
   String get missingNumbers => _r('الأرقام ناقصة في كلامك. كمّلها.', 'Some numbers were not said. Fill them in.');
   String get pickFromLibrary => _r('اختار من المكتبة', 'Pick from the library');
+  String get noneFound => _r('مفيش تمرين بالاسم ده في المكتبة.', 'No exercise by that name in the library.');
+  String get unsaved => _r('التعديلات اللي عملتها لسه ماتحفظتش.', 'Your changes are not saved yet.');
   String get search => _r('دوّر على تمرين', 'Search exercises');
 
   String savedCount(int n) => _r('الحصة دي متسجل عليها ${_exercises(n)} من قبل',
@@ -51,13 +53,17 @@ class ReportReviewStrings {
   /// "3 مجموعات × 10 عدات، 60 كجم" or "12، 10، 8 عدات": what is saved, in one line.
   String summary(ExerciseRowDraft row) {
     final done = [for (final s in row.sets) row.isTimed ? s.time : s.reps];
-    final unit = row.isTimed ? _r('ثانية', 'sec') : _r('عدات', 'reps');
+    final unit = row.isTimed ? _timeUnit(done) : _r('عدات', 'reps');
     final same = done.toSet().length == 1;
     final sets = same ? '${_sets(done.length)} × ${done.first} $unit' : '${done.join(_comma)} $unit';
-    final kilos = [for (final s in row.sets) if (s.weight case final w?) _plain(w)];
-    if (kilos.isEmpty) return sets;
+    if (row.sets.every((s) => s.weight == null)) return sets;
+    // A set with no weight is shown as one: "10، 8 عدات، —، 60 كجم".
+    final kilos = [for (final s in row.sets) s.weight == null ? '—' : _plain(s.weight!)];
     return '$sets$_comma${kilos.toSet().length == 1 ? kilos.first : kilos.join(_comma)} ${_r('كجم', 'kg')}';
   }
+
+  /// "1:30" is minutes and seconds, "45" seconds.
+  String _timeUnit(List<String> times) => times.any((t) => t.contains(':')) ? _r('دقيقة', 'min') : _r('ثانية', 'sec');
 
   String get _comma => _r('، ', ', ');
   static String _plain(double v) => v == v.truncateToDouble() ? v.toStringAsFixed(0) : '$v';

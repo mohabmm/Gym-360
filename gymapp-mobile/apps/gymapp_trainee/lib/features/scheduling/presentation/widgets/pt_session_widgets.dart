@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
 import '../../../home/domain/journey_snapshot.dart';
@@ -11,7 +12,7 @@ import '../../../home/presentation/widgets/journey_strings.dart';
 import 'pt_conversion_widgets.dart';
 
 /// Sessions the coach logged that wait for the trainee's confirmation (pt.dual_session_logging).
-final pendingConfirmationsProvider = Provider<List<SessionModel>>((ref) {
+final pendingConfirmationsProvider = Provider.autoDispose<List<SessionModel>>((ref) {
   final all = ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[];
   return all.where((s) => s.memberConfirmation == 'Pending').toList()
     ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
@@ -67,6 +68,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   Future<void> _respond(bool confirmed) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
+    final app = appOf(context);
     String? reason;
     if (!confirmed) {
       reason = await _askReason(context, isArabic);
@@ -80,8 +82,8 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       } else {
         await api.postVoid(ApiEndpoints.sessionMemberDispute(widget.session.id), data: {'reason': reason});
       }
-      ref.invalidate(mySessionsAllProvider);
-      ref.invalidate(activePackagesProvider);
+      app.invalidate(mySessionsAllProvider);
+      app.invalidate(activePackagesProvider);
       messenger.showSnackBar(SnackBar(
         content: Text(confirmed
             ? (isArabic ? 'تم تأكيد الحصة' : 'Session confirmed')
@@ -166,13 +168,18 @@ class PackageSummaryCard extends ConsumerWidget {
         .where((p) => p.status.toLowerCase() == 'active')
         .toList();
     if (packages.isEmpty) return const SizedBox.shrink();
-    return Column(children: [for (final p in packages) _PackageRemaining(package: p)]);
+    final timeToRenew = PackageBalance.of(packages).isLow;
+    return Column(children: [for (final p in packages) _PackageRemaining(package: p, timeToRenew: timeToRenew)]);
   }
 }
 
 class _PackageRemaining extends StatelessWidget {
   final SessionPackageModel package;
-  const _PackageRemaining({required this.package});
+
+  /// Every running package is almost used up. With a new one bought, the old one asks for nothing.
+  final bool timeToRenew;
+
+  const _PackageRemaining({required this.package, required this.timeToRenew});
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +188,7 @@ class _PackageRemaining extends StatelessWidget {
     final strings = JourneyStrings(isArabic);
     final balance = SessionsLeft.ofPackage(package);
     final total = package.totalSessions == 0 ? 1 : package.totalSessions;
-    final low = !package.isTrial && package.isRunningLow;
+    final low = timeToRenew && !package.isTrial;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

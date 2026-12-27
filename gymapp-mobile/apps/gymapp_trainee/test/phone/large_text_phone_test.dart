@@ -34,12 +34,20 @@ final _forecast = find.byKey(const Key('trial_locked_forecast'));
 /// What scrolls up and down: the schedule's tabs scroll sideways above it.
 final _page = find.byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical);
 
+/// A PT gym that also chats: the next session's card then has the chat button too.
+final _withChat = FeatureFlags(
+  values: {...FeatureFlags.ptDefaults().values, FeatureFlagKeys.communicationChat: true},
+  preset: 'pt_module',
+  origin: FeatureFlagsOrigin.server,
+);
+
 PhoneScene _scene(_Place place, {required double textScale, String locale = 'ar'}) => PhoneScene(
       place.screen,
       locale: Locale(locale),
       textScale: textScale,
       overrides: [
         ...ptMember(runningPackage),
+        featureFlagServiceProvider.overrideWithValue(FakeFlags(_withChat)),
         mySessionsAllProvider.overrideWith((ref) async => const <SessionModel>[]),
         authProvider.overrideWith(SignedInMember.new),
         upcomingSessionsListProvider.overrideWith((ref) async => [_booked]),

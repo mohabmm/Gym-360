@@ -13,6 +13,7 @@ import '../../../../core/router.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../../../billing/data/package_sale_guard.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../widgets/assign_trainer_form.dart';
 
 /// What the desk reads when the member was added after the page was closed, so there is no
@@ -104,7 +105,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   /// Creates the member (or re-links an existing one). Null when staff cancelled.
   Future<_AddedMember?> _createOrLinkMember() async {
     final apiClient = _desk.read(apiClientProvider);
-    final phone = _phoneController.text.trim();
+    final phone = PackageNumbers.western(_phoneController.text);
     final Map<String, dynamic> created;
     try {
       created = await apiClient.post<Map<String, dynamic>>(
@@ -150,7 +151,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   static bool _phoneIsTaken(ApiException e) => e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists';
 
   Map<String, dynamic> _newMemberBody(String phone) {
-    final nationalId = _nationalIdController.text.trim();
+    final nationalId = PackageNumbers.western(_nationalIdController.text);
     return {
       'firstName': _firstNameController.text.trim(),
       'lastName': _lastNameController.text.trim(),
@@ -333,7 +334,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   }
 
   String? _optionalNationalId(String? v) {
-    final t = v?.trim() ?? '';
+    // An Arabic keyboard types ٢٩٨…: digits all the same.
+    final t = PackageNumbers.western(v ?? '');
     if (t.isEmpty || RegExp(r'^\d{14}$').hasMatch(t)) return null;
     return _isArabic ? 'يجب أن يكون 14 رقمًا' : 'Must be 14 digits';
   }

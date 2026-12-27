@@ -22,6 +22,8 @@ final _note = ApiEndpoints.sessionVoiceNote(_session);
 /// The phone's microphone: [allowed] or not, writing a small file when it stops.
 class _Microphone extends Fake implements RecordPlatform {
   bool allowed = true;
+  bool taken = false;
+  int starts = 0;
   String? path;
 
   @override
@@ -29,13 +31,30 @@ class _Microphone extends Fake implements RecordPlatform {
   @override
   Future<bool> hasPermission(String recorderId, {bool request = true}) async => allowed;
   @override
-  Future<void> start(String recorderId, RecordConfig config, {required String path}) async => this.path = path;
+  Future<void> start(String recorderId, RecordConfig config, {required String path}) async {
+    if (taken) throw PlatformException(code: 'record', message: 'in use');
+    starts++;
+    this.path = path;
+  }
+
   @override
   Future<String?> stop(String recorderId) async => path;
   @override
   Future<void> dispose(String recorderId) async {}
   @override
   Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
+}
+
+/// The page the coach opens the report from.
+class _Session extends StatelessWidget {
+  const _Session();
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const SessionVoiceNoteScreen(sessionId: 's1'))),
+        child: const Text('the session'),
+      );
 }
 
 late TestApiClient t;
@@ -69,10 +88,10 @@ Future<void> _open(WidgetTester tester) async {
       locale: Locale('ar'),
       supportedLocales: [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SessionVoiceNoteScreen(sessionId: 's1'),
+      home: _Session(),
     ),
   ));
-  await tester.pumpAndSettle();
+  await tapAndSettle(tester, find.text('the session'));
 }
 
 /// Starts recording, and lets [seconds] pass.
@@ -118,6 +137,7 @@ void main() {
   });
   tearDown(() => _temp.deleteSync(recursive: true));
   _recordingTests();
+  _recordingEdgeTests();
   _textTests();
 }
 
@@ -214,6 +234,71 @@ void _recordingTests() {
     expect(find.byKey(const Key('voice_note_error')), findsOneWidget);
     expect(find.byKey(const Key('voice_note_stop')), findsNothing);
     expect(_mic.path, isNull);
+  });
+}
+
+void _recordingEdgeTests() {
+  _testReport('a report stops and sends itself at ten minutes, the most the server takes', (tester) async {
+    _serverHas(() => null);
+    t.adapter.onPost(_note, respond: (_) => t.adapter.ok(_report('Pending')));
+    await _open(tester);
+    await _recordFor(tester, 599);
+    expect(find.text('9:59'), findsOneWidget);
+    File(_mic.path!).writeAsStringSync('the sound');
+
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 60 && find.text('اتبعت للمتدرب').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(t.requestWhere(method: 'POST').body.toString(), matches(RegExp(r'name="durationSeconds"\s+600\s')));
+    expect(find.byKey(const Key('voice_note_stop')), findsNothing);
+    // Past the request's own time limits, which run on the test's clock here.
+    await tester.pump(const Duration(minutes: 5));
+  });
+
+  _testReport('two quick taps record once, and a second is counted once', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    final start = tester.getCenter(find.byKey(const Key('voice_note_start')));
+    await tester.tapAt(start);
+    await tester.tapAt(start);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(_mic.starts, 1);
+    expect(find.text('0:04'), findsOneWidget);
+  });
+
+  _testReport('a microphone another app is using: the coach is told, and can try again', (tester) async {
+    _mic.taken = true;
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 1);
+    expect(find.text('المايك ماشتغلش. اقفل أي تطبيق تاني بيستخدمه وجرب تاني.'), findsOneWidget);
+
+    _mic.taken = false;
+    await _recordFor(tester, 1);
+    expect(find.byKey(const Key('voice_note_stop')), findsOneWidget);
+  });
+
+  _testReport('going back in the middle of a recording asks first', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 2);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('التسجيل ده لسه ماتبعتش للمتدرب.'), findsOneWidget);
+
+    await tester.tap(find.text('كمل كتابة'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('voice_note_stop')), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('اخرج'));
+    await tester.pumpAndSettle();
+    expect(find.text('the session'), findsOneWidget);
   });
 }
 

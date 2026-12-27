@@ -126,6 +126,9 @@ class _FlagsRefresh extends ChangeNotifier {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
+  // The redirect outlives this ref: the router on screen still redirects once more right
+  // after a sign-in or sign-out, when a new router is about to take its place.
+  final container = ref.container;
   final flagsRefresh = _FlagsRefresh(ref);
   ref.onDispose(flagsRefresh.dispose);
 
@@ -136,7 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: flagsRefresh,
     redirect: (context, state) {
       // Read at redirect time: the flags as they are now, not as they were when the router was built.
-      final flags = ref.read(featureFlagsProvider);
+      final flags = container.read(featureFlagsProvider);
       final auth = authState.valueOrNull;
       final isLoggedIn = auth?.status == AuthStatus.authenticated;
       final isLoginPage = state.matchedLocation == RoutePaths.login;

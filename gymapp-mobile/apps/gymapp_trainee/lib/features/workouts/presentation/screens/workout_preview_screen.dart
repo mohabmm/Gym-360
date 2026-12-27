@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/friendly_error.dart';
+import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
 
 /// A workout from the coach, read-only: name, notes and each exercise with its
@@ -29,7 +31,7 @@ class WorkoutPreviewScreen extends ConsumerWidget {
                 data: (workout) => _WorkoutDetails(workout: workout, isArabic: isArabic),
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, _) => AppErrorWidget(
-                  message: error.toString(),
+                  message: friendlyError(error, isArabic: isArabic),
                   onRetry: () => ref.invalidate(workoutDetailProvider(id)),
                 ),
               )),
@@ -113,7 +115,7 @@ class _ExerciseTile extends StatelessWidget {
 
   String _details() {
     final parts = <String>[
-      isArabic ? ArabicNoun.sets.of(exercise.sets) : (exercise.sets == 1 ? '1 set' : '${exercise.sets} sets'),
+      TraineePlanStrings(isArabic).setCount(exercise.sets),
       if (exercise.reps?.isNotEmpty ?? false) isArabic ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
       if (exercise.durationSeconds != null)
         isArabic ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',

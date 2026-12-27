@@ -160,8 +160,10 @@ class ClassDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
 
+    // The page may be closed before the answer; its ref throws then, the container does not.
+    final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
     try {
       final gymId = ref.read(currentGymIdProvider);
@@ -170,8 +172,8 @@ class ClassDetailScreen extends ConsumerWidget {
       }
       final apiClient = ref.read(apiClientProvider);
       await apiClient.delete(ApiEndpoints.gymClassById(GymId(gymId), ClassId(classId)));
-      ref.invalidate(classDetailProvider(classId));
-      ref.invalidate(classesProvider);
+      container.invalidate(classDetailProvider(classId));
+      container.invalidate(classesProvider);
       messenger.showSnackBar(
         SnackBar(
           content: Text(isArabic ? 'تم إلغاء الحصة' : 'Class cancelled'),

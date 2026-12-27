@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../../core/unsaved_guard.dart';
 import '../../../../plans/data/session_plan_days.dart';
 import 'day_label_picker.dart';
 import 'exercise_progress_providers.dart';
@@ -47,6 +48,9 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   SessionTemplate? _template;
   bool _planOffered = false;
   bool _savedOffered = false;
+
+  /// The coach changed something here that is not saved yet; what a day or the plan filled in is not.
+  bool _hasOwnChanges = false;
 
   /// The form opened on what was already saved for this session: the coach is editing it.
   bool _editingSaved = false;
@@ -337,7 +341,19 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnsavedGuard(
+        hasUnsaved: _hasOwnChanges && _draft.hasEntries,
+        isArabic: _isArabic,
+        body: _t('التمارين اللي كتبتها لسه ماتحفظتش.', 'The exercises you wrote are not saved yet.'),
+        child: _page(context),
+      );
+
+  void _changed([VoidCallback? change]) => setState(() {
+        change?.call();
+        _hasOwnChanges = true;
+      });
+
+  Widget _page(BuildContext context) {
     // Warm the board so picking a day can pre-fill last time's numbers.
     final boardState = ref.watch(clientExerciseProgressProvider(widget.clientId));
     final board = boardState.valueOrNull;
@@ -403,8 +419,8 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
                 draft: row,
                 isArabic: _isArabic,
                 showErrors: _showErrors,
-                onChanged: () => setState(() {}),
-                onRemove: () => setState(() => _draft.rows.remove(row)),
+                onChanged: _changed,
+                onRemove: () => _changed(() => _draft.rows.remove(row)),
               ),
             OutlinedButton.icon(
               onPressed: () => setState(() => _draft.rows.add(ExerciseRowDraft())),

@@ -146,8 +146,6 @@ class SecureStorageService {
     await _storage.delete(key: key.name);
   }
 
-  Future<bool> hasKey(SecureStorageKey key) async => await read(key) != null;
-
   /// The web only: a login is saved in the browser but can no longer be read back (its
   /// browser key changed or the browser blocks storage). [read] treats that as "nothing
   /// saved"; this lets the login screen say why the password is asked for again.
