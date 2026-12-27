@@ -121,6 +121,8 @@ class MemberApp {
   final PhonePushes pushes = PhonePushes();
   final LiveChat liveChat = LiveChat();
   final PhoneShareSheet shareSheet = PhoneShareSheet();
+  /// Parts of the phone a test stands in for (the camera, the reader of a photo's text).
+  final overrides = <Override>[];
   final FakeSecureStorage storage = FakeSecureStorage();
   ProviderContainer? _container;
   ProviderContainer get container => _container!;
@@ -176,6 +178,7 @@ class MemberApp {
       featureFlagServiceProvider.overrideWith(createTraineeFeatureFlagService),
       brandingHubServiceProvider.overrideWithValue(null),
       chatRealtimeProvider.overrideWithValue(liveChat),
+      ...overrides,
     ]);
     container.read(apiClientProvider).dio
       ..httpClientAdapter = server.http

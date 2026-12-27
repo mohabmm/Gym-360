@@ -93,22 +93,40 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
   }
 
   Future<void> _scan(ImageSource source) async {
-    final path = await ref.read(inBodyPhotoPickerProvider)(source);
+    final path = await _pick(source);
     if (path == null || !mounted) return;
 
     setState(() => _isReading = true);
+    final reading = await _read(path);
+    if (!mounted) return;
+    setState(() => _isReading = false);
+    _fill(reading);
+    if (reading.isEmpty) {
+      _snack(_t('لم نتمكن من قراءة الورقة. صوّرها في إضاءة جيدة أو أدخل القيم بنفسك.',
+          "Couldn't read the sheet. Retake it in good light, or type the values in."));
+    }
+  }
+
+  /// Null when the member closed the camera, or the phone does not let the app use it.
+  Future<String?> _pick(ImageSource source) async {
     try {
-      final reading = await ref.read(inBodyTextReaderProvider).read(path);
-      if (!mounted) return;
-      _fill(reading);
-      if (reading.isEmpty) {
-        _snack(_t('لم نتمكن من قراءة الورقة. صوّرها في إضاءة جيدة أو أدخل القيم بنفسك.',
-            "Couldn't read the sheet. Retake it in good light, or type the values in."));
-      }
+      return await ref.read(inBodyPhotoPickerProvider)(source);
     } catch (_) {
-      if (mounted) _snack(_t('تعذرت قراءة الصورة', 'Could not read the photo'));
-    } finally {
-      if (mounted) setState(() => _isReading = false);
+      if (mounted) {
+        _snack(_t('الموبايل مش سامح للتطبيق بالكاميرا أو الصور. افتحها من إعدادات الموبايل.',
+            "Your phone doesn't let the app use the camera or photos. Allow it in the phone's settings."));
+      }
+      return null;
+    }
+  }
+
+  /// A photo that cannot be read (or a browser, which has no reader) reads as an empty sheet:
+  /// the member types the numbers in.
+  Future<InBodyReading> _read(String path) async {
+    try {
+      return await ref.read(inBodyTextReaderProvider).read(path);
+    } catch (_) {
+      return const InBodyReading();
     }
   }
 
@@ -155,8 +173,9 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
       _snack(_t('تم حفظ قياسات InBody', 'InBody results saved'));
       context.pop();
     } catch (e) {
-      final message = e is ApiException && e.statusCode == 400 && e.message.isNotEmpty
-          ? e.message
+      // The server's own words name its fields, in English.
+      final message = e is ApiException && e.statusCode == 400
+          ? _t('في رقم مش مظبوط. راجع الأرقام على ورقة الجهاز.', "One of the numbers can't be right. Check them on the sheet.")
           : _t('تعذر حفظ القياسات', 'Could not save the results');
       if (mounted) _snack(message, error: true);
     } finally {

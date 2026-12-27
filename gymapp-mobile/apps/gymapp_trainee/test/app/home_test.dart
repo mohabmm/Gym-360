@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
+
+import '../phone/session_fixtures.dart';
+import 'languages.dart';
+import 'member_app.dart';
+
+void main() {
+  MemberApp.setUpPhone();
+  group('home', _homeTests);
+  group('what the gym announced', _announcementTests);
+  group('the next booked session', _nextSessionTests);
+  group('asking for a package', _packageTests);
+}
+
+void _homeTests() {
+  memberTest('pulling it down asks for everything on it again', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [
+        {...runningPackageJson(), 'remainingSessions': 1},
+      ],
+    };
+    await app.open(tester);
+    final shown = [
+      ApiEndpoints.myPackages,
+      ApiEndpoints.sessions,
+      ApiEndpoints.upcomingSessions,
+      ApiEndpoints.packageInterestMine,
+      ApiEndpoints.myExerciseProgress,
+      ApiEndpoints.progressJourney,
+      ApiEndpoints.progressDashboard,
+      ApiEndpoints.myPlan,
+    ];
+    final before = {for (final path in shown) path: app.server.reads(path)};
+
+    await tester.fling(find.byType(CustomScrollView), const Offset(0, 2500), 4000);
+    await MemberApp.settle(tester);
+
+    expect([for (final path in shown) if (app.server.reads(path) <= before[path]!) path], isEmpty);
+  });
+
+  memberTest('the gym\'s logo opens checking in, only where the gym uses it', (tester, app) async {
+    final logo = find.bySemanticsLabel('الدخول إلى النادي');
+    await app.open(tester);
+    await app.tap(tester, logo);
+    expect(app.at, AppRoutes.checkin);
+
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    await app.restart(tester);
+
+    expect(logo, findsNothing);
+  });
+
+  memberTest('a coach nobody wrote on the package is the one the desk assigned', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [
+        {...runningPackageJson(), 'trainerName': ' '},
+      ],
+    };
+    await app.open(tester);
+
+    expect(find.descendant(of: find.byKey(const Key('journey_hero')), matching: find.textContaining('Omar')), findsOneWidget);
+  });
+}
+
+void _announcementTests() {
+  Map<String, dynamic> announcement(int i, {String? titleAr}) =>
+      {'id': 'a$i', 'gymId': 'gym-1', 'title': 'News $i', 'content': 'Text $i', 'titleAr': titleAr, 'category': 'General', 'status': 'Published'};
+  final path = ApiEndpoints.gymAnnouncements(const GymId('gym-1'));
+
+  memberTest('the latest three are on home, in Arabic where the gym wrote it, and lead to the rest', (tester, app) async {
+    app.server.answers[path] = {
+      'items': [announcement(1, titleAr: 'خبر 1'), announcement(2), announcement(3), announcement(4)],
+    };
+    await app.open(tester);
+
+    expect([for (final text in ['خبر 1', 'News 1', 'News 2', 'News 3', 'News 4']) find.text(text).evaluate().length], [1, 0, 1, 1, 0]);
+    await app.tap(tester, find.text('News 2'));
+    expect(app.at, AppRoutes.announcements);
+  });
+
+  memberTest('nothing announced leaves no empty box', (tester, app) async {
+    app.server.answers[path] = {'items': <dynamic>[]};
+    await app.open(tester);
+
+    expect(find.text('إعلانات الصالة'), findsNothing);
+  });
+}
+
+void _nextSessionTests() {
+  Map<String, dynamic> booked(String id, int day, {String coach = 'trainer-1'}) =>
+      {...sessionJson(bookedSession(id, DateTime.now().add(Duration(days: day)))), 'trainerId': coach};
+
+  for (final (coach, says) in const [('trainer-1', 'مع Omar'), ('trainer-9', 'مع المدرب')]) {
+    memberTest('is the first one, "$says" when it is with $coach, and opens the sessions', (tester, app) async {
+      app.server.answers[ApiEndpoints.upcomingSessions] = [booked('n1', 2, coach: coach), booked('n2', 9)];
+      await app.open(tester);
+
+      await app.tap(tester, find.text(says));
+
+      expect(app.at, AppRoutes.schedule);
+    });
+  }
+}
+
+void _packageTests() {
+  const sent = Key('interest_request_sent');
+  Map<String, dynamic> running(int left) => {
+        'items': [
+          {...runningPackageJson(), 'remainingSessions': left},
+          ...finishedPackagesJson(),
+        ],
+      };
+  Map<String, dynamic> pending(String? package, {int? sessions}) =>
+      {'pending': true, 'createdAt': '2026-12-20T10:00:00Z', 'requestedPackageName': package, 'requestedSessions': sessions};
+
+  memberTest('with 2 left the member picks one, the desk gets it, and every renew button says it was sent', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPackages] = running(2);
+    await app.open(tester);
+
+    await app.tap(tester, find.byType(InterestButton).first);
+    await app.tap(tester, find.byKey(const Key('interest_package_t20')));
+    app.server.answers[ApiEndpoints.packageInterestMine] = pending('20 Sessions');
+    await app.tap(tester, find.byKey(const Key('interest_send_package')));
+
+    expect(app.server.sent('POST', ApiEndpoints.packageInterest), [
+      {'sourcePackageId': 'pkg-1', 'templateId': 't20'},
+    ]);
+    expect(find.text('تم! سيتواصل معك الاستقبال قريبًا'), findsOneWidget);
+    for (final path in [AppRoutes.home, AppRoutes.membership]) {
+      await app.go(tester, path);
+      expect(find.byKey(sent), findsWidgets, reason: path);
+      expect(find.descendant(of: find.byType(InterestButton), matching: find.byType(FilledButton)), findsNothing, reason: path);
+    }
+  });
+
+  memberTestInBothLanguages('that did not go says so, and the button is still there', given: (app) {
+    app.server.answers[ApiEndpoints.myPackages] = running(1);
+    app.server.answers[ApiEndpoints.packageTemplates] = <dynamic>[];
+    app.server.refuse(ApiEndpoints.packageInterest, 500);
+  }, (tester, app, isArabic) async {
+    await app.tap(tester, find.byType(InterestButton).first);
+
+    expect(find.text(isArabic ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'), findsOneWidget);
+    expect(find.byKey(sent), findsNothing);
+    expectOneLanguage(tester, app);
+  });
+
+  for (final (what, mine) in [
+    ('by its name', pending('20 Sessions', sessions: 10)),
+    ('by its size when the gym renamed it', pending('العرض القديم', sessions: 20)),
+  ]) {
+    memberTest('the one asked for is found $what, and can be changed', (tester, app) async {
+      app.server.answers
+        ..[ApiEndpoints.myPackages] = running(1)
+        ..[ApiEndpoints.packageInterestMine] = mine;
+      await app.open(tester);
+
+      await app.tap(tester, find.byKey(const Key('interest_change_package')).first);
+      expect(find.descendant(of: find.byKey(const Key('interest_package_t20')), matching: find.byIcon(Icons.radio_button_checked)),
+          findsOneWidget);
+      await app.tap(tester, find.byKey(const Key('interest_package_t10')));
+      await app.tap(tester, find.byKey(const Key('interest_send_package')));
+
+      expect((app.server.sent('POST', ApiEndpoints.packageInterest).single as Map)['templateId'], 't10');
+      expect(find.text('تم تغيير الباقة'), findsOneWidget);
+    });
+  }
+
+  memberTestInBothLanguages('the list and the request are in the member\'s language', given: (app) {
+    app.server.answers
+      ..[ApiEndpoints.myPackages] = running(1)
+      ..[ApiEndpoints.packageInterestMine] = pending(null, sessions: 12);
+  }, (tester, app, isArabic) async {
+    expectOneLanguage(tester, app);
+    await app.tap(tester, find.byKey(const Key('interest_change_package')).first);
+    expectOneLanguage(tester, app);
+  });
+
+  memberTest('a new trial beside a running package is not called a free trial', (tester, app) async {
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [
+        runningPackageJson(),
+        {...trialPackageJson(), 'status': 'Active', 'remainingSessions': 3},
+      ],
+    };
+    await app.open(tester);
+
+    expect(find.descendant(of: find.byKey(const Key('journey_hero')), matching: find.text('تجربة مجانية')), findsNothing);
+
+    expect(find.byKey(const Key('journey_sessions_left')), findsOneWidget);
+  });
+}
