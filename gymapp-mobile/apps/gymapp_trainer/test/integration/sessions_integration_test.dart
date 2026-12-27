@@ -74,9 +74,11 @@ Future<void> _open(WidgetTester tester, {String at = '/sessions/session-1/live',
   await tester.pumpAndSettle();
 }
 
-Future<void> _addSet(WidgetTester tester, String exercise, String reps, String weight) async {
+typedef _WrittenSet = ({String exercise, String reps, String weight});
+
+Future<void> _addSet(WidgetTester tester, _WrittenSet set) async {
   await tapAndSettle(tester, find.text('Add Set'));
-  await fillFields(tester, {'Exercise': exercise, 'Reps': reps, 'Weight (kg)': weight});
+  await fillFields(tester, {'Exercise': set.exercise, 'Reps': set.reps, 'Weight (kg)': set.weight});
   await tapAndSettle(tester, find.text('Log'));
 }
 
@@ -125,9 +127,9 @@ void _liveTests() {
     _serverSavesExercises();
     await _open(tester);
     expect(find.text('Mona Ali'), findsOneWidget);
-    await _addSet(tester, 'Squat', '10', '60');
-    await _addSet(tester, 'Squat', '8', '70');
-    await _addSet(tester, 'Push up', '15', '');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
+    await _addSet(tester, (exercise: 'Squat', reps: '8', weight: '70'));
+    await _addSet(tester, (exercise: 'Push up', reps: '15', weight: ''));
 
     await _complete(tester);
 
@@ -156,7 +158,7 @@ void _liveTests() {
 
   testWidgets('a session that is not completed keeps the coach on it, with the sets still there', (tester) async {
     await _open(tester);
-    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
 
     await tapAndSettle(tester, find.text('Complete Session'));
     await tapAndSettle(tester, find.text('Cancel'));
@@ -169,7 +171,7 @@ void _liveTests() {
   testWidgets('sets that could not be saved are said, so the coach writes them again', (tester) async {
     t.adapter.onPost(ApiEndpoints.sessionExerciseLogs(_session), respond: (_) => t.adapter.error(503));
     await _open(tester);
-    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
 
     await _complete(tester);
 
@@ -187,8 +189,8 @@ void _logTests() {
   testWidgets('an exercise added on the log is saved after the ones done live, which stay as they were', (tester) async {
     _serverSavesExercises();
     await _open(tester);
-    await _addSet(tester, 'Squat', '10', '60');
-    await _addSet(tester, 'Squat', '8', '70');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
+    await _addSet(tester, (exercise: 'Squat', reps: '8', weight: '70'));
     await _complete(tester);
     expect(find.text('Saved from the session: Squat'), findsOneWidget);
 
@@ -237,7 +239,7 @@ void _logTests() {
   testWidgets('when what was saved live cannot be read, nothing is saved over it', (tester) async {
     _serverSavesExercises();
     await _open(tester);
-    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
     await _complete(tester);
     final squat = _saved;
     await addExercise(tester, 'Row');
@@ -278,7 +280,7 @@ void _leavingTests() {
     await _open(tester, at: '/home');
     GoRouter.of(tester.element(find.text('home'))).push('/sessions/session-1/live');
     await tester.pumpAndSettle();
-    await _addSet(tester, 'Squat', '10', '60');
+    await _addSet(tester, (exercise: 'Squat', reps: '10', weight: '60'));
 
     await tapAndSettle(tester, find.byType(BackButton));
     await tapAndSettle(tester, find.text('Stay'));

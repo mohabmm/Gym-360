@@ -29,9 +29,9 @@ void _today(List<Map<String, dynamic>> sessions, {int waiting = 0}) => t.adapter
 
 Finder _onHome(String text) => find.descendant(of: find.byType(TrainerHomeScreen), matching: find.text(text));
 
-/// The big number on the card called [label].
-String _number(WidgetTester tester, String label) =>
-    tester.widget<StatCard>(find.ancestor(of: _onHome(label), matching: find.byType(StatCard)).first).value;
+/// The big number on the card with this [label].
+String _number(WidgetTester tester, Finder label) =>
+    tester.widget<StatCard>(find.ancestor(of: label, matching: find.byType(StatCard)).first).value;
 
 void main() {
   setUp(() async {
@@ -60,7 +60,7 @@ void _ptGymTests() {
     await openCoachApp(tester, t);
 
     expect(_onHome('Coach Omar Hassan'), findsOneWidget);
-    expect(_number(tester, 'Clients'), '1');
+    expect(_number(tester, _onHome('Clients')), '1');
     for (final missing in ['Pending', 'Messages', "Today's Schedule", 'Quick Actions']) {
       expect(_onHome(missing), findsNothing, reason: missing);
     }
@@ -91,7 +91,7 @@ void _bookingTests() {
     t.adapter.onGet(ApiEndpoints.conversations,
         respond: (_) => t.adapter.ok([{...Samples.conversation(), 'unreadCount': 4}]));
     final app = await openCoachApp(tester, t, features: _everything);
-    expect((_number(tester, 'Pending'), _number(tester, 'Messages')), ('2', '4'));
+    expect((_number(tester, _onHome('Pending')), _number(tester, _onHome('Messages'))), ('2', '4'));
     expect(_onHome('No sessions today'), findsOneWidget);
 
     for (final (label, address) in [
@@ -137,14 +137,14 @@ void _bookingTests() {
       ..onGet(ApiEndpoints.gymMembers(kGym), respond: (_) => answer({'items': [Samples.clientUser()], 'totalCount': 7}));
     await openCoachApp(tester, t, features: {_booking});
     expect(_onHome('No sessions today'), findsNothing);
-    expect(_number(tester, 'Clients'), '-');
+    expect(_number(tester, _onHome('Clients')), '-');
     expect(_onHome('0'), findsOneWidget, reason: 'only "new clients": the packages did load');
 
     broken = false;
     final failed = find.ancestor(of: find.textContaining("today's sessions"), matching: find.byType(AppErrorWidget));
     await tapAndSettle(tester, find.descendant(of: failed, matching: find.text('Retry')));
     expect(_onHome('No sessions today'), findsOneWidget);
-    expect(_number(tester, 'Clients'), '7');
+    expect(_number(tester, _onHome('Clients')), '7');
     expect(_onHome('58'), findsOneWidget);
   });
 }
