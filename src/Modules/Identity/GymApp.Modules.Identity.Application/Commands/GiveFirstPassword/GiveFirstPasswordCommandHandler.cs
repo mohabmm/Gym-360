@@ -53,7 +53,7 @@ internal sealed class GiveFirstPasswordCommandHandler : ICommandHandler<GiveFirs
 
     // Not the gym's staff or its owner: whoever is at the desk could take over their account.
     private static bool IsMemberOrCoachOf(User user, Guid gymId) =>
-        user.Role is UserRole.Trainee or UserRole.Trainer
+        user is { Status: not UserStatus.Deleted, Role: UserRole.Trainee or UserRole.Trainer }
         && user.GymMemberships.Any(m => m.IsActiveAs(gymId, user.Role));
 
     private async Task<Result> EnsureSignInEmailAsync(User user, string? typed, CancellationToken cancellationToken)
