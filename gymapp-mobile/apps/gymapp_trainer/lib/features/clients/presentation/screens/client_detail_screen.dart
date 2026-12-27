@@ -437,6 +437,11 @@ class _ProgressTab extends ConsumerWidget {
     );
   }
 
+  /// Between two packages the coach still reads the client's progress, but changes nothing.
+  String _goalNotSaved(ApiException e) => e.statusCode == 403
+      ? (isArabic ? 'هذا العميل ليس لديه باقة معك' : 'This client has no package with you')
+      : (isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again.");
+
   Future<void> _editGoal(BuildContext context, WidgetRef ref, ProgressJourney journey) async {
     final messenger = ScaffoldMessenger.of(context);
     final selection = await showGoalPicker(
@@ -450,10 +455,8 @@ class _ProgressTab extends ConsumerWidget {
     if (selection == null) return;
     try {
       await setClientGoal(ref, clientId, selection);
-    } on ApiException catch (_) {
-      messenger.showSnackBar(SnackBar(
-        content: Text(isArabic ? 'تعذر حفظ الهدف، حاول مرة أخرى' : "Couldn't save the goal. Try again."),
-      ));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_goalNotSaved(e))));
     }
   }
 }

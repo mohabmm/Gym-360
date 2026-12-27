@@ -336,6 +336,12 @@ void _progressTests() {
     expect(find.text("Couldn't save the goal. Try again."), findsOneWidget);
   });
 
+  testWidgets('a goal for a client whose package is finished says there is no package', (tester) async {
+    t.adapter.onPut(goalPath, respond: (_) => t.adapter.error(403));
+    await setGoal(tester, '');
+    expect(find.text('This client has no package with you'), findsOneWidget);
+  });
+
   testWidgets('progress that cannot load can be tried again', (tester) async {
     t = buildTestApiClient();
     var broken = true;
