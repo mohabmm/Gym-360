@@ -10,12 +10,19 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="NSubstitute" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="NSubstitute" />
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- API host: the chat hub lives here -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\API\GymApp.Api\GymApp.Api.csproj" />
   </ItemGroup>
 
   <!-- Common projects -->

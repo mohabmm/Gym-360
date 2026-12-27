@@ -30,7 +30,7 @@ internal static class GymCalendar
     }
 
     /// <summary>
-    /// Where the gym's current day, week (from Sunday) and month start, as UTC instants to
+    /// Where the gym's current day, week (from Saturday) and month start, as UTC instants to
     /// compare with stored check-in times.
     /// </summary>
     public static CheckInWindows CheckInWindowsAt(DateTime utcNow)
@@ -38,9 +38,12 @@ internal static class GymCalendar
         var today = LocalDate(utcNow);
         return new CheckInWindows(
             StartOfDayUtc(today),
-            StartOfDayUtc(today.AddDays(-(int)today.DayOfWeek)),
+            StartOfDayUtc(today.AddDays(-DaysSinceSaturday(today))),
             StartOfDayUtc(new DateOnly(today.Year, today.Month, 1)));
     }
+
+    // DayOfWeek counts from Sunday; a gym week in Egypt opens the day before it.
+    private static int DaysSinceSaturday(DateOnly day) => ((int)day.DayOfWeek + 1) % 7;
 
     private static TimeZoneInfo Resolve()
     {
