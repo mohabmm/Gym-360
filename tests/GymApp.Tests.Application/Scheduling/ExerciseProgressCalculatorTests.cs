@@ -162,6 +162,19 @@ public sealed class ExerciseProgressCalculatorTests
         board.Days.Should().ContainSingle(d => d.Label == null);
     }
 
+    // Working sets read before the warm-up made the warm-up the exercise's last weight and next target.
+    [Fact]
+    public void An_exercise_done_twice_in_a_session_is_read_in_the_order_it_was_done()
+    {
+        var workingSets = Lift("Bench press") with { OrderIndex = 2, Weight = 80m };
+        var warmUp = Lift("Bench press") with { OrderIndex = 0, Weight = 40m };
+
+        var bench = Board(Logged(new On(1), workingSets, warmUp)).Dto.Exercises.Single();
+
+        bench.Entries.Select(e => e.Weight).Should().Equal(40m, 80m);
+        bench.Trend.LatestWeight.Should().Be(80m);
+    }
+
     [Fact]
     public void Library_exercise_id_wins_over_the_name()
     {
