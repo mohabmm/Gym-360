@@ -576,6 +576,7 @@ class _NotificationPreferencesSheetState
   bool _saving = false;
 
   Future<void> _update(NotificationPreferenceModel next) async {
+    final saved = _prefs;
     setState(() {
       _prefs = next;
       _saving = true;
@@ -584,6 +585,8 @@ class _NotificationPreferencesSheetState
       await widget.onSave(next);
     } catch (e) {
       if (mounted) {
+        // The switch shows what the server has, not a choice it did not take.
+        if (identical(_prefs, next)) setState(() => _prefs = saved);
         showFriendlyError(context, e);
       }
     } finally {
