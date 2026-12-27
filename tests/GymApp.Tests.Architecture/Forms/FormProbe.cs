@@ -14,13 +14,22 @@ internal sealed class FormProbe
     private const int LargestNumber = 10_000_000;
 
     private readonly Type _command;
-    private readonly IReadOnlyList<IValidator> _rules;
-    private readonly JsonObject _good;
+    private readonly GoodForm _good;
+    private readonly IReadOnlyDictionary<Type, Func<AnswerPlace, string?>> _limitsOf;
     private readonly List<string> _lines = [];
 
     public FormProbe(Type command, IReadOnlyList<IValidator> rules)
     {
-        (_command, _rules, _good) = (command, rules, FormSamples.Of(command));
+        (_command, _good) = (command, new GoodForm(command, rules));
+        _limitsOf = new Dictionary<Type, Func<AnswerPlace, string?>>
+        {
+            [typeof(string)] = TextLimits,
+            [typeof(Guid)] = place => Takes(place, JsonValue.Create(Guid.Empty)) ? "" : ", a real one",
+            [typeof(DateTime)] = place => DateLimits(place, day => JsonValue.Create(day)),
+            [typeof(DateOnly)] = place => DateLimits(place, day => JsonValue.Create(DateOnly.FromDateTime(day))),
+            [typeof(bool)] = _ => null,
+            [typeof(decimal)] = place => NumberLimits(place, 100),
+        };
     }
 
     /// <summary>Only a request that is taken as it is shows what one changed answer does.</summary>
@@ -31,105 +40,108 @@ internal sealed class FormProbe
 
     public IReadOnlyList<string> Describe()
     {
-        _lines.AddRange(Problems(_good).Select(problem => $"  {NotGood} {problem}"));
+        _lines.AddRange(_good.Problems().Select(problem => $"  {NotGood} {problem}"));
         if (_lines.Count == 0)
-            DescribeAll(_command, []);
+            DescribeAll(_command, AnswerPlace.WholeForm);
         return _lines;
     }
 
     /// <summary>Whether the rules take the good request with these answers changed, written as JSON.</summary>
-    public bool TakesWith(string changes)
-    {
-        var form = _good.DeepClone().AsObject();
-        foreach (var (question, answer) in JsonNode.Parse(changes)!.AsObject())
-            form[question] = answer?.DeepClone();
-        return Problems(form).Count == 0;
-    }
+    public bool TakesWith(string changes) => _good.ProblemsWith(JsonNode.Parse(changes)!.AsObject()).Count == 0;
 
     /// <summary>The longest text the rules take for one answer; "Address.City" and "Sets.0.Notes" are answers too.</summary>
     public int LongestTaken(string answer)
     {
-        var path = answer.Split('.');
-        var text = Read(_good, path)!.GetValue<string>();
-        return Largest(text.Length, LongestText, length => Takes(path, text.PadRight(length, text[^1])));
+        var place = AnswerPlace.Of(answer);
+        return LongestTaken(place, TextAt(place));
     }
 
     /// <summary>The largest number the rules take for one answer.</summary>
     public int LargestTaken(string answer)
     {
-        var path = answer.Split('.');
-        return Largest(Read(_good, path)!.GetValue<int>(), int.MaxValue, number => Takes(path, JsonValue.Create(number)));
+        var place = AnswerPlace.Of(answer);
+        return Largest(NumberAt(place), int.MaxValue, number => Takes(place, JsonValue.Create(number)));
     }
 
-    private void DescribeAll(Type type, string[] path)
+    private int LongestTaken(AnswerPlace place, string text) =>
+        Largest(text.Length, LongestText, length => Takes(place, text.PadRight(length, text[^1])));
+
+    private string TextAt(AnswerPlace place) => _good.AnswerAt(place)!.GetValue<string>();
+
+    private int NumberAt(AnswerPlace place) => _good.AnswerAt(place)!.GetValue<int>();
+
+    private void DescribeAll(Type type, AnswerPlace place)
     {
         foreach (var question in FormSamples.Questions(type))
-            Describe(question.PropertyType, [.. path, question.Name]);
+            Describe(question.PropertyType, place.Inside(question.Name));
     }
 
-    private void Describe(Type type, string[] path)
+    private void Describe(Type type, AnswerPlace place)
     {
         var plain = Nullable.GetUnderlyingType(type) ?? type;
         if (FormSamples.ItemOf(plain) is { } item)
-            DescribeList(item, path);
-        else if (plain.IsClass && plain != typeof(string) && !typeof(Stream).IsAssignableFrom(plain) && Read(_good, path) is JsonObject { Count: > 0 })
-            DescribePart(plain, path);
-        else if (Limits(plain, path) is { } limits)
-            _lines.Add($"  {string.Join('.', path)}: {Presence(type, path)}{limits}");
+            DescribeList(item, place);
+        else if (IsPart(plain) && _good.AnswerAt(place) is JsonObject { Count: > 0 })
+            DescribePart(plain, place);
+        else if (Limits(plain, place) is { } limits)
+            _lines.Add($"  {place}: {Presence(type, place)}{limits}");
     }
 
-    private void DescribePart(Type type, string[] path)
+    private static bool IsPart(Type type) =>
+        type.IsClass && type != typeof(string) && !typeof(Stream).IsAssignableFrom(type);
+
+    private void DescribePart(Type type, AnswerPlace place)
     {
-        _lines.Add($"  {string.Join('.', path)}: {(Takes(path, null) ? "optional" : "needed")}");
-        DescribeAll(type, path);
+        _lines.Add($"  {place}: {OptionalOrNeeded(place)}");
+        DescribeAll(type, place);
     }
 
-    private void DescribeList(Type item, string[] path)
+    private string OptionalOrNeeded(AnswerPlace place) => Takes(place, null) ? "optional" : "needed";
+
+    private void DescribeList(Type item, AnswerPlace place)
     {
-        if (Read(_good, path) is not JsonArray { Count: 1 } list)
+        if (_good.AnswerAt(place) is not JsonArray { Count: 1 } list)
             return;
-        var most = Largest(1, 500, count => Takes(path, new JsonArray(Enumerable.Repeat(list[0], count).Select(one => one?.DeepClone()).ToArray())));
-        _lines.Add($"  {string.Join('.', path)}: {(Takes(path, null) ? "optional" : "needed")}" +
-                   $"{(Takes(path, new JsonArray()) ? "" : ", at least one")}{(most == 500 ? "" : $", at most {most}")}");
-        Describe(item, [.. path, "0"]);
+        var most = Largest(1, 500, count => Takes(place, new JsonArray(Enumerable.Repeat(list[0], count).Select(one => one?.DeepClone()).ToArray())));
+        _lines.Add($"  {place}: {OptionalOrNeeded(place)}" +
+                   $"{(Takes(place, new JsonArray()) ? "" : ", at least one")}{(most == 500 ? "" : $", at most {most}")}");
+        Describe(item, place.Inside("0"));
     }
 
-    private string Presence(Type type, string[] path)
+    private string Presence(Type type, AnswerPlace place)
     {
-        var canBeEmpty = Nullable.GetUnderlyingType(type) is not null || type.IsClass;
-        if (!canBeEmpty && (type.IsEnum || type.IsPrimitive || type == typeof(decimal)))
+        if (Nullable.GetUnderlyingType(type) is not null || type.IsClass)
+            return OptionalOrNeeded(place);
+        if (IsNumber(type))
             return "a number";
-        return Takes(path, canBeEmpty ? null : JsonSerializer.SerializeToNode(Activator.CreateInstance(type))) ? "optional" : "needed";
+        return Takes(place, JsonSerializer.SerializeToNode(Activator.CreateInstance(type))) ? "optional" : "needed";
     }
+
+    private static bool IsNumber(Type type) => type.IsEnum || type.IsPrimitive || type == typeof(decimal);
 
     /// <summary>Null when there is nothing worth saying about this kind of answer.</summary>
-    private string? Limits(Type type, string[] path) => type switch
+    private string? Limits(Type type, AnswerPlace place)
     {
-        _ when type == typeof(string) => TextLimits(path),
-        _ when type == typeof(Guid) => Takes(path, JsonValue.Create(Guid.Empty)) ? "" : ", a real one",
-        _ when type == typeof(DateTime) || type == typeof(DateOnly) => DateLimits(type, path),
-        { IsEnum: true } => Takes(path, JsonValue.Create(99)) ? ", any number" : ", a known one",
-        _ when type == typeof(bool) || type == typeof(TimeOnly) || type == typeof(TimeSpan) => null,
-        { IsPrimitive: true } => NumberLimits(path, 1),
-        _ when type == typeof(decimal) => NumberLimits(path, 100),
-        _ => null
-    };
+        if (type.IsEnum)
+            return Takes(place, JsonValue.Create(99)) ? ", any number" : ", a known one";
+        if (_limitsOf.TryGetValue(type, out var limits))
+            return limits(place);
+        return type.IsPrimitive ? NumberLimits(place, 1) : null;
+    }
 
-    private string TextLimits(string[] path)
+    private string TextLimits(AnswerPlace place)
     {
-        var text = Read(_good, path)!.GetValue<string>();
-        var longest = Largest(text.Length, LongestText, length => Takes(path, text.PadRight(length, text[^1])));
-        var shortest = Enumerable.Range(1, text.Length).First(length => Takes(path, text[..length]));
-        var form = Takes(path, new string('?', text.Length)) ? "" : ", only in its own form";
-        return $"{(Takes(path, "") ? "" : ", not blank")}{(shortest == 1 || form == "" ? "" : $", at least {shortest} letters")}" +
+        var text = TextAt(place);
+        var longest = LongestTaken(place, text);
+        var shortest = Enumerable.Range(1, text.Length).First(length => Takes(place, text[..length]));
+        var form = Takes(place, new string('?', text.Length)) ? "" : ", only in its own form";
+        return $"{(Takes(place, "") ? "" : ", not blank")}{(shortest == 1 || form == "" ? "" : $", at least {shortest} letters")}" +
                $"{form}, {(longest == LongestText ? "any length" : $"up to {longest} letters")}";
     }
 
-    private string DateLimits(Type type, string[] path)
+    private string DateLimits(AnswerPlace place, Func<DateTime, JsonNode?> written)
     {
-        bool TakesDay(int days) => Takes(path, type == typeof(DateOnly)
-            ? JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(days)))
-            : JsonValue.Create(DateTime.UtcNow.AddDays(days)));
+        bool TakesDay(int days) => Takes(place, written(DateTime.UtcNow.AddDays(days)));
         return (TakesDay(-3), TakesDay(3)) switch
         {
             (true, true) => ", any day",
@@ -139,10 +151,10 @@ internal sealed class FormProbe
         };
     }
 
-    private string NumberLimits(string[] path, int steps)
+    private string NumberLimits(AnswerPlace place, int steps)
     {
-        bool TakesStep(int step) => Takes(path, steps == 1 ? JsonValue.Create(step) : JsonValue.Create((decimal)step / steps));
-        var good = (int)(Read(_good, path)!.GetValue<int>() * steps);
+        bool TakesStep(int step) => Takes(place, steps == 1 ? JsonValue.Create(step) : JsonValue.Create((decimal)step / steps));
+        var good = NumberAt(place) * steps;
         var most = Largest(good, LargestNumber, TakesStep);
         var least = -Largest(-good, LargestNumber, step => TakesStep(-step));
         var few = steps == 1 ? Enumerable.Range(-1, 200).Where(TakesStep).ToList() : [];
@@ -165,34 +177,18 @@ internal sealed class FormProbe
         return yes;
     }
 
-    private bool Takes(string[] path, JsonNode? answer)
+    private bool Takes(AnswerPlace place, JsonNode? answer)
     {
-        var form = _good.DeepClone().AsObject();
-        var parent = Read(form, path[..^1])!;
-        if (parent is JsonArray list)
-            list[int.Parse(path[^1])] = answer;
-        else
-            parent[path[^1]] = answer;
         try
         {
-            return Problems(form).Count == 0;
+            return _good.ProblemsWith(place, answer).Count == 0;
         }
         catch (NullReferenceException) when (answer is null)
         {
             // A whole part is put together by the server itself and is never missing.
-            if (Read(_good, path) is not JsonObject || path.Length > 1)
-                _lines.Add($"  {Breaks} {string.Join('.', path)}");
+            if (_good.AnswerAt(place) is not JsonObject || place.IsInsideAPart)
+                _lines.Add($"  {Breaks} {place}");
             return false;
         }
-    }
-
-    private static JsonNode? Read(JsonNode form, string[] path) =>
-        path.Aggregate((JsonNode?)form, (node, name) => node is JsonArray list ? list[int.Parse(name)] : node![name]);
-
-    private List<string> Problems(JsonObject form)
-    {
-        var command = form.Deserialize(_command, FormSamples.Json)!;
-        IValidationContext Context() => (IValidationContext)Activator.CreateInstance(typeof(ValidationContext<>).MakeGenericType(_command), command)!;
-        return _rules.SelectMany(rule => rule.Validate(Context()).Errors).Select(error => $"{error.PropertyName}: {error.ErrorMessage}").ToList();
     }
 }

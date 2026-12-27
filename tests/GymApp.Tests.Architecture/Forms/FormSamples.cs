@@ -75,8 +75,6 @@ internal static class FormSamples
             return special?.DeepClone();
 
         type = Nullable.GetUnderlyingType(type) ?? type;
-        if (type == typeof(string))
-            return Texts.GetValueOrDefault(name, "text");
         if (Simple(type, name) is { } simple)
             return simple;
         if (ItemOf(type) is { } item)
@@ -84,18 +82,34 @@ internal static class FormSamples
         return IsMap(type) || above.Contains(type) ? new JsonObject() : Fill(type, path, above);
     }
 
-    private static JsonNode? Simple(Type type, string name) => type switch
+    /// <summary>One right answer for each kind of question, by the name of the question where that matters.</summary>
+    private static readonly Dictionary<Type, Func<string, JsonNode?>> SimpleAnswers = new()
     {
-        _ when type == typeof(Guid) => JsonValue.Create(new Guid("11111111-1111-1111-1111-111111111111")),
-        _ when type == typeof(bool) => JsonValue.Create(false),
-        _ when type == typeof(DateTime) => JsonValue.Create(DateTime.UtcNow),
-        _ when type == typeof(DateOnly) => JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow)),
-        _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "10:00:00"),
-        _ when type == typeof(byte[]) || typeof(Stream).IsAssignableFrom(type) => JsonValue.Create("AAAA"),
-        { IsEnum: true } => JsonValue.Create(Convert.ToInt32(Enum.GetValues(type).GetValue(0))),
-        { IsPrimitive: true } or { FullName: "System.Decimal" } => JsonValue.Create(Numbers.GetValueOrDefault(name, 4)),
-        _ => null
+        [typeof(string)] = name => Texts.GetValueOrDefault(name, "text"),
+        [typeof(Guid)] = _ => JsonValue.Create(new Guid("11111111-1111-1111-1111-111111111111")),
+        [typeof(bool)] = _ => JsonValue.Create(false),
+        [typeof(DateTime)] = _ => JsonValue.Create(DateTime.UtcNow),
+        [typeof(DateOnly)] = _ => JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow)),
+        [typeof(TimeOnly)] = TimeOfDay,
+        [typeof(TimeSpan)] = TimeOfDay,
+        [typeof(byte[])] = _ => JsonValue.Create("AAAA"),
+        [typeof(decimal)] = Number,
     };
+
+    private static JsonNode? TimeOfDay(string name) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "10:00:00");
+
+    private static JsonNode? Number(string name) => JsonValue.Create(Numbers.GetValueOrDefault(name, 4));
+
+    private static JsonNode? Simple(Type type, string name)
+    {
+        if (SimpleAnswers.TryGetValue(type, out var answer))
+            return answer(name);
+        if (typeof(Stream).IsAssignableFrom(type))
+            return JsonValue.Create("AAAA");
+        if (type.IsEnum)
+            return JsonValue.Create(Convert.ToInt32(Enum.GetValues(type).GetValue(0)));
+        return type.IsPrimitive ? Number(name) : null;
+    }
 
     public static Type? ItemOf(Type type) =>
         type == typeof(string) || type == typeof(byte[]) || IsMap(type) || !typeof(IEnumerable).IsAssignableFrom(type) ? null
