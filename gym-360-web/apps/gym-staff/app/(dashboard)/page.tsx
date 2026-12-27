@@ -57,7 +57,7 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
   const { data: members = [] } = useMembers();
   const { data: trainers = [] } = useTrainers();
   const { data: classes = [] } = useClasses(on.classes);
-  const { data: checkIns = [] } = useCheckIns(on.attendance);
+  const { data: checkIns = [] } = useCheckIns(on.attendance, 1);
   const { data: revenueData } = useRevenue(on.finance);
   const { data: trainerRankings = [] } = useTrainerRankings(on.coachBoard);
   return {

@@ -10,7 +10,6 @@ import { useMembers } from '@/lib/hooks/useMembers';
 import apiClient from '@/lib/api-client';
 import type { MemberCheckIn } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
-import { sameDay } from '@/lib/dashboard-stats';
 
 type CheckInMethod = 'qr' | 'numpad' | 'manual';
 
@@ -87,8 +86,7 @@ export default function CheckInsPage() {
   const staffId = session?.user?.id;
   const queryClient = useQueryClient();
 
-  const { data: latest = [] } = useCheckIns();
-  const checkIns = latest.filter((c) => sameDay(c.checkInTime, new Date()));
+  const { data: checkIns = [] } = useCheckIns();
   const { data: members = [] } = useMembers();
 
   const [showManualCheckIn, setShowManualCheckIn] = useState(false);

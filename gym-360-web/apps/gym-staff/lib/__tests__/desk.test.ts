@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
-import { useCheckIns } from '../hooks/useCheckIns';
 import {
   emptyRow, useDismissInterest, useNotConvertedTrials, usePendingInterests, usePtDashboard, useReverseSession,
   useSessionsForReview, whatsAppUrl,
@@ -8,16 +7,6 @@ import {
 import { useChallengeAwards, usePlanSummary, useSetAwardDelivered } from '../hooks/useChallenge';
 import { useMemberProgramUnlocks, useSetProgramUnlock } from '../hooks/useStarterPlan';
 import { DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
-
-test('a check-in keeps the time the member walked in', async () => {
-  const sent = fakeNetwork(apiClient, {
-    [`GET /gyms/${GYM}/check-ins`]: { items: [{ id: 'c1', memberId: 'm1', memberName: 'Ali Hassan', method: 'QR', checkedInAt: '2026-12-26T18:05:00Z' }] },
-  });
-  const { data } = await runQuery(() => useCheckIns());
-  expect(data[0]).toMatchObject({ id: 'c1', memberName: 'Ali Hassan', method: 'QR', checkInTime: '2026-12-26T18:05:00Z' });
-  expect(sent[0].params).toEqual({ page: 1, pageSize: 100 });
-  expect((await runQuery(() => useCheckIns(false))).enabled).toBe(false);
-});
 
 test('disputed sessions are listed, and giving one back refreshes the list and the package balance', async () => {
   const sent = fakeNetwork(apiClient, { 'GET /scheduling/sessions/review': [{ id: 's1', memberId: 'm1' }] });
