@@ -48,6 +48,7 @@ public static class IdentityModuleRegistration
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();
         services.AddScoped<IGymMemberLookup, GymMemberLookup>();
+        services.AddScoped<IImportedMemberCheck, ImportedMemberCheck>();
         services.AddScoped<IUserDisplayLookup, UserDisplayLookup>();
         services.AddScoped<IUserProfileLookup, UserProfileLookup>();
         services.AddScoped<IUserProfileUpdater, Application.Services.UserProfileUpdater>();

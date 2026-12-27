@@ -16,13 +16,32 @@ internal static class ExcelCellReader
 
     public static string StringOr(this IXLCell cell, string fallback) => cell.OptionalString() ?? fallback;
 
+    // Dates typed as text are read the Egyptian way, day first: "05/12/2026" is 5 December. The
+    // invariant culture alone read it as 12 May, and could not read "25/12/2026" at all.
+    private static readonly string[] DayFirstFormats =
+    {
+        "d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "d/M/yyyy H:mm", "d-M-yyyy H:mm", "d/M/yyyy H:mm:ss"
+    };
+
     public static DateTime? DateTimeOrNull(this IXLCell cell)
     {
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime();
-        if (DateTime.TryParse(cell.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var d))
-            return d;
-        return null;
+
+        var text = cell.GetString().Trim();
+        if (DateTime.TryParseExact(text, DayFirstFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var dayFirst))
+            return dayFirst;
+        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var d) ? d : null;
+    }
+
+    /// <summary>The date of an optional cell; an unreadable one refuses the row instead of passing for today.</summary>
+    public static DateTime? OptionalDate(this ImportRow row, int column, string name)
+    {
+        var cell = row.Cell(column);
+        var date = cell.DateTimeOrNull();
+        return date is null && cell.OptionalString() is { } text
+            ? throw new FormatException($"{name} '{text}' is not a date")
+            : date;
     }
 
     public static decimal? DecimalOrNull(this IXLCell cell)

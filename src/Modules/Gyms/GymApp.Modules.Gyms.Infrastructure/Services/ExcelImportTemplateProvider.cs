@@ -23,7 +23,7 @@ internal sealed class ExcelImportTemplateProvider : IImportTemplateProvider
 
         WriteHeaders(wb.Worksheets.Add("Sessions"), new[]
         {
-            "MemberNumber", "TrainerMemberNumber", "PackageName", "TotalSessions",
+            "MemberNumber", "TrainerPhone", "PackageName", "TotalSessions",
             "RemainingSessions", "TotalPrice", "Currency", "PurchasedAt", "ExpiresAt"
         });
 

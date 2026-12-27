@@ -1,3 +1,6 @@
+using GymApp.Modules.Identity.Application.Common;
+using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Modules.Identity.Domain.ValueObjects;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Identity.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +29,19 @@ internal sealed class GymMemberLookup : IGymMemberLookup
             .Select(u => (Guid?)u.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return user;
+        return user ?? await FindCoachByPhoneAsync(gymId, memberNumber, cancellationToken);
+    }
+
+    private async Task<Guid?> FindCoachByPhoneAsync(Guid gymId, string typed, CancellationToken cancellationToken)
+    {
+        var phone = PhoneNumber.Create(MemberPhoneNormalizer.Normalize(typed));
+        if (phone.IsFailure) return null;
+
+        return await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.PhoneNumber == phone.Value
+                && u.GymMemberships.Any(m => m.GymId == gymId && m.Role == UserRole.Trainer && m.IsActive))
+            .Select(u => (Guid?)u.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }
