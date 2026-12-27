@@ -178,7 +178,7 @@ final _others = <String, _Fed>{
   "today's meals on home": _fed(_onHome(const TodayMealsCard()), 'Koshary'),
   'the week chart on home': _fed(_onHome(WeeklyActivityChart(now: DateTime(2026, 11, 4))), 'خ'),
   'the streak on home': _fed(const HomeScreen(), '77'),
-  'the water on home': _fed(const HomeScreen(), '1.5L'),
+  'the water on home': _fed(const HomeScreen(), '1.5 لتر'),
   'the change since day one on home': _fed(const HomeScreen(), '91'),
 };
 

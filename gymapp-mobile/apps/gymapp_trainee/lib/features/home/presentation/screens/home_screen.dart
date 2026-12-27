@@ -369,7 +369,7 @@ class _WaterStat extends ConsumerWidget {
           skipError: ref.watch(keepLastDataProvider),
           data: (water) => StatCard(
             label: label,
-            value: '${(water.totalMl / 1000).toStringAsFixed(1)}L',
+            value: DietStrings(isArabic).litres(water.totalMl),
             icon: Icons.water_drop_outlined,
             iconColor: Colors.cyan,
             onTap: () => context.push(AppRoutes.waterTracker),

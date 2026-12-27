@@ -7,6 +7,7 @@ import '../../../../core/number_input.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../domain/logged_food.dart';
 import '../../domain/meal_groups.dart';
 import '../providers/nutrition_providers.dart';
 import '../../../../core/friendly_error.dart';
@@ -143,17 +144,17 @@ class _MacrosSummary extends StatelessWidget {
               children: [
                 _MacroItem(
                   label: isArabic ? 'بروتين' : 'Protein',
-                  value: '${(log.totalProtein ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalProtein ?? 0),
                   color: Colors.blue,
                 ),
                 _MacroItem(
                   label: isArabic ? 'كربوهيدرات' : 'Carbs',
-                  value: '${(log.totalCarbs ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalCarbs ?? 0),
                   color: Colors.orange,
                 ),
                 _MacroItem(
                   label: isArabic ? 'دهون' : 'Fats',
-                  value: '${(log.totalFat ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalFat ?? 0),
                   color: Colors.red,
                 ),
               ],
@@ -175,17 +176,20 @@ class _MacroItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A third of the row each, the label shrinking to fit: side by side at their natural
+    // A third of the row each, value and label shrinking to fit: side by side at their natural
     // size the three ran off a small phone with large text.
     return Expanded(
       child: Column(
         children: [
-          Text(
-            value,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, color: color),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, color: color),
+            ),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -223,11 +227,12 @@ class _FoodEntryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = DietStrings(isArabic);
+    final food = loggedFood(entry);
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(entry.name),
-      subtitle: Text(
-          '${entry.quantity} ${entry.unit} • ${entry.calories} ${isArabic ? 'سعرة' : 'kcal'}'),
+      title: Text(food.displayName(isArabic)),
+      subtitle: Text([s.amount(food), s.kcal(entry.calories)].where((part) => part.isNotEmpty).join(' • ')),
       trailing: IconButton(
         icon: const Icon(Icons.delete_outline, size: 20),
         onPressed: ref.watch(_removingFoodProvider) ? null : () => _remove(context, ref),
@@ -328,21 +333,10 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
             SizedBox(
               height: 160,
               child: searchResults.when(
-                data: (items) => ListView.builder(
-                  itemCount: items.length,
-                  itemBuilder: (ctx, i) => ListTile(
-                    title: Text(isArabic && items[i].nameAr != null
-                        ? items[i].nameAr!
-                        : items[i].name),
-                    subtitle: Text(
-                        '${items[i].caloriesPer100g} kcal/100g'),
-                    onTap: () => setState(() => _selectedFood = items[i]),
-                    selected: _selectedFood?.id == items[i].id,
-                  ),
-                ),
+                data: (items) => items.isEmpty ? _FoodSearchNote(_nothingFound) : _foodsFound(items),
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (e, _) => _FoodSearchNote(friendlyError(e, isArabic: isArabic)),
               ),
             ),
 
@@ -376,6 +370,21 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       ),
     );
   }
+
+  String get _nothingFound =>
+      widget.isArabic ? 'مفيش أكل بالاسم ده. جرّب كلمة تانية.' : 'No food has this name. Try another word.';
+
+  Widget _foodsFound(List<FoodItemModel> items) => ListView.builder(
+        itemCount: items.length,
+        itemBuilder: (_, i) => ListTile(
+          title: Text(widget.isArabic && items[i].nameAr != null ? items[i].nameAr! : items[i].name),
+          subtitle: Text(widget.isArabic
+              ? '${items[i].caloriesPer100g} سعرة في 100 جم'
+              : '${items[i].caloriesPer100g} kcal/100g'),
+          onTap: () => setState(() => _selectedFood = items[i]),
+          selected: _selectedFood?.id == items[i].id,
+        ),
+      );
 
   Future<void> _addFood() async {
     final food = _selectedFood;
@@ -414,7 +423,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         'mealType': _mealType,
         'foodItems': [
           {
-            'name': food.name,
+            'name': loggedName(food),
             'quantity': quantity,
             'unit': 'g',
             'calories': food.caloriesPer100g * ratio,
@@ -434,4 +443,16 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       if (mounted) setState(() => _isAdding = false);
     }
   }
+}
+
+/// What the search says when it has no foods to show.
+class _FoodSearchNote extends StatelessWidget {
+  final String text;
+
+  const _FoodSearchNote(this.text);
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+      );
 }

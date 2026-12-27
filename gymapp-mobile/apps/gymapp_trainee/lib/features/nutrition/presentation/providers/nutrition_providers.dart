@@ -62,10 +62,11 @@ final waterLogProvider = FutureProvider<WaterLogModel>((ref) async {
   );
 });
 
-final foodSearchQueryProvider = StateProvider<String>((ref) => '');
+/// Forgotten when the sheet closes: opened again it has an empty search box, so no old foods.
+final foodSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
 final foodSearchResultsProvider =
-    FutureProvider<List<FoodItemModel>>((ref) async {
+    FutureProvider.autoDispose<List<FoodItemModel>>((ref) async {
   final query = ref.watch(foodSearchQueryProvider);
   if (query.isEmpty) return [];
   final repo = ref.watch(nutritionRepositoryProvider);
