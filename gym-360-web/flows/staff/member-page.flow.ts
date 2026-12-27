@@ -1,6 +1,6 @@
 import { box, button, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
-import { ALI, GYM, PAYMENT } from '../support/staff-data';
+import { ALI, GYM, OMAR, PAYMENT } from '../support/staff-data';
 
 const ASSIGN = 'POST /billing/packages/quick-assign';
 const UNLOCKS = '/training/plan-unlocks';
@@ -50,6 +50,25 @@ test('a coach is assigned with paid sessions', async ({ page, room, enter }) => 
   expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 12, totalPrice: 3600, paymentMethod: 'Online', assignedBy: 'desk-1' });
 });
 
+test('a price below zero is stopped; without a price the sessions are free', async ({ page, room, enter }) => {
+  await room.answers({ [ASSIGN]: 'pk9', [`GET ${GYM}/trainers`]: [OMAR, { ...OMAR, trainerId: 't3', firstName: 'Hany', status: 'Suspended' }] });
+  await enter('receptionist', '/members/m1');
+  await button(page, /Assign Trainer/).click();
+  const window = dialog(page, 'Assign Trainer');
+  await expect(field(window, 'Trainer').getByRole('option', { name: /Hany/ })).toHaveCount(0);
+  await expect(button(window, 'Assign')).toBeDisabled();
+  await field(window, 'Trainer').selectOption('t1');
+  await field(window, 'Total price').fill('-100');
+  await button(window, 'Assign').click();
+  await expect(page.getByText('Price must be a non-negative number.')).toBeVisible();
+  expect(await room.calls(ASSIGN)).toEqual([]);
+  await field(window, 'Total price').fill('');
+  await expect(field(window, 'Payment method')).toBeDisabled();
+  await button(window, 'Assign').click();
+  await expect(window).toHaveCount(0);
+  expect(await room.bodySent(ASSIGN)).toEqual({ gymId: 'gym-1', trainerId: 't1', memberId: 'm1', sessionCount: 4, assignedBy: 'desk-1' });
+});
+
 test('a free trial takes no money', async ({ page, room, enter }) => {
   await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');
@@ -80,6 +99,8 @@ test('editing saves the new phone; a refusal keeps what was typed', async ({ pag
   await enter('receptionist', '/members/m1');
   await button(page, /Edit/).click();
   const window = dialog(page, 'Edit Profile');
+  // The server changes the name and the phone only: nothing else is offered.
+  await expect(window.locator('input')).toHaveCount(2);
   await field(window, 'Phone').fill('01234567890');
   await button(window, 'Save Changes').click();
   await expect(page.getByText('Phone is used by another member')).toBeVisible();

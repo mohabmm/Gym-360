@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { toast } from 'sonner';
 import { PageHeader } from '@gym360/ui';
 import {
   useConversations,
@@ -10,6 +11,7 @@ import {
   useMarkConversationRead,
   type ChatConversation,
 } from '@/lib/hooks/useChat';
+import { apiErrorMessage } from '@/lib/api-error';
 import { useChatHub } from '@/lib/hooks/useChatHub';
 import { ConversationList } from '@/components/messages/ConversationList';
 import { MessageThread } from '@/components/messages/MessageThread';
@@ -47,7 +49,10 @@ export default function MessagesPage() {
   const sendMutation = useSendMessage(selectedId);
   const markRead = useMarkConversationRead();
 
-  const [draft, setDraft] = useState('');
+  // One draft per conversation: what was typed to one person never ends up in another's box.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = (selectedId && drafts[selectedId]) || '';
+  const setDraft = (conversationId: string, text: string) => setDrafts((all) => ({ ...all, [conversationId]: text }));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Mark conversation read when opened
@@ -63,11 +68,12 @@ export default function MessagesPage() {
     e.preventDefault();
     if (!draft.trim() || !selectedId) return;
     const content = draft.trim();
-    setDraft('');
+    setDraft(selectedId, '');
     try {
       await sendMutation.mutateAsync(content);
-    } catch {
-      setDraft(content); // restore on failure
+    } catch (err) {
+      setDraft(selectedId, content); // restore on failure
+      toast.error(apiErrorMessage(err, 'The message was not sent. Try again.'));
     }
   };
 
@@ -105,7 +111,7 @@ export default function MessagesPage() {
               myUserId={myUserId}
               scrollRef={scrollRef}
               draft={draft}
-              onDraftChange={setDraft}
+              onDraftChange={(text) => setDraft(selected.id, text)}
               onSend={handleSend}
               sending={sendMutation.isPending}
             />

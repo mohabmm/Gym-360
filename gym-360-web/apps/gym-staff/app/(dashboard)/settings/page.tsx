@@ -95,7 +95,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" description="Manage your gym profile and preferences" />
-      <GymProfileSection profile={profile} onChange={updateField} onSave={handleSave} />
+      <GymProfileSection profile={profile} onChange={updateField} onSave={handleSave}
+        saveDisabled={!gym || filledFor !== gym.id || updateGym.isPending || updateBranding.isPending} />
       <OperatingHoursSection />
       {showBranding && (
       <BrandingSection

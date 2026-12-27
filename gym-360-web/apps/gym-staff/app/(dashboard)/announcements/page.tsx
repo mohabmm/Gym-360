@@ -26,18 +26,7 @@ export default function AnnouncementsPage() {
   }
 
   function openEdit(a: Announcement) {
-    setDraft({
-      id: a.id,
-      gymId: a.gymId,
-      title: a.title,
-      titleAr: a.titleAr,
-      body: a.body,
-      bodyAr: a.bodyAr,
-      targetAudience: a.targetAudience,
-      targetSection: a.targetSection,
-      isActive: a.isActive,
-      expiresAt: a.expiresAt,
-    });
+    setDraft({ id: a.id, title: a.title, body: a.body, targetAudience: a.targetAudience, isActive: a.isActive });
     setModalOpen(true);
   }
 
@@ -60,11 +49,14 @@ export default function AnnouncementsPage() {
   }
 
   function togglePublish(a: Announcement) {
-    updateAnn.mutate({ id: a.id, isActive: !a.isActive });
+    updateAnn.mutate({ id: a.id, isActive: !a.isActive }, { onError: showSaveError });
   }
 
   function remove(id: string) {
-    deleteAnn.mutate(id, { onSuccess: () => setConfirmDelete(null) });
+    deleteAnn.mutate(id, {
+      onSuccess: () => setConfirmDelete(null),
+      onError: (err) => toast.error(apiErrorMessage(err, 'Could not delete the announcement. Try again.')),
+    });
   }
 
   return (

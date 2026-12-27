@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import { useSignalR, useInvalidateQueries, SuspensionOverlay, configureApiClient, FEATURE_FLAGS_QUERY_KEY } from '@gym360/ui';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
+import { apiErrorStatus } from '@/lib/api-error';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -95,7 +96,9 @@ function SignalRProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const [isSuspended, setIsSuspended] = useState(false);
 
-  const { on, off } = useSignalR({
+  const gymId = session?.user?.gymId;
+
+  const { connection, connectionState, on, off, invoke } = useSignalR({
     hubUrl: `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`,
     // Pass JWT so the hub's [Authorize] check succeeds. Without this,
     // SignalR negotiate returns 401 on every page load.
@@ -103,7 +106,13 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     autoReconnect: true,
   });
 
+  // The server tells a gym's own group only; it forgets the group when the line drops.
   useEffect(() => {
+    if (connectionState === 'Connected' && gymId) void invoke('SubscribeToGym', gymId).catch(() => undefined);
+  }, [connectionState, gymId, invoke]);
+
+  useEffect(() => {
+    if (!connection) return;
     // Plan deploys and Super Admin flag changes both arrive as config_updated.
     const handleConfigUpdate = () => {
       invalidate(['plan-features']);
@@ -127,7 +136,7 @@ function SignalRProvider({ children }: { children: ReactNode }) {
       off('gym_suspended', handleGymSuspended);
       off('gym_reactivated', handleGymReactivated);
     };
-  }, [on, off, invalidate]);
+  }, [connection, on, off, invalidate]);
 
   return (
     <>
@@ -142,10 +151,18 @@ function SignalRProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** A list that did not load looks like an empty one: say so, once. Refusals (401, 403, 404) are told where they happen. */
+function tellLoadFailed(error: unknown) {
+  const status = apiErrorStatus(error);
+  if (status !== undefined && status < 500) return;
+  toast.error('Some information could not be loaded, so numbers and lists here may be incomplete. Refresh the page to try again.', { id: 'load-failed', duration: 10_000 });
+}
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: new QueryCache({ onError: tellLoadFailed }),
         defaultOptions: {
           queries: {
             staleTime: 60 * 1000,
