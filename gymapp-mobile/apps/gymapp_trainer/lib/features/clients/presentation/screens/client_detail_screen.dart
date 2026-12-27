@@ -379,7 +379,7 @@ class _ActivePackageCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: lowColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(999)),
-                  child: Text(isArabic ? 'منخفض' : 'Low',
+                  child: Text(isArabic ? 'قرّبت تخلص' : 'Running low',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: lowColor)),
                 ),
             ],
