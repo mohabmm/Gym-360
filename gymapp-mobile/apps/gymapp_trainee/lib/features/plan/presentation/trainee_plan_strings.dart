@@ -11,6 +11,8 @@ class TraineePlanStrings extends PlanStrings {
   /// The home card's title. Never "today's workout": the member does not train from the app,
   /// the card only shows what the coach will take them through next.
   String get nextWithCoach => _t('حصتك الجاية مع الكابتن', 'Your next session with your coach');
+  /// A logged session whose workout has no name. It was "a free workout", as if done alone.
+  String get sessionWithCoach => _t('حصة مع مدربك', 'Session with your coach');
   /// The same card once every session of the plan is done: there is no next session to announce.
   String get planWithCoach => _t('خطتك مع الكابتن', 'Your plan with your coach');
   String cardTitle(PlanCursorModel c) => c.finished ? planWithCoach : nextWithCoach;

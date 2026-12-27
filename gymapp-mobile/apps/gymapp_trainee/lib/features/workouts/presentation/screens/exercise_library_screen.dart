@@ -132,7 +132,11 @@ class ExerciseLibraryScreen extends ConsumerWidget {
                     );
                   },
                   loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
+                  error: (error, _) => AppErrorWidget(
+                    compact: true,
+                    message: friendlyError(error, isArabic: isArabic),
+                    onRetry: () => ref.invalidate(workoutAssignmentsProvider),
+                  ),
                 ),
               ),
 
@@ -329,7 +333,7 @@ class _WorkoutLogTile extends StatelessWidget {
     final dateStr = DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
         .format(log.date ?? log.startedAt);
     final title =
-        log.workoutName ?? (isArabic ? 'تمرين حر' : 'Ad-hoc workout');
+        log.workoutName ?? TraineePlanStrings(isArabic).sessionWithCoach;
 
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

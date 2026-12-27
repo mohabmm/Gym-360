@@ -77,7 +77,7 @@ class _WorkoutLogTile extends StatelessWidget {
           ),
         ),
         title: Text(
-          log.workoutName ?? (isArabic ? 'تمرين حر' : 'Ad-hoc workout'),
+          log.workoutName ?? TraineePlanStrings(isArabic).sessionWithCoach,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Column(

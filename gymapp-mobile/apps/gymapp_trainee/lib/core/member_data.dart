@@ -58,7 +58,6 @@ final List<ProviderOrFamily> memberScopedProviders = [
   activeConversationIdProvider,
   foodLogProvider,
   waterLogProvider,
-  bodyMetricsProvider,
   progressPhotosProvider,
   successStoriesFeedProvider,
   workoutsProvider,

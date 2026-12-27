@@ -49,16 +49,12 @@ final workoutLogsProvider =
 });
 
 /// Exercise library with optional filter
-final exerciseSearchQueryProvider = StateProvider<String>((ref) => '');
-final exerciseMuscleGroupFilterProvider = StateProvider<String?>((ref) => null);
+/// Forgotten once the screen is closed: its search field opens empty.
+final exerciseSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
 final exerciseLibraryProvider =
-    FutureProvider<List<ExerciseModel>>((ref) async {
+    FutureProvider.autoDispose<List<ExerciseModel>>((ref) async {
   final query = ref.watch(exerciseSearchQueryProvider);
-  final muscleGroup = ref.watch(exerciseMuscleGroupFilterProvider);
   final repo = ref.watch(workoutsRepositoryProvider);
-  return repo.getExercises(
-    query: query.isEmpty ? null : query,
-    muscleGroup: muscleGroup,
-  );
+  return repo.getExercises(query: query.isEmpty ? null : query);
 });

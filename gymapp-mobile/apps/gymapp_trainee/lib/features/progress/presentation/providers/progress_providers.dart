@@ -59,26 +59,7 @@ final assignedCoachProvider = Provider<({String? id, String? name})>((ref) {
 /// Refreshes everything that shows body metrics after a new entry or goal.
 void refreshProgress(ProviderContainer app) => app
   ..invalidate(progressJourneyProvider)
-  ..invalidate(progressDashboardDetailProvider)
-  ..invalidate(bodyMetricsProvider);
-
-final selectedMetricTypeProvider = StateProvider<String>((ref) => 'weight');
-
-final bodyMetricsProvider =
-    FutureProvider.autoDispose<List<BodyMetricEntryModel>>((ref) async {
-  ref.keepForMember();
-  final authState = ref.watch(authProvider).valueOrNull;
-  final userId = authState?.user?.id;
-  final gymId = authState?.currentGymId;
-  if (userId == null || gymId == null) return const [];
-  final repo = ref.watch(progressRepositoryProvider);
-  final metricType = ref.watch(selectedMetricTypeProvider);
-  return repo.getBodyMetrics(BodyMetricsQuery(
-    userId: userId,
-    gymId: gymId,
-    metricType: metricType,
-  ));
-});
+  ..invalidate(progressDashboardDetailProvider);
 
 final progressPhotosProvider =
     FutureProvider.autoDispose<List<ProgressPhotoSetModel>>((ref) async {
