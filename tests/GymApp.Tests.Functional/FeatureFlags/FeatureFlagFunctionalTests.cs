@@ -145,8 +145,9 @@ public sealed class FeatureFlagFunctionalTests : BaseFunctionalTest
         flags.GetProperty("preset").GetString().Should().Be("business");
         var values = flags.GetProperty("flags").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetBoolean());
         var optIn = FeatureRegistry.All.Where(f => f.OptIn).Select(f => f.Key).ToHashSet();
-        values.Where(kv => kv.Key != "pt.auto_expiry" && !optIn.Contains(kv.Key)).Should().OnlyContain(kv => kv.Value);
-        values["pt.auto_expiry"].Should().BeFalse("settings keep their default");
+        string[] settings = ["pt.auto_expiry", "pt.late_cancel_pays_coach"];
+        values.Where(kv => !settings.Contains(kv.Key) && !optIn.Contains(kv.Key)).Should().OnlyContain(kv => kv.Value);
+        values.Where(kv => settings.Contains(kv.Key)).Should().HaveCount(2).And.OnlyContain(kv => !kv.Value, "settings keep their default");
         values.Where(kv => optIn.Contains(kv.Key)).Should().OnlyContain(kv => !kv.Value, "pilots like mem.first_month_challenge are turned on per gym");
     }
 

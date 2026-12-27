@@ -1,3 +1,4 @@
+using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Billing.Application.Abstractions;
@@ -13,18 +14,21 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
 {
     private readonly ISessionPackageRepository _packageRepository;
     private readonly ITrainerEarningsRepository _earningsRepository;
+    private readonly IFeatureFlagService _settings;
     private readonly IBillingUnitOfWork _unitOfWork;
     private readonly IIntegrationEventPublisher _integrationEvents;
 
     public SessionLateCancelledIntegrationEventHandler(
         ISessionPackageRepository packageRepository,
         ITrainerEarningsRepository earningsRepository,
+        IFeatureFlagService settings,
         IBillingUnitOfWork unitOfWork,
         IIntegrationEventPublisher integrationEvents)
     {
         _integrationEvents = integrationEvents;
         _packageRepository = packageRepository;
         _earningsRepository = earningsRepository;
+        _settings = settings;
         _unitOfWork = unitOfWork;
     }
 
@@ -34,11 +38,23 @@ internal sealed class SessionLateCancelledIntegrationEventHandler
             return;
 
         await DeductFromPackageAsync(notification, cancellationToken);
-        // Founder decision Q5: the coach kept that hour free, so they earn it like a session given.
+        await PayCoachIfGymDoesAsync(notification, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Founder decision Q5 (as changed on 27 December 2026): the coach earns nothing for a late
+    /// cancel, unless the gym has pt.late_cancel_pays_coach on.
+    /// </summary>
+    private async Task PayCoachIfGymDoesAsync(
+        SessionLateCancelledIntegrationEvent notification, CancellationToken cancellationToken)
+    {
+        if (!await _settings.IsEnabledAsync(notification.GymId, FeatureKeys.PtLateCancelPaysCoach, cancellationToken))
+            return;
+
         await _earningsRepository.RecordOnceAsync(
             new EarnedSession(notification.GymId, notification.TrainerId, notification.MemberId, notification.SessionId),
             cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
     private async Task DeductFromPackageAsync(

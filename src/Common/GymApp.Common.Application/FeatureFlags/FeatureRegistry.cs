@@ -138,6 +138,11 @@ public static class FeatureRegistry
                 "When on, packages with an expiry date expire automatically. When off, sessions never expire.",
                 "عند التفعيل تنتهي الباقات ذات تاريخ الانتهاء تلقائيًا. عند الإيقاف لا تنتهي الحصص أبدًا."),
             Staff, InPtModule: false, FeatureKind.Setting),
+        new(K.PtLateCancelPaysCoach, "pt",
+            new FeatureText("Pay the coach for late cancels", "الكابتن ياخد حصة الإلغاء المتأخر",
+                "When on, a coach earns their session rate when a member cancels too late. When off, the member still loses the session and the coach earns nothing.",
+                "عند التفعيل ياخد الكابتن سعر الحصة لو العميل لغى متأخر. عند الإيقاف تتخصم الحصة من العميل والكابتن ما ياخدش عليها حاجة."),
+            Staff, InPtModule: false, FeatureKind.Setting),
 
         // ---- Every other module (OFF in pt_module) ----
         Off(K.GymMemberships, "gym", FeatureApps.Trainee | Staff, new(
