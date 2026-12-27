@@ -290,30 +290,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
           const SizedBox(height: 12),
 
           // Meal type
-          DropdownButtonFormField<String>(
-            value: _mealType,
-            decoration: InputDecoration(
-              labelText: isArabic ? 'نوع الوجبة' : 'Meal Type',
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12)),
-            ),
-            items: [
-              DropdownMenuItem(
-                  value: 'breakfast',
-                  child: Text(isArabic ? 'الإفطار' : 'Breakfast')),
-              DropdownMenuItem(
-                  value: 'lunch',
-                  child: Text(isArabic ? 'الغداء' : 'Lunch')),
-              DropdownMenuItem(
-                  value: 'dinner',
-                  child: Text(isArabic ? 'العشاء' : 'Dinner')),
-              DropdownMenuItem(
-                  value: 'snack',
-                  child:
-                      Text(isArabic ? 'وجبة خفيفة' : 'Snack')),
-            ],
-            onChanged: (v) => setState(() => _mealType = v!),
-          ),
+          _mealTypeField(),
           const SizedBox(height: 12),
 
           // Food search
@@ -367,6 +344,34 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
           const SizedBox(height: 16),
         ],
       ),
+    );
+  }
+
+  Widget _mealTypeField() {
+    final isArabic = widget.isArabic;
+    return DropdownButtonFormField<String>(
+      value: _mealType,
+      decoration: InputDecoration(
+        labelText: isArabic ? 'نوع الوجبة' : 'Meal Type',
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12)),
+      ),
+      items: [
+        DropdownMenuItem(
+            value: 'breakfast',
+            child: Text(isArabic ? 'الإفطار' : 'Breakfast')),
+        DropdownMenuItem(
+            value: 'lunch',
+            child: Text(isArabic ? 'الغداء' : 'Lunch')),
+        DropdownMenuItem(
+            value: 'dinner',
+            child: Text(isArabic ? 'العشاء' : 'Dinner')),
+        DropdownMenuItem(
+            value: 'snack',
+            child:
+                Text(isArabic ? 'وجبة خفيفة' : 'Snack')),
+      ],
+      onChanged: (v) => setState(() => _mealType = v!),
     );
   }
 
