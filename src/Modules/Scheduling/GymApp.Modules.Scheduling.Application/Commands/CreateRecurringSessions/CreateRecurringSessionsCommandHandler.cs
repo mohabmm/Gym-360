@@ -40,7 +40,7 @@ internal sealed class CreateRecurringSessionsCommandHandler
         CreateRecurringSessionsCommand request,
         CancellationToken cancellationToken)
     {
-        if (!Enum.TryParse<SessionType>(request.SessionType, true, out var sessionType))
+        if (!Enum.TryParse<SessionType>(request.SessionType, true, out var sessionType) || !Enum.IsDefined(sessionType))
             return Result.Failure<List<Guid>>(new Error(
                 "Scheduling.InvalidSessionType", "The provided session type is not valid."));
 

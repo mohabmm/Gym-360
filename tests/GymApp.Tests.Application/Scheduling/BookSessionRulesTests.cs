@@ -37,16 +37,18 @@ public sealed class BookSessionRulesTests
         _sessions.AddAsync(Arg.Do<Session>(s => _saved = s), Arg.Any<CancellationToken>());
     }
 
-    private Task<Result<Guid>> Book(string time, Guid? packageId = null) =>
-        new BookSessionCommandHandler(_sessions, _availabilities, _unitOfWork, _packages).Handle(
-            new BookSessionCommand(Gym, Coach, Member, Monday, TimeOnly.Parse(time), 60, "personaltraining", "Legs", packageId),
-            CancellationToken.None);
+    private static readonly BookSessionCommand AtSix = new(Gym, Coach, Member, Monday, new TimeOnly(18, 0), 60, "personaltraining", "Legs");
 
-    private Session CoachAlreadyHas(string time)
+    private Task<Result<Guid>> Book(BookSessionCommand request) =>
+        new BookSessionCommandHandler(_sessions, _availabilities, _unitOfWork, _packages).Handle(request, CancellationToken.None);
+
+    private Task<Result<Guid>> Book(TimeOnly time) => Book(AtSix with { Time = time });
+
+    private Session CoachAlreadyHas(TimeOnly time)
     {
         var session = Session.Create(
             new SessionParticipants(Gym, Coach, Guid.NewGuid()),
-            new SessionSchedule(Monday, TimeOnly.Parse(time), 60),
+            new SessionSchedule(Monday, time, 60),
             SessionType.PersonalTraining);
         _sessions.GetByDateAndTrainerAsync(Coach, Monday, Arg.Any<CancellationToken>()).Returns([session]);
         return session;
@@ -62,7 +64,7 @@ public sealed class BookSessionRulesTests
     [Fact]
     public async Task A_free_time_is_booked_for_that_member_and_saved()
     {
-        var result = await Book("18:00");
+        var result = await Book(AtSix);
 
         result.Value.Should().Be(_saved!.Id);
         _saved.Should().BeEquivalentTo(new
@@ -80,7 +82,14 @@ public sealed class BookSessionRulesTests
     {
         _packages.GetBookableSessionsAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(bookable);
 
-        await ShouldBeRefused(Book("18:00"), "SESSION_PACKAGE.NO_CAPACITY");
+        await ShouldBeRefused(Book(AtSix), "SESSION_PACKAGE.NO_CAPACITY");
+    }
+
+    [Fact]
+    public async Task An_unknown_kind_of_session_is_refused()
+    {
+        await ShouldBeRefused(Book(AtSix with { SessionType = "Swimming" }), "Scheduling.InvalidSessionType");
+        await ShouldBeRefused(Book(AtSix with { SessionType = "99" }), "Scheduling.InvalidSessionType");
     }
 
     [Fact]
@@ -91,52 +100,58 @@ public sealed class BookSessionRulesTests
         _packages.GetPackageStatusAsync(expired, Arg.Any<CancellationToken>()).Returns(new SessionPackageStatusDto(expired, Member, "Expired", null));
         _packages.GetPackageStatusAsync(unknown, Arg.Any<CancellationToken>()).Returns((SessionPackageStatusDto?)null);
 
-        await ShouldBeRefused(Book("18:00", expired), "SESSION_PACKAGE.EXPIRED");
-        await ShouldBeRefused(Book("18:00", unknown), "SESSION_PACKAGE.NOT_FOUND");
+        await ShouldBeRefused(Book(AtSix with { SessionPackageId = expired }), "SESSION_PACKAGE.EXPIRED");
+        await ShouldBeRefused(Book(AtSix with { SessionPackageId = unknown }), "SESSION_PACKAGE.NOT_FOUND");
     }
 
     // Packages are marked expired by a daily job; until it runs, the date itself decides.
-    [Theory]
-    [InlineData(-1, false)]
-    [InlineData(1, true)]
-    public async Task A_package_past_its_date_books_nothing_even_before_it_is_marked_expired(int daysLeft, bool books)
+    [Fact]
+    public async Task A_package_past_its_date_books_nothing_even_before_it_is_marked_expired()
+    {
+        (await BookFromPackageEnding(DateTime.UtcNow.AddDays(-1))).IsSuccess.Should().BeFalse();
+        (await BookFromPackageEnding(DateTime.UtcNow.AddDays(1))).IsSuccess.Should().BeTrue();
+    }
+
+    private Task<Result<Guid>> BookFromPackageEnding(DateTime end)
     {
         var package = Guid.NewGuid();
-        _packages.GetPackageStatusAsync(package, Arg.Any<CancellationToken>())
-            .Returns(new SessionPackageStatusDto(package, Member, "Active", DateTime.UtcNow.AddDays(daysLeft)));
-
-        (await Book("18:00", package)).IsSuccess.Should().Be(books);
+        _packages.GetPackageStatusAsync(package, Arg.Any<CancellationToken>()).Returns(new SessionPackageStatusDto(package, Member, "Active", end));
+        return Book(AtSix with { SessionPackageId = package });
     }
 
     // 18:00 to 19:00, then the coach's 15-minute break: free again at 19:15, and the last start
     // that still leaves the break before 18:00 is 16:45.
+    public static TheoryData<TimeOnly> TakenAroundSix => new() { new TimeOnly(18, 0), new TimeOnly(19, 0), new TimeOnly(19, 14), new TimeOnly(16, 46) };
+
     [Theory]
-    [InlineData("18:00", true)]
-    [InlineData("19:00", true)]
-    [InlineData("19:14", true)]
-    [InlineData("19:15", false)]
-    [InlineData("16:46", true)]
-    [InlineData("16:45", false)]
-    public async Task A_booked_hour_and_the_break_around_it_are_taken(string time, bool taken)
+    [MemberData(nameof(TakenAroundSix))]
+    public async Task A_booked_hour_and_the_break_around_it_are_taken(TimeOnly time)
     {
-        CoachAlreadyHas("18:00");
+        CoachAlreadyHas(AtSix.Time);
 
-        var result = await Book(time);
+        await ShouldBeRefused(Book(time), SchedulingErrors.SessionAlreadyBooked.Code);
+    }
 
-        result.IsFailure.Should().Be(taken);
-        if (taken)
-            result.Error.Should().Be(SchedulingErrors.SessionAlreadyBooked);
+    public static TheoryData<TimeOnly> FreeAroundSix => new() { new TimeOnly(19, 15), new TimeOnly(16, 45) };
+
+    [Theory]
+    [MemberData(nameof(FreeAroundSix))]
+    public async Task Right_after_and_right_before_the_break_is_free(TimeOnly time)
+    {
+        CoachAlreadyHas(AtSix.Time);
+
+        (await Book(time)).IsSuccess.Should().BeTrue();
     }
 
     // The last session of the night ends (with its break) after midnight. The end used to wrap round
     // to 00:10, "before" every other time, so the same hour could be booked by a second member.
+    public static TheoryData<TimeOnly> LateNight => new() { new TimeOnly(22, 55), new TimeOnly(22, 30), new TimeOnly(21, 45) };
+
     [Theory]
-    [InlineData("22:55")]
-    [InlineData("22:30")]
-    [InlineData("21:45")]
-    public async Task The_last_session_of_the_night_cannot_be_booked_twice(string time)
+    [MemberData(nameof(LateNight))]
+    public async Task The_last_session_of_the_night_cannot_be_booked_twice(TimeOnly time)
     {
-        CoachAlreadyHas("22:55");
+        CoachAlreadyHas(new TimeOnly(22, 55));
 
         await ShouldBeRefused(Book(time), SchedulingErrors.SessionAlreadyBooked.Code);
     }
@@ -144,18 +159,18 @@ public sealed class BookSessionRulesTests
     [Fact]
     public async Task A_cancelled_session_frees_its_time()
     {
-        CoachAlreadyHas("18:00").Cancel(new SessionCancellation("Sick", Member, false));
+        CoachAlreadyHas(AtSix.Time).Cancel(new SessionCancellation("Sick", Member, false));
 
-        (await Book("18:00")).IsSuccess.Should().BeTrue();
+        (await Book(AtSix)).IsSuccess.Should().BeTrue();
     }
 
     // 23:30 + 1 hour is 00:30, after the coach has gone home at 23:59; it used to read as "00:30 is
     // before 23:59" and was accepted.
+    public static TheoryData<TimeOnly> OutsideHours => new() { new TimeOnly(9, 59), new TimeOnly(23, 0), new TimeOnly(23, 30) };
+
     [Theory]
-    [InlineData("09:59")]
-    [InlineData("23:00")]
-    [InlineData("23:30")]
-    public async Task A_session_that_does_not_fit_the_coachs_hours_is_refused(string time) =>
+    [MemberData(nameof(OutsideHours))]
+    public async Task A_session_that_does_not_fit_the_coachs_hours_is_refused(TimeOnly time) =>
         await ShouldBeRefused(Book(time), SchedulingErrors.SlotNotAvailable.Code);
 
     [Fact]
@@ -163,6 +178,6 @@ public sealed class BookSessionRulesTests
     {
         _availability.BlockDate(Monday, "Travel");
 
-        await ShouldBeRefused(Book("18:00"), SchedulingErrors.SlotNotAvailable.Code);
+        await ShouldBeRefused(Book(AtSix), SchedulingErrors.SlotNotAvailable.Code);
     }
 }

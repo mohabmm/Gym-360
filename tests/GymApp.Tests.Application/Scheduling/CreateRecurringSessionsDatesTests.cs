@@ -38,10 +38,13 @@ public sealed class CreateRecurringSessionsDatesTests
         _clock.UtcNow.Returns(new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc));
     }
 
-    private Task<Result<List<Guid>>> BookMondays(int weeks, string time = "18:00", DayOfWeek day = DayOfWeek.Monday) =>
-        new CreateRecurringSessionsCommandHandler(_sessions, _availabilities, _clock, _unitOfWork, _packages).Handle(
-            new CreateRecurringSessionsCommand(Gym, Coach, Member, day, TimeOnly.Parse(time), 60, "personaltraining", weeks),
-            CancellationToken.None);
+    private static readonly CreateRecurringSessionsCommand FourMondays =
+        new(Gym, Coach, Member, DayOfWeek.Monday, new TimeOnly(18, 0), 60, "personaltraining", 4);
+
+    private Task<Result<List<Guid>>> Book(CreateRecurringSessionsCommand request) =>
+        new CreateRecurringSessionsCommandHandler(_sessions, _availabilities, _clock, _unitOfWork, _packages).Handle(request, default);
+
+    private Task<Result<List<Guid>>> BookMondays(int weeks) => Book(FourMondays with { WeeksAhead = weeks });
 
     private static DateOnly[] Days(params string[] days) => days.Select(d => DateOnly.Parse(d)).ToArray();
 
@@ -99,7 +102,17 @@ public sealed class CreateRecurringSessionsDatesTests
     [InlineData("18:00", DayOfWeek.Friday)]
     public async Task Outside_the_coachs_hours_nothing_is_booked(string time, DayOfWeek day)
     {
-        (await BookMondays(4, time, day)).Error.Code.Should().Be("Scheduling.SlotNotAvailable");
+        (await Book(FourMondays with { Time = TimeOnly.Parse(time), DayOfWeek = day })).Error.Code.Should().Be("Scheduling.SlotNotAvailable");
+
+        _booked.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("99")]
+    [InlineData("Swimming")]
+    public async Task An_unknown_kind_of_session_books_nothing(string kind)
+    {
+        (await Book(FourMondays with { SessionType = kind })).Error.Code.Should().Be("Scheduling.InvalidSessionType");
 
         _booked.Should().BeEmpty();
     }

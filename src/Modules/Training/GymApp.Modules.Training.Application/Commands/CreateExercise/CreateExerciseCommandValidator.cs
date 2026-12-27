@@ -18,22 +18,22 @@ internal sealed class CreateExerciseCommandValidator : AbstractValidator<CreateE
         // value propagates as ArgumentException → 500. Validate each entry here so
         // unknown values surface as a clean 400 VALIDATION_ERROR instead.
         RuleForEach(x => x.MuscleGroups)
-            .Must(mg => Enum.TryParse<MuscleGroup>(mg, ignoreCase: true, out _))
+            .Must(IsOneOf<MuscleGroup>)
             .WithMessage("Invalid muscle group value: '{PropertyValue}'.");
 
         RuleFor(x => x.Equipment)
             .NotEmpty()
-            .Must(e => Enum.TryParse<Equipment>(e, ignoreCase: true, out _))
+            .Must(IsOneOf<Equipment>)
             .WithMessage("Invalid equipment value.");
 
         RuleFor(x => x.Category)
             .NotEmpty()
-            .Must(c => Enum.TryParse<ExerciseCategory>(c, ignoreCase: true, out _))
+            .Must(IsOneOf<ExerciseCategory>)
             .WithMessage("Invalid category value.");
 
         RuleFor(x => x.Scope)
             .NotEmpty()
-            .Must(s => Enum.TryParse<ExerciseScope>(s, ignoreCase: true, out _))
+            .Must(IsOneOf<ExerciseScope>)
             .WithMessage("Invalid scope value.");
 
         RuleFor(x => x.GymId)
@@ -45,4 +45,8 @@ internal sealed class CreateExerciseCommandValidator : AbstractValidator<CreateE
         RuleFor(x => x.Instructions).MaximumLength(2000);
         RuleFor(x => x.DemoMediaUrl).MaximumLength(500);
     }
+
+    // TryParse alone also takes a number: "99" was saved as a muscle nobody can read.
+    private static bool IsOneOf<T>(string name) where T : struct, Enum =>
+        Enum.TryParse<T>(name, ignoreCase: true, out var value) && Enum.IsDefined(value);
 }

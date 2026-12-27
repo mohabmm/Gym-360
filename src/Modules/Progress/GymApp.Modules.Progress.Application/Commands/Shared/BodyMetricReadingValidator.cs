@@ -1,5 +1,6 @@
 using FluentValidation;
 using GymApp.Modules.Progress.Application.DTOs;
+using GymApp.Modules.Progress.Domain.Enums;
 using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Modules.Progress.Application.Commands.Shared;
@@ -25,6 +26,11 @@ internal sealed class BodyMetricReadingValidator : AbstractValidator<IBodyMetric
             .NotEmpty()
             .Must(BeWithinRecordableWindow)
             .WithMessage($"Date must be today or within the last {MaxDaysBack} days.");
+
+        // No unit is kilos; an unknown one is not, or 400 pounds would be kept as 400 kg.
+        RuleFor(x => x.WeightUnit)
+            .Must(unit => string.IsNullOrEmpty(unit) || ProgressNames.Read<WeightUnit>(unit) is not null)
+            .WithMessage("The weight unit must be Kg or Lbs.");
 
         RuleFor(x => x.Weight!.Value)
             .InclusiveBetween(MinWeightKg, MaxWeightKg)

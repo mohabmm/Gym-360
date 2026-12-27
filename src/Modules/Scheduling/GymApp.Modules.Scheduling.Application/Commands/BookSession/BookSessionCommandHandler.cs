@@ -31,7 +31,7 @@ internal sealed class BookSessionCommandHandler : ICommandHandler<BookSessionCom
 
     public async Task<Result<Guid>> Handle(BookSessionCommand request, CancellationToken cancellationToken)
     {
-        if (!Enum.TryParse<SessionType>(request.SessionType, true, out var sessionType))
+        if (!Enum.TryParse<SessionType>(request.SessionType, true, out var sessionType) || !Enum.IsDefined(sessionType))
             return Result.Failure<Guid>(new Error("Scheduling.InvalidSessionType", "The provided session type is not valid."));
 
         var packageCheck = await EnsurePackageNotExpiredAsync(request.SessionPackageId, cancellationToken);

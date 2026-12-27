@@ -29,6 +29,10 @@ public static class ProgressErrors
         "Progress.PhotoLimitReached",
         "The photo storage limit has been reached.");
 
+    public static readonly Error InvalidPhotoAngle = new(
+        "Progress.InvalidPhotoAngle",
+        "The photo angle must be Front, Side or Back.");
+
     public static readonly Error InvalidBodyFatPercentage = new(
         "Progress.InvalidBodyFatPercentage",
         "Body fat percentage must be between 0 and 100.");
