@@ -93,14 +93,27 @@ public sealed class SuccessStoryCommandTests
     private Task<Result> TakeBack(Guid by) =>
         new WithdrawSuccessStoryCommandHandler(_stories, _clock, _unitOfWork).Handle(new WithdrawSuccessStoryCommand(by, _gym, _saved[0].Id), default);
 
-    [Theory]
-    [InlineData(false, "محمد ح.")]
-    [InlineData(true, null)]
-    public async Task A_story_shows_a_short_name_or_none_and_waits_for_the_staff(bool anonymous, string? name)
+    [Fact]
+    public async Task A_story_shows_a_short_name_and_waits_for_the_staff()
     {
-        var story = (await Share(anonymous)).Value;
+        var story = (await Share()).Value;
 
-        (story.DisplayName, story.Status, story.Weeks).Should().Be((name, "Pending", 13));
+        story.DisplayName.Should().Be("محمد ح.");
+        await IsSavedAndWaiting(story);
+    }
+
+    [Fact]
+    public async Task A_member_can_share_without_a_name()
+    {
+        var story = (await Share(anonymous: true)).Value;
+
+        story.DisplayName.Should().BeNull();
+        await IsSavedAndWaiting(story);
+    }
+
+    private async Task IsSavedAndWaiting(SuccessStoryDto story)
+    {
+        (story.Status, story.Weeks).Should().Be(("Pending", 13));
         _saved.Single().TrainerId.Should().Be(_coach);
         _events.Received(1).Enqueue(Arg.Is<SuccessStorySubmittedIntegrationEvent>(e => e.MemberId == _member));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -134,10 +147,11 @@ public sealed class SuccessStoryCommandTests
     }
 
     [Theory]
-    [InlineData(true, SuccessStoryStatus.Approved)]
-    [InlineData(false, SuccessStoryStatus.Rejected)]
-    public async Task The_staff_of_this_gym_decide_and_the_member_hears_only_a_yes(bool approve, SuccessStoryStatus status)
+    [InlineData(SuccessStoryStatus.Approved)]
+    [InlineData(SuccessStoryStatus.Rejected)]
+    public async Task The_staff_of_this_gym_decide_and_the_member_hears_only_a_yes(SuccessStoryStatus decision)
     {
+        var approve = decision == SuccessStoryStatus.Approved;
         await Share();
         var otherGym = Guid.NewGuid();
         _flags.IsEnabledAsync(otherGym, FeatureKeys.PtSuccessStories, Arg.Any<CancellationToken>()).Returns(true);
@@ -145,7 +159,7 @@ public sealed class SuccessStoryCommandTests
 
         (await Review(approve)).IsSuccess.Should().BeTrue();
 
-        _saved[0].Status.Should().Be(status);
+        _saved[0].Status.Should().Be(decision);
         _events.Received(approve ? 1 : 0).Enqueue(Arg.Any<SuccessStoryApprovedIntegrationEvent>());
         await _unitOfWork.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

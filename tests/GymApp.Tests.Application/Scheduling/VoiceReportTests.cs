@@ -38,7 +38,7 @@ public sealed class VoiceReportTests
         _notes.AddAsync(Arg.Do<SessionVoiceNote>(n => _note = n), Arg.Any<CancellationToken>());
         TheGymHasIt(on: true);
         _speech.IsConfigured.Returns(true);
-        StoredAs("first.m4a");
+        StoredAs(new StoredMedia("first.m4a", "audio/mp4", 3));
         _access = new SessionVoiceNoteAccess(sessions, _notes, _flags);
         _transcription = new SessionVoiceTranscription(_speech, _unitOfWork);
     }
@@ -46,12 +46,12 @@ public sealed class VoiceReportTests
     private void TheGymHasIt(bool on) =>
         _flags.IsEnabledAsync(_session.GymId, FeatureKeys.PtVoiceSessionLog, Arg.Any<CancellationToken>()).Returns(on);
 
-    private void StoredAs(string key) =>
-        _audio.SaveAsync(Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>()).Returns(Result.Success(new StoredMedia(key, "audio/mp4", 3)));
+    private void StoredAs(StoredMedia file) =>
+        _audio.SaveAsync(Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>()).Returns(Result.Success(file));
 
-    private Task<Result<SessionVoiceNoteDto>> Record(Guid by, int bytes = 3) =>
+    private Task<Result<SessionVoiceNoteDto>> Record(Guid by, MemoryStream? sound = null) =>
         new RecordSessionVoiceNoteCommandHandler(_access, _audio, _transcription)
-            .Handle(new RecordSessionVoiceNoteCommand(_session.Id, by, new MemoryStream(new byte[bytes]), 40), default);
+            .Handle(new RecordSessionVoiceNoteCommand(_session.Id, by, sound ?? new MemoryStream(new byte[3]), 40), default);
 
     private Task<Result<SessionVoiceNoteDto>> Read(Guid by) =>
         new GetSessionVoiceNoteQueryHandler(_access).Handle(new GetSessionVoiceNoteQuery(_session.Id, by), default);
@@ -96,7 +96,7 @@ public sealed class VoiceReportTests
     {
         await Record(by: Coach);
         await _audio.DidNotReceiveWithAnyArgs().DeleteAsync(default!, default);
-        StoredAs("second.m4a");
+        StoredAs(new StoredMedia("second.m4a", "audio/mp4", 3));
 
         await Record(by: Coach);
 
@@ -105,15 +105,15 @@ public sealed class VoiceReportTests
         await _audio.Received(1).DeleteAsync("first.m4a", Arg.Any<CancellationToken>());
     }
 
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData((int)AudioRules.MaxBytes, true)]
-    [InlineData((int)AudioRules.MaxBytes + 1, false)]
-    public async Task An_empty_or_too_big_recording_is_not_stored(int bytes, bool accepted)
+    [Fact]
+    public async Task An_empty_or_too_big_recording_is_not_stored()
     {
-        (await Record(by: Coach, bytes)).IsSuccess.Should().Be(accepted);
+        (await Record(by: Coach, new MemoryStream())).IsSuccess.Should().BeFalse();
+        (await Record(by: Coach, new MemoryStream(new byte[AudioRules.MaxBytes + 1]))).IsSuccess.Should().BeFalse();
+        await _audio.DidNotReceiveWithAnyArgs().SaveAsync(default!, default);
 
-        await _audio.Received(accepted ? 1 : 0).SaveAsync(Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>());
+        (await Record(by: Coach, new MemoryStream(new byte[AudioRules.MaxBytes]))).IsSuccess.Should().BeTrue();
+        await _audio.Received(1).SaveAsync(Arg.Any<MediaUpload>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -158,20 +158,23 @@ public sealed class VoiceReportTests
         (await Record(by: Coach)).Value.TranscriptStatus.Should().Be("NotConfigured");
     }
 
-    [Theory]
-    [InlineData(0, 1, true)]
-    [InlineData(600, 4000, true)]
-    [InlineData(-1, 1, false)]
-    [InlineData(601, 1, false)]
-    [InlineData(0, 0, false)]
-    [InlineData(0, 4001, false)]
-    public void A_report_is_at_most_ten_minutes_and_4000_letters(int seconds, int letters, bool accepted)
-    {
-        var recording = new RecordSessionVoiceNoteCommandValidator()
-            .Validate(new RecordSessionVoiceNoteCommand(_session.Id, Coach, Stream.Null, seconds));
-        var text = new UpdateSessionVoiceTranscriptCommandValidator()
-            .Validate(new UpdateSessionVoiceTranscriptCommand(_session.Id, Coach, new string('x', letters)));
+    private static bool Accepts(RecordSessionVoiceNoteCommand recording) => new RecordSessionVoiceNoteCommandValidator().Validate(recording).IsValid;
 
-        (recording.IsValid && text.IsValid).Should().Be(accepted);
+    private static bool Accepts(UpdateSessionVoiceTranscriptCommand text) => new UpdateSessionVoiceTranscriptCommandValidator().Validate(text).IsValid;
+
+    [Fact]
+    public void A_report_is_at_most_ten_minutes_and_4000_letters()
+    {
+        var recording = new RecordSessionVoiceNoteCommand(_session.Id, Coach, Stream.Null, 0);
+        Accepts(recording).Should().BeTrue();
+        Accepts(recording with { DurationSeconds = 600 }).Should().BeTrue();
+        Accepts(recording with { DurationSeconds = -1 }).Should().BeFalse();
+        Accepts(recording with { DurationSeconds = 601 }).Should().BeFalse();
+
+        var text = new UpdateSessionVoiceTranscriptCommand(_session.Id, Coach, "x");
+        Accepts(text).Should().BeTrue();
+        Accepts(text with { Transcript = new string('x', 4000) }).Should().BeTrue();
+        Accepts(text with { Transcript = "" }).Should().BeFalse();
+        Accepts(text with { Transcript = new string('x', 4001) }).Should().BeFalse();
     }
 }
