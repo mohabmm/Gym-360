@@ -30,8 +30,8 @@ void main() {
 
     test('Pending / Confirmed / Completed', () {
       expect(sessionStatusLabel('Pending', true), 'قيد الانتظار');
-      expect(sessionStatusLabel('Confirmed', true), 'مؤكد');
-      expect(sessionStatusLabel('Completed', true), 'مكتمل');
+      expect(sessionStatusLabel('Confirmed', true), 'مؤكدة');
+      expect(sessionStatusLabel('Completed', true), 'مكتملة');
     });
 
     test('separators and casing are normalized', () {

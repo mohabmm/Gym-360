@@ -144,6 +144,13 @@ void _disputeTests() {
 }
 
 void _listTests() {
+  testWidgets('the hour is written the way people say it (6:00 م), not 18:00', (tester) async {
+    await _Card([_monday]).show(tester);
+
+    expect(find.textContaining('6:00 م'), findsOneWidget);
+    expect(find.textContaining('18:00'), findsNothing);
+  });
+
   testWidgets('only sessions still waiting are asked about, the newest first', (tester) async {
     final card = _Card([_monday, loggedSession('done', DateTime(2026, 11, 10)), _wednesday]);
     await card.show(tester);

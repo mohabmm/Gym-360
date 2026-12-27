@@ -161,6 +161,8 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
           ],
           bottom: TabBar(
             isScrollable: true,
+            // From the screen edge: the last tab shows enough of itself to be noticed.
+            tabAlignment: TabAlignment.start,
             tabs: [for (final t in tabs) Tab(text: isArabic ? t.$1 : t.$2)],
           ),
         ),
@@ -543,7 +545,7 @@ class _SessionsTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${DateFormat('HH:mm').format(session.scheduledAt)} • '
+                    '${DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(session.scheduledAt)} • '
                     '${session.durationMinutes} ${isArabic ? 'دقيقة' : 'min'} • '
                     '${sessionTypeLabel(session.sessionType, isArabic)}',
                   ),
@@ -648,10 +650,10 @@ class _SessionsTab extends StatelessWidget {
   String _statusLabel(String status, bool isArabic) {
     switch (_normalizeStatus(status)) {
       case 'completed':
-        return isArabic ? 'مكتمل' : 'Completed';
+        return isArabic ? 'مكتملة' : 'Completed';
       case 'cancelled':
       case 'cancelledbytrainer':
-        return isArabic ? 'ملغي' : 'Cancelled';
+        return isArabic ? 'ملغية' : 'Cancelled';
       case 'cancelledbymember':
         return isArabic ? 'ألغاه المتدرب' : 'Cancelled by trainee';
       case 'latecancelled':
@@ -661,7 +663,7 @@ class _SessionsTab extends StatelessWidget {
       case 'no_show':
         return isArabic ? 'لم يحضر' : 'No Show';
       default:
-        return isArabic ? 'مجدول' : 'Scheduled';
+        return isArabic ? 'مجدولة' : 'Scheduled';
     }
   }
 }

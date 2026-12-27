@@ -70,7 +70,7 @@ void _sessionsTests() {
     await tapAndSettle(tester, find.text('الحصص'));
 
     double at(String text) => tester.getTopLeft(find.text(text)).dy;
-    final order = ['القادمة', 'مجدول', 'السابقة', 'لم يحضر', 'إلغاء متأخر', 'مكتمل'];
+    final order = ['القادمة', 'مجدولة', 'السابقة', 'لم يحضر', 'إلغاء متأخر', 'مكتملة'];
     expect([...order]..sort((a, b) => at(a).compareTo(at(b))), order);
   });
 
@@ -86,7 +86,7 @@ void _sessionsTests() {
 
     online = true;
     await tapAndSettle(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.bySubtype<ButtonStyleButton>()));
-    expect(find.text('مكتمل'), findsOneWidget);
+    expect(find.text('مكتملة'), findsOneWidget);
   });
 
   testWidgets('a client with no sessions is told so', (tester) async {

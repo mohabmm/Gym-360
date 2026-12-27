@@ -154,7 +154,7 @@ class _SessionReviewScreenState extends ConsumerState<SessionReviewScreen> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic;
     final sessions = ref.watch(disputedSessionsProvider);
-    final format = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en');
+    final format = DateFormat('EEE d MMM · h:mm a', isArabic ? 'ar' : 'en');
 
     return Scaffold(
       appBar:

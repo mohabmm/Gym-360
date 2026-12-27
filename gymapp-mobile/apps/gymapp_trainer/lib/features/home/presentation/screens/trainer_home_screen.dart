@@ -460,14 +460,14 @@ class _StatusChip extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'completed':
         color = AppColors.success;
-        label = isArabic ? 'مكتمل' : 'Done';
+        label = isArabic ? 'مكتملة' : 'Done';
         break;
       case 'cancelledbytrainer':
       case 'cancelledbymember':
       case 'latecancelled':
       case 'cancelled':
         color = AppColors.error;
-        label = isArabic ? 'ملغي' : 'Cancelled';
+        label = isArabic ? 'ملغية' : 'Cancelled';
         break;
       case 'noshow':
       case 'no_show':
@@ -476,16 +476,16 @@ class _StatusChip extends StatelessWidget {
         break;
       case 'pending':
         color = AppColors.warning;
-        label = isArabic ? 'معلق' : 'Pending';
+        label = isArabic ? 'معلقة' : 'Pending';
         break;
       case 'inprogress':
       case 'in_progress':
         color = AppColors.info;
-        label = isArabic ? 'جاري' : 'In Progress';
+        label = isArabic ? 'جارية' : 'In Progress';
         break;
       default:
         color = AppColors.info;
-        label = isArabic ? 'مجدول' : 'Scheduled';
+        label = isArabic ? 'مجدولة' : 'Scheduled';
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

@@ -101,7 +101,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   @override
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
-    final date = DateFormat('EEE d MMM · HH:mm', isArabic ? 'ar' : 'en').format(widget.session.scheduledAt);
+    final date = DateFormat('EEE d MMM · h:mm a', isArabic ? 'ar' : 'en').format(widget.session.scheduledAt);
 
     // The date on its own line and the two answers under it: side by side they ran off the
     // card on a small phone with large text.
