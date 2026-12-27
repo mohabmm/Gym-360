@@ -2,42 +2,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../trainers/presentation/providers/trainers_provider.dart';
 
-// BE CoachLeaderboardEntryDto fields: trainerId, normalizedScore, totalRatings,
-// uniqueClients, sessionCount, isCoachOfTheMonth. Flutter model expects additional
-// fields (rank, trainerName, averageRating, sessionsThisMonth). Normalize here.
-Map<String, dynamic> _normalizeTrainerLeaderboardEntry(
-    Map<String, dynamic> json, int index) {
-  return {
-    ...json,
-    'rank': index + 1,
-    'trainerName': (json['trainerName'] as String?) ?? 'Trainer',
-    'trainerPhotoUrl': json['trainerPhotoUrl'] as String?,
-    'averageRating': (json['averageRating'] as num?)?.toDouble() ?? 0.0,
-    'sessionsThisMonth': (json['sessionsThisMonth'] as num?)?.toInt() ??
-        (json['sessionCount'] as num?)?.toInt() ?? 0,
-    'isCoachOfMonth': json['isCoachOfMonth'] as bool? ??
-        json['isCoachOfTheMonth'] as bool? ?? false,
-  };
+/// One coach on the board: the server's CoachLeaderboardEntryDto, plus the coach's name.
+class CoachBoardEntry {
+  final String trainerId;
+
+  /// Null when the gym's coach list has no such coach (or did not load).
+  final String? name;
+  final String? photoUrl;
+  final double score;
+  final int sessions;
+
+  /// Null until somebody rates the coach this month.
+  final double? rating;
+
+  CoachBoardEntry(Map<String, dynamic> json, UserModel? coach)
+      : trainerId = json['trainerId'] as String,
+        name = coach == null ? null : '${coach.firstName} ${coach.lastName}'.trim(),
+        photoUrl = coach?.profilePhotoUrl,
+        score = (json['normalizedScore'] as num).toDouble(),
+        sessions = (json['sessionCount'] as num).toInt(),
+        rating = (json['averageRating'] as num?)?.toDouble();
 }
 
+/// The board in the server's order. The server sends ids only, so the names come from the
+/// gym's coach list; without that list the board still shows.
 final trainerLeaderboardProvider =
-    FutureProvider.autoDispose<List<TrainerLeaderboardEntryModel>>((ref) async {
+    FutureProvider.autoDispose<List<CoachBoardEntry>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
   if (gymId.isEmpty) return const [];
-  return apiClient.get<List<TrainerLeaderboardEntryModel>>(
+  final coaches = ref.watch(trainersProvider.future).catchError((Object _) => const <UserModel>[]);
+  final rows = await apiClient.get<List<Map<String, dynamic>>>(
     ApiEndpoints.trainerLeaderboard,
     queryParameters: {'gymId': gymId},
-    parser: (data) {
-      final list = data as List;
-      return list.asMap().entries
-          .map((e) => TrainerLeaderboardEntryModel.fromJson(
-              _normalizeTrainerLeaderboardEntry(
-                  e.value as Map<String, dynamic>, e.key)))
-          .toList();
-    },
+    parser: (data) => (data as List).cast<Map<String, dynamic>>(),
   );
+  final byId = {for (final coach in await coaches) coach.id: coach};
+  return [for (final row in rows) CoachBoardEntry(row, byId[row['trainerId']])];
 });
 
 final selectedMemberLeaderboardTypeProvider =
@@ -64,7 +67,7 @@ final trainerRatingsDetailProvider =
     return apiClient.get<List<TrainerRatingModel>>(
       ApiEndpoints.trainerDetailedRatings(TrainerId(trainerId)),
       parser: (data) => (data as List)
-          .map((e) => TrainerRatingModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => trainerRatingFromJson(e as Map<String, dynamic>))
           .toList(),
     );
   },

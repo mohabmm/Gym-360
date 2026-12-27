@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/checkin_provider.dart';
 import '../../../../core/error_text.dart';
 
@@ -26,7 +27,8 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
   }
 
   Future<void> _checkIn() async {
-    final number = _memberNumberController.text.trim();
+    // An Arabic keyboard types ١٠٤٢; the server looks the number up as 1042.
+    final number = PackageNumbers.western(_memberNumberController.text);
     if (number.isEmpty) return;
     setState(() {
       _loading = true;

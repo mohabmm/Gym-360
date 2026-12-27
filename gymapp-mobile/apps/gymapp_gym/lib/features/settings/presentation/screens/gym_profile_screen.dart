@@ -29,30 +29,19 @@ class GymProfileScreen extends ConsumerWidget {
       body: TabletBody(child: gym.when(
         data: (g) {
           if (g == null) {
-            // Account not linked to a gym (or the gym failed to load). Keep
-            // sign-out reachable so the user is never stuck in the app.
+            // No gym to show. Keep sign-out reachable so the user is never stuck in the app.
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 const SizedBox(height: 48),
-                Icon(Icons.store_mall_directory_outlined,
-                    size: 56, color: theme.colorScheme.outline),
-                const SizedBox(height: 16),
-                Text(
-                  isArabic
-                      ? 'هذا الحساب غير مرتبط بصالة'
-                      : 'This account is not linked to a gym',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isArabic
-                      ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
-                      : 'Ask the gym owner to add you as staff, then sign in again.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
+                // A linked gym that failed to load also comes back as null.
+                if (ref.watch(currentGymIdProvider).isEmpty)
+                  _NotLinkedNotice(isArabic: isArabic)
+                else
+                  AppErrorWidget(
+                    message: isArabic ? 'خطأ في التحميل' : 'Error loading gym',
+                    onRetry: () => ref.invalidate(activeGymProvider),
+                  ),
                 const SizedBox(height: 32),
                 _SettingsTile(
                   icon: Icons.logout,
@@ -226,6 +215,37 @@ class GymProfileScreen extends ConsumerWidget {
 
     await ref.read(authProvider.notifier).logout();
     if (context.mounted) context.go(RoutePaths.login);
+  }
+}
+
+/// What an account that belongs to no gym is told.
+class _NotLinkedNotice extends StatelessWidget {
+  final bool isArabic;
+
+  const _NotLinkedNotice({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      children: [
+        Icon(Icons.store_mall_directory_outlined, size: 56, color: theme.colorScheme.outline),
+        const SizedBox(height: 16),
+        Text(
+          isArabic ? 'هذا الحساب غير مرتبط بصالة' : 'This account is not linked to a gym',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          isArabic
+              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
+              : 'Ask the gym owner to add you as staff, then sign in again.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium,
+        ),
+      ],
+    );
   }
 }
 

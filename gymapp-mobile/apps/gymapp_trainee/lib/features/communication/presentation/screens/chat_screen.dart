@@ -216,6 +216,15 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     });
   }
 
+  /// Waits for the fresh list, so the optimistic copy is dropped without a flicker. A failure
+  /// here is the list's to show: the message was sent, and calling it unsent had it sent twice.
+  Future<void> _reloadMessages() async {
+    ref.invalidate(messagesProvider(widget.conversationId));
+    try {
+      await ref.read(messagesProvider(widget.conversationId).future);
+    } catch (_) {}
+  }
+
   Future<void> _sendMessage() async {
     final content = _messageController.text.trim();
     if (content.isEmpty) return;
@@ -243,9 +252,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
         conversationId: widget.conversationId,
         draft: MessageDraft(content),
       );
-      // Wait for the fresh list before dropping the optimistic copy (no flicker).
-      ref.invalidate(messagesProvider(widget.conversationId));
-      await ref.read(messagesProvider(widget.conversationId).future);
+      await _reloadMessages();
       if (!mounted) return;
       setState(() => _pending.removeWhere((m) => m.id == optimistic.id));
       ref.invalidate(conversationsProvider);

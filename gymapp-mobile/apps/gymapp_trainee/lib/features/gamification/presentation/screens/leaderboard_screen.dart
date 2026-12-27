@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/friendly_error.dart';
 import '../providers/gamification_providers.dart';
 
 class LeaderboardScreen extends ConsumerWidget {
@@ -90,7 +91,7 @@ class LeaderboardScreen extends ConsumerWidget {
                                     fontWeight: FontWeight.w600),
                               ),
                               trailing: Text(
-                                '${board.myPosition!.score.toStringAsFixed(0)} ${isArabic ? 'نقطة' : 'pts'}',
+                                _scoreText(board.type, board.myPosition!, isArabic: isArabic),
                                 style: TextStyle(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -110,7 +111,7 @@ class LeaderboardScreen extends ConsumerWidget {
                             final entry = board.entries[index];
                             return _LeaderboardEntryTile(
                               entry: entry,
-                              isArabic: isArabic,
+                              score: _scoreText(board.type, entry, isArabic: isArabic),
                             );
                           },
                         ),
@@ -121,7 +122,7 @@ class LeaderboardScreen extends ConsumerWidget {
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
                 error: (e, _) => AppErrorWidget(
-                  message: e.toString(),
+                  message: friendlyError(e, isArabic: isArabic),
                   onRetry: () => ref.invalidate(leaderboardProvider),
                 ),
               ),
@@ -133,12 +134,24 @@ class LeaderboardScreen extends ConsumerWidget {
   }
 }
 
+/// What a score counts, in the member's language: the server's own label is English.
+String _scoreText(String type, LeaderboardEntryModel entry, {required bool isArabic}) {
+  final score = entry.score;
+  final label = entry.scoreLabel;
+  if (!isArabic && label != null) return label;
+  return switch (type.toLowerCase()) {
+    'attendance' => isArabic ? sessionsAr(score.round()) : '${score.round()} sessions',
+    'weightloss' => '${isArabic ? 'نزل ' : ''}${score.toStringAsFixed(1)}%${isArabic ? '' : ' lost'}',
+    'consistency' => '${score.round()}%',
+    _ => label ?? score.toStringAsFixed(0),
+  };
+}
+
 class _LeaderboardEntryTile extends StatelessWidget {
   final LeaderboardEntryModel entry;
-  final bool isArabic;
+  final String score;
 
-  const _LeaderboardEntryTile(
-      {required this.entry, required this.isArabic});
+  const _LeaderboardEntryTile({required this.entry, required this.score});
 
   @override
   Widget build(BuildContext context) {
@@ -168,8 +181,7 @@ class _LeaderboardEntryTile extends StatelessWidget {
             ),
       title: Text(entry.memberName),
       trailing: Text(
-        entry.scoreLabel ??
-            '${entry.score.toStringAsFixed(0)} ${isArabic ? 'نقطة' : 'pts'}',
+        score,
         style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
             fontWeight: FontWeight.w600),

@@ -27,6 +27,11 @@ UserModel _trainerStubFromJson(Map<String, dynamic> json) {
   );
 }
 
+/// The API names the member who rated `clientId`; the model calls them `memberId` and
+/// cannot be read without it.
+TrainerRatingModel trainerRatingFromJson(Map<String, dynamic> json) =>
+    TrainerRatingModel.fromJson({...json, 'memberId': json['memberId'] ?? json['clientId'] ?? ''});
+
 final trainersProvider =
     FutureProvider.autoDispose<List<UserModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
@@ -74,7 +79,7 @@ final trainerRatingsProvider =
     return apiClient.get<List<TrainerRatingModel>>(
       ApiEndpoints.trainerDetailedRatings(TrainerId(trainerId)),
       parser: (data) => ((data as List?) ?? const [])
-          .map((e) => TrainerRatingModel.fromJson(e as Map<String, dynamic>))
+          .map((e) => trainerRatingFromJson(e as Map<String, dynamic>))
           .toList(),
     );
   },

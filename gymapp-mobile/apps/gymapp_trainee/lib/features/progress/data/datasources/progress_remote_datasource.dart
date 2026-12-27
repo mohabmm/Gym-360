@@ -1,6 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../models/body_metrics_query.dart';
+import '../models/progress_photo_sets.dart';
 
 export '../models/body_metrics_query.dart';
 
@@ -48,12 +49,13 @@ class ProgressRemoteDataSource {
     );
   }
 
-  /// BE GET /progress/photos requires userId, gymId, page, pageSize.
+  /// BE GET /progress/photos: single photos, newest day first, handed back as one set for each
+  /// day. The page is large, so that the first photos are still there to compare with.
   Future<List<ProgressPhotoSetModel>> getProgressPhotos({
     required String userId,
     required String gymId,
     int page = 1,
-    int pageSize = 20,
+    int pageSize = 100,
   }) async {
     return _apiClient.get<List<ProgressPhotoSetModel>>(
       ApiEndpoints.progressPhotos,
@@ -63,20 +65,7 @@ class ProgressRemoteDataSource {
         'page': page,
         'pageSize': pageSize,
       },
-      parser: (data) {
-        final List<dynamic> list;
-        if (data is List) {
-          list = data;
-        } else if (data is Map<String, dynamic> && data['items'] is List) {
-          list = data['items'] as List<dynamic>;
-        } else {
-          return <ProgressPhotoSetModel>[];
-        }
-        return list
-            .map(
-                (e) => ProgressPhotoSetModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      },
+      parser: (data) => photoSetsFrom(data is Map ? data['items'] as List? ?? const [] : data as List? ?? const []),
     );
   }
 

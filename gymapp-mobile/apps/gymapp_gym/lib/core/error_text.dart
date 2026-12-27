@@ -87,6 +87,8 @@ const _Wording _unknownMember = (ar: 'العضو غير موجود. اتأكد �
 
 const _Wording _checkedInToday = (ar: 'تم تسجيل حضور هذا العضو اليوم بالفعل.', en: 'This member is already checked in today.');
 
+const _Wording _featureOff = (ar: 'الخاصية دي مش مفعّلة للجيم.', en: 'This feature is not switched on for this gym.');
+
 const _Wording _frozen = (ar: 'عضوية هذا العضو مجمدة ولا يمكن تسجيل حضوره.', en: "This member's membership is frozen, so they cannot check in.");
 
 /// A second decision on a session the desk already reviewed. The server's own sentence
@@ -140,6 +142,13 @@ const Map<String, _Wording> _byCode = {
   'Gyms.MemberAlreadyAdded': _alreadyInGym,
   'Gyms.InvalidCheckIn': _unknownMember,
   'Gyms.DuplicateCheckIn': _checkedInToday,
+  'Gyms.MemberNotOnRoster': (
+    ar: 'الشخص ده مابقاش عضو في الجيم. ضيفه تاني من الأعضاء الأول.',
+    en: 'This person is not a member of this gym any more. Add them again from Members first.',
+  ),
+  'Gyms.KioskPinCurrentIncorrect': (ar: 'PIN الحالي غير صحيح.', en: 'The current PIN is not correct.'),
+  'Gyms.KioskPinCurrentRequired': (ar: 'أدخل PIN الحالي.', en: 'Enter the current PIN.'),
+  'Gyms.KioskPinNotSet': (ar: 'لا يوجد PIN مضبوط لهذه الصالة.', en: 'No PIN is set for this gym.'),
   'Gyms.MemberFrozen': _frozen,
   'Gyms.MemberAlreadyFrozen': (ar: 'العضوية متجمدة بالفعل.', en: 'The membership is already frozen.'),
   'Gyms.MemberNotFrozen': (ar: 'العضوية مش متجمدة.', en: 'The membership is not frozen.'),
@@ -156,7 +165,8 @@ const Map<String, _Wording> _byCode = {
     en: 'This package no longer exists. Pick another one.',
   ),
   'Scheduling.SessionNotDisputed': _sessionReviewed,
-  'FEATURE_DISABLED': (ar: 'الخاصية دي مش مفعّلة للجيم.', en: 'This feature is not switched on for this gym.'),
+  'FEATURE_DISABLED': _featureOff,
+  'FEATURE_GATED': _featureOff,
   'GYM_SUSPENDED': (ar: 'حساب الجيم موقوف مؤقتًا. كلّم الدعم.', en: 'The gym account is suspended. Please contact support.'),
   'PARSE_ERROR': (
     ar: 'ماقدرناش نقرا رد السيرفر. حدّث التطبيق، ولو المشكلة فضلت كلّم الدعم.',

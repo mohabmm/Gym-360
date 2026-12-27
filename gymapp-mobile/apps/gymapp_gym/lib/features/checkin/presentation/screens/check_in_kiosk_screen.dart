@@ -119,6 +119,9 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         if (isConnected) _syncOfflineCheckIns();
       },
     );
+    // Check-ins kept before the app or this screen was last closed: no change of network is
+    // coming to send those.
+    if (mounted) await _syncOfflineCheckIns();
   }
 
   @override
@@ -283,8 +286,14 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
               CheckInResultModel.fromJson(data as Map<String, dynamic>),
         );
         await _offlineQueue.removeOperation(op.id);
+      } on ApiException catch (e) {
+        // Refused for good (already checked in, unknown number): sent again tomorrow it
+        // would count as a visit nobody made. Anything else stays for the next try.
+        if (e.statusCode == 400 || e.statusCode == 409) {
+          await _offlineQueue.removeOperation(op.id);
+        }
       } catch (_) {
-        // Leave in queue for next connectivity restore.
+        // An answer nobody can read: kept for the next try.
       }
     }
 

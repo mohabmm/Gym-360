@@ -1,6 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../datasources/gamification_remote_datasource.dart';
+import '../models/coach_page_model.dart';
 
 class GamificationRepository {
   final GamificationRemoteDataSource _remoteDataSource;
@@ -15,7 +16,7 @@ class GamificationRepository {
   }) =>
       _remoteDataSource.getLeaderboard(type, gymId: gymId);
 
-  Future<TrainerPublicProfileModel> getTrainerPublicProfile(
+  Future<CoachPageModel> getTrainerPublicProfile(
     String trainerId, {
     required String gymId,
   }) =>

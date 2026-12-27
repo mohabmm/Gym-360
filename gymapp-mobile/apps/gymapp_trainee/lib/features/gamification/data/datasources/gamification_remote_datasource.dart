@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../models/coach_page_model.dart';
+
 class GamificationRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -19,15 +21,14 @@ class GamificationRemoteDataSource {
   }
 
   /// BE GET /gamification/trainers/{trainerId}/public-profile requires gymId.
-  Future<TrainerPublicProfileModel> getTrainerPublicProfile(
+  Future<CoachPageModel> getTrainerPublicProfile(
     String trainerId, {
     required String gymId,
   }) async {
-    return _apiClient.get<TrainerPublicProfileModel>(
+    return _apiClient.get<CoachPageModel>(
       ApiEndpoints.trainerPublicProfile(TrainerId(trainerId)),
       queryParameters: {'gymId': gymId},
-      parser: (data) =>
-          TrainerPublicProfileModel.fromJson(data as Map<String, dynamic>),
+      parser: (data) => CoachPageModel.fromJson(data as Map<String, dynamic>),
     );
   }
 

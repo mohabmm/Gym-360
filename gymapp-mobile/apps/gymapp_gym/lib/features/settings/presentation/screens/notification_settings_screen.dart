@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 
 // Backend NotificationType camelCase strings used for the 4 toggles.
@@ -27,9 +28,24 @@ class _NotificationSettingsScreenState
   bool _saving = false;
   bool _loading = true;
 
+  /// The saved settings did not load: the switches would be made up, and saving would write
+  /// them over the real ones.
+  bool _failed = false;
+
+  /// Quiet hours are set elsewhere; the server clears them when a save leaves them out.
+  Map<String, dynamic> _quietHours = const {};
+
   @override
   void initState() {
     super.initState();
+    _loadPreferences();
+  }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     _loadPreferences();
   }
 
@@ -59,11 +75,20 @@ class _NotificationSettingsScreenState
           _paymentNotif = findPush(_kTypePayment);
           _lowAttendanceNotif = findPush(_kTypePackageLow);
           _checkInNotif = findPush(_kTypeAnnouncement);
+          _quietHours = {
+            for (final key in const ['quietHoursStart', 'quietHoursEnd'])
+              if (data[key] != null) key: data[key],
+          };
           _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
     }
   }
 
@@ -78,6 +103,7 @@ class _NotificationSettingsScreenState
         data: {
           'userId': userId,
           if (gymId.isNotEmpty) 'gymId': gymId,
+          ..._quietHours,
           'preferences': [
             {'notificationType': _kTypeGeneral, 'pushEnabled': _newMemberNotif, 'inAppEnabled': _newMemberNotif},
             {'notificationType': _kTypePayment, 'pushEnabled': _paymentNotif, 'inAppEnabled': _paymentNotif},
@@ -100,11 +126,10 @@ class _NotificationSettingsScreenState
       }
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException
-            ? e.message
-            : (Localizations.localeOf(context).languageCode == 'ar'
-                ? 'حدث خطأ. حاول مجددا.'
-                : 'An error occurred. Please try again.');
+        final msg = staffErrorText(
+          e,
+          isArabic: Localizations.localeOf(context).languageCode == 'ar',
+        );
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(msg)));
       }
@@ -123,6 +148,11 @@ class _NotificationSettingsScreenState
       ),
       body: TabletBody(child: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _failed
+          ? AppErrorWidget(
+              message: isArabic ? 'خطأ في التحميل' : 'Error loading settings',
+              onRetry: _retry,
+            )
           : Column(
         children: [
           Expanded(
@@ -130,46 +160,50 @@ class _NotificationSettingsScreenState
               padding: const EdgeInsets.all(16),
               children: [
                 AppCard(
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(isArabic ? 'إشعارات عامة' : 'General'),
-                        subtitle: Text(isArabic
-                            ? 'تحديثات عامة من النظام'
-                            : 'General system updates'),
-                        value: _newMemberNotif,
-                        onChanged: (v) => setState(() => _newMemberNotif = v),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(isArabic ? 'دفع جديد' : 'New Payment'),
-                        subtitle: Text(isArabic
-                            ? 'إشعار عند استلام دفع'
-                            : 'Notify when a payment is received'),
-                        value: _paymentNotif,
-                        onChanged: (v) => setState(() => _paymentNotif = v),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                            isArabic ? 'انخفاض رصيد الباقة' : 'Package Running Low'),
-                        subtitle: Text(isArabic
-                            ? 'إشعار عند قرب انتهاء جلسات باقة العضو'
-                            : "Notify when a member's package is nearly used up"),
-                        value: _lowAttendanceNotif,
-                        onChanged: (v) => setState(() => _lowAttendanceNotif = v),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
-                        subtitle: Text(isArabic
-                            ? 'إشعار بالاعلانات الجديدة'
-                            : 'Notify about new announcements'),
-                        value: _checkInNotif,
-                        onChanged: (v) => setState(() => _checkInNotif = v),
-                      ),
-                    ],
+                  // The card's own colour hides the rows' press effect without this.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(isArabic ? 'إشعارات عامة' : 'General'),
+                          subtitle: Text(isArabic
+                              ? 'تحديثات عامة من النظام'
+                              : 'General system updates'),
+                          value: _newMemberNotif,
+                          onChanged: (v) => setState(() => _newMemberNotif = v),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(isArabic ? 'دفع جديد' : 'New Payment'),
+                          subtitle: Text(isArabic
+                              ? 'إشعار عند استلام دفع'
+                              : 'Notify when a payment is received'),
+                          value: _paymentNotif,
+                          onChanged: (v) => setState(() => _paymentNotif = v),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                              isArabic ? 'انخفاض رصيد الباقة' : 'Package Running Low'),
+                          subtitle: Text(isArabic
+                              ? 'إشعار عند قرب انتهاء جلسات باقة العضو'
+                              : "Notify when a member's package is nearly used up"),
+                          value: _lowAttendanceNotif,
+                          onChanged: (v) => setState(() => _lowAttendanceNotif = v),
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(isArabic ? 'الإعلانات' : 'Announcements'),
+                          subtitle: Text(isArabic
+                              ? 'إشعار بالاعلانات الجديدة'
+                              : 'Notify about new announcements'),
+                          value: _checkInNotif,
+                          onChanged: (v) => setState(() => _checkInNotif = v),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

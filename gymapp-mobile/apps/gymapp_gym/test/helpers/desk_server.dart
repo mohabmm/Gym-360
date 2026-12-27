@@ -18,11 +18,25 @@ class DeskServer {
   /// What a screen needs besides the signed-in person and the server, e.g. the login screen.
   final List<Override> more = [];
 
+  /// The device the screen is opened on.
+  PhoneSetup device = tallPhone;
+
   void answersGet(String path, Object? data) => api.adapter.onGet(path, respond: (_) => api.adapter.ok(data));
   void accepts(String path) => api.adapter.onPost(path, respond: (_) => api.adapter.noContent());
 
   void refusesPost(String path, int status, String code) =>
       api.adapter.onPost(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  void acceptsPut(String path) => api.adapter.onPut(path, respond: (_) => api.adapter.noContent());
+
+  void refusesPut(String path, int status, String code) =>
+      api.adapter.onPut(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  void refusesGet(String path, int status, String code) =>
+      api.adapter.onGet(path, respond: (_) => api.adapter.error(status, code: code, message: 'in English'));
+
+  /// The body of the last write sent.
+  Map<String, dynamic>? get lastSent => api.adapter.recorded.lastWhere((r) => r.method != 'GET').bodyAsMap;
 
   /// The writes sent so far, as "METHOD path".
   List<String> get writes => [for (final r in api.adapter.recorded) if (r.method != 'GET') '${r.method} ${r.path}'];
@@ -36,8 +50,9 @@ class DeskServer {
     String role = 'receptionist',
     Map<String, bool> flags = const {},
   }) =>
-      pumpOnPhone(tester, screen, phone: tallPhone, overrides: [
+      pumpOnPhone(tester, screen, phone: device, overrides: [
         apiClientProvider.overrideWithValue(api.apiClient),
+        secureStorageProvider.overrideWithValue(api.storage),
         authProvider.overrideWith(() => DeskAuth(role)),
         featureFlagServiceProvider.overrideWithValue(DeskFlags(flags)),
         ...more,

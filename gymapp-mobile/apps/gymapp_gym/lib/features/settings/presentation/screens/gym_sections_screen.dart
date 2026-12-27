@@ -44,39 +44,43 @@ class GymSectionsScreen extends ConsumerWidget {
                 final isActive = activeSections.contains(opt['value']);
                 return AppCard(
                   margin: const EdgeInsets.only(bottom: 8),
-                  child: SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      opt['label']!,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                  // The card's own colour hides the switch row's press effect without this.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        opt['label']!,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                      value: isActive,
+                      onChanged: (enabled) async {
+                        // PUT replaces the whole enabled set, so send every
+                        // section that should stay on after this toggle.
+                        final next = {...activeSections};
+                        if (enabled) {
+                          next.add(opt['value']!);
+                        } else {
+                          next.remove(opt['value']);
+                        }
+                        final messenger = ScaffoldMessenger.of(context);
+                        try {
+                          await ref.read(apiClientProvider).putVoid(
+                            ApiEndpoints.gymSections(
+                                GymId(ref.read(currentGymIdProvider))),
+                            data: {'sections': next.toList()},
+                          );
+                          ref.invalidate(gymSectionsProvider);
+                        } catch (e) {
+                          messenger.showSnackBar(SnackBar(
+                            content:
+                                Text(staffErrorText(e, isArabic: isArabic)),
+                          ));
+                        }
+                      },
                     ),
-                    value: isActive,
-                    onChanged: (enabled) async {
-                      // PUT replaces the whole enabled set, so send every
-                      // section that should stay on after this toggle.
-                      final next = {...activeSections};
-                      if (enabled) {
-                        next.add(opt['value']!);
-                      } else {
-                        next.remove(opt['value']);
-                      }
-                      final messenger = ScaffoldMessenger.of(context);
-                      try {
-                        await ref.read(apiClientProvider).putVoid(
-                          ApiEndpoints.gymSections(
-                              GymId(ref.read(currentGymIdProvider))),
-                          data: {'sections': next.toList()},
-                        );
-                        ref.invalidate(gymSectionsProvider);
-                      } catch (e) {
-                        messenger.showSnackBar(SnackBar(
-                          content:
-                              Text(staffErrorText(e, isArabic: isArabic)),
-                        ));
-                      }
-                    },
                   ),
                 );
               }),

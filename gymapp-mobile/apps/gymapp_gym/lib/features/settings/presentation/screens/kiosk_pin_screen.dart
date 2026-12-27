@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/settings_provider.dart';
 
@@ -81,7 +82,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
           ? (isArabic
               ? 'ليس لديك صلاحية لتغيير PIN الكيوسك'
               : 'You do not have permission to change the Kiosk PIN')
-          : e.message;
+          : staffErrorText(e, isArabic: isArabic);
       setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -142,7 +143,7 @@ class _KioskPinScreenState extends ConsumerState<KioskPinScreen> {
           ? (isArabic
               ? 'ليس لديك صلاحية لإزالة PIN الكيوسك'
               : 'You do not have permission to remove the Kiosk PIN')
-          : e.message;
+          : staffErrorText(e, isArabic: isArabic);
       setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _saving = false);

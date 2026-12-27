@@ -22,55 +22,42 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
     super.dispose();
   }
 
+  /// Reads the gym's amenities as they are now and saves what [change] makes of them. Only
+  /// the amenities are sent: the server keeps what is left out, and replaces an address
+  /// whole, so sending it back without its map point erased the point.
+  Future<void> _save(List<String> Function(List<String> current) change) async {
+    final apiClient = ref.read(apiClientProvider);
+    final gym = ApiEndpoints.gymById(GymId(ref.read(currentGymIdProvider)));
+    final current = await apiClient.get<List<String>>(
+      gym,
+      parser: (data) => [...?((data as Map)['amenities'] as List?)?.map((e) => e.toString())],
+    );
+    await apiClient.put<void>(gym, data: {'amenities': change(current)}, parser: (_) {});
+    ref.invalidate(gymAmenitiesProvider);
+  }
+
   Future<void> _addAmenity() async {
     final value = _addController.text.trim();
     if (value.isEmpty) return;
     try {
-      final gymId = ref.read(currentGymIdProvider);
-      final apiClient = ref.read(apiClientProvider);
-      final gym = await apiClient.get<Map<String, dynamic>>(
-        ApiEndpoints.gymById(GymId(gymId)),
-        parser: (data) => data as Map<String, dynamic>,
-      );
-      final current =
-          ((gym['amenities'] as List?) ?? []).map((e) => e.toString()).toList();
-      if (current.contains(value)) return;
-      await apiClient.put<void>(
-        ApiEndpoints.gymById(GymId(gymId)),
-        data: _buildUpdatePayload(gym, [...current, value]),
-        parser: (_) {},
-      );
-      ref.invalidate(gymAmenitiesProvider);
+      await _save((current) => current.contains(value) ? current : [...current, value]);
       _addController.clear();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(staffErrorText(e))));
-      }
+      _showError(e);
     }
   }
 
-  Map<String, dynamic> _buildUpdatePayload(
-      Map<String, dynamic> gym, List<String> amenities) {
-    final address = gym['address'] as Map<String, dynamic>? ?? {};
-    final contact = gym['contact'] as Map<String, dynamic>? ?? {};
-    return {
-      'name': gym['name'],
-      'description': gym['description'],
-      'address': {
-        'street': address['street'],
-        'city': address['city'],
-        'state': address['state'],
-        'country': address['country'],
-        'zipCode': address['zipCode'],
-      },
-      'contact': {
-        'email': contact['email'],
-        'phone': contact['phone'],
-        'website': contact['website'],
-      },
-      'amenities': amenities,
-    };
+  Future<void> _removeAmenity(String amenity) async {
+    try {
+      await _save((current) => current.where((a) => a != amenity).toList());
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(error))));
   }
 
   @override
@@ -125,41 +112,7 @@ class _AmenitiesScreenState extends ConsumerState<AmenitiesScreen> {
                         title: Text(amenity),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                          onPressed: () async {
-                            try {
-                              final gymId = ref.read(currentGymIdProvider);
-                              final apiClient = ref.read(apiClientProvider);
-                              final gym = await apiClient.get<Map<String, dynamic>>(
-                                ApiEndpoints.gymById(GymId(gymId)),
-                                parser: (data) => data as Map<String, dynamic>,
-                              );
-                              final current = ((gym['amenities'] as List?) ?? [])
-                                  .map((e) => e.toString())
-                                  .toList();
-                              await apiClient.put<void>(
-                                ApiEndpoints.gymById(GymId(gymId)),
-                                data: _buildUpdatePayload(
-                                  gym,
-                                  current.where((a) => a != amenity).toList(),
-                                ),
-                                parser: (_) {},
-                              );
-                              ref.invalidate(gymAmenitiesProvider);
-                            } catch (e) {
-                              // Was silently swallowed; surface the failure so
-                              // the user knows the delete didn't take (parity
-                              // with the add-amenity flow).
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(isArabic
-                                        ? 'تعذر حذف المرفق. حاول مرة أخرى.'
-                                        : 'Could not remove the amenity. Please try again.'),
-                                  ),
-                                );
-                              }
-                            }
-                          },
+                          onPressed: () => _removeAmenity(amenity),
                         ),
                       ),
                     );

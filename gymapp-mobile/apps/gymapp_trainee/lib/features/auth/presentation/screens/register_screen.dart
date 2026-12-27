@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/router.dart';
+import '../auth_error_text.dart';
 import '../providers/auth_providers.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -40,11 +41,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     notifier.updateFirstName(_firstNameController.text.trim());
     notifier.updateLastName(_lastNameController.text.trim());
     notifier.updateEmail(_emailController.text.trim());
-    notifier.updatePhone(
-      _phoneController.text.trim().isNotEmpty
-          ? _phoneController.text.trim()
-          : null,
-    );
+    notifier.updatePhone(_phoneController.text.trim());
     notifier.updatePassword(_passwordController.text);
 
     context.go(AppRoutes.consent);
@@ -182,7 +179,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(
-                      regState.error!,
+                      authErrorText(regState.error!, isArabic: isArabic),
                       style: TextStyle(color: theme.colorScheme.error),
                       textAlign: TextAlign.center,
                     ),

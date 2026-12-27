@@ -78,21 +78,12 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
   Future<void> _save() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final weight = double.tryParse(_weightController.text.trim());
-    if (weight == null || weight <= 0) {
+    // The range the server takes: it refused 10 or 400 kg after the member had pressed save.
+    final range = metricRanges[ProgressMetric.weight]!;
+    if (weight == null || !range.contains(weight)) {
+      final (min, max) = (range.min.round(), range.max.round());
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
-            ? 'الرجاء إدخال وزن صحيح أكبر من صفر'
-            : 'Enter a valid weight greater than 0'),
-      ));
-      return;
-    }
-    // Upper bound: guard against fat-finger entries (e.g. 9999) that would
-    // skew the weight chart. 500kg exceeds any realistic human weight.
-    if (weight > 500) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic
-            ? 'الرجاء إدخال وزن واقعي (أقل من 500 كجم)'
-            : 'Enter a realistic weight (under 500 kg)'),
+        content: Text(isArabic ? 'اكتب وزن من $min لـ $max كجم' : 'Enter a weight from $min to $max kg'),
       ));
       return;
     }

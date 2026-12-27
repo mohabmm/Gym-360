@@ -99,7 +99,7 @@ class _AssignWorkoutScreenState extends ConsumerState<AssignWorkoutScreen> {
                       : w.name),
                   subtitle: Text(
                     isArabic
-                        ? '${w.exerciseCount ?? w.exercises.length} تمرين'
+                        ? ArabicNoun.exercises.of(w.exerciseCount ?? w.exercises.length)
                         : '${w.exerciseCount ?? w.exercises.length} exercises',
                   ),
                   trailing: SizedBox(

@@ -63,7 +63,7 @@ void main() {
   test('GET /progress/photos returns photo sets', () async {
     t.adapter.onGet(
       ApiEndpoints.progressPhotos,
-      respond: (_) => t.adapter.ok([Samples.progressPhotoSet()]),
+      respond: (_) => t.adapter.ok([Samples.progressPhoto()]),
     );
     final sets =
         await ds.getProgressPhotos(userId: 'user-1', gymId: 'gym-1');

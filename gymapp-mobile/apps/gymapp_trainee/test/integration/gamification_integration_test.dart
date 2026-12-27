@@ -26,14 +26,13 @@ void main() {
     expect(t.onlyRequest.q('gymId'), 'gym-1');
   });
 
-  test('GET trainer public profile parses rating + badges', () async {
+  test('GET trainer public profile reads the rating and the months as best coach', () async {
     t.adapter.onGet(
       ApiEndpoints.trainerPublicProfile(const TrainerId('trainer-1')),
       respond: (_) => t.adapter.ok(Samples.trainerPublicProfile()),
     );
     final p = await ds.getTrainerPublicProfile('trainer-1', gymId: 'gym-1');
-    expect(p.averageRating, 4.7);
-    expect(p.totalReviews, 31);
+    expect((p.rating, p.monthsAsBest), (4.7, 2));
   });
 
   test('POST trainer-ratings returns rating id', () async {

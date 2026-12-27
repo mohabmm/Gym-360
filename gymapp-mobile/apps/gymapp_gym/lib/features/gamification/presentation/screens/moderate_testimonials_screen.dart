@@ -98,12 +98,11 @@ class ModerateTestimonialsScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) {
-          // This feature is Pro-gated; the backend returns
-          // PLAN.FEATURE_NOT_AVAILABLE. Showing a generic "load error + retry"
+          // This feature is Pro-gated; the client turns the backend's
+          // PLAN.FEATURE_NOT_AVAILABLE into FeatureGatedException. Showing a generic "load error + retry"
           // is misleading (retry can't enable the feature) — show an upgrade
           // message instead, matching the dashboard's gating handling.
-          if (e is ApiException &&
-              e.errorCode == 'PLAN.FEATURE_NOT_AVAILABLE') {
+          if (e is FeatureGatedException) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),

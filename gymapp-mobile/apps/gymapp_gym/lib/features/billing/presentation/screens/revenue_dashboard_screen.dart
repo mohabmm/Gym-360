@@ -59,9 +59,9 @@ class RevenueDashboardScreen extends ConsumerWidget {
                       child: StatCard(
                         label: isArabic ? 'إجمالي المدفوعات' : 'Total Revenue',
                         value: total.when(
-                          data: (v) => NumberFormatter.formatCurrency(Egp(v)),
+                          data: (v) => v == null ? '—' : NumberFormatter.formatCurrency(Egp(v)),
                           loading: () => '...',
-                          error: (_, __) => '-',
+                          error: (_, __) => '—',
                         ),
                         icon: Icons.attach_money,
                         iconColor: AppColors.success,
