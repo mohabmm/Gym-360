@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/router.dart';
 import 'package:gymapp_trainer/features/plans/presentation/plan_builder_screen.dart';
 

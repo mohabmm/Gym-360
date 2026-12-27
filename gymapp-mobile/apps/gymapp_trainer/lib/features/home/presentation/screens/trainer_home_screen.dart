@@ -185,6 +185,14 @@ class TrainerHomeScreen extends ConsumerWidget {
   }
 }
 
+/// Greets the coach by the hour. «مساء النور» is the answer to a greeting, never the greeting.
+@visibleForTesting
+String greetingAt(DateTime now, {required bool isArabic}) {
+  if (now.hour < 12) return isArabic ? 'صباح الخير،' : 'Good morning,';
+  if (isArabic) return 'مساء الخير،';
+  return now.hour < 17 ? 'Good afternoon,' : 'Good evening,';
+}
+
 /// A number that could not be loaded is a dash: a zero would be a lie.
 String _shown(Object? number) => number?.toString() ?? '-';
 
@@ -201,7 +209,7 @@ class _GreetingHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = isArabic ? '${DateFormatter.getGreeting()}،' : '${DateFormatter.getGreeting(locale: 'en')},';
+    final greeting = greetingAt(DateTime.now(), isArabic: isArabic);
     final welcome = isArabic ? 'كابتن $fullName' : 'Coach $fullName';
 
     return AppCard.gradient(

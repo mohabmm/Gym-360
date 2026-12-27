@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/router.dart';
 import 'package:gymapp_trainer/features/home/presentation/screens/trainer_home_screen.dart';
 
@@ -43,6 +43,18 @@ void main() {
 }
 
 void _ptGymTests() {
+  test('the greeting changes at noon and at five', () {
+    (String, String) at(int hour, [int minute = 0]) {
+      final now = DateTime(2026, 12, 27, hour, minute);
+      return (greetingAt(now, isArabic: true), greetingAt(now, isArabic: false));
+    }
+
+    expect(at(11, 59), ('صباح الخير،', 'Good morning,'));
+    expect(at(12), ('مساء الخير،', 'Good afternoon,'));
+    expect(at(16, 59), ('مساء الخير،', 'Good afternoon,'));
+    expect(at(17), ('مساء الخير،', 'Good evening,'));
+  });
+
   testWidgets("greets the coach and shows only what the gym has", (tester) async {
     await openCoachApp(tester, t);
 

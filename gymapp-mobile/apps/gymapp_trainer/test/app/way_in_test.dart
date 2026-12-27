@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/core/router.dart';
 import 'package:gymapp_trainer/features/auth/presentation/screens/login_screen.dart';
 import 'package:gymapp_trainer/features/auth/presentation/screens/pending_approval_screen.dart';
@@ -13,7 +13,7 @@ import 'package:gymapp_trainer/features/clients/presentation/screens/onboarding_
 import 'package:gymapp_trainer/features/clients/presentation/screens/record_measurements_screen.dart';
 import 'package:gymapp_trainer/features/communication/presentation/screens/broadcast_screen.dart';
 import 'package:gymapp_trainer/features/communication/presentation/screens/chat_list_screen.dart';
-import 'package:gymapp_trainer/features/communication/presentation/screens/chat_screen.dart';
+import 'package:gymapp_trainer/features/communication/presentation/screens/chat_screen.dart' as chat;
 import 'package:gymapp_trainer/features/communication/presentation/screens/notifications_screen.dart';
 import 'package:gymapp_trainer/features/gamification/presentation/screens/my_ratings_dashboard_screen.dart';
 import 'package:gymapp_trainer/features/home/presentation/screens/trainer_home_screen.dart';
@@ -207,7 +207,7 @@ void _addressTests() {
     '/pt-sessions/session-1/exercises?clientId=client-1': SessionExercisesScreen,
     '/pt-sessions/session-1/voice-note': SessionVoiceNoteScreen,
     '/pt-sessions/session-1/report-exercises': ReportExercisesScreen,
-    '/more/chat/conv-1': ChatScreen,
+    '/more/chat/conv-1': chat.ChatScreen,
   };
 
   for (final MapEntry(key: address, value: screen) in screens.entries) {
