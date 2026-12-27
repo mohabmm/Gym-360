@@ -190,6 +190,12 @@ class DeskApp {
 
   Future<void> tapText(String text) => tap(find.text(text).last);
 
+  /// Lets the message at the bottom go away: it lies over the page's own button.
+  Future<void> messageGone() async {
+    await _tester.pump(const Duration(seconds: 5));
+    await settle(_tester);
+  }
+
   /// Presses "try again" on a page that did not load.
   Future<void> retry() async {
     _tester.widget<AppErrorWidget>(find.byType(AppErrorWidget)).onRetry!();
