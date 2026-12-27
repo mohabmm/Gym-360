@@ -3,10 +3,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
 
-/// BE /gyms/{id}/members returns a member-shaped DTO (memberId, phoneNumber)
-/// while the rest of the app speaks UserModel (id, phone). Normalize the keys
-/// so a single UserModel.fromJson can consume the response.
-Map<String, dynamic> _normalizeMemberJson(Map<String, dynamic> json) {
+/// A member as the API lists them (memberId, phoneNumber) in the shape the rest of the app
+/// speaks (id, phone).
+UserModel memberFromJson(Map<String, dynamic> json) {
   final normalized = Map<String, dynamic>.from(json);
   if (normalized['id'] == null && normalized['memberId'] != null) {
     normalized['id'] = normalized['memberId'];
@@ -17,7 +16,7 @@ Map<String, dynamic> _normalizeMemberJson(Map<String, dynamic> json) {
   if (normalized['isFrozen'] == true) {
     normalized['status'] = 'frozen';
   }
-  return normalized;
+  return UserModel.fromJson(normalized);
 }
 
 // ---------------------------------------------------------------------------
@@ -26,26 +25,22 @@ Map<String, dynamic> _normalizeMemberJson(Map<String, dynamic> json) {
 class MemberFilter {
   final String? search;
   final String? status;
-  final String? plan;
   final int page;
 
   const MemberFilter({
     this.search,
     this.status,
-    this.plan,
     this.page = 1,
   });
 
   MemberFilter copyWith({
     String? search,
     String? status,
-    String? plan,
     int? page,
   }) {
     return MemberFilter(
       search: search ?? this.search,
       status: status ?? this.status,
-      plan: plan ?? this.plan,
       page: page ?? this.page,
     );
   }
@@ -53,7 +48,7 @@ class MemberFilter {
   /// Switches the status filter and returns to page 1. Unlike [copyWith],
   /// passing null clears the filter ("All").
   MemberFilter withStatus(String? status) {
-    return MemberFilter(search: search, status: status, plan: plan);
+    return MemberFilter(search: search, status: status);
   }
 }
 
@@ -83,9 +78,6 @@ final membersProvider =
   if (filter.status != null && filter.status!.isNotEmpty) {
     queryParams['status'] = filter.status;
   }
-  if (filter.plan != null && filter.plan!.isNotEmpty) {
-    queryParams['plan'] = filter.plan;
-  }
 
   // Load every page up to filter.page so "Load more" adds to the list instead
   // of replacing it. Only page 1 was ever fetched before, so gyms with more
@@ -100,7 +92,7 @@ final membersProvider =
         pageSize: AppConstants.paginationPageSize,
       ),
       additionalParams: queryParams,
-      itemParser: (json) => UserModel.fromJson(_normalizeMemberJson(json)),
+      itemParser: memberFromJson,
     );
     items.addAll(result.items);
     meta = result.meta;
@@ -120,8 +112,7 @@ final memberDetailProvider =
     final gymId = ref.watch(currentGymIdProvider);
     return apiClient.get<UserModel>(
       ApiEndpoints.gymMemberById(GymId(gymId), MemberId(memberId)),
-      parser: (data) =>
-          UserModel.fromJson(_normalizeMemberJson(data as Map<String, dynamic>)),
+      parser: (data) => memberFromJson(data as Map<String, dynamic>),
     );
   },
 );
@@ -160,7 +151,7 @@ final memberSearchProvider =
         ApiEndpoints.gymMembers(GymId(gymId)),
         params: const PaginationParams(page: 1, pageSize: 10),
         additionalParams: {'search': q},
-        itemParser: (json) => UserModel.fromJson(_normalizeMemberJson(json)),
+        itemParser: memberFromJson,
       );
   return result.items;
 });

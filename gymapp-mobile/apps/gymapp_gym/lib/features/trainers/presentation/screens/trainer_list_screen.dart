@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
@@ -84,6 +85,11 @@ class TrainerListScreen extends ConsumerWidget {
                             if (t.phone != null)
                               PhoneText(t.phone!,
                                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500)),
+                            // The server lists who asked to join along with the gym's own coaches.
+                            if (t.status?.toLowerCase() == 'pending') ...[
+                              const SizedBox(height: 6),
+                              DeskPill(isArabic ? 'لسه ما اتقبلش' : 'Not accepted yet', color: AppColors.warning),
+                            ],
                           ],
                         ),
                       ),
