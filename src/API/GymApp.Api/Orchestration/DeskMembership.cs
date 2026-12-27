@@ -3,7 +3,9 @@ using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Application.Commands.AddMember;
 using GymApp.Modules.Gyms.Application.Contracts;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Commands.LinkMemberToGym;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Domain.Enums;
 using MediatR;
 
@@ -21,16 +23,21 @@ internal sealed class DeskMembership
     private readonly IGymMemberDirectory _directory;
     private readonly IServiceScopeFactory _scopes;
     private readonly ITenantContext _tenant;
+    private readonly IGymSeats _seats;
 
-    public DeskMembership(ISender sender, IGymMemberDirectory directory, IServiceScopeFactory scopes, ITenantContext tenant)
+    public DeskMembership(ISender sender, IGymMemberDirectory directory, IServiceScopeFactory scopes, ITenantContext tenant, IGymSeats seats)
     {
         _sender = sender;
         _directory = directory;
         _scopes = scopes;
         _tenant = tenant;
+        _seats = seats;
     }
 
     internal sealed record NewMember(Guid GymId, Guid UserId, string? Section);
+
+    /// <summary>Room for one more member; asked before the account is made, so a refusal leaves nobody behind.</summary>
+    public Task<Result> EnsureRoomAsync(Guid gymId, CancellationToken ct) => _seats.EnsureFreeAsync(gymId, GymSeat.Member, ct);
 
     /// <summary>Returns the member number the gym gave them.</summary>
     public async Task<Result<string>> JoinAsync(NewMember member, CancellationToken ct)

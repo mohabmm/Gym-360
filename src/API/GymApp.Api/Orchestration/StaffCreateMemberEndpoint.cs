@@ -38,6 +38,10 @@ internal sealed class StaffCreateMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
+        var room = await desk.EnsureRoomAsync(gymId, ct);
+        if (room.IsFailure)
+            return ApiResults.Problem(room.Error);
+
         var created = await sender.Send(
             new CreateMemberByStaffCommand(request.FirstName, request.LastName, request.Phone, request.Email, request.NationalId), ct);
         if (created.IsFailure)
