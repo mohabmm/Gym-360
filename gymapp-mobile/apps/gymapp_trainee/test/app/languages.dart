@@ -6,11 +6,16 @@ import 'package:meta/meta.dart';
 import 'member_app.dart';
 
 /// Opens the app in Arabic, then in English, and runs [body] in both: it opens what is behind a tap
-/// (a sheet, a question) and [expectOneLanguage] reads it.
+/// (a sheet, a question) and [expectOneLanguage] reads it. [given] sets the server up first.
 @isTest
-void memberTestInBothLanguages(String description, Future<void> Function(WidgetTester, MemberApp, bool isArabic) body) {
+void memberTestInBothLanguages(
+  String description,
+  Future<void> Function(WidgetTester, MemberApp, bool isArabic) body, {
+  void Function(MemberApp app)? given,
+}) {
   for (final (language, name) in const [('ar', 'Arabic'), ('en', 'English')]) {
     memberTest('$description ($name)', (tester, app) async {
+      given?.call(app);
       await app.open(tester, language: language);
       await body(tester, app, language == 'ar');
     });

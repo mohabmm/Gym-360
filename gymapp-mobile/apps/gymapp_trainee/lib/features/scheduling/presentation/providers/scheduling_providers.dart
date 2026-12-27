@@ -196,18 +196,6 @@ List<GymClassModel> classesOnDay(List<GymClassModel> classes, DateTime date) {
   }).toList();
 }
 
-typedef _SlotParams = ({String trainerId, String gymId, DateTime date});
-
-final availabilitySlotsProvider =
-    FutureProvider.family<List<String>, _SlotParams>((ref, params) async {
-  final repo = ref.watch(schedulingRepositoryProvider);
-  return repo.getAvailabilitySlots(AvailabilitySlotsQuery(
-    trainerId: params.trainerId,
-    gymId: params.gymId,
-    date: params.date,
-  ));
-});
-
 typedef WeeklyAvailabilityParams = ({
   String trainerId,
   String gymId,

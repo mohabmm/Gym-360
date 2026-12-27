@@ -100,17 +100,6 @@ class SchedulingRemoteDataSource {
     );
   }
 
-  /// BE GET /scheduling/available-slots returns [{startTime, endTime, isAvailable}].
-  /// Each startTime is "HH:mm:ss" (TimeOnly). Returns available slots as "HH:mm" strings.
-  Future<List<String>> getAvailabilitySlots(
-      AvailabilitySlotsQuery query) async {
-    return _apiClient.get<List<String>>(
-      ApiEndpoints.availableSlots,
-      queryParameters: query.toQueryParameters(),
-      parser: _availableStartTimes,
-    );
-  }
-
   Future<WeeklyAvailabilityModel> getWeeklyAvailability(
       WeeklyAvailabilityQuery query) async {
     return _apiClient.get<WeeklyAvailabilityModel>(
@@ -151,22 +140,6 @@ class SchedulingRemoteDataSource {
         BookingId(cancellation.bookingId),),
     );
   }
-}
-
-/// Parses `[{startTime, endTime, isAvailable}]` into the start times of the
-/// available slots, as "HH:mm" strings.
-List<String> _availableStartTimes(dynamic data) {
-  final list = data is List ? data : const [];
-  return list
-      .cast<Map<String, dynamic>>()
-      .where((e) => e['isAvailable'] == true)
-      .map((e) {
-        final t = (e['startTime'] as String? ?? '');
-        final parts = t.split(':');
-        return parts.length >= 2 ? '${parts[0]}:${parts[1]}' : t;
-      })
-      .where((s) => s.isNotEmpty)
-      .toList();
 }
 
 /// The backend `GymClassDto` shape matches [GymClassModel] directly —
