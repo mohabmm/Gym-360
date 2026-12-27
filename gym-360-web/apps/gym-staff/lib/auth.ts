@@ -196,6 +196,8 @@ async function rotateAndRefreshContext(token: JWT): Promise<boolean> {
   token.accessToken = rotated.accessToken;
   token.refreshToken = rotated.refreshToken;
   token.accessTokenExpires = decodeJwtExpMs(rotated.accessToken) ?? 0;
+  // A manager made receptionist (or the other way round) while signed in: the new token says so.
+  token.staffSubRole = asSubRole(decodeJwtPayload(rotated.accessToken)?.staffSubRole) ?? token.staffSubRole;
 
   const fresh = await fetchCurrentUser(token.accessToken);
   if (fresh && fresh !== 'unauthorized') {

@@ -42,6 +42,22 @@ test('a member with only a first name has no stray spaces, and missing details s
   expect((await runQuery(useMembers)).data[0]).toMatchObject({ name: 'Mona', phone: '', email: '', joinDate: '', section: '' });
 });
 
+test('a gym of more than 200 members: every one can be picked for a payment, a package or a visit', async () => {
+  const url = `GET /gyms/${GYM}/members`;
+  const everyone = Array.from({ length: 450 }, (_, i) => ({ ...ALI, memberId: `m${i}` }));
+  const sent = fakeNetwork(apiClient, {
+    [url]: ({ params }: { params?: { page?: number } }) => {
+      const page = params?.page ?? 1;
+      // Somebody joined while the pages were read: the last of one page comes again on the next.
+      return { items: everyone.slice(Math.max((page - 1) * 200 - 1, 0), page * 200), page, totalPages: 3 };
+    },
+  });
+  const { data } = await runQuery(useMembers);
+  expect(data).toHaveLength(450);
+  expect(data[449].id).toBe('m449');
+  expect(sent.map((r) => r.params?.page)).toEqual([1, 2, 3]);
+});
+
 test('searching looks through the whole gym on the server, page by page', async () => {
   const url = `/gyms/${GYM}/members`;
   const sent = fakeNetwork(apiClient, { [`GET ${url}`]: { items: [ALI], page: 3, pageSize: 20, totalCount: 41, totalPages: 3 } });

@@ -102,7 +102,10 @@ export function useChatHub(focusedConversationId?: string | null) {
 
   // Join/leave conversation groups as the focused thread changes.
   useEffect(() => {
-    if (!connection || connectionState !== 'Connected') return;
+    if (!connection || connectionState !== 'Connected') {
+      joinedRef.current = null; // the server forgets who was in which conversation when the line drops
+      return;
+    }
     const next = focusedConversationId ?? null;
     const prev = joinedRef.current;
     if (prev === next) return;

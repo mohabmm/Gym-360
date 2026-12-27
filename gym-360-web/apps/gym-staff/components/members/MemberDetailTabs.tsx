@@ -32,7 +32,6 @@ function ProfileTab({ member }: { member: MemberListItem }) {
         <h3 className="text-sm font-semibold mb-4">Personal Information</h3>
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <Field label="Name">{member.name}</Field>
-          <Field label="Arabic Name">{member.nameAr}</Field>
           <Field label="Email">{member.email}</Field>
           <Field label="Phone">{member.phone}</Field>
           <Field label="Floor">{member.section}</Field>
@@ -44,7 +43,6 @@ function ProfileTab({ member }: { member: MemberListItem }) {
         <h3 className="text-sm font-semibold mb-4">Membership</h3>
         <dl className="grid grid-cols-2 gap-4 text-sm">
           <Field label="Joined">{formatDate(member.joinDate)}</Field>
-          <Field label="Last Check-in">{member.lastCheckIn ? formatDate(member.lastCheckIn) : 'Never'}</Field>
         </dl>
       </div>
     </div>

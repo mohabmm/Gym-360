@@ -6,6 +6,7 @@ import {
   FileSpreadsheet, Lock, Gift, AlertTriangle, LineChart, ThumbsUp, ClipboardList, Award,
 } from 'lucide-react';
 import { STAFF_ROUTE_FLAGS } from '@/lib/feature-flags';
+import { isReceptionistPathAllowed } from '@/lib/receptionist-paths';
 import type { PtText } from '@/lib/pt-text';
 
 const icon = (Icon: typeof Users): ReactNode => <Icon className="h-5 w-5" />;
@@ -58,12 +59,15 @@ function allSections(t: PtText, subRole: StaffSubRole): NavSection[] {
   ];
 }
 
-/** Sidebar sections with disabled features removed; sections left empty are dropped (no gaps). */
+/** Pages this person may open: the desk is sent home from the manager's pages, so it is not offered them. */
+export const mayOpen = (subRole: StaffSubRole, href: string) => subRole !== 'receptionist' || isReceptionistPathAllowed(href);
+
+/** Sidebar sections with disabled features and other people's pages removed; sections left empty are dropped (no gaps). */
 export function staffNavSections(t: PtText, subRole: StaffSubRole, isEnabled: (key: string) => boolean): NavSection[] {
   return allSections(t, subRole)
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => isPathEnabled(item.href, STAFF_ROUTE_FLAGS, isEnabled)),
+      items: section.items.filter((item) => mayOpen(subRole, item.href) && isPathEnabled(item.href, STAFF_ROUTE_FLAGS, isEnabled)),
     }))
     .filter((section) => section.items.length > 0);
 }

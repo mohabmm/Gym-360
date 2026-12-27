@@ -9,10 +9,13 @@ import { useTrainers } from '@/lib/hooks/useTrainers';
 import { useClasses } from '@/lib/hooks/useClasses';
 import { useCheckIns } from '@/lib/hooks/useCheckIns';
 import { useRevenue } from '@/lib/hooks/useRevenue';
+import { usePayments } from '@/lib/hooks/useBilling';
+import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { useTrainerRankings } from '@/lib/hooks/useGamification';
 import { classesToday, greetingFor, memberGrowth, checkInStats, revenueStats, attentionItems } from '@/lib/dashboard-stats';
 import { STAFF_ROUTE_FLAGS, useStaffFlags } from '@/lib/feature-flags';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
+import { mayOpen } from '@/components/StaffNav';
 import { PtDeskSection } from '@/components/dashboard/PtDeskSection';
 import {
   TodaySchedule,
@@ -38,11 +41,11 @@ const TRIO_COLS: Record<number, string> = { 2: 'lg:grid-cols-2', 3: 'lg:grid-col
 function useStaffIdentity() {
   const { data: session } = useSession();
   const user = session?.user;
-  const subRole = user?.staffSubRole ?? 'owner';
   return {
     userName: user?.name ?? 'there',
     gymName: user?.gymName ?? 'your gym',
-    canSeeOwnerDashboard: subRole === 'owner' || subRole === 'manager',
+    subRole: user?.staffSubRole ?? 'receptionist',
+    canSeeOwnerDashboard: useRunsTheGym(),
   };
 }
 
@@ -58,7 +61,8 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
   const { data: trainers = [] } = useTrainers();
   const { data: classes = [] } = useClasses(on.classes);
   const { data: checkIns = [] } = useCheckIns(on.attendance, 1);
-  const { data: revenueData } = useRevenue(on.finance);
+  const { data: monthlyRevenue = [] } = useRevenue(on.finance);
+  const { data: recentPayments = [] } = usePayments(10, on.finance);
   const { data: trainerRankings = [] } = useTrainerRankings(on.coachBoard);
   return {
     on,
@@ -67,18 +71,19 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
     classes,
     checkIns,
     trainerRankings,
-    monthlyRevenue: revenueData?.monthlyRevenue ?? [],
-    recentPayments: revenueData?.recentPayments ?? [],
+    monthlyRevenue,
+    recentPayments,
   };
 }
 
 export default function DashboardPage() {
-  const { userName, gymName, canSeeOwnerDashboard } = useStaffIdentity();
+  const { userName, gymName, subRole, canSeeOwnerDashboard } = useStaffIdentity();
   const greeting = greetingFor(new Date().getHours());
   const { isEnabled } = useStaffFlags();
   const { on, members, trainers, classes, checkIns, trainerRankings, monthlyRevenue, recentPayments } = useDashboardData(isEnabled);
   const { finance, attendance, coachBoard } = on;
   const classesOn = on.classes;
+  const income = finance && canSeeOwnerDashboard;
 
   const now = new Date();
   const revenue = revenueStats(monthlyRevenue);
@@ -97,7 +102,7 @@ export default function DashboardPage() {
         cols={KPI_COLS}
         cells={[
           <KpiCard key="m" value={activeMembers.toString()} label="Active Members" change={memberGrowth(members, now)} changeSuffix="new vs last month" icon={<Users className="h-5 w-5" />} variant="success" />,
-          finance && <KpiCard key="r" value={formatCurrency(revenue.current)} label="Monthly Revenue" change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
+          income && <KpiCard key="r" value={formatCurrency(revenue.current)} label="Monthly Revenue" change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
           attendance && <KpiCard key="c" value={checkInsToday.today.toString()} label="Today's Check-ins" change={checkInsToday.change} changeSuffix="vs yesterday" icon={<DoorOpen className="h-5 w-5" />} variant="default" />,
           <KpiCard key="t" value={trainers.filter((t) => t.status === 'active').length.toString()} label="Active Trainers" icon={<Dumbbell className="h-5 w-5" />} variant="default" />,
         ]}
@@ -108,12 +113,12 @@ export default function DashboardPage() {
       <Row
         cols={PAIR_COLS}
         cells={[
-          finance && <RevenueTrendChart key="rev" data={monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
+          income && <RevenueTrendChart key="rev" data={monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
           classesOn && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
         ]}
       />
 
-      <QuickActions isAllowed={(href) => isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
+      <QuickActions isAllowed={(href) => mayOpen(subRole, href) && isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
 
       <Row
         cols={TRIO_COLS}

@@ -6,7 +6,7 @@ import { listData, postData, putData, useGymId, useGymMutation } from './query-h
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 
 export interface MembershipPlan {
-  id: string; name: string; description: string; durationDays: number;
+  id: string; name: string; durationDays: number;
   price: number; isActive: boolean;
 }
 

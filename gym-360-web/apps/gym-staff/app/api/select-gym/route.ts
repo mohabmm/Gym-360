@@ -60,8 +60,8 @@ export async function POST(request: Request) {
 
   const res = await exchangeGymToken(session.accessToken, gymId);
   if (!res.ok) {
-    const text = await res.text();
-    return jsonError(text || 'select-gym failed', res.status);
+    const body = await res.json().catch(() => null);
+    return jsonError(body?.errors?.[0]?.message ?? 'This gym could not be opened. Try again in a moment.', res.status);
   }
 
   return toSessionUpdate(await res.json(), gymId);

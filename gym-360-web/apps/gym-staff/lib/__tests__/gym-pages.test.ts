@@ -10,11 +10,12 @@ import { GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
 test('messages: the list, one chat, sending, and marking as read', async () => {
   const chat = '/communication/conversations/c1';
   const sent = fakeNetwork(apiClient, {
-    'GET /communication/conversations': { items: [{ id: 'c1', unreadCount: 2 }] }, [`GET ${chat}/messages`]: { items: [{ id: 'x1', content: 'hi' }] },
+    'GET /communication/conversations': { items: [{ id: 'c1', unreadCount: 2 }] }, [`GET ${chat}/messages`]: { items: [{ id: 'x2', content: 'hello' }, { id: 'x1', content: 'hi' }] },
     'POST /communication/conversations': 'c2',
   });
   expect((await runQuery(useConversations)).data).toEqual([{ id: 'c1', unreadCount: 2 }]);
-  expect((await runQuery(() => useMessages('c1'))).data).toEqual([{ id: 'x1', content: 'hi' }]);
+  // The server gives the newest first; people read a chat downwards.
+  expect((await runQuery(() => useMessages('c1'))).data.map((m) => m.content)).toEqual(['hi', 'hello']);
   const both = [['conversation-messages', 'c1'], ['conversations']];
   expect((await runMutation(() => useSendMessage('c1'), 'See you at 6')).refreshed).toEqual(both);
   expect((await runMutation(useMarkConversationRead, 'c1')).refreshed).toEqual(both);

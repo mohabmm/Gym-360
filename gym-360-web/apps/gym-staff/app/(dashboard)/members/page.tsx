@@ -15,6 +15,7 @@ import {
   type ExistingMemberLookup,
 } from '@/lib/hooks/useMembers';
 import { useStaffFlags } from '@/lib/feature-flags';
+import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
 import type { MemberListItem } from '@gym360/ui';
 
@@ -55,11 +56,7 @@ const columns: ColumnDef<MemberListItem, unknown>[] = [
     header: 'Status',
     cell: ({ row }) => <StatusBadge variant={row.original.status} dot />,
   },
-  {
-    accessorKey: 'lastCheckIn',
-    header: 'Last Check-in',
-    cell: ({ row }) => row.original.lastCheckIn ? formatDate(row.original.lastCheckIn) : 'Never',
-  },
+  { accessorKey: 'joinDate', header: 'Joined', cell: ({ row }) => formatDate(row.original.joinDate) },
 ];
 
 export default function MembersPage() {
@@ -99,7 +96,8 @@ export default function MembersPage() {
   // Set when staff-create reports a duplicate (409) AND we resolved who the phone
   // belongs to — drives the "Add existing member?" confirm prompt inside the modal.
   const [existingMatch, setExistingMatch] = useState<ExistingMemberLookup | null>(null);
-  const canImport = useStaffFlags().isEnabled(K.GYM_DATA_IMPORT);
+  const runsTheGym = useRunsTheGym();
+  const canImport = useStaffFlags().isEnabled(K.GYM_DATA_IMPORT) && runsTheGym;
 
   const resetForm = () => {
     setNewMember(EMPTY_MEMBER);

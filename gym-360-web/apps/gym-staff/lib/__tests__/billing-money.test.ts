@@ -79,19 +79,24 @@ test('the revenue chart asks for each of the last six months, day 1 to the last 
   const income: Record<string, number> = { '2026-11-01': 9000, '2026-12-01': 12000 };
   const sent = fakeNetwork(apiClient, {
     'GET /billing/revenue': ({ params }: { params?: Record<string, unknown> }) => ({ totalRevenue: income[String(params?.from)] ?? 0, currency: 'EGP' }),
-    'GET /billing/payments': { items: [PAYMENT] },
   });
   const { data } = await atTime(new Date(2026, 11, 27, 10), () => runQuery(() => useRevenue()));
-  expect(data.monthlyRevenue.map((m) => m.revenue)).toEqual([0, 0, 0, 0, 9000, 12000]);
-  expect(data.recentPayments[0]).toMatchObject({ type: 'session_package', status: 'completed' });
+  expect(data.map((m) => m.revenue)).toEqual([0, 0, 0, 0, 9000, 12000]);
   const months = sent.filter((r) => r.url === '/billing/revenue').map((r) => r.params);
   expect(months).toHaveLength(6);
   expect(months[0]).toEqual({ from: '2026-07-01', to: '2026-07-31' });
   expect(months[5]).toEqual({ from: '2026-12-01', to: '2026-12-31' });
 });
 
+test("the gym's income is asked for by the owner and the manager only, never for the desk", async () => {
+  fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 } });
+  const asked = async (staffSubRole?: string, on = true) => (await runQuery(() => useRevenue(on), { user: { ...DESK, staffSubRole } })).enabled;
+  expect([await asked('owner'), await asked('manager'), await asked('receptionist'), await asked(undefined)]).toEqual([true, true, false, false]);
+  expect(await asked('owner', false)).toBe(false);
+});
+
 test('six months counted back from February reach into the year before', async () => {
-  const sent = fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 }, 'GET /billing/payments': [] });
+  const sent = fakeNetwork(apiClient, { 'GET /billing/revenue': { totalRevenue: 1 } });
   await atTime(new Date(2027, 1, 3, 0, 30), () => runQuery(() => useRevenue()));
   const months = sent.filter((r) => r.url === '/billing/revenue').map((r) => r.params);
   expect(months[0]).toEqual({ from: '2026-09-01', to: '2026-09-30' });

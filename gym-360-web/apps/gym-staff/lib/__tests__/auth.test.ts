@@ -116,6 +116,30 @@ test('the desk stays signed in all day: the token is renewed a minute before it 
   expect(token).toMatchObject({ refreshToken: 'r2', accessTokenExpires: NOW + 120 * MINUTE });
 });
 
+test('a manager made receptionist loses the manager pages at the next renewal, and keeps the role when the token names none', async () => {
+  api({ '/identity/refresh-token': refreshed({ staffSubRole: 'Receptionist' }), '/identity/me': me({}) });
+  expect(await jwt({ token: session({ accessTokenExpires: NOW }) })).toMatchObject({ staffSubRole: 'receptionist' });
+  api({ '/identity/refresh-token': refreshed(), '/identity/me': me({}) });
+  expect(await jwt({ token: session({ accessTokenExpires: NOW }) })).toMatchObject({ staffSubRole: 'manager' });
+});
+
+test('after a renewal the gym is the one the server names now; when it cannot say, the old one stays', async () => {
+  const over = { accessTokenExpires: NOW };
+  api({ '/identity/refresh-token': refreshed(), '/identity/me': me({ gymId: 'g9', gymName: 'Ninth' }) });
+  expect(await jwt({ token: session(over) })).toMatchObject({ gymId: 'g9', gymName: 'Ninth', ctxRefreshedAt: NOW });
+  for (const reply of [{ status: 500 }, { status: 401 }]) {
+    api({ '/identity/refresh-token': refreshed(), '/identity/me': reply });
+    expect(await jwt({ token: session(over) })).toMatchObject({ gymId: 'g1', gymName: 'First', refreshToken: 'r2' });
+  }
+});
+
+test('a session with nothing to renew with is not renewed; it ends with its token', async () => {
+  api({});
+  const token = session({ refreshToken: '', accessTokenExpires: NOW + 1000 });
+  expect((await jwt({ token })).accessToken).toBe(token.accessToken);
+  expect(calls).toEqual([]);
+});
+
 test('a failed renewal signs out only when the token is really over', async () => {
   api({ '/identity/refresh-token': { status: 401 } });
   const stillValid = session({ accessTokenExpires: NOW + 30_000 });
@@ -157,6 +181,13 @@ const owner = (extra: Partial<JWT> = {}) => session({ role: 'gym_owner', ownedGy
 test('an owner keeps the gym they picked, although the server reports none for owners', async () => {
   api({ '/identity/me': me({ gymId: null, gymName: null, ownedGyms: [OWNED[0], { ...OWNED[1], name: 'Second (new name)' }] }) });
   expect(await jwt({ token: owner() })).toMatchObject({ gymId: 'g2', gymName: 'Second (new name)' });
+});
+
+test('what the server says about the person is kept: owner number and kind of account', async () => {
+  api({ '/identity/me': me({ ownedGyms: OWNED, principalType: 'Owner', ownerId: 'o7' }) });
+  expect(await jwt({ token: owner({ principalType: 'Staff' }) })).toMatchObject({ principalType: 'Owner', ownerId: 'o7' });
+  api({ '/identity/me': me({ ownedGyms: OWNED }) });
+  expect(await jwt({ token: owner({ principalType: 'Owner' }) })).toMatchObject({ principalType: 'Owner', ownerId: null });
 });
 
 test('an owner whose gym is gone picks again', async () => {

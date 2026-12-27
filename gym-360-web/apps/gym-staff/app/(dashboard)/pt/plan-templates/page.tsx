@@ -58,7 +58,8 @@ function TemplateRow({ template: x, t }: { template: PlanTemplateSummary; t: Pla
       <PtCell className="text-end whitespace-nowrap space-x-3 rtl:space-x-reverse">
         <Link href={`/pt/plan-templates/${x.id}`} className="text-sm font-medium text-primary hover:underline">{t.edit}</Link>
         <button type="button" className="text-sm text-primary hover:underline"
-          onClick={() => duplicate.mutate({ id: x.id, name: t.copyName(x.name) })}>{t.duplicate}</button>
+          disabled={duplicate.isPending}
+          onClick={() => duplicate.mutate({ id: x.id, name: t.copyName(x.name) }, { onError: () => toast.error(t.saveError) })}>{t.duplicate}</button>
         <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={onArchive}>{t.archive}</button>
       </PtCell>
     </tr>
