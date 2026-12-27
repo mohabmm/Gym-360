@@ -72,7 +72,11 @@ public sealed class WhoMayOpenWhatTests : HardTenancyTest
     /// <summary>A page that is switched off refuses everybody, and would hide whom it lets in.</summary>
     private async Task<BusyGym> GymWithEverythingOnAsync()
     {
+        // The platform's people are given the first gym's tables when an address names no gym; as in
+        // real life, and whatever test ran before this one, that is not the gym asked about.
+        await OpenGymAsync("The first gym");
         var gym = await BusyGym.FillAsync(Factory, await OpenGymAsync("Busy Gym"));
+        await RunJobAsync("ProcessOutboxMessagesJob"); // puts the gym on its plan
         using var scope = Factory.Services.CreateScope();
         var flags = scope.ServiceProvider.GetRequiredService<IFeatureFlagAdminService>();
         foreach (var flag in (await flags.GetGymAsync(gym.Id)).Value.Flags.Where(flag => !flag.Enabled))
