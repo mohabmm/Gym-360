@@ -84,6 +84,18 @@ void _betweenTheNumbers() {
     'بنش بريس مايل دمبل 3 في 12': ['Incline Dumbbell Bench Press 3x12'],
     'سكوات سميث ماشين 3 في 12': ['Smith Machine Squat 3x12'],
   });
+  _reads('numbers said once for the rest', {
+    'بنش بريس وسكوات، كل تمرين 3 في 12': ['bench 3x12', 'squat 3x12'],
+    'بنش بريس 4 في 8، سكوات، ليج بريس، باقي التمارين 3 في 10': ['bench 4x8', 'squat 3x10 ?', 'leg press 3x10 ?'],
+    'بنش بريس، سكوات، التمارين كلها كانت 3 في 10': ['bench 3x10', 'squat 3x10'],
+  });
+  _reads('what was not done, or is for next time, leaves the rest as it was', {
+    'هاك سكوات 4 في 12 من غير حزام، ليج بريس 3 في 10': ['Hack Squat Machine 4x12', 'leg press 3x10'],
+    'مش عملنا بنش، عملنا سكوات 3 في 10': ['squat 3x10'],
+    'سكوات 3 في 10، المرة الجاية سكوات 4 في 8 ب 70. النهارده كمان ليج بريس 3 في 12': ['squat 3x10', 'leg press 3x12'],
+    'سكوات 3 في 10. المرة الجاية بنش. وبعدها لعبنا ليج بريس 3 في 12': ['squat 3x10', 'leg press 3x12'],
+    'سكوات 3 في 10، بس معلش الوزن خفيف': ['squat 3x10'],
+  });
   _reads('an exercise said without numbers is kept, and its neighbour keeps its own', {
     'سكوات، ليج بريس 3 في 12': ['squat', 'leg press 3x12'],
     'سكوات 3 في 10 وليج بريس': ['squat 3x10 ?', 'leg press ?'],
