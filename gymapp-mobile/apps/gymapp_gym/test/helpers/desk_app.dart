@@ -100,6 +100,9 @@ class DeskApp {
   /// False opens the app with nobody signed in.
   bool signedIn = true;
 
+  /// What stands in for the phone itself: its camera, its text reader.
+  final List<Override> phoneParts = [];
+
   bool get _arabic => words == GymWords.arabic;
 
   ProviderContainer get state => ProviderScope.containerOf(_tester.element(find.byType(GymAppGymStaff)));
@@ -141,6 +144,7 @@ class DeskApp {
         fcmServiceProvider.overrideWith((ref) => pushes = TestPushes(ref: ref, storage: server.api.storage)),
         planFeaturesProvider.overrideWith((ref) => ref.watch(gymPlanFeaturesProvider.future)),
         featureFlagServiceProvider.overrideWith(createStaffFeatureFlagService),
+        ...phoneParts,
       ],
       child: _OnFakeNetwork(
         network: server.api,
@@ -212,6 +216,12 @@ class DeskApp {
       };
 
   Future<void> tapText(String text) => tap(find.text(text).last);
+
+  /// The phone's own Back.
+  Future<void> back() async {
+    await _tester.binding.handlePopRoute();
+    await settle(_tester);
+  }
 
   /// Lets the message at the bottom go away: it lies over the page's own button.
   Future<void> messageGone() async {
