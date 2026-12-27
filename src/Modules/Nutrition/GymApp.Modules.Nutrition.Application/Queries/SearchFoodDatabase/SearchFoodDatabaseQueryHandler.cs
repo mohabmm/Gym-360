@@ -20,15 +20,14 @@ internal sealed class SearchFoodDatabaseQueryHandler
         SearchFoodDatabaseQuery request,
         CancellationToken cancellationToken)
     {
-        var allResults = await _foodDatabaseRepository.SearchAsync(request.Query, cancellationToken);
+        var found = await FindAsync(FoodWords.Plain(request.Query), cancellationToken);
 
-        int totalCount = allResults.Count;
+        int totalCount = found.Count;
         int totalPages = (int)Math.Ceiling((double)totalCount / request.PageSize);
 
-        var pagedItems = allResults
+        var pagedItems = found
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(NutritionMapper.ToFoodDatabaseItemDto)
             .ToList();
 
         var response = new PagedResponse<FoodDatabaseItemDto>(
@@ -39,5 +38,16 @@ internal sealed class SearchFoodDatabaseQueryHandler
             totalPages);
 
         return Result.Success(response);
+    }
+
+    /// <summary>The gym's own foods first, then the everyday ones it has no entry of its own for.</summary>
+    private async Task<List<FoodDatabaseItemDto>> FindAsync(string typed, CancellationToken cancellationToken)
+    {
+        var own = await _foodDatabaseRepository.GetAllAsync(cancellationToken: cancellationToken);
+        return own.Select(NutritionMapper.ToFoodDatabaseItemDto)
+            .Concat(EverydayFoods.All)
+            .DistinctBy(food => FoodWords.Plain(food.NameArabic))
+            .Where(food => FoodWords.Plain(food.NameArabic).Contains(typed) || FoodWords.Plain(food.Name).Contains(typed))
+            .ToList();
     }
 }

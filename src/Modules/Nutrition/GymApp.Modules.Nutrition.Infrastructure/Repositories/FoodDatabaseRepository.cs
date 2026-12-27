@@ -1,12 +1,19 @@
 using GymApp.Modules.Nutrition.Domain.Entities;
 using GymApp.Modules.Nutrition.Domain.Repositories;
 using GymApp.Modules.Nutrition.Infrastructure.Persistence;
+using GymApp.Modules.Nutrition.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Nutrition.Infrastructure.Repositories;
 
 internal sealed class FoodDatabaseRepository : IFoodDatabaseRepository
 {
+    /// <summary>
+    /// What a gym that saved no foods of its own offers: only the demo gym's table is ever filled,
+    /// so members of every other gym searched an empty one.
+    /// </summary>
+    private static readonly IReadOnlyList<FoodDatabase> BuiltIn = EgyptianFoodSeedData.GetAll();
+
     private readonly NutritionDbContext _dbContext;
 
     public FoodDatabaseRepository(NutritionDbContext dbContext)
@@ -18,18 +25,14 @@ internal sealed class FoodDatabaseRepository : IFoodDatabaseRepository
         string? category = null,
         CancellationToken cancellationToken = default)
     {
-        var query = _dbContext.FoodDatabaseItems
+        var saved = await _dbContext.FoodDatabaseItems
             .AsNoTracking()
-            .Where(f => f.IsActive);
-
-        if (!string.IsNullOrWhiteSpace(category))
-        {
-            query = query.Where(f => f.Category == category);
-        }
-
-        return await query
-            .OrderBy(f => f.Name)
             .ToListAsync(cancellationToken);
+
+        return (saved.Count > 0 ? saved : BuiltIn)
+            .Where(f => f.IsActive && (string.IsNullOrWhiteSpace(category) || f.Category == category))
+            .OrderBy(f => f.Name)
+            .ToList();
     }
 
     public async Task<FoodDatabase?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -37,21 +40,5 @@ internal sealed class FoodDatabaseRepository : IFoodDatabaseRepository
         return await _dbContext.FoodDatabaseItems
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.Id == id && f.IsActive, cancellationToken);
-    }
-
-    public async Task<List<FoodDatabase>> SearchAsync(string query, CancellationToken cancellationToken = default)
-    {
-        var q = _dbContext.FoodDatabaseItems
-            .AsNoTracking()
-            .Where(f => f.IsActive);
-
-        if (!string.IsNullOrWhiteSpace(query))
-        {
-            q = q.Where(f => f.Name.Contains(query) || f.NameArabic.Contains(query));
-        }
-
-        return await q
-            .OrderBy(f => f.Name)
-            .ToListAsync(cancellationToken);
     }
 }
