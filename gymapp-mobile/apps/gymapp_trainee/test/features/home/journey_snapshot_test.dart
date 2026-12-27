@@ -133,14 +133,14 @@ void _boardTests() {
     final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: DateTime(2026, 11, 10, 9));
     expect(j.latestSession?.sessionNumber, 3);
     expect(j.latestHighlights?.recap.personalBests, 1);
-    expect(j.daysSinceLatest, 2);
+    expect(j.daysSince.latest, 2);
   });
 
   test('without a board there are no numbers and no latest session', () {
     final j = _journey([runningPackage]);
     expect((j.totalSessions, j.tonnes, j.streak.current), (0, 0.0, 0));
     expect(j.latestSession, isNull);
-    expect(j.daysSinceLatest, isNull);
+    expect(j.daysSince.latest, isNull);
   });
 
   test('the coach name falls back when no package names one', () {
@@ -156,6 +156,14 @@ void _weekTests() {
     // Week of Sat 7 Nov: only Sun 8 Nov has a session (1 and 3 Nov were the week before).
     expect(j.weekDays, [false, true, false, false, false, false, false]);
     expect((j.todayIndex, j.sessionsThisWeek), (1, 1));
+  });
+
+  test('the weeks in a row count sessions the coach logged without their exercises, as the week above does', () {
+    // Gym weeks from Sat 24 Oct, 31 Oct and 7 Nov; the coach wrote exercises for none of them.
+    final attended = [DateTime(2026, 10, 26, 18), DateTime(2026, 11, 2, 18), DateTime(2026, 11, 7, 18)];
+    final j = JourneySnapshot.of(board: null, packages: [runningPackage], now: _now, attendedOn: attended);
+
+    expect((j.streak.current, j.streak.best, j.sessionsThisWeek), (3, 3, 1));
   });
 
   test('starts on Monday when asked', () {

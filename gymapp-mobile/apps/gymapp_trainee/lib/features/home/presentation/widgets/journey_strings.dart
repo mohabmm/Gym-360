@@ -59,10 +59,10 @@ class JourneyStrings {
 
   /// "آخر حصة: من يومين", or what to expect before the first one.
   String lastSession(JourneySnapshot j) {
-    if (j.daysSinceTrained == null) {
+    if (j.daysSince.trained == null) {
       return _t('أول حصة مع الكابتن هتظهر هنا بكل أرقامها.', 'Your first session with your coach shows up here, with every number.');
     }
-    return _t('آخر حصة: ${_ago(j.daysSinceTrained)}', 'Last session: ${_ago(j.daysSinceTrained)}');
+    return _t('آخر حصة: ${_ago(j.daysSince.trained)}', 'Last session: ${_ago(j.daysSince.trained)}');
   }
 
   String get left => _t('باقية', 'left');
@@ -124,7 +124,7 @@ class JourneyStrings {
       j.sessionsThisWeek == 0 ? _t('لسه مفيش حصص', 'No sessions yet') : sessions(j.sessionsThisWeek);
 
   // The latest session.
-  String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j.daysSinceLatest)}';
+  String latestSession(JourneySnapshot j) => '${_t('آخر حصة', 'Latest session')} · ${_ago(j.daysSince.latest)}';
 
   String sessionTitle(SessionSummaryModel session) {
     final label = _t('الحصة ${session.sessionNumber}', 'Session ${session.sessionNumber}');
