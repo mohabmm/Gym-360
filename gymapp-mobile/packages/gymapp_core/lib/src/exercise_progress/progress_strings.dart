@@ -50,8 +50,8 @@ extension ProgressStrings on ExerciseProgressStrings {
   String get newRecords => _p('أرقام قياسية', 'New PRs');
   String get kgUnit => _p('كجم', 'kg');
 
-  String weeks(int n) => _p(n == 1 ? 'أسبوع' : 'أسابيع', n == 1 ? 'week' : 'weeks');
-  String bestStreak(int n) => _p('أفضل سلسلة: $n ${weeks(n)}', 'Best ever: $n ${weeks(n)}');
+  String weeks(int n) => _p(ArabicNoun.weeks.beside(n), n == 1 ? 'week' : 'weeks');
+  String bestStreak(int n) => _p('أفضل سلسلة: ${ArabicNoun.weeks.of(n)}', 'Best ever: $n ${weeks(n)}');
 
   /// "▲ 3 vs October" / "▼ 1 vs October" / "Same as October".
   String sessionsVs(MonthlyRecap r) {
@@ -93,8 +93,8 @@ extension ProgressStrings on ExerciseProgressStrings {
       _p('متوسط ${(minutes / sessions).round()} دقيقة للحصة', 'Avg ${(minutes / sessions).round()} min / session');
 
   String carsLine(int cars, ProgressAudience a) => a == ProgressAudience.member
-      ? _p('رفعت ما يعادل $cars ${cars == 1 ? 'عربية' : 'عربيات'} الشهر ده!', "That's $cars ${cars == 1 ? 'car' : 'cars'} lifted this month!")
-      : _p('العميل رفع ما يعادل $cars ${cars == 1 ? 'عربية' : 'عربيات'} الشهر ده', 'Your client lifted $cars ${cars == 1 ? 'car' : 'cars'} worth this month');
+      ? _p('رفعت ما يعادل ${ArabicNoun.cars.of(cars)} الشهر ده!', "That's $cars ${cars == 1 ? 'car' : 'cars'} lifted this month!")
+      : _p('العميل رفع ما يعادل ${ArabicNoun.cars.of(cars)} الشهر ده', 'Your client lifted $cars ${cars == 1 ? 'car' : 'cars'} worth this month');
 
   String get consistency => _p('الالتزام', 'Consistency');
   /// "يوم تمرين واحد", "يومين تمرين", "5 أيام تمرين", "12 يوم تمرين".
@@ -115,7 +115,7 @@ extension ProgressStrings on ExerciseProgressStrings {
     return [for (var i = 0; i < 7; i++) names[(firstWeekday + i) % 7]];
   }
 
-  String recordsTitle(int n) => _p('$n أرقام قياسية جديدة', n == 1 ? '1 new personal record' : '$n new personal records');
+  String recordsTitle(int n) => _p(ArabicNoun.newRecords.of(n), n == 1 ? '1 new personal record' : '$n new personal records');
 
   /// "▲ 5 kg" / "▲ 10s"; null gain shows "New best".
   String recordGain(PersonalRecord r) {
@@ -170,7 +170,7 @@ extension ProgressStrings on ExerciseProgressStrings {
   String get topSet => _p('أقوى جولة', 'Top set');
   String get coachEffort => _p('تقييم المدرب', 'Coach effort');
   String get newPrBadge => _p('رقم قياسي', 'NEW PR');
-  String prsBadge(int n) => n == 1 ? newPrBadge : _p('$n أرقام قياسية', '$n PRs');
+  String prsBadge(int n) => n == 1 ? newPrBadge : _p(ArabicNoun.records.of(n), '$n PRs');
   String get noSessionsThisMonth => _p('مفيش حصص مسجلة في الشهر ده', 'No sessions logged this month');
 
   /// "▲ 8% vs last Push Day"
@@ -198,7 +198,7 @@ extension ProgressStrings on ExerciseProgressStrings {
   String previousBest(String value) => _p('أفضل رقم سابق: $value', 'Previous best: $value');
   String get coachRecap => _p('ملخص المدرب', "COACH'S RECAP");
   String get nextSessionFocus => _p('تركيز الحصة الجاية', 'NEXT SESSION FOCUS');
-  String trendOver(int n) => _p('أقوى جولة · آخر $n حصص', 'Top set · last $n sessions');
+  String trendOver(int n) => _p('أقوى جولة · آخر ${sessionsAr(n)}', 'Top set · last $n sessions');
   String effortOutOf(int rating) => '$rating/5';
   String get sessionLength => _p('المدة', 'Time');
   String get sets => _p('الجولات', 'Sets');
@@ -206,7 +206,7 @@ extension ProgressStrings on ExerciseProgressStrings {
 
   // Milestones.
   String milestoneTitle(Milestone m) => m.isSessions
-      ? _p('${m.value} حصص مع مدربك!', m.value == 1 ? 'Your first coached session!' : '${m.value} coached sessions!')
+      ? _p(m.value == 1 ? 'أول حصة مع مدربك!' : '${sessionsAr(m.value)} مع مدربك!', m.value == 1 ? 'Your first coached session!' : '${m.value} coached sessions!')
       : _p('رفعت ${m.value} طن!', m.value == 1 ? '1 tonne lifted!' : '${m.value} tonnes lifted!');
 
   String milestoneBody(Milestone m) => m.isSessions
@@ -234,9 +234,8 @@ extension ProgressStrings on ExerciseProgressStrings {
       ];
 
   // Member: package running low / next step.
-  String sessionsLeft(int n) => n == 1
-      ? _p('باقي حصة واحدة في باقتك', '1 session left in your package')
-      : _p('باقي $n حصص في باقتك', '$n sessions left in your package');
+  String sessionsLeft(int n) =>
+      _p('باقي ${sessionsAr(n)} في باقتك', n == 1 ? '1 session left in your package' : '$n sessions left in your package');
   String get keepMomentum => _p('جدد دلوقتي عشان ما توقفش تقدمك', "Renew now so your progress doesn't stop");
   String get renewPackage => _p('عايز أجدد', 'I want to renew');
   String get bookNextSession => _p('احجز الحصة الجاية', 'Book next session');

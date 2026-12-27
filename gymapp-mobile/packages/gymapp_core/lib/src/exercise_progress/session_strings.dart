@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'exercise_progress_model.dart';
 import 'exercise_progress_strings.dart';
 import 'session_insights.dart';
@@ -23,10 +24,10 @@ extension SessionStrings on ExerciseProgressStrings {
         if (s.isTrialSession) trial,
       ].join(' · ');
 
-  String bests(int n) => _s('$n رقم قياسي', n == 1 ? '1 new best' : '$n new bests');
-  String improvedCount(int n) => _s('$n تمارين تحسنت', '$n improved');
-  String targetsHitCount(int n) => _s('حققت $n أهداف', n == 1 ? '1 target hit' : '$n targets hit');
-  String exercisesCount(int n) => _s('$n تمارين', n == 1 ? '1 exercise' : '$n exercises');
+  String bests(int n) => _s(ArabicNoun.records.of(n), n == 1 ? '1 new best' : '$n new bests');
+  String improvedCount(int n) => _s(ArabicNoun.improved.of(n), '$n improved');
+  String targetsHitCount(int n) => _s('حققت ${ArabicNoun.targets.of(n)}', n == 1 ? '1 target hit' : '$n targets hit');
+  String exercisesCount(int n) => _s(ArabicNoun.exercises.of(n), n == 1 ? '1 exercise' : '$n exercises');
 
   /// Folded session: "4 exercises · 1 new best".
   String collapsedLine(SessionRecap recap) => [
@@ -43,7 +44,7 @@ extension SessionStrings on ExerciseProgressStrings {
     if (d.kg != null) return '$sign${kg(d.kg!.abs())}';
     if (d.seconds != null) return '$sign${duration(d.seconds!.abs())}';
     final reps = d.reps!.abs();
-    return '$sign$reps ${_s('عدات', reps == 1 ? 'rep' : 'reps')}';
+    return '$sign$reps ${_s(ArabicNoun.reps.beside(reps), reps == 1 ? 'rep' : 'reps')}';
   }
 
   /// "Free session 3 of 3" while the trial still has sessions left; null otherwise.
@@ -58,12 +59,12 @@ extension SessionStrings on ExerciseProgressStrings {
     final left = (s.trialSessionsTotal - s.trialSessionsUsed).clamp(0, s.trialSessionsTotal);
     if (left == 0) return _s('انتهت الحصص المجانية', 'Free sessions done');
     if (left == 1) return _s('باقي حصة مجانية واحدة', '1 free session left');
-    return _s('باقي $left حصص مجانية', '$left free sessions left');
+    return _s('باقي ${left == 2 ? 'حصتين مجانيتين' : '${sessionsAr(left)} مجانية'}', '$left free sessions left');
   }
 
   /// Why paying matters, once the trial is over.
   String keepProgress(ExerciseProgressModel board) => _s(
-        'أرقامك في ${board.exercises.length} تمارين وأهداف مدربك تستمر معك في الباقة.',
+        'أرقامك في ${ArabicNoun.exercises.of(board.exercises.length)} وأهداف مدربك تستمر معك في الباقة.',
         'Your numbers on ${board.exercises.length} exercises and your coach\'s targets carry on with a package.',
       );
 }
