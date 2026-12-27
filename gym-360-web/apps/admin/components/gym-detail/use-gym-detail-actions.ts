@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { apiPost, apiPut, apiDelete, GYMS as GYMS_ENDPOINTS, BILLING, useInvalidateQueries } from '@gym360/ui';
 import { useSuspendGym, useDeleteGym } from '@/lib/hooks';
 import { errorMessage } from '@/lib/gym-detail';
+import { useGuardedSave } from '@/components/plans/use-guarded-save';
 
 export interface EditGymForm {
   name: string;
@@ -41,17 +42,7 @@ function useBusyAction() {
     }
   };
 
-  /** Runs `task` with the busy flag only — errors propagate to the caller. */
-  const runBusy = async (task: () => Promise<void>) => {
-    setBusyAction(true);
-    try {
-      await task();
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
-  return { busyAction, actionError, setActionError, runGuarded, runBusy };
+  return { busyAction, actionError, setActionError, runGuarded };
 }
 
 export function useGymDetailActions(gymId: string) {
@@ -98,11 +89,11 @@ export function useGymDetailActions(gymId: string) {
     }, 'Failed to delete gym');
 
   const suspend = (reason: string, onDone: () => void) =>
-    busy.runBusy(async () => {
+    busy.runGuarded(async () => {
       await suspendGym.mutateAsync({ gymId, reason });
       invalidate(['gyms', gymId]);
       onDone();
-    });
+    }, 'Failed to suspend gym');
 
   return {
     busyAction: busy.busyAction,
@@ -121,11 +112,12 @@ export type GymDetailActions = ReturnType<typeof useGymDetailActions>;
 /** Per-gym feature override toggle (add when absent, remove when present). */
 export function useFeatureOverrideToggle(gymId: string) {
   const { invalidate } = useInvalidateQueries();
+  const { saveError, clearSaveError, run } = useGuardedSave();
   const [busyOverrideCode, setBusyOverrideCode] = useState<string | null>(null);
 
   const toggleOverride = async ({ featureId, featureCode, existingOverrideId, planDefault }: ToggleOverrideInput) => {
     setBusyOverrideCode(featureCode);
-    try {
+    await run(async () => {
       if (existingOverrideId) {
         await apiDelete(BILLING.GYM_OVERRIDE(gymId, featureId));
       } else {
@@ -138,10 +130,9 @@ export function useFeatureOverrideToggle(gymId: string) {
         });
       }
       invalidate(['overrides', gymId]);
-    } finally {
-      setBusyOverrideCode(null);
-    }
+    });
+    setBusyOverrideCode(null);
   };
 
-  return { busyOverrideCode, toggleOverride };
+  return { busyOverrideCode, toggleOverride, saveError, clearSaveError };
 }

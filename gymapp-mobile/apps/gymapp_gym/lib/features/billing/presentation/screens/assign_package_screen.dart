@@ -108,7 +108,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
     final container = ProviderScope.containerOf(context, listen: false);
     final ar = _ar;
     final memberId = _member!.id;
-    final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref, memberId));
+    final guard = _guards.putIfAbsent(memberId, () => memberSaleGuard(ref.read(apiClientProvider), memberId));
     final send = _saleRequest(memberId);
     setState(() => _loading = true);
     try {

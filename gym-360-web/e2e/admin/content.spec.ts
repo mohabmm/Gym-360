@@ -38,7 +38,7 @@ async function ticketRowSelects({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   // Try clicking the first table row
   const firstRow = page.locator('tbody tr').first();
-  if (!(await firstRow.isVisible())) return;
+  test.skip(!(await firstRow.isVisible()), 'Not on the page: nothing was checked');
   await firstRow.click();
   await page.waitForTimeout(500);
   // SlideOver or any panel should appear — just verify page didn't crash

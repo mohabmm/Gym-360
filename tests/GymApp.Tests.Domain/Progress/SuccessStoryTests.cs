@@ -53,8 +53,22 @@ public sealed class SuccessStoryTests
     }
 
     [Fact]
+    public void Exactly_four_weeks_apart_is_enough_and_a_long_name_is_shortened()
+    {
+        var fourWeeks = Submission(after: new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(28), true)) with { DisplayName = new string('م', 60) };
+
+        var story = SuccessStory.Submit(fourWeeks).Value;
+
+        story.Weeks.Should().Be(4);
+        story.DisplayName.Should().Be(new string('م', SuccessStory.MaxNameLength));
+    }
+
+    [Fact]
     public void Consent_is_required()
     {
+        SuccessStory.Submit(Submission(consent: new string('x', SuccessStory.MaxConsentLength))).IsSuccess.Should().BeTrue();
+        SuccessStory.Submit(Submission(consent: new string('x', SuccessStory.MaxConsentLength + 1)))
+            .Error.Should().Be(ProgressErrors.StoryConsentRequired);
         SuccessStory.Submit(Submission(consent: "  ")).Error.Should().Be(ProgressErrors.StoryConsentRequired);
     }
 

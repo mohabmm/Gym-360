@@ -9,3 +9,11 @@ export function assignPackageBody(gymId: string | undefined, sale: PackageSale) 
   if (!gymId) throw new Error('No gym selected.');
   return { gymId, trainerId: sale.trainerId, memberId: sale.memberId, templateId: sale.templateId };
 }
+
+/** Ways to pay offered when selling to a member. `value` is the server's own word: any other is refused. */
+export const SALE_PAYMENT_METHODS = [
+  { value: 'Cash', label: 'Cash' },
+  { value: 'Card', label: 'Card' },
+  { value: 'BankTransfer', label: 'Bank Transfer' },
+  { value: 'Online', label: 'Mobile Wallet / InstaPay' },
+] as const;

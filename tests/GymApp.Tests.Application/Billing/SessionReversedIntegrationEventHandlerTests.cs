@@ -54,6 +54,7 @@ public class SessionReversedIntegrationEventHandlerTests
         await ReverseAsync();
 
         package.RemainingSessions.Should().Be(4);
+        _packages.Received(1).Update(package);
         await _earnings.Received(1).RemoveForSessionAsync(new PackageSessionRef(Gym, SessionId), Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }

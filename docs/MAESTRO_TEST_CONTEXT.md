@@ -70,7 +70,7 @@ These are the non-obvious rules. Edge tests should poke at every boundary.
 - **EGP only**. Symbol `ج.م` (Ar), `EGP` (En). (Q10, Q34c)
 - **Refunds disallowed in MVP** — payments can be `Voided` (status), no money flow back. Voided payments excluded from revenue. (Q9)
 - **Session-package decrement**: each completed session decrements; alerts at 3 remaining, 1 remaining, 0.
-- **Late-cancel = decrement** (trainer earned the slot).
+- **Late-cancel = decrement** (the trainer earns nothing unless the gym turns on `pt.late_cancel_pays_coach`).
 
 ### Training & remote mode
 - **Remote Workout Mode is OFF by default**, per-client toggle. Trainee app shows "Today's Workout" card only when ON.

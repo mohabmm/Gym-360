@@ -40,6 +40,17 @@ public class GymLocalTimeTests
         GymLocalTime.ToUtc(local).Should().Be(utc);
     }
 
+    // Egypt's clocks jump from 00:00 to 01:00 on the last Friday of April, so 00:30 never happens
+    // that night. A session kept at 00:30 used to throw, and with it the whole sessions list.
+    [Fact]
+    public void ToUtc_TimeSkippedBySummerTime_ReadsAsAnHourLater()
+    {
+        var utc = GymLocalTime.ToUtc(new DateOnly(2026, 4, 24), new TimeOnly(0, 30));
+
+        utc.Should().Be(new DateTime(2026, 4, 23, 22, 30, 0));
+        GymLocalTime.FromUtc(utc).Should().Be(new DateTime(2026, 4, 24, 1, 30, 0));
+    }
+
     [Fact]
     public void Today_AcceptsUnspecifiedKindAsUtc()
     {

@@ -61,21 +61,29 @@ class ExerciseProgressStrings {
     if (insight.isBaseline) {
       return _t('تم تسجيل نقطة البداية — الحصة القادمة تُظهر تقدمك', 'Your starting numbers are in — next session shows your progress');
     }
+    if (insight.improved == 0) return insight.hasWins ? firstWins : noGainYet;
     final n = insight.improved;
     final m = insight.comparable;
     return switch (insight.lead) {
-      ExerciseLead.weight => _t('أصبحت أقوى في $n من $m تمارين', 'Stronger on $n of $m exercises'),
-      ExerciseLead.volume => _t('مجهود أكبر في $n من $m تمارين — حرق أكثر', 'More work on $n of $m exercises — more energy burned'),
-      ExerciseLead.oneRepMax => _t('قوتك القصوى زادت في $n من $m تمارين', 'Your estimated max went up on $n of $m exercises'),
+      ExerciseLead.weight => _t('أصبحت أقوى في $n من $m ${ArabicNoun.exercises.beside(m)}', 'Stronger on $n of $m exercises'),
+      ExerciseLead.volume => _t('مجهود أكبر في $n من $m ${ArabicNoun.exercises.beside(m)} — حرق أكثر', 'More work on $n of $m exercises — more energy burned'),
+      ExerciseLead.oneRepMax => _t('قوتك القصوى زادت في $n من $m ${ArabicNoun.exercises.beside(m)}', 'Your estimated max went up on $n of $m exercises'),
     };
   }
 
+  /// Nothing went up yet: said as it is, never "0 of 5" with a promise of more burned.
+  String get noGainYet =>
+      _t('أرقام تمارينك لم ترتفع بعد، والحصة القادمة فرصتك', 'Your lifts are not up yet, the next session is your chance');
+
+  /// A new best or a target met (more reps at the same weight, say) before the goal's number moved.
+  String get firstWins => _t('بدأت تحقق أرقامًا جديدة، استمر', 'You are starting to set new bests, keep going');
+
   String badges(BoardInsight insight) => [
-        if (insight.personalBests > 0) _t('${insight.personalBests} أرقام قياسية', '${insight.personalBests} new bests'),
+        if (insight.personalBests > 0) _t(ArabicNoun.records.of(insight.personalBests), '${insight.personalBests} new bests'),
         if (insight.targetsHit > 0) targetsHit(insight.targetsHit),
       ].join(' · ');
 
-  String targetsHit(int n) => _t('حققت $n أهداف للمدرب', '$n coach targets hit');
+  String targetsHit(int n) => _t('حققت ${ArabicNoun.targets.of(n)} للمدرب', n == 1 ? '1 coach target hit' : '$n coach targets hit');
 
   String leadName(ExerciseLead lead) => switch (lead) {
         ExerciseLead.weight => _t('الوزن', 'Weight'),
@@ -91,7 +99,7 @@ class ExerciseProgressStrings {
     final sign = (percent ?? 0) > 0 ? '+' : '';
     final pct = percent == null ? '' : ' ($sign${number(percent)}${_t('٪', '%')})';
     String unit(double? v) => c.isTimed ? (v == null ? '-' : duration(v.round())) : kg(v);
-    return _t('${unit(c.first)} ← ${unit(c.latest)} في ${c.sessions} حصص$pct',
+    return _t('${unit(c.first)} ← ${unit(c.latest)} في ${sessionsAr(c.sessions)}$pct',
         '${unit(c.first)} → ${unit(c.latest)} in ${c.sessions} sessions$pct');
   }
 

@@ -4,16 +4,19 @@ using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Queries.SessionPackages;
 
 internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionPackagesQuery, List<SessionPackageDto>>
 {
     private readonly ISessionPackageRepository _packageRepository;
+    private readonly IUserDisplayLookup _users;
 
-    public GetSessionPackagesQueryHandler(ISessionPackageRepository packageRepository)
+    public GetSessionPackagesQueryHandler(ISessionPackageRepository packageRepository, IUserDisplayLookup users)
     {
         _packageRepository = packageRepository;
+        _users = users;
     }
 
     public async Task<Result<List<SessionPackageDto>>> Handle(GetSessionPackagesQuery request, CancellationToken cancellationToken)
@@ -27,9 +30,8 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
             filteredPackages = filteredPackages.Where(p => p.Status == status);
         }
 
-        var dtos = filteredPackages.Select(MapToDto).ToList();
-
-        return Result.Success(dtos);
+        return Result.Success(
+            await _users.WithMemberNamesAsync(filteredPackages.ToList(), cancellationToken));
     }
 
     private async Task<IReadOnlyList<SessionPackage>> LoadAsync(
@@ -55,27 +57,4 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
     /// </summary>
     private static IReadOnlyList<SessionPackage> WithTrainer(IReadOnlyList<SessionPackage> packages, Guid? trainerId) =>
         trainerId is null ? packages : packages.Where(p => p.TrainerId == trainerId).ToList();
-
-    private static SessionPackageDto MapToDto(SessionPackage p) => new(
-        p.Id,
-        p.GymId,
-        p.TrainerId,
-        p.MemberId,
-        p.TemplateId,
-        p.Name,
-        p.TotalSessions,
-        p.RemainingSessions,
-        p.PricePerSession.Amount,
-        p.TotalPrice.Amount,
-        p.PricePerSession.Currency,
-        p.Status.ToString(),
-        p.ExpiresAt,
-        p.UsageHistory.Select(u => new PackageUsageDto(
-            u.Id,
-            u.SessionId,
-            u.UsedAt,
-            u.UsageType.ToString())).ToList(),
-        p.AssignedBy,
-        p.CreatedAt,
-        p.IsTrial);
 }

@@ -2,6 +2,12 @@
 
 import { useDocumentLocale, type Locale } from '@gym360/ui';
 
+/** A package's sessions: what is left, out of what was bought. */
+export interface SessionBalance {
+  remaining: number;
+  total: number;
+}
+
 /** Arabic + English labels for the PT desk pages and the flag-driven navigation. */
 const TEXT = {
   en: {
@@ -38,6 +44,8 @@ const TEXT = {
     soldNote: 'Packages sold = paid packages under the coach, new + renewals. Free sessions and imported packages are not counted.',
     newPackages: 'New paid packages',
     sessionsLogged: 'Sessions logged',
+    sessions: 'Sessions',
+    sessionsLeft: (p: SessionBalance) => `${p.remaining} left of ${p.total}`,
     activeTrials: 'Active trials',
     notConverted: 'Not converted',
     perCoach: 'Per coach',
@@ -99,6 +107,8 @@ const TEXT = {
     soldNote: 'باقات اتباعت = الباقات المدفوعة المسجلة باسم المدرب، الجديدة + التجديدات. الحصص المجانية والباقات المستوردة غير محسوبة.',
     newPackages: 'باقات مدفوعة جديدة',
     sessionsLogged: 'حصص مسجلة',
+    sessions: 'الحصص',
+    sessionsLeft: (p: SessionBalance) => `باقي ${p.remaining} من ${p.total}`,
     activeTrials: 'تجارب جارية',
     notConverted: 'لم تتحول',
     perCoach: 'لكل مدرب',

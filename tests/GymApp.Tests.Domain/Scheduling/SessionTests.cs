@@ -391,6 +391,22 @@ public sealed class SessionTests
         result.Error.Code.Should().Be("Scheduling.TrainerLogAlreadyExists");
     }
 
+    // The best and the worst score on each scale are real answers.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(5, 10)]
+    public void Logs_AcceptBothEndsOfEveryScale(int stars, int exertion)
+    {
+        var session = CreateCompletedSession();
+
+        session.LogTrainerSession(ValidTrainerLog with { ClientEffortRating = stars }).IsSuccess.Should().BeTrue();
+        session.LogMemberSession(new MemberLogDetails { Rating = stars, PerceivedExertion = exertion, Satisfaction = stars })
+            .IsSuccess.Should().BeTrue();
+
+        session.TrainerLog!.ClientEffortRating.Should().Be(stars);
+        session.MemberLog!.PerceivedExertion.Should().Be(exertion);
+    }
+
     public static TheoryData<TrainerLogDetails> TrainerLogsWithInvalidRating => new()
     {
         ValidTrainerLog with { ClientEffortRating = 0 },

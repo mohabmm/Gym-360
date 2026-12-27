@@ -1,5 +1,10 @@
 import type { MemberListItem, MemberCheckIn } from '@gym360/ui';
 
+/** The classes of `now`'s weekday, earliest first. */
+export function classesToday<T extends { dayOfWeek: number; startTime: string }>(classes: T[], now: Date): T[] {
+  return classes.filter((c) => c.dayOfWeek === now.getDay()).sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+
 export function greetingFor(hour: number) {
   if (hour < 12) return 'Good morning';
   return hour < 18 ? 'Good afternoon' : 'Good evening';

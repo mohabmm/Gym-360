@@ -100,7 +100,7 @@ export function useDismissInterest() {
 
 /** wa.me link for an Egyptian number: digits only, local 01x… becomes 201x…. */
 export function whatsAppUrl(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
+  const digits = phone.replace(/\D/g, '').replace(/^00/, '');
   return `https://wa.me/${digits.startsWith('0') ? `2${digits}` : digits}`;
 }
 

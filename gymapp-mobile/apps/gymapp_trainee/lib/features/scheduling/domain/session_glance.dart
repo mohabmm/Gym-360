@@ -58,5 +58,9 @@ class SessionsBook {
   /// How many sessions the member really had: logged as done and not taken back by the desk.
   static int attended(List<SessionModel> sessions) => sessions.where(isAttended).length;
 
+  /// When those sessions were.
+  static List<DateTime> attendedOn(List<SessionModel> sessions) =>
+      [for (final s in sessions.where(isAttended)) s.scheduledAt];
+
   static bool isAttended(SessionModel s) => s.status == 'Completed' && s.memberConfirmation != 'Reversed';
 }

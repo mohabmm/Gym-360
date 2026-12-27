@@ -55,7 +55,7 @@ async function sidebarLinksNavigate({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
 
   const membersLink = page.locator('a[href="/members"]').first();
-  if (!(await membersLink.isVisible())) return;
+  test.skip(!(await membersLink.isVisible()), 'Not on the page: nothing was checked');
   await membersLink.click();
   await expect(page).toHaveURL('/members');
 }
@@ -79,7 +79,7 @@ const ALERT_CHECKS: AlertCheck[] = [
     label: 'Exercises Add Custom (empty name)',
     trigger: async (page) => {
       const addBtn = page.locator('button:has-text("Add Custom Exercise")');
-      if (!(await isShown(addBtn, 2000))) return;
+      test.skip(!(await isShown(addBtn, 2000)), 'Not on the page: nothing was checked');
       await addBtn.click();
       await page.waitForTimeout(200);
       await page.locator('button:has-text("Add Exercise")').last().click();

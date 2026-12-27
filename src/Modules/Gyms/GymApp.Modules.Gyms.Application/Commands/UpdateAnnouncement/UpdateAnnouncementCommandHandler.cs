@@ -49,7 +49,7 @@ internal sealed class UpdateAnnouncementCommandHandler : ICommandHandler<UpdateA
     };
 
     private static TEnum ParseOrKeep<TEnum>(string? value, TEnum current) where TEnum : struct, Enum =>
-        value is not null && Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) ? parsed : current;
+        value is not null && Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : current;
 
     // Publish/unpublish toggle.
     private static void ApplyPublishToggle(Announcement announcement, bool? isActive)

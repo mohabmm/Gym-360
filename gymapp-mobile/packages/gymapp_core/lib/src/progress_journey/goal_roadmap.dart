@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../utils/extensions.dart';
 import 'progress_journey.dart';
 import 'progress_journey_model.dart';
 
@@ -67,9 +68,7 @@ class GoalRoadmap {
 
   /// Whole weeks to the event, rounded up; at least 1 (the event is this week).
   static int weeksUntil(DateTime eventDate, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(eventDate.year, eventDate.month, eventDate.day);
-    return math.max(1, (day.difference(today).inDays / 7).ceil());
+    return math.max(1, (eventDate.calendarDaysSince(now) / 7).ceil());
   }
 
   /// Week 1 = trial; the rest split 25 / 45 / 30 % into foundation, main and finish. Empty phases are dropped.
@@ -116,7 +115,7 @@ class GoalRoadmap {
   }
 
   static double? _distanceToTarget(ProgressGoalModel goal, double? currentKg, bool gain) {
-    final target = goal.targetWeight;
+    final target = goal.realTarget;
     if (target == null || currentKg == null) return null;
     return gain ? target - currentKg : currentKg - target;
   }

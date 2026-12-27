@@ -32,7 +32,7 @@ async function muscleFilterPresent({ page }: PageFixtures) {
 
 async function searchFilters({ page }: PageFixtures) {
   const searchInput = page.locator('input[placeholder*="earch"]').first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   const rowsBefore = await page.locator('tbody tr').count();
   await searchInput.fill('squat');
   await page.waitForTimeout(600);

@@ -1,0 +1,44 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { Room } from './room';
+
+export interface SessionCookie {
+  /** The signed next-auth session. */
+  value: string;
+  url: string;
+  lang: 'ar' | 'en';
+}
+
+/** Puts a ready session in the browser, as if the person had signed in earlier. */
+export const useSession = (page: Page, { value, url, lang }: SessionCookie) =>
+  page.context().addCookies([
+    { name: 'next-auth.session-token', value, url, httpOnly: true },
+    { name: 'gymapp_locale', value: lang, url },
+  ]);
+
+interface SiteFixtures {
+  /** The pretend API of this test, already answering like on a quiet day. */
+  room: Room;
+  /** Prints what the page showed when a test fails: there is no other way to see it in CI. */
+  pageOnFailure: void;
+}
+
+export const siteTest = (quietDay: () => Record<string, unknown>) =>
+  base.extend<SiteFixtures>({
+    room: async ({}, use) => {
+      const room = new Room();
+      await room.answers(quietDay());
+      await use(room);
+      const surprises = await room.surprises();
+      await room.close();
+      expect(surprises, 'addresses the page asked for that the test did not expect').toEqual([]);
+    },
+    pageOnFailure: [
+      async ({ page }, use, info) => {
+        await use();
+        if (info.status === info.expectedStatus) return;
+        const seen = await page.locator('body').ariaSnapshot({ timeout: 2000 }).catch(() => 'nothing');
+        console.log(`\n--- ${info.title}\n--- ${page.url()}\n${seen.slice(0, 5000)}\n`);
+      },
+      { auto: true },
+    ],
+  });

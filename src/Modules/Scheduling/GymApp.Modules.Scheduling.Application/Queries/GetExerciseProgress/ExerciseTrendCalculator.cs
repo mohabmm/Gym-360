@@ -75,7 +75,8 @@ internal static class ExerciseTrendCalculator
         if (weight != bestBefore)
             return weight > bestBefore;
 
-        return latest.TotalReps > earlier.Where(e => e.Weight == weight).Max(e => e.TotalReps);
+        // No weight written and 0 kg are the same thing (bodyweight).
+        return latest.TotalReps > earlier.Where(e => (e.Weight ?? 0) == weight).Max(e => e.TotalReps);
     }
 
     private static bool? HitPreviousTarget(IReadOnlyList<ExerciseEntryDto> entries)

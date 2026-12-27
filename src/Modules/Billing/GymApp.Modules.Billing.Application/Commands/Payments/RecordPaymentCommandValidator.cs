@@ -1,4 +1,5 @@
 using FluentValidation;
+using GymApp.Modules.Billing.Domain.Enums;
 
 namespace GymApp.Modules.Billing.Application.Commands.Payments;
 
@@ -15,8 +16,7 @@ internal sealed class RecordPaymentCommandValidator : AbstractValidator<RecordPa
 
         // Inline session-package creation: only valid when Purpose says
         // SessionPackage and the caller is not pointing at a pre-existing package.
-        When(x => string.Equals(x.Purpose, "SessionPackage", System.StringComparison.OrdinalIgnoreCase)
-                  && !x.ReferenceId.HasValue, () =>
+        When(x => PaysForSessions(x.Purpose) && !x.ReferenceId.HasValue, () =>
         {
             RuleFor(x => x.TrainerId)
                 .NotNull().WithMessage("TrainerId is required when recording a SessionPackage payment without ReferenceId.");
@@ -26,4 +26,8 @@ internal sealed class RecordPaymentCommandValidator : AbstractValidator<RecordPa
                 .WithMessage("SessionCount must be a multiple of 4 between 4 and 40.");
         });
     }
+
+    // Read the way the handler reads it, so "1" (the number behind the name) is checked too.
+    private static bool PaysForSessions(string purpose) =>
+        Enum.TryParse<PaymentPurpose>(purpose, ignoreCase: true, out var parsed) && parsed == PaymentPurpose.SessionPackage;
 }

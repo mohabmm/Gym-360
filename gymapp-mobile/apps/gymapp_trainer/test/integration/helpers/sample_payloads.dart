@@ -314,4 +314,23 @@ class Samples {
           },
         ],
       };
+
+  /// A plan just saved for the client, with no days in it.
+  static Map<String, dynamic> trainingPlan() => {
+        'summary': {
+          'id': 'plan-1',
+          'traineeId': 'client-1',
+          'trainerId': 'trainer-1',
+          'name': 'Full body',
+          'goal': 'GeneralFitness',
+          'durationWeeks': 1,
+          'daysPerWeek': 1,
+          'workoutCount': 1,
+          'startDate': '2026-12-01',
+          'status': 'Active',
+          'version': 1,
+          'updatedAt': '2026-12-01T08:00:00Z',
+        },
+        'document': {'schemaVersion': 1, 'weeks': <Object>[]},
+      };
 }

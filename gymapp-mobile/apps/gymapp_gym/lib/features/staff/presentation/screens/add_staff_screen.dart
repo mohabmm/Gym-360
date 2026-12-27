@@ -129,14 +129,14 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                     controller: _firstNameController,
                     label: isArabic ? 'الاسم الأول' : 'First Name',
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _lastNameController,
                     label: isArabic ? 'الاسم الأخير' : 'Last Name',
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
@@ -145,7 +145,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                     keyboardType: TextInputType.emailAddress,
                     textDirection: TextDirection.ltr,
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
@@ -154,7 +154,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                     keyboardType: TextInputType.phone,
                     textDirection: TextDirection.ltr,
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(

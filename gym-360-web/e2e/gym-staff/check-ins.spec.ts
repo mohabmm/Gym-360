@@ -33,13 +33,13 @@ async function logTableRenders({ page }: PageFixtures) {
 
 async function qrOpensModal({ page }: PageFixtures) {
   // QR button renders as icon + text; find by partial text "QR"
-  if (!(await clickIfVisible(page, /QR/i))) return;
+  test.skip(!(await clickIfVisible(page, /QR/i)), 'Not on the page: nothing was checked');
   await expectBodyNotEmpty(page);
   await page.keyboard.press('Escape');
 }
 
 async function numpadOpensModal({ page }: PageFixtures) {
-  if (!(await clickIfVisible(page, /Numpad|numpad|PIN/i))) return;
+  test.skip(!(await clickIfVisible(page, /Numpad|numpad|PIN/i)), 'Not on the page: nothing was checked');
   await expectBodyNotEmpty(page);
   const cancelBtn = page.locator('button:has-text("Cancel")');
   if (await isShown(cancelBtn, 1000)) {
@@ -51,15 +51,15 @@ async function numpadOpensModal({ page }: PageFixtures) {
 
 async function manualPanelOpens({ page }: PageFixtures) {
   // The "Manual" button toggles an inline panel (not a modal) on the page
-  if (!(await clickIfVisible(page, /Manual/i))) return;
+  test.skip(!(await clickIfVisible(page, /Manual/i)), 'Not on the page: nothing was checked');
   // Inline panel shows "Manual Check-In" heading
   await expect(page.locator('text=Manual Check-In').first()).toBeVisible({ timeout: 5000 });
 }
 
 async function manualPanelFilters({ page }: PageFixtures) {
-  if (!(await clickIfVisible(page, /Manual/i))) return;
+  test.skip(!(await clickIfVisible(page, /Manual/i)), 'Not on the page: nothing was checked');
   const searchInput = page.locator('input').filter({ hasText: '' }).first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   // Use the global-setup seed name. Skip if no members rendered.
   const sampleName = 'Seed';
   await searchInput.fill(sampleName);

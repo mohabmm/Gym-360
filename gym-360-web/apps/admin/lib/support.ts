@@ -1,3 +1,4 @@
+import { toIsoDay } from '@gym360/ui';
 import type { SupportTicket } from '@/lib/mock-data';
 
 export type TicketStatus = SupportTicket['status'];
@@ -22,7 +23,7 @@ export async function patchStatus(ticketId: string, status: string) {
 
 /** `YYYY-MM-DD HH:mm` in local time, matching the mock ticket timestamps. */
 export function messageTimestamp(now: Date): string {
-  return `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+  return `${toIsoDay(now)} ${now.toTimeString().slice(0, 5)}`;
 }
 
 export function matchesTicketSearch(ticket: SupportTicket, search: string): boolean {
@@ -56,7 +57,7 @@ export function downloadTicketsCsv(tickets: SupportTicket[]) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `support-tickets-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `support-tickets-${toIsoDay(new Date())}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

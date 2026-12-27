@@ -53,7 +53,10 @@ public class CreateMemberByStaffCommandHandlerTests
         var result = await _sut.Handle(Command(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        await _userRepository.Received(1).AddAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());
+        await _userRepository.Received(1).AddAsync(
+            Arg.Is<User>(u => u.Role == UserRole.Trainee && u.Status == UserStatus.Active
+                && u.PhoneNumber.Value == "+201001596189" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -102,6 +105,16 @@ public class CreateMemberByStaffCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_EmailBelongsToACoach_RejectsAsReserved()
+    {
+        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>()).Returns(ExistingUser(UserRole.Trainer));
+
+        var result = await _sut.Handle(Command(), CancellationToken.None);
+
+        result.Error.Code.Should().Be(UserErrors.EmailReservedForOtherRole.Code);
+    }
+
+    [Fact]
     public async Task Handle_EmailBelongsToExistingTrainee_Rejects()
     {
         _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
@@ -133,4 +146,34 @@ public class CreateMemberByStaffCommandValidatorTests
     [Fact]
     public void Valid_email_passes() =>
         _validator.Validate(With("sara@example.com")).IsValid.Should().BeTrue();
+
+    private static readonly CreateMemberByStaffCommand Sara = With("sara@example.com");
+
+    // Reception's form: a name, a phone, and a national ID only when it is a full one.
+    public static TheoryData<CreateMemberByStaffCommand> Complete => new()
+    {
+        Sara with { Phone = "1234567" },
+        Sara with { NationalId = "" },
+        Sara with { NationalId = "29805200101234" },
+    };
+
+    public static TheoryData<CreateMemberByStaffCommand> Incomplete => new()
+    {
+        Sara with { FirstName = "" },
+        Sara with { LastName = "" },
+        Sara with { Phone = "" },
+        Sara with { Phone = "123456" },
+        Sara with { NationalId = "2980520010123" },
+        Sara with { NationalId = "2980520010123X" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Complete))]
+    public void A_form_with_a_name_a_phone_and_a_whole_national_id_if_any_is_accepted(CreateMemberByStaffCommand form) =>
+        _validator.Validate(form).IsValid.Should().BeTrue();
+
+    [Theory]
+    [MemberData(nameof(Incomplete))]
+    public void A_form_without_a_name_a_phone_or_with_a_broken_national_id_is_refused(CreateMemberByStaffCommand form) =>
+        _validator.Validate(form).IsValid.Should().BeFalse();
 }

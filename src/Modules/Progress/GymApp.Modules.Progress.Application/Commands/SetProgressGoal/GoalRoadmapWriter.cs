@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Common.Domain;
+using GymApp.Modules.Progress.Application.Queries.Shared;
 using GymApp.Modules.Progress.Domain.Entities;
 
 namespace GymApp.Modules.Progress.Application.Commands.SetProgressGoal;
@@ -31,5 +32,5 @@ internal sealed class GoalRoadmapWriter
     public Result Apply(ProgressGoal goal, SetProgressGoalCommand request) =>
         request.Roadmap is null
             ? Result.Success()
-            : GoalRoadmapApplier.Apply(goal, request.Roadmap, request.TrainerId, DateOnly.FromDateTime(_clock.UtcNow));
+            : GoalRoadmapApplier.Apply(goal, request.Roadmap, request.TrainerId, ProgressCalendar.DateOf(_clock.UtcNow));
 }

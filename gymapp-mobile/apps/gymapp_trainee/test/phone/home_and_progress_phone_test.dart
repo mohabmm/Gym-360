@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_trainee/features/home/presentation/widgets/journey_cards.dart';
 import 'package:gymapp_trainee/features/membership/presentation/screens/membership_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/widgets/progress_overview.dart';
+import 'package:gymapp_trainee/features/scheduling/presentation/providers/scheduling_providers.dart';
 
 import '../features/home/journey_fixtures.dart';
 import 'member_fixtures.dart';
 import 'phone_harness.dart';
+import 'session_fixtures.dart';
 
 const _homeCards = Scaffold(
   body: SingleChildScrollView(
@@ -31,6 +33,31 @@ void main() {
     final stats = find.byKey(const Key('journey_stats'));
     expect(find.descendant(of: stats, matching: find.text('5')), findsOneWidget);
     expect(find.descendant(of: stats, matching: find.text('حصص مع الكابتن')), findsOneWidget);
+  });
+
+  // The coach may log a session as done without its exercises: it still happened.
+  testWidgets("today's session without recorded exercises is home's last session and ticks this week", (tester) async {
+    final today = loggedSession('now', DateTime.now());
+    await PhoneScene(_homeCards, overrides: [
+      ...ptMember(runningPackage),
+      mySessionsAllProvider.overrideWith((ref) async => [...fiveLoggedSessions(), today]),
+    ]).show(tester, Phone.iphone);
+
+    expect(find.text('آخر حصة: النهارده'), findsOneWidget);
+    final week = find.byKey(const Key('journey_week'));
+    expect(find.descendant(of: week, matching: find.text('حصة واحدة')), findsOneWidget);
+    expect(find.descendant(of: week, matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
+  });
+
+  testWidgets("today's session without recorded exercises is ticked in the progress overview's week", (tester) async {
+    await PhoneScene(const Scaffold(body: ProgressOverview()), overrides: [
+      ...ptMember(runningPackage),
+      mySessionsAllProvider.overrideWith((ref) async => [loggedSession('now', DateTime.now())]),
+    ]).show(tester, Phone.iphone);
+
+    final week = find.byKey(const Key('overview_week'));
+    await tester.scrollUntilVisible(week, 200, scrollable: find.byType(Scrollable).first);
+    expect(find.descendant(of: week, matching: find.byIcon(Icons.check)), findsOneWidget);
   });
 
   onEveryPhone('My packages fits with long package and coach names', (tester, phone) async {

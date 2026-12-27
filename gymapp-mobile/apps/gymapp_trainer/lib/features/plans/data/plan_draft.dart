@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:gymapp_core/gymapp_core.dart';
 
 /// One exercise while the coach edits it.
@@ -251,12 +253,18 @@ class PlanDraft {
         ]).toJson(),
       };
 
-  static bool _sameShape(List<PlanDayModel> a, List<PlanDayModel> b) {
-    String shape(List<PlanDayModel> days) => [
-          for (final d in days) [d.title, for (final e in d.exercises) '${e.name}|${e.sets}|${e.reps}|${e.seconds}|${e.targetWeightKg}'].join(',')
-        ].join(';');
-    return shape(a) == shape(b);
-  }
+  /// The same workouts, with everything the coach wrote (rest, effort, notes, … included). Only the
+  /// server's keys are left out: they differ in every week.
+  static bool _sameShape(List<PlanDayModel> a, List<PlanDayModel> b) => _written(a) == _written(b);
+
+  static String _written(List<PlanDayModel> days) => jsonEncode([
+        for (final d in days)
+          {
+            ...DayDraft.from(d).toModel().toJson(),
+            'key': null,
+            'exercises': [for (final e in d.exercises) ExerciseDraft.from(e).copy().toModel().toJson()],
+          }
+      ]);
 }
 
 String? _blank(String value) => value.trim().isEmpty ? null : value.trim();

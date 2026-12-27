@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/number_input.dart';
 import '../../../../core/providers.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../home/presentation/providers/home_providers.dart';
@@ -46,9 +46,7 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
               controller: _weightController,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
+              inputFormatters: [decimalInput],
               autofocus: true,
             ),
             const SizedBox(height: 16),

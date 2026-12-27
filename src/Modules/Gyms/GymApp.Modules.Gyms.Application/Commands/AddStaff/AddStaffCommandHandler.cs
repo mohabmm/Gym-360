@@ -47,7 +47,7 @@ internal sealed class AddStaffCommandHandler : ICommandHandler<AddStaffCommand>
         if (existingRole is not null)
             return Result.Failure(new Error("Gyms.StaffAlreadyExists", "This user already has a staff role at this gym."));
 
-        if (!Enum.TryParse<StaffRoleType>(request.Role, ignoreCase: true, out var roleType))
+        if (!Enum.TryParse<StaffRoleType>(request.Role, ignoreCase: true, out var roleType) || !Enum.IsDefined(roleType))
             return Result.Failure(new Error("Gyms.InvalidRole", "The specified staff role is invalid."));
 
         var staffRole = StaffRole.Create(request.GymId, request.UserId, roleType);

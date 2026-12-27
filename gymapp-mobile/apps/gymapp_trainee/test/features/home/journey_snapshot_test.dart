@@ -9,7 +9,7 @@ import 'journey_fixtures.dart';
 final _now = DateTime(2026, 11, 8, 18);
 
 JourneySnapshot _journey(List<SessionPackageModel> packages, {ExerciseProgressModel? board}) =>
-    JourneySnapshot.of(board: board, packages: packages, now: _now);
+    JourneySnapshot.of(recorded: CoachRecord(board: board), packages: packages, now: _now);
 
 void main() {
   group('stage', _stageTests);
@@ -130,22 +130,22 @@ void _boardTests() {
   });
 
   test('the latest session, its wins and the days since', () {
-    final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: DateTime(2026, 11, 10, 9));
+    final j = JourneySnapshot.of(recorded: CoachRecord(board: trialBoard()), packages: [runningPackage], now: DateTime(2026, 11, 10, 9));
     expect(j.latestSession?.sessionNumber, 3);
     expect(j.latestHighlights?.recap.personalBests, 1);
-    expect(j.daysSinceLatest, 2);
+    expect(j.daysSince.latest, 2);
   });
 
   test('without a board there are no numbers and no latest session', () {
     final j = _journey([runningPackage]);
     expect((j.totalSessions, j.tonnes, j.streak.current), (0, 0.0, 0));
     expect(j.latestSession, isNull);
-    expect(j.daysSinceLatest, isNull);
+    expect(j.daysSince.latest, isNull);
   });
 
   test('the coach name falls back when no package names one', () {
     final j = JourneySnapshot.of(
-        board: null, packages: [runningPackage.copyWith(trainerName: null)], now: _now, fallbackCoachName: ' Omar ');
+        recorded: const CoachRecord(), packages: [runningPackage.copyWith(trainerName: null)], now: _now, fallbackCoachName: ' Omar ');
     expect(j.coachName, 'Omar');
   });
 }
@@ -158,12 +158,34 @@ void _weekTests() {
     expect((j.todayIndex, j.sessionsThisWeek), (1, 1));
   });
 
+  test('the weeks in a row count sessions the coach logged without their exercises, as the week above does', () {
+    // Gym weeks from Sat 24 Oct, 31 Oct and 7 Nov; the coach wrote exercises for none of them.
+    final attended = [DateTime(2026, 10, 26, 18), DateTime(2026, 11, 2, 18), DateTime(2026, 11, 7, 18)];
+    final j = JourneySnapshot.of(recorded: CoachRecord(attendedOn: attended), packages: [runningPackage], now: _now);
+
+    expect((j.streak.current, j.streak.best, j.sessionsThisWeek), (3, 3, 1));
+  });
+
   test('starts on Monday when asked', () {
     final j = JourneySnapshot.of(
-        board: trialBoard(), packages: [runningPackage], now: _now, firstWeekday: DateTime.monday);
+        recorded: CoachRecord(board: trialBoard()), packages: [runningPackage], now: _now, firstWeekday: DateTime.monday);
     // Week of Mon 2 Nov: Tue 3 Nov and Sun 8 Nov.
     expect(j.weekDays, [false, true, false, false, false, false, true]);
     expect(j.todayIndex, 6);
+  });
+
+  // Egypt moves its clocks twice a year, so two midnights can be 23 or 25 hours apart. These
+  // only bite when the tests run on Egypt's clock: TZ=Africa/Cairo flutter test.
+  test('the week the clocks go back ticks the day of the session, not the day before', () {
+    // Clocks go back on the night of Thu 29 Oct 2026. The session was on Sunday 25.
+    final week = TrainingWeek.of([DateTime(2026, 10, 25, 18)], DateTime(2026, 10, 30, 12), DateTime.saturday);
+    expect(week.days, [false, true, false, false, false, false, false]);
+  });
+
+  test('the week the clocks go forward counts every day since the last session', () {
+    // Clocks go forward on Fri 24 Apr 2026.
+    final week = TrainingWeek.of(const [], DateTime(2026, 4, 26, 9), DateTime.saturday);
+    expect(week.daysSince(DateTime(2026, 4, 22, 20)), 4);
   });
 
   test('a session dated after today never gives negative days', () {
@@ -188,20 +210,20 @@ void _milestoneTests() {
 
   test('home counts every session logged as done, not only those with recorded exercises', () {
     // The board holds 3 sessions with exercises; the coach logged 10 sessions in all.
-    final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: _now).countingAttended(10);
+    final j = JourneySnapshot.of(recorded: CoachRecord(board: trialBoard()), packages: [runningPackage], now: _now).countingAttended(10);
 
     expect(j.totalSessions, 10);
     expect((j.nextMilestone?.target, j.nextMilestone?.left), (25, 15));
   });
 
   test('sessions logged without exercises still count as history before any board exists', () {
-    final j = JourneySnapshot.of(board: null, packages: const [], now: _now).countingAttended(2);
+    final j = JourneySnapshot.of(recorded: const CoachRecord(), packages: const [], now: _now).countingAttended(2);
 
     expect((j.stage, j.totalSessions, j.hasHistory), (JourneyStage.finished, 2, true));
   });
 
   test('a board that already holds every session is left as it is', () {
-    final j = JourneySnapshot.of(board: trialBoard(), packages: [runningPackage], now: _now);
+    final j = JourneySnapshot.of(recorded: CoachRecord(board: trialBoard()), packages: [runningPackage], now: _now);
 
     expect(identical(j.countingAttended(3), j), isTrue);
   });

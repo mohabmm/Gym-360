@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { PageHeader, StatusBadge, formatCurrency, PageSkeleton } from '@gym360/ui';
+import { PageHeader, StatusBadge, PageSkeleton, downloadCsv, formatCurrency, toIsoDay } from '@gym360/ui';
 import { Download } from 'lucide-react';
 import { useGyms } from '@/lib/hooks';
 
@@ -27,19 +27,10 @@ export default function ReportsPage() {
       g.paymentStatus ?? '',
       g.status ?? '',
     ]);
-    const csv = [
+    downloadCsv(`gym-report-${toIsoDay(new Date())}.csv`, [
       ['Gym', 'City', 'Plan', 'Members', 'Trainers', 'Monthly Revenue (EGP)', 'Payment', 'Status'],
       ...rows,
-    ]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gym-report-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    ]);
   };
 
   if (isLoading) return <PageSkeleton />;

@@ -16,9 +16,11 @@ internal sealed class GetAnnouncementsEndpoint : IEndpoint
             Guid gymId,
             int page,
             int pageSize,
+            HttpContext http,
             ISender sender) =>
         {
-            var query = new GetAnnouncementsQuery(gymId, page, pageSize);
+            var isStaff = GymRoleAccess.IsAllowed(http.User, gymId, GymRoleLevel.Staff);
+            var query = new GetAnnouncementsQuery(gymId, page, pageSize, IncludeDrafts: isStaff);
 
             var result = await sender.Send(query);
 
@@ -28,7 +30,7 @@ internal sealed class GetAnnouncementsEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("Get paginated gym announcements")
-        .WithDescription("Returns a paginated list of announcements for the gym, ordered by publication date descending.")
+        .WithDescription("Returns a paginated list of announcements for the gym, ordered by publication date descending. Staff of the gym and platform admins also get drafts; members and coaches only what is published.")
         .Produces<ApiResponse<PagedResponse<AnnouncementDto>>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)

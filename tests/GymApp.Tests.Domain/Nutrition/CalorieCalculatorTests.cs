@@ -28,6 +28,21 @@ public class CalorieCalculatorTests
     }
 
     [Fact]
+    public void A_mans_safe_floor_is_higher()
+    {
+        // BMR = 400 + 1000 − 400 + 5 = 1005; × 1.2 × 0.8 = 965 → floor 1500.
+        CalorieCalculator.Calculate(new BodyProfile(Sex.Male, 80, 160, 40, ActivityLevel.Low, DietGoal.FatLoss))
+            .Value.Calories.Should().Be(1500);
+    }
+
+    [Theory]
+    [InlineData(16, 130, 35)]
+    [InlineData(80, 220, 250)]
+    public void The_edges_of_the_safe_range_are_accepted(int age, int height, int weight) =>
+        CalorieCalculator.Calculate(new BodyProfile(Sex.Female, age, height, weight, ActivityLevel.Light, DietGoal.Maintain))
+            .IsSuccess.Should().BeTrue();
+
+    [Fact]
     public void Muscle_gain_adds_ten_percent()
     {
         var body = new BodyProfile(Sex.Male, 22, 175, 70, ActivityLevel.High, DietGoal.Maintain);
@@ -42,6 +57,9 @@ public class CalorieCalculatorTests
     [InlineData(15, 170, 70)]
     [InlineData(30, 100, 70)]
     [InlineData(30, 170, 300)]
+    [InlineData(81, 170, 70)]
+    [InlineData(30, 221, 70)]
+    [InlineData(30, 170, 34)]
     public void Refuses_values_outside_the_safe_range(int age, int height, int weight)
     {
         var result = CalorieCalculator.Calculate(new BodyProfile(Sex.Male, age, height, weight, ActivityLevel.Light, DietGoal.Maintain));

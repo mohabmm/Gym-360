@@ -48,7 +48,10 @@ public class RecordConsentCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        await _consentRepository.Received(1).AddAsync(Arg.Any<UserConsent>(), Arg.Any<CancellationToken>());
+        await _consentRepository.Received(1).AddAsync(
+            Arg.Is<UserConsent>(c => c.UserId == userId && c.ConsentType == "marketing" && c.IsGranted
+                && c.ConsentText == "I agree" && c.IpAddress == "192.168.1.1"),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -82,6 +85,34 @@ public class RecordConsentCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         _consentRepository.Received(1).Update(existingConsent);
+        existingConsent.IsGranted.Should().BeFalse();
+        existingConsent.WithdrawnAt.Should().NotBeNull("the law asks when the member said no");
+    }
+
+    [Fact]
+    public async Task Agreeing_again_after_withdrawing_counts_as_a_new_yes()
+    {
+        var consent = UserConsent.Create(Guid.NewGuid(), "marketing", "Old text", "10.0.0.1");
+        consent.Withdraw();
+        _userRepository.GetByIdAsync(consent.UserId, Arg.Any<CancellationToken>()).Returns(AdminUserManagementTestData.NewUser());
+        _consentRepository.GetByUserIdAndTypeAsync(consent.UserId, "marketing", Arg.Any<CancellationToken>()).Returns(consent);
+
+        await _sut.Handle(new RecordConsentCommand(consent.UserId, "marketing", true, "New text", "10.0.0.2"), CancellationToken.None);
+
+        (consent.IsGranted, consent.WithdrawnAt, consent.ConsentText).Should().Be((true, null, "New text"));
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // Saying no to something never agreed to must not leave a "yes" on file.
+    [Fact]
+    public async Task Refusing_without_ever_agreeing_records_no_consent()
+    {
+        var userId = Guid.NewGuid();
+        _userRepository.GetByIdAsync(userId, Arg.Any<CancellationToken>()).Returns(AdminUserManagementTestData.NewUser());
+
+        await _sut.Handle(new RecordConsentCommand(userId, "marketing", false, "No", "10.0.0.2"), CancellationToken.None);
+
+        await _consentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     [Fact]

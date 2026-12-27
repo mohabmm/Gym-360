@@ -11,9 +11,10 @@ import {
   planToForm,
   toCreatePlanBody,
   toUpdatePlanBody,
-  withBusy,
   type PlanFormState,
 } from '@/lib/plans';
+import { ActionErrorBanner } from '@/components/gym-detail/gym-detail-header';
+import { useGuardedSave } from '@/components/plans/use-guarded-save';
 import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { ActiveSubscriptionsTable, PlanCardsGrid, withGymStats } from '@/components/subscriptions/subscription-sections';
 import { CreateSubscriptionPlanModal, EditSubscriptionPlanModal } from '@/components/subscriptions/subscription-modals';
@@ -24,7 +25,7 @@ function useSubscriptionPlanEditor() {
   const [editForm, setEditForm] = useState<PlanFormState>(EMPTY_PLAN_FORM);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createForm, setCreateForm] = useState<PlanFormState>(EMPTY_PLAN_FORM);
-  const [busy, setBusy] = useState(false);
+  const { busy, saveError, clearSaveError, run } = useGuardedSave();
   const { invalidate } = useInvalidateQueries();
 
   const invalidatePlans = () => {
@@ -47,7 +48,7 @@ function useSubscriptionPlanEditor() {
 
   const handleCreatePlan = async () => {
     if (!canCreate) return;
-    await withBusy(setBusy, async () => {
+    await run(async () => {
       await apiPost(BILLING.PLANS, toCreatePlanBody(createForm));
       invalidatePlans();
       setShowCreateModal(false);
@@ -56,7 +57,7 @@ function useSubscriptionPlanEditor() {
 
   const handleSaveEditedPlan = async () => {
     if (!editingPlan) return;
-    await withBusy(setBusy, async () => {
+    await run(async () => {
       await apiPut(BILLING.PLAN(editingPlan.id), toUpdatePlanBody(editForm));
       invalidatePlans();
       setShowEditModal(false);
@@ -65,6 +66,8 @@ function useSubscriptionPlanEditor() {
 
   return {
     busy,
+    saveError,
+    clearSaveError,
     canCreate,
     editingPlan,
     showEditModal,
@@ -93,6 +96,7 @@ export default function SubscriptionsPage() {
 
   return (
     <div className="space-y-6">
+      <ActionErrorBanner message={editor.saveError} onDismiss={editor.clearSaveError} />
       {plansError && <LoadErrorBanner message="Failed to load subscription plans. Please refresh the page." />}
       <PageHeader
         title="Subscriptions"

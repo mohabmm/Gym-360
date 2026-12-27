@@ -8,6 +8,7 @@ import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/home/presentation/widgets/journey_cards.dart';
 import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
+import 'package:gymapp_trainee/features/progress/presentation/widgets/session_recap_actions.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 import '../../exercise_progress_fixtures.dart';
@@ -184,6 +185,15 @@ void _renewHeroTests() {
       await _Scene.trained(packages).show(tester, const TrialConversionCard());
 
       expect(find.byType(TrialPlanCard), planCard);
+    });
+  }
+
+  for (final MapEntry(key: had, value: (packages, trialStrip)) in afterTrial.entries) {
+    testWidgets('the free-session strip under a recap is for the trial, not for a member who bought ($had)', (tester) async {
+      final strip = TrialProgressStrip(summary: trialBoard().summary, strings: const ExerciseProgressStrings(false));
+      await _Scene.trained(packages).show(tester, strip);
+
+      expect(find.byKey(const Key('trial_strip')), trialStrip);
     });
   }
 

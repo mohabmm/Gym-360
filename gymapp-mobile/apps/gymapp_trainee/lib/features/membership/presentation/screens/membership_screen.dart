@@ -117,8 +117,16 @@ class MembershipScreen extends ConsumerWidget {
                         child: Center(child: CircularProgressIndicator()),
                       ),
                     ),
-                    error: (e, _) =>
-                        const SliverToBoxAdapter(child: SizedBox.shrink()),
+                    // Said in words: an empty list here reads as "you never paid".
+                    error: (e, _) => SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Text(
+                          isArabic ? 'تعذر تحميل المدفوعات' : "Couldn't load your payments",
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ),
                   );
                 },
               ),

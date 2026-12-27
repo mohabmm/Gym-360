@@ -98,8 +98,16 @@ extension DateTimeExtensions on DateTime {
   /// Get start of week (Saturday for Arabic/Egyptian calendar).
   DateTime get startOfWeek {
     final daysFromSaturday = (weekday + 1) % 7;
-    return subtract(Duration(days: daysFromSaturday)).startOfDay;
+    return daysBefore(daysFromSaturday);
   }
+
+  /// Midnight [days] calendar days earlier. Taking hours off instead lands at 23:00 or 01:00
+  /// when Egypt's clocks change in between.
+  DateTime daysBefore(int days) => DateTime(year, month, day - days);
+
+  /// Whole calendar days since [earlier], whatever the clocks did in between.
+  int calendarDaysSince(DateTime earlier) =>
+      DateTime.utc(year, month, day).difference(DateTime.utc(earlier.year, earlier.month, earlier.day)).inDays;
 
   /// Get start of month.
   DateTime get startOfMonth => DateTime(year, month, 1);

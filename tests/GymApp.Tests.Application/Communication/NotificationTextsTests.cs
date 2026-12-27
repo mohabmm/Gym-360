@@ -98,4 +98,11 @@ public class NotificationTextsTests
         dto.Data.Should().ContainKey("sessionId");
         dto.Data.Keys.Should().NotContain(k => k.StartsWith('_'));
     }
+
+    [Fact]
+    public void RemoteWorkout_GivesTheCoachsReasonOnlyWhenThereIsOne()
+    {
+        NotificationTexts.RemoteWorkoutActivated("travel").BodyAr.Should().Contain("السبب: travel");
+        NotificationTexts.RemoteWorkoutActivated(null).BodyAr.Should().NotContain("السبب");
+    }
 }

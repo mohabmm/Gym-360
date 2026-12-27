@@ -298,6 +298,8 @@ function applySessionUpdate(token: JWT, update: Partial<JWT>): JWT {
     token.accessToken = update.accessToken;
     token.accessTokenExpires = decodeJwtExpMs(update.accessToken) ?? token.accessTokenExpires;
   }
+  // The refresh token issued with the picked gym; the sign-in one would renew into a token with no gym.
+  if (update.refreshToken) token.refreshToken = update.refreshToken;
   if (update.gymId !== undefined) token.gymId = update.gymId;
   if (update.gymName !== undefined) token.gymName = update.gymName;
   if (update.schemaPrefix !== undefined) token.schemaPrefix = update.schemaPrefix;

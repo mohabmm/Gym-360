@@ -36,7 +36,7 @@ public sealed class Payment : Entity
             Status = PaymentStatus.Completed,
             ReceiptNumber = details.ReceiptNumber,
             RecordedBy = details.RecordedBy,
-            PaidAt = DateTime.UtcNow,
+            PaidAt = details.PaidAt ?? DateTime.UtcNow,
             CreatedAt = DateTime.UtcNow
         };
 

@@ -51,7 +51,7 @@ internal sealed class UpdateSectionsCommandHandler : ICommandHandler<UpdateSecti
         var requestedTypes = new HashSet<SectionType>();
         foreach (var s in sections)
         {
-            if (!Enum.TryParse<SectionType>(s, ignoreCase: true, out var type))
+            if (!Enum.TryParse<SectionType>(s, ignoreCase: true, out var type) || !Enum.IsDefined(type))
                 return Result.Failure<HashSet<SectionType>>(new Error("Gyms.InvalidSectionType", $"Invalid section type: {s}"));
             requestedTypes.Add(type);
         }

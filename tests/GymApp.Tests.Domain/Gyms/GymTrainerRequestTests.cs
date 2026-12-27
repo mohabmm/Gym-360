@@ -55,4 +55,32 @@ public sealed class GymTrainerRequestTests
         request.DecidedAt.Should().Be(decidedAt);
         request.GetDomainEvents().Should().BeEmpty();
     }
+
+    // The coach's page in the app: a new list replaces the old one, an emptied bio is removed, and
+    // what the form left out stays.
+    [Fact]
+    public void Editing_a_coachs_profile_replaces_what_was_sent_and_keeps_the_rest()
+    {
+        var coach = GymTrainerRequest.CreateApproved(Guid.NewGuid(), Guid.NewGuid());
+        coach.UpdateProfile(new[] { "Boxing", " boxing ", "Yoga" }, " Ten years ");
+        coach.Specializations.Should().Equal("Boxing", "Yoga");
+
+        coach.UpdateProfile(new[] { "HIIT" }, bio: null);
+        (string.Join(",", coach.Specializations), coach.Bio).Should().Be(("HIIT", "Ten years"));
+
+        coach.UpdateProfile(specializations: null, bio: "  ");
+        (string.Join(",", coach.Specializations), coach.Bio).Should().Be(("HIIT", null));
+    }
+
+    [Fact]
+    public void Removing_a_coach_is_announced_once()
+    {
+        var request = GymTrainerRequest.CreateApproved(Guid.NewGuid(), Guid.NewGuid());
+
+        request.Reject();
+        request.Reject();
+
+        request.Status.Should().Be(TrainerRequestStatus.Rejected);
+        request.GetDomainEvents().Should().ContainSingle().Which.Should().BeOfType<TrainerRejectedDomainEvent>();
+    }
 }

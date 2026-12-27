@@ -42,13 +42,13 @@ async function packagesSectionRenders({ page }: PageFixtures) {
 
 async function addPlanOpensAndCloses({ page }: PageFixtures) {
   const addBtn = page.locator('button:has-text("Add Plan")').or(page.locator('button:has-text("New Plan")'));
-  if (!(await openModal(page, addBtn))) return;
+  test.skip(!(await openModal(page, addBtn)), 'Not on the page: nothing was checked');
   await expect(page.locator('button:has-text("Cancel")')).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
 }
 
 async function addPackageOpensAndCloses({ page }: PageFixtures) {
-  if (!(await openModal(page, page.locator('button:has-text("Add Package")')))) return;
+  test.skip(!(await openModal(page, page.locator('button:has-text("Add Package")'))), 'Not on the page: nothing was checked');
   await clickCancel(page);
 }
 

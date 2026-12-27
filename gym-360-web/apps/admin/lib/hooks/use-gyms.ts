@@ -27,16 +27,20 @@ function unwrapItems(raw: unknown): unknown[] {
   return Array.isArray(items) ? items : [];
 }
 
-function lowerIfString(value: unknown): unknown {
-  return typeof value === 'string' ? value.toLowerCase() : value;
-}
+const lower = (value: unknown): string => String(value ?? '').toLowerCase();
+
+// The API's words for a gym's state → the ones the badges, filters and alerts use.
+const GYM_STATUS: Record<string, string> = { pendingapproval: 'pending', graceperiod: 'grace_period' };
+const PAYMENT_STATUS: Record<string, string> = { graceperiod: 'warning' };
+
+const mapped = (names: Record<string, string>, value: unknown) => names[lower(value)] ?? lower(value);
 
 // Fields shared by the list and detail DTO normalisers.
 function normalizeGymCommon(raw: Record<string, any>) {
   return {
     ...raw,
-    status: lowerIfString(raw.status),
-    paymentStatus: lowerIfString(raw.paymentStatus),
+    status: mapped(GYM_STATUS, raw.status),
+    paymentStatus: mapped(PAYMENT_STATUS, raw.paymentStatus),
     ownerName: raw.ownerName ?? '',
     planName: raw.planName ?? '',
     activeMemberCount: raw.activeMemberCount ?? raw.memberCount ?? 0,
@@ -52,13 +56,16 @@ function normalizeGym(raw: Record<string, any>): GymListItem {
   } as GymListItem;
 }
 
+// Without a page size the API sends the first 20 gyms only; 100 is its largest page.
+const ALL_GYMS = { page: 1, pageSize: 100 };
+
 export function useGyms(params?: { search?: string; status?: string; city?: string; page?: number; pageSize?: number }) {
   return useQuery<ApiResponse<GymListItem[]>, Error>({
     queryKey: ['gyms', JSON.stringify(params ?? {})],
     queryFn: async () => {
       const res = await apiGet<PagedItems | GymListItem[]>(
         GYMS.LIST,
-        params as Record<string, unknown>,
+        { ...ALL_GYMS, ...params },
       );
       const items = unwrapItems(res.data);
       return { ...res, data: items.map((g) => normalizeGym(g as Record<string, any>)) };
@@ -163,24 +170,37 @@ export function useRejectGym() {
   );
 }
 
+// People come with split names and the API's own field names.
+function toPerson(raw: Record<string, any>) {
+  return { ...raw, name: raw.name ?? ([raw.firstName, raw.lastName].filter(Boolean).join(' ') || '—') };
+}
+
+function toMember(raw: Record<string, any>): MemberListItem {
+  return { ...toPerson(raw), id: raw.memberId, status: raw.isFrozen ? 'frozen' : lower(raw.status), joinDate: raw.joinedAt } as MemberListItem;
+}
+
+function toTrainer(raw: Record<string, any>): TrainerListItem {
+  return { ...toPerson(raw), id: raw.trainerId, status: mapped({ approved: 'active' }, raw.status) } as unknown as TrainerListItem;
+}
+
 // First page (50) of a gym-scoped roster endpoint, flattened to an array.
-function useGymRoster<T>(gymId: string, resource: 'members' | 'trainers', url: string) {
+function useGymRoster<T>(gymId: string, resource: 'members' | 'trainers', toRow: (raw: Record<string, any>) => T) {
   return useQuery<ApiResponse<T[]>, Error>({
     queryKey: ['gyms', gymId, resource],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiGet<PagedItems | T[]>(url, { page: 1, pageSize: 50 });
-      return { ...res, data: unwrapItems(res.data) as T[] };
+      const res = await apiGet<PagedItems>(resource === 'members' ? GYMS.MEMBERS(gymId) : GYMS.TRAINERS(gymId), { page: 1, pageSize: 50 });
+      return { ...res, data: (unwrapItems(res.data) as Record<string, any>[]).map(toRow) };
     },
   });
 }
 
 export function useGymMembers(gymId: string) {
-  return useGymRoster<MemberListItem>(gymId, 'members', GYMS.MEMBERS(gymId));
+  return useGymRoster(gymId, 'members', toMember);
 }
 
 export function useGymTrainers(gymId: string) {
-  return useGymRoster<TrainerListItem>(gymId, 'trainers', GYMS.TRAINERS(gymId));
+  return useGymRoster(gymId, 'trainers', toTrainer);
 }
 
 export interface CreateGymStaffPayload {

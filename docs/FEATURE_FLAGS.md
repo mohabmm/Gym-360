@@ -2,7 +2,7 @@
 
 ## How flags work
 - **Registry in code:** `src/Common/GymApp.Common.Application/FeatureFlags/FeatureRegistry.cs` (key, Arabic/English text, module, apps). Seeded to `feature_flags.*` on startup by `FeatureFlagSeeder`.
-- **Resolution:** override > preset > OFF (`FeatureResolver`). Presets: `pt_module` (7 PT features), `business` (all features). Settings (`pt.auto_expiry`) default OFF everywhere.
+- **Resolution:** override > preset > OFF (`FeatureResolver`). Presets: `pt_module` (7 PT features), `business` (all features). Settings (`pt.auto_expiry`, `pt.late_cancel_pays_coach`) default OFF everywhere.
 - **Read flags only through** `IFeatureFlagService` (.NET), `FeatureFlagService` (Flutter, `gymapp_core`) and `FeatureFlagService` (web, `@gym360/ui` → `lib/feature-flags`). Swap the implementation to change provider (e.g. self-hosted Flagsmith): .NET = register another `IFeatureFlagService`; Flutter = another `FeatureFlagService` class; web = `setFeatureFlagService(...)`. Feature code doesn't change.
 - **API enforcement:** `FeatureFlagEnforcementMiddleware` → `403 FEATURE_DISABLED:<key>`. Owner of each route: `.RequireFeature(key)` / `.AlwaysOn()` on the endpoint, else `FeatureRouteMap`. `FeatureRouteCoverageTests` fails if a route has neither.
 - **Cache:** Redis `ff:v1:{gymId}` (5 min), invalidated on every change. Apps refresh on start, login, resume and every 5 min.
@@ -32,6 +32,7 @@
 - PT: free trials (1–20 sessions, one per trainee), one-tap coach quick-log + trainee confirm/dispute + desk reverse, coach measurements (own clients only), renewal reminders at exactly 3 and 1 left, trial-end alerts + "not converted" list, owner PT dashboard (conversion per coach, 14-day window, renewals, sessions).
 - `pt.exercise_progress` (ON in pt_module): after a quick-log the coach records the session's exercises — day label (Push / Pull / Leg Day … or custom), sets × reps @ weight, a note and an optional next-session target. Picking a day the client trained before pre-fills last time's numbers (or the coach's targets). The trainee's board (`/more/exercise-progress`, home card) groups exercises by day and shows first → latest, new bests, target hit/missed and a trend line, led by the number that fits their goal (build muscle → working weight, lose fat → total work, general fitness → estimated max). Trial-only members see their trial sessions; after paying, paid sessions join the same board. API: `GET scheduling/me/exercise-progress`, `GET scheduling/clients/{id}/exercise-progress`; the exercise-log endpoints open when `training.workouts` OR `pt.exercise_progress` is ON (`RequireAnyFeature`).
 - Package auto-expiry only when `pt.auto_expiry` is ON.
+- A coach earns their rate for a late cancel only when `pt.late_cancel_pays_coach` is ON.
 - Flutter: trainee, trainer, staff mobile apps driven by flags with PT-focused homes.
 - Staff web (Next.js `apps/gym-staff`): flag-driven sidebar, dashboard, quick actions, member/trainer tabs and KPI cards. A route guard covers typed URLs and deep links. New PT pages: `/pt/trials`, `/pt/review`, `/pt/dashboard`. Assign Trainer can start a free 1–20 session trial.
 

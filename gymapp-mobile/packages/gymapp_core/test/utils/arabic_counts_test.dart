@@ -25,4 +25,44 @@ void main() {
     expect([1, 2, 4, 12].map(s.sessionsCount), ['حصة واحدة', 'حصتين', '4 حصص', '12 حصة']);
     expect(s.sessionsLogged(4), '4 حصص بتمارين مسجلة');
   });
+
+  // "12 أسابيع", "25 حصص مع مدربك!", "1 أرقام قياسية جديدة": one plural for every number.
+  test('my progress counts weeks, cars, records and sessions in the right Arabic form', () {
+    const s = ExerciseProgressStrings(true);
+
+    expect([1, 2, 4, 12].map(s.bestStreak), [
+      'أفضل سلسلة: أسبوع واحد',
+      'أفضل سلسلة: أسبوعين',
+      'أفضل سلسلة: 4 أسابيع',
+      'أفضل سلسلة: 12 أسبوع',
+    ]);
+    expect([1, 4, 12].map(s.weeks), ['أسبوع', 'أسابيع', 'أسبوع'], reason: 'the word under the number on the streak tile');
+    expect([1, 2, 5, 12].map((n) => s.carsLine(n, ProgressAudience.member)), [
+      'رفعت ما يعادل عربية واحدة الشهر ده!',
+      'رفعت ما يعادل عربيتين الشهر ده!',
+      'رفعت ما يعادل 5 عربيات الشهر ده!',
+      'رفعت ما يعادل 12 عربية الشهر ده!',
+    ]);
+    expect([1, 2, 3, 11].map(s.recordsTitle), ['رقم قياسي جديد', 'رقمين قياسيين جديدين', '3 أرقام قياسية جديدة', '11 رقم قياسي جديد']);
+    expect([1, 5, 25].map((n) => s.milestoneTitle(Milestone.sessions(n))), ['أول حصة مع مدربك!', '5 حصص مع مدربك!', '25 حصة مع مدربك!']);
+    expect([1, 2, 3].map(s.sessionsLeft), ['باقي حصة واحدة في باقتك', 'باقي حصتين في باقتك', 'باقي 3 حصص في باقتك']);
+  });
+
+  test('a session and its exercises are counted in the right Arabic form', () {
+    const s = ExerciseProgressStrings(true);
+
+    expect([1, 2, 4, 12].map(s.exercisesCount), ['تمرين واحد', 'تمرينين', '4 تمارين', '12 تمرين']);
+    expect([1, 2, 4, 12].map((n) => s.setsToggle(n, false)), ['مجموعة واحدة', 'مجموعتين', '4 مجموعات', '12 مجموعة']);
+    expect([1, 4, 12].map((n) => s.delta(ExerciseDelta(reps: n))), ['+1 عدة', '+4 عدات', '+12 عدة']);
+    expect([2, 3, 12].map((n) => s.freeLeft(ExerciseProgressSummaryModel(trialSessionsTotal: n))),
+        ['باقي حصتين مجانيتين', 'باقي 3 حصص مجانية', 'باقي 12 حصة مجانية']);
+  });
+
+  test('the goal headline counts the exercises out of twelve as «تمرين», for the member and the coach', () {
+    const insight = BoardInsight(lead: ExerciseLead.weight, improved: 4, comparable: 12, targetsHit: 1);
+
+    expect(const ExerciseProgressStrings(true).headline(insight), 'أصبحت أقوى في 4 من 12 تمرين');
+    expect(const CoachBoardStrings(true).headline(insight), 'العميل أصبح أقوى في 4 من 12 تمرين');
+    expect([1, 2, 5].map(const ExerciseProgressStrings(true).targetsHit), ['حققت هدف واحد للمدرب', 'حققت هدفين للمدرب', 'حققت 5 أهداف للمدرب']);
+  });
 }

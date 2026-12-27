@@ -33,13 +33,13 @@ async function showsScheduleInfo({ page }: PageFixtures) {
 }
 
 async function addClassOpensModal({ page }: PageFixtures) {
-  if (!(await openAddClass(page))) return;
+  test.skip(!(await openAddClass(page)), 'Not on the page: nothing was checked');
   await expect(page.locator('label:has-text("Name")').or(page.locator('input[placeholder*="class"]'))).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
 }
 
 async function addClassHasFields({ page }: PageFixtures) {
-  if (!(await openAddClass(page))) return;
+  test.skip(!(await openAddClass(page)), 'Not on the page: nothing was checked');
   await page.waitForTimeout(400);
   // Check key inputs present
   await expect(page.locator('input').first()).toBeVisible({ timeout: 5000 });
@@ -48,7 +48,7 @@ async function addClassHasFields({ page }: PageFixtures) {
 
 async function editOpensPrefilled({ page }: PageFixtures) {
   const editBtn = page.locator('button[aria-label*="Edit"]').or(page.locator('button:has-text("Edit")'));
-  if (!(await editBtn.first().isVisible())) return;
+  test.skip(!(await editBtn.first().isVisible()), 'Not on the page: nothing was checked');
   await editBtn.first().click();
   await page.waitForTimeout(400);
   // Input should be pre-filled with class name
@@ -60,7 +60,7 @@ async function editOpensPrefilled({ page }: PageFixtures) {
 
 async function deleteShowsConfirm({ page }: PageFixtures) {
   const deleteBtn = page.locator('button[aria-label*="Delete"]').or(page.locator('button:has-text("Delete")').first());
-  if (!(await deleteBtn.first().isVisible())) return;
+  test.skip(!(await deleteBtn.first().isVisible()), 'Not on the page: nothing was checked');
   // ConfirmModal should appear (not native confirm())
   const nativeConfirm = watchDialog(page);
   await deleteBtn.first().click();
@@ -72,7 +72,7 @@ async function deleteShowsConfirm({ page }: PageFixtures) {
 
 async function sectionFilterWorks({ page }: PageFixtures) {
   const sectionBtn = page.locator('button:has-text("Womens")');
-  if (!(await sectionBtn.isVisible())) return;
+  test.skip(!(await sectionBtn.isVisible()), 'Not on the page: nothing was checked');
   await sectionBtn.click();
   await page.waitForTimeout(500);
   // After filtering by Womens, Male-only classes should not appear

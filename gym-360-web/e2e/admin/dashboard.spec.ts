@@ -22,7 +22,7 @@ async function bulkSuspendVisible({ page }: PageFixtures) {
 async function bulkSuspendModalToggles({ page }: PageFixtures) {
   await page.waitForTimeout(2000);
   const suspendBtn = page.locator('button:has-text("Bulk Suspend")');
-  if (!(await suspendBtn.isVisible())) return;
+  test.skip(!(await suspendBtn.isVisible()), 'Not on the page: nothing was checked');
   await suspendBtn.click();
   await expect(page.locator('text=Bulk Suspend Overdue Gyms')).toBeVisible({ timeout: 5000 });
   await clickCancel(page);

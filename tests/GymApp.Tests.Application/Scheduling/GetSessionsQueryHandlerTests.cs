@@ -19,6 +19,11 @@ public class GetSessionsQueryHandlerTests
             new SessionSchedule(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)), new TimeOnly(10, 0), 60),
             SessionType.PersonalTraining);
 
+    private static Session Done() => Session.LogCompleted(
+        new SessionParticipants(Gym, Guid.NewGuid(), Guid.NewGuid()),
+        new SessionSchedule(new DateOnly(2026, 12, 1), new TimeOnly(10, 0), 60),
+        notes: null);
+
     // The staff list with no trainer or member used to ask for trainer Guid.Empty and came back empty.
     [Fact]
     public async Task With_no_trainer_or_member_the_whole_gym_is_listed()
@@ -32,5 +37,25 @@ public class GetSessionsQueryHandlerTests
 
         result.Value.TotalCount.Should().Be(2);
         await _sessions.DidNotReceiveWithAnyArgs().GetByTrainerAsync(default, default!, default);
+    }
+
+    // Three sessions: waiting for the coach, done and waiting for the member, done and confirmed.
+    [Theory]
+    [InlineData("Pending", null, 1)]
+    [InlineData("completed", null, 2)]
+    [InlineData(null, "Pending", 1)]
+    [InlineData("Completed", "Confirmed", 1)]
+    [InlineData(null, null, 3)]
+    [InlineData("", " ", 3)]
+    public async Task A_status_or_confirmation_filter_shows_only_those(string? status, string? confirmation, int count)
+    {
+        var confirmed = Done();
+        confirmed.ConfirmByMember(new MemberResponse(confirmed.MemberId, DateTime.UtcNow, null));
+        _sessions.GetByGymAsync(Arg.Any<GymDateRange>(), Arg.Any<CancellationToken>()).Returns(new[] { Booked(), Done(), confirmed });
+
+        var result = await new GetSessionsQueryHandler(_sessions).Handle(
+            new GetSessionsQuery(Gym, null, null, null, null, status, 1, 20, confirmation), CancellationToken.None);
+
+        result.Value.TotalCount.Should().Be(count);
     }
 }

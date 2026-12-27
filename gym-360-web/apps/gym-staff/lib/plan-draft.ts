@@ -60,8 +60,9 @@ export const blankDraft = (): PlanDraft => ({
   name: '', nameAr: '', goal: 'GeneralFitness', goalText: '', durationWeeks: 4, sameEveryWeek: true, weeks: [[blankDay()]],
 });
 
+/** Everything a coach typed (rest, RPE, notes… included); not the server's keys, which differ in every week. */
 const shape = (days: PlanDay[]) =>
-  days.map((d) => [d.title, ...d.exercises.map((e) => `${e.name}|${e.sets}|${e.reps}|${e.seconds}|${e.targetWeightKg}`)].join(',')).join(';');
+  JSON.stringify(days, (field, value) => (field === 'key' || value === '' || value === null ? undefined : value));
 
 /** Opens a template; identical weeks collapse into "same days every week". */
 export function draftFromDocument(doc: PlanDocument, meta: Pick<PlanDraft, 'name' | 'nameAr' | 'goal' | 'goalText'>): PlanDraft {

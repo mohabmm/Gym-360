@@ -39,6 +39,16 @@ class PtFlags implements FeatureFlagService {
   void dispose() {}
 }
 
+/// A PT gym that also takes bookings, so Home shows today's schedule.
+class BookingFlags extends PtFlags {
+  @override
+  FeatureFlags get current => FeatureFlags(
+        values: {...super.current.values, FeatureFlagKeys.schedulingBooking: true},
+        preset: 'test',
+        origin: FeatureFlagsOrigin.server,
+      );
+}
+
 /// Pumps [home] on [phone]. A widget that does not fit shows up as an overflow error, which
 /// `tester.takeException()` returns.
 Future<void> pumpOnPhone(WidgetTester tester, Widget home, {Phone phone = const Phone(), List<Override> overrides = const []}) async {

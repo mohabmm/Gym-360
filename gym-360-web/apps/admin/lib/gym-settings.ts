@@ -1,4 +1,4 @@
-import { DAY_NAMES, apiGet, GYMS as GYMS_ENDPOINTS } from '@gym360/ui';
+import { DAY_NAMES, apiGet, GYMS as GYMS_ENDPOINTS, toIsoDay } from '@gym360/ui';
 
 export type DaySchedule = {
   day: (typeof DAY_NAMES)[number];
@@ -8,8 +8,17 @@ export type DaySchedule = {
   isClosed: boolean;
 };
 
-export type NoshowAction = 'FlagOnly' | 'DeductSession' | 'SuspendBookings';
+/** What the server can do about repeated no-shows (its NoshowAction enum). */
+export const NOSHOW_ACTIONS = [
+  { value: 'FlagOnly', label: 'Flag only' },
+  { value: 'NotifyTrainer', label: 'Notify the coach' },
+  { value: 'SuspendBooking', label: 'Suspend booking' },
+] as const;
+export type NoshowAction = (typeof NOSHOW_ACTIONS)[number]['value'];
 export type SectionType = 'Mens' | 'Womens' | 'Mixed';
+
+/** Opening hours of one weekday, as the API sends and takes them. */
+export type SpecialDay = { dayOfWeek: string; openTime: string; closeTime: string; isClosed: boolean };
 
 export type SeasonalOverride = {
   id: string;
@@ -17,6 +26,8 @@ export type SeasonalOverride = {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  /** Set by the gym. Not shown here, but saving replaces the whole list: leaving them out wipes them. */
+  daySchedules: SpecialDay[];
 };
 
 export type SessionPolicy = {
@@ -25,6 +36,14 @@ export type SessionPolicy = {
   noshowWindowDays: number;
   noshowAction: string;
 };
+
+/** A one-day period starting today, for the admin to rename and stretch. */
+export function newSeasonalOverride(today: Date): SeasonalOverride {
+  const day = toIsoDay(today);
+  return { id: crypto.randomUUID(), name: 'New Override', startDate: day, endDate: day, isActive: true, daySchedules: [] };
+}
+
+export const sameOverrides = (a: SeasonalOverride[], b: SeasonalOverride[]) => JSON.stringify(a) === JSON.stringify(b);
 
 type OperatingHourDto = { dayOfWeek: string; openTime: string; closeTime: string; isClosed: boolean };
 type SectionDto = { id: string; sectionType: string; name: string | null; isActive: boolean };
@@ -77,7 +96,7 @@ export function mapSections(data: SectionDto[] | undefined | null): Record<Secti
 export function mapSeasonal(data: SeasonalOverride[] | undefined | null): SeasonalOverride[] | null {
   const rows = data ?? [];
   if (!rows.length) return null;
-  return rows.map((s) => ({ id: s.id, name: s.name, startDate: s.startDate, endDate: s.endDate, isActive: s.isActive }));
+  return rows.map((s) => ({ id: s.id, name: s.name, startDate: s.startDate, endDate: s.endDate, isActive: s.isActive, daySchedules: s.daySchedules ?? [] }));
 }
 
 export type LoadedGymSettings = {

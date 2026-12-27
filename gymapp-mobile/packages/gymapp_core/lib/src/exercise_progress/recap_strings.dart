@@ -1,3 +1,4 @@
+import '../utils/arabic_counts.dart';
 import 'exercise_progress_strings.dart';
 import 'progress_stats.dart';
 
@@ -21,7 +22,7 @@ extension RecapStrings on ExerciseProgressStrings {
   String? sessionCars(double volume) {
     final cars = (volume / MonthlyRecap.carKg).floor();
     if (cars < 1) return null;
-    return _r('ده وزن $cars ${cars == 1 ? 'عربية' : 'عربيات'}!', 'As heavy as $cars ${cars == 1 ? 'car' : 'cars'}!');
+    return _r('ده وزن ${ArabicNoun.cars.of(cars)}!', 'As heavy as $cars ${cars == 1 ? 'car' : 'cars'}!');
   }
 
   String get wentUp => _r('اتحسنت', 'Went up');
@@ -33,7 +34,7 @@ extension RecapStrings on ExerciseProgressStrings {
 
   String setsToggle(int n, bool open) => open
       ? _r('إخفاء المجموعات', 'Hide sets')
-      : _r('$n مجموعات', n == 1 ? '1 set' : '$n sets');
+      : _r(ArabicNoun.sets.of(n), n == 1 ? '1 set' : '$n sets');
   String get topSet => _r('أفضل مجموعة', 'Top set');
   String get today => _r('النهارده', 'Today');
   String get lastTime => _r('المرة اللي فاتت', 'Last time');

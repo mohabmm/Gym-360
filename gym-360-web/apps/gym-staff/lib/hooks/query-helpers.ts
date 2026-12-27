@@ -14,6 +14,11 @@ export function useGymScope(): GymScope {
   return { gymId: session?.user?.gymId, userId: session?.user?.id };
 }
 
+/** The signed-in gym's name, for page headings. */
+export function useGymName() {
+  return useSession().data?.user?.gymName || 'your gym';
+}
+
 export function useGymId() {
   return useGymScope().gymId;
 }

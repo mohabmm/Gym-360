@@ -16,11 +16,14 @@ import '../../nutrition/diet/diet_flow.dart';
 /// pt.starter_plan: a 3-day starter plan (blank or a ready program's first days, no template)
 /// until the desk unlocks this client; each unlock allows one week from a template or program.
 /// Otherwise the plan has the length the coach picked (one week by default), cut to fit.
-Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) async {
+Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) =>
+    openPlanOrSay(context, () => _startPlan(context, ref, clientId));
+
+/// Runs [open]; offline or refused, the coach is told (the tap used to do nothing, with no word why).
+Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) async {
   try {
-    await _startPlan(context, ref, clientId);
+    await open();
   } on ApiException catch (e) {
-    // Offline or refused: the button used to do nothing at all, with no word why.
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failureOf(context, e, ar: 'ما قدرناش نفتح الخطة. جرّب تاني.', en: 'Could not open the plan. Try again.')),

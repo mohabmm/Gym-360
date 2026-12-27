@@ -9,7 +9,7 @@ import { PageHeader, StatusBadge } from '@gym360/ui';
 import { Edit, Trash2, UserCheck } from 'lucide-react';
 import { useMember, useUpdateMember, useDeleteMember, useMemberPackages } from '@/lib/hooks/useMembers';
 import { useTrainers } from '@/lib/hooks/useTrainers';
-import { usePayments } from '@/lib/hooks/useBilling';
+import { useMemberPayments } from '@/lib/hooks/useBilling';
 import { MemberTabBar, MemberTabContent, visibleMemberTabs, type MemberTab } from '@/components/members/MemberDetailTabs';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
@@ -81,7 +81,7 @@ export default function MemberDetailPage() {
   const { data: member, isLoading: memberLoading } = useMember(memberId);
   const { isEnabled } = useStaffFlags();
   const tabs = visibleMemberTabs(isEnabled);
-  const { data: payments = [] } = usePayments(50, isEnabled(K.GYM_FINANCE));
+  const { data: payments = [] } = useMemberPayments(memberId, isEnabled(K.GYM_FINANCE));
   const updateMember = useUpdateMember();
   const deleteMember = useDeleteMember();
   const { data: trainers = [] } = useTrainers();
@@ -112,10 +112,8 @@ export default function MemberDetailPage() {
           toast.success('Member updated.');
           setShowEditModal(false);
         },
-        onError: () => {
-          toast.error('Failed to update member.');
-          setShowEditModal(false);
-        },
+        // The form stays open so nothing typed is lost.
+        onError: (e: unknown) => toast.error(errorText(e, 'Failed to update member.')),
       },
     );
   };

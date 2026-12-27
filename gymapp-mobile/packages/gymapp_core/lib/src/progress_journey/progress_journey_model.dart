@@ -41,6 +41,14 @@ enum GoalEventType {
   }
 }
 
+/// The body weights the app believes, in kg. An old goal can hold a typed "2": it is no target.
+abstract final class BodyWeightRange {
+  static const double min = 30;
+  static const double max = 250;
+
+  static bool holds(double? kg) => kg != null && kg >= min && kg <= max;
+}
+
 /// Backend `ProgressGoalDto`. The event and expected fields are pt.goal_roadmap.
 class ProgressGoalModel {
   final ProgressGoalType goal;
@@ -69,6 +77,9 @@ class ProgressGoalModel {
     this.expectedMaxKg,
     this.expectedSetBy,
   });
+
+  /// The target weight when it is a believable body weight; null otherwise.
+  double? get realTarget => BodyWeightRange.holds(targetWeight) ? targetWeight : null;
 
   bool get hasEvent => eventType != null && eventDate != null;
 

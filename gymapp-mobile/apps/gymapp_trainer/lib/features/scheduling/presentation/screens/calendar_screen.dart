@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../../../core/coach_lists.dart';
+import '../../../../core/error_text.dart';
 import '../../../../core/router.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
@@ -188,7 +189,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
               ),
               error: (e, _) => AppErrorWidget(
-                message: e.toString(),
+                message: loadFailureText(e, isArabic: isArabic),
                 onRetry: () => ref.invalidate(upcomingSessionsProvider),
               ),
             ),

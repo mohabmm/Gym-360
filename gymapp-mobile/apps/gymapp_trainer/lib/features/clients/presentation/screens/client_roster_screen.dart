@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/coach_lists.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/plain_text.dart';
 import '../../../../core/widgets/pull_to_refresh_lists.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
@@ -69,13 +70,11 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
               onRefresh: () => pullToRefreshCoachLists(ref, [clientRosterProvider.future]),
               child: clientsAsync.whenLastData(
                 data: (clients) {
-                  final filtered = _searchQuery.isEmpty
-                      ? clients
-                      : clients.where((c) {
-                          final name = '${c.user.firstName} ${c.user.lastName}'
-                              .toLowerCase();
-                          return name.contains(_searchQuery.toLowerCase());
-                        }).toList();
+                  final wanted = plainText(_searchQuery);
+                  final filtered = [
+                    for (final c in clients)
+                      if (plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted)) c,
+                  ];
 
                   if (filtered.isEmpty) {
                     return EmptyState(

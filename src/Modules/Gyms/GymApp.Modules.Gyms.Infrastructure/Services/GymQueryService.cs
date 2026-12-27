@@ -1,8 +1,10 @@
+using GymApp.Common.Application.Time;
 using GymApp.Modules.Gamification.Shared;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Gyms.Application.Contracts;
 using GymApp.Modules.Gyms.Application.DTOs;
+using GymApp.Modules.Gyms.Application.Queries.GetAnnouncements;
 using GymApp.Modules.Gyms.Application.Services;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
@@ -14,11 +16,6 @@ namespace GymApp.Modules.Gyms.Infrastructure.Services;
 
 internal sealed class GymQueryService : IGymQueryService
 {
-    private const int MemberGrowthMonths = 6;
-
-    private static readonly string[] MonthLabels =
-        { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-
     private readonly GymsDbContext _dbContext;
     private readonly IUserProfileLookup _userProfileLookup;
     private readonly ITrainerAssignmentLookup _trainerAssignmentLookup;
@@ -449,11 +446,13 @@ internal sealed class GymQueryService : IGymQueryService
     }
 
     public async Task<PagedResponse<AnnouncementDto>> GetAnnouncementsAsync(
-        GymId gymId, int page, int pageSize, CancellationToken cancellationToken = default)
+        GetAnnouncementsQuery request, CancellationToken cancellationToken = default)
     {
+        var (page, pageSize) = (request.Page, request.PageSize);
         var query = _dbContext.Announcements
             .AsNoTracking()
-            .Where(a => a.GymId == gymId.Value);
+            .Where(a => a.GymId == request.GymId)
+            .Where(AnnouncementVisibility.For(request));
 
         var totalCount = await query.CountAsync(cancellationToken);
         var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
@@ -486,7 +485,6 @@ internal sealed class GymQueryService : IGymQueryService
         if (gym is null) return null;
 
         var now = DateTime.UtcNow;
-        var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
         // Today / this week / this month are the gym's own days (Cairo), not UTC days:
         // otherwise check-ins after midnight count as yesterday until 02:00/03:00.
@@ -526,30 +524,13 @@ internal sealed class GymQueryService : IGymQueryService
             checkInsThisWeek,
             checkInsThisMonth,
             activeBookings,
-            BuildMemberGrowth(memberJoins, monthStart.AddMonths(-(MemberGrowthMonths - 1))));
+            MemberGrowth.Build(memberJoins, now));
     }
 
     private Task<int> CountCheckInsSinceAsync(GymId gymId, DateTime since, CancellationToken cancellationToken)
         => _dbContext.CheckIns
             .AsNoTracking()
             .CountAsync(c => c.GymId == gymId.Value && c.CheckedInAt >= since, cancellationToken);
-
-    // One point per calendar month starting at firstMonthStart: members who joined in
-    // that month, and the running total of members joined up to its end.
-    private static List<MemberGrowthPoint> BuildMemberGrowth(List<DateTime> memberJoins, DateTime firstMonthStart)
-    {
-        var memberGrowth = new List<MemberGrowthPoint>();
-        for (var i = 0; i < MemberGrowthMonths; i++)
-        {
-            var bucketStart = firstMonthStart.AddMonths(i);
-            var bucketEnd = bucketStart.AddMonths(1);
-            var newCount = memberJoins.Count(d => d >= bucketStart && d < bucketEnd);
-            var activeCount = memberJoins.Count(d => d < bucketEnd);
-            memberGrowth.Add(new MemberGrowthPoint(MonthLabels[bucketStart.Month - 1], activeCount, newCount));
-        }
-
-        return memberGrowth;
-    }
 
     public async Task<PeakHoursAnalyticsResponse?> GetPeakHoursAsync(
         GymId gymId,

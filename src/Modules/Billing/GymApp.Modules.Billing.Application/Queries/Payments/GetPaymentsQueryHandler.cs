@@ -1,4 +1,5 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Common.Application.Time;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -21,8 +22,8 @@ internal sealed class GetPaymentsQueryHandler : IQueryHandler<GetPaymentsQuery, 
 
     public async Task<Result<PagedResponse<PaymentDto>>> Handle(GetPaymentsQuery request, CancellationToken cancellationToken)
     {
-        var from = request.From?.ToDateTime(TimeOnly.MinValue) ?? DateTime.MinValue;
-        var to = request.To?.ToDateTime(TimeOnly.MaxValue) ?? DateTime.MaxValue;
+        var from = request.From is { } firstDay ? GymCalendar.StartOfDayUtc(firstDay) : DateTime.MinValue;
+        var to = request.To is { } lastDay ? GymCalendar.EndOfDayUtc(lastDay) : DateTime.MaxValue;
 
         var payments = await _paymentRepository.GetByGymIdAsync(
             request.GymId, from, to, request.Page, request.PageSize, cancellationToken);

@@ -21,20 +21,20 @@ async function loadsActiveGrid({ page }: PageFixtures) {
 
 async function pendingSectionButtons({ page }: PageFixtures) {
   const pendingSection = page.locator('text=Pending Approval').first();
-  if (!(await isShown(pendingSection, 5000))) return;
+  test.skip(!(await isShown(pendingSection, 5000)), 'Not on the page: nothing was checked');
   await expect(page.locator('button:has-text("Approve")').first()).toBeVisible();
   await expect(page.locator('button:has-text("Reject")').first()).toBeVisible();
 }
 
 async function approveUsesToast({ page }: PageFixtures) {
   const approveBtn = page.locator('button:has-text("Approve")').first();
-  if (!(await approveBtn.isVisible())) return;
+  test.skip(!(await approveBtn.isVisible()), 'Not on the page: nothing was checked');
   await expectClickWithoutDialog(page, { target: approveBtn, waitMs: 700, logLabel: '[TRAINER APPROVE] alert:' });
 }
 
 async function rejectUsesConfirmModal({ page }: PageFixtures) {
   const rejectBtn = page.locator('button:has-text("Reject")').first();
-  if (!(await rejectBtn.isVisible())) return;
+  test.skip(!(await rejectBtn.isVisible()), 'Not on the page: nothing was checked');
   const nativeConfirm = watchDialog(page);
   await rejectBtn.click();
   await page.waitForTimeout(400);
@@ -58,7 +58,7 @@ async function addTrainerValidates({ page }: PageFixtures) {
 
 async function cardLinksToDetail({ page }: PageFixtures) {
   const trainerLink = page.locator('a[href*="/trainers/"]').first();
-  if (!(await trainerLink.isVisible())) return;
+  test.skip(!(await trainerLink.isVisible()), 'Not on the page: nothing was checked');
   await trainerLink.click();
   await page.waitForURL(/\/trainers\/[^/]+$/, { timeout: 8000 });
   expect(page.url()).toMatch(/\/trainers\//);
@@ -85,7 +85,7 @@ async function detailTabsPresent({ page }: PageFixtures) {
  */
 async function editProfileNoAlert({ page }: PageFixtures) {
   const editBtn = page.locator('button:has-text("Edit Profile")').first();
-  if (!(await editBtn.isVisible())) return;
+  test.skip(!(await editBtn.isVisible()), 'Not on the page: nothing was checked');
   await expectClickWithoutDialog(page, { target: editBtn, waitMs: 500, logLabel: '[BUG-011] Edit Profile alert:' });
 }
 

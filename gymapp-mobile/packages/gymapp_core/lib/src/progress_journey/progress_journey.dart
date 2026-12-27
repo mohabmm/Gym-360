@@ -1,4 +1,5 @@
 import '../models/body_metric_model.dart';
+import '../utils/extensions.dart';
 import 'progress_journey_model.dart';
 import 'progress_metric.dart';
 
@@ -135,8 +136,7 @@ class ProgressJourney {
   int daysSinceStart(DateTime now) {
     final start = startDate;
     if (start == null) return 0;
-    final today = DateTime(now.year, now.month, now.day);
-    return today.difference(DateTime(start.year, start.month, start.day)).inDays.clamp(0, 1 << 30);
+    return now.calendarDaysSince(start).clamp(0, 1 << 30);
   }
 
   /// Day one → latest for [metric]; null without at least two readings from day one on.
@@ -192,7 +192,7 @@ class ProgressJourney {
 
   /// Share (0–1) of the way from the day-one weight to the target weight; null without a target.
   double? get targetProgress {
-    final target = goal?.targetWeight;
+    final target = goal?.realTarget;
     final start = _startWeight;
     if (target == null || start == null) return null;
     final distance = start - target;
@@ -206,7 +206,7 @@ class ProgressJourney {
     final share = targetProgress;
     if (share == null) return null;
     // A share means there is a target and a weight to measure it from.
-    final target = goal!.targetWeight!;
+    final target = goal!.realTarget!;
     final left = (currentWeight! - target).abs();
     return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue(left, MetricValue.kg));
   }

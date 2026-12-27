@@ -46,6 +46,7 @@ public class RejectSessionDisputeCommandHandlerTests
 
         result.IsSuccess.Should().BeTrue();
         session.MemberConfirmation.Should().Be(MemberConfirmationStatus.Confirmed);
+        _sessions.Received(1).Update(session);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

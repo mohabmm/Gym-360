@@ -160,13 +160,16 @@ public sealed class FoodLogTests
         log.DailyTotals.Should().Be(NutritionTotals.Zero);
     }
 
-    [Fact]
-    public void RemoveFoodItem_IndexOutOfRange_ShouldFail()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(2)] // one past the last of two foods
+    [InlineData(-1)]
+    public void RemoveFoodItem_IndexOutOfRange_ShouldFail(int index)
     {
         var log = CreateDefaultFoodLog();
         var meal = log.AddMeal(MealType.Breakfast, CreateSampleFoodItems());
 
-        var result = log.RemoveFoodItem(meal.Id, 5);
+        var result = log.RemoveFoodItem(meal.Id, index);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("Nutrition.FoodItemNotFound");

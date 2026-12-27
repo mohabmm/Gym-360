@@ -38,7 +38,7 @@ async function adminTeamNoCrash({ page }: PageFixtures) {
 async function addAdminOpens({ page }: PageFixtures) {
   await openTab(page, 'Admin Team', 2000);
   const addAdminBtn = page.locator('button:has-text("Add Admin")');
-  if (!(await addAdminBtn.isVisible())) return;
+  test.skip(!(await addAdminBtn.isVisible()), 'Not on the page: nothing was checked');
   await addAdminBtn.click();
   await expect(page.locator('text=First Name').first()).toBeVisible({ timeout: 5000 });
   await clickCancel(page);
@@ -47,7 +47,7 @@ async function addAdminOpens({ page }: PageFixtures) {
 async function savePlatformConfig({ page }: PageFixtures) {
   await openTab(page, 'Platform Config', 500);
   const saveBtn = page.locator('button:has-text("Save Changes")');
-  if (!(await saveBtn.isVisible())) return;
+  test.skip(!(await saveBtn.isVisible()), 'Not on the page: nothing was checked');
   await saveBtn.click();
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL('/settings');

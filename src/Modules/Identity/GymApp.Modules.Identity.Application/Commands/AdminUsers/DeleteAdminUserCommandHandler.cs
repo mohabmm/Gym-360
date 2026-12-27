@@ -62,12 +62,8 @@ internal sealed class DeleteAdminUserCommandHandler : ICommandHandler<DeleteAdmi
 
     private async Task<Result> CheckDeletableAsync(User user, CancellationToken cancellationToken)
     {
-        if (user.OwnerId.HasValue)
-        {
-            var gyms = await _gymRegistry.GetByOwnerAsync(user.OwnerId.Value, cancellationToken);
-            if (gyms.Count > 0)
-                return Result.Failure(AdminUserErrors.OwnerHasGyms);
-        }
+        if (await OwnsAnyGymAsync(user, cancellationToken))
+            return Result.Failure(AdminUserErrors.OwnerHasGyms);
 
         var admin = await _userRepository.GetPlatformAdminByUserIdAsync(user.Id, cancellationToken);
         if (admin?.AdminRole == AdminRole.SuperAdmin
@@ -75,6 +71,18 @@ internal sealed class DeleteAdminUserCommandHandler : ICommandHandler<DeleteAdmi
             return Result.Failure(AdminUserErrors.CannotDeleteLastSuperAdmin);
 
         return Result.Success();
+    }
+
+    // A gym's owner id is the user id (gyms added from the admin panel) or the owner record's id
+    // (older gyms), so both are asked, as sign-in does.
+    private async Task<bool> OwnsAnyGymAsync(User user, CancellationToken cancellationToken)
+    {
+        var byUser = await _gymRegistry.GetByOwnerAsync(user.Id, cancellationToken);
+        if (byUser.Count > 0 || user.OwnerId is not { } ownerId)
+            return byUser.Count > 0;
+
+        var byOwnerRecord = await _gymRegistry.GetByOwnerAsync(ownerId, cancellationToken);
+        return byOwnerRecord.Count > 0;
     }
 
     private async Task LockOutAsync(User user, CancellationToken cancellationToken)

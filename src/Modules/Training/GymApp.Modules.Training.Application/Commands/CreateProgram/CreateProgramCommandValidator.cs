@@ -19,7 +19,7 @@ internal sealed class CreateProgramCommandValidator : AbstractValidator<CreatePr
             {
                 d.RuleFor(x => x.DayOfWeek)
                     .NotEmpty().WithMessage("DayOfWeek is required.")
-                    .Must(s => Enum.TryParse<DayOfWeek>(s, ignoreCase: true, out _))
+                    .Must(s => Enum.TryParse<DayOfWeek>(s, ignoreCase: true, out var day) && Enum.IsDefined(day))
                     .WithMessage("DayOfWeek must be a valid day name (Sunday..Saturday).");
                 d.RuleFor(x => x.WorkoutId).NotEmpty();
             }).When(w => w.DayWorkouts != null);

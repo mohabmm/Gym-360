@@ -28,7 +28,7 @@ async function showsColumns({ page }: PageFixtures) {
 
 async function searchFilters({ page }: PageFixtures) {
   const searchInput = page.locator('input[placeholder*="earch"]').first();
-  if (!(await searchInput.isVisible())) return;
+  test.skip(!(await searchInput.isVisible()), 'Not on the page: nothing was checked');
   const initialCount = await page.locator('tbody tr').count();
   await searchInput.fill('Ahmed');
   await page.waitForTimeout(600);
@@ -39,20 +39,20 @@ async function searchFilters({ page }: PageFixtures) {
 
 async function statusFilterWorks({ page }: PageFixtures) {
   const statusSelect = page.locator('select').first();
-  if (!(await statusSelect.isVisible())) return;
+  test.skip(!(await statusSelect.isVisible()), 'Not on the page: nothing was checked');
   await statusSelect.selectOption({ index: 1 });
   await page.waitForTimeout(500);
   await statusSelect.selectOption({ index: 0 });
 }
 
 async function rowNavigatesToDetail({ page }: PageFixtures) {
-  if (!(await openFirstMemberDetail(page))) return;
+  test.skip(!(await openFirstMemberDetail(page)), 'Not on the page: nothing was checked');
   expect(page.url()).toMatch(/\/members\//);
 }
 
 async function addMemberOpensModal({ page }: PageFixtures) {
   const addBtn = addMemberButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   // Modal accepts either localised or English label; assert any name field renders.
   await expect(
@@ -63,7 +63,7 @@ async function addMemberOpensModal({ page }: PageFixtures) {
 
 async function addMemberClosesOnCancel({ page }: PageFixtures) {
   const addBtn = addMemberButton(page);
-  if (!(await addBtn.isVisible())) return;
+  test.skip(!(await addBtn.isVisible()), 'Not on the page: nothing was checked');
   await addBtn.click();
   await page.waitForTimeout(300);
   await clickCancel(page);
@@ -71,7 +71,7 @@ async function addMemberClosesOnCancel({ page }: PageFixtures) {
 }
 
 async function profileTabLoads({ page }: PageFixtures) {
-  if (!(await openFirstMemberDetail(page))) return;
+  test.skip(!(await openFirstMemberDetail(page)), 'Not on the page: nothing was checked');
   await expect(page.locator('button:has-text("Profile")').first()).toBeVisible({ timeout: 8000 });
   await expect(page.locator('text=Personal Information').first()).toBeVisible({ timeout: 8000 });
 }
@@ -79,7 +79,7 @@ async function profileTabLoads({ page }: PageFixtures) {
 /** Returns a test body that opens the first member and switches to `tab`. */
 function detailTabRenders(tab: string) {
   return async ({ page }: PageFixtures) => {
-    if (!(await openFirstMemberDetail(page))) return;
+    test.skip(!(await openFirstMemberDetail(page)), 'Not on the page: nothing was checked');
     const tabButton = page.locator(`button:has-text("${tab}")`);
     await tabButton.click();
     await page.waitForTimeout(500);
@@ -101,15 +101,15 @@ async function invalidIdShowsNotFound({ page }: PageFixtures) {
 }
 
 async function detailHasEdit({ page }: PageFixtures) {
-  if (!(await openFirstMemberDetail(page))) return;
+  test.skip(!(await openFirstMemberDetail(page)), 'Not on the page: nothing was checked');
   await expect(page.locator('button:has-text("Edit")').first()).toBeVisible({ timeout: 8000 });
 }
 
 // BUG DETECTION: Edit button uses alert() instead of proper modal
 async function editOpensModalNotAlert({ page }: PageFixtures) {
-  if (!(await openFirstMemberDetail(page))) return;
+  test.skip(!(await openFirstMemberDetail(page)), 'Not on the page: nothing was checked');
   const editBtn = page.locator('button:has-text("Edit")').first();
-  if (!(await editBtn.isVisible())) return;
+  test.skip(!(await editBtn.isVisible()), 'Not on the page: nothing was checked');
   // Will FAIL when bug present, confirming the issue
   await expectClickWithoutDialog(page, {
     target: editBtn,

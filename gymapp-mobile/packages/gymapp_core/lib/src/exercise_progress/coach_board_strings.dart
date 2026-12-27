@@ -1,4 +1,5 @@
 import '../progress_journey/progress_journey_model.dart';
+import '../utils/arabic_counts.dart';
 import 'exercise_insights.dart';
 import 'exercise_progress_strings.dart';
 
@@ -26,15 +27,23 @@ class CoachBoardStrings extends ExerciseProgressStrings {
       return _t('تم تسجيل نقطة البداية، والحصة القادمة تُظهر تقدم العميل',
           "The client's starting numbers are in, the next session shows their progress");
     }
+    if (insight.improved == 0) return insight.hasWins ? firstWins : noGainYet;
     final n = insight.improved;
     final m = insight.comparable;
     return switch (insight.lead) {
-      ExerciseLead.weight => _t('العميل أصبح أقوى في $n من $m تمارين', 'Your client is stronger on $n of $m exercises'),
+      ExerciseLead.weight => _t('العميل أصبح أقوى في $n من $m ${ArabicNoun.exercises.beside(m)}', 'Your client is stronger on $n of $m exercises'),
       ExerciseLead.volume => super.headline(insight),
       ExerciseLead.oneRepMax =>
-        _t('القوة القصوى للعميل زادت في $n من $m تمارين', "Your client's estimated max went up on $n of $m exercises"),
+        _t('القوة القصوى للعميل زادت في $n من $m ${ArabicNoun.exercises.beside(m)}', "Your client's estimated max went up on $n of $m exercises"),
     };
   }
+
+  @override
+  String get noGainYet =>
+      _t('أرقام تمارين العميل لم ترتفع بعد، راجع أهداف الحصة القادمة', "The client's lifts are not up yet, review the next targets");
+
+  @override
+  String get firstWins => _t('العميل بدأ يحقق أرقامًا جديدة', 'Your client is starting to set new bests');
 
   @override
   String targetsHit(int n) => _t('تم تحقيق $n من أهداف المدرب', super.targetsHit(n));

@@ -135,8 +135,12 @@ class WeeklyStreak {
 
   const WeeklyStreak({this.current = 0, this.best = 0});
 
-  factory WeeklyStreak.of(ExerciseProgressModel board, DateTime now) {
-    final weeks = board.sessions.map((s) => _weekStart(s.date)).toSet();
+  /// Over the sessions on the coach's board: those with recorded exercises.
+  factory WeeklyStreak.of(ExerciseProgressModel board, DateTime now) =>
+      WeeklyStreak.ofDays(board.sessions.map((s) => s.date), now);
+
+  factory WeeklyStreak.ofDays(Iterable<DateTime> trainedOn, DateTime now) {
+    final weeks = trainedOn.map(_weekStart).toSet();
     if (weeks.isEmpty) return const WeeklyStreak();
 
     final sorted = weeks.toList()..sort();
@@ -157,10 +161,10 @@ class WeeklyStreak {
     return WeeklyStreak(current: current, best: best);
   }
 
-  /// Monday of the week (UTC date, so daylight saving never shifts it).
+  /// Saturday, the first day of the gym's week (UTC date, so daylight saving never shifts it).
   static DateTime _weekStart(DateTime d) {
     final day = DateTime.utc(d.year, d.month, d.day);
-    return day.subtract(Duration(days: day.weekday - DateTime.monday));
+    return day.subtract(Duration(days: (day.weekday - DateTime.saturday + 7) % 7));
   }
 
   static int _weeksBetween(DateTime a, DateTime b) => b.difference(a).inDays ~/ 7;
@@ -177,7 +181,7 @@ class HeatmapDay {
   const HeatmapDay({this.date, this.level = 0});
 }
 
-/// The month as a 7-column grid starting on [firstWeekday] (Saturday in Egypt, Monday in English).
+/// The month as a 7-column grid starting on [firstWeekday] (Saturday in Egypt, in both languages).
 class HeatmapMonth {
   final List<HeatmapDay> days;
 

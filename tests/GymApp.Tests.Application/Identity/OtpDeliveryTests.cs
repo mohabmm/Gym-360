@@ -55,9 +55,25 @@ public class OtpDeliveryTests
         AssertSentMatchesStored(expected, TimeSpan.FromMinutes(10));
     }
 
+    // Five codes an hour, so nobody can flood a member's inbox.
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public async Task SendOtp_StopsAfterFiveCodesInAnHour(int alreadySent, bool sends)
+    {
+        _otpCodes.GetCountInWindowAsync(_user.Id, OtpPurpose.EmailVerification, TimeSpan.FromHours(1), Arg.Any<CancellationToken>())
+            .Returns(alreadySent);
+
+        await new SendOtpCommandHandler(_users, _otpCodes, _unitOfWork, _sender)
+            .Handle(new SendOtpCommand(_user.Id, "EmailVerification"), CancellationToken.None);
+
+        (_sent is not null).Should().Be(sends);
+    }
+
     private void AssertSentMatchesStored(OtpPurpose purpose, TimeSpan validFor)
     {
         _stored.Should().NotBeNull();
+        _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>()); // or the code we emailed never works
         _sent.Should().Be(new OtpMessage(_user.Email.Value, _stored!.Code, purpose, validFor));
         _stored.Purpose.Should().Be(purpose);
         (_stored.ExpiresAt - _stored.CreatedAt).Should().BeCloseTo(validFor, TimeSpan.FromSeconds(5));

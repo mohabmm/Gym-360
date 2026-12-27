@@ -79,7 +79,6 @@ export default function UsersPage() {
           data={filteredUsers}
           columns={columns}
           searchPlaceholder="Search users by name or email..."
-          searchColumn="email"
           enableExport
         />
       </UsersTable>

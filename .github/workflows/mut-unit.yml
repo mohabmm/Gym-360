@@ -24,3 +24,4 @@ jobs:
           dotnet stryker $TP -r json -O $GITHUB_WORKSPACE/out -c 4 > log.txt 2>&1 || true; tail -25 log.txt; test -f $GITHUB_WORKSPACE/out/reports/mutation-report.json
       - uses: actions/upload-artifact@v4
         with: {name: "unit-${{matrix.mod}}-${{matrix.layer}}", path: out/reports/mutation-report.json}
+# after

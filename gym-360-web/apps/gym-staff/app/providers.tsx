@@ -133,7 +133,7 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     <>
       {isSuspended && (
         <SuspensionOverlay
-          gymName="First Gym"
+          gymName={session?.user?.gymName || 'Your gym'}
           onContactSupport={() => window.open('mailto:support@gym-360.com')}
         />
       )}

@@ -52,6 +52,8 @@ public static class PlanDocumentRules
     {
         if (IsBlankOrLong(day.Title, MaxNameLength))
             return "Every workout day needs a name.";
+        if (day.TitleAr is { Length: > MaxNameLength })
+            return $"\"{day.Title}\": the Arabic name is too long.";
         if (day.Exercises.Count is < 1 or > MaxExercisesPerDay)
             return $"\"{day.Title}\" needs 1 to {MaxExercisesPerDay} exercises.";
         return day.Exercises.Select(ExerciseError).FirstOrDefault(e => e is not null);

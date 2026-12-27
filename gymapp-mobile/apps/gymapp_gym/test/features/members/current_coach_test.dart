@@ -33,6 +33,13 @@ void main() {
     expect(currentCoachPackage([pkg(expiresAt: now.subtract(const Duration(days: 1)))], now: now), isNull);
   });
 
+  test('the members list does not count a package that ran out of days either', () {
+    final expired = pkg(id: 'old', left: 5, expiresAt: now.subtract(const Duration(days: 1)));
+
+    expect(runningPackageByMember([expired], now: now), isEmpty);
+    expect(runningPackageByMember([pkg(left: 2), expired], now: now)['m1']?.remainingSessions, 2);
+  });
+
   test('an early renewal counts the sessions of both running packages, in whatever order they come', () {
     final almostDone = pkg(id: 'old', left: 1);
     final renewal = pkg(id: 'new', left: 8);
