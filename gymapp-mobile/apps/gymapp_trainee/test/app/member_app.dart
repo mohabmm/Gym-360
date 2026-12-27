@@ -112,6 +112,12 @@ class MemberApp {
     await _start(tester);
   }
 
+  /// Closes the app and opens it again: only what the phone stored is still there.
+  Future<void> restart(WidgetTester tester) async {
+    await _close(tester);
+    await _start(tester);
+  }
+
   Future<void> _close(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     _container?.dispose();
@@ -148,6 +154,21 @@ class MemberApp {
   /// Goes to [path] as a link or a menu row does.
   Future<void> go(WidgetTester tester, String path) async {
     container.read(routerProvider).go(path);
+    await settle(tester);
+  }
+
+  /// The member puts the app away and comes back to it.
+  Future<void> leaveAndComeBack(WidgetTester tester) async {
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await settle(tester);
   }
 

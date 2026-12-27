@@ -80,14 +80,24 @@ class GymServer {
     ApiEndpoints.sessionById(const SessionId('s3')): sessionDetailJson('s3'),
   };
 
+  /// What anything else than a GET answers, by method and address ('POST /…'); an empty yes by default.
+  final Map<String, dynamic> replies = {
+    'POST ${ApiEndpoints.login}': {...Samples.authResponse(), 'user': member()},
+  };
+
   /// Addresses that answer with this status instead (any method).
   final Map<String, int> failing = {};
+
+  /// The server's own code for a failing address.
+  final Map<String, String> codes = {};
 
   GymServer() {
     http.onAny(respond: (request) {
       final failure = failing[request.path];
-      if (failure != null) return http.error(failure, message: 'An unexpected error occurred.');
-      if (request.method != 'GET') return http.ok(<String, dynamic>{});
+      if (failure != null) {
+        return http.error(failure, code: codes[request.path] ?? 'ERROR', message: 'An unexpected error occurred.');
+      }
+      if (request.method != 'GET') return http.ok(replies['${request.method} ${request.path}'] ?? <String, dynamic>{});
       final answer = answers[request.path];
       return answer == null ? http.error(404, code: 'NOT_FOUND') : http.ok(answer);
     });
@@ -96,6 +106,15 @@ class GymServer {
   /// The bodies the app sent to [path] with [method], in order.
   List<dynamic> sent(String method, String path) =>
       [for (final r in http.recorded) if (r.method == method && r.path == path) r.body];
+
+  /// [path] fails with [status] and the server's [code].
+  void refuse(String path, int status, [String? code]) {
+    failing[path] = status;
+    if (code != null) codes[path] = code;
+  }
+
+  /// [path] answers again.
+  void recover(String path) => failing.remove(path);
 
   /// Every address answers with an error of the server's own.
   void breakDown() => failing.addAll({for (final path in answers.keys) if (!_neededToSignIn.contains(path)) path: 500});

@@ -37,6 +37,9 @@ class AuthRepository {
   Future<void> forgotPassword(ForgotPasswordRequest request) =>
       _remoteDataSource.forgotPassword(request);
 
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) =>
+      _remoteDataSource.resetPassword(email: email, code: code, newPassword: newPassword);
+
   Future<void> recordConsent({
     required String consentType,
     required bool isGranted,
