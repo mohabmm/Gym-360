@@ -20,8 +20,11 @@ public sealed class PackageListAuthorizationIntegrationTests : BaseIntegrationTe
     public PackageListAuthorizationIntegrationTests(IntegrationTestWebAppFactory factory)
         : base(factory) { }
 
-    public override async Task InitializeAsync() =>
+    public override async Task InitializeAsync()
+    {
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
+        await PtTestGym.AddMemberAsync(Factory.Services, _gymId, _otherTraineeId);
+    }
 
     private HttpClient WithGymHeader(HttpClient client)
     {

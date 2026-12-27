@@ -17,15 +17,15 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
 {
     private readonly Guid _member = Guid.NewGuid();
     private Guid _gym;
-    private HttpClient _desk = null!;
+    private HttpClient _manager = null!;
 
     public GymMoneyPagesIntegrationTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
     public override async Task InitializeAsync()
     {
         _gym = await PtTestGym.RegisterAsync(Factory.Services, _member, FeatureRegistry.BusinessPreset);
-        _desk = CreateStaffClient(gymId: _gym);
-        _desk.DefaultRequestHeaders.Add("X-Gym-Id", _gym.ToString());
+        _manager = CreateAuthenticatedClient(new TestPrincipal("gym_staff") { GymId = _gym, StaffRole = "staff", StaffSubRole = "Manager" });
+        _manager.DefaultRequestHeaders.Add("X-Gym-Id", _gym.ToString());
     }
 
     private Payment Paid(decimal amount, DateTime? at = null, SessionPackage? forPackage = null) => Payment.Create(new PaymentDetails
@@ -68,7 +68,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
         await billing.SaveChangesAsync();
     }
 
-    private Task<JsonElement> ReadAsync(string url) => PtTestGym.DataAsync(_desk, $"api/v1/billing/{url}");
+    private Task<JsonElement> ReadAsync(string url) => PtTestGym.DataAsync(_manager, $"api/v1/billing/{url}");
 
     [Fact]
     public async Task A_members_account_counts_what_was_paid_and_the_sessions_still_left()
@@ -172,7 +172,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
     [InlineData("revenue")]
     public async Task A_page_asked_for_without_naming_the_gym_says_so(string url)
     {
-        var response = await CreateStaffClient(gymId: _gym).GetAsync($"api/v1/billing/{string.Format(url, _member)}");
+        var response = await CreateGymOwnerClient(gymId: _gym).GetAsync($"api/v1/billing/{string.Format(url, _member)}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("GYM_CONTEXT_REQUIRED");

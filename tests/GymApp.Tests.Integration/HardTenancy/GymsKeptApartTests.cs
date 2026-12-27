@@ -15,11 +15,11 @@ public sealed class GymsKeptApartTests : HardTenancyTest
 
     private static string PaymentsOf(GymRegistration gym) => $"api/v1/billing/payments?gymId={gym.GymId}&{AnyDates}";
 
-    private static async Task TakePaymentAsync(HttpClient desk, GymRegistration gym, decimal amount) =>
+    private async Task TakePaymentAsync(HttpClient desk, GymRegistration gym, decimal amount) =>
         await DataAsync(await desk.PostAsJsonAsync("api/v1/billing/payments", new
         {
             gymId = gym.GymId,
-            memberId = Guid.NewGuid(),
+            memberId = (await AddMembersAsync(gym, 1)).Single(),
             amount,
             paymentMethod = "Cash",
             purpose = "Membership",
