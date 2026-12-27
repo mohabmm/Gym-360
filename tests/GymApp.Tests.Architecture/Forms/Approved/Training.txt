@@ -1,0 +1,290 @@
+ArchivePlanTemplateCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  TemplateId: optional
+AssignProgramCommand
+  TrainerId: needed, a real one
+  ClientId: needed, a real one
+  GymId: needed, a real one
+  ProgramId: needed, a real one
+  StartDate: needed, any day
+  Notes: optional, up to 1000 letters
+AssignTrainingPlanCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  TraineeId: optional
+  StartDate: optional, any day
+  TemplateId: optional
+  Content: optional
+  Content.Name: optional, any length
+  Content.NameAr: optional, any length
+  Content.Goal: optional, any length
+  Content.GoalText: optional, any length
+  Content.Document: optional
+  Content.Document.SchemaVersion: a number
+  Content.Document.Weeks: optional
+  Content.Document.Weeks.0: optional
+  Content.Document.Weeks.0.Week: a number
+  Content.Document.Weeks.0.Days: optional
+  Content.Document.Weeks.0.Days.0: optional
+  Content.Document.Weeks.0.Days.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Title: optional, any length
+  Content.Document.Weeks.0.Days.0.TitleAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.ExerciseId: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Name: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.NameAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Sets: a number
+  Content.Document.Weeks.0.Days.0.Exercises.0.Reps: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Seconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.RestSeconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.TargetWeightKg: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Rpe: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Notes: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.VideoUrl: optional, any length
+  Content.RepeatWeekOneForWeeks: optional
+  Length: optional, any number
+AssignWorkoutCommand
+  TrainerId: needed, a real one
+  ClientId: needed, a real one
+  GymId: needed, a real one
+  WorkoutId: needed, a real one
+  StartDate: needed, only today
+  EndDate: optional, not a past day
+  Notes: optional, up to 1000 letters
+CreateExerciseCommand
+  Name: needed, not blank, up to 200 letters
+  NameAr: optional, any length
+  Description: optional, up to 1000 letters
+  Instructions: optional, up to 2000 letters
+  DemoMediaUrl: optional, up to 500 letters
+  MuscleGroups: needed, at least one
+  MuscleGroups.0: needed, not blank, at least 5 letters, only in its own form, up to 5 letters
+  Equipment: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+  Category: needed, not blank, at least 8 letters, only in its own form, up to 8 letters
+  Scope: needed, not blank, at least 6 letters, only in its own form, up to 6 letters
+  GymId: optional
+  CreatedBy: optional
+CreatePlanTemplateCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  Content: optional
+  Content.Name: optional, any length
+  Content.NameAr: optional, any length
+  Content.Goal: optional, any length
+  Content.GoalText: optional, any length
+  Content.Document: optional
+  Content.Document.SchemaVersion: a number
+  Content.Document.Weeks: optional
+  Content.Document.Weeks.0: optional
+  Content.Document.Weeks.0.Week: a number
+  Content.Document.Weeks.0.Days: optional
+  Content.Document.Weeks.0.Days.0: optional
+  Content.Document.Weeks.0.Days.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Title: optional, any length
+  Content.Document.Weeks.0.Days.0.TitleAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.ExerciseId: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Name: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.NameAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Sets: a number
+  Content.Document.Weeks.0.Days.0.Exercises.0.Reps: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Seconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.RestSeconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.TargetWeightKg: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Rpe: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Notes: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.VideoUrl: optional, any length
+  Content.RepeatWeekOneForWeeks: optional
+CreateProgramCommand
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  NameAr: optional, up to 200 letters
+  Description: optional, up to 1000 letters
+  DurationWeeks: a number, from 1, up to 52
+  Weeks: needed, at least one
+  Weeks.0: optional
+  Weeks.0.WeekNumber: a number, from 1
+  Weeks.0.Theme: optional, up to 200 letters
+  Weeks.0.DayWorkouts: optional
+  Weeks.0.DayWorkouts.0: optional
+  Weeks.0.DayWorkouts.0.DayOfWeek: needed, not blank, at least 6 letters, only in its own form, up to 6 letters
+  Weeks.0.DayWorkouts.0.WorkoutId: needed, a real one
+CreateWorkoutCommand
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  Name: needed, not blank, up to 200 letters
+  NameAr: optional, up to 200 letters
+  Description: optional, up to 1000 letters
+  Exercises: needed, at least one
+  Exercises.0: optional
+  Exercises.0.ExerciseId: optional
+  Exercises.0.Sets: a number, from 1
+  Exercises.0.Reps: needed, not blank, up to 50 letters
+  Exercises.0.Weight: optional
+  Exercises.0.DurationSeconds: optional
+  Exercises.0.RestSeconds: optional
+  Exercises.0.Notes: optional, up to 500 letters
+  Exercises.0.SupersetGroupId: optional
+  EstimatedDuration: optional, from 1
+DuplicatePlanTemplateCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  TemplateId: optional
+  Name: optional, any length
+  NameAr: optional, any length
+EnsureSamplePlanTemplatesCommand
+  GymId: optional
+LogWorkoutCommand
+  UserId: needed, a real one
+  GymId: needed, a real one
+  WorkoutId: optional
+  Date: needed, any day
+  StartedAt: needed, any day
+  CompletedAt: optional, any day
+  DurationMinutes: optional, from 1
+  Notes: optional, up to 1000 letters
+  Sets: needed, at least one
+  Sets.0: needed
+  Sets.0.ExerciseId: optional
+  Sets.0.SetNumber: a number
+  Sets.0.Reps: a number
+  Sets.0.Weight: optional
+  Sets.0.WeightUnit: optional, at least 2 letters, only in its own form, up to 2 letters
+  Sets.0.DurationSeconds: optional
+  Sets.0.Notes: optional, up to 500 letters
+  PerceivedExertion: optional, from 1, up to 10
+NudgeTraineeCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  TraineeId: optional
+  Message: optional, any length
+SaveAsTemplateCommand
+  WorkoutId: needed, a real one
+SavePlanAsTemplateCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  PlanId: optional
+  Name: optional, any length
+  NameAr: optional, any length
+SetChallengeAwardDeliveredCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  AwardId: optional
+SetProgramUnlockCommand
+  Pair: needed
+  Pair.GymId: needed, a real one
+  Pair.TrainerId: needed, a real one
+  Pair.TraineeId: needed, a real one
+  StaffUserId: needed, a real one
+  Length: a number, a known one
+UpdatePlanSettingsCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  InactiveDays: optional
+  Challenge: optional
+  Challenge.Target: a number
+  Challenge.WindowDays: a number
+  Challenge.RewardTextAr: optional, any length
+  Challenge.RewardTextEn: optional, any length
+UpdatePlanTemplateCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  TemplateId: optional
+  Content: optional
+  Content.Name: optional, any length
+  Content.NameAr: optional, any length
+  Content.Goal: optional, any length
+  Content.GoalText: optional, any length
+  Content.Document: optional
+  Content.Document.SchemaVersion: a number
+  Content.Document.Weeks: optional
+  Content.Document.Weeks.0: optional
+  Content.Document.Weeks.0.Week: a number
+  Content.Document.Weeks.0.Days: optional
+  Content.Document.Weeks.0.Days.0: optional
+  Content.Document.Weeks.0.Days.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Title: optional, any length
+  Content.Document.Weeks.0.Days.0.TitleAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.ExerciseId: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Name: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.NameAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Sets: a number
+  Content.Document.Weeks.0.Days.0.Exercises.0.Reps: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Seconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.RestSeconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.TargetWeightKg: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Rpe: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Notes: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.VideoUrl: optional, any length
+  Content.RepeatWeekOneForWeeks: optional
+UpdateTrainingPlanCommand
+  Actor: optional
+  Actor.GymId: optional
+  Actor.UserId: optional
+  PlanId: optional
+  ExpectedVersion: optional
+  Content: optional
+  Content.Name: optional, any length
+  Content.NameAr: optional, any length
+  Content.Goal: optional, any length
+  Content.GoalText: optional, any length
+  Content.Document: optional
+  Content.Document.SchemaVersion: a number
+  Content.Document.Weeks: optional
+  Content.Document.Weeks.0: optional
+  Content.Document.Weeks.0.Week: a number
+  Content.Document.Weeks.0.Days: optional
+  Content.Document.Weeks.0.Days.0: optional
+  Content.Document.Weeks.0.Days.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Title: optional, any length
+  Content.Document.Weeks.0.Days.0.TitleAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Key: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.ExerciseId: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Name: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.NameAr: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Sets: a number
+  Content.Document.Weeks.0.Days.0.Exercises.0.Reps: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.Seconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.RestSeconds: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.TargetWeightKg: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Rpe: optional
+  Content.Document.Weeks.0.Days.0.Exercises.0.Notes: optional, any length
+  Content.Document.Weeks.0.Days.0.Exercises.0.VideoUrl: optional, any length
+  Content.RepeatWeekOneForWeeks: optional
+UpdateWorkoutCommand
+  WorkoutId: needed, a real one
+  Name: optional, up to 200 letters
+  NameAr: optional, up to 200 letters
+  Description: optional, up to 1000 letters
+  Exercises: optional
+  Exercises.0: optional
+  Exercises.0.ExerciseId: optional
+  Exercises.0.Sets: a number, from 1
+  Exercises.0.Reps: needed, not blank, up to 50 letters
+  Exercises.0.Weight: optional
+  Exercises.0.DurationSeconds: optional
+  Exercises.0.RestSeconds: optional
+  Exercises.0.Notes: optional, up to 500 letters
+  Exercises.0.SupersetGroupId: optional
+  EstimatedDuration: optional, from 1
+  CallerId: optional
