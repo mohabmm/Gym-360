@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../home/domain/journey_snapshot.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
-/// The paid package that is about to run out (2 sessions or fewer left), if any.
+/// The paid package that is about to run out (2 sessions or fewer left). None while another one
+/// has more: that member already renewed.
 final lowPackageProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  return active.where((p) => !p.isTrial && p.remainingSessions > 0 && p.remainingSessions <= 2).firstOrNull;
+  final paid = PackageBalance.newestFirst(active.where((p) => !p.isTrial && PackageBalance.isRunning(p)));
+  return paid.every((p) => p.remainingSessions <= 2) ? paid.firstOrNull : null;
 });
 
 /// "2 sessions left in your package · I want to renew": shown when the paid package is nearly used.

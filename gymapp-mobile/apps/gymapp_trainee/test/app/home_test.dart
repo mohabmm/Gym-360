@@ -180,6 +180,23 @@ void _packageTests() {
     expectOneLanguage(tester, app);
   });
 
+  // The old package's last session went on asking for a renewal the member had already paid for.
+  memberTest('is not offered to a member who already renewed', (tester, app) async {
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [
+        {...runningPackageJson(), 'remainingSessions': 1},
+        {...runningPackageJson(), 'id': 'pkg-2', 'remainingSessions': 10, 'assignedAt': '2026-12-20T10:00:00Z'},
+      ],
+    };
+    await app.open(tester);
+
+    for (final path in [AppRoutes.home, AppRoutes.membership, AppRoutes.schedule, '/more/exercise-progress/session/s3']) {
+      await app.go(tester, path);
+      expect(find.byType(InterestButton), findsNothing, reason: path);
+    }
+  });
+
   memberTest('a new trial beside a running package is not called a free trial', (tester, app) async {
     app.server.answers[ApiEndpoints.myPackages] = {
       'items': [

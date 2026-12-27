@@ -32,7 +32,8 @@ class SessionPackagesSection extends ConsumerWidget {
             if (running.isEmpty)
               _NoRunningPackage(lastPackage: past.where((p) => !p.isTrial).firstOrNull ?? past.firstOrNull, isArabic: isArabic)
             else
-              for (final p in running) _RunningPackageCard(package: p, isArabic: isArabic),
+              for (final p in running)
+                _RunningPackageCard(package: p, timeToRenew: PackageBalance.of(running).isLow, isArabic: isArabic),
             if (past.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
@@ -76,9 +77,12 @@ String? _coachLine(SessionPackageModel p, bool isArabic) =>
 
 class _RunningPackageCard extends StatelessWidget {
   final SessionPackageModel package;
+
+  /// Every running package is almost used up. With a new one bought, the old one asks for nothing.
+  final bool timeToRenew;
   final bool isArabic;
 
-  const _RunningPackageCard({required this.package, required this.isArabic});
+  const _RunningPackageCard({required this.package, required this.timeToRenew, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +90,7 @@ class _RunningPackageCard extends StatelessWidget {
     final text = theme.textTheme;
     final s = JourneyStrings(isArabic);
     final total = package.totalSessions <= 0 ? 1 : package.totalSessions;
-    final low = !package.isTrial && package.isRunningLow;
+    final low = timeToRenew && !package.isTrial;
     final expiry = package.expiryDate ?? package.expiresAt;
     final coach = _coachLine(package, isArabic);
     return AppCard(

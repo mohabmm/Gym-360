@@ -168,13 +168,18 @@ class PackageSummaryCard extends ConsumerWidget {
         .where((p) => p.status.toLowerCase() == 'active')
         .toList();
     if (packages.isEmpty) return const SizedBox.shrink();
-    return Column(children: [for (final p in packages) _PackageRemaining(package: p)]);
+    final timeToRenew = PackageBalance.of(packages).isLow;
+    return Column(children: [for (final p in packages) _PackageRemaining(package: p, timeToRenew: timeToRenew)]);
   }
 }
 
 class _PackageRemaining extends StatelessWidget {
   final SessionPackageModel package;
-  const _PackageRemaining({required this.package});
+
+  /// Every running package is almost used up. With a new one bought, the old one asks for nothing.
+  final bool timeToRenew;
+
+  const _PackageRemaining({required this.package, required this.timeToRenew});
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +188,7 @@ class _PackageRemaining extends StatelessWidget {
     final strings = JourneyStrings(isArabic);
     final balance = SessionsLeft.ofPackage(package);
     final total = package.totalSessions == 0 ? 1 : package.totalSessions;
-    final low = !package.isTrial && package.isRunningLow;
+    final low = timeToRenew && !package.isTrial;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
