@@ -38,7 +38,6 @@ import '../features/communication/presentation/screens/chat_list_screen.dart';
 import '../features/communication/presentation/screens/chat_screen.dart';
 import '../features/communication/presentation/screens/notifications_screen.dart';
 import '../features/communication/presentation/screens/broadcast_screen.dart';
-import '../features/communication/presentation/screens/form_check_screen.dart';
 import '../features/nutrition/templates/diet_templates_screen.dart';
 import '../features/nutrition/presentation/screens/client_nutrition_view_screen.dart';
 import '../features/revenue/presentation/screens/client_packages_screen.dart';
@@ -99,7 +98,6 @@ class AppRoutes {
   static const String chat = '/more/chat/:conversationId';
   static const String notifications = '/more/notifications';
   static const String broadcast = '/more/broadcast';
-  static const String formCheck = '/more/form-check';
   static const String dietTemplates = '/more/nutrition/diet-templates';
   static const String clientNutrition = '/more/nutrition/client/:clientId';
   static const String clientPackages = '/more/packages';
@@ -362,10 +360,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.broadcast,
         builder: (context, state) => const BroadcastScreen(),
-      ),
-      GoRoute(
-        path: AppRoutes.formCheck,
-        builder: (context, state) => const FormCheckScreen(),
       ),
       GoRoute(
         path: AppRoutes.dietTemplates,
