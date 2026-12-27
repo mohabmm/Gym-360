@@ -10,7 +10,7 @@ const site = (app: 'admin' | 'gym-staff', url: string) => ({
   cwd: `apps/${app}`,
   url: `${url}/login`,
   timeout: 420_000,
-  reuseExistingServer: !process.env.CI,
+  reuseExistingServer: true,
   env: { NEXT_PUBLIC_API_URL: `http://localhost:${API_PORT}/api/v1`, NEXTAUTH_URL: url, NEXTAUTH_SECRET: AUTH_SECRET, NEXT_TELEMETRY_DISABLED: '1' },
 });
 
@@ -30,7 +30,7 @@ export default defineConfig({
     { name: 'super-admin', testDir: './flows/admin', use: { baseURL: ADMIN_URL } },
   ],
   webServer: [
-    { command: `node flows/stub/server.mjs ${API_PORT}`, url: `http://localhost:${API_PORT}/health`, reuseExistingServer: !process.env.CI },
+    { command: `node flows/stub/server.mjs ${API_PORT}`, url: `http://localhost:${API_PORT}/health`, reuseExistingServer: true },
     site('gym-staff', STAFF_URL),
     site('admin', ADMIN_URL),
   ],
