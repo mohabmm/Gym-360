@@ -31,43 +31,24 @@ function useSelectedConversation(conversations: ChatConversation[]) {
   return { selectedId, setSelectedId, selected };
 }
 
-function scrollToBottom(el: HTMLDivElement | null) {
-  if (el) el.scrollTop = el.scrollHeight;
+/** One draft per conversation: what was typed to one person never ends up in another's box. */
+function useDrafts(selectedId: string | null) {
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  return {
+    draft: (selectedId && drafts[selectedId]) || '',
+    setDraft: (conversationId: string, text: string) => setDrafts((all) => ({ ...all, [conversationId]: text })),
+  };
 }
 
-export default function MessagesPage() {
-  const { data: session } = useSession();
-  const myUserId = (session?.user as any)?.id as string | undefined;
-
-  const { data: conversations = [], isLoading: convLoading, isError: convError } = useConversations();
-  const { selectedId, setSelectedId, selected } = useSelectedConversation(conversations);
-
-  // Real-time hub: server pushes message_received / messages_read into React Query cache.
-  useChatHub(selectedId);
-
-  const { data: messages = [] } = useMessages(selectedId);
+/** What is being typed to the open conversation, and sending it. */
+function useReply(selectedId: string | null) {
+  const { draft, setDraft } = useDrafts(selectedId);
   const sendMutation = useSendMessage(selectedId);
-  const markRead = useMarkConversationRead();
 
-  // One draft per conversation: what was typed to one person never ends up in another's box.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const draft = (selectedId && drafts[selectedId]) || '';
-  const setDraft = (conversationId: string, text: string) => setDrafts((all) => ({ ...all, [conversationId]: text }));
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Mark conversation read when opened
-  useEffect(() => {
-    if (selectedId) markRead.mutate(selectedId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
-
-  // Auto-scroll to latest message
-  useEffect(() => scrollToBottom(scrollRef.current), [messages.length, selectedId]);
-
-  const handleSend = async (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || !selectedId) return;
     const content = draft.trim();
+    if (!content || !selectedId) return;
     setDraft(selectedId, '');
     try {
       await sendMutation.mutateAsync(content);
@@ -76,6 +57,50 @@ export default function MessagesPage() {
       toast.error(apiErrorMessage(err, 'The message was not sent. Try again.'));
     }
   };
+
+  return { draft, setDraft, send, sending: sendMutation.isPending };
+}
+
+function useMarkReadWhenOpened(selectedId: string | null) {
+  const markRead = useMarkConversationRead();
+  useEffect(() => {
+    if (selectedId) markRead.mutate(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+}
+
+function useMyUserId() {
+  const { data: session } = useSession();
+  return (session?.user as { id?: string } | undefined)?.id;
+}
+
+const NothingSelected = () => (
+  <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
+    Select a conversation
+  </div>
+);
+
+function scrollToBottom(el: HTMLDivElement | null) {
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+export default function MessagesPage() {
+  const myUserId = useMyUserId();
+
+  const { data: conversations = [], isLoading: convLoading, isError: convError } = useConversations();
+  const { selectedId, setSelectedId, selected } = useSelectedConversation(conversations);
+
+  // Real-time hub: server pushes message_received / messages_read into React Query cache.
+  useChatHub(selectedId);
+
+  const { data: messages = [] } = useMessages(selectedId);
+  const { draft, setDraft, send, sending } = useReply(selectedId);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useMarkReadWhenOpened(selectedId);
+
+  // Auto-scroll to latest message
+  useEffect(() => scrollToBottom(scrollRef.current), [messages.length, selectedId]);
 
   const otherParticipant = (c: ChatConversation) =>
     c.participants.find((p) => p.userId !== myUserId) ?? c.participants[0];
@@ -101,9 +126,7 @@ export default function MessagesPage() {
         {/* Thread */}
         <div className="md:col-span-2 border rounded-xl bg-card overflow-hidden flex flex-col">
           {!selected ? (
-            <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-              Select a conversation
-            </div>
+            <NothingSelected />
           ) : (
             <MessageThread
               other={otherParticipant(selected)}
@@ -112,8 +135,8 @@ export default function MessagesPage() {
               scrollRef={scrollRef}
               draft={draft}
               onDraftChange={(text) => setDraft(selected.id, text)}
-              onSend={handleSend}
-              sending={sendMutation.isPending}
+              onSend={send}
+              sending={sending}
             />
           )}
         </div>

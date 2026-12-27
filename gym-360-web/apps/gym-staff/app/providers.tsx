@@ -91,25 +91,21 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function SignalRProvider({ children }: { children: ReactNode }) {
-  const { invalidate } = useInvalidateQueries();
-  const { data: session } = useSession();
-  const [isSuspended, setIsSuspended] = useState(false);
+const hubUrl = () => `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`;
 
-  const gymId = session?.user?.gymId;
+type LiveConnection = ReturnType<typeof useSignalR>;
 
-  const { connection, connectionState, on, off, invoke } = useSignalR({
-    hubUrl: `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`,
-    // Pass JWT so the hub's [Authorize] check succeeds. Without this,
-    // SignalR negotiate returns 401 on every page load.
-    accessToken: accessTokenOf(session),
-    gymId: session?.user?.gymId,
-  });
-
-  // The server tells a gym's own group only; it forgets the group when the line drops.
+/** The server tells a gym's own group only; it forgets the group when the line drops. */
+function useSubscribeToGym({ connectionState, invoke }: LiveConnection, gymId: string | undefined) {
   useEffect(() => {
     if (connectionState === 'Connected' && gymId) void invoke('SubscribeToGym', gymId).catch(() => undefined);
   }, [connectionState, gymId, invoke]);
+}
+
+/** Acts on what the server says about the gym; true while the gym is suspended. */
+function useGymNews({ connection, on, off }: LiveConnection) {
+  const { invalidate } = useInvalidateQueries();
+  const [isSuspended, setIsSuspended] = useState(false);
 
   useEffect(() => {
     if (!connection) return;
@@ -138,11 +134,28 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     };
   }, [connection, on, off, invalidate]);
 
+  return isSuspended;
+}
+
+function SignalRProvider({ children }: { children: ReactNode }) {
+  const { data: session } = useSession();
+  const user = session?.user;
+
+  const live = useSignalR({
+    hubUrl: hubUrl(),
+    // Pass JWT so the hub's [Authorize] check succeeds. Without this,
+    // SignalR negotiate returns 401 on every page load.
+    accessToken: accessTokenOf(session),
+    gymId: user?.gymId,
+  });
+  useSubscribeToGym(live, user?.gymId);
+  const isSuspended = useGymNews(live);
+
   return (
     <>
       {isSuspended && (
         <SuspensionOverlay
-          gymName={session?.user?.gymName || 'Your gym'}
+          gymName={user?.gymName || 'Your gym'}
           onContactSupport={() => window.open('mailto:support@gym-360.com')}
         />
       )}

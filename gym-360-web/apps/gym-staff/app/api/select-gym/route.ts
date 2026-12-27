@@ -47,22 +47,28 @@ function toSessionUpdate(data: any, gymId: string) {
   });
 }
 
+async function gymIdFrom(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as { gymId?: string };
+  return body.gymId;
+}
+
+/** The API's own reason when it gives one, with its own status. */
+async function refusal(res: Response) {
+  const body = await res.json().catch(() => null);
+  return jsonError(body?.errors?.[0]?.message ?? 'This gym could not be opened. Try again in a moment.', res.status);
+}
+
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.accessToken) {
     return jsonError('Unauthenticated', 401);
   }
 
-  const { gymId } = (await request.json().catch(() => ({}))) as { gymId?: string };
+  const gymId = await gymIdFrom(request);
   if (!gymId) {
     return jsonError('gymId is required', 400);
   }
 
   const res = await exchangeGymToken(session.accessToken, gymId);
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    return jsonError(body?.errors?.[0]?.message ?? 'This gym could not be opened. Try again in a moment.', res.status);
-  }
-
-  return toSessionUpdate(await res.json(), gymId);
+  return res.ok ? toSessionUpdate(await res.json(), gymId) : refusal(res);
 }
