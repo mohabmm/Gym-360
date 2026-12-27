@@ -78,6 +78,14 @@ void _homeTests() {
     });
   }
 
+  for (final (who, role, sellsPackages) in const [('a role that may not sell', 'unknown', true), ('a gym that sells no packages', 'owner', false)]) {
+    testWidgets('$who has no "assign a trial or package"', (tester) async {
+      await server().open(tester, const PtDeskHome(), role: role, flags: {FeatureFlagKeys.ptPackages: sellsPackages});
+      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(find.text('تعيين تجربة أو باقة'), findsNothing);
+    });
+  }
+
   testWidgets('a gym without these lists sees no empty "to follow up" heading and asks for nothing', (tester) async {
     final desk = server();
     await desk.open(tester, const PtDeskHome(), flags: const {
