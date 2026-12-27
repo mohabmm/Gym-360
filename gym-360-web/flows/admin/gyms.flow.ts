@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
 import { GOLD, goldHousePage, NEW_GYM, OWNER } from '../support/admin-data';
@@ -53,6 +54,8 @@ test('more gyms than fit are read page by page', async ({ page, room, enter }) =
   await expect(next).toBeDisabled();
   await back.click();
   await expect(row(page, 'House 12')).toHaveCount(0);
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export').click()]);
+  expect(await readFile(await file.path(), 'utf8')).toContain('House 12');
 });
 
 test('gyms that cannot be read are not "no gyms"', async ({ page, room, enter }) => {

@@ -15,6 +15,7 @@ interface DataTableToolbarProps<TData> {
   toolbar?: ReactNode;
   enableColumnVisibility: boolean;
   enableExport: boolean;
+  exportLabel: string;
   onExport: () => void;
 }
 
@@ -25,6 +26,7 @@ export function DataTableToolbar<TData>({
   toolbar,
   enableColumnVisibility,
   enableExport,
+  exportLabel,
   onExport,
 }: DataTableToolbarProps<TData>) {
   return (
@@ -52,7 +54,7 @@ export function DataTableToolbar<TData>({
         {enableExport && (
           <button className={TOOLBAR_BUTTON} onClick={onExport}>
             <Download className="h-3.5 w-3.5" />
-            Export
+            {exportLabel}
           </button>
         )}
       </div>
@@ -302,7 +304,7 @@ export function DataTablePagination<TData>({ table, shown, total }: { table: Tab
           <ChevronLeft className="h-4 w-4" />
         </button>
         <span className="text-sm font-medium">
-          Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+          Page {table.getState().pagination.pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
         </span>
         <button className={PAGE_BUTTON} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
           <ChevronRight className="h-4 w-4" />

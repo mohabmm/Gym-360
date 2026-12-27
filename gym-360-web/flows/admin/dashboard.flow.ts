@@ -6,10 +6,14 @@ import { box, button, card, dialog, row, warning } from '../support/page';
 const LATE = { ...GOLD, id: 'g4', name: 'Late House', paymentStatus: 'GracePeriod', memberCount: 5 };
 const GONE = { ...GOLD, id: 'g5', name: 'Gone House', status: 'Terminated', paymentStatus: 'Paid', createdAt: '2026-12-25T10:00:00Z' };
 
+const PLANS = [
+  { plan: 'Pro', count: 3, percentage: 75, color: '#3b82f6' }, { plan: 'Starter', count: 1, percentage: 25, color: 'green' }, { plan: 'QA plan', count: 0, percentage: 0, color: '#94a3b8' },
+];
+
 test('the dashboard shows what each gym really pays, the best payer first, and no growth it did not measure', async ({ page, room, enter }) => {
   await room.answers({
     'GET /gyms': listPage([{ ...SILVER, status: 'Active' }, GOLD, GONE]),
-    'GET /admin/analytics': { ...ANALYTICS, kpis: { ...ANALYTICS.kpis, trainerGrowthRate: 0 } },
+    'GET /admin/analytics': { ...ANALYTICS, kpis: { ...ANALYTICS.kpis, trainerGrowthRate: 0 }, planDistribution: PLANS },
   });
   await enter('/');
   const best = box(page, 'Top Performing Gyms').getByRole('row');
@@ -19,6 +23,7 @@ test('the dashboard shows what each gym really pays, the best payer first, and n
   await expect(card(page, 'Monthly Revenue')).toContainText('+5%');
   await expect(card(page, 'Total Trainers')).not.toContainText('%');
   await expect(box(page, 'Revenue Trend')).toContainText('Not measured yet.');
+  await expect(box(page, 'Plan Distribution').getByRole('listitem')).toHaveText(['Pro375%', 'Starter125%']);
   await expect(box(page, 'Recent Registrations')).not.toContainText('Gone House');
 });
 
