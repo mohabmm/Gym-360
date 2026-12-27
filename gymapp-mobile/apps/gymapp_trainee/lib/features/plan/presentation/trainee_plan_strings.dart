@@ -49,9 +49,11 @@ class TraineePlanStrings extends PlanStrings {
     final more = day.exercises.length - 3;
     return more > 0 ? '$names ${_t('و$more كمان', '+$more more')}' : names;
   }
+  static const _minutes = ArabicNoun(one: 'دقيقة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة');
+
   String exercisesAndMinutes(PlanDayModel day) {
     final minutes = estimatedPlanDayMinutes(day);
-    return '${exerciseCount(day)} · ${_t('حوالي $minutes دقيقة', 'about $minutes min')}';
+    return '${exerciseCount(day)} · ${_t('حوالي ${_minutes.of(minutes)}', 'about $minutes min')}';
   }
   String get offlineCopy => _t('من غير نت – دي آخر نسخة من خطتك', 'Offline – showing the last copy of your plan');
   String get noPlan => _t('مدربك لسه ما بعتلكش خطة', 'Your coach has not sent you a plan yet');

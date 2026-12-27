@@ -268,7 +268,7 @@ class _PaymentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateStr = payment.paidAt != null
         ? DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
-            .format(payment.paidAt!)
+            .format(payment.paidAt!.toLocal())
         : '-';
 
     // `me/payments` names it paymentMethod; older answers called it method.

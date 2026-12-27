@@ -59,7 +59,7 @@ class _WorkoutLogTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateStr = DateFormat(isArabic ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
-        .format(log.date ?? log.startedAt);
+        .format(log.date ?? log.startedAt.toLocal());
 
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
