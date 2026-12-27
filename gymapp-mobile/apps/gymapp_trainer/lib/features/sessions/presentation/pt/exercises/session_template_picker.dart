@@ -76,7 +76,7 @@ class _TemplateSheet extends ConsumerWidget {
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
           templates.when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
             data: (list) => Column(children: [
               for (final t in list)
                 PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t))),

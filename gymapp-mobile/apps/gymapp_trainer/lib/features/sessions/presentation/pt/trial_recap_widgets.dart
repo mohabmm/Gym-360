@@ -5,15 +5,17 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/providers.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../../../revenue/presentation/providers/revenue_providers.dart';
+import 'finished_packages.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
-/// Trials whose free sessions are used up while the client has no paid package with this coach.
+/// Trials whose free sessions are used up while the client never had a paid package with this coach.
+/// A client who bought one and finished it is asked to renew instead (see [finishedPackagesProvider]).
 final finishedTrialsProvider = Provider.autoDispose<List<SessionPackageModel>>((ref) {
   final all = ref.watch(allClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  final paidMembers = all.where((p) => !p.isTrial && p.status.toLowerCase() == 'active').map((p) => p.memberId).toSet();
   return all
-      .where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted' && !paidMembers.contains(p.memberId))
+      .where((p) => p.isTrial && p.status.toLowerCase() == 'exhausted')
+      .where((p) => sessionsLeftFor(all, p.memberId) == ClientSessionsLeft.finishedTrial)
       .toList();
 });
 

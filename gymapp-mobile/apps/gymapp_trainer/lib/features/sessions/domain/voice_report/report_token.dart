@@ -114,6 +114,16 @@ abstract final class ReportTokenizer {
     }
     number.value += next.isNumber ? next.value : 0.5;
     out.last.end = next.end;
+    if (next.isNumber) _joinHundred(out);
+  }
+
+  /// "مية خمسة وعشرين": 125, said without "و" after the hundred.
+  static void _joinHundred(List<ReportToken> out) {
+    if (out.length < 2 || out.last.value >= 100 || out.last.particle.isNotEmpty) return;
+    final hundred = out[out.length - 2];
+    if (!hundred.spelled || (hundred.value != 100 && hundred.value != 200)) return;
+    hundred.value += out.last.value;
+    hundred.end = out.removeLast().end;
   }
 
   /// "خمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).

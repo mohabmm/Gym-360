@@ -73,7 +73,7 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (
           'الحصص',
           'Sessions',
-          (d) => _SessionsTab(data: d, isArabic: isArabic)
+          (d) => d.sessionsFailed ? _PartFailed(clientId: widget.clientId) : _SessionsTab(data: d, isArabic: isArabic)
         ),
       if (on(FeatureFlagKeys.trainingWorkouts))
         (
@@ -85,8 +85,9 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (
           'ملاحظات',
           'Notes',
-          (d) =>
-              _NotesTab(data: d, clientId: widget.clientId, isArabic: isArabic)
+          (d) => d.notesFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : _NotesTab(data: d, clientId: widget.clientId, isArabic: isArabic)
         ),
     ];
     final menu = <(String, IconData, String, String)>[
@@ -210,6 +211,21 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
       ));
     }
   }
+}
+
+/// A tab whose own list could not be loaded while the rest of the page was: says so instead of
+/// "none yet", and loads the client again.
+class _PartFailed extends ConsumerWidget {
+  final String clientId;
+
+  const _PartFailed({required this.clientId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppErrorWidget(
+        message: "Couldn't load this. Try again.",
+        messageAr: 'ماقدرناش نحمّل البيانات. جرّب تاني.',
+        onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
+      );
 }
 
 class _OverviewTab extends StatelessWidget {

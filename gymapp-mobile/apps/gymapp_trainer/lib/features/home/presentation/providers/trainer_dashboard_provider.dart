@@ -56,6 +56,11 @@ final trainerDashboardProvider =
     return const TrainerDashboardData();
   }
 
+  // One part that fails leaves its own card empty. All of them failing is no signal: the page's
+  // numbers must stay as they were, not turn into zeros.
+  const parts = 7;
+  final failures = <Object>[];
+
   List<dynamic> _asList(dynamic data) {
     if (data is List) return data;
     if (data is Map<String, dynamic> && data['items'] is List) {
@@ -107,14 +112,18 @@ final trainerDashboardProvider =
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
         .where((s) => !hiddenStatuses.contains(s.status.toLowerCase()))
         .toList();
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   // Pending booking requests — shared with the Booking Requests screen.
   int pendingCount = 0;
   try {
     final pending = await ref.watch(pendingBookingRequestsProvider.future);
     pendingCount = pending.length;
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   // Unread conversations. BE requires userId, gymId, page, pageSize.
   int unreadCount = 0;
@@ -134,7 +143,9 @@ final trainerDashboardProvider =
       (sum, c) =>
           sum + ((c as Map<String, dynamic>)['unreadCount'] as int? ?? 0),
     );
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   // Client count — trainer-scoped, NOT gym-scoped. /gyms/{id}/members without
   // trainerId returns the whole gym roster, which made Home report "1 client"
@@ -156,7 +167,9 @@ final trainerDashboardProvider =
       },
     );
     totalClients = members.length;
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   // Trainer rating summary — use public profile endpoint (requires gymId).
   // The BE returns `displayRating` (0 when no ratings exist), plus a
@@ -177,7 +190,9 @@ final trainerDashboardProvider =
     if (testimonials is List) {
       ratingCount = testimonials.length;
     }
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   // "This month" is the calendar month. Without dates the backend counts the
   // last 30 days instead.
@@ -196,14 +211,19 @@ final trainerDashboardProvider =
     );
     completedThisMonth =
         (stats['completedCount'] as num?)?.toInt() ?? 0;
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
   int newClients = 0;
   try {
     final packages = await ref.watch(allClientPackagesProvider.future);
     newClients = countNewClientsThisMonth(packages, now);
-  } catch (_) {}
+  } catch (e) {
+    failures.add(e);
+  }
 
+  if (failures.length == parts) throw failures.first;
   return TrainerDashboardData(
     todaySessions: todaySessions,
     pendingBookings: pendingCount,

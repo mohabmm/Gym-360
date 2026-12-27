@@ -14,6 +14,8 @@ class NumberReader {
     'مجموعه', 'مجموعات', 'مجاميع', 'سيت', 'سيتات', 'سيتس', 'ستات', 'جوله', 'جولات', 'راوند', 'راوندات', 'روند', //
     'set', 'sets', 'مرات',
   };
+  static const _oneSet = {'مجموعه', 'جوله', 'سيت', 'راوند'};
+  static const _one = {'واحده', 'واحد'};
   static const _twoSets = {'مجموعتين', 'جولتين', 'سيتين', 'مرتين'};
   static const _repWords = {'عده', 'عدات', 'عدد', 'عداد', 'تكرار', 'تكرارات', 'ريب', 'ريبس', 'ريبز', 'reps', 'rep'};
   static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوهات', 'ك', 'كج', 'kg'};
@@ -95,6 +97,8 @@ class NumberReader {
 
   SetLoad? _counted(Spot i) {
     if (_is(i, _twoSets)) return _afterSets(i + 1, 2);
+    // "مجموعة واحدة": one set, not one rep.
+    if (_is(i, _oneSet) && _one.contains(_at(i + 1)?.word)) return _afterSets(i + 2, 1);
     if (!_number(i)) return null;
     final value = tokens[i].value;
     if (_is(i + 1, _kilos)) return _weight(i, tied: false);
