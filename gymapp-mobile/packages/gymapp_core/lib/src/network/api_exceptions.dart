@@ -136,6 +136,14 @@ class GymSuspendedException extends ApiException {
           errorCode: 'GYM_SUSPENDED',
         );
 
+  /// What members and coaches read when [error] is their gym being suspended; null otherwise.
+  static String? textOf(Object error, {required bool isArabic}) {
+    if (error is! GymSuspendedException) return null;
+    return isArabic
+        ? 'اشتراك الجيم موقوف دلوقتي. كلّم إدارة الجيم.'
+        : "The gym's account is suspended. Please contact your gym.";
+  }
+
   @override
   Failure toFailure() => const GymSuspendedFailure();
 }

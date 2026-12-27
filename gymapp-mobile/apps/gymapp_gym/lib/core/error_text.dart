@@ -167,6 +167,11 @@ const Map<String, _Wording> _byCode = {
   'Scheduling.SessionNotDisputed': _sessionReviewed,
   'FEATURE_DISABLED': _featureOff,
   'FEATURE_GATED': _featureOff,
+  // The API's PLAN.LIMIT_EXCEEDED: no seat left for one more member, coach or desk account.
+  'STORAGE_LIMIT': (
+    ar: 'الباقة اللي الجيم مشترك فيها وصلت لأقصى عدد مسموح. كلّم جيم 360 عشان تكبّرها.',
+    en: "Your gym's plan has reached its limit. Contact Gym 360 to upgrade it.",
+  ),
   'GYM_SUSPENDED': (ar: 'حساب الجيم موقوف مؤقتًا. كلّم الدعم.', en: 'The gym account is suspended. Please contact support.'),
   'PARSE_ERROR': (
     ar: 'ماقدرناش نقرا رد السيرفر. حدّث التطبيق، ولو المشكلة فضلت كلّم الدعم.',

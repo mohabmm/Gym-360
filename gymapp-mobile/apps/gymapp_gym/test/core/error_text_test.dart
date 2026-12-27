@@ -136,4 +136,9 @@ void _throughTheRealClientTests() {
     expect(await _readAfter(409, 'User.Phone.AlreadyExists'), 'رقم الموبايل ده متسجل قبل كده باسم عضو تاني.');
     expect(await _readAfter(409, 'Billing.Trial.AlreadyExists'), startsWith('العضو ده أخد حصص تجريبية مجانية'));
   });
+
+  test("a full plan and a suspended gym say so, not \"you have no permission\"", () async {
+    expect(await _readAfter(403, 'PLAN.LIMIT_EXCEEDED'), startsWith('الباقة اللي الجيم مشترك فيها وصلت لأقصى عدد'));
+    expect(await _readAfter(403, 'GYM_SUSPENDED'), startsWith('حساب الجيم موقوف'));
+  });
 }
