@@ -19,11 +19,20 @@ public sealed class StreakOverTimeTests
     [Theory]
     [InlineData("2026-12-22", "2026-12-29", "2027-01-05", 3)]
     [InlineData("2024-12-24", "2024-12-31", "2025-01-07", 3)]
-    [InlineData("2026-12-29", "2027-01-02", "2027-01-05", 2)] // 29 Dec and 2 Jan are one week
+    [InlineData("2026-12-26", "2027-01-01", "2027-01-02", 2)] // Saturday to Friday is one week, the next Saturday a new one
     [InlineData("2026-12-22", "2026-12-29", "2026-12-31", 2)] // twice in one week counts once and loses nothing
     [InlineData("2026-12-22", "2027-01-05", "2027-01-12", 2)] // the week between was missed
     public void Training_every_week_through_the_new_year_keeps_the_streak(string first, string second, string third, int weeks) =>
         Active(StreakType.WeeklyWorkout, first, second, third).CurrentStreak.Should().Be(weeks);
+
+    // The gym's week starts on Saturday, as the member's week card and the plan's week count do.
+    [Theory]
+    [InlineData("2027-01-01", "2027-01-02", 2)] // Friday, then the Saturday that opens a new week
+    [InlineData("2026-12-26", "2026-12-28", 1)] // Saturday and Monday of one week
+    [InlineData("2026-12-27", "2026-12-28", 1)] // Sunday and Monday of one week
+    [InlineData("2026-12-26", "2027-01-01", 1)] // the first and the last day of one week
+    public void A_new_week_starts_on_Saturday(string first, string second, int weeks) =>
+        Active(StreakType.WeeklyWorkout, first, second).CurrentStreak.Should().Be(weeks);
 
     [Fact]
     public void The_same_week_number_a_year_later_is_a_new_start()

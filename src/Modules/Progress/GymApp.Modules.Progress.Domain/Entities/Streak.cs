@@ -120,7 +120,8 @@ public sealed class Streak : Entity
             CurrentStreak));
     }
 
-    // Weeks run Monday to Sunday and are counted from year 1 (0001-01-01 was a Monday), not by their
-    // number in the year: that starts again at 1, which broke every weekly streak at the new year.
-    private static int WeekIndex(DateOnly date) => date.DayNumber / 7;
+    // The gym's week runs Saturday to Friday (day 0, 0001-01-01, was a Monday, hence the 2). Weeks are
+    // counted from year 1, not by their number in the year: that starts again at 1, which broke every
+    // weekly streak at the new year.
+    private static int WeekIndex(DateOnly date) => (date.DayNumber + 2) / 7;
 }
