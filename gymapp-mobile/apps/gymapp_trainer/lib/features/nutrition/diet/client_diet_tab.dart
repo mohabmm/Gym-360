@@ -52,6 +52,7 @@ class ClientDietTab extends ConsumerWidget {
         s: s,
         onEdit: () => openDietEditor(context, clientId, DietDraft.fromPlan(plan)),
         onReplace: give,
+        onKeepAsTemplate: () => openTemplateEditor(context, DietDraft.copyOf(plan)),
       ),
     ];
   }

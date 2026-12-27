@@ -3,22 +3,45 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/page_flow.dart';
 import '../../clients/presentation/providers/client_providers.dart';
+import '../templates/diet_share_screen.dart';
+import '../templates/diet_template_models.dart';
+import '../templates/diet_template_strings.dart';
+import '../templates/diet_templates_api.dart';
 import 'diet_builder_screen.dart';
+import 'diet_choice_sheet.dart';
 import 'diet_draft.dart';
 import 'diet_editor_screen.dart';
 import 'diet_start_sheet.dart';
 import 'diet_editor_strings.dart';
 
-/// Gives [clientId] a diet: a ready one from the builder or one the coach writes. True when given.
+/// Gives [clientId] a diet: a ready one from the builder, one the coach writes, or one of their
+/// templates. True when given.
 Future<bool> startDietForClient(BuildContext context, String clientId) => _startDiet(PageFlow.of(context), clientId);
 
 Future<bool> _startDiet(PageFlow flow, String clientId) async {
-  final start = await showDietStartSheet(flow.context);
-  if (start == null || !flow.mounted) return false;
-  if (start == DietStart.ready) return _openBuilder(flow, clientId);
-  final s = DietEditorStrings(flow.isArabic);
-  return openDietEditor(flow.context, clientId, DietDraft.blank(name: s.newPlanName));
+  final start = await showDietStartSheet(flow.context, clientId);
+  if (start == null || !flow.context.mounted) return false;
+  return switch (start) {
+    DietStart.ready => _openBuilder(flow, clientId),
+    DietStart.template => _giveTemplate(flow, clientId),
+    DietStart.written => openDietEditor(
+        flow.context, clientId, DietDraft.blank(name: DietEditorStrings(flow.isArabic).newPlanName)),
+  };
 }
+
+/// Picks one of the coach's templates and gives it to [clientId].
+Future<bool> _giveTemplate(PageFlow flow, String clientId) async {
+  final templates = await flow.read(dietTemplatesProvider.future);
+  if (!flow.context.mounted) return false;
+  final s = DietTemplateStrings(flow.isArabic);
+  final template = await showDietChoice<DietTemplateModel>(flow.context, choices: [for (final d in templates) (d, s.option(d))]);
+  if (template == null || !flow.context.mounted) return false;
+  return await flow.push<bool>(DietShareScreen(template: template, onlyClient: clientId)) ?? false;
+}
+
+/// Opens the editor on a template: a new one, or [templateId]'s. True when the coach saved it.
+Future<bool> openTemplateEditor(BuildContext context, DietDraft draft, {String? templateId}) async =>
+    await PageFlow.of(context).push<bool>(DietEditorScreen.template(templateId: templateId, draft: draft)) ?? false;
 
 /// Opens the editor on [draft]. True when the coach saved it.
 Future<bool> openDietEditor(BuildContext context, String clientId, DietDraft draft) async =>
@@ -28,8 +51,16 @@ Future<bool> openDietEditor(BuildContext context, String clientId, DietDraft dra
 /// sex and age from the profile, weight and goal from their latest measurement.
 Future<bool> _openBuilder(PageFlow flow, String clientId) async {
   final prefill = await dietPrefillOf(flow, clientId);
-  if (!flow.mounted) return false;
+  if (!flow.context.mounted) return false;
   return await flow.push<bool>(DietBuilderScreen(clientId: clientId, prefill: prefill)) ?? false;
+}
+
+/// Works out the client's daily calories from their body. Null when closed without using them.
+Future<int?> calculateCaloriesFor(BuildContext context, String clientId) async {
+  final flow = PageFlow.of(context);
+  final prefill = await dietPrefillOf(flow, clientId);
+  if (!flow.context.mounted) return null;
+  return flow.push<int>(DietBuilderScreen.calories(clientId: clientId, prefill: prefill));
 }
 
 /// Onboarding: right after a training plan is given, offer the diet too (nutrition on only).
@@ -49,7 +80,7 @@ Future<void> offerDietAfterPlan(PageFlow flow, String clientId) async {
       ],
     ),
   );
-  if (go == true && flow.mounted) await _startDiet(flow, clientId);
+  if (go == true && flow.context.mounted) await _startDiet(flow, clientId);
 }
 
 /// What the calculator starts with. Missing data stays empty for the coach to type; a failed load

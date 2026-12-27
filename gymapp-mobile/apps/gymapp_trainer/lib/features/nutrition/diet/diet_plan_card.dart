@@ -13,7 +13,17 @@ class DietPlanCard extends StatelessWidget {
   /// Gives another plan in its place.
   final VoidCallback onReplace;
 
-  const DietPlanCard({super.key, required this.plan, required this.s, required this.onEdit, required this.onReplace});
+  /// Keeps its meals as a template of the coach's own.
+  final VoidCallback onKeepAsTemplate;
+
+  const DietPlanCard({
+    super.key,
+    required this.plan,
+    required this.s,
+    required this.onEdit,
+    required this.onReplace,
+    required this.onKeepAsTemplate,
+  });
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -50,7 +60,10 @@ class DietPlanCard extends StatelessWidget {
         key: const Key('client-diet-more'),
         icon: Icon(Icons.more_vert_rounded, color: context.mutedText),
         onSelected: (action) => action(),
-        itemBuilder: (_) => [PopupMenuItem(value: onReplace, child: Text(s.newDiet))],
+        itemBuilder: (_) => [
+          PopupMenuItem(value: onReplace, child: Text(s.newDiet)),
+          PopupMenuItem(value: onKeepAsTemplate, child: Text(s.keepAsTemplate)),
+        ],
       ),
     ]);
   }

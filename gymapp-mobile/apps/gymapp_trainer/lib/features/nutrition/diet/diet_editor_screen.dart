@@ -6,6 +6,7 @@ import '../../clients/presentation/providers/client_providers.dart';
 import 'diet_api.dart';
 import 'diet_choice_sheet.dart';
 import 'diet_day_hero.dart';
+import 'diet_destination.dart';
 import 'diet_details_sheet.dart';
 import 'diet_discard_dialog.dart';
 import 'diet_draft.dart';
@@ -13,13 +14,16 @@ import 'diet_meal_card.dart';
 import 'diet_meal_sheet.dart';
 import 'diet_editor_strings.dart';
 
-/// The coach writes a client's diet meal by meal, or changes the one they follow. Saving sends it
-/// to the client's app.
+/// The coach writes a diet meal by meal, or changes one: a client's, which saving sends to their
+/// app, or a template of the coach's own.
 class DietEditorScreen extends ConsumerStatefulWidget {
-  final String clientId;
+  final DietDestination destination;
   final DietDraft draft;
 
-  const DietEditorScreen({super.key, required this.clientId, required this.draft});
+  DietEditorScreen({super.key, required String clientId, required this.draft}) : destination = ClientDestination(clientId);
+
+  DietEditorScreen.template({super.key, String? templateId, required this.draft})
+      : destination = TemplateDestination(templateId: templateId);
 
   @override
   ConsumerState<DietEditorScreen> createState() => _DietEditorScreenState();
@@ -36,9 +40,13 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
 
   DietDraft get _draft => widget.draft;
 
+  DietDestination get _to => widget.destination;
+
   /// The client's first name, once their page has loaded it.
   String? get _clientName {
-    final name = ref.watch(clientDetailProvider(widget.clientId)).valueOrNull?.user.firstName.trim();
+    final to = _to;
+    if (to is! ClientDestination) return null;
+    final name = ref.watch(clientDetailProvider(to.clientId)).valueOrNull?.user.firstName.trim();
     return name == null || name.isEmpty ? null : name;
   }
 
@@ -61,7 +69,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
   }
 
   Future<void> _editDetails() async {
-    final details = await showDietDetailsSheet(context, _draft);
+    final details = await showDietDetailsSheet(context, _draft, nameHelp: _to.nameHelp(_s));
     if (details == null || details == (name: _draft.name, target: _draft.targetCalories)) return;
     _edit(() => _draft
       ..name = details.name
@@ -146,14 +154,21 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     ];
   }
 
+  /// A new template has no name until it is worth keeping: it is asked for once, here.
+  Future<bool> _isNamed() async {
+    if (_draft.name.trim().isEmpty && _draft.meals.isNotEmpty) await _editDetails();
+    return _draft.name.trim().isNotEmpty || _draft.meals.isEmpty;
+  }
+
   Future<void> _save() async {
     final s = _s;
+    if (!await _isNamed() || !mounted) return;
     if (!_draft.isValid) return _snack(_draft.isTargetValid ? s.incomplete : s.targetRange);
     final navigator = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      await ref.read(dietApiProvider).write(clientId: widget.clientId, draft: _draft);
-      _snack(_draft.isEdit ? s.edited : s.sent);
+      await _to.save(ref, _draft);
+      _snack(_to.savedText(s, _draft));
       _changed = false;
       navigator.pop(true);
     } on ApiException catch (e) {
@@ -217,9 +232,9 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
     );
   }
 
-  /// "خطة محمود" once the client is loaded, over the plan's name.
+  /// "خطة محمود" once the client is loaded, or that it is a template, over the plan's name.
   AppBar _appBar(DietEditorStrings s, String? client) => AppBar(
-        title: TwoLineTitle(client == null ? (_draft.isEdit ? s.editDiet : s.writeTitle) : s.planOf(client), _draft.name),
+        title: TwoLineTitle(_to.title(s, _draft, client), _draft.name),
         actions: [
           IconButton(
             key: const Key('diet-details'),
@@ -295,7 +310,7 @@ class _DietEditorScreenState extends ConsumerState<DietEditorScreen> {
             onPressed: _busy || (_draft.isEdit && !_changed) ? null : _save,
             child: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_draft.isEdit ? s.saveEdit : s.sendTo(client)),
+                : Text(_to.saveLabel(s, _draft, client)),
           ),
         ),
       ),

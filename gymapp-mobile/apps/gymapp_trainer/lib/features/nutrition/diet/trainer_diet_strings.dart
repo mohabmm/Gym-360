@@ -37,9 +37,10 @@ class TrainerDietStrings extends DietStrings {
   String get loadFailed => t('تعذّر التحميل', "Couldn't load");
   String get retry => t('جرّب تاني', 'Try again');
   String get notYourClient => t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
-  String get onboardingTitle => t('كمّل أونبوردينج العميل', "Complete the client's onboarding");
-  String get onboardingBody => t('خطة التمرين اتبعتت. تحب تديله خطة أكل على قد احتياجه دلوقتي؟',
-      'The training plan is sent. Give a diet sized for them now?');
+  String get onboardingTitle => t('خطة الأكل كمان؟', 'Add a diet plan too?');
+  String get onboardingBody => t('خطة التمرين وصلت للعميل. تحب تديله خطة أكل على قد احتياجه دلوقتي؟',
+      'The client has the training plan. Give them a diet sized for them now?');
   String get later => t('بعدين', 'Later');
+  String use(int kcal) => t('خد $kcal سعرة', 'Use $kcal kcal');
   String get dietGoalAny => t('لأي هدف', 'Any goal');
 }

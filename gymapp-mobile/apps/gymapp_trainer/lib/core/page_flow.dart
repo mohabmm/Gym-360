@@ -12,10 +12,8 @@ class PageFlow {
       : _navigator = Navigator.of(context),
         _container = ProviderScope.containerOf(context, listen: false);
 
-  /// For the dialogs, sheets and pages of the flow.
+  /// For the dialogs, sheets and pages of the flow; mounted for as long as the app shows this navigator.
   BuildContext get context => _navigator.context;
-
-  bool get mounted => _navigator.mounted;
 
   bool get isArabic => Localizations.localeOf(context).languageCode == 'ar';
 

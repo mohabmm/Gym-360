@@ -35,11 +35,11 @@ Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) a
 
 Future<void> _startPlan(PageFlow flow, String clientId) async {
   final access = await flow.read(coachPlanAccessProvider(clientId).future);
-  if (!flow.mounted) return;
+  if (!flow.context.mounted) return;
   final choice = await showStartPlanSheet(flow.context, limit: access.limit, lengths: access.lengths);
-  if (choice == null || !flow.mounted) return;
+  if (choice == null || !flow.context.mounted) return;
   final draft = await _draftFor(flow, choice);
-  if (!flow.mounted) return;
+  if (!flow.context.mounted) return;
   draft.limitTo(choice.length ?? access.limit);
   await _assign(
       flow,
@@ -66,7 +66,7 @@ Future<void> _assign(PageFlow flow, PlanBuilderArgs args) async {
   final clientId = args.clientId!;
   final given = await flow.context.push<bool>(AppRoutes.planBuilder, extra: args);
   flow.invalidate(coachPlanAccessProvider(clientId));
-  if (given == true && flow.mounted) await offerDietAfterPlan(flow, clientId);
+  if (given == true && flow.context.mounted) await offerDietAfterPlan(flow, clientId);
 }
 
 /// Opens the client's active plan in the builder to edit it. A limited plan (starter, unlocked

@@ -19,6 +19,19 @@ class DietEditorStrings extends TrainerDietStrings {
   String get editFirst => t('عدّل الوجبات الأول', 'Change the meals first');
   String get editDiet => t('عدّل الخطة', 'Edit the plan');
 
+  String get startTemplate => t('قالب من قوالبي', 'One of my templates');
+  String get startTemplateHint => t('ابعته زي ما هو، أو ظبط سعراته للعميل', 'Give it as it is, or size it for the client');
+  String nowFollows(DietPlanModel p) => t('ماشي دلوقتي على «${p.displayName(true)}». الجديدة هتاخد مكانها.',
+      'They follow "${p.displayName(false)}" now. The new one takes its place.');
+
+  // A template of the coach's own.
+  String get newTemplate => t('قالب خطة أكل', 'Diet template');
+  String get editTemplate => t('عدّل القالب', 'Edit the template');
+  String get saveTemplate => t('احفظ القالب', 'Save the template');
+  String get templateSaved => t('القالب اتحفظ ✅', 'Template saved ✅');
+  String get templateNameHelp => t('العميل هيشوف الاسم ده', 'Your clients see this name');
+  String get keepAsTemplate => t('احفظها في قوالبي', 'Save to my templates');
+
   // The editor.
   String get writeTitle => t('اكتب خطة الأكل', 'Write the diet');
   String get newPlanName => t('خطة أكل مخصوصة', 'Personal diet plan');
