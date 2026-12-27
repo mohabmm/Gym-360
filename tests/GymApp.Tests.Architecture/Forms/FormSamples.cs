@@ -97,7 +97,8 @@ internal static class FormSamples
         [typeof(decimal)] = Number,
     };
 
-    private static JsonNode? TimeOfDay(string name) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "10:00:00");
+    // Today from its first minute, in Cairo: right at any hour the tests run, also for a session that must have begun.
+    private static JsonNode? TimeOfDay(string name) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "00:00:00");
 
     private static JsonNode? Number(string name) => JsonValue.Create(Numbers.GetValueOrDefault(name, 4));
 
