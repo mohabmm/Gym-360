@@ -1,0 +1,94 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart';
+
+/// A server whose switches the test turns.
+class _Server implements FeatureFlagService {
+  bool nutrition = false;
+  int refreshes = 0;
+  final pushed = StreamController<FeatureFlags>.broadcast();
+
+  @override
+  FeatureFlags current = FeatureFlags.ptDefaults();
+
+  FeatureFlags get _now => FeatureFlags(values: {FeatureFlagKeys.nutrition: nutrition}, preset: 'x', origin: FeatureFlagsOrigin.server);
+
+  @override
+  Stream<FeatureFlags> get changes => pushed.stream;
+  @override
+  Future<FeatureFlags> load() async => current;
+  @override
+  Future<FeatureFlags> refresh() async {
+    refreshes++;
+    return current = _now;
+  }
+
+  @override
+  Future<void> clear() async => current = FeatureFlags.ptDefaults();
+  @override
+  void dispose() {}
+}
+
+void main() {
+  late _Server server;
+  late FeatureFlagsController flags;
+  bool shown() => flags.state.isEnabled(FeatureFlagKeys.nutrition);
+
+  setUp(() {
+    server = _Server();
+    flags = FeatureFlagsController(server);
+  });
+
+  testWidgets('a feature switched on from the admin panel shows within five minutes, or on coming back to the app', (tester) async {
+    await flags.start();
+    server.nutrition = true;
+    expect(shown(), isFalse);
+
+    await tester.pump(FeatureFlagsController.interval);
+    expect(shown(), isTrue);
+
+    server.nutrition = false;
+    flags.didChangeAppLifecycleState(AppLifecycleState.paused);
+    await tester.pump();
+    expect(shown(), isTrue, reason: 'nothing is asked while the app is leaving');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(shown(), isFalse);
+    flags.dispose();
+  });
+
+  testWidgets('starting twice does not ask the server twice as often', (tester) async {
+    await flags.start();
+    await flags.start();
+    await tester.pump(FeatureFlagsController.interval);
+    expect(server.refreshes, 1);
+    flags.dispose();
+  });
+
+  testWidgets("signing out forgets this gym's features; after the screen is gone nothing is asked", (tester) async {
+    server.nutrition = true;
+    await flags.refresh();
+    expect(shown(), isTrue);
+    await flags.reset();
+    expect(shown(), isFalse);
+
+    flags.dispose();
+    final asked = server.refreshes;
+    FeatureFlagSignals.reportDisabled(FeatureFlagKeys.nutrition);
+    server.pushed.add(FeatureFlags.ptDefaults());
+    await tester.pump(FeatureFlagsController.interval * 2);
+    expect(server.refreshes, asked);
+  });
+
+  test('a screen that needs two features stays hidden while one of them is off', () {
+    final one = FeatureFlags(
+      values: const {FeatureFlagKeys.ptPackages: true, FeatureFlagKeys.nutrition: false},
+      preset: 'x',
+      origin: FeatureFlagsOrigin.server,
+    );
+    expect(one.allEnabled(const [FeatureFlagKeys.ptPackages, FeatureFlagKeys.nutrition]), isFalse);
+    expect(one.allEnabled(const [FeatureFlagKeys.ptPackages]), isTrue);
+  });
+}

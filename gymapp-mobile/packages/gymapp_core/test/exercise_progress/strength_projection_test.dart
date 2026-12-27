@@ -53,29 +53,41 @@ void main() {
     expect(p.targetKg, 105);
   });
 
-  test('picks the most-trained weighted exercise', () {
-    final json = {
-      'summary': const {},
-      'days': const [],
-      'sessions': const [],
-      'exercises': [
-        ...(_boardJson([40, 42.5]))['exercises'] as List,
-      ],
-    };
-    expect(StrengthProjection.of(ExerciseProgressModel.fromJson(json)), isNull);
+  test('picks the most-trained weighted exercise, not a timed one done more often', () {
+    final bench = _boardJson('bench', [40, 42.5]);
+    final squat = _boardJson('squat', [60, 62.5, 65]);
+    final plank = _boardJson('plank', [null, null, null, null]);
+
+    final p = StrengthProjection.of(ExerciseProgressModel.fromJson({'exercises': [bench, squat, plank]}))!;
+
+    expect(p.exercise.key, 'squat');
+  });
+
+  test('two exercises trained as often: the one listed first', () {
+    final both = {'exercises': [_boardJson('bench', [40, 42.5, 45]), _boardJson('squat', [60, 62.5, 65])]};
+    expect(StrengthProjection.of(ExerciseProgressModel.fromJson(both))!.exercise.key, 'bench');
+  });
+
+  test('a climb with a dip in it follows the whole line, not the last jump', () {
+    // Least squares over 60, 50, 70: +5 kg a week, 65 on the last day → 105, capped at 70 × 1.25 = 87.5.
+    expect(StrengthProjection.of(_board([60, 50, 70]))!.targetKg, 87.5);
+    // 100, 104, 102: +1 kg a week, 103 on the last day → 111 → 110.
+    final p = StrengthProjection.of(_board([100, 104, 102]))!;
+    expect((p.targetKg, p.bestKg), (110, 104));
+  });
+
+  test('a line that ends under the best so far promises nothing', () {
+    // 100, 60, 101: rises 0.5 kg a week from 87 → 91, under the 101 already lifted.
+    expect(StrengthProjection.of(_board([100, 60, 101])), isNull);
   });
 }
 
-Map<String, dynamic> _boardJson(List<num> w) => {
-      'exercises': [
-        {
-          'key': 'bench',
-          'name': 'bench',
-          'entries': [
-            for (var i = 0; i < w.length; i++)
-              {'sessionId': 'b$i', 'date': '2026-11-0${i + 1}', 'sessionNumber': i + 1, 'sets': 3, 'reps': '8', 'totalReps': 24, 'weight': w[i]},
-          ],
-          'trend': const {},
-        },
+Map<String, dynamic> _boardJson(String key, List<num?> weights) => {
+      'key': key,
+      'name': key,
+      'entries': [
+        for (final (i, w) in weights.indexed)
+          {'sessionId': '$key$i', 'date': '2026-11-0${i + 1}', 'sessionNumber': i + 1, 'sets': 3, 'reps': '8', 'totalReps': 24, 'weight': w},
       ],
+      'trend': const {},
     };
