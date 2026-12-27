@@ -129,7 +129,9 @@ void _calculatorTests() {
     await tester.enterText(find.byKey(const Key('diet-height')), '165');
     await tapAndSettle(tester, find.byKey(const Key('diet-calculate')));
     await tester.tap(find.byKey(const Key('diet-fat_loss')));
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
     _previewLoads = true;
