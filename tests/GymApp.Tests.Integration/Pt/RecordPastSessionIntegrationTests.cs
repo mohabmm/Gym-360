@@ -83,6 +83,39 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
         (await response.Content.ReadAsStringAsync()).Should().Contain("Scheduling.QuickLog.NotStarted");
     }
 
+    // The phone sent the same tap twice at the same moment (a bad line does this): the client lost
+    // one session for each copy.
+    [Fact]
+    public async Task The_same_session_sent_several_times_at_once_takes_one_session_off_the_package()
+    {
+        var coach = await ArrangeAsync(sessions: 5);
+        var yesterday = CairoToday().AddDays(-1);
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(async _ => await DataAsync(await RecordAsync(coach, yesterday, "18:00:00"))));
+
+        answers.Select(a => a.GetProperty("sessionId").GetGuid()).Distinct().Should().ContainSingle();
+        answers.Count(a => !a.GetProperty("alreadyLogged").GetBoolean()).Should().Be(1, "one session was recorded");
+        answers.Should().OnlyContain(a => a.GetProperty("remainingSessions").GetInt32() == 4);
+    }
+
+    // The package is only counted down some seconds later. A coach catching up at the end of the day
+    // was told "4 left" after every session, and could record more sessions than the client bought.
+    [Fact]
+    public async Task Sessions_recorded_one_after_the_other_each_count_and_stop_at_the_last_one_bought()
+    {
+        var coach = await ArrangeAsync(sessions: 2);
+        var yesterday = CairoToday().AddDays(-1);
+
+        var left = new List<int>();
+        foreach (var start in new[] { "10:00:00", "14:00:00" })
+            left.Add((await DataAsync(await RecordAsync(coach, yesterday, start))).GetProperty("remainingSessions").GetInt32());
+        var oneTooMany = await RecordAsync(coach, yesterday, "18:00:00");
+
+        left.Should().Equal(1, 0);
+        oneTooMany.IsSuccessStatusCode.Should().BeFalse("the client bought two sessions");
+    }
+
     private async Task<HttpClient> ArrangeAsync(int sessions)
     {
         var gymId = await PtTestGym.RegisterAsync(Factory.Services, _traineeId);
