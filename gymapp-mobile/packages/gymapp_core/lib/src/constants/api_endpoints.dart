@@ -175,6 +175,9 @@ class ApiEndpoints {
   static const String progressPhotos = '$basePrefix/progress/photos';
   static String progressPhotoById(ProgressPhotoId id) =>
       '$basePrefix/progress/photos/$id';
+  /// PUT { date }: the day the photo was taken.
+  static String progressPhotoDate(ProgressPhotoId id) => '${progressPhotoById(id)}/date';
+
   /// Multipart progress-photo upload (file, angle, date, notes).
   static const String progressPhotoUpload = '$basePrefix/progress/photos/upload';
 

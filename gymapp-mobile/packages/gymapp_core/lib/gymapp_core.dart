@@ -163,6 +163,7 @@ export 'src/utils/date_formatter.dart';
 export 'src/utils/number_formatter.dart';
 export 'src/utils/validators.dart';
 export 'src/utils/extensions.dart';
+export 'src/utils/photo_file.dart';
 export 'src/utils/debouncer.dart';
 export 'src/utils/exercise_labels.dart';
 export 'src/utils/arabic_counts.dart';

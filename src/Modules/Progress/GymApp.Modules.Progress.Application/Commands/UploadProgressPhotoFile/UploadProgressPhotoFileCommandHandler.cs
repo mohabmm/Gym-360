@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.Media;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
@@ -23,17 +24,20 @@ internal sealed class UploadProgressPhotoFileCommandHandler : ICommandHandler<Up
     private readonly IProgressUnitOfWork _unitOfWork;
     private readonly IGymPlanService _planService;
     private readonly IMediaStorage _media;
+    private readonly IDateTimeProvider _clock;
 
     public UploadProgressPhotoFileCommandHandler(
         IProgressPhotoRepository photos,
         IProgressUnitOfWork unitOfWork,
         IGymPlanService planService,
-        IMediaStorage media)
+        IMediaStorage media,
+        IDateTimeProvider clock)
     {
         _photos = photos;
         _unitOfWork = unitOfWork;
         _planService = planService;
         _media = media;
+        _clock = clock;
     }
 
     public async Task<Result<ProgressPhotoDto>> Handle(UploadProgressPhotoFileCommand request, CancellationToken cancellationToken)
@@ -55,7 +59,7 @@ internal sealed class UploadProgressPhotoFileCommandHandler : ICommandHandler<Up
             PhotoUrl = stored.Value.Key,
             ThumbnailUrl = stored.Value.Key,
             Angle = angle.Value,
-            Date = request.Date,
+            Date = LatestIfAhead(request.Date),
             Notes = request.Notes,
         }).Value;
         photo.AttachFile(stored.Value.Key);
@@ -72,5 +76,12 @@ internal sealed class UploadProgressPhotoFileCommandHandler : ICommandHandler<Up
         }
 
         return Result.Success(ProgressMapper.ToDto(photo));
+    }
+
+    /// <summary>A phone with a wrong clock can date a photo ahead; no photo is from tomorrow.</summary>
+    private DateOnly LatestIfAhead(DateOnly date)
+    {
+        var latest = ProgressPhoto.LatestDay(_clock.UtcNow);
+        return date > latest ? latest : date;
     }
 }
