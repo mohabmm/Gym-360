@@ -56,7 +56,11 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
     if (trainerId == null || gymId == null) {
       _hydrateAttempts++;
       if (_hydrateAttempts >= _maxHydrateAttempts) {
-        if (mounted) setState(() => _isHydrating = false);
+        // An error, not an empty form: saving one would wipe the hours the server has.
+        setState(() {
+          _hydrationError = StateError('No signed-in coach or active gym');
+          _isHydrating = false;
+        });
         return;
       }
       await Future.delayed(_hydrateRetryDelay);
@@ -154,7 +158,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2)),
             )
-          else
+          else if (_hydrationError == null)
             TextButton(
               onPressed: _save,
               child: Text(isArabic ? 'حفظ' : 'Save'),
@@ -195,7 +199,8 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        ...List.generate(7, (dayIndex) {
+        // The week as the gym counts it, from Saturday.
+        ...const [6, 0, 1, 2, 3, 4, 5].map((dayIndex) {
           final slots = _slots[dayIndex]!;
           return Card(
             margin: const EdgeInsets.only(bottom: 8),
