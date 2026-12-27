@@ -30,9 +30,9 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
         _logger = logger;
     }
 
-    private sealed record GymFacts(string Status, string? City, DateTime CreatedAt, int Members, int Trainers);
+    private sealed record GymFacts(Guid Id, string Status, string? City, DateTime CreatedAt, int Members, int Trainers);
 
-    private sealed record SubscriptionFacts(Guid PlanId, bool IsActive);
+    private sealed record SubscriptionFacts(Guid GymId, Guid PlanId, bool IsActive);
 
     private sealed record PlanFacts(Guid Id, string Code, string Name, decimal MonthlyPrice);
 
@@ -40,15 +40,12 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
     {
         var gyms = await FromEveryGymAsync(
             billing => billing.GymSummaries.Select(g =>
-                new GymFacts(g.StatusText, g.City, g.CreatedAt, g.MemberIds.Count, g.TrainerIds.Count)),
+                new GymFacts(g.Id, g.StatusText, g.City, g.CreatedAt, g.MemberIds.Count, g.TrainerIds.Count)),
             cancellationToken);
         var subscriptions = await SubscriptionsAsync(cancellationToken);
         var gymsPerPlan = subscriptions.Where(s => s.IsActive).GroupBy(s => s.PlanId)
             .ToDictionary(g => g.Key, g => g.Count());
-        var plans = await _catalog.SubscriptionPlans
-            .AsNoTracking()
-            .Select(p => new PlanFacts(p.Id, p.Code, p.Name, p.MonthlyPriceEgp))
-            .ToListAsync(cancellationToken);
+        var plans = await PlansAsync(cancellationToken);
 
         var kpis = new PlatformKpisDto(
             TotalGyms: gyms.Count,
@@ -71,9 +68,16 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
             GymGrowth: gymGrowth,
             MemberGrowth: new List<TimeSeriesPointDto>(),
             PlanDistribution: DistributionOf(plans, gymsPerPlan),
-            CityRevenue: CitiesOf(gyms),
+            CityRevenue: CitiesOf(gyms, PaidByGym(subscriptions, plans)),
             FeatureUsage: new List<FeatureUsageDto>(),
             AtRiskGyms: new List<AtRiskGymDto>());
+    }
+
+    public async Task<List<GymPlanDto>> GetGymPlansAsync(CancellationToken cancellationToken)
+    {
+        var plans = (await PlansAsync(cancellationToken)).ToDictionary(p => p.Id);
+        var active = (await SubscriptionsAsync(cancellationToken)).Where(s => s.IsActive && plans.ContainsKey(s.PlanId));
+        return active.Select(s => new GymPlanDto(s.GymId, plans[s.PlanId].Name, plans[s.PlanId].MonthlyPrice)).ToList();
     }
 
     public async Task<ChurnAnalyticsDto> GetChurnAnalyticsAsync(CancellationToken cancellationToken)
@@ -96,9 +100,15 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
             CohortData: new List<CohortRowDto>());
     }
 
+    private Task<List<PlanFacts>> PlansAsync(CancellationToken cancellationToken) =>
+        _catalog.SubscriptionPlans
+            .AsNoTracking()
+            .Select(p => new PlanFacts(p.Id, p.Code, p.Name, p.MonthlyPriceEgp))
+            .ToListAsync(cancellationToken);
+
     private Task<List<SubscriptionFacts>> SubscriptionsAsync(CancellationToken cancellationToken) =>
         FromEveryGymAsync(
-            billing => billing.GymSubscriptions.Select(s => new SubscriptionFacts(s.PlanId, s.IsActive)),
+            billing => billing.GymSubscriptions.Select(s => new SubscriptionFacts(s.GymId, s.PlanId, s.IsActive)),
             cancellationToken);
 
     /// <summary>The query's rows from every gym together. A gym that can't be read is left out, not fatal.</summary>
@@ -129,12 +139,19 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
             .ToList();
     }
 
-    private static List<CityRevenueDto> CitiesOf(List<GymFacts> gyms) =>
+    /// <summary>What each gym pays a month for the plan it is on.</summary>
+    private static ILookup<Guid, decimal> PaidByGym(List<SubscriptionFacts> subscriptions, List<PlanFacts> plans)
+    {
+        var prices = plans.ToDictionary(p => p.Id, p => p.MonthlyPrice);
+        return subscriptions.Where(s => s.IsActive).ToLookup(s => s.GymId, s => prices.GetValueOrDefault(s.PlanId));
+    }
+
+    private static List<CityRevenueDto> CitiesOf(List<GymFacts> gyms, ILookup<Guid, decimal> paidByGym) =>
         gyms.Where(g => string.Equals(g.Status, "Active", StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(g.City))
             .GroupBy(g => g.City!)
-            .Select(g => new CityRevenueDto(City: g.Key, Revenue: 0m, GymCount: g.Count()))
-            .OrderByDescending(c => c.GymCount)
+            .Select(g => new CityRevenueDto(City: g.Key, Revenue: g.Sum(gym => paidByGym[gym.Id].Sum()), GymCount: g.Count()))
+            .OrderByDescending(c => c.Revenue).ThenByDescending(c => c.GymCount)
             .Take(TopCities)
             .ToList();
 

@@ -6,7 +6,7 @@ import { listData, postData, putData, useGymId, useGymMutation } from './query-h
 import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 
 export interface MembershipPlan {
-  id: string; name: string; description: string; durationDays: number;
+  id: string; name: string; durationDays: number;
   price: number; isActive: boolean;
 }
 
@@ -41,7 +41,8 @@ interface RawPackage {
 export function useActivePackages() {
   const gymId = useGymId();
   return useQuery<ActivePackage[]>({
-    queryKey: ['active-packages', gymId],
+    // Under 'packages' like a member's own list: a sale or a reversed session refreshes both.
+    queryKey: ['packages', gymId, 'active'],
     queryFn: async () => {
       const res = await apiClient.get('/billing/packages', { params: { status: 'Active' } });
       return listData<RawPackage>(res).map((p) => ({
@@ -201,7 +202,7 @@ export function useUpdatePackageTemplate() {
 export function useAssignPackage() {
   return useGymMutation(
     (sale: PackageSale, { gymId }) => postData('/billing/packages/assign', assignPackageBody(gymId, sale)),
-    () => ['active-packages'],
+    () => ['packages'],
   );
 }
 

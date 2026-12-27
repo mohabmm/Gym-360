@@ -11,7 +11,7 @@ namespace GymApp.Modules.Identity.Presentation.Endpoints;
 
 internal sealed class LinkToGymEndpoint : IEndpoint
 {
-    // UserId derived from JWT — body only carries GymCode so users can only link their own account.
+    // UserId derived from JWT — body only carries GymCode so the answer is about the caller.
     internal sealed record Request(string GymCode);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
@@ -26,14 +26,11 @@ internal sealed class LinkToGymEndpoint : IEndpoint
 
             var result = await sender.Send(command);
 
-            return result.IsSuccess
-                ? Results.Ok(new ApiResponse<object>(null))
-                : ApiResults.Problem(result.Error);
+            return ApiResults.Problem(result.Error);
         })
         .WithTags("Identity")
-        .WithSummary("Link user account to a gym")
-        .WithDescription("Associates the user with a gym using a gym invitation code. Creates a gym membership record for the user.")
-        .Produces<ApiResponse<object>>(StatusCodes.Status200OK)
+        .WithSummary("Say who adds this person to the gym")
+        .WithDescription("Always refused, with the reason: reception adds members, and the gym adds its coaches and staff. Kept for installed member apps, which show the reason.")
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .Produces<ApiResponse<object>>(StatusCodes.Status404NotFound)

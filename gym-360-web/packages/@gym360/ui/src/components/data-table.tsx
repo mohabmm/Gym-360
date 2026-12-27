@@ -184,7 +184,8 @@ export function DataTable<TData>({
         toolbar={toolbar}
         enableColumnVisibility={enableColumnVisibility}
         enableExport={enableExport}
-        onExport={() => exportRowsToCsv(table, rows)}
+        exportLabel={serverSidePagination ? 'Export this page' : 'Export'}
+        onExport={() => exportRowsToCsv(table)}
       />
 
       <DesktopTable table={table} columnCount={columns.length} {...bodyProps} />

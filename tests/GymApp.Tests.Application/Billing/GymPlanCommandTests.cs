@@ -106,7 +106,7 @@ public class GymPlanCommandTests
 
     private Task ApproveGymAsync() =>
         new GymApprovedIntegrationEventHandler(
-                _subscriptions, _plans, _unitOfWork, NullLogger<GymApprovedIntegrationEventHandler>.Instance)
+                _subscriptions, _plans, _changeLog, _unitOfWork, NullLogger<GymApprovedIntegrationEventHandler>.Instance)
             .Handle(new GymApprovedIntegrationEvent(Gym, Guid.NewGuid()), CancellationToken.None);
 
     // Without a plan every paid feature is closed, so an approved gym starts on Pro; a gym already
@@ -124,6 +124,23 @@ public class GymPlanCommandTests
 
         subscription.PlanId.Should().Be((await _plans.GetByCodeAsync(after))!.Id);
         await _unitOfWork.Received(before == after ? 0 : 1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The move to Pro runs seconds after the approval, when the super admin has already chosen a plan.
+    // Opening one feature for the gym leaves a line in the same history, and is not a choice of plan.
+    [Theory]
+    [InlineData("PlanChanged", "free")]
+    [InlineData("FeatureOverrideSet", "pro")]
+    public async Task Only_a_gym_the_super_admin_put_on_free_stays_on_free_after_its_approval(string change, string after)
+    {
+        Plan("pro");
+        var subscription = GymIsOn(Plan("free"));
+        _changeLog.GetByGymIdAsync(Gym, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns([PlanChangeLog.Create(new PlanChangeLogDetails { ChangeType = change, ChangedBy = Guid.NewGuid(), GymId = Gym, EntityType = "GymSubscription" })]);
+
+        await ApproveGymAsync();
+
+        subscription.PlanId.Should().Be((await _plans.GetByCodeAsync(after))!.Id);
     }
 
     [Fact]

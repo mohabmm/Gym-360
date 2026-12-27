@@ -37,10 +37,8 @@ void main() {
     expect([1, 4, 12].map(s.workouts), ['تمرين', '4 تمارين', '12 تمرين']);
   });
 
-  test("a client's level and gender are shown in the coach's language", () {
+  test("a client's level is shown in the coach's language", () {
     expect(fitnessLevelLabel('Intermediate', true), 'متوسط');
-    expect(genderLabel('female', true), 'أنثى');
-    expect(genderLabel('Male', false), 'Male');
     expect(fitnessLevelLabel('Elite', true), 'Elite', reason: 'an unknown value is shown as it came');
   });
 }

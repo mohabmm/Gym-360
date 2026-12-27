@@ -119,8 +119,12 @@ void _ratingTests() {
 
 class _SignedInOwner extends DeskAuth {
   @override
-  Future<AuthState> build() async => (await super.build())
-      .copyWith(user: const UserModel(id: kDeskId, email: 'owner@gym.eg', firstName: 'Owner', lastName: 'Gym', role: 'owner'));
+  Future<AuthState> build() async => const AuthState(
+        status: AuthStatus.authenticated,
+        currentGymId: kGymId,
+        staffRole: 'owner',
+        user: UserModel(id: kDeskId, email: 'owner@gym.eg', firstName: 'Owner', lastName: 'Gym', role: 'owner'),
+      );
 }
 
 /// The screen as the app shows it: with the signed-in person already known.

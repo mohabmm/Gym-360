@@ -1,3 +1,4 @@
+using GymApp.Common.Infrastructure.Outbox;
 using FluentValidation;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
@@ -33,6 +34,7 @@ public static class IdentityModuleRegistration
 
         // Register IIdentityUnitOfWork scoped to IdentityDbContext
         services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
+        services.AddScoped<IAccountsOutbox>(sp => sp.GetRequiredService<IdentityDbContext>());
 
         // Register repositories
         services.AddScoped<IUserRepository, UserRepository>();

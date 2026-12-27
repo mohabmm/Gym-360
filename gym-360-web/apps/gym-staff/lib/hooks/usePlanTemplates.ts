@@ -53,6 +53,7 @@ export function usePlanTemplate(id: string | null) {
     queryKey: [KEY, gymId, id],
     queryFn: async () => (await apiClient.get(`/training/plan-templates/${id}`)).data?.data,
     enabled: !!gymId && !!id,
+    gcTime: 0, // the editor starts from this answer: an old copy would undo what was saved since
   });
 }
 

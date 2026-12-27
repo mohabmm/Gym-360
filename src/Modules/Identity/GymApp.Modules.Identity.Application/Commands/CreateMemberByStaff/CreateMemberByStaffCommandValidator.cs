@@ -16,7 +16,7 @@ internal sealed class CreateMemberByStaffCommandValidator : AbstractValidator<Cr
 
         RuleFor(x => x.Phone)
             .NotEmpty().WithMessage("Phone number is required.")
-            .Must(p => p.Trim().Length >= 7).WithMessage("Phone number is too short.");
+            .Must(p => p is null || p.Trim().Length >= 7).WithMessage("Phone number is too short.");
 
         // Members sign in to the Member app with their email, so it is required.
         RuleFor(x => x.Email)

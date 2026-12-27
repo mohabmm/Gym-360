@@ -75,6 +75,8 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
   /// [length] `OneWeek` / `ThirtyDays` unlocks that program; null takes the unlock back.
   Future<void> _set(ProgramUnlockRow row, String? length) async {
     final messenger = ScaffoldMessenger.of(context);
+    // The page may be left before the answer; its ref throws then, the container does not.
+    final desk = ProviderScope.containerOf(context, listen: false);
     setState(() => _saving = row.trainerId);
     try {
       await ref.read(apiClientProvider).put<Object?>(
@@ -87,7 +89,7 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
             },
             parser: (data) => data,
           );
-      ref.invalidate(memberProgramUnlocksProvider(widget.memberId));
+      desk.invalidate(memberProgramUnlocksProvider(widget.memberId));
       messenger.showSnackBar(SnackBar(
         content: Text(length != null
             ? _t('تم فتح ${_lengthName(length)} ✅ وصل إشعار للمدرب', '${_lengthName(length)} unlocked ✅ the coach is notified')

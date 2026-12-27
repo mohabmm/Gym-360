@@ -33,6 +33,7 @@ class Samples {
         ],
       };
 
+  /// `MemberDto`, with `id` as the app reads it.
   static Map<String, dynamic> clientUser({String id = 'client-1'}) => {
         'id': id,
         'email': 'mona@test.local',
@@ -41,7 +42,6 @@ class Samples {
         'role': 'Member',
         'status': 'Active',
         'gymId': 'gym-1',
-        'goals': ['WeightLoss', 'Toning'],
       };
 
   static Map<String, dynamic> authResponse() => {

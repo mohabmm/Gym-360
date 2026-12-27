@@ -33,6 +33,9 @@ class ReportToken {
   final String particle;
   final bool spelled;
 
+  /// Said in pounds and turned into kilos.
+  bool wasPounds = false;
+
   ReportToken(this.kind, this.start, this.end,
       {this.word = '', this.value = 0, this.particle = '', this.spelled = false});
 
@@ -46,7 +49,8 @@ class ReportToken {
 /// Cuts a report into tokens and joins numbers said in several words ("خمسة وعشرين" → 25).
 abstract final class ReportTokenizer {
   static final _pattern = RegExp(
-    r'(\d+(?:[.٫]\d+)?)|([×*xX](?=\s*\d))|'
+    // "12,5" is twelve and a half; "12,10,5" is three numbers.
+    r'(\d+(?:[.٫]\d+|(?<!\d[,،]\d+)[,،](?:5|25|75)(?![\d,،]))?)|([×*xX](?=\s*\d)|@)|'
     "([\u0600-\u060B\u0620-\u065F\u066E-\u06FFa-zA-Z']+)"
     r'|([.!?؟;؛\n,،:])|(-|–)',
   );
@@ -63,7 +67,8 @@ abstract final class ReportTokenizer {
   };
   static const _tens = {
     'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, //
-    'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200,
+    'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200, //
+    'تلتميه': 300, 'تلتميت': 300, 'ربعميه': 400, 'ربعميت': 400, 'خمسميه': 500, 'خمسميت': 500,
   };
   static const _numbers = {..._units, ..._teens, ..._tens};
   static const _kilo = {'كيلو', 'كجم', 'ك'};
@@ -74,15 +79,30 @@ abstract final class ReportTokenizer {
     for (final match in _pattern.allMatches(ArabicWords.westernDigits(text))) {
       _append(out, _token(match));
     }
+    _poundsToKilos(out);
     return out;
+  }
+
+  static const _pounds = {'باوند', 'باون', 'رطل', 'lb', 'lbs', 'pound', 'pounds'};
+
+  /// The app keeps kilos: "45 باوند" is 20.5, to the nearest half.
+  static void _poundsToKilos(List<ReportToken> tokens) {
+    for (var i = 1; i < tokens.length; i++) {
+      final number = tokens[i - 1];
+      if (!number.isNumber || !_pounds.contains(tokens[i].word)) continue;
+      number
+        ..value = (number.value * 0.45359237 * 2).round() / 2
+        ..wasPounds = true;
+      tokens[i] = ReportToken(TokenKind.word, tokens[i].start, tokens[i].end, word: 'كيلو');
+    }
   }
 
   static ReportToken _token(RegExpMatch m) {
     final (start, end) = (m.start, m.end);
     if (m[1] != null) {
-      return ReportToken(TokenKind.number, start, end, value: double.parse(m[1]!.replaceAll('٫', '.')));
+      return ReportToken(TokenKind.number, start, end, value: double.parse(m[1]!.replaceAll(RegExp('[٫,،]'), '.')));
     }
-    if (m[2] != null) return ReportToken(TokenKind.word, start, end, word: 'x');
+    if (m[2] != null) return ReportToken(TokenKind.word, start, end, word: m[2] == '@' ? 'ب' : 'x');
     if (m[3] != null) return _word(ArabicWords.normalize(m[3]!), start, end);
     if (m[5] != null) return ReportToken(TokenKind.dash, start, end);
     return ReportToken(const {',', '،', ':'}.contains(m[4]) ? TokenKind.comma : TokenKind.stop, start, end);
@@ -121,19 +141,22 @@ abstract final class ReportTokenizer {
   static void _joinHundred(List<ReportToken> out) {
     if (out.length < 2 || out.last.value >= 100 || out.last.particle.isNotEmpty) return;
     final hundred = out[out.length - 2];
-    if (!hundred.spelled || (hundred.value != 100 && hundred.value != 200)) return;
+    if (!hundred.spelled || !_isHundreds(hundred.value)) return;
     hundred.value += out.last.value;
     hundred.end = out.removeLast().end;
   }
 
-  /// "خمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
+  /// "خمسة" or "مية وخمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
   static ReportToken? _sumWith(List<ReportToken> out, ReportToken next) {
     if (out.isEmpty || !next.spelled || next.particle != 'و' || !out.last.spelled) return null;
     final last = out.last;
-    final unitAndTens = last.value < 10 && next.value >= 20 && next.value < 100;
-    final hundredAndRest = last.value >= 100 && last.value % 100 == 0 && next.value < 100;
+    final units = last.value % 100;
+    final unitAndTens = units > 0 && units < 10 && next.value >= 20 && next.value < 100;
+    final hundredAndRest = _isHundreds(last.value) && next.value < 100;
     return unitAndTens || hundredAndRest ? last : null;
   }
+
+  static bool _isHundreds(double value) => value >= 100 && value % 100 == 0;
 
   /// "7 ونص" or "7 كيلو ونص".
   static ReportToken? _halfOf(List<ReportToken> out, ReportToken next) {

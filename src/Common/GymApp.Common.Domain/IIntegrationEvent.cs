@@ -9,3 +9,9 @@ namespace GymApp.Common.Domain;
 /// the same transaction as the command's state change, then delivered by the outbox processor.
 /// </summary>
 public interface IIntegrationEvent : INotification { }
+
+/// <summary>Something that happened at one gym: it is handled in that gym's own tables.</summary>
+public interface IGymIntegrationEvent : IIntegrationEvent
+{
+    Guid GymId { get; }
+}

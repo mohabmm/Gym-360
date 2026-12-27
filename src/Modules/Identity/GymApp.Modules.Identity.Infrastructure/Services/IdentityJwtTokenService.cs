@@ -43,7 +43,7 @@ internal sealed class IdentityJwtTokenService : Application.Contracts.IJwtTokenS
         if (gymId == Guid.Empty || userId == Guid.Empty) return null;
 
         using var scope = _scopeFactory.CreateScope();
-        if (_tenancyOptions.Mode == TenancyMode.Hard && !string.IsNullOrEmpty(schemaPrefix))
+        if (!string.IsNullOrEmpty(schemaPrefix))
         {
             var accessor = scope.ServiceProvider.GetRequiredService<ITenantContextAccessor>();
             accessor.Set(gymId, schemaPrefix, isOwnerScope: false);
@@ -159,10 +159,13 @@ internal sealed class IdentityJwtTokenService : Application.Contracts.IJwtTokenS
         string? schemaPrefix,
         CancellationToken cancellationToken)
     {
-        if (user.Role != UserRole.GymStaff || !gymId.HasValue)
+        // A gym that is no longer there has no tables to read the job from: sign-in ended in an error.
+        var gymIsGone = _tenancyOptions.Mode == TenancyMode.Hard && string.IsNullOrEmpty(schemaPrefix);
+        var worksAtGym = user.Role == UserRole.GymStaff && gymId.HasValue;
+        if (!worksAtGym || gymIsGone)
             return Task.FromResult<string?>(null);
 
-        return ResolveStaffSubRoleAsync(gymId.Value, schemaPrefix, user.Id, cancellationToken);
+        return ResolveStaffSubRoleAsync(gymId!.Value, schemaPrefix, user.Id, cancellationToken);
     }
 
     public Task<string> GenerateRefreshTokenAsync(CancellationToken cancellationToken = default)

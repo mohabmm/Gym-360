@@ -33,3 +33,15 @@ HeldAnswers holdAnswers(TestApiClient server, {String method = 'POST'}) {
   server.apiClient.dio.httpClientAdapter = held;
   return held;
 }
+
+/// A server that is down: every request is answered with 503.
+class NoAnswers implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
+      ResponseBody.fromString('{"errors":[{"code":"DOWN","message":"in English"}]}', 503, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+
+  @override
+  void close({bool force = false}) {}
+}

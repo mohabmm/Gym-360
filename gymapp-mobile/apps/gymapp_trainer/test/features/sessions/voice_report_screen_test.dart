@@ -11,6 +11,7 @@ import 'package:gymapp_trainer/features/sessions/presentation/pt/voice_note/sess
 import 'package:record/record.dart';
 
 import '../../integration/helpers/coach_page.dart';
+import '../../integration/helpers/fake_microphone.dart';
 import '../../integration/helpers/recorded_request.dart';
 import '../../integration/helpers/test_api_client.dart';
 
@@ -19,27 +20,20 @@ import '../../integration/helpers/test_api_client.dart';
 const _session = SessionId('s1');
 final _note = ApiEndpoints.sessionVoiceNote(_session);
 
-/// The phone's microphone: [allowed] or not, writing a small file when it stops.
-class _Microphone extends Fake implements RecordPlatform {
-  bool allowed = true;
-  String? path;
+/// The page the coach opens the report from.
+class _Session extends StatelessWidget {
+  const _Session();
 
   @override
-  Future<void> create(String recorderId) async {}
-  @override
-  Future<bool> hasPermission(String recorderId, {bool request = true}) async => allowed;
-  @override
-  Future<void> start(String recorderId, RecordConfig config, {required String path}) async => this.path = path;
-  @override
-  Future<String?> stop(String recorderId) async => path;
-  @override
-  Future<void> dispose(String recorderId) async {}
-  @override
-  Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
+  Widget build(BuildContext context) => TextButton(
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => const SessionVoiceNoteScreen(sessionId: 's1'))),
+        child: const Text('the session'),
+      );
 }
 
 late TestApiClient t;
-late _Microphone _mic;
+late FakeMicrophone _mic;
 late Directory _temp;
 
 Map<String, dynamic> _report(String status, {String? text}) => {
@@ -57,7 +51,8 @@ void _serverHas(Map<String, dynamic>? Function() report) => t.adapter.onGet(_not
       return now == null ? t.adapter.error(404, code: 'NOT_FOUND') : t.adapter.ok(now);
     });
 
-int _asked(String method, String path) => t.adapter.recorded.where((r) => r.method == method && r.path == path).length;
+/// How many times the report was asked for.
+int get _asked => t.sent('GET', _note).length;
 
 Future<void> _open(WidgetTester tester) async {
   await tester.pumpWidget(ProviderScope(
@@ -69,10 +64,10 @@ Future<void> _open(WidgetTester tester) async {
       locale: Locale('ar'),
       supportedLocales: [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SessionVoiceNoteScreen(sessionId: 's1'),
+      home: _Session(),
     ),
   ));
-  await tester.pumpAndSettle();
+  await tapAndSettle(tester, find.text('the session'));
 }
 
 /// Starts recording, and lets [seconds] pass.
@@ -87,12 +82,12 @@ Future<void> _recordFor(WidgetTester tester, int seconds) async {
 /// Stops and waits for the file to be read and sent (real file reading, so real time).
 Future<void> _stopAndSend(WidgetTester tester) async {
   File(_mic.path!).writeAsStringSync('the sound');
-  await _tapAndSend(tester, 'voice_note_stop');
+  await _tapAndSend(tester, find.byKey(const Key('voice_note_stop')));
 }
 
-Future<void> _tapAndSend(WidgetTester tester, String button) async {
+Future<void> _tapAndSend(WidgetTester tester, Finder button) async {
   await tester.runAsync(() async {
-    await tester.tap(find.byKey(Key(button)));
+    await tester.tap(button);
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
   await tester.pumpAndSettle();
@@ -112,12 +107,13 @@ void main() {
   setUp(() {
     t = buildTestApiClient();
     _temp = Directory.systemTemp.createTempSync('voice_report');
-    RecordPlatform.instance = _mic = _Microphone();
+    RecordPlatform.instance = _mic = FakeMicrophone();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), (_) async => _temp.path);
   });
   tearDown(() => _temp.deleteSync(recursive: true));
   _recordingTests();
+  _recordingEdgeTests();
   _textTests();
 }
 
@@ -135,7 +131,7 @@ void _recordingTests() {
     expect(find.text('0:03'), findsOneWidget);
     await _stopAndSend(tester);
 
-    expect(_asked('POST', _note), 1);
+    expect(t.sent('POST', _note), hasLength(1));
     expect(t.requestWhere(method: 'POST').body.toString(), matches(RegExp(r'name="durationSeconds"\s+3\s')));
     expect(find.text('اتبعت للمتدرب'), findsOneWidget);
     expect(find.text('عملنا بنش'), findsOneWidget);
@@ -166,9 +162,9 @@ void _recordingTests() {
     expect(recording.existsSync(), isTrue);
 
     online = true;
-    await _tapAndSend(tester, 'voice_note_send_again');
+    await _tapAndSend(tester, find.byKey(const Key('voice_note_send_again')));
 
-    expect(_asked('POST', _note), 2);
+    expect(t.sent('POST', _note), hasLength(2));
     final again = t.adapter.recorded.lastWhere((r) => r.method == 'POST').body.toString();
     expect(again, matches(RegExp(r'name="durationSeconds"\s+3\s')));
     expect(find.text('اتبعت للمتدرب'), findsOneWidget);
@@ -200,7 +196,7 @@ void _recordingTests() {
     await _recordFor(tester, 1);
     await tapAndSettle(tester, find.text('إلغاء'));
 
-    expect(_asked('POST', _note), 0);
+    expect(t.sent('POST', _note), hasLength(0));
     expect(find.byKey(const Key('voice_note_start')), findsOneWidget);
   });
 
@@ -217,6 +213,88 @@ void _recordingTests() {
   });
 }
 
+void _recordingEdgeTests() {
+  _testReport('a report stops and sends itself at ten minutes, the most the server takes', (tester) async {
+    _serverHas(() => null);
+    t.adapter.onPost(_note, respond: (_) => t.adapter.ok(_report('Pending')));
+    await _open(tester);
+    await _recordFor(tester, 599);
+    expect(find.text('9:59'), findsOneWidget);
+    File(_mic.path!).writeAsStringSync('the sound');
+
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 60 && find.text('اتبعت للمتدرب').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(t.requestWhere(method: 'POST').body.toString(), matches(RegExp(r'name="durationSeconds"\s+600\s')));
+    expect(find.byKey(const Key('voice_note_stop')), findsNothing);
+    // Past the request's own time limits, which run on the test's clock here.
+    await tester.pump(const Duration(minutes: 5));
+  });
+
+  _testReport('two quick taps record once, and a second is counted once', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    final start = tester.getCenter(find.byKey(const Key('voice_note_start')));
+    await tester.tapAt(start);
+    await tester.tapAt(start);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(_mic.starts, 1);
+    expect(find.text('0:04'), findsOneWidget);
+  });
+
+  _testReport('a microphone another app is using: the coach is told, and can try again', (tester) async {
+    _mic.taken = true;
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 1);
+    expect(find.text('المايك ماشتغلش. اقفل أي تطبيق تاني بيستخدمه وجرب تاني.'), findsOneWidget);
+
+    _mic.taken = false;
+    await _recordFor(tester, 1);
+    expect(find.byKey(const Key('voice_note_stop')), findsOneWidget);
+  });
+
+  _testReport('going back in the middle of a recording asks first', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 2);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('التسجيل ده لسه ماتبعتش للمتدرب.'), findsOneWidget);
+
+    await tester.tap(find.text('كمل كتابة'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('voice_note_stop')), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('اخرج'));
+    await tester.pumpAndSettle();
+    expect(find.text('the session'), findsOneWidget);
+  });
+
+  // If the network drops after the coach left, nobody tells them and the recording is out of reach.
+  _testReport('going back while the report is still being sent asks first', (tester) async {
+    _serverHas(() => null);
+    await _open(tester);
+    await _recordFor(tester, 2);
+    File(_mic.path!).writeAsStringSync('the sound');
+    await tester.tap(find.byKey(const Key('voice_note_stop')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(t.sent('POST', _note), isEmpty, reason: 'still on its way');
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('التسجيل ده لسه ماتبعتش للمتدرب.'), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    // Past the request's own time limits, which run on the test's clock here.
+    await tester.pump(const Duration(minutes: 5));
+  });
+}
+
 void _textTests() {
   _testReport('while the text is on its way the page looks again by itself, and stops once it is there', (tester) async {
     var ready = false;
@@ -229,9 +307,9 @@ void _textTests() {
     await tester.pumpAndSettle();
     expect(find.text('عملنا سكوات'), findsOneWidget);
 
-    final asked = _asked('GET', _note);
+    final asked = _asked;
     await tester.pump(const Duration(seconds: 30));
-    expect(_asked('GET', _note), asked);
+    expect(_asked, asked);
   });
 
   _testReport('a report that could not become text can be tried again', (tester) async {

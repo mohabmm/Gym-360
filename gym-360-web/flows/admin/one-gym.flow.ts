@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
-import { goldHousePage } from '../support/admin-data';
+import { GOLD, goldHousePage } from '../support/admin-data';
 import { page as listPage } from '../support/pages';
 import { ALI, OMAR, PAYMENT } from '../support/staff-data';
-import { button, dialog, field, row } from '../support/page';
+import { button, card, dialog, field, row, warning } from '../support/page';
 
 test.beforeEach(async ({ room }) => {
   await room.answers(goldHousePage());
@@ -55,7 +55,7 @@ test('suspending needs a reason; a refusal can be read over the window', async (
   await expect(button(window, 'Suspend')).toBeDisabled();
   await window.getByRole('textbox').fill('Not paid for 45 days');
   await button(window, 'Suspend').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'This gym paid an hour ago' })).toBeVisible();
+  await expect(warning(page, 'This gym paid an hour ago')).toBeVisible();
   await button(page, 'Dismiss').click();
   await expect(window).toBeVisible();
   await room.answers({ 'POST /admin/gyms/g1/suspend': {} });
@@ -75,6 +75,71 @@ test("deleting a gym for good needs its name typed", async ({ page, room, enter 
   await button(window, 'Delete forever').click();
   await expect(page).toHaveURL(/\/gyms$/);
   await room.sent('DELETE /admin/gyms/g1');
+});
+
+test('its price is that of its plan; a gym on none is not shown as paying EGP 0', async ({ page, room, enter }) => {
+  await enter('/gyms/g1');
+  await expect(card(page, 'Pays per Month')).toContainText('1,500');
+  await room.refuses('GET /admin/gyms/g1/subscription', 'Not found', 404, 'Billing.SubscriptionNotFound');
+  await page.reload();
+  await expect(page.getByText('Plan: No Plan')).toBeVisible();
+  await expect(card(page, 'Pays per Month')).toContainText('—');
+  await room.refuses('GET /admin/gyms/g1/subscription', 'Down', 500);
+  await page.reload();
+  await expect(page.getByText('Plan: Unknown')).toBeVisible();
+});
+
+const FORCED_OFF = { id: 'o1', gymId: 'g1', featureId: 'f1', featureCode: 'data_import', featureName: 'Data import', overrideValue: false, reason: null, setBy: 'me', setAt: '2026-12-20T10:00:00Z' };
+
+// A feature forced off was shown as "Plan Default", and one forced on as "Force OFF".
+test('a feature forced on or off for the gym is shown as such, and can go back to the plan', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [FORCED_OFF], 'DELETE /admin/gyms/g1/feature-overrides/f1': {}, 'POST /admin/gyms/g1/feature-overrides': {} });
+  await enter('/gyms/g1');
+  await button(page, 'Subscription & Features').click();
+  await expect(row(page, 'Data import')).toContainText('Force OFF');
+  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [] });
+  await button(page, 'Remove Override').click();
+  await expect(row(page, 'Data import')).toContainText('Plan Default');
+  await room.answers({ 'GET /admin/gyms/g1/feature-overrides': [{ ...FORCED_OFF, overrideValue: true }] });
+  await button(page, 'Add Override').click();
+  await expect(row(page, 'Data import')).toContainText('Force ON');
+  expect(await room.bodySent('POST /admin/gyms/g1/feature-overrides')).toEqual({ featureId: 'f1', enabled: false, reason: null });
+});
+
+test('a suspended gym is let back in', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /gyms/g1': { ...GOLD, status: 'Suspended' }, 'POST /admin/gyms/g1/reactivate': {} });
+  await enter('/gyms/g1');
+  await button(page, /Reactivate/).click();
+  await room.answers({ 'GET /gyms/g1': GOLD });
+  await button(dialog(page, 'Reactivate Gym'), 'Reactivate').click();
+  await expect(page.getByText('Status: active')).toBeVisible();
+  await expect(button(page, /Suspend/)).toBeVisible();
+});
+
+test('its name is changed; a refusal keeps the window open', async ({ page, room, enter }) => {
+  await room.refuses('PUT /gyms/g1', 'This name is taken');
+  await enter('/gyms/g1');
+  await button(page, /^Edit/).click();
+  const window = dialog(page, 'Edit Gym');
+  await field(window, 'Gym Name').fill('Golden House');
+  await button(window, 'Save').click();
+  await expect(warning(page, 'This name is taken')).toBeVisible();
+  await room.answers({ 'PUT /gyms/g1': null, 'GET /gyms/g1': { ...GOLD, name: 'Golden House' } });
+  await button(window, 'Save').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Golden House' })).toBeVisible();
+  expect(await room.bodySent('PUT /gyms/g1')).toEqual({ name: 'Golden House' });
+});
+
+test('a gym or a list that cannot be read says so, never "nobody here"', async ({ page, room, enter }) => {
+  for (const people of ['members', 'trainers', 'staff']) await room.refuses(`GET /gyms/g1/${people}`, 'Down', 500);
+  await enter('/gyms/g1');
+  for (const tab of ['Members', 'Trainers', 'Staff']) {
+    await button(page, tab).click();
+    await expect(warning(page, 'Could not load this list.')).toBeVisible();
+  }
+  await room.refuses('GET /gyms/g1', 'Down', 500);
+  await page.reload();
+  await expect(warning(page, 'Could not load this gym.')).toBeVisible();
 });
 
 test('moving it to another plan needs a reason', async ({ page, room, enter }) => {
@@ -152,7 +217,7 @@ test('its session rules open as saved; a refused change says why', async ({ page
   await field(page, 'Cancellation Window').fill('200');
   await field(page, 'Action on Threshold').selectOption('SuspendBooking');
   await button(page, 'Save').nth(1).click();
-  await expect(page.getByRole('alert').filter({ hasText: "must be less than or equal to '168'" })).toBeVisible();
+  await expect(warning(page, "must be less than or equal to '168'")).toBeVisible();
   expect(await room.bodySent('PUT /gyms/g1/session-policy')).toEqual({ cancellationWindowHours: 200, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'SuspendBooking' });
 });
 
@@ -190,6 +255,6 @@ test('special hours the server refuses go back to what is saved', async ({ page,
   const lastDay = page.locator('input[type=date]').last();
   await lastDay.fill('2027-01-01');
   await lastDay.blur();
-  await expect(page.getByRole('alert').filter({ hasText: 'End date must be on or after start date.' })).toBeVisible();
+  await expect(warning(page, 'End date must be on or after start date.')).toBeVisible();
   await expect(lastDay).toHaveValue('2027-03-09');
 });

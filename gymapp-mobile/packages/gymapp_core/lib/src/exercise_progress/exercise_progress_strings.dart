@@ -21,7 +21,7 @@ class ExerciseProgressStrings {
   String get targetMissed => _t('قريب من هدف المدرب', 'Close to coach\'s target');
   String get nextSession => _t('حصتك القادمة', 'Your next session');
   String targetsSet(int n) =>
-      _t('حدد مدربك $n أهداف لك', n == 1 ? 'Your coach set 1 target for you' : 'Your coach set $n targets for you');
+      _t('حدد مدربك لك ${ArabicNoun.targets.of(n)}', n == 1 ? 'Your coach set 1 target for you' : 'Your coach set $n targets for you');
   String get nextTarget => _t('الهدف القادم', 'Next target');
   String get coachNote => _t('ملاحظة المدرب', 'Coach note');
   String get history => _t('السجل', 'History');

@@ -90,4 +90,40 @@ void main() {
     expect(parser.parse([_l('Mobile: 01272463444', 10, 10), _l('24 Hours', 10, 40)]), isEmpty);
     expect(parser.parse([_l('10 Sessions', 10, 10), _l('10 sessions', 10, 400)]).length, 1);
   });
+
+  // The phone reads lines in its own order, and nobody holds it straight.
+  test('a photo tilted the other way, its lines read in any order, gives each package its own price', () {
+    double down(double left, double row) => row + left * 0.12;
+    final rows = parser.parse([
+      _l('60 Days', 600, down(600, 180)),
+      _l('30 Sessions', 50, down(50, 180)),
+      _l('2700 L.E', 240, down(240, 140)),
+      _l('10 Sessions', 50, down(50, 100)),
+      _l('3650 L.E', 240, down(240, 180)),
+      _l('1800 L.E', 240, down(240, 100)),
+      _l('20 Sessions', 50, down(50, 140)),
+      _l('20 Days', 600, down(600, 100)),
+      _l('40 Days', 600, down(600, 140)),
+    ]);
+
+    expect(rows.map((r) => (r.sessions, r.totalPrice, r.validityDays)), [(10, 1800.0, 20), (20, 2700.0, 40), (30, 3650.0, 60)]);
+  });
+
+  test('a price printed well below the only package is not taken for its price', () {
+    final rows = parser.parse([_l('10 Sessions', 20, 100), _l('4000 L.E', 200, 160)]);
+    expect(rows.single.totalPrice, isNull);
+    expect(parser.parse([_l('10 Sessions', 20, 100), _l('1800 L.E', 200, 112)]).single.totalPrice, 1800);
+  });
+
+  test("days printed on the package's own line win over the row below; one session is a package, none and hundreds are not", () {
+    final rows = parser.parse([
+      _l('1 session 200 LE 7 days', 20, 100),
+      _l('90 Days', 400, 104),
+      _l('0 sessions', 20, 140),
+      _l('201 sessions', 20, 180),
+      _l('200 sessions', 20, 220),
+      _l('0 L.E', 200, 220),
+    ]);
+    expect(rows.map((r) => (r.sessions, r.totalPrice, r.validityDays)), [(1, 200.0, 7), (200, null, null)]);
+  });
 }

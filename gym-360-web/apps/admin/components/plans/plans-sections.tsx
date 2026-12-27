@@ -1,27 +1,25 @@
-import { StatusBadge, DataTable } from '@gym360/ui';
-import type { PlanChangeLog, SubscriptionPlan, Feature } from '@gym360/ui';
+import { StatusBadge, DataTable, formatDate } from '@gym360/ui';
+import type { SubscriptionPlan, Feature } from '@gym360/ui';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Rocket, Plus, Edit, Trash2, AlertCircle } from 'lucide-react';
+import type { PlanChangeLine } from '@/lib/plan-changes';
 import { tierOf, matrixCellKey } from '@/lib/plans';
 
-function PlanNameBadge({ name }: { name?: string | null }) {
-  return name ? <StatusBadge variant={name.toLowerCase()} /> : <span className="text-xs text-muted-foreground">—</span>;
-}
-
-const overrideColumns: ColumnDef<PlanChangeLog, unknown>[] = [
-  { accessorKey: 'gymName', header: 'Gym' },
-  { accessorKey: 'previousPlanName', header: 'Previous Plan', cell: ({ row }) => <PlanNameBadge name={row.original.previousPlanName} /> },
-  { accessorKey: 'newPlanName', header: 'New Plan', cell: ({ row }) => <PlanNameBadge name={row.original.newPlanName} /> },
-  { accessorKey: 'changedByName', header: 'Changed By' },
-  { accessorKey: 'reason', header: 'Reason', cell: ({ row }) => row.original.reason ?? '-' },
-  { accessorKey: 'changedAt', header: 'Date', cell: ({ row }) => new Date(row.original.changedAt).toLocaleDateString() },
+const changeColumns: ColumnDef<PlanChangeLine, unknown>[] = [
+  { accessorKey: 'gym', header: 'Gym' },
+  { accessorKey: 'what', header: 'Change' },
+  { accessorKey: 'from', header: 'From' },
+  { accessorKey: 'to', header: 'To' },
+  { accessorKey: 'by', header: 'Changed By' },
+  { accessorKey: 'reason', header: 'Reason' },
+  { accessorKey: 'changedAt', header: 'Date', cell: ({ row }) => formatDate(row.original.changedAt) },
 ];
 
-export function PlanChangeLogSection({ logs }: { logs: PlanChangeLog[] }) {
+export function PlanChangeLogSection({ lines }: { lines: PlanChangeLine[] }) {
   return (
     <div>
       <h2 className="text-lg font-semibold mb-4">Plan Change Audit Log</h2>
-      <DataTable data={logs} columns={overrideColumns} pageSize={5} />
+      <DataTable data={lines} columns={changeColumns} pageSize={5} />
     </div>
   );
 }

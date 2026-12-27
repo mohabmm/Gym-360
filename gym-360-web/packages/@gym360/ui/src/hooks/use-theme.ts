@@ -28,27 +28,20 @@ function apply(resolved: ResolvedTheme): void {
  * Client hook for reading and updating the theme preference.
  *
  * - `theme` is the raw preference ("light" | "dark" | "system").
- * - `resolvedTheme` is what's actually applied ("light" | "dark").
  * - `setTheme` persists the cookie and applies immediately.
  * - Listens for OS-level changes when preference is "system".
  */
 export function useTheme(initial: ThemePref = DEFAULT_THEME): {
   theme: ThemePref;
-  resolvedTheme: ResolvedTheme;
   setTheme: (next: ThemePref) => void;
 } {
   const [theme, setThemeState] = useState<ThemePref>(initial);
-  const [resolvedTheme, setResolved] = useState<ResolvedTheme>(() =>
-    resolve(initial),
-  );
 
   useEffect(() => {
     const value = readChangedCookie(THEME_COOKIE, isThemePref, theme);
     if (!value) return;
     setThemeState(value);
-    const r = resolve(value);
-    setResolved(r);
-    apply(r);
+    apply(resolve(value));
     // run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -57,9 +50,7 @@ export function useTheme(initial: ThemePref = DEFAULT_THEME): {
     if (theme !== 'system' || typeof window === 'undefined') return;
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => {
-      const r: ResolvedTheme = mql.matches ? 'dark' : 'light';
-      setResolved(r);
-      apply(r);
+      apply(mql.matches ? 'dark' : 'light');
     };
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
@@ -68,10 +59,8 @@ export function useTheme(initial: ThemePref = DEFAULT_THEME): {
   const setTheme = useCallback((next: ThemePref) => {
     writeThemeCookie(next);
     setThemeState(next);
-    const r = resolve(next);
-    setResolved(r);
-    apply(r);
+    apply(resolve(next));
   }, []);
 
-  return { theme, resolvedTheme, setTheme };
+  return { theme, setTheme };
 }

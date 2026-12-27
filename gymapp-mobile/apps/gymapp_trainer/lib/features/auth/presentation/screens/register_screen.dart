@@ -116,21 +116,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                if (_errorMessage != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.error.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
                 // Name fields row
                 Row(
                   children: [
@@ -251,6 +236,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   dense: true,
                 ),
                 const SizedBox(height: 24),
+
+                // By the button that was just pressed: at the top of this long form it was off the
+                // screen, and the button seemed to do nothing.
+                if (_errorMessage != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 AppButton(
                   text: isArabic ? 'تسجيل' : 'Register',

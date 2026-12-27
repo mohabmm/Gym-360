@@ -1,6 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../datasources/auth_remote_datasource.dart';
+import '../models/forgotten_password.dart';
 
 class AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
@@ -36,6 +37,9 @@ class AuthRepository {
 
   Future<void> forgotPassword(ForgotPasswordRequest request) =>
       _remoteDataSource.forgotPassword(request);
+
+  Future<void> resetPassword(ForgottenPasswordChange change) =>
+      _remoteDataSource.resetPassword(change);
 
   Future<void> recordConsent({
     required String consentType,

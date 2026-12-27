@@ -28,9 +28,11 @@ interface Props {
   profile: GymProfileForm;
   onChange: (field: keyof GymProfileForm, value: string) => void;
   onSave: () => void;
+  /** Until the saved details are in the boxes, and while they are being saved. */
+  saveDisabled: boolean;
 }
 
-export function GymProfileSection({ profile, onChange, onSave }: Props) {
+export function GymProfileSection({ profile, onChange, onSave, saveDisabled }: Props) {
   const input = (field: keyof GymProfileForm, extra: { placeholder?: string; className?: string } = {}) => (
     <input
       value={profile[field]}
@@ -64,7 +66,7 @@ export function GymProfileSection({ profile, onChange, onSave }: Props) {
         </Field>
       </div>
 
-      <SaveButton onClick={onSave}>Save Changes</SaveButton>
+      <SaveButton onClick={onSave} disabled={saveDisabled}>Save Changes</SaveButton>
     </SettingsCard>
   );
 }

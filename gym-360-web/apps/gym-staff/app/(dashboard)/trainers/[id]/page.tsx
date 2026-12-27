@@ -9,11 +9,13 @@ import { Edit } from 'lucide-react';
 import Link from 'next/link';
 import {
   useTrainer,
+  useTrainerRatings,
   useTrainers,
   useTrainerClients,
   useTrainerSessions,
   useUpdateTrainerProfile,
 } from '@/lib/hooks/useTrainers';
+import { useMembers } from '@/lib/hooks/useMembers';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useTrainerRate, useTrainerEarnings, useSetTrainerRate } from '@/lib/hooks/useTrainerEarnings';
 import { EditProfileModalForm, EditRateModal } from '@/components/trainers/TrainerModals';
@@ -72,6 +74,13 @@ function TrainerNotFound() {
   );
 }
 
+/** Sessions and ratings name the member by id; the gym's list knows who that is. */
+function useMemberNames() {
+  const { data: members } = useMembers();
+  const names = new Map((members ?? []).map((m) => [m.id, m.name] as const));
+  return (memberId: string) => names.get(memberId) ?? (members ? 'A former member' : '…');
+}
+
 export default function TrainerDetailPage() {
   const params = useParams();
   const trainerId = params.id as string;
@@ -95,6 +104,8 @@ export default function TrainerDetailPage() {
   const { data: sessionsData, isLoading: sessionsLoading } = useTrainerSessions(
     idWhenTab(activeTab, 'Sessions', resolvedTrainerId),
   );
+  const { data: ratings, isLoading: ratingsLoading } = useTrainerRatings(idWhenTab(activeTab, 'Ratings', resolvedTrainerId));
+  const nameOf = useMemberNames();
   const updateProfileMutation = useUpdateTrainerProfile(resolvedTrainerId);
   const setRateMutation = useSetTrainerRate(gymId, trainerId, () => setEditRateOpen(false));
 
@@ -117,8 +128,8 @@ export default function TrainerDetailPage() {
   const tabContent: Record<TrainerTab, () => React.ReactNode> = {
     Profile: () => <TrainerProfileTab trainer={trainer} />,
     Members: () => <TrainerMembersTab trainer={trainer} clients={clientsData} loading={clientsLoading} />,
-    Sessions: () => <TrainerSessionsTab sessions={sessionsData} loading={sessionsLoading} />,
-    Ratings: () => <TrainerRatingsTab />,
+    Sessions: () => <TrainerSessionsTab sessions={sessionsData} loading={sessionsLoading} nameOf={nameOf} />,
+    Ratings: () => <TrainerRatingsTab ratings={ratings} loading={ratingsLoading} nameOf={nameOf} />,
     Earnings: () => (
       <TrainerEarningsTab
         rate={rateData}

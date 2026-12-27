@@ -74,7 +74,7 @@ test('a gym that cannot be opened tells the owner, and lets them try again', asy
   await room.refuses('POST /identity/select-gym', 'This gym is suspended', 403);
   await signIn(page, room);
   await button(page, /Silver House/).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'This gym is suspended' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: /^This gym is suspended$/ })).toBeVisible();
   await expect(button(page, /Silver House/)).toBeEnabled();
 });
 

@@ -92,11 +92,6 @@ internal sealed class MealPlanRepository : IMealPlanRepository
         await _dbContext.MealPlans.AddAsync(mealPlan, cancellationToken);
     }
 
-    public void Update(MealPlan mealPlan)
-    {
-        _dbContext.MealPlans.Update(mealPlan);
-    }
-
     public void Remove(MealPlan mealPlan) => _dbContext.MealPlans.Remove(mealPlan);
 
     private Task<List<MealPlan>> ListRecentlyUpdatedAsync(

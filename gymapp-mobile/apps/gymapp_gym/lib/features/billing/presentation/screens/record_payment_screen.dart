@@ -11,6 +11,7 @@ import '../package_numbers.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
 import '../../../../core/router.dart';
+import '../../data/package_sale_guard.dart';
 
 /// The payment amount: required and above zero. Arabic-Indic digits and thousands separators
 /// ("٥٠٠", "1,800") are read as the desk types them.
@@ -52,70 +53,70 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     super.dispose();
   }
 
+  /// One guard per member for as long as the page is open: pressing "record" again after a
+  /// lost answer first looks whether the payment was recorded.
+  final Map<String, PackageSaleGuard> _guards = {};
+
+  bool get _isPackage => _purpose == 'SessionPackage';
+
+  void _tell(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  /// What is still missing besides the amount; null when the payment can be sent.
+  String? _missing(bool isArabic) {
+    if (_member == null) return isArabic ? 'اختر العضو أولاً' : 'Pick the member first';
+    if (_isPackage && _trainerId == null) {
+      return isArabic ? 'اختر المدرب لباقة الحصص' : 'Pick the trainer for this session package';
+    }
+    return null;
+  }
+
+  /// The payment as picked now: it is sent after an await, when the page may be gone.
+  Future<void> Function() _paymentRequest(ApiClient api, String memberId) {
+    final payment = {
+      'gymId': ref.read(currentGymIdProvider),
+      'memberId': memberId,
+      'amount': PackageNumbers.price(_amountController.text) ?? 0,
+      'paymentMethod': _method,
+      'purpose': _purpose,
+      if (_isPackage) 'trainerId': _trainerId,
+      if (_isPackage) 'sessionCount': _sessionCount,
+    };
+    return () => api.post<void>(ApiEndpoints.payments, data: payment, parser: (_) {});
+  }
+
   Future<void> _submit() async {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final member = _member;
     if (!_formKey.currentState!.validate()) return;
-    if (member == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(isArabic ? 'اختر العضو أولاً' : 'Pick the member first'),
-      ));
-      return;
-    }
-    final isPackage = _purpose == 'SessionPackage';
-    if (isPackage && _trainerId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-          Localizations.localeOf(context).languageCode == 'ar'
-              ? 'اختر المدرب لباقة الحصص'
-              : 'Pick the trainer for this session package',
-        ),
-      ));
-      return;
-    }
+    final missing = _missing(isArabic);
+    if (missing != null) return _tell(missing);
+
+    final memberId = _member!.id;
     final container = ProviderScope.containerOf(context, listen: false);
+    final api = ref.read(apiClientProvider);
+    final guard = _guards.putIfAbsent(memberId, () => memberPaymentGuard(api, memberId));
+    final send = _paymentRequest(api, memberId);
     setState(() => _loading = true);
     try {
-      final apiClient = ref.read(apiClientProvider);
-      final gymId = ref.read(currentGymIdProvider);
-
-      await apiClient.post<void>(
-        ApiEndpoints.payments,
-        data: {
-          'gymId': gymId,
-          'memberId': member.id,
-          'amount': PackageNumbers.price(_amountController.text) ?? 0,
-          'paymentMethod': _method,
-          'purpose': _purpose,
-          if (isPackage) 'trainerId': _trainerId,
-          if (isPackage) 'sessionCount': _sessionCount,
-        },
-        parser: (_) {},
-      );
-      // Also when the screen was closed before the answer: the payment was recorded.
-      container.invalidate(paymentsProvider);
-      refreshDeskNumbers(container, member.id);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'تم تسجيل الدفع'
-                  : 'Payment recorded',
-            ),
-          ),
-        );
-        closeScreen(context, fallback: RoutePaths.dashboard);
-      }
+      final outcome = await guard.sell(send);
+      if (!mounted) return;
+      _tell(_doneText(outcome, isArabic));
+      closeScreen(context, fallback: RoutePaths.dashboard);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(staffErrorText(e))));
-      }
+      if (mounted) _tell(staffErrorText(e, isArabic: isArabic));
     } finally {
+      // Also when the page was closed before the answer: the payment may be recorded.
+      container.invalidate(paymentsProvider);
+      refreshDeskNumbers(container, memberId);
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  static String _doneText(SaleOutcome outcome, bool isArabic) => switch (outcome) {
+        SaleOutcome.saved => isArabic ? 'تم تسجيل الدفع' : 'Payment recorded',
+        SaleOutcome.savedByEarlierTry => isArabic
+            ? 'الدفعة اتسجلت من المحاولة اللي فاتت، ومتسجلتش مرة تانية.'
+            : 'The first try was already recorded. It was not recorded again.',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +126,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
         .where((t) => (t.status ?? '').toLowerCase() == 'approved')
         .toList();
 
-    return Scaffold(
+    // Back stays shut while a payment is on its way: leaving then hid whether it was recorded.
+    return PopScope(canPop: !_loading, child: Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'تسجيل دفع' : 'Record Payment'),
       ),
@@ -190,7 +192,7 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                       );
                     }).toList(),
                   ),
-                  if (_purpose == 'SessionPackage') ...[
+                  if (_isPackage) ...[
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       initialValue: _trainerId,
@@ -239,6 +241,6 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           ),
         ],
       )),
-    );
+    ));
   }
 }

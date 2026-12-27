@@ -9,10 +9,13 @@ import { useTrainers } from '@/lib/hooks/useTrainers';
 import { useClasses } from '@/lib/hooks/useClasses';
 import { useCheckIns } from '@/lib/hooks/useCheckIns';
 import { useRevenue } from '@/lib/hooks/useRevenue';
+import { usePayments } from '@/lib/hooks/useBilling';
+import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { useTrainerRankings } from '@/lib/hooks/useGamification';
 import { classesToday, greetingFor, memberGrowth, checkInStats, revenueStats, attentionItems } from '@/lib/dashboard-stats';
 import { STAFF_ROUTE_FLAGS, useStaffFlags } from '@/lib/feature-flags';
 import { RevenueTrendChart } from '@/components/RevenueTrendChart';
+import { mayOpen } from '@/components/StaffNav';
 import { PtDeskSection } from '@/components/dashboard/PtDeskSection';
 import {
   TodaySchedule,
@@ -38,11 +41,11 @@ const TRIO_COLS: Record<number, string> = { 2: 'lg:grid-cols-2', 3: 'lg:grid-col
 function useStaffIdentity() {
   const { data: session } = useSession();
   const user = session?.user;
-  const subRole = user?.staffSubRole ?? 'owner';
   return {
     userName: user?.name ?? 'there',
     gymName: user?.gymName ?? 'your gym',
-    canSeeOwnerDashboard: subRole === 'owner' || subRole === 'manager',
+    subRole: user?.staffSubRole ?? 'receptionist',
+    canSeeOwnerDashboard: useRunsTheGym(),
   };
 }
 
@@ -58,7 +61,8 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
   const { data: trainers = [] } = useTrainers();
   const { data: classes = [] } = useClasses(on.classes);
   const { data: checkIns = [] } = useCheckIns(on.attendance, 1);
-  const { data: revenueData } = useRevenue(on.finance);
+  const { data: monthlyRevenue = [] } = useRevenue(on.finance);
+  const { data: recentPayments = [] } = usePayments(10, on.finance);
   const { data: trainerRankings = [] } = useTrainerRankings(on.coachBoard);
   return {
     on,
@@ -67,64 +71,73 @@ function useDashboardData(isEnabled: (key: string) => boolean) {
     classes,
     checkIns,
     trainerRankings,
-    monthlyRevenue: revenueData?.monthlyRevenue ?? [],
-    recentPayments: revenueData?.recentPayments ?? [],
+    monthlyRevenue,
+    recentPayments,
   };
 }
 
-export default function DashboardPage() {
-  const { userName, gymName, canSeeOwnerDashboard } = useStaffIdentity();
-  const greeting = greetingFor(new Date().getHours());
-  const { isEnabled } = useStaffFlags();
-  const { on, members, trainers, classes, checkIns, trainerRankings, monthlyRevenue, recentPayments } = useDashboardData(isEnabled);
-  const { finance, attendance, coachBoard } = on;
-  const classesOn = on.classes;
+type DashboardData = ReturnType<typeof useDashboardData>;
 
+const countWithStatus = (people: { status: string }[], status: string) => people.filter((p) => p.status === status).length;
+
+/** The figures on top: people always, the gym's income and its check-ins only where they may be seen. */
+function KeyFigures({ data, income, now }: { data: DashboardData; income: boolean; now: Date }) {
+  const { on, members, trainers } = data;
+  const revenue = revenueStats(data.monthlyRevenue);
+  const checkIns = checkInStats(data.checkIns, now);
+  return (
+    <Row
+      cols={KPI_COLS}
+      cells={[
+        <KpiCard key="m" value={countWithStatus(members, 'active').toString()} label="Active Members" change={memberGrowth(members, now)} changeSuffix="new vs last month" icon={<Users className="h-5 w-5" />} variant="success" />,
+        income && <KpiCard key="r" value={formatCurrency(revenue.current)} label="Monthly Revenue" change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
+        on.attendance && <KpiCard key="c" value={checkIns.today.toString()} label="Today's Check-ins" change={checkIns.change} changeSuffix="vs yesterday" icon={<DoorOpen className="h-5 w-5" />} variant="default" />,
+        <KpiCard key="t" value={countWithStatus(trainers, 'active').toString()} label="Active Trainers" icon={<Dumbbell className="h-5 w-5" />} variant="default" />,
+      ]}
+    />
+  );
+}
+
+export default function DashboardPage() {
+  const { userName, gymName, subRole, canSeeOwnerDashboard } = useStaffIdentity();
+  const { isEnabled } = useStaffFlags();
+  const data = useDashboardData(isEnabled);
+  const { on, members, classes } = data;
+  const income = on.finance && canSeeOwnerDashboard;
   const now = new Date();
-  const revenue = revenueStats(monthlyRevenue);
-  const checkInsToday = checkInStats(checkIns, now);
-  const pendingTrainers = trainers.filter((t) => t.status === 'pending_approval').length;
-  const activeMembers = members.filter((m) => m.status === 'active').length;
+  const pendingTrainers = countWithStatus(data.trainers, 'pending_approval');
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold font-heading">{greeting}, {userName}!</h1>
+        <h1 className="text-2xl font-bold font-heading">{greetingFor(now.getHours())}, {userName}!</h1>
         <p className="text-muted-foreground mt-1">Here is what is happening at {gymName} today.</p>
       </div>
 
-      <Row
-        cols={KPI_COLS}
-        cells={[
-          <KpiCard key="m" value={activeMembers.toString()} label="Active Members" change={memberGrowth(members, now)} changeSuffix="new vs last month" icon={<Users className="h-5 w-5" />} variant="success" />,
-          finance && <KpiCard key="r" value={formatCurrency(revenue.current)} label="Monthly Revenue" change={revenue.change} icon={<DollarSign className="h-5 w-5" />} variant="info" />,
-          attendance && <KpiCard key="c" value={checkInsToday.today.toString()} label="Today's Check-ins" change={checkInsToday.change} changeSuffix="vs yesterday" icon={<DoorOpen className="h-5 w-5" />} variant="default" />,
-          <KpiCard key="t" value={trainers.filter((t) => t.status === 'active').length.toString()} label="Active Trainers" icon={<Dumbbell className="h-5 w-5" />} variant="default" />,
-        ]}
-      />
+      <KeyFigures data={data} income={income} now={now} />
 
       <PtDeskSection isEnabled={isEnabled} canSeeOwnerDashboard={canSeeOwnerDashboard} />
 
       <Row
         cols={PAIR_COLS}
         cells={[
-          finance && <RevenueTrendChart key="rev" data={monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
-          classesOn && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
+          income && <RevenueTrendChart key="rev" data={data.monthlyRevenue} subtitle="Last 6 months (EGP)" gradientId="colorRev" />,
+          on.classes && <TodaySchedule key="sch" classes={classesToday(classes, now)} />,
         ]}
       />
 
-      <QuickActions isAllowed={(href) => isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
+      <QuickActions isAllowed={(href) => mayOpen(subRole, href) && isPathEnabled(href, STAFF_ROUTE_FLAGS, isEnabled)} />
 
       <Row
         cols={TRIO_COLS}
         cells={[
-          classesOn && <TopClasses key="top" classes={classes} />,
+          on.classes && <TopClasses key="top" classes={classes} />,
           <NeedsAttention key="att" items={attentionItems(pendingTrainers, members, isEnabled(K.GYM_MEMBERSHIPS))} />,
-          coachBoard && <CoachOfMonth key="coach" top={trainerRankings[0]} />,
+          on.coachBoard && <CoachOfMonth key="coach" top={data.trainerRankings[0]} />,
         ]}
       />
 
-      {finance && <RecentActivity payments={recentPayments} />}
+      {on.finance && <RecentActivity payments={data.recentPayments} />}
     </div>
   );
 }

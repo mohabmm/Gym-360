@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Building2, Check, ChevronDown } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, getInitials } from '../lib/utils';
 
 export interface GymOption {
   id: string;
@@ -18,7 +18,6 @@ interface GymSwitcherProps {
   currentGymId: string;
   onSwitch: (gymId: string) => void;
   className?: string;
-  compact?: boolean;
 }
 
 /** Closes the dropdown on any mousedown outside `ref` while it is open. */
@@ -34,11 +33,7 @@ function useCloseOnOutsideClick(ref: React.RefObject<HTMLDivElement>, open: bool
   }, [open]);
 }
 
-function gymInitials(name: string): string {
-  return name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
-}
-
-function SingleGymBadge({ gym, compact, className }: { gym: GymOption; compact?: boolean; className?: string }) {
+function SingleGymBadge({ gym, className }: { gym: GymOption; className?: string }) {
   return (
     <div
       className={cn(
@@ -48,7 +43,7 @@ function SingleGymBadge({ gym, compact, className }: { gym: GymOption; compact?:
       title={gym.name}
     >
       <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-      {!compact && <span className="max-w-[120px] truncate">{gym.name}</span>}
+      <span className="max-w-[120px] truncate">{gym.name}</span>
     </div>
   );
 }
@@ -105,7 +100,7 @@ function GymOptionRow({ gym, active, onSelect }: { gym: GymOption; active: boole
             active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
           )}
         >
-          {gymInitials(gym.name)}
+          {getInitials(gym.name)}
         </div>
         <GymOptionDetails gym={gym} />
         {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
@@ -119,7 +114,7 @@ function GymOptionRow({ gym, active, onSelect }: { gym: GymOption; active: boole
  * multi-location owners can switch the active X-Gym-Id context.
  * When only one gym is available, renders a read-only badge.
  */
-export function GymSwitcher({ gyms, currentGymId, onSwitch, className, compact }: GymSwitcherProps) {
+export function GymSwitcher({ gyms, currentGymId, onSwitch, className }: GymSwitcherProps) {
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const current = gyms.find((g) => g.id === currentGymId) ?? gyms[0];
@@ -128,7 +123,7 @@ export function GymSwitcher({ gyms, currentGymId, onSwitch, className, compact }
   if (!current) return null;
 
   if (gyms.length <= 1) {
-    return <SingleGymBadge gym={current} compact={compact} className={className} />;
+    return <SingleGymBadge gym={current} className={className} />;
   }
 
   const select = (gymId: string) => {
@@ -149,7 +144,7 @@ export function GymSwitcher({ gyms, currentGymId, onSwitch, className, compact }
         )}
       >
         <Building2 className="h-3.5 w-3.5 text-primary" />
-        {!compact && <TriggerLabel gym={current} />}
+        <TriggerLabel gym={current} />
         <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-180')} />
       </button>
 

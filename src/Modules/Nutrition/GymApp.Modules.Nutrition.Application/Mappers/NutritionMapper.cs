@@ -29,6 +29,7 @@ internal static class NutritionMapper
     public static FoodItemDto ToFoodItemDto(Domain.ValueObjects.FoodItem item) =>
         new(item.Name, item.Quantity, item.Unit, item.Calories, item.Protein, item.Carbs, item.Fat);
 
+    /// <summary>The glasses in the order they were drunk; the database keeps them in no order.</summary>
     public static WaterLogResponse ToWaterLogResponse(WaterLog waterLog) =>
         new(
             waterLog.Id,
@@ -36,7 +37,7 @@ internal static class NutritionMapper
             waterLog.Date,
             waterLog.TotalMl,
             waterLog.TargetMl,
-            waterLog.Entries.Select(ToWaterEntryDto).ToList());
+            waterLog.Entries.OrderBy(e => e.LoggedAt).Select(ToWaterEntryDto).ToList());
 
     public static WaterEntryDto ToWaterEntryDto(WaterEntry entry) =>
         new(entry.Id, entry.AmountMl, entry.LoggedAt);

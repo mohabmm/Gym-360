@@ -173,10 +173,7 @@ class StaffPermissions {
       return subRole;
     }
     final staffRole = (claims['staffRole'] as String?)?.toLowerCase();
-    final role = identityRole.toLowerCase();
-    if (staffRole == AppConstants.roleOwner ||
-        role == AppConstants.roleOwner ||
-        role == 'gym_owner') {
+    if (staffRole == AppConstants.roleOwner || roleClaim(identityRole) == AppConstants.roleOwner) {
       return AppConstants.roleOwner;
     }
     return AppConstants.roleReceptionist;

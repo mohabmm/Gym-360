@@ -160,23 +160,3 @@ String _statusFallback(int? statusCode, {required bool isArabic}) {
       return isArabic ? 'حدث خطأ ما.' : 'Something went wrong.';
   }
 }
-
-/// Network error widget specifically.
-class NetworkErrorWidget extends StatelessWidget {
-  final VoidCallback? onRetry;
-
-  const NetworkErrorWidget({super.key, this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic =
-        Localizations.localeOf(context).languageCode == 'ar';
-    return AppErrorWidget(
-      message: isArabic
-          ? 'لا يوجد اتصال بالإنترنت'
-          : 'No internet connection',
-      icon: Icons.wifi_off,
-      onRetry: onRetry,
-    );
-  }
-}

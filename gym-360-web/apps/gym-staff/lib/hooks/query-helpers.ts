@@ -19,6 +19,12 @@ export function useGymName() {
   return useSession().data?.user?.gymName || 'your gym';
 }
 
+/** The owner or a manager. Until the session is there the person counts as the desk, who may see less. */
+export function useRunsTheGym() {
+  const subRole = useSession().data?.user?.staffSubRole;
+  return subRole === 'owner' || subRole === 'manager';
+}
+
 export function useGymId() {
   return useGymScope().gymId;
 }

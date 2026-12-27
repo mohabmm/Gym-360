@@ -1,39 +1,29 @@
 'use client';
 
 import { useMemo } from 'react';
-import { PageHeader, StatusBadge, PageSkeleton, downloadCsv, formatCurrency, toIsoDay } from '@gym360/ui';
+import { PageHeader, StatusBadge, PageSkeleton, downloadCsv, formatCurrency, toIsoDay, type GymListItem } from '@gym360/ui';
 import { Download } from 'lucide-react';
 import { useGyms } from '@/lib/hooks';
+import { PlanBadge } from '@/components/plan-badge';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
+
+/** The gyms that pay the most, those that left aside. */
+const topPaying = (gyms: GymListItem[]) =>
+  gyms.filter((g) => g.status !== 'terminated').sort((a, b) => b.monthlyRevenue - a.monthlyRevenue).slice(0, 15);
+
+function exportCsv(gyms: GymListItem[]) {
+  downloadCsv(`gym-report-${toIsoDay(new Date())}.csv`, [
+    ['Gym', 'City', 'Plan', 'Members', 'Trainers', 'Monthly Revenue (EGP)', 'Payment', 'Status'],
+    ...gyms.map((g) => [g.name, g.city, g.planName, g.activeMemberCount, g.activeTrainerCount, g.monthlyRevenue, g.paymentStatus, g.status]),
+  ]);
+}
 
 export default function ReportsPage() {
-  const { data, isLoading } = useGyms({ pageSize: 100 });
+  const { data, isError, refetch } = useGyms();
+  const topGyms = useMemo(() => topPaying(data?.data ?? []), [data]);
 
-  const topGyms = useMemo(() => {
-    const all = data?.data ?? [];
-    return [...all]
-      .filter((g) => g.status !== 'terminated')
-      .sort((a, b) => (b.monthlyRevenue ?? 0) - (a.monthlyRevenue ?? 0))
-      .slice(0, 15);
-  }, [data]);
-
-  const exportCsv = () => {
-    const rows = topGyms.map((g) => [
-      g.name,
-      g.city ?? '',
-      g.planName ?? '',
-      g.activeMemberCount ?? 0,
-      g.activeTrainerCount ?? 0,
-      g.monthlyRevenue ?? 0,
-      g.paymentStatus ?? '',
-      g.status ?? '',
-    ]);
-    downloadCsv(`gym-report-${toIsoDay(new Date())}.csv`, [
-      ['Gym', 'City', 'Plan', 'Members', 'Trainers', 'Monthly Revenue (EGP)', 'Payment', 'Status'],
-      ...rows,
-    ]);
-  };
-
-  if (isLoading) return <PageSkeleton />;
+  if (isError) return <LoadErrorBanner message="Could not load the gyms for this report." onRetry={() => void refetch()} />;
+  if (!data) return <PageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -42,7 +32,7 @@ export default function ReportsPage() {
         breadcrumbs={[{ label: 'Dashboard', href: '/' }, { label: 'Reports' }]}
         actions={
           <button
-            onClick={exportCsv}
+            onClick={() => exportCsv(topGyms)}
             disabled={topGyms.length === 0}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-input bg-background text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
           >
@@ -78,13 +68,13 @@ export default function ReportsPage() {
                     <td className="py-2.5">
                       <p className="font-medium">{g.name}</p>
                     </td>
-                    <td className="py-2.5 text-muted-foreground">{g.city ?? '—'}</td>
+                    <td className="py-2.5 text-muted-foreground">{g.city || '—'}</td>
                     <td className="py-2.5">
-                      <StatusBadge variant={(g.planName ?? 'inactive').toLowerCase()} label={g.planName || 'No Plan'} />
+                      <PlanBadge name={g.planName} />
                     </td>
-                    <td className="py-2.5 text-right font-medium">{g.activeMemberCount ?? 0}</td>
-                    <td className="py-2.5 text-right font-medium">{g.activeTrainerCount ?? 0}</td>
-                    <td className="py-2.5 text-right font-medium">{formatCurrency(g.monthlyRevenue ?? 0)}</td>
+                    <td className="py-2.5 text-right font-medium">{g.activeMemberCount}</td>
+                    <td className="py-2.5 text-right font-medium">{g.activeTrainerCount}</td>
+                    <td className="py-2.5 text-right font-medium">{formatCurrency(g.monthlyRevenue)}</td>
                     <td className="py-2.5">
                       <StatusBadge variant={g.paymentStatus} dot />
                     </td>

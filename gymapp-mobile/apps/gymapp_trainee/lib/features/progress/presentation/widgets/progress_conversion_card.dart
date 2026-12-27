@@ -10,7 +10,7 @@ import '../providers/progress_providers.dart';
 const int conversionSessionsLeft = 3;
 
 /// The trial to convert: finished (no paid package), or active with few sessions left.
-final conversionTrialProvider = Provider<SessionPackageModel?>((ref) {
+final conversionTrialProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final finished = ref.watch(finishedTrialProvider);
   if (finished != null) return finished;
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];

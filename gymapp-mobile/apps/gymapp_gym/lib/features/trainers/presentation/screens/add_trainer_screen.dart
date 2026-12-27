@@ -7,6 +7,7 @@ import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../../core/staff_created_account.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/trainers_provider.dart';
 import '../../../../core/close_screen.dart';
 
@@ -40,20 +41,25 @@ typedef CreatedTrainer = ({String userId, String? initialPassword});
 
 /// Creates the trainer's account (or reuses the one behind the phone/email),
 /// then adds them to this gym's roster. Same two calls as the staff web app.
+///
+/// [firstPasswords] remembers, by user id, the passwords handed out so far: when the second
+/// call fails and staff try again, the account exists and its password does not come back.
 Future<CreatedTrainer> createTrainerForGym(ApiClient apiClient,
-    {required String gymId, required NewTrainer trainer}) async {
+    {required String gymId, required NewTrainer trainer, Map<String, String>? firstPasswords}) async {
   final created = await apiClient.post<Map<String, dynamic>>(
     ApiEndpoints.identityStaffCreateTrainer,
     data: trainer.toJson(),
     parser: (data) => data as Map<String, dynamic>,
   );
   final userId = created['userId'] as String;
+  final password = created['initialPassword'] as String? ?? firstPasswords?[userId];
+  if (password != null) firstPasswords?[userId] = password;
   await apiClient.post<void>(
     ApiEndpoints.gymTrainers(GymId(gymId)),
     data: {'trainerId': userId},
     parser: (_) {},
   );
-  return (userId: userId, initialPassword: created['initialPassword'] as String?);
+  return (userId: userId, initialPassword: password);
 }
 
 /// Opens Add Trainer and returns the new coach's user id, or null if staff backed out.
@@ -72,6 +78,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   final _lastNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final Map<String, String> _firstPasswords = {};
   bool _loading = false;
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
@@ -88,7 +95,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    final phone = _phoneController.text.trim();
+    final phone = PackageNumbers.western(_phoneController.text);
     final email = _emailController.text.trim();
     try {
       final created = await createTrainerForGym(
@@ -100,6 +107,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
           phone: phone,
           email: email,
         ),
+        firstPasswords: _firstPasswords,
       );
       ref.invalidate(trainersProvider);
       if (!mounted) return;
@@ -160,8 +168,11 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
         : (_isArabic ? 'بريد إلكتروني غير صالح' : 'Invalid email address');
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = _isArabic;
     return Scaffold(
       appBar: AppBar(title: Text(isArabic ? 'إضافة مدرب' : 'Add Trainer')),

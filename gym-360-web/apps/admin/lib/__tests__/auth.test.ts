@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { JWT } from 'next-auth/jwt';
-import { ADMIN_ACCESS, authOptions, canAccessRoute } from '../auth';
+import { authOptions } from '../auth';
 import { isReadOnly } from '../read-only';
 
 const NOW = Date.UTC(2026, 11, 27, 10);
@@ -105,16 +105,7 @@ test('the pages get the token and the role', async () => {
   expect(await build({ session: { user: { name: 'Head' } }, token: session() })).toEqual({ accessToken: session().accessToken, user: { name: 'Head', role: 'admin', adminRole: 'support' } });
 });
 
-test('who may open what, per the access table', () => {
-  const open = (role: 'super_admin' | 'admin' | 'support' | 'analyst') => Object.keys(ADMIN_ACCESS).filter((path) => canAccessRoute(role, path));
-  expect(open('super_admin')).toEqual(Object.keys(ADMIN_ACCESS));
-  expect(open('admin')).toEqual(Object.keys(ADMIN_ACCESS).filter((p) => p !== '/settings'));
-  expect(open('support')).toEqual(['/', '/gyms', '/users', '/analytics']);
-  expect(open('analyst')).toEqual(['/', '/analytics', '/analytics/churn']);
-});
-
-test('the closest rule decides: a gym page follows /gyms, onboarding follows its own', () => {
-  expect([canAccessRoute('support', '/gyms/g1'), canAccessRoute('support', '/gyms/onboarding'), canAccessRoute('analyst', '/gyms/g1'), canAccessRoute('analyst', '/gymsx')]).toEqual([true, false, false, true]);
+test('support and analysts only look; an admin and the super admin may change things', () => {
   expect((['support', 'analyst', undefined] as const).map(isReadOnly)).toEqual([true, true, true]);
   expect((['admin', 'super_admin'] as const).map(isReadOnly)).toEqual([false, false]);
 });

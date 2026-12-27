@@ -8,7 +8,7 @@ export * from './hooks';
 export * from './types';
 
 // Lib
-export { cn, formatCurrency, formatNumber, formatDate, formatDateTime, formatTime, toIsoDay, getInitials, truncate, getRelativeTime, DAY_NAMES, DAY_NAMES_AR } from './lib/utils';
+export { cn, formatCurrency, formatNumber, formatDate, formatDateTime, formatTime, toIsoDay, getRelativeTime, DAY_NAMES } from './lib/utils';
 export {
   apiClient,
   configureApiClient,
@@ -18,9 +18,6 @@ export {
   apiPatch,
   apiDelete,
   extractApiErrors,
-  firstErrorCode,
-  isFeatureGatedError,
-  isGymSuspendedError,
 } from './lib/api-client';
 export { DEFAULT_HOURS, mapOperatingHours, toOperatingHours, type DaySchedule, type OperatingHourDto } from './lib/operating-hours';
 export { toCsv, downloadCsv } from './lib/csv';

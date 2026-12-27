@@ -8,5 +8,6 @@ namespace GymApp.Modules.Billing.Application.Abstractions;
 public interface IPlatformAnalyticsReader
 {
     Task<PlatformAnalyticsDto> GetPlatformAnalyticsAsync(CancellationToken cancellationToken);
+    Task<List<GymPlanDto>> GetGymPlansAsync(CancellationToken cancellationToken);
     Task<ChurnAnalyticsDto> GetChurnAnalyticsAsync(CancellationToken cancellationToken);
 }

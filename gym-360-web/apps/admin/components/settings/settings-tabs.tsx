@@ -1,9 +1,10 @@
 'use client';
 
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { StatusBadge } from '@gym360/ui';
+import type { ReactNode } from 'react';
+import { CardSkeleton, StatusBadge, formatDateTime } from '@gym360/ui';
 import { Settings, Shield, Users, Lock, Rocket } from 'lucide-react';
-import type { PlatformConfig } from './use-settings-actions';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
+import { usePlatformConfig, type PlatformConfig, type useReleaseSettings } from './use-settings-actions';
 
 export const SETTINGS_TABS = ['Platform Config', 'Admin Team', 'Security', 'Release Automation', 'PDPL Compliance'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -51,55 +52,38 @@ export function LabeledField({ label, children }: { label: string; children: Rea
 }
 
 interface PlatformConfigTabProps {
-  config: PlatformConfig;
-  setConfig: Dispatch<SetStateAction<PlatformConfig>>;
   busy: boolean;
-  onSave: () => void;
+  onSave: (changes: Partial<PlatformConfig>) => void;
 }
 
-export function PlatformConfigTab({ config, setConfig, busy, onSave }: PlatformConfigTabProps) {
-  const set = (key: keyof PlatformConfig) => (value: string) => setConfig((c) => ({ ...c, [key]: value }));
-  return (
-    <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h3 className="text-sm font-semibold mb-4">General</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <LabeledField label="Platform Name">
-            <input type="text" value={config.platformName} onChange={(e) => set('platformName')(e.target.value)} className={INPUT_CLASS} />
-          </LabeledField>
-          <LabeledField label="Default Language">
-            <select value={config.defaultLanguage} onChange={(e) => set('defaultLanguage')(e.target.value)} className={INPUT_CLASS}>
-              <option value="ar">Arabic</option>
-              <option value="en">English</option>
-            </select>
-          </LabeledField>
-          <LabeledField label="Default Currency">
-            <input type="text" value={config.defaultCurrency} onChange={(e) => set('defaultCurrency')(e.target.value)} className={INPUT_CLASS} />
-          </LabeledField>
-          <LabeledField label="Support Email">
-            <input type="email" value={config.supportEmail} onChange={(e) => set('supportEmail')(e.target.value)} className={INPUT_CLASS} />
-          </LabeledField>
-        </div>
-        <button
-          onClick={onSave}
-          disabled={busy}
-          className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-        >
-          {busy ? 'Saving...' : 'Save Changes'}
-        </button>
-      </div>
-    </div>
+export function PlatformConfigTab({ busy, onSave }: PlatformConfigTabProps) {
+  const { config, isError, changes, change } = usePlatformConfig();
+  if (isError) return <LoadErrorBanner message="Could not load the platform's details, so they cannot be changed now." />;
+  if (!config) return <CardSkeleton />;
+  const text = (key: 'platformName' | 'defaultCurrency' | 'supportEmail', type = 'text') => (
+    <input type={type} value={config[key]} onChange={(e) => change({ [key]: e.target.value })} className={INPUT_CLASS} />
   );
-}
-
-function SettingRow({ title, hint, last = false, children }: { title: string; hint: string; last?: boolean; children: ReactNode }) {
   return (
-    <div className={last ? 'flex items-center justify-between py-3' : 'flex items-center justify-between py-3 border-b'}>
-      <div>
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{hint}</p>
+    <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <h3 className="text-sm font-semibold mb-4">General</h3>
+      <div className="grid grid-cols-2 gap-4">
+        <LabeledField label="Platform Name">{text('platformName')}</LabeledField>
+        <LabeledField label="Default Language">
+          <select value={config.defaultLanguage} onChange={(e) => change({ defaultLanguage: e.target.value })} className={INPUT_CLASS}>
+            <option value="ar">Arabic</option>
+            <option value="en">English</option>
+          </select>
+        </LabeledField>
+        <LabeledField label="Default Currency">{text('defaultCurrency')}</LabeledField>
+        <LabeledField label="Support Email">{text('supportEmail', 'email')}</LabeledField>
       </div>
-      {children}
+      <button
+        onClick={() => onSave(changes)}
+        disabled={busy || Object.keys(changes).length === 0}
+        className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+      >
+        {busy ? 'Saving...' : 'Save Changes'}
+      </button>
     </div>
   );
 }
@@ -117,53 +101,36 @@ function ToggleSwitch({ on, onToggle, ariaLabel }: { on: boolean; onToggle: () =
   );
 }
 
-interface SecurityTabProps {
-  twoFactorOn: boolean;
-  ipWhitelistOn: boolean;
-  toggleTwoFactor: () => void;
-  toggleIpWhitelist: () => void;
-}
-
-export function SecurityTab({ twoFactorOn, ipWhitelistOn, toggleTwoFactor, toggleIpWhitelist }: SecurityTabProps) {
+/** The switches that were here saved a wish the server never acted on: an admin would have trusted them. */
+export function SecurityTab() {
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
-      <h3 className="text-sm font-semibold mb-4">Security Settings</h3>
-      <div className="space-y-4">
-        <SettingRow title="Two-Factor Authentication" hint="Require 2FA for all admin accounts">
-          <ToggleSwitch on={twoFactorOn} onToggle={toggleTwoFactor} ariaLabel="Toggle two-factor authentication" />
-        </SettingRow>
-        <SettingRow title="Session Timeout" hint="Auto-logout after inactivity">
-          <select className="h-9 rounded-lg border border-input bg-background px-3 text-sm">
-            <option>30 minutes</option><option>1 hour</option><option>2 hours</option><option>4 hours</option>
-          </select>
-        </SettingRow>
-        <SettingRow title="IP Whitelisting" hint="Restrict admin access to specific IPs" last>
-          <ToggleSwitch on={ipWhitelistOn} onToggle={toggleIpWhitelist} ariaLabel="Toggle IP whitelisting" />
-        </SettingRow>
-      </div>
+      <h3 className="text-sm font-semibold mb-2">Security Settings</h3>
+      <p className="text-sm text-muted-foreground">
+        Admins sign in with an email and a password. Two-factor sign-in and a list of allowed addresses are not built yet, so choose strong passwords and remove
+        admins who left from the Admin Team.
+      </p>
     </div>
   );
 }
 
-interface ReleaseAutomationTabProps {
-  androidAutoPublishOn: boolean;
-  updatedAt: string | null;
-  toggleAndroidAutoPublish: () => void;
-}
-
-export function ReleaseAutomationTab({ androidAutoPublishOn, updatedAt, toggleAndroidAutoPublish }: ReleaseAutomationTabProps) {
+export function ReleaseAutomationTab({ saved, isError, toggleAndroidAutoPublish }: ReturnType<typeof useReleaseSettings>) {
+  if (isError) return <LoadErrorBanner message="Could not load the release settings." />;
+  if (!saved) return <CardSkeleton />;
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <h3 className="text-sm font-semibold mb-4">Mobile Release Automation</h3>
-      <SettingRow
-        title="Auto-publish Android to Google Play Internal testing"
-        hint="Every merge to develop builds the Staff, Member and Trainer Android apps and uploads them to the Internal testing track. Production is never touched."
-        last
-      >
-        <ToggleSwitch on={androidAutoPublishOn} onToggle={toggleAndroidAutoPublish} ariaLabel="Toggle Android auto-publish to internal testing" />
-      </SettingRow>
+      <div className="flex items-center justify-between py-3">
+        <div>
+          <p className="text-sm font-medium">Auto-publish Android to Google Play Internal testing</p>
+          <p className="text-xs text-muted-foreground">
+            Every merge to develop builds the Staff, Member and Trainer Android apps and uploads them to the Internal testing track. Production is never touched.
+          </p>
+        </div>
+        <ToggleSwitch on={saved.androidInternalAutoPublish} onToggle={toggleAndroidAutoPublish} ariaLabel="Toggle Android auto-publish to internal testing" />
+      </div>
       <p className="text-xs text-muted-foreground">
-        {updatedAt ? `Last changed ${new Date(updatedAt).toLocaleString()}` : 'On by default — never changed.'}
+        {saved.updatedAt ? `Last changed ${formatDateTime(saved.updatedAt)}` : 'On by default — never changed.'}
         {' '}iOS TestFlight uploads are not affected by this switch.
       </p>
     </div>
@@ -181,35 +148,18 @@ const PDPL_ITEMS: { label: string; status: string }[] = [
 
 export function PdplComplianceTab() {
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
-          <Shield className="h-4 w-4 text-primary" />
-          Egypt PDPL Compliance Status
-        </h3>
-        <div className="grid grid-cols-2 gap-4">
-          {PDPL_ITEMS.map((item) => (
-            <div key={item.label} className="flex items-center justify-between py-3 border-b">
-              <span className="text-sm">{item.label}</span>
-              <StatusBadge variant="active" label={item.status} />
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <h3 className="text-sm font-semibold mb-4">Data Retention Settings</h3>
-        <div className="grid grid-cols-2 gap-4">
-          <LabeledField label="Deleted Account Data Retention">
-            <select className={INPUT_CLASS}>
-              <option>30 days</option><option>60 days</option><option>90 days</option>
-            </select>
-          </LabeledField>
-          <LabeledField label="Audit Log Retention">
-            <select className={INPUT_CLASS}>
-              <option>1 year</option><option>2 years</option><option>5 years</option>
-            </select>
-          </LabeledField>
-        </div>
+    <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
+        <Shield className="h-4 w-4 text-primary" />
+        Egypt PDPL Compliance Status
+      </h3>
+      <div className="grid grid-cols-2 gap-4">
+        {PDPL_ITEMS.map((item) => (
+          <div key={item.label} className="flex items-center justify-between py-3 border-b">
+            <span className="text-sm">{item.label}</span>
+            <StatusBadge variant="active" label={item.status} />
+          </div>
+        ))}
       </div>
     </div>
   );

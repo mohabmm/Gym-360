@@ -47,8 +47,7 @@ export function useCreateAnnouncement() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      title: string; titleAr: string; body: string; bodyAr: string;
-      targetAudience: string; targetSection?: string; isActive: boolean; expiresAt?: string;
+      title: string; body: string; targetAudience: string; isActive: boolean;
     }) => {
       const res = await apiClient.post(`/gyms/${gymId}/announcements`, {
         title: data.title,

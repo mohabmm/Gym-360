@@ -19,6 +19,7 @@ namespace GymApp.Tests.Integration.Pt;
 /// </summary>
 public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
 {
+    private const string Stories = "api/v1/progress/stories";
     private static readonly byte[] Jpeg = { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0xFF, 0xD9 };
 
     private readonly Guid _coachId = Guid.NewGuid();
@@ -101,6 +102,53 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
         (await DataOf(again)).GetProperty("weeks").GetInt32().Should().Be(0);
     }
 
+    // What the member agreed to is what others are shown: which photo is which, no name when they
+    // hid it, nothing once the gym said no or they deleted one of the two photos.
+    [Fact]
+    public async Task A_story_is_shown_only_as_its_member_agreed()
+    {
+        var (desk, author, viewer) = await GymWithStoriesAsync();
+        byte[] before = [.. Jpeg, 1], after = [.. Jpeg, 2];
+        var photo = await UploadAsync(author, before, daysAgo: 40);
+        var pair = new { beforePhotoId = photo, afterPhotoId = await UploadAsync(author, after, daysAgo: 2), anonymous = true, consentText = "أوافق" };
+
+        var refused = await ShareAsync(author, pair);
+        (await desk.PostAsync($"{Stories}/{refused}/reject", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ListAsync(viewer, Stories)).Should().BeEmpty();
+        (await ListAsync(author, $"{Stories}/mine")).Single().GetProperty("status").GetString().Should().Be("Rejected");
+
+        var shown = await ShareAsync(author, pair);
+        (await desk.PostAsync($"{Stories}/{shown}/approve", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ListAsync(viewer, Stories)).Single().GetProperty("displayName").ValueKind.Should().Be(JsonValueKind.Null);
+        (await viewer.GetByteArrayAsync($"{Stories}/{shown}/before")).Should().Equal(before);
+        (await viewer.GetByteArrayAsync($"{Stories}/{shown}/after")).Should().Equal(after);
+
+        (await viewer.DeleteAsync($"api/v1/progress/photos/{photo}")).IsSuccessStatusCode.Should().BeFalse("it is not theirs");
+        (await author.DeleteAsync($"api/v1/progress/photos/{photo}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ListAsync(viewer, Stories)).Should().BeEmpty();
+        (await viewer.GetAsync($"{Stories}/{shown}/after")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ListAsync(author, $"api/v1/progress/photos?gymId={_gymId}&page=1&pageSize=10")).Should().ContainSingle();
+    }
+
+    /// <summary>A gym with stories on, its desk and two members of one coach.</summary>
+    private async Task<(HttpClient Desk, HttpClient Author, HttpClient Viewer)> GymWithStoriesAsync()
+    {
+        _gymId = await PtTestGym.RegisterAsync(Factory.Services, _authorId);
+        var desk = CreateStaffClient(_deskId, _gymId);
+        await AssignTrialAsync(desk, _authorId);
+        await AssignTrialAsync(desk, _viewerId);
+        await EnableAsync(FeatureKeys.ProgressPhotos);
+        await EnableAsync(FeatureKeys.PtSuccessStories);
+        return (desk, CreateTraineeClient(_authorId, _gymId), CreateTraineeClient(_viewerId, _gymId));
+    }
+
+    private static async Task<Guid> ShareAsync(HttpClient author, object story)
+    {
+        var sent = await author.PostAsJsonAsync(Stories, story);
+        sent.StatusCode.Should().Be(HttpStatusCode.OK, await sent.Content.ReadAsStringAsync());
+        return (await DataOf(sent)).GetProperty("id").GetGuid();
+    }
+
     [Fact]
     public async Task Schema_patch_adds_stories_table_and_photo_storage_key_to_old_gym_schemas_idempotently()
     {
@@ -165,7 +213,8 @@ INSERT INTO [{schema}].[progress_photos] VALUES (NEWID());");
     {
         var response = await client.GetAsync(url);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return (await DataOf(response)).EnumerateArray().ToList();
+        var data = await DataOf(response);
+        return (data.ValueKind == JsonValueKind.Array ? data : data.GetProperty("items")).EnumerateArray().ToList();
     }
 
     private static async Task<JsonElement> DataOf(HttpResponseMessage response) =>

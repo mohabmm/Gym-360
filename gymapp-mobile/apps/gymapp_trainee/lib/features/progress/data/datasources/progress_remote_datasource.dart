@@ -1,9 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
-import '../models/body_metrics_query.dart';
 import '../models/progress_photo_sets.dart';
 
-export '../models/body_metrics_query.dart';
 
 class ProgressRemoteDataSource {
   final ApiClient _apiClient;
@@ -25,18 +23,6 @@ class ProgressRemoteDataSource {
       },
       parser: (data) =>
           ProgressDashboardModel.fromJson(data as Map<String, dynamic>),
-    );
-  }
-
-  /// BE GET /progress/body-metrics requires userId, gymId.
-  Future<List<BodyMetricEntryModel>> getBodyMetrics(
-      BodyMetricsQuery query) async {
-    return _apiClient.get<List<BodyMetricEntryModel>>(
-      ApiEndpoints.bodyMetrics,
-      queryParameters: query.toQueryParameters(),
-      parser: (data) => (data as List<dynamic>)
-          .map<BodyMetricEntryModel>((e) => BodyMetricEntryModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
     );
   }
 
@@ -66,15 +52,6 @@ class ProgressRemoteDataSource {
         'pageSize': pageSize,
       },
       parser: (data) => photoSetsFrom(data is Map ? data['items'] as List? ?? const [] : data as List? ?? const []),
-    );
-  }
-
-  /// BE POST /progress/photos returns Guid (photo ID), 201.
-  Future<String> uploadProgressPhoto(Map<String, dynamic> body) async {
-    return _apiClient.post<String>(
-      ApiEndpoints.progressPhotos,
-      data: body,
-      parser: (data) => data.toString(),
     );
   }
 

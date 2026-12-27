@@ -4,7 +4,7 @@ import { useAnnouncements, useCreateAnnouncement, useDeleteAnnouncement, useUpda
 import { DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
 
 const URL = `/gyms/${GYM}/announcements`;
-const EID = { title: 'Eid hours', titleAr: '', body: 'Open 4pm', bodyAr: '', targetAudience: 'members', isActive: true };
+const EID = { title: 'Eid hours', body: 'Open 4pm', targetAudience: 'members', isActive: true };
 
 test('publishing an announcement sends it to the chosen people right away', async () => {
   const sent = fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1' });
@@ -22,12 +22,6 @@ test('"Save as draft" is a draft from the first moment, in one step', async () =
   await runMutation(useCreateAnnouncement, { ...EID, isActive: false });
   expect(sent).toHaveLength(1);
   expect(sent[0]).toMatchObject({ method: 'POST', body: { title: 'Eid hours', isDraft: true } });
-});
-
-test("a draft's end date is not used as the day it goes out", async () => {
-  const sent = fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1' });
-  await runMutation(useCreateAnnouncement, { ...EID, isActive: false, expiresAt: '2027-01-30T00:00:00.000Z' });
-  expect(sent[0].body).toMatchObject({ scheduledAt: null });
 });
 
 test('an announcement shows its text, who it is for and whether it is out', async () => {

@@ -1,0 +1,37 @@
+BroadcastCommand
+  GymId: needed, a real one
+  SenderId: needed, a real one
+  Content: needed, not blank, up to 4000 letters
+  RecipientIds: needed, at least one
+  RecipientIds.0: optional
+CreateConversationCommand
+  GymId: needed, a real one
+  Participant1: needed, a real one
+  Participant2: needed, a real one
+MarkAllNotificationsReadCommand
+  UserId: needed, a real one
+MarkMessagesReadCommand
+  ConversationId: needed, a real one
+  UserId: needed, a real one
+MarkNotificationReadCommand
+  NotificationId: needed, a real one
+  UserId: needed, a real one
+RegisterDeviceTokenCommand
+  UserId: needed, a real one
+  Token: needed, not blank, up to 512 letters
+  Platform: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+RemoveDeviceTokenCommand
+  UserId: needed, a real one
+  Token: needed, not blank, up to 512 letters
+SendMessageCommand
+  ConversationId: needed, a real one
+  SenderId: needed, a real one
+  Content: needed, not blank, up to 4000 letters
+  MediaUrl: optional, up to 500 letters
+  MediaType: optional, not blank, at least 5 letters, only in its own form, up to 5 letters
+UpdateNotificationPreferencesCommand
+  UserId: needed, a real one
+  GymId: optional
+  Preferences: needed
+  Preferences.0: optional
+  Preferences.0.NotificationType: needed, not blank, any length

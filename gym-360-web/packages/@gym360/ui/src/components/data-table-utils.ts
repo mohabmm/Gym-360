@@ -2,9 +2,10 @@ import type { ColumnFiltersState, Row, Table } from '@tanstack/react-table';
 import { downloadCsv } from '../lib/csv';
 
 /** Downloads the given rows' visible-column values as `export.csv`. */
-export function exportRowsToCsv<TData>(table: Table<TData>, rows: Row<TData>[]) {
+/** Saves every row the search and filters leave, in the order shown: not only the page on screen. */
+export function exportRowsToCsv<TData>(table: Table<TData>) {
   const headers = table.getVisibleLeafColumns().map((col) => col.id);
-  const csvRows = rows.map((row) =>
+  const csvRows = table.getPrePaginationRowModel().rows.map((row) =>
     headers.map((header) => {
       const cell = row.getAllCells().find((c) => c.column.id === header);
       return cell ? String(cell.getValue() ?? '') : '';

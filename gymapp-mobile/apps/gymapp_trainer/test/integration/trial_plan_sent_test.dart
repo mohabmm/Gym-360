@@ -22,9 +22,9 @@ void main() {
         id: 'trial-2', memberId: 'm2', memberName: 'Omar Said', totalSessions: 2, status: 'Exhausted', isTrial: true),
   ];
 
-  Future<void> pump(WidgetTester tester, {required bool sendFails, int? pick}) async {
+  Future<void> pump(WidgetTester tester, {required bool sendFails, int? pick, String refusal = 'SERVER_ERROR'}) async {
     t.adapter.onPost(ApiEndpoints.trialRecap('trial-1'),
-        respond: (_) => sendFails ? t.adapter.error(500, code: 'SERVER_ERROR', message: 'boom') : t.adapter.noContent());
+        respond: (_) => sendFails ? t.adapter.error(500, code: refusal, message: 'boom') : t.adapter.noContent());
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -76,5 +76,12 @@ void main() {
     expect(find.text('تعذّر الإرسال، حاول مرة أخرى'), findsOneWidget);
     expect(find.text('بداية قوية، ٣ مرات في الأسبوع'), findsOneWidget, reason: 'the note is still there to send again');
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'إرسال للعميل')).onPressed, isNotNull);
+  });
+
+  testWidgets('switched off for the gym meanwhile: the coach is told it was not sent', (tester) async {
+    await pump(tester, sendFails: true, refusal: 'FEATURE_DISABLED:${FeatureFlagKeys.ptTrialRecap}');
+
+    expect(find.text('ماتبعتتش: إرسال الخطة مقفول في الجيم دلوقتي.'), findsOneWidget);
+    expect(find.text('اتبعتت ✓'), findsNothing);
   });
 }

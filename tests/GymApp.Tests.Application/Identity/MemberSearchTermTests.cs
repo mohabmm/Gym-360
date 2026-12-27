@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Text;
 using GymApp.Modules.Identity.Application.Common;
 
 namespace GymApp.Tests.Application.Identity;

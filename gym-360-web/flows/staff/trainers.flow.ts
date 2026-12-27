@@ -45,7 +45,9 @@ test('a coach is added in two steps: an account, then a place in this gym', asyn
   await enter('receptionist', '/trainers');
   await button(page, /Add Trainer/).click();
   const window = dialog(page, 'Add Trainer');
-  for (const [label, value] of [['Name (English)', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
+  // Only what the server keeps is asked for.
+  await expect(window.locator('input')).toHaveCount(3);
+  for (const [label, value] of [['Name', 'Hany Salah'], ['Email', 'hany@x.com'], ['Phone', '01000000001']]) await field(window, label).fill(value);
   await button(window, 'Add Trainer').click();
   await expect(page.getByText('Hany Salah added.')).toBeVisible();
   await expect(page.getByText('Login: hany@x.com / password first-pass')).toBeVisible();
@@ -107,15 +109,29 @@ test.describe('the page of one coach', () => {
   test('his clients and his sessions', async ({ page, room, enter }) => {
     await room.answers({
       [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
-      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1234567890', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
+      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
     });
     await enter('manager', '/trainers/t1');
     await button(page, 'Members').click();
     await expect(page.locator('main a[href="/members/m1"]')).toContainText('#101 · 010');
     await button(page, 'Sessions').click();
     await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+    await expect(page.getByText('Ali Hassan · Personal')).toBeVisible();
     expect((await room.sent('GET /scheduling/sessions')).query).toMatchObject({ gymId: 'gym-1', trainerId: 't1' });
   });
+});
+
+test('what members said about a coach is shown, the newest first', async ({ page, room, enter }) => {
+  const said = (id: string, clientId: string, stars: number, createdAt: string) => ({ id, trainerId: 't1', clientId, sessionId: 's1', stars, comment: `Words of ${id}`, createdAt });
+  await room.answers({
+    [`GET ${T1}`]: OMAR, [`GET ${T1}/rate`]: { ratePerSession: 150, effectiveFrom: '2026-12-01T00:00:00Z' },
+    'GET /gamification/trainers/t1/ratings': [said('r1', 'm1', 2, '2026-12-01T10:00:00Z'), said('r2', 'gone', 5, '2026-12-20T10:00:00Z')],
+  });
+  await enter('manager', '/trainers/t1');
+  await button(page, 'Ratings').click();
+  const ratings = box(page, 'Client Ratings');
+  await expect(ratings).toContainText(/A former member[\s\S]*5\/5[\s\S]*Words of r2[\s\S]*Ali Hassan[\s\S]*2\/5[\s\S]*Words of r1/);
+  await expect(page.getByText('No ratings submitted yet.')).toHaveCount(0);
 });
 
 test('a coach who does not exist says so', async ({ page, room, enter }) => {

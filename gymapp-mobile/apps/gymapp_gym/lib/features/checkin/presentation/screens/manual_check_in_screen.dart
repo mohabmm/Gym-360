@@ -71,7 +71,6 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(

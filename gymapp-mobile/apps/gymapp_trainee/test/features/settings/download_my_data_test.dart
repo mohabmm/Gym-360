@@ -24,8 +24,6 @@ void main() {
       await PhoneScene(const SettingsScreen(), locale: Locale(locale), overrides: [
         authProvider.overrideWith(SignedInMember.new),
         themeModeProvider.overrideWith((ref) => ThemeMode.light),
-        unitSystemProvider.overrideWith((ref) => UnitSystem.metric),
-        testModeProvider.overrideWith((ref) => false),
         settingsRepositoryProvider.overrideWithValue(_BrokenServer()),
       ]).show(tester, Phone.iphone);
 

@@ -28,7 +28,8 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
 
   Future<void> _addNote() async {
     final content = _noteController.text.trim();
-    if (content.isEmpty) return;
+    // A second tap before the button is redrawn as busy must not write the note twice.
+    if (content.isEmpty || _isSaving) return;
 
     setState(() => _isSaving = true);
     try {

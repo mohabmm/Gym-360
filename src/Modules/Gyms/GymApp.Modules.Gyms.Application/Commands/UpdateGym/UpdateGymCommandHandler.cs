@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Domain.Errors;
@@ -11,11 +12,13 @@ internal sealed class UpdateGymCommandHandler : ICommandHandler<UpdateGymCommand
 {
     private readonly IGymRepository _gymRepository;
     private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly IGymProvisioner _registry;
 
-    public UpdateGymCommandHandler(IGymRepository gymRepository, IGymsUnitOfWork unitOfWork)
+    public UpdateGymCommandHandler(IGymRepository gymRepository, IGymsUnitOfWork unitOfWork, IGymProvisioner registry)
     {
         _gymRepository = gymRepository;
         _unitOfWork = unitOfWork;
+        _registry = registry;
     }
 
     public async Task<Result> Handle(UpdateGymCommand request, CancellationToken cancellationToken)
@@ -52,6 +55,7 @@ internal sealed class UpdateGymCommandHandler : ICommandHandler<UpdateGymCommand
 
         _gymRepository.Update(gym);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _registry.RenameAsync(gym.Id, gym.Name, cancellationToken);
 
         return Result.Success();
     }

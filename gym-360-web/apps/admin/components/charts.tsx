@@ -10,6 +10,19 @@ const GRID_STROKE = '#E2E8F0';
 /** Formats an axis value in thousands, e.g. 12000 → "12K". */
 export const thousands = (v: number) => `${(v / 1000).toFixed(0)}K`;
 
+/** The server sends a change of exactly 0 for "not measured yet": the card then shows no arrow instead of a proud +0%. */
+export const measured = (change: number) => change || undefined;
+
+/** What a chart says while there is nothing to draw: an empty frame looks broken. */
+function NothingYet({ title }: { title: string }) {
+  return (
+    <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <p className="py-16 text-center text-sm text-muted-foreground">Not measured yet.</p>
+    </div>
+  );
+}
+
 interface CardProps<T> {
   title: string;
   subtitle: string;
@@ -25,6 +38,7 @@ interface AreaTrendCardProps<T> extends CardProps<T> {
 
 /** Green filled area chart of `value` over `date`. */
 export function AreaTrendCard<T>({ title, subtitle, data, gradientId, yTickFormatter, valueFormatter }: AreaTrendCardProps<T>) {
+  if (data.length === 0) return <NothingYet title={title} />;
   return (
     <ChartContainer title={title} subtitle={subtitle}>
       <AreaChart data={data}>
@@ -47,6 +61,7 @@ export function AreaTrendCard<T>({ title, subtitle, data, gradientId, yTickForma
 
 /** Vertical bar chart of `value` over `date`. */
 export function BarTrendCard<T>({ title, subtitle, data, color }: CardProps<T> & { color: string }) {
+  if (data.length === 0) return <NothingYet title={title} />;
   return (
     <ChartContainer title={title} subtitle={subtitle}>
       <BarChart data={data}>

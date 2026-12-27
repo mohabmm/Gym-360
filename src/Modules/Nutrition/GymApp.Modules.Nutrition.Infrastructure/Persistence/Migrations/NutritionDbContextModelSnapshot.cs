@@ -305,6 +305,7 @@ namespace GymApp.Modules.Nutrition.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(2000);
 
                     b.Property<int>("TotalMl")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")

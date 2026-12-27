@@ -31,9 +31,6 @@ class SchedulingRepository {
           String sessionId, Map<String, dynamic> body) =>
       _remoteDataSource.logMemberFeedback(sessionId, body);
 
-  Future<List<String>> getAvailabilitySlots(AvailabilitySlotsQuery query) =>
-      _remoteDataSource.getAvailabilitySlots(query);
-
   Future<WeeklyAvailabilityModel> getWeeklyAvailability(
           WeeklyAvailabilityQuery query) =>
       _remoteDataSource.getWeeklyAvailability(query);

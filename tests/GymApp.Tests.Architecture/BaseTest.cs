@@ -40,6 +40,9 @@ public abstract class BaseTest
         return Assembly.Load(assemblyName);
     }
 
+    internal static IEnumerable<Assembly> InfrastructureAssemblies =>
+        ModuleNames.Select(module => GetAssembly(module, "Infrastructure")).Append(GetCommonAssembly("Infrastructure"));
+
     protected static IEnumerable<object[]> AllModules()
     {
         return ModuleNames.Select(m => new object[] { m });
@@ -73,6 +76,18 @@ public abstract class BaseTest
             type.IsPublic.Should().BeFalse(
                 $"{kind} {type.FullName} should be internal (not public)");
         }
+    }
+
+    /// <summary>The repository's folder, for tests that read files which are not compiled.</summary>
+    internal static string RepoRoot { get; } = FindRepoRoot();
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "GymApp.sln")))
+            dir = dir.Parent;
+
+        return dir?.FullName ?? throw new InvalidOperationException("GymApp.sln not found above the test output folder.");
     }
 
     private static string FormatFailingTypes(IEnumerable<string>? typeNames)

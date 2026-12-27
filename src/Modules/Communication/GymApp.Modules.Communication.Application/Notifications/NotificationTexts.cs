@@ -38,9 +38,11 @@ internal static class NotificationTexts
 
     public static NotificationText StreakMilestone(int milestoneDay, string streakType) => new(
         "إنجاز جديد!",
-        $"مبروك! وصلت إلى {milestoneDay.ToString(Inv)} يوم متتالي.",
+        $"مبروك! بقالك {Days(milestoneDay)} ورا بعض {(streakType == "DailyCheckIn" ? "بتيجي الجيم" : "بتتمرن")}.",
         "Streak Milestone!",
-        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {streakType} streak!");
+        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {(streakType == "DailyCheckIn" ? "check-in" : "workout")} streak!");
+
+    private static string Days(int count) => count is >= 3 and <= 10 ? $"{count.ToString(Inv)} أيام" : $"{count.ToString(Inv)} يوم";
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",

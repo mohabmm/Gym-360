@@ -43,6 +43,41 @@ public sealed class MyAccountIntegrationTests : BaseIntegrationTest
         await SignInAsync(NewPassword).ShouldBeAsync(HttpStatusCode.OK);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_new_password_signs_the_other_phones_out(bool saysWhichPhone)
+    {
+        var otherPhone = await SessionAsync();
+        var thisPhone = await SessionAsync();
+
+        await _me.PostAsync(ChangePassword, new
+        {
+            currentPassword = AccountSeed.Password,
+            newPassword = NewPassword,
+            refreshToken = saysWhichPhone ? thisPhone : null
+        }).ShouldBeAsync(HttpStatusCode.OK);
+
+        await ContinueAsync(otherPhone).ShouldBeAsync(HttpStatusCode.Unauthorized);
+        await ContinueAsync(thisPhone).ShouldBeAsync(saysWhichPhone ? HttpStatusCode.OK : HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_wrong_old_password_signs_nobody_out()
+    {
+        var phone = await SessionAsync();
+
+        await _me.PostAsync(ChangePassword, new { currentPassword = "Wrong1Password!", newPassword = NewPassword }).ShouldBeAsync(HttpStatusCode.Unauthorized);
+
+        await ContinueAsync(phone).ShouldBeAsync(HttpStatusCode.OK);
+    }
+
+    private async Task<string> SessionAsync() =>
+        (await SignInAsync(AccountSeed.Password).DataAsync()).GetProperty("refreshToken").GetString()!;
+
+    private Task<HttpResponseMessage> ContinueAsync(string session) =>
+        HttpClient.PostAsync("api/v1/identity/refresh-token", new { refreshToken = session });
+
     [Fact]
     public async Task A_new_password_is_as_strong_as_one_chosen_at_sign_up()
     {
