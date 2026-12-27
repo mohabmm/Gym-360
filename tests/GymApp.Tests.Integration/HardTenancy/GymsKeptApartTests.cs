@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -97,5 +98,25 @@ public sealed class GymsKeptApartTests : HardTenancyTest
         var gym = await OpenGymAsync();
 
         (await Factory.CreateClient().GetAsync(PaymentsOf(gym))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // Members join by the gym's code. Gyms from before the code was kept in the shared list are looked up in their own tables.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_gym_is_found_by_its_code_however_it_is_typed(bool codeOnlyInItsOwnTables)
+    {
+        await OpenGymAsync();
+        var gym = await OpenGymAsync();
+        if (codeOnlyInItsOwnTables)
+            await ExecuteSqlAsync($"UPDATE gyms_registry.gyms SET GymCode = NULL WHERE GymId = '{gym.GymId}'");
+        using var scope = Factory.Services.CreateScope();
+        var registry = scope.ServiceProvider.GetRequiredService<IGymRegistry>();
+
+        (await registry.FindByCodeAsync($" {gym.GymCode!.ToLowerInvariant()} "))!.GymId.Should().Be(gym.GymId);
+        (await registry.FindByCodeAsync("??????")).Should().BeNull();
+        (await registry.FindByCodeAsync(" ")).Should().BeNull();
+        await ExecuteSqlAsync($"UPDATE gyms_registry.gyms SET Status = 'Suspended' WHERE GymId = '{gym.GymId}'");
+        (await registry.FindByCodeAsync(gym.GymCode)).Should().BeNull("a closed gym takes no new members");
     }
 }
