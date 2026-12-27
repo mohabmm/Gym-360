@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   useInvalidateQueries,
+  ADMIN,
   GYMS,
   apiGet,
   apiPost,
@@ -15,16 +16,13 @@ import type {
   ApiResponse,
 } from '@gym360/ui';
 
-// The API returns a paginated envelope: { data: { items: [...], page, pageSize, ... } }
-// The admin UI wants a flat array, so unwrap items here and normalise
-// casing/missing-field differences between the DTO and what the UI expects.
-type PagedItems = { items: Array<Record<string, unknown>> };
+type Raw = Record<string, any>;
+type PagedItems = { items: Raw[] };
 
-// Accepts either a bare array or a paginated `{ items }` envelope.
-function unwrapItems(raw: unknown): unknown[] {
+/** The rows of an answer, whether the server sends a bare list or a page of one. */
+function rowsOf(raw: unknown): Raw[] {
   if (Array.isArray(raw)) return raw;
-  const items = (raw as PagedItems | undefined)?.items;
-  return Array.isArray(items) ? items : [];
+  return (raw as PagedItems | undefined)?.items ?? [];
 }
 
 const lower = (value: unknown): string => String(value ?? '').toLowerCase();
@@ -35,53 +33,45 @@ const PAYMENT_STATUS: Record<string, string> = { graceperiod: 'warning' };
 
 const mapped = (names: Record<string, string>, value: unknown) => names[lower(value)] ?? lower(value);
 
-// Fields shared by the list and detail DTO normalisers.
-function normalizeGymCommon(raw: Record<string, any>) {
+/** What the list and the page of a gym show the same way. */
+function toGym(raw: Raw) {
   return {
     ...raw,
     status: mapped(GYM_STATUS, raw.status),
     paymentStatus: mapped(PAYMENT_STATUS, raw.paymentStatus),
     ownerName: raw.ownerName ?? '',
-    planName: raw.planName ?? '',
-    activeMemberCount: raw.activeMemberCount ?? raw.memberCount ?? 0,
-    activeTrainerCount: raw.activeTrainerCount ?? raw.trainerCount ?? 0,
+    activeMemberCount: raw.memberCount ?? 0,
+    activeTrainerCount: raw.trainerCount ?? 0,
   };
 }
 
-function normalizeGym(raw: Record<string, any>): GymListItem {
-  return {
-    ...normalizeGymCommon(raw),
-    city: raw.city ?? raw.address?.city ?? '',
-    monthlyRevenue: raw.monthlyRevenue ?? 0,
-  } as GymListItem;
+/** A gym's plan and what it pays the platform each month. A gym with no plan is not in the server's list. */
+interface GymPlan {
+  gymId: string;
+  planName: string;
+  monthlyPriceEgp: number;
+}
+
+function toListItem(raw: Raw, plan: GymPlan | undefined): GymListItem {
+  return { ...toGym(raw), city: raw.address?.city ?? '', planName: plan?.planName ?? '', monthlyRevenue: plan?.monthlyPriceEgp ?? 0 } as unknown as GymListItem;
 }
 
 // Without a page size the API sends the first 20 gyms only; 100 is its largest page.
 const ALL_GYMS = { page: 1, pageSize: 100 };
 
-export function useGyms(params?: { search?: string; status?: string; city?: string; page?: number; pageSize?: number }) {
+/**
+ * Every gym with its plan and its monthly price, which the server keeps apart. When the plans can't be
+ * read the whole list fails: "no plan, EGP 0" for every gym would look like the truth.
+ */
+export function useGyms() {
   return useQuery<ApiResponse<GymListItem[]>, Error>({
-    queryKey: ['gyms', JSON.stringify(params ?? {})],
+    queryKey: ['gyms', 'all'],
     queryFn: async () => {
-      const res = await apiGet<PagedItems | GymListItem[]>(
-        GYMS.LIST,
-        { ...ALL_GYMS, ...params },
-      );
-      const items = unwrapItems(res.data);
-      return { ...res, data: items.map((g) => normalizeGym(g as Record<string, any>)) };
+      const [gyms, plans] = await Promise.all([apiGet<PagedItems>(GYMS.LIST, ALL_GYMS), apiGet<GymPlan[]>(ADMIN.GYM_PLANS)]);
+      const planOf = new Map((plans.data ?? []).map((plan) => [plan.gymId, plan]));
+      return { ...gyms, data: rowsOf(gyms.data).map((raw) => toListItem(raw, planOf.get(raw.id))) };
     },
   });
-}
-
-function normalizeGymDetail(raw: Record<string, any>): Gym {
-  return {
-    ...normalizeGymCommon(raw),
-    amenities: raw.amenities ?? [],
-    sections: raw.sections ?? [],
-    operatingHours: raw.operatingHours ?? [],
-    seasonalHours: raw.seasonalHours ?? [],
-    socialMedia: raw.socialMedia ?? {},
-  } as Gym;
 }
 
 export function useGym(id: string) {
@@ -89,36 +79,31 @@ export function useGym(id: string) {
     queryKey: ['gyms', id],
     enabled: !!id,
     queryFn: async () => {
-      const res = await apiGet<Record<string, any>>(GYMS.DETAIL(id));
-      return { ...res, data: normalizeGymDetail(res.data ?? {}) } as ApiResponse<Gym>;
+      const res = await apiGet<Raw>(GYMS.DETAIL(id));
+      return { ...res, data: toGym(res.data) as unknown as Gym };
     },
   });
 }
 
-function toPendingGym(g: Record<string, any>): PendingGym {
+function toPendingGym(raw: Raw): PendingGym {
   return {
-    id: String(g.id),
-    name: String(g.name),
-    ownerName: String(g.ownerName ?? ''),
-    ownerEmail: String(g.contact?.email ?? g.ownerEmail ?? ''),
-    ownerPhone: String(g.contact?.phone ?? g.ownerPhone ?? ''),
-    city: String(g.address?.city ?? g.city ?? ''),
-    district: String(g.address?.state ?? g.district ?? ''),
-    requestedPlan: String(g.requestedPlan ?? ''),
-    submittedAt: String(g.createdAt ?? ''),
-    notes: g.notes ?? undefined,
+    id: raw.id,
+    name: raw.name,
+    ownerName: raw.ownerName ?? '',
+    ownerEmail: raw.contact?.email ?? '',
+    ownerPhone: raw.contact?.phone ?? '',
+    city: raw.address?.city ?? '',
+    district: raw.address?.state ?? '',
+    submittedAt: raw.createdAt,
   };
 }
 
 export function usePendingGyms() {
-  // Backend now exposes GET /gyms/pending. Map the response (GymResponse) to the simpler
-  // PendingGym shape the onboarding UI expects.
   return useQuery<ApiResponse<PendingGym[]>, Error>({
     queryKey: ['gyms', 'pending'],
     queryFn: async () => {
-      const res = await apiGet<Array<Record<string, any>>>(GYMS.PENDING);
-      const items = Array.isArray(res.data) ? res.data : [];
-      return { ...res, data: items.map(toPendingGym) } as ApiResponse<PendingGym[]>;
+      const res = await apiGet<Raw[]>(GYMS.PENDING);
+      return { ...res, data: rowsOf(res.data).map(toPendingGym) };
     },
   });
 }
@@ -171,26 +156,28 @@ export function useRejectGym() {
 }
 
 // People come with split names and the API's own field names.
-function toPerson(raw: Record<string, any>) {
-  return { ...raw, name: raw.name ?? ([raw.firstName, raw.lastName].filter(Boolean).join(' ') || '—') };
+function toPerson(raw: Raw) {
+  return { ...raw, name: [raw.firstName, raw.lastName].filter(Boolean).join(' ') || '—' };
 }
 
-function toMember(raw: Record<string, any>): MemberListItem {
+function toMember(raw: Raw): MemberListItem {
   return { ...toPerson(raw), id: raw.memberId, status: raw.isFrozen ? 'frozen' : lower(raw.status), joinDate: raw.joinedAt } as MemberListItem;
 }
 
-function toTrainer(raw: Record<string, any>): TrainerListItem {
+function toTrainer(raw: Raw): TrainerListItem {
   return { ...toPerson(raw), id: raw.trainerId, status: mapped({ approved: 'active' }, raw.status) } as unknown as TrainerListItem;
 }
 
-// First page (50) of a gym-scoped roster endpoint, flattened to an array.
-function useGymRoster<T>(gymId: string, resource: 'members' | 'trainers', toRow: (raw: Record<string, any>) => T) {
+/** People shown on a gym's page: the first of them, the page says how many there are in all. */
+export const ROSTER_PAGE = 100;
+
+function useGymRoster<T>(gymId: string, resource: 'members' | 'trainers', toRow: (raw: Raw) => T) {
   return useQuery<ApiResponse<T[]>, Error>({
     queryKey: ['gyms', gymId, resource],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiGet<PagedItems>(resource === 'members' ? GYMS.MEMBERS(gymId) : GYMS.TRAINERS(gymId), { page: 1, pageSize: 50 });
-      return { ...res, data: (unwrapItems(res.data) as Record<string, any>[]).map(toRow) };
+      const res = await apiGet<PagedItems>(resource === 'members' ? GYMS.MEMBERS(gymId) : GYMS.TRAINERS(gymId), { page: 1, pageSize: ROSTER_PAGE });
+      return { ...res, data: rowsOf(res.data).map(toRow) };
     },
   });
 }
@@ -235,16 +222,15 @@ export function useCreateGymStaff(gymId: string) {
 }
 
 export function useGymStaff(gymId: string) {
-  return useQuery<ApiResponse<Array<Record<string, any>>>, Error>({
+  return useQuery<ApiResponse<Raw[]>, Error>({
     queryKey: ['gyms', gymId, 'staff'],
     enabled: !!gymId,
     queryFn: async () => {
-      const res = await apiGet<{ items?: Array<Record<string, any>> } | Array<Record<string, any>>>(
+      const res = await apiGet<{ items?: Raw[] } | Raw[]>(
         GYMS.STAFF(gymId),
         { page: 1, pageSize: 100 },
       );
-      const items = unwrapItems(res.data) as Array<Record<string, any>>;
-      return { ...res, data: items };
+      return { ...res, data: rowsOf(res.data) };
     },
   });
 }

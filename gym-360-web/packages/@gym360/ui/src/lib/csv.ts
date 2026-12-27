@@ -1,7 +1,11 @@
 type Cell = string | number | null | undefined;
 
+/** Excel runs a cell that starts like this as a formula, even when it is somebody's name. A phone (+20 10…) is fine. */
+const FORMULA = /^[=@\t\r]|^[+-](?![\d ().-]+$)/;
+
 const quote = (cell: Cell) => {
-  const text = String(cell ?? '');
+  const raw = String(cell ?? '');
+  const text = typeof cell === 'string' && FORMULA.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 

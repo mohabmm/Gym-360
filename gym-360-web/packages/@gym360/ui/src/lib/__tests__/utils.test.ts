@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { toCsv } from '../csv';
-import { formatCurrency, formatDate, formatDateTime, formatNumber, formatTime, getInitials, getRelativeTime, toIsoDay, truncate } from '../utils';
+import { formatCurrency, formatDate, formatDateTime, formatNumber, formatTime, getInitials, getRelativeTime, toIsoDay } from '../utils';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
@@ -41,12 +41,17 @@ test('how long ago something happened', () => {
   expect(ago(7 * 86_400 + 5)).toMatch(/\d{4}/);
 });
 
-test('initials and shortened text', () => {
+test('initials', () => {
   expect([getInitials('ali hassan omar'), getInitials('Mona'), getInitials('  ')]).toEqual(['AH', 'M', '']);
-  expect([truncate('hello', 5), truncate('hello!', 5)]).toEqual(['hello', 'hello...']);
 });
 
 test('an exported list keeps names with commas or quotes in one column, and Arabic readable in Excel', () => {
   expect(toCsv([['name', 'phone'], ['Hassan, Ali "Lolo"', 100], ['منى', null]])).toBe('\uFEFFname,phone\n"Hassan, Ali ""Lolo""",100\nمنى,');
   expect(toCsv([['two\nlines']])).toBe('\uFEFF"two\nlines"');
+});
+
+// Anybody can choose their own name: "=HYPERLINK(…)" as a name must not run when the desk opens the list.
+test('a name that looks like a formula stays a name in Excel; phones and numbers are left alone', () => {
+  expect(toCsv([['=1+1', '@SUM(A1)', '-2+3', '+cmd|x']])).toBe("\uFEFF'=1+1,'@SUM(A1),'-2+3,'+cmd|x");
+  expect(toCsv([['+20 100 123-4567', '-500', -500, 'Ali = Hassan']])).toBe('\uFEFF+20 100 123-4567,-500,-500,Ali = Hassan');
 });

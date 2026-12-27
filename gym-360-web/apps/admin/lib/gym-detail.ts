@@ -25,8 +25,7 @@ export interface GymPlanSummary {
   plan: SubscriptionPlan | undefined;
 }
 
-export function summarizeGymPlan(gym: Gym, plans: SubscriptionPlan[]): GymPlanSummary {
-  const planName = gym.planName ?? '';
+export function summarizeGymPlan(gym: Pick<Gym, 'ownerName'>, planName: string, plans: SubscriptionPlan[]): GymPlanSummary {
   return {
     planNameLower: planName.toLowerCase(),
     planLabel: planName || 'No Plan',
