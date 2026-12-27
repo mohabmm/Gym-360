@@ -115,6 +115,7 @@ final memberDataResetProvider = Provider<void>((ref) {
   ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
     // Invalidating makes a provider load again but it still remembers the last value, so from
     // the second member on a failed reload must show its error, not what was there before.
+    ref.read(nobodySignedInProvider.notifier).state = next == null && previous != null;
     membersSeen.addAll([previous, next].whereType<String>());
     if (membersSeen.length > 1) ref.read(keepLastDataProvider.notifier).state = false;
     if (previous == null || previous == next) return;

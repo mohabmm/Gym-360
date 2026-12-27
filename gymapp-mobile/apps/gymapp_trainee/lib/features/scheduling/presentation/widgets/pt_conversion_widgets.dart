@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../../../home/domain/journey_snapshot.dart';
@@ -13,7 +14,8 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
 /// pt.trial_recap — the coach's latest post-trial plan, or null until one is sent.
-final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
+final myTrialRecapProvider = FutureProvider.autoDispose<TrialRecapModel?>((ref) async {
+  ref.keepForMember();
   try {
     return await ref.watch(apiClientProvider).get<TrialRecapModel>(
           ApiEndpoints.myTrialRecap,
@@ -28,13 +30,13 @@ final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
 
 /// The trainee's finished trial while they never had a paid package; null otherwise (a member
 /// who bought a package and finished it gets the renewal wording, not "trial ended").
-final finishedTrialProvider = Provider<SessionPackageModel?>((ref) {
+final finishedTrialProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return PackageBalance.of(all).finishedTrial;
 });
 
 /// True once the member is past the trial: a paid package ever, or one running now.
-final trialStageOverProvider = Provider<bool>((ref) {
+final trialStageOverProvider = Provider.autoDispose<bool>((ref) {
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return PackageBalance.of([...active, ...all]).trialStageOver;
@@ -161,7 +163,8 @@ class _KeepTrainingCard extends StatelessWidget {
 /// pt.package_interest — the trainee's own pending request. Every "I'm interested" / "Renew"
 /// button reads it, so after one tap all of them show "request sent" (also after a restart),
 /// until the desk sells the package or closes the lead.
-final myPackageInterestProvider = FutureProvider<MyPackageInterest>((ref) async {
+final myPackageInterestProvider = FutureProvider.autoDispose<MyPackageInterest>((ref) async {
+  ref.keepForMember();
   if (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) return MyPackageInterest.none;
   try {
     return await ref.watch(apiClientProvider).get<MyPackageInterest>(

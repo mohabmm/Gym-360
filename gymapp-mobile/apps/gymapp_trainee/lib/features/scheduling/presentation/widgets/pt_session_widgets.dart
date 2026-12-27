@@ -11,7 +11,7 @@ import '../../../home/presentation/widgets/journey_strings.dart';
 import 'pt_conversion_widgets.dart';
 
 /// Sessions the coach logged that wait for the trainee's confirmation (pt.dual_session_logging).
-final pendingConfirmationsProvider = Provider<List<SessionModel>>((ref) {
+final pendingConfirmationsProvider = Provider.autoDispose<List<SessionModel>>((ref) {
   final all = ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[];
   return all.where((s) => s.memberConfirmation == 'Pending').toList()
     ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));

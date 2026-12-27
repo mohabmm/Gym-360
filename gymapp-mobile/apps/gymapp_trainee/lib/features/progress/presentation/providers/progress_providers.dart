@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/progress_journey_api.dart';
 import '../../data/datasources/progress_remote_datasource.dart';
@@ -19,7 +20,8 @@ final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
 
 /// Dashboard includes streaks — no separate /progress/streaks endpoint on BE.
 final progressDashboardDetailProvider =
-    FutureProvider<ProgressDashboardModel>((ref) async {
+    FutureProvider.autoDispose<ProgressDashboardModel>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -35,7 +37,8 @@ final progressJourneyApiProvider = Provider<ProgressJourneyApi>((ref) {
 });
 
 /// pt.progress_measurements: progress since day one (all entries + goal).
-final progressJourneyProvider = FutureProvider<ProgressJourney>((ref) async {
+final progressJourneyProvider = FutureProvider.autoDispose<ProgressJourney>((ref) async {
+  ref.keepForMember();
   final gymId = ref.watch(authProvider).valueOrNull?.currentGymId;
   if (gymId == null || gymId.isEmpty) {
     return ProgressJourney.from(const ProgressJourneyModel(userId: '', entries: []));
@@ -63,7 +66,8 @@ void refreshProgress(WidgetRef ref) {
 final selectedMetricTypeProvider = StateProvider<String>((ref) => 'weight');
 
 final bodyMetricsProvider =
-    FutureProvider<List<BodyMetricEntryModel>>((ref) async {
+    FutureProvider.autoDispose<List<BodyMetricEntryModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -78,7 +82,8 @@ final bodyMetricsProvider =
 });
 
 final progressPhotosProvider =
-    FutureProvider<List<ProgressPhotoSetModel>>((ref) async {
+    FutureProvider.autoDispose<List<ProgressPhotoSetModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;

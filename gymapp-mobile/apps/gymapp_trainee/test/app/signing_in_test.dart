@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
 
 import '../helpers/member_screen.dart' show fillFields;
 import 'member_app.dart';
@@ -163,6 +164,48 @@ void _forgottenPasswordTests() {
   });
 }
 
+/// The next one to sign in is Sara, a new member with no coach yet.
+void _sarasTurn(GymServer server) {
+  final sara = {
+    ...member(),
+    'id': 'user-2',
+    'firstName': 'Sara',
+    'gymMemberships': [
+      {'gymId': 'gym-1', 'gymName': 'Test Gym', 'memberNumber': '100300', 'isActive': true},
+    ],
+  };
+  server.replies['POST ${ApiEndpoints.login}'] = {...server.replies['POST ${ApiEndpoints.login}'] as Map, 'user': sara};
+  server.answers[ApiEndpoints.profile] = sara;
+}
+
+/// What only Mona should read: her coach, sessions left, weight, notices.
+const _monasOwn = ['Omar', '7 من 10', '77.5', 'تذكير بالحصة'];
+
+const _screensOfHers = [
+  AppRoutes.home,
+  PlanRoutes.plan,
+  AppRoutes.workoutHistory,
+  AppRoutes.progress,
+  AppRoutes.schedule,
+  AppRoutes.bookSession,
+  AppRoutes.chat,
+  AppRoutes.notifications,
+  AppRoutes.leaderboard,
+  AppRoutes.checkin,
+  AppRoutes.membership,
+  AppRoutes.exerciseProgress,
+];
+
+/// Every text on [_screensOfHers].
+Future<List<String>> _readAll(WidgetTester tester, MemberApp app) async {
+  final read = <String>[];
+  for (final path in _screensOfHers) {
+    await app.go(tester, path);
+    read.addAll(tester.widgetList<RichText>(find.byType(RichText)).map((t) => t.text.toPlainText()));
+  }
+  return read;
+}
+
 void _signOutTests() {
   memberTest('goes back to the sign-in screen, and the next member sees only their own', (tester, app) async {
     await app.open(tester);
@@ -174,14 +217,29 @@ void _signOutTests() {
     expect(app.at, AppRoutes.login);
     expect(find.byKey(const Key('signed_out_notice')), findsNothing, reason: 'the member did this themselves');
 
-    final sara = {...member(), 'id': 'user-2', 'firstName': 'Sara'};
-    app.server.replies['POST ${ApiEndpoints.login}'] = {...app.server.replies['POST ${ApiEndpoints.login}'] as Map, 'user': sara};
-    app.server.answers[ApiEndpoints.profile] = sara;
+    _sarasTurn(app.server);
     app.server.refuse(ApiEndpoints.myPackages, 500);
     await _signIn(tester, app);
 
     expect(find.text('Sara'), findsOneWidget);
     expect(find.text('باقي 7 من 10 حصص'), findsNothing, reason: 'that was the first member');
+  });
+
+  memberTest('leaves nothing of theirs for the next member on the phone, even when nothing loads for that one',
+      (tester, app) async {
+    await app.open(tester);
+    final first = await _readAll(tester, app);
+    expect([for (final of in _monasOwn) if (first.any((text) => text.contains(of))) of], _monasOwn);
+    await app.go(tester, AppRoutes.settings);
+    await app.tap(tester, find.text('تسجيل الخروج'));
+    await app.tap(tester, find.text('خروج'));
+
+    _sarasTurn(app.server);
+    app.server.breakDown();
+    await _signIn(tester, app);
+    final next = await _readAll(tester, app);
+
+    expect([for (final text in next) if (_monasOwn.any(text.contains)) text], isEmpty);
   });
 
   memberTest('by the server says why the member is back on the sign-in screen', (tester, app) async {

@@ -8,7 +8,7 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
 /// The paid package that is about to run out (2 sessions or fewer left), if any.
-final lowPackageProvider = Provider<SessionPackageModel?>((ref) {
+final lowPackageProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return active.where((p) => !p.isTrial && p.remainingSessions > 0 && p.remainingSessions <= 2).firstOrNull;
 });
