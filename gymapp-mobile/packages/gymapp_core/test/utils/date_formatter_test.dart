@@ -108,11 +108,16 @@ void main() {
   });
 
   group('DateFormatter.getGreeting', () {
-    test('returns one of the expected greetings', () {
-      final ar = DateFormatter.getGreeting(locale: 'ar');
-      final en = DateFormatter.getGreeting(locale: 'en');
-      expect(['صباح الخير', 'مساء الخير'], contains(ar));
-      expect(['Good morning', 'Good afternoon', 'Good evening'], contains(en));
+    test('is a greeting, not the answer to one («مساء النور»), and changes at noon and at five', () {
+      (String, String) at(int hour, [int minute = 0]) {
+        final now = DateTime(2026, 12, 27, hour, minute);
+        return (DateFormatter.getGreeting(now: now), DateFormatter.getGreeting(locale: 'en', now: now));
+      }
+
+      expect(at(11, 59), ('صباح الخير', 'Good morning'));
+      expect(at(12), ('مساء الخير', 'Good afternoon'));
+      expect(at(16, 59), ('مساء الخير', 'Good afternoon'));
+      expect(at(17), ('مساء الخير', 'Good evening'));
     });
   });
 }

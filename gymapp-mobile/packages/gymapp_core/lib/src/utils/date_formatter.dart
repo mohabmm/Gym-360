@@ -85,8 +85,8 @@ class DateFormatter {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// Get greeting based on time of day.
-  static String getGreeting({String locale = 'ar'}) {
-    final hour = DateTime.now().hour;
+  static String getGreeting({String locale = 'ar', DateTime? now}) {
+    final hour = (now ?? DateTime.now()).hour;
     if (hour < 12) {
       return locale == 'ar' ? 'صباح الخير' : 'Good morning';
     }

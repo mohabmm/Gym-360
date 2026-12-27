@@ -1,0 +1,153 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_trainer/core/router.dart';
+import 'package:gymapp_trainer/features/home/presentation/screens/trainer_home_screen.dart';
+
+import '../integration/helpers/coach_app.dart';
+import '../integration/helpers/coach_page.dart';
+import '../integration/helpers/sample_payloads.dart';
+import '../integration/helpers/test_api_client.dart';
+
+/// The first screen a coach sees: what is on it in each kind of gym, and where each part leads.
+late TestApiClient t;
+
+const _booking = FeatureFlagKeys.schedulingBooking;
+const _everything = {_booking, FeatureFlagKeys.trainingWorkouts, FeatureFlagKeys.communicationChat};
+
+final _now = DateTime.now();
+
+/// One of today's sessions with [client]'s name on its card; [hour] may be over already.
+Map<String, dynamic> _session(String id, String status, {int hour = 23}) => {
+      ...Samples.session(id: id, status: status),
+      'scheduledAt': DateTime(_now.year, _now.month, _now.day, hour, 58).toIso8601String(),
+    };
+
+void _today(List<Map<String, dynamic>> sessions, {int waiting = 0}) => t.adapter.onGet(ApiEndpoints.sessions, respond: (r) {
+      final requests = [for (var i = 0; i < waiting; i++) _session('r$i', 'Pending')];
+      return t.adapter.ok({'items': r.q('status') == null ? sessions : requests, 'totalCount': 1});
+    });
+
+Finder _onHome(String text) => find.descendant(of: find.byType(TrainerHomeScreen), matching: find.text(text));
+
+/// The big number on the card called [label].
+String _number(WidgetTester tester, String label) =>
+    tester.widget<StatCard>(find.ancestor(of: _onHome(label), matching: find.byType(StatCard)).first).value;
+
+void main() {
+  setUp(() async {
+    t = buildTestApiClient();
+    await openPhoneStores();
+  });
+  group('a personal training gym', _ptGymTests);
+  group('a gym with bookings', _bookingTests);
+}
+
+void _ptGymTests() {
+  testWidgets("greets the coach and shows only what the gym has", (tester) async {
+    await openCoachApp(tester, t);
+
+    expect(_onHome('Coach Omar Hassan'), findsOneWidget);
+    expect(_number(tester, 'Clients'), '1');
+    for (final missing in ['Pending', 'Messages', "Today's Schedule", 'Quick Actions']) {
+      expect(_onHome(missing), findsNothing, reason: missing);
+    }
+    expect(find.byTooltip('Messages'), findsNothing);
+  });
+
+  testWidgets('a coach nobody rated yet has no rating, not a zero', (tester) async {
+    t.adapter.onGet(ApiEndpoints.trainerPublicProfile(kTrainer),
+        respond: (_) => t.adapter.ok({...Samples.trainerPublicProfile(), 'displayRating': 0}));
+    await openCoachApp(tester, t);
+    expect(_onHome('-'), findsOneWidget);
+    expect(_onHome('0.0'), findsNothing);
+  });
+
+  testWidgets('the client card and "View All" open the clients tab', (tester) async {
+    final app = await openCoachApp(tester, t);
+    for (final way in ['Clients', 'View All']) {
+      await tapAndSettle(tester, _onHome(way).first);
+      expect(app.at, AppRoutes.clients, reason: way);
+      await tapAndSettle(tester, find.text('Home'));
+    }
+  });
+}
+
+void _bookingTests() {
+  testWidgets('every button leads where it says', (tester) async {
+    _today([], waiting: 2);
+    t.adapter.onGet(ApiEndpoints.conversations,
+        respond: (_) => t.adapter.ok([{...Samples.conversation(), 'unreadCount': 4}]));
+    final app = await openCoachApp(tester, t, features: _everything);
+    expect((_number(tester, 'Pending'), _number(tester, 'Messages')), ('2', '4'));
+    expect(_onHome('No sessions today'), findsOneWidget);
+
+    for (final (label, address) in [
+      ('Pending', AppRoutes.bookingRequests),
+      ('Messages', AppRoutes.chatList),
+      ('Build Workout', AppRoutes.workoutBuilder),
+      ('Chat', AppRoutes.chatList),
+    ]) {
+      await tapAndSettle(tester, _onHome(label));
+      expect(app.at, address, reason: label);
+      await app.back();
+    }
+    await tapAndSettle(tester, find.byTooltip('Messages'));
+    expect(app.at, AppRoutes.chatList);
+    await app.back();
+    // With nothing to start the coach picks a session from the schedule.
+    for (final label in ['Schedule', 'Start Session']) {
+      await tapAndSettle(tester, _onHome(label));
+      expect(app.at, AppRoutes.schedule, reason: label);
+      await tapAndSettle(tester, find.text('Home'));
+    }
+  });
+
+  testWidgets('today shows who comes and what became of each session; only one still to do opens', (tester) async {
+    _today([_session('done', 'Completed', hour: 0), _session('next', 'Confirmed')]);
+    final app = await openCoachApp(tester, t, features: {_booking});
+    expect(_onHome('Mona Ali'), findsNWidgets(2 + 1), reason: 'the two sessions, and once under "My clients"');
+    expect(_onHome('Done'), findsOneWidget);
+    expect(_onHome('NEXT'), findsOneWidget);
+
+    await tapAndSettle(tester, _onHome('Done'));
+    expect(app.at, AppRoutes.home);
+    await tapAndSettle(tester, _onHome('NEXT'));
+    expect(app.at, '/sessions/next/live');
+  });
+
+  testWidgets('"Start Session" goes on with the one under way before the next one', (tester) async {
+    _today([_session('next', 'Confirmed', hour: 1), _session('later', 'Scheduled'), _session('running', 'InProgress', hour: 2)]);
+    final app = await openCoachApp(tester, t, features: {_booking});
+    expect(_onHome('In Progress'), findsOneWidget);
+
+    await tapAndSettle(tester, _onHome('Start Session'));
+    expect(app.at, '/sessions/running/live');
+  });
+
+  testWidgets('"Start Session" opens the earliest one of today', (tester) async {
+    _today([_session('later', 'Scheduled'), _session('next', 'Confirmed', hour: 1)]);
+    final app = await openCoachApp(tester, t, features: {_booking});
+    await tapAndSettle(tester, _onHome('Start Session'));
+    expect(app.at, '/sessions/next/live');
+  });
+
+  testWidgets('what cannot load is never shown as a zero or a day off', (tester) async {
+    var broken = true;
+    dynamic answer(Object? body) => broken ? t.adapter.error(500) : t.adapter.ok(body);
+    t.adapter
+      ..onGet(ApiEndpoints.sessions, respond: (_) => answer({'items': <Object>[], 'totalCount': 0}))
+      ..onGet(ApiEndpoints.sessionStats, respond: (_) => answer({'completedCount': 58}))
+      ..onGet(ApiEndpoints.gymMembers(kGym), respond: (_) => answer({'items': [Samples.clientUser()], 'totalCount': 7}));
+    await openCoachApp(tester, t, features: {_booking});
+    expect(_onHome('No sessions today'), findsNothing);
+    expect(_number(tester, 'Clients'), '-');
+    expect(_onHome('0'), findsOneWidget, reason: 'only "new clients": the packages did load');
+
+    broken = false;
+    final failed = find.ancestor(of: find.textContaining("today's sessions"), matching: find.byType(AppErrorWidget));
+    await tapAndSettle(tester, find.descendant(of: failed, matching: find.text('Retry')));
+    expect(_onHome('No sessions today'), findsOneWidget);
+    expect(_number(tester, 'Clients'), '7');
+    expect(_onHome('58'), findsOneWidget);
+  });
+}
