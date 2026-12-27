@@ -49,6 +49,13 @@ test('recording a payment sends the gym, the member, the money and who took it, 
   expect(refreshed).toEqual([['payments'], ['revenue']]);
 });
 
+// The site offered "Session Package" and the server refused it every time: nobody said which package.
+test('money for a package names the package', async () => {
+  const sent = fakeNetwork(apiClient);
+  await runMutation(useCreatePayment, { memberId: 'm1', amount: 900, method: 'Cash', type: 'SessionPackage', packageId: 'k1' });
+  expect(sent[0].body).toMatchObject({ purpose: 'SessionPackage', referenceId: 'k1' });
+});
+
 test('voiding a payment sends the reason and takes the money out of the revenue screens too', async () => {
   const sent = fakeNetwork(apiClient);
   const { refreshed } = await runMutation(useVoidPayment, { id: 'p1', reason: 'paid twice' });

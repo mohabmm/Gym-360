@@ -40,6 +40,22 @@ test('a payment is recorded for the member the desk picked', async ({ page, room
   expect(await room.bodySent(PAY)).toEqual({ paymentId: expect.any(String), gymId: 'gym-1', memberId: 'm1', amount: 800, paymentMethod: 'BankTransfer', purpose: 'Membership', recordedBy: 'desk-1' });
 });
 
+test('money for a package is recorded on the package the desk picked', async ({ page, room, enter }) => {
+  await room.answers({ [PAY]: 'pay9' });
+  await enter('receptionist', '/billing');
+  await button(page, /Record Payment/).click();
+  const window = dialog(page, 'Record Payment');
+  await field(window, 'Member').selectOption('m1');
+  await field(window, 'Amount').fill('900');
+  await field(window, 'Payment Type').selectOption('SessionPackage');
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText('Select the package this payment is for.')).toBeVisible();
+  await field(window, 'For package').selectOption({ index: 1 });
+  await button(window, 'Record Payment').click();
+  await expect(page.getByText(/Payment of .*900 recorded for Ali Hassan\./)).toBeVisible();
+  expect(await room.bodySent(PAY)).toMatchObject({ purpose: 'SessionPackage', referenceId: expect.any(String), amount: 900 });
+});
+
 test('no member or no amount: nothing is recorded', async ({ page, room, enter }) => {
   await enter('receptionist', '/billing');
   await button(page, /Record Payment/).click();

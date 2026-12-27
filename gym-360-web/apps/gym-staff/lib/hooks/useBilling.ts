@@ -131,6 +131,8 @@ export function useCreatePayment() {
   return useMutation({
     mutationFn: async (data: {
       memberId: string; amount: number; method: string; type: string; description?: string;
+      /** The package the money is for, when type is SessionPackage. */
+      packageId?: string;
     }) => {
       const res = await apiClient.post('/billing/payments', {
         paymentId: numbers.numberFor(data),
@@ -139,6 +141,7 @@ export function useCreatePayment() {
         amount: data.amount,
         paymentMethod: data.method,
         purpose: data.type,
+        referenceId: data.packageId,
         recordedBy: userId,
       });
       return res.data;
