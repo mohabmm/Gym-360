@@ -91,7 +91,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <ThemeToggle />
         </div>
         <div className="p-6">
-          {isSuperAdmin && <BackupBanner />}
+          {adminRole === 'super_admin' && <BackupBanner />}
           {children}
         </div>
       </main>
