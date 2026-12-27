@@ -85,6 +85,23 @@ public class GymPlanCommandTests
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    // Deleting a plan only takes it off the shelf: the gyms on it keep it and everything it opens.
+    [Fact]
+    public async Task Deleting_a_plan_gyms_are_on_only_switches_it_off_and_those_gyms_keep_it()
+    {
+        var starter = Plan("starter");
+        var subscription = GymIsOn(starter);
+
+        var result = await new DeletePlanCommandHandler(_plans, _unitOfWork)
+            .Handle(new DeletePlanCommand(starter.Id), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        starter.IsActive.Should().BeFalse();
+        (subscription.PlanId, subscription.IsActive).Should().Be((starter.Id, true));
+        _plans.Received(1).Update(starter);
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     private Task ApproveGymAsync() =>
         new GymApprovedIntegrationEventHandler(
                 _subscriptions, _plans, _unitOfWork, NullLogger<GymApprovedIntegrationEventHandler>.Instance)
