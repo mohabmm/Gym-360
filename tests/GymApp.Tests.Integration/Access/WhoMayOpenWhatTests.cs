@@ -163,6 +163,9 @@ public sealed class WhoMayOpenWhatTests : HardTenancyTest
         var answers = FormSamples.Of(form);
         foreach (var question in answers.Select(answer => answer.Key).Where(name => IdOf(name, gym) is not null).ToList())
             answers[question] = IdOf(question, gym).ToString();
+        // The session must have begun already, at whatever hour of the day this runs.
+        if (form.DeclaringType?.Name == "QuickLogSessionEndpoint")
+            answers["StartTime"] = "00:00:00";
         return answers;
     }
 

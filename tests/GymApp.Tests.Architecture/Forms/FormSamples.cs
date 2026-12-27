@@ -89,7 +89,7 @@ internal static class FormSamples
         _ when type == typeof(Guid) => JsonValue.Create(new Guid("11111111-1111-1111-1111-111111111111")),
         _ when type == typeof(bool) => JsonValue.Create(false),
         _ when type == typeof(DateTime) => JsonValue.Create(DateTime.UtcNow),
-        _ when type == typeof(DateOnly) => JsonValue.Create(DateOnly.FromDateTime(DateTime.UtcNow)),
+        _ when type == typeof(DateOnly) => JsonValue.Create(GymApp.Common.Application.Time.GymCalendar.LocalDate(DateTime.UtcNow)),
         _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => JsonValue.Create(name.Contains("End") ? "11:00:00" : "10:00:00"),
         _ when type == typeof(byte[]) || typeof(Stream).IsAssignableFrom(type) => JsonValue.Create("AAAA"),
         { IsEnum: true } => JsonValue.Create(Convert.ToInt32(Enum.GetValues(type).GetValue(0))),
