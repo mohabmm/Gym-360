@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/body_metric_model.dart';
 import '../../nutrition/meal_widgets.dart';
 import '../../theme/surface_tones.dart';
+import '../../utils/extensions.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/icon_tile.dart';
 import '../progress_journey.dart';
@@ -16,8 +17,7 @@ const checkInCadenceDays = 14;
 int? daysToNextCheckIn(ProgressJourney journey, DateTime now) {
   final last = journey.latest;
   if (last == null) return null;
-  final since = DateUtils.dateOnly(now).difference(DateUtils.dateOnly(ProgressJourney.dateOf(last))).inDays;
-  return checkInCadenceDays - since;
+  return checkInCadenceDays - now.calendarDaysSince(ProgressJourney.dateOf(last));
 }
 
 /// It is time to measure again. [onLog] null: no button (a coach after the first check-in; the member logs).

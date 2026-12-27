@@ -67,11 +67,9 @@ class ProgressJourneyStrings {
   String chartLabel(ProgressMetric m, List<MetricPoint> points) {
     final to = value(MetricValue(points.last.value, m.unitFor(null)));
     final from = points.first.value.compact;
-    return _t('${metric(m)} من $from لـ $to في ${_checkIns.of(points.length)}',
+    return _t('${metric(m)} من $from لـ $to في ${ArabicNoun.checkIns.of(points.length)}',
         '${metric(m)} from $from to $to in ${points.length} check-ins');
   }
-
-  static const _checkIns = ArabicNoun(one: 'قياس واحد', two: 'قياسين', few: 'قياسات', many: 'قياس');
 
   String get restOfBody => _t('باقي جسمك', 'The rest of your body');
 

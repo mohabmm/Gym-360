@@ -19,6 +19,7 @@ class ArabicNoun {
   static const days = ArabicNoun(one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم');
   static const sets = ArabicNoun(one: 'مجموعة واحدة', two: 'مجموعتين', few: 'مجموعات', many: 'مجموعة');
   static const exercises = ArabicNoun(one: 'تمرين واحد', two: 'تمرينين', few: 'تمارين', many: 'تمرين');
+  static const checkIns = ArabicNoun(one: 'قياس واحد', two: 'قياسين', few: 'قياسات', many: 'قياس');
   static const cars = ArabicNoun(one: 'عربية واحدة', two: 'عربيتين', few: 'عربيات', many: 'عربية');
   static const records = ArabicNoun(one: 'رقم قياسي', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
   static const newRecords =

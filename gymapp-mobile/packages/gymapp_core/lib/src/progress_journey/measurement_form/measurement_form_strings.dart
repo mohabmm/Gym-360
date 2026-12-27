@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../utils/arabic_counts.dart';
+import '../../utils/extensions.dart';
 import '../progress_journey_strings.dart';
 import '../progress_metric.dart';
 import 'measurement_form_controller.dart';
@@ -59,14 +61,16 @@ class MeasurementFormStrings {
 
   String get done => _t('تمام', 'Done');
   String savedTitle(int wins) => wins > 0
-      ? _t('أحسنت! $wins تحسّن منذ آخر قياس', wins == 1 ? 'Nice! 1 win since last time' : 'Nice! $wins wins since last time')
+      ? _t('أحسنت! ${_improvements.of(wins)} منذ آخر قياس', wins == 1 ? 'Nice! 1 win since last time' : 'Nice! $wins wins since last time')
       : _t('تم حفظ القياس', 'Check-in saved');
   String savedSubtitle(bool first) => first
       ? _t('هذه نقطة البداية — كل قياس قادم سيُقارن بها.', 'This is your starting point — every next check-in compares to it.')
       : _t('الثبات هو السر. نراك في القياس القادم!', 'Consistency wins. See you at the next check-in!');
 
   String saveCount(int n) => n == 0 ? save : _t('حفظ $n', 'Save $n');
-  String filled(int n) => _t('$n قياس', n == 1 ? '1 measurement' : '$n measurements');
+  static const _improvements = ArabicNoun(one: 'تحسّن واحد', two: 'تحسّنين', few: 'تحسّنات', many: 'تحسّن');
+
+  String filled(int n) => _t(ArabicNoun.checkIns.of(n), n == 1 ? '1 measurement' : '$n measurements');
 
   String range(ProgressMetric m) {
     final r = metricRanges[m]!;
@@ -79,7 +83,7 @@ class MeasurementFormStrings {
       );
 
   String lastCheckIn(DateTime d, DateTime now) {
-    final days = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day));
+    final days = Duration(days: now.calendarDaysSince(d));
     return _t('آخر قياس: ${journey.shortDate(d)} · ${journey.daysAgo(days)}',
         'Last check-in: ${journey.shortDate(d)} · ${journey.daysAgo(days)}');
   }
