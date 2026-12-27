@@ -56,7 +56,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        label: isArabic ? 'جلسات هذا الشهر' : 'Sessions This Month',
+                        label: isArabic ? 'الحصص المحسوبة هذا الشهر' : 'Sessions Counted This Month',
                         value: '${summary.totalSessions}',
                         icon: Icons.event,
                         iconColor: AppColors.info,
@@ -112,8 +112,8 @@ class EarningsDashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     isArabic
-                        ? 'لا توجد جلسات مكتملة هذا الشهر.'
-                        : 'No completed sessions this month.',
+                        ? 'لا توجد حصص محسوبة هذا الشهر. الحصة بتتحسب بعد ما إدارة الجيم تحدد أجرك عن الحصة.'
+                        : 'No sessions counted this month. A session is counted once the gym has set your pay per session.',
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: AppColors.grey500),
                   ),
