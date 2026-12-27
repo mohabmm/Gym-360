@@ -343,7 +343,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                       ),
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (e, _) => AppErrorWidget(message: e.toString()),
+                      error: (e, _) => AppErrorWidget(message: loadFailureText(e, isArabic: isArabic)),
                     ),
 
                     const SizedBox(height: 24),

@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/friendly_error.dart';
+
+import '../phone/phone_harness.dart';
 
 void main() {
   final failures = <String, Object>{
@@ -14,6 +19,37 @@ void main() {
       expect(friendlyError(error, isArabic: false), 'Something went wrong. Please try again in a bit.');
     });
   }
+
+  for (final (locale, says) in const [
+    ('ar', 'حصلت مشكلة. جرّب تاني بعد شوية.'),
+    ('en', 'Something went wrong. Please try again in a bit.'),
+  ]) {
+    testWidgets('a failed action shows the plain words in the language of the screen ($locale)', (tester) async {
+      final saveButton = Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showFriendlyError(context, StateError('No element')),
+          child: const Text('save'),
+        ),
+      );
+      await PhoneScene(Scaffold(body: saveButton), locale: Locale(locale)).show(tester, Phone.iphone);
+
+      await tester.tap(find.text('save'));
+      await tester.pump();
+
+      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(says)), findsOneWidget);
+    });
+  }
+
+  // Eleven screens did: "ApiException(500): ..." in a snackbar after a failed save.
+  test('no screen puts the text of an exception in a snackbar', () {
+    final rawError = RegExp(r"Text\(\s*(?:(?:e|err|error)\.toString\(\)|'\$\{?(?:e|err|error)\}?')\s*\)");
+    final offenders = [
+      for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart') && rawError.hasMatch(file.readAsStringSync())) file.path,
+    ];
+
+    expect(offenders, isEmpty);
+  });
 
   test('no internet keeps the shared connection wording', () {
     const offline = ApiException(message: 'x', errorCode: ConnectionErrorText.networkCode);

@@ -8,10 +8,12 @@ import 'package:gymapp_gym/features/billing/presentation/providers/billing_provi
 import 'package:gymapp_gym/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:gymapp_gym/features/dashboard/presentation/screens/gym_dashboard_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
+import 'package:gymapp_gym/features/members/presentation/screens/member_detail_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/member_list_screen.dart';
 import 'package:gymapp_gym/features/members/presentation/widgets/current_coach.dart';
 import 'package:gymapp_gym/features/pt/presentation/providers/pt_providers.dart';
 import 'package:gymapp_gym/features/pt/presentation/widgets/pt_dashboard_card.dart';
+import 'package:gymapp_gym/features/pt/presentation/widgets/pt_desk_home.dart';
 
 import '../helpers/desk_fixtures.dart';
 import '../helpers/phone.dart';
@@ -53,11 +55,13 @@ class _Reads {
         memberDetailProvider.overrideWith((ref, id) async => _read('profile of $id', longMember)),
         memberPaymentsProvider.overrideWith((ref, id) async => _read('payments of $id', const <PaymentModel>[])),
         dashboardProvider.overrideWith((ref) async => _read('analytics numbers', const DashboardData(activeMembers: 321))),
+        memberPackagesProvider.overrideWith((ref, id) async => _read('packages of $id', [runningPackage()])),
         activeGymProvider.overrideWith((ref) async => null),
       ];
 }
 
-/// A screen that shows every one of those numbers, with a button that stands for a sale.
+/// A screen that shows every one of those numbers, with a button for a sale to one member
+/// and one that stands for pulling a page down (no member named).
 class _EveryNumber extends ConsumerWidget {
   const _EveryNumber();
 
@@ -74,12 +78,29 @@ class _EveryNumber extends ConsumerWidget {
       memberCurrentCoachProvider(longMember.id),
       memberDetailProvider(longMember.id),
       memberPaymentsProvider(longMember.id),
+      memberPackagesProvider(longMember.id),
+      dashboardProvider,
     ]) {
       ref.watch(numbers);
     }
     return Scaffold(
-      body: TextButton(onPressed: () => refreshAfterPackageChange(ref, longMember.id), child: const Text('sell')),
+      body: Column(children: [
+        TextButton(onPressed: () => refreshAfterPackageChange(ref, longMember.id), child: const Text('sell')),
+        TextButton(onPressed: () => refreshAfterPackageChange(ref), child: const Text('pull')),
+      ]),
     );
+  }
+}
+
+/// The owner's numbers for "this month", as picked on the PT dashboard: only the last 30
+/// days were read again.
+class _MonthNumber extends ConsumerWidget {
+  const _MonthNumber();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(ptDashboardProvider(ptThisMonth));
+    return const SizedBox();
   }
 }
 
@@ -119,19 +140,45 @@ void _reloadThatFails() {
   }
 }
 
+/// Pages the desk pulls down to refresh, each with a number that used to stay old: only the
+/// lists the page itself knew about were read again.
+void _pullingDown() {
+  final pages = <String, (Widget, Finder, String)>{
+    'the home page': (const PtDeskHome(), find.byKey(const ValueKey('desk-new-member')), 'home numbers ($ptThisMonth days)'),
+    'a member profile': (MemberDetailScreen(memberId: longMember.id), find.text(longArabicName), 'coach of ${longMember.id}'),
+  };
+  for (final MapEntry(key: name, value: (page, handle, number)) in pages.entries) {
+    testWidgets('pulling $name down reads all its numbers again', (tester) async {
+      final reads = _Reads();
+      const tall = PhoneSetup(size: Size(390, 1600), textScale: 1);
+      await pumpOnPhone(tester, Column(children: [Expanded(child: page), const _MonthNumber()]), overrides: reads.overrides, phone: tall);
+      final shown = reads.read(1);
+      expect(shown, contains(number));
+
+      await tester.fling(handle, const Offset(0, 800), 1000);
+      await tester.pumpAndSettle();
+
+      expect(reads.read(2), shown);
+    });
+  }
+}
+
 void main() {
   _reloadThatFails();
+  _pullingDown();
 
-  testWidgets('after a sale every number the desk shows is read again', (tester) async {
-    final reads = _Reads();
-    await pumpOnPhone(tester, const _EveryNumber(), overrides: reads.overrides);
-    expect(reads.read(1), hasLength(10));
+  for (final (what, button) in [('after a sale', 'sell'), ('after a page is pulled down', 'pull')]) {
+    testWidgets('$what every number the desk shows is read again', (tester) async {
+      final reads = _Reads();
+      await pumpOnPhone(tester, const _EveryNumber(), overrides: reads.overrides);
+      expect(reads.read(1), hasLength(12));
 
-    await tester.tap(find.text('sell'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
 
-    expect(reads.read(2), reads.all);
-  });
+      expect(reads.read(2), reads.all);
+    });
+  }
 
   testWidgets('the home screen reads its numbers again when the app comes back to the front', (tester) async {
     final reads = _Reads();

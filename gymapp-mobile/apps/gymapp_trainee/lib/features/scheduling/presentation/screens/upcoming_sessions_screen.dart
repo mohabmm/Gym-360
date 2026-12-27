@@ -262,6 +262,24 @@ class _PackageCard extends ConsumerWidget {
   }
 }
 
+/// A small icon with a few words after it, on more than one line if they need it.
+class _IconLine extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _IconLine({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14),
+          const SizedBox(width: 4),
+          Flexible(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
+        ],
+      );
+}
+
 class _SessionTile extends ConsumerWidget {
   final SessionModel session;
   final bool isArabic;
@@ -341,17 +359,13 @@ class _SessionTile extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Row(
+              // The time goes under the date when large text leaves no room beside it.
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 14),
-                  const SizedBox(width: 4),
-                  Text(dateStr,
-                      style: Theme.of(context).textTheme.bodySmall),
-                  const SizedBox(width: 12),
-                  const Icon(Icons.access_time, size: 14),
-                  const SizedBox(width: 4),
-                  Text(timeStr,
-                      style: Theme.of(context).textTheme.bodySmall),
+                  _IconLine(icon: Icons.calendar_today_outlined, text: dateStr),
+                  _IconLine(icon: Icons.access_time, text: timeStr),
                 ],
               ),
               if (canCancel)

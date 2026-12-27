@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/error_text.dart';
 import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
@@ -103,7 +104,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     try {
       await action();
     } on ApiException catch (e) {
-      _snack(e.statusCode == 403 ? _s.notYourClient : e.message);
+      if (mounted) _snack(e.statusCode == 403 ? _s.notYourClient : failureOf(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

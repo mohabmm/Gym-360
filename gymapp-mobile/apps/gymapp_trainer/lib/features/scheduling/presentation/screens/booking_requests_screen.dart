@@ -65,7 +65,7 @@ class BookingRequestsScreen extends ConsumerWidget {
             ),
           ),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: loadFailureText(e, isArabic: isArabic),
             onRetry: () => ref.invalidate(pendingBookingRequestsProvider),
           ),
         ),

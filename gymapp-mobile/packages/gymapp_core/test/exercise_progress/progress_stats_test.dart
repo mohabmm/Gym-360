@@ -73,6 +73,12 @@ void main() {
       expect(streak.best, 3);
     });
 
+    test('a Saturday and the Monday nine days later are two gym weeks in a row', () {
+      final board = _bench([('2026-12-12', 50), ('2026-12-21', 50)]);
+
+      expect(WeeklyStreak.of(board, DateTime(2026, 12, 22)).current, 2);
+    });
+
     test('best keeps the longest run even after a gap', () {
       final board = _bench([('2026-10-05', 50), ('2026-10-12', 50), ('2026-10-19', 50), ('2026-11-09', 50)]);
       final streak = WeeklyStreak.of(board, DateTime(2026, 11, 10));
@@ -92,6 +98,13 @@ void main() {
 
       final saturday = HeatmapMonth.of(board, nov, firstWeekday: DateTime.saturday);
       expect(saturday.days.takeWhile((d) => d.date == null).length, 1);
+    });
+
+    // Three letters cut from each day («إثن», «خمي») stood over the circles.
+    test('the day names over the circles are whole words, from the first day of the week', () {
+      expect(const ExerciseProgressStrings(true).weekdayHeaders(), ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة']);
+      expect(const ExerciseProgressStrings(false).weekdayHeaders(), ['S', 'S', 'M', 'T', 'W', 'T', 'F'],
+          reason: 'a gym week in Egypt starts on Saturday, whatever the language');
     });
 
     test('levels scale with the day\'s volume against the month\'s heaviest', () {

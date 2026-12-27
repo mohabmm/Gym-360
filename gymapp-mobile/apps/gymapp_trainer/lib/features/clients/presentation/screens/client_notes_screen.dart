@@ -152,7 +152,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: e.toString(),
+                message: loadFailureText(e, isArabic: isArabic),
                 onRetry: () =>
                     ref.invalidate(clientDetailProvider(widget.clientId)),
               ),
