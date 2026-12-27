@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { answerDifferences, serverRoute } from '../../test-support/server-contract';
 import { API_URL } from './addresses';
 
 export interface Call {
@@ -9,17 +10,26 @@ export interface Call {
   known: boolean;
 }
 
+/** Stops a test that would show the page something the server never sends. */
+function honest(key: string, data: unknown) {
+  const { status } = serverRoute(key);
+  const invented = answerDifferences(key, data).filter((d) => d.endsWith('is not sent by the server') || d.includes(' must '));
+  if (invented.length) throw new Error(`${key}: ${invented.join('; ')}`);
+  return { status, data };
+}
+
 /** One test's private corner of the pretend API: what it answers, and what the site asked. */
 export class Room {
   readonly name = Math.random().toString(36).slice(2, 10);
 
-  /** `answers({ 'GET /gyms': [...] })` — the `data` each address gives back. */
+  /** `answers({ 'GET /gyms': [...] })` — the `data` each address gives back, with the real server's status. */
   answers(data: Record<string, unknown>) {
-    return this.set(Object.fromEntries(Object.entries(data).map(([key, value]) => [key, { data: value }])));
+    return this.set(Object.fromEntries(Object.entries(data).map(([key, value]) => [key, honest(key, value)])));
   }
 
   /** The address refuses, with the server's reason. */
   refuses(key: string, message: string, status = 400, code = 'REFUSED') {
+    serverRoute(key);
     return this.set({ [key]: { status, errors: [{ code, message }] } });
   }
 

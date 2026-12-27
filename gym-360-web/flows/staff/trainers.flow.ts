@@ -1,5 +1,6 @@
 import { box, button, card, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
+import { page as listPage } from '../support/pages';
 import { GYM, OMAR } from '../support/staff-data';
 
 const CREATE = 'POST /identity/users/staff-create-trainer';
@@ -21,11 +22,11 @@ test('approving a coach tells the server and moves them to the active ones', asy
   await room.sent(`POST ${GYM}/trainers/t2/approve`);
 });
 
-test('a refused approval puts the coach back in the waiting list', async ({ page, room, enter }) => {
-  await room.refuses(`POST ${GYM}/trainers/t2/approve`, 'Trainer limit reached');
+test("a refused approval shows the server's reason and puts the coach back in the waiting list", async ({ page, room, enter }) => {
+  await room.refuses(`POST ${GYM}/trainers/t2/approve`, 'The trainer request has already been rejected.', 400, 'Gyms.TrainerAlreadyRejected');
   await enter('manager', '/trainers');
   await button(page, 'Approve').click();
-  await expect(page.getByText('Failed to approve Karim Sami.')).toBeVisible();
+  await expect(page.getByText('The trainer request has already been rejected.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pending Approval (1)' })).toBeVisible();
 });
 
@@ -106,7 +107,7 @@ test.describe('the page of one coach', () => {
   test('his clients and his sessions', async ({ page, room, enter }) => {
     await room.answers({
       [`GET ${T1}/clients`]: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', memberNumber: '101', phoneNumber: '010', joinedAt: '2026-12-01T10:00:00Z' }],
-      'GET /scheduling/sessions': [{ id: 's1', memberId: 'm1234567890', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }],
+      'GET /scheduling/sessions': listPage([{ id: 's1', memberId: 'm1234567890', scheduledAt: '2026-12-20T16:00:00Z', status: 'Completed', sessionType: 'Personal' }]),
     });
     await enter('manager', '/trainers/t1');
     await button(page, 'Members').click();
@@ -118,7 +119,8 @@ test.describe('the page of one coach', () => {
 });
 
 test('a coach who does not exist says so', async ({ page, room, enter }) => {
-  await room.answers({ [`GET ${GYM}/trainers/zz`]: null, [`GET ${GYM}/trainers/zz/rate`]: null });
+  await room.refuses(`GET ${GYM}/trainers/zz`, 'The trainer was not found in this gym.', 404, 'Gyms.TrainerNotFound');
+  await room.refuses(`GET ${GYM}/trainers/zz/rate`, 'No rate has been configured for this trainer at this gym.', 404, 'Gyms.TrainerRateNotFound');
   await enter('manager', '/trainers/zz');
   await expect(page.getByRole('heading', { name: 'Trainer not found' })).toBeVisible();
 });

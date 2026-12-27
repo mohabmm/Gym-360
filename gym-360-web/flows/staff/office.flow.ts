@@ -121,11 +121,11 @@ test('analytics adds up the real revenue and shows the busy hours', async ({ pag
 
 test('leaderboards of members and coaches', async ({ page, room, enter }) => {
   await room.answers({
-    'GET /gamification/leaderboards/Attendance': { entries: [{ position: 1, memberId: 'm1', memberName: 'Ali Hassan', score: 88, workoutsCompleted: 14, streakDays: 6 }] },
-    'GET /gamification/testimonials/pending': { items: [] },
+    'GET /gamification/leaderboards/Attendance': { entries: [{ position: 1, memberId: 'm1', memberName: 'Ali Hassan', memberPhotoUrl: null, score: 88, scoreLabel: null }] },
+    'GET /gamification/testimonials/pending': [],
   });
   await enter('manager', '/gamification');
-  await expect(row(page, 'Ali Hassan')).toContainText('6 days');
+  await expect(row(page, 'Ali Hassan')).toContainText('88');
   await button(page, 'Coach Rankings').click();
   await expect(box(page, 'Omar Fathy')).toContainText('91');
 });
@@ -133,7 +133,7 @@ test('leaderboards of members and coaches', async ({ page, room, enter }) => {
 test('a review is approved, or rejected after a question', async ({ page, room, enter }) => {
   await room.answers({
     'GET /gamification/leaderboards/Attendance': { entries: [] },
-    'GET /gamification/testimonials/pending': { items: [{ id: 'r1', memberName: 'Ali Hassan', trainerName: 'Omar Fathy', content: 'Great coach', rating: 5, status: 'Pending' }] },
+    'GET /gamification/testimonials/pending': [{ id: 'r1', trainerId: 't1', gymId: 'gym-1', commentText: 'Great coach', createdAt: '2026-12-20T10:00:00Z' }],
     'PUT /gamification/testimonials/r1/moderate': {},
   });
   await enter('manager', '/gamification');

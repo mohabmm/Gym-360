@@ -16,18 +16,18 @@ test("the manager's morning view: members, money, visits and coaches of this gym
 });
 
 test("today's schedule shows only today's classes", async ({ page, room, enter }) => {
-  const at = (name: string, dayOfWeek: number) => ({ id: name, name, trainerId: 't1', trainerName: 'Omar', capacity: 20, bookedCount: 3, schedule: { dayOfWeek, startTime: '18:00:00', durationMinutes: 60, isRecurring: true } });
-  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' })).getDay();
-  await room.answers({ [`GET ${GYM}/classes`]: [at('Yoga today', today), at('Boxing tomorrow', (today + 1) % 7)] });
+  const at = (name: string, dayOfWeek: string) => ({ id: name, name, trainerId: 't1', trainerName: 'Omar', capacity: 20, bookedCount: 3, schedule: { dayOfWeek, startTime: '18:00:00', durationMinutes: 60, isRecurring: true } });
+  const cairoDay = (daysAhead: number) => new Date(Date.now() + daysAhead * 86_400_000).toLocaleDateString('en-US', { timeZone: 'Africa/Cairo', weekday: 'long' }).toLowerCase();
+  await room.answers({ [`GET ${GYM}/classes`]: [at('Yoga today', cairoDay(0)), at('Boxing tomorrow', cairoDay(1))] });
   await enter('manager', '/');
   await expect(box(page, "Today's Schedule")).toContainText('Yoga today');
   await expect(box(page, "Today's Schedule")).not.toContainText('Boxing tomorrow');
 });
 
-test('a coach waiting for approval and an expired member are flagged', async ({ page, enter }) => {
+test('a coach waiting for approval and a frozen member are flagged', async ({ page, enter }) => {
   await enter('manager', '/');
   await expect(box(page, 'Needs Attention')).toContainText('1 trainer awaiting review');
-  await expect(box(page, 'Needs Attention')).toContainText('1 member with expired memberships');
+  await expect(box(page, 'Needs Attention')).toContainText('1 member account frozen');
 });
 
 test('the desk lists who to call: interested members, finished trials, disputed sessions', async ({ page, room, enter }) => {

@@ -1,5 +1,6 @@
 import { answerBox, button, card, dialog, field, row } from '../support/page';
 import { expect, test } from '../support/staff';
+import { page as listPage } from '../support/pages';
 import { PAYMENT, TEMPLATE } from '../support/staff-data';
 
 const PAY = 'POST /billing/payments';
@@ -8,7 +9,7 @@ const PLAN_1 = 'PUT /billing/plans/plan1';
 const TPL_1 = 'PUT /billing/package-templates/tpl1';
 
 test("the page shows this month's money and every payment", async ({ page, room, enter }) => {
-  await room.answers({ 'GET /billing/revenue': { totalRevenue: 12500, currency: 'EGP' }, 'GET /billing/payments': [PAYMENT, { ...PAYMENT, id: 'pay2', memberName: 'Mona Adel', status: 'Voided' }] });
+  await room.answers({ 'GET /billing/revenue': { totalRevenue: 12500, currency: 'EGP' }, 'GET /billing/payments': listPage([PAYMENT, { ...PAYMENT, id: 'pay2', memberName: 'Mona Adel', status: 'Voided' }]) });
   await enter('receptionist', '/billing');
   await expect(card(page, 'Total Revenue (This Month)')).toContainText('12,500');
   await expect(card(page, 'Completed Payments')).toContainText('1');
@@ -71,7 +72,7 @@ test('a package is sold with the member, the coach and the template', async ({ p
   await enter('receptionist', '/billing');
   await button(page, 'Packages').click();
   await expect(row(page, 'Ali Hassan')).toContainText('12 sessions');
-  await expect(row(page, 'Ali Hassan')).toContainText('5/12');
+  await expect(row(page, 'Ali Hassan')).toContainText('5 left of 12');
   await button(page, /Assign to member/).click();
   const window = dialog(page, 'Assign Package to Member');
   await button(window, 'Assign').click();
@@ -82,6 +83,12 @@ test('a package is sold with the member, the coach and the template', async ({ p
   await button(window, 'Assign').click();
   await expect(page.getByText('Package assigned.')).toBeVisible();
   expect(await room.bodySent(SELL)).toEqual({ gymId: 'gym-1', memberId: 'm1', trainerId: 't1', templateId: 'tpl1' });
+});
+
+test('in Arabic the desk reads how many sessions are left, not a bare 5/12', async ({ page, enter }) => {
+  await enter('receptionist', '/billing', { lang: 'ar' });
+  await button(page, 'Packages').click();
+  await expect(row(page, 'Ali Hassan')).toContainText('باقي 5 من 12');
 });
 
 test('only approved coaches and packages on sale are offered', async ({ page, room, enter }) => {
@@ -123,6 +130,7 @@ test('a membership plan: a new price is saved, and an empty name is not', async 
   await enter('manager', '/billing');
   await button(page, 'Plans').click();
   await expect(page.getByText('for 30 days')).toBeVisible();
+  await expect(page.getByText(/active members/)).toHaveCount(0);
   await button(page, /Edit/).click();
   const window = dialog(page, 'Edit Plan');
   await field(window, 'Name').fill(' ');

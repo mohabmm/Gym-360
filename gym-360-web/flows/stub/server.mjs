@@ -44,6 +44,15 @@ function control(req, res, url, body) {
   return json(res, 200, room(name).calls);
 }
 
+/** Lists the server gives page by page are cut the same way here, after its `from` filter. */
+function onePage(data, query) {
+  if (!Array.isArray(data?.items) || data.totalPages === undefined) return data;
+  const [page, pageSize] = [Number(query.get('page') ?? 1), Number(query.get('pageSize') ?? 20)];
+  const from = query.get('from');
+  const all = from ? data.items.filter((i) => i.checkedInAt === undefined || Date.parse(i.checkedInAt) >= Date.parse(from)) : data.items;
+  return { ...data, items: all.slice((page - 1) * pageSize, page * pageSize), page, pageSize, totalCount: all.length, totalPages: Math.ceil(all.length / pageSize) };
+}
+
 /** `Access-Control-*`: the sites call the API from another address, like in production. */
 const cors = (req) => ({
   'Access-Control-Allow-Origin': req.headers.origin ?? '*',
@@ -61,7 +70,8 @@ function answer(req, res, url, body) {
   calls.push({ key, query: Object.fromEntries(url.searchParams), body, gym: req.headers['x-gym-id'], known: reply !== undefined });
   if (reply === undefined) return json(res, 404, { data: null, errors: [{ code: 'NOT_STUBBED', message: `No answer set for ${key}` }] }, headers);
   if (reply.errors) return json(res, reply.status, { data: null, errors: reply.errors }, headers);
-  return json(res, 200, { data: reply.data, errors: null }, headers);
+  if (reply.status === 204) return res.writeHead(204, headers).end();
+  return json(res, reply.status, { data: onePage(reply.data, url.searchParams), errors: null }, headers);
 }
 
 createServer(async (req, res) => {

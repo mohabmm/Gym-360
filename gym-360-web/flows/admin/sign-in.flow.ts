@@ -16,7 +16,7 @@ const account = (room: Room, role: string, adminRole?: string) =>
 const REFUSED = 'Invalid credentials or insufficient permissions';
 
 test('the super admin signs in and sees the platform', async ({ page, room }) => {
-  await account(room, 'platform_admin', 'super_admin');
+  await account(room, 'admin', 'super_admin');
   await signIn(page, room);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.locator('aside')).toContainText('super admin');
@@ -24,7 +24,7 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
 });
 
 test('a gym owner with a right password is still refused', async ({ page, room }) => {
-  await account(room, 'gym_owner');
+  await account(room, 'owner');
   await signIn(page, room);
   await expect(page.getByText(REFUSED)).toBeVisible();
   await page.goto('/gyms');

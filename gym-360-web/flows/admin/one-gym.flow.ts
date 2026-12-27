@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/admin';
 import { goldHousePage } from '../support/admin-data';
+import { page as listPage } from '../support/pages';
+import { ALI, OMAR, PAYMENT } from '../support/staff-data';
 import { button, dialog, field, row } from '../support/page';
 
 test.beforeEach(async ({ room }) => {
@@ -61,9 +63,9 @@ test('moving it to another plan needs a reason', async ({ page, room, enter }) =
 
 test('its people have names', async ({ page, room, enter }) => {
   await room.answers({
-    'GET /gyms/g1/members': { items: [{ memberId: 'm1', firstName: 'Ali', lastName: 'Hassan', email: 'ali@x.com', status: 'Active', joinedAt: '2026-12-01T10:00:00Z' }] },
-    'GET /gyms/g1/trainers': { items: [{ trainerId: 't1', firstName: 'Omar', lastName: 'Fathy', specializations: ['Strength'], status: 'Approved', activeMemberCount: 9, rating: 4.5 }] },
-    'GET /gyms/g1/staff': { items: [] },
+    'GET /gyms/g1/members': listPage([ALI]),
+    'GET /gyms/g1/trainers': [OMAR],
+    'GET /gyms/g1/staff': [],
   });
   await enter('/gyms/g1');
   await button(page, 'Members').click();
@@ -75,7 +77,7 @@ test('its people have names', async ({ page, room, enter }) => {
 });
 
 test('a manager is created for the gym', async ({ page, room, enter }) => {
-  await room.answers({ 'GET /gyms/g1/staff': { items: [] }, 'POST /admin/gyms/g1/staff/create': { userId: 'u9' } });
+  await room.answers({ 'GET /gyms/g1/staff': [], 'POST /admin/gyms/g1/staff/create': { userId: 'u9' } });
   await enter('/gyms/g1');
   await button(page, 'Staff').click();
   await button(page, /Add Staff/).click();
@@ -88,8 +90,7 @@ test('a manager is created for the gym', async ({ page, room, enter }) => {
 });
 
 test('its revenue counts completed payments only', async ({ page, room, enter }) => {
-  const paid = { id: 'p1', memberId: 'm1', memberName: 'Ali Hassan', amount: 3000, currency: 'EGP', paymentMethod: 'Cash', purpose: 'SessionPackage', status: 'Completed', receiptNumber: 'R-1', paidAt: new Date().toISOString(), createdAt: new Date().toISOString() };
-  await room.answers({ 'GET /billing/payments': { items: [paid, { ...paid, id: 'p2', receiptNumber: 'R-2', amount: 500, status: 'Voided' }] } });
+  await room.answers({ 'GET /billing/payments': listPage([PAYMENT, { ...PAYMENT, id: 'p2', receiptNumber: 'R-2', amount: 500, status: 'Voided' }].map((p) => ({ ...p, paidAt: new Date().toISOString() }))) });
   await enter('/gyms/g1');
   await button(page, 'Revenue').click();
   await expect(page.locator('div:has(> p:text-is("This Month"))')).toContainText('3,000');
@@ -101,28 +102,63 @@ const openSettings = async (page: Page) => {
   await button(page, 'Settings').click();
   await expect(page.getByRole('heading', { name: 'Session Policy' })).toBeVisible();
 };
-const settingsOf = (policy: object) => ({
-  'GET /gyms/g1/operating-hours': [], 'GET /gyms/g1/sections': [], 'GET /gyms/g1/seasonal-hours': [], 'GET /gyms/g1/session-policy': policy,
+const POLICY = { gymId: 'g1', cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'FlagOnly' };
+const RAMADAN = {
+  id: 'r1', name: 'Ramadan 2027', startDate: '2027-02-08', endDate: '2027-03-09', isActive: true,
+  daySchedules: [{ dayOfWeek: 'Friday', openTime: '20:00', closeTime: '02:00', isClosed: false }],
+};
+const settingsWith = (overrides: object[]) => ({
+  'GET /gyms/g1/operating-hours': [], 'GET /gyms/g1/sections': [], 'GET /gyms/g1/seasonal-hours': overrides, 'GET /gyms/g1/session-policy': POLICY,
 });
 
 test('its session rules open as saved; a refused change says why', async ({ page, room, enter }) => {
-  await room.answers(settingsOf({ cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'FlagOnly' }));
-  await room.refuses('PUT /gyms/g1/session-policy', 'Only the owner can deduct sessions');
+  await room.answers(settingsWith([]));
+  await room.refuses('PUT /gyms/g1/session-policy', "'Cancellation Window Hours' must be less than or equal to '168'.");
   await enter('/gyms/g1');
   await openSettings(page);
   await expect(field(page, 'Cancellation Window')).toHaveValue('12');
-  await field(page, 'Action on Threshold').selectOption('DeductSession');
+  await expect(field(page, 'Action on Threshold').getByRole('option')).toHaveText(['Flag only', 'Notify the coach', 'Suspend booking']);
+  await field(page, 'Cancellation Window').fill('200');
+  await field(page, 'Action on Threshold').selectOption('SuspendBooking');
   await button(page, 'Save').nth(1).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Only the owner can deduct sessions' })).toBeVisible();
-  expect(await room.bodySent('PUT /gyms/g1/session-policy')).toEqual({ cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'DeductSession' });
+  await expect(page.getByRole('alert').filter({ hasText: "must be less than or equal to '168'" })).toBeVisible();
+  expect(await room.bodySent('PUT /gyms/g1/session-policy')).toEqual({ cancellationWindowHours: 200, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'SuspendBooking' });
 });
 
+const SPECIAL = 'PUT /gyms/g1/seasonal-hours';
+const overrideName = (page: Page) => page.getByPlaceholder('e.g., Ramadan 2026');
+
 test('special hours: the name typed by the admin is what is saved', async ({ page, room, enter }) => {
-  await room.answers({ ...settingsOf({ cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 30, noshowAction: 'FlagOnly' }), 'PUT /gyms/g1/seasonal-hours': {} });
+  await room.answers({ ...settingsWith([]), [SPECIAL]: null });
   await enter('/gyms/g1');
   await openSettings(page);
   await button(page, /Add override/).click();
-  await page.getByPlaceholder('e.g., Ramadan 2026').fill('Eid');
-  await page.getByPlaceholder('e.g., Ramadan 2026').blur();
-  await expect.poll(async () => ((await room.bodySent('PUT /gyms/g1/seasonal-hours')) as { overrides: { name: string }[] }).overrides[0].name).toBe('Eid');
+  await overrideName(page).fill('Eid');
+  await overrideName(page).blur();
+  await expect.poll(async () => ((await room.bodySent(SPECIAL)) as { overrides: { name: string }[] }).overrides[0].name).toBe('Eid');
+});
+
+test('the Ramadan hours the gym set survive the admin: nothing is sent without a change, and a rename keeps them', async ({ page, room, enter }) => {
+  await room.answers({ ...settingsWith([RAMADAN]), [SPECIAL]: null });
+  await enter('/gyms/g1');
+  await openSettings(page);
+  await overrideName(page).focus();
+  for (let i = 0; i < 9; i++) await page.keyboard.press('Tab');
+  await overrideName(page).fill('Ramadan');
+  await overrideName(page).blur();
+  await expect(page.getByText('Override saved')).toBeVisible();
+  const sent = await room.calls(SPECIAL);
+  expect(sent.map((call) => call.body)).toEqual([{ overrides: [{ ...RAMADAN, name: 'Ramadan' }] }]);
+});
+
+test('special hours the server refuses go back to what is saved', async ({ page, room, enter }) => {
+  await room.answers(settingsWith([RAMADAN]));
+  await room.refuses(SPECIAL, 'End date must be on or after start date.');
+  await enter('/gyms/g1');
+  await openSettings(page);
+  const lastDay = page.locator('input[type=date]').last();
+  await lastDay.fill('2027-01-01');
+  await lastDay.blur();
+  await expect(page.getByRole('alert').filter({ hasText: 'End date must be on or after start date.' })).toBeVisible();
+  await expect(lastDay).toHaveValue('2027-03-09');
 });

@@ -65,7 +65,7 @@ test('a gym owner is created with an account and a contract', async ({ page, roo
 });
 
 test('the admin team: adding a helper and removing one after a question', async ({ page, room, enter }) => {
-  await room.answers({ 'POST /admin/users': { id: 'a9' }, 'DELETE /admin/users/a2': {} });
+  await room.answers({ 'POST /admin/users': 'a9', 'DELETE /admin/users/a2': {} });
   await enter('/settings');
   await button(page, 'Admin Team').click();
   await expect(row(page, 'samy@x.com')).toHaveCount(0);

@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 import { button, card, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
-import { GYM } from '../support/staff-data';
+import { page as listPage } from '../support/pages';
+import { ALI, GYM, visit } from '../support/staff-data';
 
 const CHECK_IN = `POST ${GYM}/check-in`;
+const CHECKED_IN = { success: true, checkInId: 'c9', memberName: 'Ali Hassan', memberPhotoUrl: null, gymName: 'Gold House', errorCode: null, errorMessage: null };
 const PIN = `${GYM}/kiosk-pin`;
 
 test("the visits page counts only today's visits", async ({ page, enter }) => {
@@ -12,6 +14,14 @@ test("the visits page counts only today's visits", async ({ page, enter }) => {
   await expect(card(page, 'QR Scans')).toContainText('1');
   await expect(page.locator('main')).toContainText('Ali Hassan');
   await expect(page.locator('main')).not.toContainText('Mona Adel');
+});
+
+test('on a busy day every visit is counted, not only the last hundred', async ({ page, room, enter }) => {
+  await room.answers({ [`GET ${GYM}/check-ins`]: listPage(Array.from({ length: 130 }, (_, i) => visit(`v${i}`, ALI, i % 13 ? 'QR' : 'MemberNumber'))) });
+  await enter('receptionist', '/check-ins');
+  await expect(card(page, 'Total Today')).toContainText('130');
+  await expect(card(page, 'QR Scans')).toContainText('120');
+  await expect(card(page, 'Numpad')).toContainText('10');
 });
 
 async function typeNumber(page: Page, digits: string) {
@@ -23,7 +33,7 @@ async function typeNumber(page: Page, digits: string) {
 }
 
 test('a member checks in by number', async ({ page, room, enter }) => {
-  await room.answers({ [CHECK_IN]: 'c9' });
+  await room.answers({ [CHECK_IN]: CHECKED_IN });
   await enter('receptionist', '/check-ins');
   await typeNumber(page, '101');
   await expect(page.getByText('Checked in (#101).')).toBeVisible();
@@ -31,9 +41,9 @@ test('a member checks in by number', async ({ page, room, enter }) => {
 });
 
 test('a refused number shows why, next to the keys', async ({ page, room, enter }) => {
-  await room.refuses(CHECK_IN, 'Membership ended on 1 December');
+  await room.refuses(CHECK_IN, "The member's membership is frozen and cannot check in.", 400, 'Gyms.MemberFrozen');
   await enter('receptionist', '/check-ins');
-  await expect(await typeNumber(page, '102')).toContainText('Membership ended on 1 December');
+  await expect(await typeNumber(page, '102')).toContainText("The member's membership is frozen and cannot check in.");
 });
 
 const byName = async (page: Page, text: string) => {
@@ -43,17 +53,17 @@ const byName = async (page: Page, text: string) => {
 };
 
 test('a member is checked in by the end of their phone number', async ({ page, room, enter }) => {
-  await room.answers({ [CHECK_IN]: 'c9' });
+  await room.answers({ [CHECK_IN]: CHECKED_IN });
   await enter('receptionist', '/check-ins');
   await byName(page, '4567');
   await expect(page.getByText('Ali Hassan checked in (MANUAL).')).toBeVisible();
   expect(await room.bodySent(CHECK_IN)).toEqual({ method: 'Manual', memberId: 'm1', staffId: 'desk-1' });
 });
 
-test('an expired member is stopped at the desk', async ({ page, room, enter }) => {
+test('a frozen member is stopped at the desk', async ({ page, room, enter }) => {
   await enter('receptionist', '/check-ins');
   await byName(page, 'Mona');
-  await expect(page.getByText('Mona Adel — membership is expired.')).toBeVisible();
+  await expect(page.getByText('Mona Adel — membership is frozen.')).toBeVisible();
   expect(await room.calls(CHECK_IN)).toEqual([]);
 });
 

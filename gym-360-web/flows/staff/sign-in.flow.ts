@@ -12,8 +12,9 @@ async function signIn(page: Page, room: Room) {
   await button(page, 'Sign In').click();
 }
 
-const account = (room: Room, user: object) =>
-  room.answers({ 'POST /identity/login': { accessToken: accessToken(room.name), refreshToken: 'r1', user: { id: 'u1', firstName: 'Nada', lastName: 'Ali', email: 'n@x.com', ...user } } });
+/** The server names the job (reception, manager) in the token only. */
+const account = (room: Room, user: object, claims = {}) =>
+  room.answers({ 'POST /identity/login': { accessToken: accessToken(room.name, claims), refreshToken: 'r1', user: { id: 'u1', firstName: 'Nada', lastName: 'Ali', email: 'n@x.com', ...user } } });
 
 /** The server's answer when an owner opens one of their gyms. */
 const opens = (room: Room, gym: typeof SECOND) =>
@@ -24,7 +25,7 @@ const opens = (room: Room, gym: typeof SECOND) =>
   });
 
 test('a receptionist signs in and lands on the dashboard of her gym', async ({ page, room }) => {
-  await account(room, { role: 'GymStaff', staffSubRole: 'Receptionist', gymId: 'gym-1', gymName: 'Gold House' });
+  await account(room, { role: 'staff', gymId: 'gym-1', gymName: 'Gold House' }, { staffSubRole: 'Receptionist' });
   await signIn(page, room);
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
   expect(await room.bodySent('POST /identity/login')).toEqual({ email: `desk+${room.name}@x.com`, password: 'right-password' });
@@ -38,7 +39,7 @@ test('a wrong password says so and stays on the sign-in page', async ({ page, ro
 });
 
 test('a member of the gym cannot get into the staff site', async ({ page, room }) => {
-  await account(room, { role: 'Trainee' });
+  await account(room, { role: 'trainee' });
   await signIn(page, room);
   await expect(page.getByText('Invalid email or password. Please try again.')).toBeVisible();
 });
@@ -51,7 +52,7 @@ test('without signing in, every page leads to the sign-in page', async ({ page }
 });
 
 test('an owner of two gyms picks one, and works in that one', async ({ page, room }) => {
-  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
   await opens(room, GOLD_HOUSE);
   await signIn(page, room);
   await expect(page.getByRole('heading', { name: 'Select Gym' })).toBeVisible();
@@ -62,14 +63,14 @@ test('an owner of two gyms picks one, and works in that one', async ({ page, roo
 });
 
 test('an owner of one gym goes straight into it', async ({ page, room }) => {
-  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE] });
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [GOLD_HOUSE] });
   await opens(room, GOLD_HOUSE);
   await signIn(page, room);
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
 });
 
 test('a gym that cannot be opened tells the owner, and lets them try again', async ({ page, room }) => {
-  await account(room, { role: 'GymOwner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
+  await account(room, { role: 'owner', gymId: null, ownedGyms: [GOLD_HOUSE, SECOND] });
   await room.refuses('POST /identity/select-gym', 'This gym is suspended', 403);
   await signIn(page, room);
   await button(page, /Silver House/).click();

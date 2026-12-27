@@ -36,7 +36,7 @@ test('the sessions tab shows what is used and what is left, with the coach', asy
 });
 
 test('a coach is assigned with paid sessions', async ({ page, room, enter }) => {
-  await room.answers({ [ASSIGN]: { packageId: 'pk9' } });
+  await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');
   await button(page, /Assign Trainer/).click();
   const window = dialog(page, 'Assign Trainer');
@@ -51,7 +51,7 @@ test('a coach is assigned with paid sessions', async ({ page, room, enter }) => 
 });
 
 test('a free trial takes no money', async ({ page, room, enter }) => {
-  await room.answers({ [ASSIGN]: { packageId: 'pk9' } });
+  await room.answers({ [ASSIGN]: 'pk9' });
   await enter('receptionist', '/members/m1');
   await button(page, /Assign Trainer/).click();
   const window = dialog(page, 'Assign Trainer');
@@ -66,12 +66,12 @@ test('a free trial takes no money', async ({ page, room, enter }) => {
 });
 
 test('a second free trial is refused with the reason, and the window stays open', async ({ page, room, enter }) => {
-  await room.refuses(ASSIGN, 'This member already had a free trial', 409);
+  await room.refuses(ASSIGN, 'This trainee already had a free trial.', 409, 'Billing.Trial.AlreadyExists');
   await enter('receptionist', '/members/m1');
   await button(page, /Assign Trainer/).click();
   await field(dialog(page, 'Assign Trainer'), 'Trainer').selectOption('t1');
   await button(dialog(page, 'Assign Trainer'), 'Assign').click();
-  await expect(page.getByText('This member already had a free trial')).toBeVisible();
+  await expect(page.getByText('This trainee already had a free trial.')).toBeVisible();
   await expect(dialog(page, 'Assign Trainer')).toBeVisible();
 });
 

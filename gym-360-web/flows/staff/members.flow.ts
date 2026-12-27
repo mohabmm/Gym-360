@@ -14,13 +14,16 @@ async function fillNewMember(page: Page, member: { Name: string; Phone: string; 
 }
 const add = (page: Page) => button(dialog(page, 'Add Member'), 'Add Member').click();
 
+const ACTIVE_ELSEWHERE =
+  'This person already has an active membership at another gym. Trainers, trainees and staff can belong to only one gym at a time (One-Gym rule) — offboard them from the other gym first.';
+
 const SARA = { Name: 'Sara Magdy Nabil', Phone: '01005556667', Email: 'sara@x.com' };
 
 test('the list shows each member with phone and state', async ({ page, enter }) => {
   await enter('receptionist', '/members');
   await expect(row(page, 'Ali Hassan')).toContainText('01001234567');
   await expect(row(page, 'Ali Hassan')).toContainText('active');
-  await expect(row(page, 'Mona Adel')).toContainText('expired');
+  await expect(row(page, 'Mona Adel')).toContainText('frozen');
   await expect(page.getByText('2 members')).toBeVisible();
 });
 
@@ -28,8 +31,8 @@ test('searching and filtering ask the server, from the first page', async ({ pag
   await enter('receptionist', '/members');
   await page.getByPlaceholder(/Search by name, phone/).fill('0100');
   await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query.search).toBe('0100');
-  await page.locator('main select').first().selectOption('Expired');
-  await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: expect.stringMatching(/expired/i) });
+  await page.locator('main select').first().selectOption('Frozen');
+  await expect.poll(async () => (await room.calls(`GET ${GYM}/members`)).at(-1)?.query).toMatchObject({ page: '1', search: '0100', status: 'frozen' });
 });
 
 test('a click on a member opens their page', async ({ page, room, enter }) => {
@@ -67,7 +70,7 @@ const alreadyKnown = async (room: Room, isAlreadyMemberOfThisGym: boolean) => {
   await room.answers({ [LOOKUP]: { userId: 'u7', firstName: 'Sara', lastName: 'Magdy', email: 'sara@x.com', phone: SARA.Phone, isAlreadyMemberOfThisGym } });
 };
 
-test('someone registered in another gym is offered to be added, not made twice', async ({ page, room, enter }) => {
+test('someone who used to train elsewhere is offered to be added, not made twice', async ({ page, room, enter }) => {
   await alreadyKnown(room, false);
   await room.answers({ [LINK]: { userId: 'u7' } });
   await enter('receptionist', '/members');
@@ -78,6 +81,17 @@ test('someone registered in another gym is offered to be added, not made twice',
   await expect(page.getByText('Sara Magdy added to your gym.')).toBeVisible();
   expect((await room.sent(LOOKUP)).query).toEqual({ phone: SARA.Phone });
   expect(await room.bodySent(LINK)).toEqual({ phone: SARA.Phone, section: 'Mens' });
+});
+
+test('someone still active in another gym cannot be added, and the desk reads why', async ({ page, room, enter }) => {
+  await alreadyKnown(room, false);
+  await room.refuses(LINK, ACTIVE_ELSEWHERE, 409, 'User.AlreadyActiveInAnotherGym');
+  await enter('receptionist', '/members');
+  await fillNewMember(page, SARA);
+  await add(page);
+  await button(page, 'Add existing member').click();
+  await expect(dialog(page, 'Add Member')).toContainText(ACTIVE_ELSEWHERE);
+  await expect(page.getByText('Sara Magdy added to your gym.')).toHaveCount(0);
 });
 
 test('someone already in this gym cannot be added again', async ({ page, room, enter }) => {

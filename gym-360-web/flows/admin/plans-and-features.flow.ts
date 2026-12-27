@@ -8,15 +8,19 @@ const GOLD_FLAGS = {
   flags: [{ feature: CHAT_FLAG, enabled: false, source: 'override', hasOverride: true, presetValue: true, reason: null, updatedAtUtc: null }],
 };
 
-test('a plan in use cannot be deleted, and the admin reads why', async ({ page, room, enter }) => {
-  await room.refuses('DELETE /admin/plans/pro', 'Two gyms are still on this plan', 409);
+test('deleting a plan only switches it off, and the admin is told that gyms on it keep it', async ({ page, room, enter }) => {
+  await room.refuses('DELETE /admin/plans/pro', 'The specified membership plan was not found.', 404, 'Billing.PlanNotFound');
   await enter('/plans');
   await button(page, 'Delete Pro').click();
   const window = dialog(page, 'Delete Plan');
+  await expect(window).toContainText('Pro will be switched off, so no gym can be put on it any more. Gyms already on it keep it.');
   await button(window, 'Delete').click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Two gyms are still on this plan' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'was not found' })).toBeVisible();
   await button(page, 'Dismiss').click();
   await expect(window).toBeVisible();
+  await room.answers({ 'DELETE /admin/plans/pro': null });
+  await button(window, 'Delete').click();
+  await expect(window).toHaveCount(0);
 });
 
 test("a plan's new price and limits are saved; its code cannot change", async ({ page, room, enter }) => {

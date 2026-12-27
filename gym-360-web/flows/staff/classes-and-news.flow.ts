@@ -1,12 +1,16 @@
+import type { Page } from '@playwright/test';
 import { button, dialog, field } from '../support/page';
 import { expect, test } from '../support/staff';
+import { page as listPage } from '../support/pages';
 import { GYM, NEW_COACH, OMAR } from '../support/staff-data';
 
 const YOGA = {
   id: 'cl1', name: 'Morning Yoga', trainerId: 't1', trainerName: 'Omar Fathy', capacity: 20, bookedCount: 6,
-  schedule: { dayOfWeek: 1, startTime: '08:00:00', durationMinutes: 60, isRecurring: true },
+  schedule: { dayOfWeek: 'monday', startTime: '08:00:00', durationMinutes: 60, isRecurring: true },
 };
-const NEWS = { id: 'a1', title: 'Eid hours', content: 'Open from 4 pm', targetAudience: 'Members', publishedAt: '2026-12-20T10:00:00Z', isActive: true, createdByName: 'Nada' };
+const NEWS = {
+  id: 'a1', gymId: 'gym-1', title: 'Eid hours', content: 'Open from 4 pm', imageUrl: null, category: 'General', targetAudience: 'Members', publishedAt: '2026-12-20T10:00:00Z', scheduledAt: null, createdBy: 'desk-1',
+};
 
 test('classes are listed on their day with time, coach and places taken', async ({ page, room, enter }) => {
   await room.answers({ [`GET ${GYM}/classes`]: [YOGA] });
@@ -52,27 +56,39 @@ test('deleting a class asks first', async ({ page, room, enter }) => {
   await room.sent(`DELETE ${GYM}/classes/cl1`);
 });
 
+/** Fills the "Create Announcement" window for the coaches and presses `action`. */
+async function writeNews(page: Page, action: string) {
+  await button(page, /Create Announcement/).click();
+  const window = dialog(page, 'Create Announcement');
+  await field(window, 'Title (English)').fill('Eid hours');
+  await field(window, 'Body (English)').fill('Open from 4 pm');
+  await field(window, 'Target Audience').selectOption('trainers');
+  await button(window, action).click();
+  await expect(window).toHaveCount(0);
+}
+
 test('a draft announcement never stays public; a published one does', async ({ page, room, enter }) => {
   await room.answers({ [`POST ${GYM}/announcements`]: 'a9', [`PUT ${GYM}/announcements/a9`]: {} });
   await enter('manager', '/announcements');
-  const write = async (action: string) => {
-    await button(page, /Create Announcement/).click();
-    const window = dialog(page, 'Create Announcement');
-    await field(window, 'Title (English)').fill('Eid hours');
-    await field(window, 'Body (English)').fill('Open from 4 pm');
-    await field(window, 'Target Audience').selectOption('trainers');
-    await button(window, action).click();
-    await expect(window).toHaveCount(0);
-  };
-  await write('Save as draft');
+  await writeNews(page, 'Save as draft');
   expect(await room.bodySent(`POST ${GYM}/announcements`)).toMatchObject({ title: 'Eid hours', content: 'Open from 4 pm', targetAudience: 'trainers', createdBy: 'desk-1' });
   expect(await room.bodySent(`PUT ${GYM}/announcements/a9`)).toEqual({ isActive: false });
-  await write('Publish');
+  await writeNews(page, 'Publish');
   expect(await room.calls(`PUT ${GYM}/announcements/a9`)).toHaveLength(1);
 });
 
+test('a draft that went out by mistake says so, and is there to be taken down', async ({ page, room, enter }) => {
+  await room.answers({ [`POST ${GYM}/announcements`]: 'a1' });
+  await room.refuses(`PUT ${GYM}/announcements/a1`, 'An unexpected error occurred.', 500, 'INTERNAL_ERROR');
+  await enter('manager', '/announcements');
+  await room.answers({ [`GET ${GYM}/announcements`]: listPage([{ ...NEWS, targetAudience: 'Trainers' }]) });
+  await writeNews(page, 'Save as draft');
+  await expect(page.getByText(/“Eid hours” was sent to trainers: it could not be kept as a draft/)).toBeVisible();
+  await expect(button(page, 'Unpublish')).toBeVisible();
+});
+
 test('hiding an announcement, and deleting it after a question', async ({ page, room, enter }) => {
-  await room.answers({ [`GET ${GYM}/announcements`]: [NEWS], [`PUT ${GYM}/announcements/a1`]: {}, [`DELETE ${GYM}/announcements/a1`]: {} });
+  await room.answers({ [`GET ${GYM}/announcements`]: listPage([NEWS]), [`PUT ${GYM}/announcements/a1`]: {}, [`DELETE ${GYM}/announcements/a1`]: {} });
   await enter('manager', '/announcements');
   await expect(page.getByRole('heading', { name: 'Eid hours' })).toBeVisible();
   await expect(page.getByText('Open from 4 pm')).toBeVisible();

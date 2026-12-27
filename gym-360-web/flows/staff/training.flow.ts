@@ -57,7 +57,8 @@ test('finished trials show whether there is still time to convert', async ({ pag
 
 test('the training dashboard: packages sold per coach, for the days the owner picks', async ({ page, room, enter }) => {
   const omar = { trainerId: 't1', trainerName: 'Omar Fathy', trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41 };
-  await room.answers({ 'GET /billing/pt-dashboard': { totals: omar, coaches: [omar] } });
+  const { trainerId, trainerName, ...totals } = omar;
+  await room.answers({ 'GET /billing/pt-dashboard': { totals, coaches: [{ trainerId, trainerName, ...totals }] } });
   await enter('owner', '/pt/dashboard');
   await expect(card(page, 'Packages sold (Renewals: 2)')).toContainText('5');
   await expect(card(page, 'Trial conversion')).toContainText('75%');
