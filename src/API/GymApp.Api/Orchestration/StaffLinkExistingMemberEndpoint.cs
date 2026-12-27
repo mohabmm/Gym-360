@@ -17,7 +17,7 @@ namespace GymApp.Api.Orchestration;
 /// </summary>
 internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
 {
-    internal sealed record Request(string Phone, string? Section);
+    internal sealed record Request(string? Phone, string? Section);
 
     internal sealed record Response(Guid UserId, string MemberNumber);
 
@@ -45,7 +45,7 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
             return ApiResults.Problem(StaffGymScope.Missing);
 
-        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(request.Phone), ct);
+        var lookup = await sender.Send(new LookupTraineeByPhoneQuery(request.Phone ?? ""), ct);
         if (lookup.IsFailure)
             return ApiResults.Problem(lookup.Error);
 

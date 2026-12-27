@@ -6,6 +6,8 @@ using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using GymApp.Modules.Billing.Shared;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
 using GymApp.Tests.Integration.Pt;
 using Microsoft.EntityFrameworkCore;
@@ -171,5 +173,61 @@ public sealed class GymPlanLimitsIntegrationTests : BaseIntegrationTest
         (await PtTestGym.DataAsync(CreateStaffClient(gymId: gym), "api/v1/billing/my-subscription"))
             .GetProperty("planCode").GetString().Should().Be("pro");
         (await CreateStaffClient().GetAsync("api/v1/billing/my-subscription")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    private static object Newcomer(string email, string? role = null) => new
+    {
+        firstName = "Mona", lastName = "Adel", email, password = AccountSeed.Password, phone = AccountSeed.NewPhone(), staffSubRole = role,
+    };
+
+    private Task<HttpResponseMessage> SignInAsync(string email) =>
+        HttpClient.PostAsJsonAsync("api/v1/identity/login", new { email, password = AccountSeed.Password });
+
+    // The account was made before the plan was looked at: refused at the desk, it could still sign in and open the gym.
+    [Theory]
+    [InlineData("api/v1/gyms/{0}/staff/create")]
+    [InlineData("api/v1/admin/gyms/{0}/staff/create")]
+    public async Task Someone_there_is_no_seat_for_gets_no_account(string url)
+    {
+        var gym = await GymOnAsync("free");
+        var (first, second) = ($"desk-{Guid.NewGuid():N}@test.local", $"desk-{Guid.NewGuid():N}@test.local");
+        var asker = url.Contains("/admin/") ? CreateAdminClient() : CreateGymOwnerClient(gymId: gym);
+        var staff = string.Format(url, gym);
+
+        (await asker.PostAsJsonAsync(staff, Newcomer(first))).StatusCode.Should().Be(HttpStatusCode.Created);
+        (await asker.PostAsJsonAsync(staff, Newcomer(second))).IsSuccessStatusCode.Should().BeFalse("the plan has one seat");
+
+        (await SignInAsync(first)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SignInAsync(second)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [InlineData(true, "Cleaner")]
+    [InlineData(false, "Manager")]
+    public async Task A_job_or_a_gym_that_does_not_exist_makes_no_account_either(bool realGym, string role)
+    {
+        var gym = realGym ? await GymOnAsync("pro") : Guid.NewGuid();
+        var email = $"desk-{Guid.NewGuid():N}@test.local";
+
+        (await CreateAdminClient().PostAsJsonAsync($"api/v1/admin/gyms/{gym}/staff/create", Newcomer(email, role))).IsSuccessStatusCode.Should().BeFalse();
+
+        (await SignInAsync(email)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task A_member_the_plan_has_no_room_for_can_be_added_after_the_gym_upgrades()
+    {
+        var gym = await GymOnAsync("free");
+        var full = await GetService<GymsDbContext>().Gyms.SingleAsync(g => g.Id == gym);
+        for (var count = full.MemberIds.Count; count < 25; count++)
+            full.AddMember(new MemberId(Guid.NewGuid()));
+        await GetService<GymsDbContext>().SaveChangesAsync();
+        var (desk, member) = (CreateStaffClient(gymId: gym), Newcomer($"member-{Guid.NewGuid():N}@test.local"));
+
+        (await desk.PostAsJsonAsync("api/v1/identity/users/staff-create", member)).IsSuccessStatusCode.Should().BeFalse();
+        (await CreateAdminClient().PutAsJsonAsync(
+            $"api/v1/admin/gyms/{gym}/subscription/plan", new { planId = (await PlanAsync("pro")).Id, reason = "upgrade" })).EnsureSuccessStatusCode();
+
+        (await desk.PostAsJsonAsync("api/v1/identity/users/staff-create", member)).StatusCode.Should().Be(HttpStatusCode.Created);
     }
 }

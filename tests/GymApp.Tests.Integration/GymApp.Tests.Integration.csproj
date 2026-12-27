@@ -68,4 +68,8 @@
     <Using Include="FluentAssertions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\GymApp.Tests.Architecture\Forms\FormSamples.cs" Link="Access\FormSamples.cs" />
+  </ItemGroup>
+
 </Project>

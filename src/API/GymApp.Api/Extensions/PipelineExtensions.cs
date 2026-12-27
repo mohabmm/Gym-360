@@ -56,6 +56,8 @@ public static class PipelineExtensions
         // the limiter can partition by authenticated user id.
         app.UseRateLimiter();
 
+        app.UseMiddleware<LookOnlyAdminsMiddleware>();
+
         // --- Tenant resolution (no-op when Tenancy:Mode=Soft) ---
         app.UseMiddleware<TenantResolutionMiddleware>();
 

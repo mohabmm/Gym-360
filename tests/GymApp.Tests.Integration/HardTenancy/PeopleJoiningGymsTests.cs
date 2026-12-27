@@ -4,6 +4,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Modules.Identity.Domain.Enums;
+using GymApp.Tests.Integration.Abstractions;
 
 namespace GymApp.Tests.Integration.HardTenancy;
 
@@ -99,5 +101,19 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
         var staff = await GetDataAsync(desk, $"api/v1/gyms/{gym.GymId}/staff");
         staff.ToString().Should().Contain(expectedRole);
         (await desk.GetAsync($"api/v1/gyms/{someoneElses.GymId}/staff")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Staff_of_a_gym_that_is_gone_can_still_sign_in_and_see_nothing()
+    {
+        await OpenGymAsync();
+        var gone = Guid.NewGuid();
+        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, user => user.LinkToGym(gone, UserRole.GymStaff, null, null));
+        var client = Factory.CreateClient();
+
+        var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email = staff.Email.Value, password = AccountSeed.Password }));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", signedIn.GetProperty("accessToken").GetString());
+
+        (await client.GetAsync($"api/v1/gyms/{gone}/members?page=1&pageSize=20")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
