@@ -7,6 +7,8 @@ namespace GymApp.Modules.Progress.Domain.Entities;
 
 public sealed class ProgressPhoto : Entity
 {
+    private const int HoursAheadOfUtc = 14;
+
     private ProgressPhoto() { }
 
     private ProgressPhoto(Guid id) : base(id) { }
@@ -54,6 +56,9 @@ public sealed class ProgressPhoto : Entity
         PhotoUrl = FilePath;
         ThumbnailUrl = FilePath;
     }
+
+    /// <summary>The latest day it can be anywhere at that moment: no photo was taken after it.</summary>
+    public static DateOnly LatestDay(DateTime utcNow) => DateOnly.FromDateTime(utcNow.AddHours(HoursAheadOfUtc));
 
     /// <summary>The member corrects the day it was taken.</summary>
     public void TakenOn(DateOnly day)

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Claims;
+using GymApp.Common.Application.Media;
 using GymApp.Common.Presentation;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -23,6 +24,7 @@ internal sealed class EndpointCaller
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Services.AddSingleton(Sender);
+        builder.Services.AddSingleton(Substitute.For<IMediaStorage>());
         _app = builder.Build();
 
         foreach (var type in presentation.GetTypes().Where(t => endpointClasses.Contains(t.Name)))

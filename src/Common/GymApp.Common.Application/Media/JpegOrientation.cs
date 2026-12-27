@@ -11,12 +11,13 @@ internal static class JpegOrientation
     private const ushort Upright = 1;
     private const ushort Last = 8;
 
-    /// <summary>The way up in an Exif segment; null when it is missing, upright or unreadable.</summary>
+    /// <summary>Whether the segment holds a camera's notes; an editing app's own use the same marker.</summary>
+    public static bool IsIn(ReadOnlySpan<byte> segment) =>
+        segment.Length >= HeaderLength + 8 && segment[4..].StartsWith("Exif"u8);
+
+    /// <summary>The way up in the camera's notes; null when it is missing, upright or unreadable.</summary>
     public static ushort? Find(ReadOnlySpan<byte> segment)
     {
-        if (segment.Length < HeaderLength + 8 || !segment[4..].StartsWith("Exif"u8))
-            return null;
-
         var notes = segment[HeaderLength..];
         var bigEndian = notes[0] == 'M';
         var at = (int)Math.Min(Read32(notes[4..], bigEndian), int.MaxValue / 2);

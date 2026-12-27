@@ -19,15 +19,19 @@ internal static class JpegMetadata
     public static byte[] Remove(byte[] jpeg)
     {
         var segments = Read(jpeg);
-        return segments is null ? jpeg : ImageMetadata.Join(jpeg, 2, segments.SelectMany(Kept));
+        return segments is null ? jpeg : ImageMetadata.Join(jpeg, 2, Kept(segments));
     }
 
-    private static IEnumerable<ReadOnlyMemory<byte>> Kept(Segment segment)
+    private static IEnumerable<ReadOnlyMemory<byte>> Kept(List<Segment> segments)
     {
-        if (segment.Marker == Exif && JpegOrientation.Find(segment.Bytes.Span) is { } wayUp)
-            yield return JpegOrientation.Only(wayUp);
-        else if (IsPicture(segment))
-            yield return segment.Bytes;
+        var notes = segments.FindIndex(s => s.Marker == Exif && JpegOrientation.IsIn(s.Bytes.Span));
+        for (var i = 0; i < segments.Count; i++)
+        {
+            if (i == notes && JpegOrientation.Find(segments[i].Bytes.Span) is { } wayUp)
+                yield return JpegOrientation.Only(wayUp);
+            else if (IsPicture(segments[i]))
+                yield return segments[i].Bytes;
+        }
     }
 
     private static bool IsPicture(Segment segment) => segment.Marker switch
@@ -38,23 +42,31 @@ internal static class JpegMetadata
         _ => segment.Marker is < App0 or > App15,
     };
 
-    /// <summary>The segments up to the end of the picture (what follows it is dropped); null when broken.</summary>
+    /// <summary>
+    /// The segments up to the end of the picture; what follows it is dropped. A picture cut short
+    /// counts, a file broken before it starts is null.
+    /// </summary>
     private static List<Segment>? Read(byte[] jpeg)
     {
         var segments = new List<Segment>();
         var at = 2;
         while (at + 2 <= jpeg.Length && jpeg[at] == 0xFF)
         {
-            var marker = jpeg[at + 1];
+            if (jpeg[at + 1] == 0xFF) // a segment may be led by any number of fill bytes
+            {
+                at++;
+                continue;
+            }
+
             var end = EndOf(jpeg, at);
             if (end > jpeg.Length)
-                return null;
-            segments.Add(new Segment(marker, jpeg.AsMemory(at, end - at)));
-            if (marker == End)
-                return segments;
+                break;
+            segments.Add(new Segment(jpeg[at + 1], jpeg.AsMemory(at, end - at)));
+            if (jpeg[at + 1] == End)
+                break;
             at = end;
         }
-        return null;
+        return segments.Exists(s => s.Marker == Scan) ? segments : null;
     }
 
     private static int EndOf(byte[] jpeg, int at)
@@ -78,6 +90,6 @@ internal static class JpegMetadata
             if (jpeg[at] == 0xFF && jpeg[at + 1] is not (0x00 or 0xFF or (>= 0xD0 and <= 0xD7)))
                 return at;
         }
-        return int.MaxValue;
+        return jpeg.Length;
     }
 }

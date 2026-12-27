@@ -17,7 +17,8 @@ class PhotoFile {
   static const _scan = 0xDA;
   static const _end = 0xD9;
 
-  /// The JPEG's segments up to the end of the picture; null when this is no whole JPEG.
+  /// The JPEG's segments up to the end of the picture, or to where the file was cut; null when
+  /// there is no picture in it.
   late final List<Uint8List>? _segments = _read();
 
   /// The day in the photo, when it has one that can be right: from 2000 up to [today].
@@ -60,13 +61,17 @@ class PhotoFile {
     final segments = <Uint8List>[];
     var at = 2;
     while (at + 2 <= bytes.length && bytes[at] == 0xFF) {
+      if (bytes[at + 1] == 0xFF) {
+        at++; // a segment may be led by any number of fill bytes
+        continue;
+      }
       final end = _endOf(at);
-      if (end == null || end > bytes.length) return null;
+      if (end == null || end > bytes.length) break;
       segments.add(Uint8List.sublistView(bytes, at, end));
-      if (bytes[at + 1] == _end) return segments;
+      if (bytes[at + 1] == _end) break;
       at = end;
     }
-    return null;
+    return segments.any((s) => s[1] == _scan) ? segments : null;
   }
 
   int? _endOf(int at) {
@@ -79,14 +84,14 @@ class PhotoFile {
   }
 
   /// The picture's own data runs until a marker that is not an escaped byte or a restart.
-  int? _endOfScan(int from) {
+  int _endOfScan(int from) {
     for (var at = from; at + 1 < bytes.length; at++) {
       if (bytes[at] != 0xFF) continue;
       final next = bytes[at + 1];
       final goesOn = next == 0x00 || next == 0xFF || (next >= 0xD0 && next <= 0xD7);
       if (!goesOn) return at;
     }
-    return null;
+    return bytes.length;
   }
 }
 

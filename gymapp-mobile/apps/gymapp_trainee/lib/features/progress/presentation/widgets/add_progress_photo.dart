@@ -11,16 +11,19 @@ import '../../data/photo_resizer.dart' if (dart.library.js_interop) '../../data/
 import '../providers/progress_providers.dart';
 import '../providers/success_story_providers.dart';
 
-/// Picks a photo from the member's gallery; replaced in tests. On a phone it comes resized and
-/// re-encoded, for a smaller upload, with the camera's notes still in it. A browser loses them
-/// when it resizes, so there the photo comes as it is and [resizePhoto] does it once they are read.
-/// Without the full metadata an iPhone does not have to allow the app into the whole library first.
-final progressPhotoPickerProvider = Provider<Future<XFile?> Function()>((ref) => () => ImagePicker().pickImage(
+/// Picks a photo from the member's gallery; replaced in tests.
+final progressPhotoPickerProvider = Provider<Future<XFile?> Function()>((ref) => () => pickProgressPhoto(ImagePicker()));
+
+/// On a phone the photo comes resized and re-encoded, for a smaller upload, with the camera's
+/// notes still in it. A browser loses them when it resizes, so there it comes as it is and
+/// [resizePhoto] does it once they are read. Without the full metadata an iPhone does not have to
+/// allow the app into the whole library first.
+Future<XFile?> pickProgressPhoto(ImagePicker gallery, {bool web = kIsWeb}) => gallery.pickImage(
       source: ImageSource.gallery,
-      imageQuality: kIsWeb ? null : 85,
-      maxWidth: kIsWeb ? null : 1600,
+      imageQuality: web ? null : 85,
+      maxWidth: web ? null : 1600,
       requestFullMetadata: false,
-    ));
+    );
 
 final _photoUploadApiProvider = Provider((ref) => ProgressPhotoUploadApi(ref.watch(apiClientProvider)));
 
@@ -87,13 +90,16 @@ Future<bool> changeProgressPhotoDay(BuildContext context, ProgressPhotoModel pho
   }
 }
 
-Future<DateTime?> _askDay(BuildContext context, DateTime from) => showDatePicker(
-      context: context,
-      initialDate: from,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-      helpText: Localizations.localeOf(context).languageCode == 'ar' ? 'الصورة متصورة يوم إيه؟' : 'When was it taken?',
-    );
+Future<DateTime?> _askDay(BuildContext context, DateTime from) {
+  final today = DateTime.now();
+  return showDatePicker(
+    context: context,
+    initialDate: from.isAfter(today) ? today : from,
+    firstDate: DateTime(2000),
+    lastDate: today,
+    helpText: Localizations.localeOf(context).languageCode == 'ar' ? 'الصورة متصورة يوم إيه؟' : 'When was it taken?',
+  );
+}
 
 /// One change to the photos and what the member reads about it. Taken from the page before the
 /// work starts, so that both still work when they leave the page meanwhile.
@@ -155,9 +161,9 @@ class _PhotoDialogState extends State<_PhotoDialog> {
   late DateTime _day = widget.takenOn ?? DateTime.now();
 
   String get _dayText {
-    if (DateFormatter.isToday(_day)) return widget.isArabic ? 'النهاردة' : 'Today';
+    if (DateFormatter.isToday(_day)) return widget.isArabic ? 'متصورة النهاردة' : 'Taken today';
     final day = DateFormatter.formatLong(_day, locale: widget.isArabic ? 'ar' : 'en');
-    return widget.isArabic ? 'يوم $day' : day;
+    return widget.isArabic ? 'متصورة يوم $day' : 'Taken on $day';
   }
 
   Future<void> _changeDay() async {
@@ -169,20 +175,20 @@ class _PhotoDialogState extends State<_PhotoDialog> {
   Widget build(BuildContext context) => SimpleDialog(
         title: Text(widget.isArabic ? 'الصورة متصورة منين؟' : 'Which side does it show?'),
         children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+            leading: const Icon(Icons.calendar_today_outlined),
+            title: Text(_dayText),
+            subtitle: Text(widget.isArabic ? 'غيّر اليوم' : 'Change the day', style: TextStyle(color: context.linkText)),
+            onTap: _changeDay,
+          ),
+          const Divider(),
           for (final (angle, ar, en) in photoAngles)
             SimpleDialogOption(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
               onPressed: () => Navigator.pop(context, (angle: angle, day: _day)),
               child: Text(widget.isArabic ? ar : en),
             ),
-          const Divider(),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-            leading: const Icon(Icons.calendar_today_outlined),
-            title: Text(_dayText),
-            trailing: Text(widget.isArabic ? 'غيّر' : 'Change', style: TextStyle(color: context.linkText)),
-            onTap: _changeDay,
-          ),
         ],
       );
 }

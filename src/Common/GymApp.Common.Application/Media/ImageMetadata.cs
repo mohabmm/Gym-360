@@ -3,7 +3,8 @@ namespace GymApp.Common.Application.Media;
 /// <summary>
 /// Takes out of an image file what the camera or an app wrote beside the picture: the place, the
 /// time, the phone, comments. The picture is not re-encoded. A JPEG keeps its way up and its colour
-/// profile, which are needed to show it right. A file that can't be followed comes back unchanged.
+/// profile, which are needed to show it right. A file that breaks before the picture starts
+/// comes back unchanged.
 /// </summary>
 public static class ImageMetadata
 {
@@ -18,7 +19,7 @@ public static class ImageMetadata
     internal static byte[] Join(byte[] file, int headLength, IEnumerable<ReadOnlyMemory<byte>> kept)
     {
         using var clean = new MemoryStream(file.Length);
-        clean.Write(file, 0, headLength);
+        clean.Write(file, 0, Math.Min(headLength, file.Length));
         foreach (var part in kept)
             clean.Write(part.Span);
         return clean.ToArray();

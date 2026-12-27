@@ -58,6 +58,33 @@ void main() {
       });
     }
 
+    // 30 degrees north, as each phone writes it.
+    for (final (name, latitude) in [
+      ('iphone.jpg', [0, 0, 0, 30, 0, 0, 0, 1]),
+      ('android.jpg', [30, 0, 0, 0, 1, 0, 0, 0]),
+    ]) {
+      test('$name goes without its degrees', () {
+        final written = String.fromCharCodes(latitude);
+        expect(_has(_photo(name), written), isTrue);
+        expect(_has(PhotoFile(_photo(name)).withoutNotes(), written), isFalse);
+      });
+    }
+
+    final iphone = _photo('iphone.jpg');
+    for (final (what, file) in [
+      ('cut before its end mark', iphone.sublist(0, iphone.length - 2)),
+      ('cut in the middle of the picture', iphone.sublist(0, iphone.length - 200)),
+      ('with a fill byte before the notes', Uint8List.fromList([...iphone.take(2), 0xFF, ...iphone.skip(2)])),
+    ]) {
+      test('a photo $what still has its day, and goes without its notes', () {
+        final photo = PhotoFile(file);
+        expect(photo.takenOn(today: _today), DateTime(2026, 9, 3));
+        final sent = photo.withoutNotes();
+        expect((_has(sent, 'Apple'), _has(sent, '2026:')), (false, false));
+        expect(sent.length, greaterThan(file.length ~/ 5));
+      });
+    }
+
     testWidgets('the picture still opens, the right way up', (tester) async {
       Future<(int, int)> size(Uint8List file) async {
         final frame = await (await ui.instantiateImageCodec(file)).getNextFrame();

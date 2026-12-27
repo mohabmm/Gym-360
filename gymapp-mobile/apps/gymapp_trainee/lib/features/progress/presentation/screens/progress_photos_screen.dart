@@ -80,7 +80,7 @@ class ProgressPhotosScreen extends ConsumerWidget {
                           left: 4,
                           right: 4,
                           child: Text(
-                            DateFormat('dd/MM').format(set.date),
+                            DateFormat(set.date.year == DateTime.now().year ? 'dd/MM' : 'dd/MM/yyyy').format(set.date),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,

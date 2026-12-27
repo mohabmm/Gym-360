@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/log_weight_screen.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/progress_photos_screen.dart';
+import 'package:gymapp_trainee/features/progress/presentation/widgets/add_progress_photo.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../helpers/member_screen.dart';
 import 'progress_photo_fixtures.dart';
@@ -72,6 +74,8 @@ Future<void> _pickDay(WidgetTester tester, DateTime day) async {
   await tapAndSettle(tester, inCalendar(find.text(words.okButtonLabel)));
 }
 
+final _year = DateTime.now().year;
+
 /// The address of every picture on the screen.
 Set<String> _pictures(WidgetTester tester) =>
     {for (final image in tester.widgetList<AuthImage>(find.byType(AuthImage))) image.url};
@@ -79,23 +83,23 @@ Set<String> _pictures(WidgetTester tester) =>
 void _photoTests() {
   testWidgets('shows one tile for each day, and that day\'s angles when it is opened', (tester) async {
     await _openPhotos(tester, [
-      photoDto('p3', 'Front', '2026-12-20'),
-      photoDto('p2', 'Back', '2026-12-20'),
-      photoDto('p1', 'Side', '2026-11-01'),
+      photoDto('p3', 'Front', '$_year-12-20'),
+      photoDto('p2', 'Back', '$_year-12-20'),
+      photoDto('p1', 'Side', '$_year-11-01'),
     ]);
 
     expect(find.text('20/12'), findsOneWidget);
     expect(find.text('01/11'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('20/12'));
-    expect(find.text('20 ديسمبر 2026'), findsOneWidget, reason: 'the day is in Arabic too');
+    expect(find.text('20 ديسمبر $_year'), findsOneWidget, reason: 'the day is in Arabic too');
     expect(_pictures(tester), containsAll([for (final id in ['p3', 'p2']) 'api/v1/progress/photos/$id/file']));
     expect((find.text('من قدام').evaluate().length, find.text('من ورا').evaluate().length), (1, 1));
     expect(find.text('من الجنب'), findsNothing);
   });
 
   testWidgets('a second photo of the same side on the same day is not hidden behind the first', (tester) async {
-    await _openPhotos(tester, [photoDto('p2', 'Front', '2026-12-20'), photoDto('p1', 'Front', '2026-12-20')]);
+    await _openPhotos(tester, [photoDto('p2', 'Front', '$_year-12-20'), photoDto('p1', 'Front', '$_year-12-20')]);
 
     expect(find.text('20/12'), findsNWidgets(2));
   });
@@ -147,7 +151,7 @@ void _photoTests() {
   });
 
   testWidgets('the member can delete a photo, after being asked', (tester) async {
-    final server = await _openPhotos(tester, [photoDto('p2', 'Front', '2026-12-20'), photoDto('p1', 'Front', '2026-11-01')]);
+    final server = await _openPhotos(tester, [photoDto('p2', 'Front', '$_year-12-20'), photoDto('p1', 'Front', '$_year-11-01')]);
     await tapAndSettle(tester, find.text('01/11'));
     await tapAndSettle(tester, find.byTooltip('امسح الصورة'));
     await tapAndSettle(tester, find.text('لأ، سيبها'));
@@ -161,7 +165,7 @@ void _photoTests() {
   });
 
   testWidgets('a photo that could not be deleted says so and stays', (tester) async {
-    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '2026-11-01')]);
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '$_year-11-01')]);
     server.refuses = true;
     await tapAndSettle(tester, find.text('01/11'));
     await tapAndSettle(tester, find.byTooltip('امسح الصورة'));
@@ -189,7 +193,7 @@ void _photoTests() {
   testWidgets('a camera photo gets the day it was taken by itself, and goes without its place', (tester) async {
     final server = await _openPhotos(tester, const [], 'iphone.jpg');
     await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
-    expect(find.text('يوم 03 سبتمبر 2026'), findsOneWidget);
+    expect(find.text('متصورة يوم 03 سبتمبر 2026'), findsOneWidget);
     await tapAndSettle(tester, find.text('من قدام'));
 
     expect(server.photos.single['date'], '2026-09-03');
@@ -199,7 +203,7 @@ void _photoTests() {
   testWidgets('the day can be changed before the photo is sent', (tester) async {
     final server = await _openPhotos(tester);
     await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
-    await tapAndSettle(tester, find.text('النهاردة'));
+    await tapAndSettle(tester, find.text('متصورة النهاردة'));
     await _pickDay(tester, DateTime(2026, 9, 3));
     await tapAndSettle(tester, find.text('من قدام'));
 
@@ -207,24 +211,59 @@ void _photoTests() {
   });
 
   testWidgets('the day of a photo sent before can be corrected', (tester) async {
-    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '2026-12-20')]);
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '$_year-12-20')]);
     await tapAndSettle(tester, find.text('20/12'));
     await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
-    await _pickDay(tester, DateTime(2026, 9, 3));
+    await _pickDay(tester, DateTime(_year - 1, 9, 3));
 
-    expect(server.photos.single['date'], '2026-09-03');
-    expect(find.text('03/09'), findsOneWidget);
+    expect(server.photos.single['date'], '${_year - 1}-09-03');
+    expect(find.text('03/09/${_year - 1}'), findsOneWidget);
     expect(find.text('يوم الصورة اتعدل'), findsOneWidget);
   });
 
+  testWidgets('a photo dated ahead by a wrong clock can still be corrected', (tester) async {
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '${_year + 2}-01-05')]);
+    await tapAndSettle(tester, find.text('05/01/${_year + 2}'));
+    await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
+    await _pickDay(tester, DateTime(_year - 1, 9, 3));
+
+    expect(server.photos.single['date'], '${_year - 1}-09-03');
+  });
+
   testWidgets('a day the server did not take says so and stays as it was', (tester) async {
-    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '2026-12-20')]);
+    final server = await _openPhotos(tester, [photoDto('p1', 'Front', '$_year-12-20')]);
     server.refuses = true;
     await tapAndSettle(tester, find.text('20/12'));
     await tapAndSettle(tester, find.byTooltip('عدّل يوم الصورة'));
-    await _pickDay(tester, DateTime(2026, 9, 3));
+    await _pickDay(tester, DateTime(_year - 1, 9, 3));
 
     expect(find.text(failedAr), findsOneWidget);
     expect(find.text('20/12'), findsOneWidget);
   });
+
+  test('a phone resizes the photo as it picks it; a browser hands it over whole, with its day', () async {
+    final gallery = _Gallery();
+    await pickProgressPhoto(gallery, web: false);
+    await pickProgressPhoto(gallery, web: true);
+
+    expect(gallery.asked, [(1600.0, 85, false), (null, null, false)]);
+  });
+}
+
+/// Notes what it was asked for: the width, the quality, and the whole library's permission.
+class _Gallery extends Fake implements ImagePicker {
+  final asked = <(double?, int?, bool)>[];
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    asked.add((maxWidth, imageQuality, requestFullMetadata));
+    return null;
+  }
 }
