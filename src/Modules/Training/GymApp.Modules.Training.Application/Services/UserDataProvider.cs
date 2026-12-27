@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Time;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Training.Domain.Repositories;
 
@@ -29,10 +30,11 @@ internal sealed class UserDataProvider : IUserDataProvider
 
     public async Task<object> GetUserDataAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        var today = GymCalendar.LocalDate(DateTime.UtcNow);
         var recentLogs = await _workoutLogRepository.GetByUserAsync(
             userId,
-            DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-2)),
-            DateOnly.FromDateTime(DateTime.UtcNow),
+            today.AddYears(-2),
+            today,
             cancellationToken);
 
         var plans = await _trainingPlanRepository.ListAllForTraineeAsync(userId, cancellationToken);

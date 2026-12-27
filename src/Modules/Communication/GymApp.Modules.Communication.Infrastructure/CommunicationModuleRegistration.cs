@@ -41,7 +41,6 @@ public static class CommunicationModuleRegistration
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
 
         // Services
-        services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<GymApp.Modules.Communication.Application.Notifications.PtNotifier>();
         services.AddScoped<GymApp.Modules.Communication.Application.Notifications.PtPushSender>();
         services.AddScoped<IFcmTokenStore, FcmTokenStore>();

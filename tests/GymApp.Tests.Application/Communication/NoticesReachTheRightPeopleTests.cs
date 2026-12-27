@@ -2,14 +2,15 @@ using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
 using GymApp.Modules.Billing.IntegrationEvents;
 using GymApp.Modules.Communication.Application.Abstractions;
-using GymApp.Modules.Communication.Application.Commands.CreateNotification;
 using GymApp.Modules.Communication.Application.Commands.MarkMessagesRead;
 using GymApp.Modules.Communication.Application.Commands.MarkNotificationRead;
 using GymApp.Modules.Communication.Application.Contracts;
+using GymApp.Modules.Communication.Application.DomainEventHandlers;
 using GymApp.Modules.Communication.Application.IntegrationEventHandlers;
 using GymApp.Modules.Communication.Application.Notifications;
 using GymApp.Modules.Communication.Domain.Entities;
 using GymApp.Modules.Communication.Domain.Enums;
+using GymApp.Modules.Communication.Domain.Events;
 using GymApp.Modules.Communication.Domain.Repositories;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Shared;
@@ -119,7 +120,7 @@ public class NoticesReachTheRightPeopleTests
     public async Task A_logged_session_is_told_to_the_coach_and_to_the_member(bool memberConfirms, NotificationType memberNotice)
     {
         if (!memberConfirms) SwitchedOff(FeatureKeys.PtDualSessionLogging);
-        var handler = new SessionCompletedIntegrationEventHandler(_inbox, _unitOfWork, _flags, _notifier);
+        var handler = new SessionCompletedIntegrationEventHandler(_flags, _notifier);
 
         await handler.Handle(new SessionCompletedIntegrationEvent(Guid.NewGuid(), Coach, Member, Gym), CancellationToken.None);
 
@@ -128,43 +129,90 @@ public class NoticesReachTheRightPeopleTests
             (Coach, NotificationType.TrainerFeedback), (Member, memberNotice),
         });
         _received.Single(n => n.UserId == Member).Data.Values.Contains("session_confirm").Should().Be(memberConfirms, "the tap opens the confirm screen");
+        await _push.ReceivedWithAnyArgs(memberConfirms ? 1 : 0).SendAsync(default, default!, default);
         await _unitOfWork.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    private Task CreateAsync() =>
-        new CreateNotificationCommandHandler(_inbox, _preferences, _push, _unitOfWork)
-            .Handle(new CreateNotificationCommand(Member, Gym, "Hi", "There", "Message", null), CancellationToken.None);
+    private Task NoticeAsync(NotificationDelivery delivery = NotificationDelivery.ListAndPhone) =>
+        _notifier.SendAsync(
+            new PtNotification(Gym, new[] { Member }, NotificationType.Announcement, NotificationTexts.Announcement("Pool closed"), new())
+            {
+                Delivery = delivery,
+            },
+            CancellationToken.None);
+
+    // The switch "Messages" was on both apps' settings pages, yet a message never rang any phone.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task A_chat_message_rings_the_other_persons_phone_and_keeps_its_words_private(bool chatIsOn, int rung)
+    {
+        if (!chatIsOn) SwitchedOff(FeatureKeys.CommunicationChat);
+
+        await new MessageSentDomainEventHandler(_flags, _notifier)
+            .Handle(new MessageSentDomainEvent(Gym, Guid.NewGuid(), Coach, Member), CancellationToken.None);
+
+        await ShouldBeKeptAndRungAsync(kept: 0, rung);
+        await _push.Received(rung).SendAsync(
+            Member, Arg.Is<PushContent>(p => p.Body.Contains("Bassem") && p.Data!["route"] == "/more/chat"), Arg.Any<CancellationToken>());
+    }
+
+    private NotificationPreference MemberChose(bool push, bool inApp)
+    {
+        var preference = NotificationPreference.Create(Member, Gym);
+        preference.SetPreference(NotificationType.Announcement, push, inApp);
+        _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
+        return preference;
+    }
+
+    private async Task ShouldBeKeptAndRungAsync(int kept, int rung)
+    {
+        _received.Should().HaveCount(kept);
+        await _push.ReceivedWithAnyArgs(rung).SendAsync(default, default!, default);
+    }
 
     [Theory]
     [InlineData(true, true, 1, 1)]
     [InlineData(false, true, 1, 0)]
+    [InlineData(true, false, 0, 1)]
     [InlineData(false, false, 0, 0)]
-    public async Task A_single_notice_follows_the_persons_switches(bool push, bool inApp, int kept, int pushed)
+    public async Task A_notice_follows_the_persons_switches(bool push, bool inApp, int kept, int rung)
     {
-        var preference = NotificationPreference.Create(Member, Gym);
-        preference.SetPreference(NotificationType.Message, push, inApp);
-        _preferences.GetByUserAsync(Member, Gym, Arg.Any<CancellationToken>()).Returns(preference);
+        MemberChose(push, inApp);
 
-        await CreateAsync();
+        await NoticeAsync();
 
-        _received.Should().HaveCount(kept);
-        await _push.ReceivedWithAnyArgs(pushed).SendAsync(default, default!, default);
-        _received.Count(n => n.IsPushSent).Should().Be(pushed);
-        await _unitOfWork.Received(kept).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await ShouldBeKeptAndRungAsync(kept, rung);
     }
 
-    [Fact]
-    public async Task Someone_who_never_opened_the_settings_gets_the_push()
+    [Theory]
+    [InlineData(nameof(NotificationDelivery.ListOnly), 1, 0)]
+    [InlineData(nameof(NotificationDelivery.PhoneOnly), 0, 1)]
+    public async Task A_notice_goes_only_where_it_belongs(string delivery, int kept, int rung)
     {
-        await CreateAsync();
+        await NoticeAsync(Enum.Parse<NotificationDelivery>(delivery));
 
-        await _push.Received(1).SendAsync(Member, Arg.Any<PushContent>(), Arg.Any<CancellationToken>());
+        await ShouldBeKeptAndRungAsync(kept, rung);
+    }
+
+    // Quiet hours are the clock on the wall in Egypt; they were compared with UTC, two or three hours behind.
+    [Theory]
+    [InlineData(-3, 3, 0)]
+    [InlineData(4, 6, 1)]
+    public async Task A_phone_stays_silent_in_quiet_hours_and_the_notice_waits_in_the_list(int fromHours, int toHours, int rung)
+    {
+        var cairoNow = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo")));
+        MemberChose(push: true, inApp: true).SetQuietHours(cairoNow.AddHours(fromHours), cairoNow.AddHours(toHours));
+
+        await NoticeAsync();
+
+        await ShouldBeKeptAndRungAsync(kept: 1, rung);
     }
 
     [Fact]
     public async Task Nobody_marks_someone_elses_notification_as_read()
     {
-        await CreateAsync();
+        await NoticeAsync();
         var notification = _received.Single();
         _inbox.GetByIdAsync(notification.Id, Arg.Any<CancellationToken>()).Returns(notification);
         var handler = new MarkNotificationReadCommandHandler(_inbox, _unitOfWork);

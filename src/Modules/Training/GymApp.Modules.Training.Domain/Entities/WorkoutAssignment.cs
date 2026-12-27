@@ -47,16 +47,4 @@ public sealed class WorkoutAssignment : Entity
 
         return assignment;
     }
-
-    public void Complete()
-    {
-        Status = AssignmentStatus.Completed;
-        EndDate = DateOnly.FromDateTime(DateTime.UtcNow);
-    }
-
-    public void Cancel()
-    {
-        Status = AssignmentStatus.Cancelled;
-        EndDate = DateOnly.FromDateTime(DateTime.UtcNow);
-    }
 }

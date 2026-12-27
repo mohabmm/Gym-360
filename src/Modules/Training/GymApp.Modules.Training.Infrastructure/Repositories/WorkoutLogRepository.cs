@@ -14,13 +14,6 @@ internal sealed class WorkoutLogRepository : IWorkoutLogRepository
         _dbContext = dbContext;
     }
 
-    public async Task<WorkoutLog?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.WorkoutLogs
-            .Include(wl => wl.LogSets.OrderBy(ls => ls.SetNumber))
-            .FirstOrDefaultAsync(wl => wl.Id == id, cancellationToken);
-    }
-
     public async Task<IReadOnlyList<WorkoutLog>> GetByUserAsync(
         Guid userId,
         DateOnly startDate,
@@ -57,8 +50,4 @@ internal sealed class WorkoutLogRepository : IWorkoutLogRepository
         await _dbContext.WorkoutLogs.AddAsync(workoutLog, cancellationToken);
     }
 
-    public void Update(WorkoutLog workoutLog)
-    {
-        _dbContext.WorkoutLogs.Update(workoutLog);
-    }
 }

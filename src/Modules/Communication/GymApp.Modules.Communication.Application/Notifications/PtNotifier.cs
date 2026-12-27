@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Time;
 using GymApp.Modules.Communication.Application.Abstractions;
 using GymApp.Modules.Communication.Application.Contracts;
 using GymApp.Modules.Communication.Domain.Entities;
@@ -10,9 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace GymApp.Modules.Communication.Application.Notifications;
 
 /// <summary>
-/// Sends one PT notification to several people: an in-app notification (Arabic + English) and
-/// an FCM push, honouring each recipient's per-type preferences. Push failures never fail
-/// the event; the in-app notification is still stored.
+/// Sends one notification to several people: an in-app notification (Arabic + English) and
+/// an FCM push, honouring each recipient's per-type preferences and quiet hours. Push failures
+/// never fail the event; the in-app notification is still stored.
 /// </summary>
 internal sealed class PtNotifier
 {
@@ -48,20 +49,35 @@ internal sealed class PtNotifier
     {
         var pushTo = new List<Guid>();
 
-        foreach (var userId in notification.Recipients.Where(id => id != Guid.Empty).Distinct())
+        foreach (var userId in RecipientsOf(notification))
         {
             var preference = await _preferences.GetByUserAsync(userId, notification.GymId, cancellationToken);
             if (preference is not null && !preference.IsEnabled(notification.Type))
                 continue;
 
-            await _notifications.AddAsync(ToNotification(notification, userId), cancellationToken);
+            if (notification.Delivery != NotificationDelivery.PhoneOnly && (preference?.IsInAppEnabled(notification.Type) ?? true))
+                await _notifications.AddAsync(ToNotification(notification, userId), cancellationToken);
 
-            if (preference is null || preference.IsPushEnabled(notification.Type))
+            if (notification.Delivery != NotificationDelivery.ListOnly && MayRing(preference, notification.Type))
                 pushTo.Add(userId);
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         await _push.SendAsync(notification, pushTo, cancellationToken);
+    }
+
+    private static IEnumerable<Guid> RecipientsOf(PtNotification notification) =>
+        notification.Recipients.Where(id => id != Guid.Empty).Distinct();
+
+    // No preference row means defaults: push on, no quiet hours.
+    private static bool MayRing(NotificationPreference? preference, NotificationType type) =>
+        preference is null || (preference.IsPushEnabled(type) && !preference.IsInQuietHours(GymTimeNow()));
+
+    // Quiet hours are typed as the clock on the wall in Egypt, not as UTC.
+    private static TimeOnly GymTimeNow()
+    {
+        var now = DateTime.UtcNow;
+        return TimeOnly.FromTimeSpan(now - GymCalendar.StartOfDayUtc(GymCalendar.LocalDate(now)));
     }
 
     private static Notification ToNotification(PtNotification notification, Guid userId) =>
@@ -110,4 +126,18 @@ internal sealed record PtNotification(
     IReadOnlyCollection<Guid> Recipients,
     NotificationType Type,
     NotificationText Text,
-    Dictionary<string, string> Data);
+    Dictionary<string, string> Data)
+{
+    public NotificationDelivery Delivery { get; init; } = NotificationDelivery.ListAndPhone;
+}
+
+internal enum NotificationDelivery
+{
+    ListAndPhone,
+
+    /// <summary>Kept in the person's list without ringing their phone.</summary>
+    ListOnly,
+
+    /// <summary>Rings the phone only: a chat message already waits in the chat.</summary>
+    PhoneOnly,
+}

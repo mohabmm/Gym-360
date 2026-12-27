@@ -19,9 +19,13 @@ internal sealed class GetTrainerRatingsEndpoint : IEndpoint
             Guid? gymId,
             DateOnly? from,
             DateOnly? to,
+            HttpContext httpContext,
             ITenantContext tenantContext,
             ISender sender) =>
         {
+            if (!MayRead(httpContext, trainerId))
+                return ApiResults.Problem("FORBIDDEN", "Only the coach and the gym can read these ratings.", StatusCodes.Status403Forbidden);
+
             var resolvedGymId = gymId ?? tenantContext.GymId;
             if (resolvedGymId is null || resolvedGymId == Guid.Empty)
             {
@@ -41,6 +45,13 @@ internal sealed class GetTrainerRatingsEndpoint : IEndpoint
         .WithTags("Gamification")
         .Produces<ApiResponse<List<TrainerRatingDto>>>(200)
         .Produces<ApiResponse<object>>(401)
+        .Produces<ApiResponse<object>>(403)
         .Produces<ApiResponse<object>>(404);
     }
+
+    // The list names who wrote what, before the gym has approved it: other members see only the
+    // approved comments, on the coach's public page.
+    private static bool MayRead(HttpContext httpContext, Guid trainerId) =>
+        httpContext.User.HasClaim(c => c.Type is "staffRole" or "adminRole")
+        || (CallerContext.TryGetUserId(httpContext, out var callerId) && callerId == trainerId);
 }

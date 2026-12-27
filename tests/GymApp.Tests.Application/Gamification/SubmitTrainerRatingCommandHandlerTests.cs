@@ -1,3 +1,5 @@
+using GymApp.Modules.Gamification.IntegrationEvents;
+using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Common.Application.Errors;
 using GymApp.Common.Domain;
@@ -15,6 +17,8 @@ public class SubmitTrainerRatingCommandHandlerTests
     private readonly ITrainerRatingRepository _ratingRepository = Substitute.For<ITrainerRatingRepository>();
     private readonly ITrainerPublicProfileRepository _profileRepository = Substitute.For<ITrainerPublicProfileRepository>();
     private readonly IGymPlanService _gymPlanService = Substitute.For<IGymPlanService>();
+    private readonly ITrainerAssignmentLookup _assignments = Substitute.For<ITrainerAssignmentLookup>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly IGamificationUnitOfWork _unitOfWork = Substitute.For<IGamificationUnitOfWork>();
     private readonly SubmitTrainerRatingCommandHandler _sut;
 
@@ -23,8 +27,11 @@ public class SubmitTrainerRatingCommandHandlerTests
         _sut = new SubmitTrainerRatingCommandHandler(
             _ratingRepository,
             _profileRepository,
-            _gymPlanService,
+            new RatingGate(_gymPlanService, _assignments),
+            _events,
             _unitOfWork);
+        _assignments.IsClientOfTrainerAsync(default, default, default).ReturnsForAnyArgs(true);
+        _ratingRepository.GetStarTotalsAsync(default, default).ReturnsForAnyArgs(StarTotals.None);
     }
 
     private static SubmitTrainerRatingCommand CreateValidCommand(Guid? gymId = null) =>
@@ -82,21 +89,35 @@ public class SubmitTrainerRatingCommandHandlerTests
         await _sut.Handle(command, CancellationToken.None);
 
         WaitsForReview(profile, "Great session!").Should().BeTrue();
-        _profileRepository.Received(1).Update(profile);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("  ")]
-    public async Task Handle_StarsWithoutWords_MakeNoTestimonial(string? comment)
+    public async Task Handle_StarsWithoutWords_CountInTheAverageAndMakeNoTestimonial(string? comment)
     {
-        var command = CreateValidCommand() with { Comment = comment };
+        var command = CreateValidCommand() with { Comment = comment, Stars = 5 };
         RatingsAreOnFor(command);
+        _ratingRepository.GetStarTotalsAsync(command.TrainerId, command.GymId, Arg.Any<CancellationToken>()).Returns(new StarTotals(2, 8));
 
         (await _sut.Handle(command, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-        await _profileRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _profileRepository.Received(1).AddAsync(
+            Arg.Is<TrainerPublicProfile>(p => p.DisplayRating == 4.33m && p.Testimonials.Count == 0), Arg.Any<CancellationToken>());
+        _events.Received(1).Enqueue(new TrainerRatedIntegrationEvent(command.TrainerId, command.GymId, 5));
+    }
+
+    [Fact]
+    public async Task Handle_SomeoneWhoNeverTrainedWithTheCoach_CannotRateThem()
+    {
+        var command = CreateValidCommand();
+        RatingsAreOnFor(command);
+        _assignments.IsClientOfTrainerAsync(command.TrainerId, command.GymId, command.ClientId, Arg.Any<CancellationToken>()).Returns(false);
+
+        (await _sut.Handle(command, CancellationToken.None)).Error.Should().Be(GamificationErrors.NotClientOfTrainer);
+
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     [Theory]

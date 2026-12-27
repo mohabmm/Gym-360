@@ -54,8 +54,4 @@ public sealed class Exercise : Entity
 
     public void SetArabicName(string? nameAr) =>
         NameAr = string.IsNullOrWhiteSpace(nameAr) ? null : nameAr.Trim();
-
-    public void Deactivate() => IsActive = false;
-
-    public void Activate() => IsActive = true;
 }

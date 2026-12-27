@@ -5,8 +5,6 @@ namespace GymApp.Modules.Progress.Domain.Repositories;
 
 public interface IBodyMetricEntryRepository
 {
-    Task<BodyMetricEntry?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
-
     Task<IReadOnlyList<BodyMetricEntry>> GetByUserAsync(
         Guid userId,
         Guid gymId,

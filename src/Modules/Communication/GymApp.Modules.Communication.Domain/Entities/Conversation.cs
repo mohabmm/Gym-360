@@ -66,7 +66,7 @@ public sealed class Conversation : Entity
         UpdatedAt = DateTime.UtcNow;
 
         var receiverId = _participantIds.FirstOrDefault(p => p != senderId);
-        RaiseDomainEvent(new MessageSentDomainEvent(Id, senderId, receiverId));
+        RaiseDomainEvent(new MessageSentDomainEvent(GymId, Id, senderId, receiverId));
 
         return Result.Success(message);
     }

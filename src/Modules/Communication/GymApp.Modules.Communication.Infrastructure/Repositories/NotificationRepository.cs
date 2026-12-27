@@ -39,7 +39,7 @@ internal sealed class NotificationRepository : INotificationRepository
         return await query
             .OrderByDescending(n => n.CreatedAt)
             .Skip(page.Skip)
-            .Take(page.PageSize)
+            .Take(page.Take)
             .ToListAsync(cancellationToken);
     }
 

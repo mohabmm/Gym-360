@@ -5,12 +5,6 @@ namespace GymApp.Modules.Gamification.Domain.Repositories;
 
 public interface ITrainerMonthlyScoreRepository
 {
-    Task<TrainerMonthlyScore?> GetByTrainerAsync(
-        Guid gymId,
-        Guid trainerId,
-        LeaderboardPeriod period,
-        CancellationToken cancellationToken = default);
-
     Task<IReadOnlyList<TrainerMonthlyScore>> GetByGymAsync(
         Guid gymId,
         int month,

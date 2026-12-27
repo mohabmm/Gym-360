@@ -1,5 +1,4 @@
-using GymApp.Modules.Billing.Shared;
-using GymApp.Common.Application.Errors;
+using GymApp.Modules.Gamification.IntegrationEvents;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gamification.Domain.Entities;
@@ -14,39 +13,34 @@ internal sealed class SubmitTrainerRatingCommandHandler : ICommandHandler<Submit
 {
     private readonly ITrainerRatingRepository _ratingRepository;
     private readonly ITrainerPublicProfileRepository _profileRepository;
-    private readonly IGymPlanService _gymPlanService;
+    private readonly RatingGate _gate;
+    private readonly IIntegrationEventPublisher _integrationEvents;
     private readonly IGamificationUnitOfWork _unitOfWork;
 
     public SubmitTrainerRatingCommandHandler(
         ITrainerRatingRepository ratingRepository,
         ITrainerPublicProfileRepository profileRepository,
-        IGymPlanService gymPlanService,
+        RatingGate gate,
+        IIntegrationEventPublisher integrationEvents,
         IGamificationUnitOfWork unitOfWork)
     {
         _ratingRepository = ratingRepository;
         _profileRepository = profileRepository;
-        _gymPlanService = gymPlanService;
+        _gate = gate;
+        _integrationEvents = integrationEvents;
         _unitOfWork = unitOfWork;
     }
 
     public async Task<Result<Guid>> Handle(SubmitTrainerRatingCommand request, CancellationToken cancellationToken)
     {
-        bool isEnabled = await _gymPlanService.IsFeatureEnabledAsync(
-            request.GymId, "trainer_ratings", cancellationToken);
+        var refused = await _gate.CheckAsync(request, cancellationToken);
+        if (refused != Error.None)
+            return Result.Failure<Guid>(refused);
 
-        if (!isEnabled)
-        {
-            string currentPlan = await _gymPlanService.GetPlanCodeAsync(request.GymId, cancellationToken);
-            return Result.Failure<Guid>(PlanErrors.FeatureNotAvailable("trainer_ratings", currentPlan, "Pro"));
-        }
-
-        var existingRating = await _ratingRepository.GetBySessionAsync(request.SessionId, cancellationToken);
-        if (existingRating is not null)
-        {
+        if (await _ratingRepository.GetBySessionAsync(request.SessionId, cancellationToken) is not null)
             return Result.Failure<Guid>(GamificationErrors.AlreadyRatedForSession);
-        }
 
-        var ratingResult = TrainerRating.Create(new TrainerRatingDetails
+        var rating = TrainerRating.Create(new TrainerRatingDetails
         {
             GymId = request.GymId,
             TrainerId = request.TrainerId,
@@ -56,39 +50,41 @@ internal sealed class SubmitTrainerRatingCommandHandler : ICommandHandler<Submit
             Comment = request.Comment
         });
 
-        if (ratingResult.IsFailure)
-        {
-            return Result.Failure<Guid>(ratingResult.Error);
-        }
+        if (rating.IsFailure)
+            return Result.Failure<Guid>(rating.Error);
 
-        await _ratingRepository.AddAsync(ratingResult.Value, cancellationToken);
-
-        // If the rating carries a written comment, queue it as a pending testimonial
-        // so gym staff can moderate it before it appears on the trainer's public profile.
-        if (!string.IsNullOrWhiteSpace(request.Comment))
-        {
-            var profile = await _profileRepository.GetByTrainerAndGymAsync(
-                request.TrainerId, request.GymId, cancellationToken);
-
-            if (profile is null)
-            {
-                var created = TrainerPublicProfile.Create(request.TrainerId, request.GymId);
-                if (created.IsSuccess)
-                {
-                    profile = created.Value;
-                    profile.AddTestimonial(request.Comment!, approved: false);
-                    await _profileRepository.AddAsync(profile, cancellationToken);
-                }
-            }
-            else
-            {
-                profile.AddTestimonial(request.Comment!, approved: false);
-                _profileRepository.Update(profile);
-            }
-        }
+        await _ratingRepository.AddAsync(rating.Value, cancellationToken);
+        await UpdateCoachPageAsync(request, cancellationToken);
+        _integrationEvents.Enqueue(new TrainerRatedIntegrationEvent(request.TrainerId, request.GymId, request.Stars));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(ratingResult.Value.Id);
+        return Result.Success(rating.Value.Id);
+    }
+
+    private async Task UpdateCoachPageAsync(SubmitTrainerRatingCommand request, CancellationToken cancellationToken)
+    {
+        var earlier = await _ratingRepository.GetStarTotalsAsync(request.TrainerId, request.GymId, cancellationToken);
+        var profile = await GetOrAddProfileAsync(request, cancellationToken);
+
+        profile.UpdateDisplayRating(earlier.AverageWith(request.Stars));
+
+        // A written comment waits as a pending testimonial, so gym staff can moderate it before
+        // it appears on the trainer's public profile.
+        if (!string.IsNullOrWhiteSpace(request.Comment))
+            profile.AddTestimonial(request.Comment, approved: false);
+    }
+
+    private async Task<TrainerPublicProfile> GetOrAddProfileAsync(
+        SubmitTrainerRatingCommand request, CancellationToken cancellationToken)
+    {
+        var existing = await _profileRepository.GetByTrainerAndGymAsync(
+            request.TrainerId, request.GymId, cancellationToken);
+        if (existing is not null)
+            return existing;
+
+        var created = TrainerPublicProfile.Create(request.TrainerId, request.GymId).Value;
+        await _profileRepository.AddAsync(created, cancellationToken);
+        return created;
     }
 }

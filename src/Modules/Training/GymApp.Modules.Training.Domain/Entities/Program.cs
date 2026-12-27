@@ -56,15 +56,4 @@ public sealed class Program : Entity
         UpdatedAt = DateTime.UtcNow;
         return week;
     }
-
-    public void Update(string name, string? description, int durationWeeks)
-    {
-        if (durationWeeks < 1 || durationWeeks > 52)
-            throw new ArgumentOutOfRangeException(nameof(durationWeeks), "Duration must be between 1 and 52 weeks.");
-
-        Name = name;
-        Description = description;
-        DurationWeeks = durationWeeks;
-        UpdatedAt = DateTime.UtcNow;
-    }
 }
