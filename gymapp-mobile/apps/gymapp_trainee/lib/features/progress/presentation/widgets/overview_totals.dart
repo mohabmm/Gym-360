@@ -19,6 +19,9 @@ class LiftedLine {
   }
 }
 
+/// "Day N with Coach …": 1 on the day of the first session; null before it.
+int? dayWithCoach(DateTime? first, DateTime now) => first == null ? null : now.calendarDaysSince(first) + 1;
+
 /// Personal bests need something to beat: none can exist until an exercise has been done twice.
 bool canHaveBests(ExerciseProgressModel board) => board.exercises.any((e) => e.entries.length > 1);
 

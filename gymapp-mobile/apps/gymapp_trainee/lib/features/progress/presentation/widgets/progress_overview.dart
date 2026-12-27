@@ -96,8 +96,7 @@ class _OverviewHero extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final strings = ExerciseProgressStrings(_ar(context));
     final coach = ref.watch(myCoachNameProvider);
-    final first = board.summary.firstSessionDate;
-    final day = first == null ? null : DateTime.now().difference(first).inDays + 1;
+    final day = dayWithCoach(board.summary.firstSessionDate, DateTime.now());
     final gain = biggestGain(board);
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
     final title = day == null
