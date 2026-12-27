@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
 
+import '../exercise_progress_fixtures.dart';
 import 'languages.dart';
 import 'member_app.dart';
 
@@ -50,6 +51,12 @@ void main() {
       await _visitAll(tester, app, titles: true);
     });
 
+    memberTest('for a member of a PT gym who finished the free trial', (tester, app) async {
+      _trialDone(app.server);
+      await app.open(tester);
+      await _visitAll(tester, app);
+    });
+
     memberTest('for a member whose gym has nothing for them yet', (tester, app) async {
       _nothingYet(app.server);
       await app.open(tester);
@@ -69,6 +76,12 @@ void main() {
       await _visitAll(tester, app);
     });
 
+    memberTest('after the free trial, in a PT gym', (tester, app) async {
+      _trialDone(app.server);
+      await app.open(tester, language: 'en');
+      await _visitAll(tester, app);
+    });
+
     memberTest('with nothing there yet', (tester, app) async {
       _nothingYet(app.server);
       await app.open(tester, language: 'en');
@@ -82,6 +95,24 @@ void main() {
     });
   });
 }
+
+/// A PT gym: no booking, the coach logs. The member's free sessions are used up, the coach sent
+/// a plan, and one session waits for the member's word.
+void _trialDone(GymServer server) => server.answers
+  ..[ApiEndpoints.featureFlagsMe] = ptGymFlags()
+  ..[ApiEndpoints.myPackages] = {
+    'items': [trialPackageJson()],
+  }
+  ..[ApiEndpoints.myExerciseProgress] = trialBoardJson()
+  ..[ApiEndpoints.myTrialRecap] = {
+    'id': 'recap-1',
+    'packageId': 'trial-1',
+    'trainerId': 'trainer-1',
+    'trainerName': 'Omar',
+    'note': 'كملي معايا',
+    'recommendedSessions': 12,
+    'createdAt': '2026-12-01T10:00:00Z',
+  };
 
 /// The member was just added at the desk: no package, no sessions, no messages.
 void _nothingYet(GymServer server) {
