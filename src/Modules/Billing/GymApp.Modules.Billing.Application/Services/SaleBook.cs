@@ -57,7 +57,7 @@ internal sealed class SaleBook
         {
             GymId = package.GymId,
             MemberId = package.MemberId,
-            Amount = package.TotalPrice,
+            Amount = Money.Create(package.TotalPrice.Amount),
             PaymentMethod = method,
             Purpose = PaymentPurpose.SessionPackage,
             ReceiptNumber = NewReceiptNumber(),
