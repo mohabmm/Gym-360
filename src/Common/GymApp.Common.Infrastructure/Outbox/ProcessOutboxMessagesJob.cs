@@ -44,7 +44,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
             var gyms = await registry.GetActiveAsync(context.CancellationToken);
 
             foreach (var gym in gyms)
-                await ProcessGymAsync(gym, context.CancellationToken);
+                await TryProcessGymAsync(gym, context.CancellationToken);
         }
         else
         {
@@ -53,18 +53,32 @@ public sealed class ProcessOutboxMessagesJob : IJob
         }
     }
 
+    /// <summary>One gym whose outbox can't be read or saved never holds up the gyms after it.</summary>
+    private async Task TryProcessGymAsync(GymRegistration gym, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ProcessGymAsync(gym, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Outbox of gym {Prefix} could not be processed; it is tried again next run", gym.SchemaPrefix);
+        }
+    }
+
+    private IServiceScope CreateScopeFor(GymRegistration? gym)
+    {
+        var scope = _scopeFactory.CreateScope();
+        if (gym is not null)
+            scope.ServiceProvider.GetRequiredService<ITenantContextAccessor>()
+                .Set(gym.GymId, gym.SchemaPrefix, isOwnerScope: false);
+        return scope;
+    }
+
     private async Task ProcessGymAsync(GymRegistration? gymRegistration, CancellationToken cancellationToken)
     {
-        using var scope = _scopeFactory.CreateScope();
-        var sp = scope.ServiceProvider;
-
-        if (gymRegistration is not null)
-        {
-            var accessor = sp.GetRequiredService<ITenantContextAccessor>();
-            accessor.Set(gymRegistration.GymId, gymRegistration.SchemaPrefix, isOwnerScope: false);
-        }
-
-        var dbContext = sp.GetRequiredService<OutboxDbContext>();
+        using var scope = CreateScopeFor(gymRegistration);
+        var dbContext = scope.ServiceProvider.GetRequiredService<OutboxDbContext>();
 
         var messages = await dbContext.OutboxMessages
             .Where(m => m.ProcessedOnUtc == null)
@@ -83,7 +97,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
             .GroupBy(c => c.OutboxMessageId)
             .ToDictionary(g => g.Key, g => g.Select(c => c.Name).ToHashSet());
 
-        var batch = new Batch(sp, dbContext, gymRegistration?.SchemaPrefix ?? "soft", cancellationToken);
+        var batch = new Batch(scope.ServiceProvider, dbContext, gymRegistration, cancellationToken);
         foreach (var message in messages)
         {
             var consumedNames = consumed.GetValueOrDefault(message.Id) ?? new HashSet<string>();
@@ -96,8 +110,11 @@ public sealed class ProcessOutboxMessagesJob : IJob
     private sealed record Batch(
         IServiceProvider Services,
         OutboxDbContext DbContext,
-        string GymLabel,
-        CancellationToken CancellationToken);
+        GymRegistration? Gym,
+        CancellationToken CancellationToken)
+    {
+        public string GymLabel => Gym?.SchemaPrefix ?? "soft";
+    }
 
     private async Task ProcessMessageAsync(Batch batch, OutboxMessage message, HashSet<string> consumedNames)
     {
@@ -146,25 +163,24 @@ public sealed class ProcessOutboxMessagesJob : IJob
     private async Task<Exception?> RunHandlersAsync(
         Batch batch, OutboxMessage message, object integrationEvent, HashSet<string> consumedNames)
     {
-        var handlerType = typeof(INotificationHandler<>).MakeGenericType(integrationEvent.GetType());
-        var handleMethod = handlerType.GetMethod("Handle")!;
-        var handlers = batch.Services.GetServices(handlerType).Where(h => h is not null).Select(h => h!).ToList();
-        var handlerTypes = handlers.Select(h => h.GetType()).ToList();
+        var handlerTypes = batch.Services.GetServices(HandlerInterfaceOf(integrationEvent))
+            .Select(h => h!.GetType())
+            .ToList();
 
         Exception? lastError = null;
 
-        foreach (var handler in handlers)
+        foreach (var handlerType in handlerTypes)
         {
             // Namespace-qualified: several modules declare handlers with the same short
             // type name for one event, and each of them must run.
-            var handlerName = OutboxConsumerName.For(handler.GetType());
+            var handlerName = OutboxConsumerName.For(handlerType);
 
-            if (OutboxConsumerName.IsConsumed(handler.GetType(), consumedNames, handlerTypes))
+            if (OutboxConsumerName.IsConsumed(handlerType, consumedNames, handlerTypes))
                 continue; // already ran on a previous attempt
 
             try
             {
-                await (Task)handleMethod.Invoke(handler, new[] { integrationEvent, batch.CancellationToken })!;
+                await InvokeInOwnScopeAsync(batch, handlerType, integrationEvent);
 
                 // Record consumption immediately so a crash/failure after this handler does not
                 // re-run it on the next tick (shrinks the at-least-once double-fire window).
@@ -187,6 +203,22 @@ public sealed class ProcessOutboxMessagesJob : IJob
         }
 
         return lastError;
+    }
+
+    private static Type HandlerInterfaceOf(object integrationEvent) =>
+        typeof(INotificationHandler<>).MakeGenericType(integrationEvent.GetType());
+
+    /// <summary>
+    /// Every handler gets its own scope, so its own DbContexts. In a shared one, a record the
+    /// database refused stayed tracked and was saved again with whatever came next: every later
+    /// session and payment of the gym failed with it until all of them were given up.
+    /// </summary>
+    private async Task InvokeInOwnScopeAsync(Batch batch, Type handlerType, object integrationEvent)
+    {
+        using var scope = CreateScopeFor(batch.Gym);
+        var contract = HandlerInterfaceOf(integrationEvent);
+        var handler = scope.ServiceProvider.GetServices(contract).First(h => h!.GetType() == handlerType);
+        await (Task)contract.GetMethod("Handle")!.Invoke(handler, new[] { integrationEvent, batch.CancellationToken })!;
     }
 
     private void ApplyOutcome(OutboxMessage message, Exception? lastError)
