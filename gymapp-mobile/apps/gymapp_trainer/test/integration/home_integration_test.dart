@@ -36,6 +36,7 @@ void main() {
   setUp(() => t = buildTestApiClient());
   _todayTests();
   _countTests();
+  _noSignalTests();
 }
 
 void _todayTests() {
@@ -110,5 +111,28 @@ void _countTests() {
     final home = await _openHome();
 
     expect((home.todaySessions.length, home.sessionsCompletedThisMonth), (0, 58));
+  });
+}
+
+/// Home reloads whenever the coach comes back to the app, often with a weak signal on the gym floor.
+void _noSignalTests() {
+  test('no signal at all is an error, never a home full of zeros', () async {
+    await expectLater(_openHome(), throwsA(isA<ApiException>()));
+  });
+
+  test('coming back with no signal keeps the numbers that were there', () async {
+    var online = true;
+    t.adapter.onGet(ApiEndpoints.sessionStats,
+        respond: (_) => online ? t.adapter.ok({'completedCount': 58}) : t.adapter.error(503));
+    final container = await signedInCoach(t);
+    addTearDown(container.dispose);
+    container.listen(trainerDashboardProvider, (_, __) {});
+    await container.read(trainerDashboardProvider.future);
+
+    online = false;
+    container.invalidate(trainerDashboardProvider);
+    await container.read(trainerDashboardProvider.future).then<void>((_) {}, onError: (_) {});
+
+    expect(container.read(trainerDashboardProvider).valueOrNull?.sessionsCompletedThisMonth, 58);
   });
 }
