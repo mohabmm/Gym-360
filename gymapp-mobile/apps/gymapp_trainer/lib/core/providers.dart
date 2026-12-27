@@ -562,27 +562,3 @@ final serverTestingModeProvider = FutureProvider<bool>((ref) async {
 final connectivityProvider = Provider<ConnectivityService>((ref) {
   return ConnectivityService();
 });
-
-// ---------------------------------------------------------------------------
-// Trainer Gyms List
-// ---------------------------------------------------------------------------
-final trainerGymsProvider = FutureProvider<List<GymModel>>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final auth = ref.watch(authProvider);
-  if (auth.user == null) return [];
-
-  final memberships = auth.user!.gymMemberships ?? [];
-  final gyms = <GymModel>[];
-  for (final membership in memberships) {
-    try {
-      final gym = await apiClient.get<GymModel>(
-        ApiEndpoints.gymById(GymId(membership.gymId)),
-        parser: (data) => GymModel.fromJson(data as Map<String, dynamic>),
-      );
-      gyms.add(gym);
-    } catch (_) {
-      // Skip gyms that fail to load
-    }
-  }
-  return gyms;
-});

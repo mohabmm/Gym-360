@@ -11,43 +11,6 @@ List<dynamic> _asList(dynamic data) {
   return const [];
 }
 
-/// Trainer availability (weekly slots + blocked dates).
-/// BE returns an AvailabilityResponse object with a `weeklySlots` array.
-final availabilitySlotsProvider =
-    FutureProvider.autoDispose<List<TrainerAvailabilityModel>>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final gymId = ref.watch(activeGymIdProvider);
-  final trainerId = ref.watch(authProvider).user?.id;
-  if (gymId == null || trainerId == null) return <TrainerAvailabilityModel>[];
-
-  try {
-    return await apiClient.get<List<TrainerAvailabilityModel>>(
-      ApiEndpoints.trainerAvailability,
-      queryParameters: {'trainerId': trainerId, 'gymId': gymId},
-      parser: (data) {
-        // BE returns either a list of slots or an object containing weeklySlots.
-        final List<dynamic> list;
-        if (data is List) {
-          list = data;
-        } else if (data is Map<String, dynamic>) {
-          final slots = data['weeklySlots'] ?? data['slots'] ?? data['items'];
-          list = slots is List ? slots : const [];
-        } else {
-          list = const [];
-        }
-        return list
-            .map((e) =>
-                TrainerAvailabilityModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-      },
-    );
-  } on ApiException catch (e) {
-    // Trainer with no availability config yet: treat as empty grid.
-    if (e.statusCode == 404) return <TrainerAvailabilityModel>[];
-    rethrow;
-  }
-});
-
 /// Pending booking requests for this trainer — BE returns them via the
 /// sessions endpoint filtered by status=pending.
 final pendingBookingRequestsProvider =
