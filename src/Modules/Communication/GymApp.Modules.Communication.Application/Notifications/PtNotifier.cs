@@ -52,13 +52,11 @@ internal sealed class PtNotifier
         foreach (var userId in RecipientsOf(notification))
         {
             var preference = await _preferences.GetByUserAsync(userId, notification.GymId, cancellationToken);
-            if (preference is not null && !preference.IsEnabled(notification.Type))
-                continue;
 
-            if (notification.Delivery != NotificationDelivery.PhoneOnly && (preference?.IsInAppEnabled(notification.Type) ?? true))
+            if (GoesInTheList(notification, preference))
                 await _notifications.AddAsync(ToNotification(notification, userId), cancellationToken);
 
-            if (notification.Delivery != NotificationDelivery.ListOnly && MayRing(preference, notification.Type))
+            if (RingsThePhone(notification, preference))
                 pushTo.Add(userId);
         }
 
@@ -69,9 +67,14 @@ internal sealed class PtNotifier
     private static IEnumerable<Guid> RecipientsOf(PtNotification notification) =>
         notification.Recipients.Where(id => id != Guid.Empty).Distinct();
 
-    // No preference row means defaults: push on, no quiet hours.
-    private static bool MayRing(NotificationPreference? preference, NotificationType type) =>
-        preference is null || (preference.IsPushEnabled(type) && !preference.IsInQuietHours(GymTimeNow()));
+    // No preference row means defaults: everything on, no quiet hours.
+    private static bool GoesInTheList(PtNotification notification, NotificationPreference? preference) =>
+        notification.Delivery != NotificationDelivery.PhoneOnly
+        && (preference is null || preference.IsInAppEnabled(notification.Type));
+
+    private static bool RingsThePhone(PtNotification notification, NotificationPreference? preference) =>
+        notification.Delivery != NotificationDelivery.ListOnly
+        && (preference is null || (preference.IsPushEnabled(notification.Type) && !preference.IsInQuietHours(GymTimeNow())));
 
     // Quiet hours are typed as the clock on the wall in Egypt, not as UTC.
     private static TimeOnly GymTimeNow()

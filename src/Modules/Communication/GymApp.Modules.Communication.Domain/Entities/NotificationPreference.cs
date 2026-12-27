@@ -37,12 +37,6 @@ public sealed class NotificationPreference : Entity
         return preference;
     }
 
-    public bool IsEnabled(NotificationType notificationType)
-    {
-        var pref = _preferences.FirstOrDefault(p => p.NotificationType == notificationType);
-        return pref is null || pref.PushEnabled || pref.InAppEnabled;
-    }
-
     public bool IsPushEnabled(NotificationType notificationType)
     {
         var pref = _preferences.FirstOrDefault(p => p.NotificationType == notificationType);
