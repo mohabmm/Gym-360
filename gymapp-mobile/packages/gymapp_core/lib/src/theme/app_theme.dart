@@ -52,6 +52,7 @@ class AppTheme {
         primary,
         shadowColor: primary.withOpacity(0.25),
       ),
+      filledButtonTheme: _filledButtonTheme(textTheme),
       outlinedButtonTheme: _lightOutlinedButtonTheme(textTheme, primary),
       textButtonTheme: _lightTextButtonTheme(textTheme, primary),
       inputDecorationTheme: _lightInputDecorationTheme(textTheme, primary),
@@ -112,6 +113,7 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
       ),
       elevatedButtonTheme: _elevatedButtonTheme(textTheme, primary),
+      filledButtonTheme: _filledButtonTheme(textTheme),
       inputDecorationTheme: _darkInputDecorationTheme(textTheme, primary),
       chipTheme: _chipTheme(textTheme, fill: AppColors.white.withValues(alpha: 0.10), selected: primary.withValues(alpha: 0.45)),
       snackBarTheme: _snackBarTheme,
@@ -167,6 +169,17 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
+      ),
+    );
+  }
+
+  /// Same corners and weight as the outlined button it stands next to. Its width stays its words'.
+  static FilledButtonThemeData _filledButtonTheme(TextTheme textTheme) {
+    return FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        shape: RoundedRectangleBorder(borderRadius: _radius),
+        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
