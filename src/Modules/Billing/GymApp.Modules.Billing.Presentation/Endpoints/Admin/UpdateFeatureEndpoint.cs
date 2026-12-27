@@ -36,6 +36,7 @@ internal sealed class UpdateFeatureEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .ChangesPlanCatalog()
         .WithSummary("Update a platform feature")
         .WithDescription("Updates the display name, description, category, or active status of a feature. Requires platform_admin role.")
         .Produces(204)

@@ -46,6 +46,7 @@ internal sealed class CreatePlanEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .ChangesPlanCatalog()
         .WithSummary("Create a subscription plan")
         .WithDescription("Creates a new subscription plan with pricing and member/trainer limits. Requires platform_admin role.")
         .WithTags("Billing")

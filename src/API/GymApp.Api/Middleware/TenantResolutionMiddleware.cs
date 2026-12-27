@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy;
+using GymApp.Common.Presentation;
 using Microsoft.Extensions.Options;
 
 namespace GymApp.Api.Middleware;
@@ -67,6 +68,8 @@ public sealed class TenantResolutionMiddleware
     private sealed record TenantRequest(HttpContext Context, ITenantContextAccessor Accessor, Guid? RouteGymId)
     {
         public ClaimsPrincipal User => Context.User;
+
+        public bool UsesSharedCatalog => Context.GetEndpoint()?.Metadata.GetMetadata<SharedCatalogMetadata>() is not null;
 
         public CancellationToken Aborted => Context.RequestAborted;
 
@@ -187,13 +190,15 @@ public sealed class TenantResolutionMiddleware
 
     /// <summary>
     /// Platform admin has no gym claim. If the route is gym-scoped, prefer that gym so
-    /// queries hit the right schema. Otherwise default to the first active gym so
-    /// admin endpoints can still resolve a schema in Hard mode. Cross-tenant rollups
-    /// (PlatformAnalyticsReader, OwnerDashboardService) walk the registry directly and
-    /// do not depend on this fallback.
+    /// queries hit the right schema. Endpoints on what all gyms share (SharedCatalogMetadata)
+    /// stay without a gym. Otherwise default to the first active gym so admin endpoints can
+    /// still resolve a schema in Hard mode.
     /// </summary>
     private static async Task ResolvePlatformAdminAsync(TenantRequest request)
     {
+        if (request.UsesSharedCatalog)
+            return;
+
         var registry = request.Registry;
         if (registry is null)
             return;

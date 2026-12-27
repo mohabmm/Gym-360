@@ -50,7 +50,6 @@ public static class SchedulingModuleRegistration
                 .WithSimpleSchedule(schedule => schedule.WithIntervalInSeconds(voicePollSeconds).RepeatForever()));
         });
 
-        services.AddScoped<ISchedulingQueryService, SchedulingQueryService>();
         services.AddScoped<IGymSessionPolicyService, GymSessionPolicyService>();
         services.AddScoped<ISessionPackageService, SessionPackageService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Scheduling.Application.Services.UserDataProvider>();
@@ -58,12 +57,12 @@ public static class SchedulingModuleRegistration
 
         services.AddMediatR(cfg =>
         {
-            cfg.RegisterServicesFromAssembly(typeof(GymApp.Modules.Scheduling.Application.Contracts.ISchedulingQueryService).Assembly);
+            cfg.RegisterServicesFromAssembly(typeof(GymApp.Modules.Scheduling.Application.Contracts.ISessionPackageService).Assembly);
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(
-            typeof(GymApp.Modules.Scheduling.Application.Contracts.ISchedulingQueryService).Assembly,
+            typeof(GymApp.Modules.Scheduling.Application.Contracts.ISessionPackageService).Assembly,
             includeInternalTypes: true);
 
         return services;

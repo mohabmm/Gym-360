@@ -20,6 +20,7 @@ internal sealed class GetPlatformAnalyticsEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithTags("Admin", "Analytics")
         .WithSummary("Platform analytics summary")
         .WithDescription("KPIs, plan distribution, gym growth, revenue trend, at-risk gyms. Requires platform_admin.")
@@ -41,6 +42,7 @@ internal sealed class GetChurnAnalyticsEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithTags("Admin", "Analytics")
         .WithSummary("Churn analytics")
         .WithDescription("Churn rate, by plan, over time, at-risk gyms, and cohort retention. Requires platform_admin.")
