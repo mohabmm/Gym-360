@@ -181,4 +181,19 @@ public sealed class DeskSaleMoneyIntegrationTests : BaseIntegrationTest
         page.GetProperty("totalPages").GetInt32().Should().Be(2);
         await _desk.GetAsync("api/v1/billing/payments?page=0&pageSize=0").ShouldBeAsync(HttpStatusCode.OK);
     }
+
+    // PRODUCT_SPEC 1.4: income and coach pay are for the owner and the manager.
+    [Fact]
+    public async Task Reception_does_not_see_the_gyms_income_or_what_a_coach_earns()
+    {
+        string[] pages = ["api/v1/billing/revenue", "api/v1/billing/revenue/by-trainer", $"api/v1/billing/trainers/{_coach}/earnings"];
+        var manager = InTheGym(Staff("Manager"));
+
+        foreach (var page in pages)
+        {
+            await _desk.GetAsync(page).ShouldBeAsync(HttpStatusCode.Forbidden);
+            await manager.GetAsync(page).ShouldBeAsync(HttpStatusCode.OK);
+            await _owner.GetAsync(page).ShouldBeAsync(HttpStatusCode.OK);
+        }
+    }
 }

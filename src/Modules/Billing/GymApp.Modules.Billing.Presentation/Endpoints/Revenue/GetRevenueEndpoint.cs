@@ -35,7 +35,8 @@ internal sealed class GetRevenueEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_staff")
+        // PRODUCT_SPEC 1.4: income is for the owner and the manager, not for reception.
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Get gym revenue summary")
         .WithDescription("Returns total revenue and a breakdown by payment type for a gym over a specified date range.")
         .WithTags("Billing")

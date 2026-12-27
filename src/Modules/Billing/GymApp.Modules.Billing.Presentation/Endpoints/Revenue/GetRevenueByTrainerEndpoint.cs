@@ -35,7 +35,8 @@ internal sealed class GetRevenueByTrainerEndpoint : IEndpoint
                 ? ApiResults.Ok(result.Value)
                 : ApiResults.Problem(result.Error);
         })
-        .RequireAuthorization("gym_staff")
+        // PRODUCT_SPEC 1.4: income is for the owner and the manager, not for reception.
+        .RequireAuthorization("gym_owner_or_manager")
         .WithSummary("Get revenue breakdown by trainer")
         .WithDescription("Returns per-trainer revenue and session counts for a gym over a specified date range.")
         .WithTags("Billing")
