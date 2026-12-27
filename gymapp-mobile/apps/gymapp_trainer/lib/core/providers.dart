@@ -430,17 +430,13 @@ final trainerPlanFeaturesProvider =
     );
   }
 
-  final features = await apiClient.get<PlanFeaturesModel>(
+  // Not kept on the phone: nothing read the copy, and storing it failed (the box cannot hold the
+  // feature objects), so the app never knew what the gym's plan has.
+  return apiClient.get<PlanFeaturesModel>(
     ApiEndpoints.planFeatures,
     parser: (data) =>
         PlanFeaturesModel.fromJson(data as Map<String, dynamic>),
   );
-
-  // Cache in Hive
-  final box = Hive.box(StorageKeys.planFeaturesBox);
-  await box.put(StorageKeys.cachedPlanFeatures, features.toJson());
-
-  return features;
 });
 
 // ---------------------------------------------------------------------------
@@ -561,28 +557,4 @@ final serverTestingModeProvider = FutureProvider<bool>((ref) async {
 // ---------------------------------------------------------------------------
 final connectivityProvider = Provider<ConnectivityService>((ref) {
   return ConnectivityService();
-});
-
-// ---------------------------------------------------------------------------
-// Trainer Gyms List
-// ---------------------------------------------------------------------------
-final trainerGymsProvider = FutureProvider<List<GymModel>>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final auth = ref.watch(authProvider);
-  if (auth.user == null) return [];
-
-  final memberships = auth.user!.gymMemberships ?? [];
-  final gyms = <GymModel>[];
-  for (final membership in memberships) {
-    try {
-      final gym = await apiClient.get<GymModel>(
-        ApiEndpoints.gymById(GymId(membership.gymId)),
-        parser: (data) => GymModel.fromJson(data as Map<String, dynamic>),
-      );
-      gyms.add(gym);
-    } catch (_) {
-      // Skip gyms that fail to load
-    }
-  }
-  return gyms;
 });

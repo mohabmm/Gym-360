@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../leave_days.dart';
 
 class LeaveManagementScreen extends ConsumerStatefulWidget {
   const LeaveManagementScreen({super.key});
@@ -68,35 +69,12 @@ class _LeaveManagementScreenState
 
     setState(() => _isSaving = true);
     try {
-      final authState = ref.read(authProvider);
-      final trainerId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if (trainerId == null || gymId == null) {
-        throw Exception('No authenticated trainer or active gym');
+      if (gymId == null) throw StateError('No active gym');
+      final alreadyOff = ref.read(_blockedDatesProvider).valueOrNull ?? const <DateTime>[];
+      for (final day in newLeaveDays(picked, alreadyOff: alreadyOff)) {
+        await takeDayOff(ref.read(apiClientProvider), gymId, day);
       }
-      final apiClient = ref.read(apiClientProvider);
-      final alreadyBlocked =
-          ref.read(_blockedDatesProvider).valueOrNull ?? const <DateTime>[];
-
-      // BE endpoint blocks a single date at a time; iterate through the range.
-      for (var day = picked.start;
-          !day.isAfter(picked.end);
-          day = day.add(const Duration(days: 1))) {
-        // A day that is already blocked answers 400 and would stop the loop,
-        // leaving the rest of the range unblocked; skip it.
-        if (alreadyBlocked.any((d) => _sameDay(d, day))) continue;
-        final dateStr = day.toIso8601String().split('T')[0];
-        await apiClient.postVoid(
-          ApiEndpoints.blockDate,
-          data: {
-            'trainerId': trainerId,
-            'gymId': gymId,
-            'date': dateStr,
-            'autoNotifyClients': true,
-          },
-        );
-      }
-      ref.invalidate(_blockedDatesProvider);
     } catch (e) {
       if (context.mounted) {
         final msg = failureOf(context, e);
@@ -104,22 +82,21 @@ class _LeaveManagementScreenState
             .showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        // Also when it stopped half way: the days that were taken off have to show, and picking
+        // the same leave again has to skip them.
+        ref.invalidate(_blockedDatesProvider);
+        setState(() => _isSaving = false);
+      }
     }
   }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
 
   Future<void> _removeBlock(DateTime date) async {
     setState(() => _isSaving = true);
     try {
       final gymId = ref.read(activeGymIdProvider);
-      if (gymId == null) throw Exception('No active gym');
-      await ref.read(apiClientProvider).postVoid(
-        ApiEndpoints.unblockDate,
-        data: {'gymId': gymId, 'date': date.toIso8601String().split('T')[0]},
-      );
+      if (gymId == null) throw StateError('No active gym');
+      await openDayAgain(ref.read(apiClientProvider), gymId, date);
       ref.invalidate(_blockedDatesProvider);
     } catch (e) {
       if (mounted) {
