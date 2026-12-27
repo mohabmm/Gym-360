@@ -318,15 +318,15 @@ class _DayPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preview = ref.watch(readyDietPreviewProvider((key: dietKey, calories: calories)));
-    return preview.maybeWhen(
+    final day = readyDietPreviewProvider((key: dietKey, calories: calories));
+    return ref.watch(day).when(
       data: (p) {
         if (p.days.isEmpty) return const SizedBox.shrink();
-        final day = p.days.first;
+        final first = p.days.first;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 12),
-          Text('${s.preview} · ${s.kcal(day.calories)}', style: Theme.of(context).textTheme.titleSmall),
-          for (final meal in day.meals)
+          Text('${s.preview} · ${s.kcal(first.calories)}', style: Theme.of(context).textTheme.titleSmall),
+          for (final meal in first.meals)
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
@@ -335,7 +335,8 @@ class _DayPreview extends ConsumerWidget {
             ),
         ]);
       },
-      orElse: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
+      loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
+      error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(day)),
     );
   }
 }
