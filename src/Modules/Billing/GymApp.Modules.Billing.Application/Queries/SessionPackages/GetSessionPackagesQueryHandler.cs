@@ -4,6 +4,7 @@ using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Modules.Billing.Application.Queries.SessionPackages;
@@ -12,11 +13,14 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
 {
     private readonly ISessionPackageRepository _packageRepository;
     private readonly IUserDisplayLookup _users;
+    private readonly IGymMembershipChecker _gym;
 
-    public GetSessionPackagesQueryHandler(ISessionPackageRepository packageRepository, IUserDisplayLookup users)
+    public GetSessionPackagesQueryHandler(
+        ISessionPackageRepository packageRepository, IUserDisplayLookup users, IGymMembershipChecker gym)
     {
         _packageRepository = packageRepository;
         _users = users;
+        _gym = gym;
     }
 
     public async Task<Result<List<SessionPackageDto>>> Handle(GetSessionPackagesQuery request, CancellationToken cancellationToken)
@@ -29,6 +33,9 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
         {
             filteredPackages = filteredPackages.Where(p => p.Status == status);
         }
+
+        if (request.MemberId is null)
+            filteredPackages = await _gym.OnlyTheirsAsync(request.GymId, filteredPackages, cancellationToken);
 
         return Result.Success(
             await _users.WithMemberNamesAsync(filteredPackages.ToList(), cancellationToken));

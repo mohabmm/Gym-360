@@ -196,4 +196,17 @@ public sealed class DeskSaleMoneyIntegrationTests : BaseIntegrationTest
             await _owner.GetAsync(page).ShouldBeAsync(HttpStatusCode.OK);
         }
     }
+
+    [Fact]
+    public async Task A_member_who_was_removed_is_off_the_list_of_running_packages()
+    {
+        await _desk.CreateAsync("api/v1/billing/payments", SessionsPayment(_coach));
+        var running = "api/v1/billing/packages?status=Active";
+        (await _desk.ReadAsync(running)).Column<Guid>("memberId").Should().Equal(_member);
+
+        await _owner.DeleteAsync($"api/v1/gyms/{_gym}/members/{_member}").ShouldBeAsync(HttpStatusCode.NoContent);
+
+        (await _desk.ReadAsync(running)).GetArrayLength().Should().Be(0);
+        (await PackagesAsync()).Should().ContainSingle("what they bought is still on record");
+    }
 }
