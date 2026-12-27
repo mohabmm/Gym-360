@@ -44,7 +44,7 @@ class _Tab {
 const _tabs = [
   _Tab(AppRoutes.home, null, Icons.home_outlined, Icons.home, 'الرئيسية', 'Home'),
   _Tab(AppRoutes.workouts, FeatureFlagKeys.trainingWorkouts, Icons.fitness_center_outlined, Icons.fitness_center, 'التمارين', 'Workout'),
-  _Tab(AppRoutes.progress, FeatureFlagKeys.ptProgressMeasurements, Icons.trending_up_outlined, Icons.trending_up, 'التقدم', 'Progress'),
+  _Tab(AppRoutes.progress, FeatureFlagKeys.ptProgressMeasurements, TrendIcons.upOutlined, TrendIcons.up, 'التقدم', 'Progress'),
   _Tab(AppRoutes.schedule, FeatureFlagKeys.ptDualSessionLogging, Icons.calendar_today_outlined, Icons.calendar_today, 'حصصي', 'Sessions'),
   _Tab(AppRoutes.more, null, Icons.more_horiz_outlined, Icons.more_horiz, 'المزيد', 'More'),
 ];

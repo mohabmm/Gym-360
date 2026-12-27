@@ -93,10 +93,6 @@ public static class ProgressErrors
         "Progress.StoryPhotoNotFound",
         "Pick two different uploaded photos of your own.");
 
-    public static readonly Error StoryPhotosTooClose = new(
-        "Progress.StoryPhotosTooClose",
-        "The before and after photos must be at least 4 weeks apart, before first.");
-
     public static readonly Error StoryConsentRequired = new(
         "Progress.StoryConsentRequired",
         "You must agree to share the photos with other members.");

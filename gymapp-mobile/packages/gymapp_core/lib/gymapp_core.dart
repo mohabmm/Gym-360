@@ -149,6 +149,7 @@ export 'src/services/telemetry_bootstrap.dart';
 export 'src/theme/app_theme.dart';
 export 'src/theme/app_colors.dart';
 export 'src/theme/surface_tones.dart';
+export 'src/theme/trend_icons.dart';
 export 'src/theme/app_typography.dart';
 export 'src/theme/app_spacing.dart';
 export 'src/theme/gym_branding.dart';

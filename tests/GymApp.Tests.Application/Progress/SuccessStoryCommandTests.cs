@@ -131,6 +131,36 @@ public sealed class SuccessStoryCommandTests
         (await Share()).Value.WeightChangeKg.Should().BeNull();
     }
 
+    // A phone that dates every photo with the day it was sent, or a wrong day: no made-up result.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public async Task Photos_of_one_day_or_in_the_wrong_order_make_a_story_without_a_weight_change(int daysAfterBefore)
+    {
+        Weighed((Before.AddDays(-10), 95m), (Before, 92.5m));
+
+        var story = await Share(after: PhotoOf(Before.AddDays(daysAfterBefore)));
+
+        (story.Value.Status, story.Value.Weeks, story.Value.WeightChangeKg).Should().Be(("Pending", 0, null));
+    }
+
+    // Between photos a week apart, a weigh-in two weeks away says nothing about that week.
+    [Fact]
+    public async Task Close_photos_only_count_the_weigh_ins_beside_them()
+    {
+        var weekLater = PhotoOf(Before.AddDays(7));
+        Weighed((Before.AddDays(-4), 95m), (Before.AddDays(11), 90m));
+        (await Share(after: weekLater)).Value.WeightChangeKg.Should().BeNull();
+        _saved.Clear();
+
+        Weighed((Before.AddDays(-3), 92m), (Before.AddDays(10), 91m));
+        (await Share(after: weekLater)).Value.WeightChangeKg.Should().Be(-1m);
+        _saved.Clear();
+
+        Weighed((Before.AddDays(-1), 92m), (Before, 91.8m), (Before.AddDays(1), 91.5m), (Before.AddDays(2), 90m));
+        (await Share(after: PhotoOf(Before.AddDays(1)))).Value.WeightChangeKg.Should().Be(-0.3m);
+    }
+
     [Fact]
     public async Task One_story_at_a_time_and_another_after_it_is_taken_back()
     {

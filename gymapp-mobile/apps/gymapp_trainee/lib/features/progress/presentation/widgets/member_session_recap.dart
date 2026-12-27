@@ -60,7 +60,7 @@ class MemberSessionRecap extends ConsumerWidget {
             key: const Key('recap_see_my_progress'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: () => context.go(AppRoutes.progress),
-            icon: const Icon(Icons.trending_up),
+            icon: const Icon(TrendIcons.up),
             label: Text(strings.seeMyProgress),
           ),
         ],

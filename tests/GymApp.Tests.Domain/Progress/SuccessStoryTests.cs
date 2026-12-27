@@ -5,7 +5,7 @@ using GymApp.Modules.Progress.Domain.ValueObjects;
 
 namespace GymApp.Tests.Domain.Progress;
 
-/// <summary>pt.success_stories: own uploaded photos ≥ 4 weeks apart, consent, review, withdraw.</summary>
+/// <summary>pt.success_stories: two different uploaded photos of their own, consent, review, withdraw.</summary>
 public sealed class SuccessStoryTests
 {
     private static readonly Guid Member = Guid.NewGuid();
@@ -40,26 +40,36 @@ public sealed class SuccessStoryTests
     }
 
     [Fact]
-    public void Photos_must_be_own_uploaded_files_and_at_least_4_weeks_apart()
+    public void Photos_must_be_two_different_uploaded_files_of_the_member()
     {
-        SuccessStory.Submit(Submission(after: new StoryPhoto(Guid.NewGuid(), Guid.NewGuid(), Day1.AddDays(60), true)))
+        var before = new StoryPhoto(Guid.NewGuid(), Member, Day1, true);
+
+        SuccessStory.Submit(Submission(before, after: before with { Id = Guid.NewGuid(), UserId = Guid.NewGuid() }))
             .Error.Should().Be(ProgressErrors.StoryPhotoNotFound);
-        SuccessStory.Submit(Submission(before: new StoryPhoto(Guid.NewGuid(), Member, Day1, false)))
-            .Error.Should().Be(ProgressErrors.StoryPhotoNotFound);
-        SuccessStory.Submit(Submission(after: new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(27), true)))
-            .Error.Should().Be(ProgressErrors.StoryPhotosTooClose);
-        SuccessStory.Submit(Submission(after: new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(-40), true)))
-            .Error.Should().Be(ProgressErrors.StoryPhotosTooClose);
+        SuccessStory.Submit(Submission(before with { HasFile = false })).Error.Should().Be(ProgressErrors.StoryPhotoNotFound);
+        SuccessStory.Submit(Submission(before, after: before)).Error.Should().Be(ProgressErrors.StoryPhotoNotFound);
+    }
+
+    // The member says which is before and which is after: the days only give the number of weeks.
+    [Theory]
+    [InlineData(28, 4)]
+    [InlineData(27, 3)]
+    [InlineData(6, 0)]
+    [InlineData(0, 0)]
+    [InlineData(-40, 0)]
+    public void Any_two_photos_make_a_story_whatever_their_days(int daysLater, int weeks)
+    {
+        var story = SuccessStory.Submit(Submission(after: new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(daysLater), true)));
+
+        story.IsSuccess.Should().BeTrue();
+        story.Value.Weeks.Should().Be(weeks);
     }
 
     [Fact]
-    public void Exactly_four_weeks_apart_is_enough_and_a_long_name_is_shortened()
+    public void A_long_name_is_shortened()
     {
-        var fourWeeks = Submission(after: new StoryPhoto(Guid.NewGuid(), Member, Day1.AddDays(28), true)) with { DisplayName = new string('م', 60) };
+        var story = SuccessStory.Submit(Submission() with { DisplayName = new string('م', 60) }).Value;
 
-        var story = SuccessStory.Submit(fourWeeks).Value;
-
-        story.Weeks.Should().Be(4);
         story.DisplayName.Should().Be(new string('م', SuccessStory.MaxNameLength));
     }
 
