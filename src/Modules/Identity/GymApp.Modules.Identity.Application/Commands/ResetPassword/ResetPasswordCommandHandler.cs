@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -39,19 +40,15 @@ internal sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswor
             return Result.Failure(UserErrors.InvalidCredentials);
 
         var otpCode = await _otpCodeRepository.GetLatestAsync(user.Id, OtpPurpose.PasswordReset, cancellationToken);
-        if (otpCode is null)
-            return Result.Failure(UserErrors.InvalidOtp);
+        if (OtpCheck.Use(otpCode, request.Code) is { } error)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return Result.Failure(error);
+        }
 
-        if (otpCode.IsExpired)
-            return Result.Failure(UserErrors.OtpExpired);
-
-        if (otpCode.IsUsed)
-            return Result.Failure(UserErrors.InvalidOtp);
-
-        if (otpCode.Code != request.Code)
-            return Result.Failure(UserErrors.InvalidOtp);
-
-        otpCode.MarkUsed();
+        // Whoever knew the old password is signed out everywhere: that is often why it is reset.
+        var signedIn = await _userRepository.GetByIdWithRefreshTokensAsync(user.Id, cancellationToken);
+        signedIn?.RevokeAllRefreshTokens();
 
         var passwordHash = _passwordHasher.Hash(request.NewPassword);
         user.UpdatePasswordHash(passwordHash);

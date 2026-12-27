@@ -87,8 +87,12 @@ Future<void> _recordFor(WidgetTester tester, int seconds) async {
 /// Stops and waits for the file to be read and sent (real file reading, so real time).
 Future<void> _stopAndSend(WidgetTester tester) async {
   File(_mic.path!).writeAsStringSync('the sound');
+  await _tapAndSend(tester, 'voice_note_stop');
+}
+
+Future<void> _tapAndSend(WidgetTester tester, String button) async {
   await tester.runAsync(() async {
-    await tester.tap(find.byKey(const Key('voice_note_stop')));
+    await tester.tap(find.byKey(Key(button)));
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
   await tester.pumpAndSettle();
@@ -148,6 +152,45 @@ void _recordingTests() {
     expect(find.text('التسجيل ماتبعتش، جرب تاني'), findsOneWidget);
     expect(find.text('اتبعت للمتدرب'), findsNothing);
     expect(find.byKey(const Key('voice_note_start')), findsOneWidget, reason: 'the coach can record again');
+  });
+
+  // The gym's Wi-Fi drops and the coach had to say the whole report again: it was deleted.
+  _testReport('a report that was not sent is kept, and goes with one tap when the network is back', (tester) async {
+    var online = false;
+    _serverHas(() => online ? _report('Done', text: 'عملنا بنش') : null);
+    t.adapter.onPost(_note, respond: (_) => online ? t.adapter.ok(_report('Done', text: 'عملنا بنش')) : t.adapter.error(500));
+    await _open(tester);
+    await _recordFor(tester, 3);
+    await _stopAndSend(tester);
+    final recording = File(_mic.path!);
+    expect(recording.existsSync(), isTrue);
+
+    online = true;
+    await _tapAndSend(tester, 'voice_note_send_again');
+
+    expect(_asked('POST', _note), 2);
+    final again = t.adapter.recorded.lastWhere((r) => r.method == 'POST').body.toString();
+    expect(again, matches(RegExp(r'name="durationSeconds"\s+3\s')));
+    expect(find.text('اتبعت للمتدرب'), findsOneWidget);
+    expect(find.byKey(const Key('voice_note_send_again')), findsNothing);
+    expect(recording.existsSync(), isFalse, reason: 'once sent, nothing stays on the phone');
+  });
+
+  _testReport('a new recording takes the place of the one that was not sent', (tester) async {
+    _serverHas(() => null);
+    t.adapter.onPost(_note, respond: (_) => t.adapter.error(500));
+    await _open(tester);
+    await _recordFor(tester, 1);
+    await _stopAndSend(tester);
+    final first = File(_mic.path!);
+
+    await tester.runAsync(() async {
+      await _recordFor(tester, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+
+    expect(first.existsSync(), isFalse);
+    expect(find.byKey(const Key('voice_note_send_again')), findsNothing);
   });
 
   _testReport('a cancelled recording is not sent', (tester) async {

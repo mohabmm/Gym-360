@@ -3,9 +3,17 @@ using GymApp.Modules.Gyms.Application.DTOs;
 
 namespace GymApp.Modules.Gyms.Application.Queries.GetAnnouncements;
 
-/// <param name="IncludeDrafts">Only for the gym's staff: also list what is not published.</param>
+/// <summary>Who is reading the gym's announcements; it decides which ones they get.</summary>
+public enum AnnouncementReader
+{
+    Member,
+    Trainer,
+    Staff,
+}
+
+/// <param name="Reader">Staff also get drafts, and what was written for any audience.</param>
 public sealed record GetAnnouncementsQuery(
     Guid GymId,
     int Page,
     int PageSize,
-    bool IncludeDrafts) : IQuery<PagedResponse<AnnouncementDto>>;
+    AnnouncementReader Reader) : IQuery<PagedResponse<AnnouncementDto>>;

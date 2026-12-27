@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GymApp.Common.Presentation;
 using GymApp.Modules.Gyms.Application.DTOs;
 using GymApp.Modules.Gyms.Application.Queries.GetAnnouncements;
@@ -19,8 +20,7 @@ internal sealed class GetAnnouncementsEndpoint : IEndpoint
             HttpContext http,
             ISender sender) =>
         {
-            var isStaff = GymRoleAccess.IsAllowed(http.User, gymId, GymRoleLevel.Staff);
-            var query = new GetAnnouncementsQuery(gymId, page, pageSize, IncludeDrafts: isStaff);
+            var query = new GetAnnouncementsQuery(gymId, page, pageSize, ReaderOf(http.User, gymId));
 
             var result = await sender.Send(query);
 
@@ -30,10 +30,20 @@ internal sealed class GetAnnouncementsEndpoint : IEndpoint
         })
         .WithTags("Gyms")
         .WithSummary("Get paginated gym announcements")
-        .WithDescription("Returns a paginated list of announcements for the gym, ordered by publication date descending. Staff of the gym and platform admins also get drafts; members and coaches only what is published.")
+        .WithDescription("Returns a paginated list of announcements for the gym, ordered by publication date descending. Staff of the gym and platform admins also get drafts; members and coaches only what is published for them.")
         .Produces<ApiResponse<PagedResponse<AnnouncementDto>>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
         .RequireAuthorization();
+    }
+
+    private static AnnouncementReader ReaderOf(ClaimsPrincipal user, Guid gymId)
+    {
+        if (GymRoleAccess.IsAllowed(user, gymId, GymRoleLevel.Staff))
+            return AnnouncementReader.Staff;
+
+        return GymRoleAccess.IsAllowed(user, gymId, GymRoleLevel.StaffOrTrainer)
+            ? AnnouncementReader.Trainer
+            : AnnouncementReader.Member;
     }
 }

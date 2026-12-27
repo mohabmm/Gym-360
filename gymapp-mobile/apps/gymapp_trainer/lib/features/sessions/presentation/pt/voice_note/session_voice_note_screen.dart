@@ -43,6 +43,10 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
   AudioEncoder _encoder = AudioEncoder.aacLc;
   String? _error;
 
+  /// A finished recording the server has not taken yet. It stays until it is sent or replaced, so
+  /// a dropped network never costs the coach what they said.
+  String? _unsent;
+
   SessionVoiceNoteApi get _api => SessionVoiceNoteApi(ref.read(apiClientProvider));
   SessionId get _id => SessionId(widget.sessionId);
 
@@ -51,6 +55,8 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     _ticker?.cancel();
     _poll?.cancel();
     _recorder.dispose();
+    // One that is on its way is let go when it arrives.
+    if (!_busy) _dropUnsent();
     super.dispose();
   }
 
@@ -60,6 +66,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       setState(() => _error = s.micDenied);
       return;
     }
+    _dropUnsent();
     _encoder = await _pickEncoder();
     await _recorder.start(
       RecordConfig(encoder: _encoder, sampleRate: 44100, bitRate: 64000, numChannels: 1),
@@ -114,29 +121,39 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     unawaited(File(path).delete().catchError((_) => File(path)));
   }
 
+  void _dropUnsent() {
+    final path = _unsent;
+    _unsent = null;
+    if (path != null) _discard(path);
+  }
+
   Future<void> _stopAndSend(VoiceNoteStrings s) async {
     if (!_recording) return;
     _ticker?.cancel();
     final path = await _recorder.stop();
+    if (!mounted) return;
     setState(() {
       _recording = false;
-      _busy = true;
+      _unsent = path;
+      if (path == null) _error = s.sendFailed;
     });
-    if (path == null) {
-      setState(() {
-        _busy = false;
-        _error = s.sendFailed;
-      });
-      return;
-    }
+    if (path != null) await _send(s, path);
+  }
+
+  Future<void> _send(VoiceNoteStrings s, String path) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       await _upload(path);
+      _dropUnsent();
+      if (!mounted) return;
       ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId));
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent)));
     } catch (_) {
       if (mounted) setState(() => _error = s.sendFailed);
     } finally {
-      _discard(path);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -211,6 +228,13 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
             const SizedBox(height: 8),
             Text(_error!, key: const Key('voice_note_error'), style: TextStyle(color: theme.colorScheme.error)),
           ],
+          if (_unsent != null && !_busy && !_recording)
+            OutlinedButton.icon(
+              key: const Key('voice_note_send_again'),
+              onPressed: () => _send(s, _unsent!),
+              icon: const Icon(Icons.refresh),
+              label: Text(s.sendAgain),
+            ),
           const SizedBox(height: 16),
           note.when(
             loading: () => const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),

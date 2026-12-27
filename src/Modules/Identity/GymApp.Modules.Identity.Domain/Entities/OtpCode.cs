@@ -5,6 +5,9 @@ namespace GymApp.Modules.Identity.Domain.Entities;
 
 public sealed class OtpCode : Entity
 {
+    /// <summary>After this many wrong guesses the code is dead and a new one has to be sent.</summary>
+    public const int MaxWrongTries = 5;
+
     private OtpCode() { }
 
     public Guid UserId { get; private set; }
@@ -13,6 +16,7 @@ public sealed class OtpCode : Entity
     public DateTime ExpiresAt { get; private set; }
     public bool IsUsed { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public int WrongTries { get; private set; }
 
     public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
 
@@ -30,8 +34,21 @@ public sealed class OtpCode : Entity
         };
     }
 
-    public void MarkUsed()
+    public bool IsLocked => WrongTries >= MaxWrongTries;
+
+    /// <summary>Uses the code up when it is the one typed. A wrong guess is counted.</summary>
+    public bool TryUse(string typed)
     {
+        if (IsUsed || IsLocked)
+            return false;
+
+        if (Code != typed)
+        {
+            WrongTries++;
+            return false;
+        }
+
         IsUsed = true;
+        return true;
     }
 }
