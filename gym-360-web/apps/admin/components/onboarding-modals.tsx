@@ -59,14 +59,18 @@ const Refusal = ({ text }: { text: string | null }) => (text ? <p role="alert" c
 /** The plan a new gym starts on unless the admin picks another: the server's own choice too. */
 const usualPlan = (plans: SubscriptionPlan[]) => (plans.find((p) => p.code === 'pro') ?? plans[0])?.id;
 
-export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
+/** The plans to choose from, and the one chosen so far. */
+function usePlanChoice() {
   const { data, isError } = usePlans();
   const plans = data?.data ?? [];
   const [picked, setPicked] = useState<string>();
+  return { plans, notLoaded: isError, planId: picked ?? usualPlan(plans), pick: setPicked };
+}
+
+/** Approves the gym, then puts it on the plan the admin chose. */
+function useApproval(gym: PendingGym) {
   const approve = useApproveGym();
   const changePlan = useChangePlan();
-  const { busy, refusal, decide } = useDecision(gym, onDone);
-  const planId = picked ?? usualPlan(plans);
 
   // The approval cannot be taken back, so a plan refused after it is said on the page, not here.
   const putOnPlan = async (id: string): Promise<Outcome> => {
@@ -78,34 +82,46 @@ export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) 
     }
   };
 
-  const confirm = () =>
-    decide(async () => {
-      await approve.mutateAsync({ gymId: gym.id });
-      return planId ? putOnPlan(planId) : null;
-    });
+  return async (planId: string | undefined): Promise<Outcome> => {
+    await approve.mutateAsync({ gymId: gym.id });
+    return planId ? putOnPlan(planId) : null;
+  };
+}
+
+const priceOf = (plan: SubscriptionPlan) => (plan.monthlyPriceEgp === 0 ? 'Free' : `EGP ${plan.monthlyPriceEgp}/mo`);
+
+/** Nobody is mailed, so the admin is given who to call. */
+const TellTheOwner = ({ gym }: { gym: PendingGym }) => (
+  <p className="text-sm text-muted-foreground">
+    No email is sent. Tell {gym.ownerName || 'the owner'} yourself that the gym is open{gym.ownerPhone && `: ${gym.ownerPhone}`}.
+  </p>
+);
+
+export function ApproveGymWindow({ gym, onClose, onDone }: DecisionWindowProps) {
+  const { plans, notLoaded, planId, pick } = usePlanChoice();
+  const approveOn = useApproval(gym);
+  const { busy, refusal, decide } = useDecision(gym, onDone);
 
   return (
     <Modal
       open
       onClose={onClose}
       title={`Approve ${gym.name}`}
-      footer={<Footer onCancel={onClose} onConfirm={confirm} disabled={busy || !planId} label={busy ? 'Approving...' : 'Approve & Create'} tone="bg-emerald-600 hover:bg-emerald-700" />}
+      footer={<Footer onCancel={onClose} onConfirm={() => decide(() => approveOn(planId))} disabled={busy || !planId} label={busy ? 'Approving...' : 'Approve & Create'} tone="bg-emerald-600 hover:bg-emerald-700" />}
     >
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1.5">Assign Plan</label>
-          <select value={planId} onChange={(e) => setPicked(e.target.value)} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
+          <select value={planId} onChange={(e) => pick(e.target.value)} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
             {plans.map((plan) => (
               <option key={plan.id} value={plan.id}>
-                {plan.name} - {plan.monthlyPriceEgp === 0 ? 'Free' : `EGP ${plan.monthlyPriceEgp}/mo`}
+                {plan.name} - {priceOf(plan)}
               </option>
             ))}
           </select>
         </div>
-        <p className="text-sm text-muted-foreground">
-          No email is sent. Tell {gym.ownerName || 'the owner'} yourself that the gym is open{gym.ownerPhone && `: ${gym.ownerPhone}`}.
-        </p>
-        <Refusal text={isError ? 'The plans could not be loaded. Close this window and try again.' : refusal} />
+        <TellTheOwner gym={gym} />
+        <Refusal text={notLoaded ? 'The plans could not be loaded. Close this window and try again.' : refusal} />
       </div>
     </Modal>
   );
