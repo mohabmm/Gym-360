@@ -6,6 +6,8 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/first_login.dart';
+import '../../../../core/give_first_password.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
@@ -196,6 +198,12 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
+                GiveFirstPasswordButton(
+                  person: m,
+                  app: LoginApp.member,
+                  refresh: (desk) => desk.invalidate(memberDetailProvider(memberId)),
+                ),
+                const SizedBox(height: 8),
                 if (canFreeze)
                   SizedBox(
                     width: double.infinity,

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/first_login.dart';
+import '../../../../core/give_first_password.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../providers/trainers_provider.dart';
@@ -66,6 +68,12 @@ class TrainerDetailScreen extends ConsumerWidget {
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: 16),
+              GiveFirstPasswordButton(
+                person: t,
+                app: LoginApp.coach,
+                refresh: (desk) => desk.invalidate(trainersProvider),
               ),
               const SizedBox(height: 16),
               if (ratingsOn) _RatingsSummary(trainerId: trainerId, isArabic: isArabic),
