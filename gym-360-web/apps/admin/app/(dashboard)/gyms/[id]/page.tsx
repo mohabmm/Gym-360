@@ -7,7 +7,7 @@ import { useGym, usePlans, useFeatures, usePlanFeatureMatrix, useGymFeatureOverr
 import { GymSettingsPanel } from '@/components/gym-settings-panel';
 import { GymRevenuePanel } from '@/components/gym-revenue-panel';
 import { ChangesOnly, useMayChange } from '@/components/changes-only';
-import { buildFeatureMatrix, summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
+import { buildFeatureMatrix, planNameOf, summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
 import { ActionErrorBanner, GymHeaderActions, GymStatusBadges, GymTabBar } from '@/components/gym-detail/gym-detail-header';
 import { GymOverviewTab } from '@/components/gym-detail/gym-overview-tab';
 import { GymMembersTab, GymStaffTab, GymTrainersTab } from '@/components/gym-detail/gym-people-tabs';
@@ -19,6 +19,7 @@ import {
   ReactivateGymModal,
   SuspendGymModal,
 } from '@/components/gym-detail/gym-detail-modals';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { AddStaffModal } from '@/components/gym-detail/add-staff-modal';
 import { useGymDetailActions, type GymDetailActions } from '@/components/gym-detail/use-gym-detail-actions';
 
@@ -69,7 +70,7 @@ function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: G
     ),
     Settings: () => (
       <fieldset disabled={!mayChange} className="min-w-0">
-        <GymSettingsPanel gymId={gymId} gymName={gym.name} />
+        <GymSettingsPanel gymId={gymId} />
       </fieldset>
     ),
   };
@@ -115,17 +116,16 @@ export default function GymDetailPage() {
   const [activeTab, setActiveTab] = useState<GymDetailTab>('Overview');
   const [openModal, setOpenModal] = useState<GymDetailModal | null>(null);
   const actions = useGymDetailActions(gymId);
-  const { data: gymData, isLoading } = useGym(gymId);
+  const { data: gymData, isError, refetch } = useGym(gymId);
   const catalog = useGymCatalog(gymId);
-  const { data: subscription } = useGymSubscription(gymId);
+  const subscription = useGymSubscription(gymId);
 
   const gym = gymData?.data;
-  if (isLoading) return <PageSkeleton />;
-  if (!gym) return <div className="p-6 text-muted-foreground">Gym not found</div>;
+  if (isError) return <LoadErrorBanner message="Could not load this gym." onRetry={() => void refetch()} />;
+  if (!gym || subscription.isLoading) return <PageSkeleton />;
 
   // The gym itself comes without its plan; the subscription has it.
-  const planName = subscription?.data?.planName ?? gym.planName;
-  const summary = summarizeGymPlan({ ...gym, planName }, catalog.subscriptionPlans);
+  const summary = summarizeGymPlan(gym, planNameOf(subscription), catalog.subscriptionPlans);
 
   return (
     <div className="space-y-6">

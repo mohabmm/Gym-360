@@ -49,6 +49,10 @@ test('an analyst sees only the dashboard and the analytics', async () => {
   expect(await sentTo('/gyms', as('analyst'))).toBe('/analytics');
 });
 
+test('a page that does not exist says so instead of going somewhere else', async () => {
+  expect(await sentTo('/gymsx', as('support'))).toBeNull();
+});
+
 test('the sign-in page and its pictures open for everyone; real pages are guarded', () => {
   const guarded = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
   expect(['/login', '/api/auth/session', '/logo.svg', '/favicon.ico'].filter(guarded)).toEqual([]);

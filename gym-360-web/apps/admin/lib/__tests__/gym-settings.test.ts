@@ -8,7 +8,7 @@ import { fetchGymSettings, mapSeasonal, mapSections, newSeasonalOverride, NOSHOW
 test('a gym with nothing saved starts at 6:00 to 23:00 every day', () => {
   expect(DEFAULT_HOURS).toHaveLength(7);
   expect(DEFAULT_HOURS[6]).toEqual({ day: 'Saturday', openTime: '06:00', closeTime: '23:00', is24Hour: false, isClosed: false });
-  expect([mapOperatingHours([]), mapOperatingHours(null), mapSections([]), mapSections(null), mapSeasonal([]), mapSeasonal(null)]).toEqual([null, null, null, null, null, null]);
+  expect([mapOperatingHours([]), mapOperatingHours(null), mapSections([]), mapSections(null), mapSeasonal(null)]).toEqual([null, null, null, null, []]);
 });
 
 const hours = (dayOfWeek: string, openTime: string, closeTime: string, isClosed = false) => ({ dayOfWeek, openTime, closeTime, isClosed });

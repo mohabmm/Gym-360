@@ -102,8 +102,8 @@ function SignalRProvider({ children }: { children: ReactNode }) {
     hubUrl: `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v1$/, '')}/hubs/config`,
     // Pass JWT so the hub's [Authorize] check succeeds. Without this,
     // SignalR negotiate returns 401 on every page load.
-    accessToken: accessTokenOf(session) ?? undefined,
-    autoReconnect: true,
+    accessToken: accessTokenOf(session),
+    gymId: session?.user?.gymId,
   });
 
   // The server tells a gym's own group only; it forgets the group when the line drops.

@@ -89,11 +89,6 @@ export function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export function truncate(str: string, length: number): string {
-  if (str.length <= length) return str;
-  return `${str.slice(0, length)}...`;
-}
-
 export function getRelativeTime(dateStr: IsoDateString): string {
   const date = parseDate(dateStr);
   if (!date) return EMPTY_DATE;
@@ -119,4 +114,3 @@ export function sleep(ms: number): Promise<void> {
 }
 
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
-export const DAY_NAMES_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;

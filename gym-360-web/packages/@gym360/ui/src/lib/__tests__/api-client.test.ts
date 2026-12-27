@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  apiClient, apiDelete, apiGet, apiPatch, apiPost, apiPut, configureApiClient, extractApiErrors, firstErrorCode, isFeatureGatedError, isGymSuspendedError,
+  apiClient, apiDelete, apiGet, apiPatch, apiPost, apiPut, configureApiClient, extractApiErrors,
 } from '../api-client';
 import { AxiosError } from 'axios';
 
@@ -53,9 +53,7 @@ test('only a rejected session signs the person out', async () => {
 
 test("a refusal shows the server's reason and its code", async () => {
   const err = await failure(400, { errors: [{ code: 'GYM_SUSPENDED', message: 'This gym is suspended.' }] });
-  expect([err.message, firstErrorCode(err), isGymSuspendedError(err), isFeatureGatedError(err)]).toEqual(['This gym is suspended.', 'GYM_SUSPENDED', true, false]);
-  const gated = await failure(403, { errors: [{ code: 'PLAN.FEATURE_NOT_AVAILABLE', message: 'Upgrade.' }] });
-  expect([isFeatureGatedError(gated), isGymSuspendedError(gated)]).toEqual([true, false]);
+  expect([err.message, extractApiErrors(err)[0].code]).toEqual(['This gym is suspended.', 'GYM_SUSPENDED']);
   const off = await failure(403, { errors: [{ code: 'FEATURE_DISABLED:classes', message: 'raw' }] });
   expect(off.message).toContain('not available for your gym');
 });

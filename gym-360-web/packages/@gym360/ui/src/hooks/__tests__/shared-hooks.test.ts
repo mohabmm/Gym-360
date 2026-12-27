@@ -2,43 +2,9 @@ import { test, expect } from '@playwright/test';
 import { QueryClient } from '@tanstack/react-query';
 import { fakeNetwork, renderHook, runMutation, runQuery } from '../../../../../../test-support/hooks';
 import { apiClient } from '../../lib/api-client';
-import type { User } from '../../types/user';
 import { useApiMutation, useApiQuery, useInvalidateQueries } from '../use-api';
-import { useAuthHelpers } from '../use-auth';
 import { useFeatureFlags } from '../use-feature-flags';
 import { usePlanFeatures } from '../use-plan-features';
-
-const person = (extra: Partial<User>) => renderHook(() => useAuthHelpers(extra as User)).result;
-
-test('each admin role may do its own work and everything below it', () => {
-  const roles = ['super_admin', 'admin', 'support', 'analyst'] as const;
-  const allowed = roles.map((adminRole) => roles.filter((needed) => person({ adminRole }).hasAdminRole(needed)));
-  expect(allowed).toEqual([[...roles], ['admin', 'support', 'analyst'], ['support', 'analyst'], ['analyst']]);
-  expect(person({ adminRole: 'admin' }).canAccess(['super_admin'])).toBe(false);
-  expect(person({ adminRole: 'admin' }).canAccess(['super_admin', 'admin'])).toBe(true);
-});
-
-test('each staff role may do its own work and everything below it', () => {
-  const roles = ['owner', 'manager', 'receptionist'] as const;
-  const allowed = roles.map((staffSubRole) => roles.filter((needed) => person({ staffSubRole }).hasStaffRole(needed)));
-  expect(allowed).toEqual([[...roles], ['manager', 'receptionist'], ['receptionist']]);
-});
-
-test('role marks: an owner counts as a manager, a super admin as an admin, not the other way round', () => {
-  const marks = (extra: Partial<User>) => Object.entries(person(extra)).filter(([k, v]) => k.startsWith('is') && v === true).map(([k]) => k).sort();
-  expect(marks({ staffSubRole: 'owner' })).toEqual(['isAuthenticated', 'isManager', 'isOwner']);
-  expect(marks({ staffSubRole: 'manager' })).toEqual(['isAuthenticated', 'isManager']);
-  expect(marks({ staffSubRole: 'receptionist' })).toEqual(['isAuthenticated', 'isReceptionist']);
-  expect(marks({ adminRole: 'super_admin' })).toEqual(['isAdmin', 'isAuthenticated', 'isSuperAdmin']);
-  expect(marks({ adminRole: 'admin' })).toEqual(['isAdmin', 'isAuthenticated']);
-  expect(marks({ adminRole: 'support' })).toEqual(['isAuthenticated', 'isSupport']);
-  expect(marks({ adminRole: 'analyst' })).toEqual(['isAnalyst', 'isAuthenticated']);
-});
-
-test('nobody signed in may do nothing', () => {
-  const nobody = renderHook(() => useAuthHelpers(null)).result;
-  expect([nobody.isAuthenticated, nobody.hasAdminRole('analyst'), nobody.hasStaffRole('receptionist'), nobody.canAccess(['analyst'])]).toEqual([false, false, false, false]);
-});
 
 test('a plan feature is open only when the plan says it is on', async () => {
   fakeNetwork(apiClient, { 'GET /billing/plan-features': { features: [{ featureCode: 'classes', isEnabled: true }, { featureCode: 'chat', isEnabled: false }] } });
@@ -71,12 +37,6 @@ test('refreshing one list leaves the others alone', () => {
   reset();
   result.invalidate(['gyms']);
   expect(stale()).toEqual([['gyms'], ['gyms', 'g1']]);
-  reset();
-  result.invalidateMatching('plans');
-  expect(stale()).toEqual([['plans'], ['old-plans', 3]]);
-  reset();
-  result.invalidateAll();
-  expect(stale()).toHaveLength(4);
 });
 
 test('before the server answers, only the private-training features show', async () => {

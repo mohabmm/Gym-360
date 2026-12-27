@@ -1,9 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { StatusBadge } from '@gym360/ui';
 import { Shield, UserPlus } from 'lucide-react';
-import { useGymMembers, useGymTrainers, useGymStaff } from '@/lib/hooks';
+import { ROSTER_PAGE, useGymMembers, useGymTrainers, useGymStaff } from '@/lib/hooks';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import { ChangesOnly } from '@/components/changes-only';
 
 const TH_LEFT = 'text-left py-2 px-3 font-semibold text-muted-foreground';
@@ -22,6 +22,7 @@ function RowsSkeleton() {
 
 interface PeopleTableProps {
   isLoading: boolean;
+  isError: boolean;
   isEmpty: boolean;
   emptyText: string;
   head: ReactNode;
@@ -29,8 +30,9 @@ interface PeopleTableProps {
 }
 
 /** Loading skeleton → empty text → table, shared by the Members / Trainers / Staff tabs. */
-function PeopleTable({ isLoading, isEmpty, emptyText, head, children }: PeopleTableProps) {
+function PeopleTable({ isLoading, isError, isEmpty, emptyText, head, children }: PeopleTableProps) {
   if (isLoading) return <RowsSkeleton />;
+  if (isError) return <LoadErrorBanner message="Could not load this list." />;
   if (isEmpty) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
   return (
     <div className="overflow-x-auto">
@@ -68,7 +70,7 @@ interface PeopleTabConfig<T extends { id: string }> {
 
 interface PeopleTabCardProps<T extends { id: string }> extends PeopleTabConfig<T> {
   count: number;
-  query: { data?: { data?: T[] }; isLoading: boolean };
+  query: { data?: { data?: T[] }; isLoading: boolean; isError: boolean };
 }
 
 /** Card + table body for the Members / Trainers tabs, driven by a column config. */
@@ -79,6 +81,7 @@ function PeopleTabCard<T extends { id: string }>({ label, count, query, emptyTex
       <h3 className="text-sm font-semibold mb-4">{label} ({count})</h3>
       <PeopleTable
         isLoading={query.isLoading}
+        isError={query.isError}
         isEmpty={rows.length === 0}
         emptyText={emptyText}
         head={columns.map((c) => (
@@ -93,6 +96,9 @@ function PeopleTabCard<T extends { id: string }>({ label, count, query, emptyTex
           </tr>
         ))}
       </PeopleTable>
+      {rows.length < count && rows.length === ROSTER_PAGE && (
+        <p className="mt-3 text-xs text-muted-foreground">Showing the first {ROSTER_PAGE} of {count}.</p>
+      )}
     </div>
   );
 }
@@ -106,7 +112,7 @@ const MEMBERS_TAB: PeopleTabConfig<GymMemberRow> = {
   columns: [
     { header: 'Name', cellClass: 'py-2 px-3 font-medium', render: (m) => m.name },
     { header: 'Email', cellClass: 'py-2 px-3 text-muted-foreground', render: (m) => m.email },
-    { header: 'Membership', cellClass: 'py-2 px-3 capitalize', render: (m) => m.membershipType?.replace('_', ' ') },
+    { header: 'Member No.', cellClass: 'py-2 px-3', render: (m) => m.memberNumber ?? '—' },
     { header: 'Status', cellClass: 'py-2 px-3', render: (m) => <ActivePill status={m.status} /> },
     { header: 'Joined', cellClass: 'py-2 px-3 text-muted-foreground', render: (m) => formatJoinDate(m.joinDate) },
   ],
@@ -132,20 +138,8 @@ export function GymTrainersTab({ gymId, count }: { gymId: string; count: number 
   return <PeopleTabCard {...TRAINERS_TAB} count={count} query={useGymTrainers(gymId)} />;
 }
 
-/** Staff rows come from a loosely-typed endpoint; normalise the alternative field names once. */
-function toStaffRow(s: any) {
-  return {
-    key: s.id ?? s.userId,
-    name: `${s.firstName ?? s.name ?? '—'} ${s.lastName ?? ''}`,
-    email: s.email ?? '—',
-    role: (s.staffSubRole ?? s.role ?? '').toLowerCase() || '—',
-    phone: s.phone ?? s.phoneNumber ?? '—',
-    status: s.status ?? 'active',
-  };
-}
-
 export function GymStaffTab({ gymId, onAddStaff }: { gymId: string; onAddStaff: () => void }) {
-  const { data, isLoading } = useGymStaff(gymId);
+  const { data, isLoading, isError } = useGymStaff(gymId);
   const staff = data?.data ?? [];
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm">
@@ -165,6 +159,7 @@ export function GymStaffTab({ gymId, onAddStaff }: { gymId: string; onAddStaff: 
       </div>
       <PeopleTable
         isLoading={isLoading}
+        isError={isError}
         isEmpty={staff.length === 0}
         emptyText="No staff members at this gym yet."
         head={
@@ -173,19 +168,15 @@ export function GymStaffTab({ gymId, onAddStaff }: { gymId: string; onAddStaff: 
             <th className={TH_LEFT}>Email</th>
             <th className={TH_LEFT}>Role</th>
             <th className={TH_LEFT}>Phone</th>
-            <th className={TH_LEFT}>Status</th>
           </>
         }
       >
-        {staff.map(toStaffRow).map((s) => (
-          <tr key={s.key} className={ROW}>
+        {staff.map((s) => (
+          <tr key={s.id} className={ROW}>
             <td className="py-2 px-3 font-medium">{s.name}</td>
-            <td className="py-2 px-3 text-muted-foreground">{s.email}</td>
-            <td className="py-2 px-3 capitalize">{s.role}</td>
-            <td className="py-2 px-3 text-muted-foreground">{s.phone}</td>
-            <td className="py-2 px-3">
-              <StatusBadge variant={s.status} dot />
-            </td>
+            <td className="py-2 px-3 text-muted-foreground">{s.email ?? '—'}</td>
+            <td className="py-2 px-3 capitalize">{s.role.toLowerCase()}</td>
+            <td className="py-2 px-3 text-muted-foreground">{s.phoneNumber ?? '—'}</td>
           </tr>
         ))}
       </PeopleTable>

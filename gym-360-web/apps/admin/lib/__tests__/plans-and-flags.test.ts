@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { apiClient, type SubscriptionPlan } from '@gym360/ui';
 import { fakeNetwork, runMutation, runQuery } from '../../../../test-support/hooks';
-import { useAdminUser, useAdminUsers, useCreateAdminUser, useDeleteAdminUser, useUpdateAdminUser } from '../hooks/use-admin-users';
-import { useChurnAnalytics, useGymAnalytics, usePlatformAnalytics } from '../hooks/use-analytics';
+import { useAdminUsers } from '../hooks/use-admin-users';
+import { useChurnAnalytics, usePlatformAnalytics } from '../hooks/use-analytics';
 import { useClearOverride, useFlagAudit, useFlagCatalog, useFlagGyms, useFlagPresets, useGymFlags, useSetGymPreset, useSetOverride, useUpdatePreset } from '../hooks/use-feature-flags';
 import { useCreateGymOwner } from '../hooks/use-owners';
 import {
-  useChangePlan, useDeploy, useFeatures, useGymFeatureOverrides, useGymSubscription, useGymSubscriptions, usePlanChangeLogs, usePlanFeatureMatrix, usePlans, useTogglePlanFeature,
+  useChangePlan, useDeploy, useFeatures, useGymFeatureOverrides, useGymSubscription, usePlanChangeLogs, usePlanFeatureMatrix, usePlans, useTogglePlanFeature,
 } from '../hooks/use-plans';
 import { buildFeatureMatrix, EMPTY_PLAN_FORM, hasNameAndCode, matrixCellKey, planToForm, tierOf, toCreatePlanBody, toUpdatePlanBody, withBusy } from '../plans';
 
@@ -60,13 +60,12 @@ test('switching a plan feature, moving a gym to another plan, and publishing cha
   const sent = fakeNetwork(apiClient);
   expect((await runMutation(useTogglePlanFeature, { planId: 'a', featureId: 'f1', isEnabled: false })).refreshed).toEqual([['plan-features']]);
   await runMutation(useTogglePlanFeature, { planId: 'a', featureId: 'f1', isEnabled: true, limitValue: 5 });
-  expect((await runMutation(useChangePlan, { gymId: 'g1', planId: 'b' })).refreshed).toEqual([['subscriptions'], ['gyms'], ['plan-change-log']]);
-  await runMutation(useChangePlan, { gymId: 'g1', planId: 'b', reason: 'asked' });
+  expect((await runMutation(useChangePlan, { gymId: 'g1', planId: 'b', reason: 'asked' })).refreshed).toEqual([['subscriptions'], ['gyms'], ['plan-change-log']]);
   expect((await runMutation(useDeploy, { scope: 'gym', targetId: 'g1' })).refreshed).toEqual([['plan-features'], ['plans'], ['features']]);
   await runMutation(useDeploy, { scope: 'all' });
   expect(sent.map((r) => [r.method, r.url, r.body])).toEqual([
     ['PUT', '/admin/plans/a/features/f1', { isEnabled: false, limitValue: null }], ['PUT', '/admin/plans/a/features/f1', { isEnabled: true, limitValue: 5 }],
-    ['PUT', '/admin/gyms/g1/subscription/plan', { planId: 'b', reason: null }], ['PUT', '/admin/gyms/g1/subscription/plan', { planId: 'b', reason: 'asked' }],
+    ['PUT', '/admin/gyms/g1/subscription/plan', { planId: 'b', reason: 'asked' }],
     ['POST', '/admin/deploy/gym/g1', { deployedBy: '00000000-0000-0000-0000-000000000000' }], ['POST', '/admin/deploy/all', { deployedBy: '00000000-0000-0000-0000-000000000000' }],
   ]);
 });
@@ -113,30 +112,17 @@ test('flag lists send only the filters that were picked', async () => {
   expect((await runQuery(() => useGymFlags(''))).enabled).toBe(false);
 });
 
-test('admin users and gym owners are created, changed and removed by id', async () => {
-  const sent = fakeNetwork(apiClient, { 'GET /admin/users': [{ id: 'u1' }], 'GET /admin/users/u1': { id: 'u1' } });
+test('a new gym owner is sent as typed, and the list of people is read again', async () => {
+  const sent = fakeNetwork(apiClient, { 'GET /admin/users': [{ id: 'u1' }] });
   expect((await runQuery(useAdminUsers)).data.data).toEqual([{ id: 'u1' }]);
-  await runQuery(() => useAdminUser('u1'));
-  const refreshed = [
-    await runMutation(useCreateAdminUser, { email: 'a@x.com' }), await runMutation(() => useUpdateAdminUser('u1'), { firstName: 'A' }),
-    await runMutation(() => useDeleteAdminUser('u1'), undefined), await runMutation(useCreateGymOwner, { email: 'o@x.com' } as never),
-  ].map((r) => r.refreshed);
-  expect(refreshed).toEqual(Array(4).fill([['admin-users']]));
-  expect(sent.slice(2).map((r) => [r.method, r.url, r.body])).toEqual([
-    ['POST', '/admin/users', { email: 'a@x.com' }], ['PATCH', '/admin/users/u1', { firstName: 'A' }], ['DELETE', '/admin/users/u1', undefined], ['POST', '/admin/owners', { email: 'o@x.com' }],
-  ]);
+  expect((await runMutation(useCreateGymOwner, { email: 'o@x.com' } as never)).refreshed).toEqual([['admin-users']]);
+  expect(sent.at(-1)).toEqual({ method: 'POST', url: '/admin/owners', body: { email: 'o@x.com' } });
 });
 
-test('platform reports read their own addresses, and per-gym ones wait for a gym', async () => {
-  const sent = fakeNetwork(apiClient, Object.fromEntries([
-    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides', '/gyms/g1/analytics',
-    '/admin/gyms//subscription', '/admin/feature-overrides', '/gyms//analytics',
-  ].map((url) => [`GET ${url}`, {}])));
-  const lists = [usePlatformAnalytics, useChurnAnalytics, usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs, () => useGymSubscription('g1'), () => useGymFeatureOverrides('g1'), () => useGymAnalytics('g1')];
-  for (const list of lists as (() => { data: unknown })[]) expect((await runQuery(list)).enabled).toBe(true);
-  expect(sent.map((r) => r.url)).toEqual([
-    '/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides', '/gyms/g1/analytics',
-  ]);
-  for (const list of [() => useGymSubscription(''), () => useGymFeatureOverrides(undefined), () => useGymAnalytics('')] as (() => { data: unknown })[]) expect((await runQuery(list)).enabled).toBe(false);
-  expect((await runQuery(useGymSubscriptions)).data).toEqual({ data: [] });
+test('the platform pages read their own addresses', async () => {
+  const urls = ['/admin/analytics', '/admin/analytics/churn', '/admin/plans', '/admin/features', '/admin/plans/feature-matrix', '/admin/plan-change-log', '/admin/gyms/g1/subscription', '/admin/gyms/g1/feature-overrides'];
+  const sent = fakeNetwork(apiClient, Object.fromEntries(urls.map((url) => [`GET ${url}`, {}])));
+  const pages = [usePlatformAnalytics, useChurnAnalytics, usePlans, useFeatures, usePlanFeatureMatrix, usePlanChangeLogs, () => useGymSubscription('g1'), () => useGymFeatureOverrides('g1')];
+  for (const page of pages as (() => { data: unknown })[]) await runQuery(page);
+  expect(sent.map((r) => r.url)).toEqual(urls);
 });

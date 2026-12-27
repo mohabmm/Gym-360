@@ -101,15 +101,3 @@ export function extractApiErrors(error: unknown): ApiError[] {
   }
   return [{ code: 'UNKNOWN', message: 'An unexpected error occurred.' }];
 }
-
-export function firstErrorCode(error: unknown): string | undefined {
-  return extractApiErrors(error)[0]?.code;
-}
-
-export function isFeatureGatedError(error: unknown): boolean {
-  return firstErrorCode(error) === 'PLAN.FEATURE_NOT_AVAILABLE';
-}
-
-export function isGymSuspendedError(error: unknown): boolean {
-  return firstErrorCode(error) === 'GYM_SUSPENDED';
-}

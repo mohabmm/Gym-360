@@ -7,6 +7,7 @@ GET /api/v1/admin/feature-flags/gyms: 401 403 403 403 403 403 403 403 403 403 40
 GET /api/v1/admin/feature-flags/gyms/{gymId:guid}: 401 403 403 403 403 403 403 403 403 403 403 403 403 403 200
 GET /api/v1/admin/feature-flags/presets: 401 403 403 403 403 403 403 403 403 403 403 403 403 403 200
 GET /api/v1/admin/features: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
+GET /api/v1/admin/gyms/plans: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
 GET /api/v1/admin/gyms/{gymId:guid}/feature-overrides: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
 GET /api/v1/admin/gyms/{gymId:guid}/subscription: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200
 GET /api/v1/admin/plan-change-log: 401 403 403 403 403 403 403 403 403 403 403 403 200 200 200

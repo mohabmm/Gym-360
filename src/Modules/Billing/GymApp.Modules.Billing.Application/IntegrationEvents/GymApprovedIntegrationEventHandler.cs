@@ -20,17 +20,20 @@ internal sealed class GymApprovedIntegrationEventHandler : INotificationHandler<
 
     private readonly IGymSubscriptionRepository _subscriptionRepository;
     private readonly ISubscriptionPlanRepository _planRepository;
+    private readonly IPlanChangeLogRepository _planChanges;
     private readonly IBillingUnitOfWork _unitOfWork;
     private readonly ILogger<GymApprovedIntegrationEventHandler> _logger;
 
     public GymApprovedIntegrationEventHandler(
         IGymSubscriptionRepository subscriptionRepository,
         ISubscriptionPlanRepository planRepository,
+        IPlanChangeLogRepository planChanges,
         IBillingUnitOfWork unitOfWork,
         ILogger<GymApprovedIntegrationEventHandler> logger)
     {
         _subscriptionRepository = subscriptionRepository;
         _planRepository = planRepository;
+        _planChanges = planChanges;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -56,6 +59,12 @@ internal sealed class GymApprovedIntegrationEventHandler : INotificationHandler<
 
             var currentPlan = await _planRepository.GetByIdAsync(existing.PlanId, cancellationToken);
             if (currentPlan is not null && !string.Equals(currentPlan.Code, "free", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            // This runs a little after the approval. By then the super admin may have put the gym on
+            // Free on purpose: that choice stays.
+            var chosen = await _planChanges.GetByGymIdAsync(notification.GymId, page: 1, pageSize: 1, cancellationToken);
+            if (chosen.Count > 0)
                 return;
 
             existing.ChangePlan(proPlan.Id);

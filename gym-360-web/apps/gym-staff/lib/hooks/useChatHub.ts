@@ -91,7 +91,6 @@ export function useChatHub(focusedConversationId?: string | null) {
   const { connection, connectionState, on, off, invoke } = useSignalR({
     hubUrl: HUB_URL,
     accessToken,
-    autoReconnect: true,
   });
 
   // Wire event handlers once per connection (re-runs when connection swaps).
