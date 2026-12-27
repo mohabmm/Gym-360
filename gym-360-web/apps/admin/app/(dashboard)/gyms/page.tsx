@@ -126,11 +126,8 @@ interface GymFilters {
 }
 
 function matchesGymFilters(gym: GymListItem, filters: GymFilters): boolean {
-  return matches(filters.status, gym.status)
-    && matches(filters.city, gym.city)
-    && matches(filters.plan, gym.planName)
-    && matches(filters.payment, gym.paymentStatus)
-    && inDateRange(gym.createdAt, filters.dateRange);
+  const picked = [[filters.status, gym.status], [filters.city, gym.city], [filters.plan, gym.planName], [filters.payment, gym.paymentStatus]];
+  return picked.every(([filter, value]) => matches(filter, value)) && inDateRange(gym.createdAt, filters.dateRange);
 }
 
 interface GymFilterBarProps {
