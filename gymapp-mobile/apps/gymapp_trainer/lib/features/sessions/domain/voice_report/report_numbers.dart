@@ -3,6 +3,7 @@ import 'report_time.dart';
 import 'report_token.dart';
 import 'reps_then_weights.dart';
 import 'set_load.dart';
+import 'two_numbers.dart';
 
 /// Numbers said one after the other, the token after them, and whether they are the two ends of a range.
 typedef _NumberList = ({List<double> values, Spot end, bool isRange});
@@ -71,7 +72,7 @@ class NumberReader {
   /// The load starting at token [i], or null when the words there are not about numbers.
   /// [SetLoad.end] is the index of the token after it.
   SetLoad? read(Spot i) {
-    final load = _aside(i) ?? _lastSet(i) ?? _taggedWeight(i) ?? _timed(i) ?? _counted(i);
+    final load = _aside(i) ?? _lastSet(i) ?? _weightRange(i) ?? _taggedWeight(i) ?? _timed(i) ?? _counted(i);
     if (load != null) load.check |= tokens.sublist(i, load.end).any((t) => t.wasPounds);
     return load;
   }
@@ -106,6 +107,7 @@ class NumberReader {
     while (_is(j, _beforeLastReps)) {
       j++;
     }
+    if (_isBareWeight(j)) return SetLoad(lastWeight: tokens[j].value, end: j + 1);
     if (_isReps(j)) return SetLoad(lastReps: tokens[j].value, end: _afterRepWord(j + 1));
     final heavier = _taggedWeight(j) ?? (_number(j) && _unit(j + 1, _kilos) ? _weight(j, tied: false) : null);
     if (heavier == null || heavier.weights == null) return null;
@@ -143,7 +145,9 @@ class NumberReader {
     if (_unit(i + 1, _kilos) || _startsWeights(i)) return _weight(i, tied: false);
     if (_unit(i + 1, _setWords)) return _afterSets(i + 2, value);
     if (_unit(i + 1, _repWords)) return _afterReps(i + 2, value);
-    return _is(i + 1, _times) ? _setsTimesReps(i) : _justNumbers(i);
+    if (_is(i + 1, _times)) return _setsTimesReps(i);
+    final isWeight = _isBareWeight(i) && (_isAfterReps(i) || value >= RepsThenWeights.neverReps);
+    return isWeight ? _weight(i, tied: false) : _justNumbers(i);
   }
 
   /// "12", "12 عدة", "12 و 10 و 8", "8-12".
@@ -229,30 +233,32 @@ class NumberReader {
           : SetLoad(reps: [first], weights: [second], isLone: true, end: j + 2);
     }
     if (!_is(j + 1, _times) || !_number(j + 2)) return null;
-    return SetLoad(
-        sets: first, reps: [second], weights: [tokens[j + 2].value], end: _is(j + 3, _kilos) ? j + 4 : j + 3);
+    final (third, end) = (tokens[j + 2].value, _is(j + 3, _kilos) ? j + 4 : j + 3);
+    // "100x5x5": the kilos first.
+    if (first >= RepsThenWeights.leastHeavy && third < RepsThenWeights.leastHeavy) {
+      return SetLoad(weights: [first], sets: second, reps: [third], check: true, end: end);
+    }
+    return SetLoad(sets: first, reps: [second], weights: [third], end: end);
   }
 
   SetLoad _timesReps(double first, Spot j) {
     final list = _repsOf(first, j);
-    final second = tokens[j].value;
-    final end = _afterRepWord(list.end);
-    // "40 في 10" is 40 kilos for 10: nobody does 10 sets of 40.
-    if (first > 10 && second > 5 && list.values.length == 1 && !_weightFollows(list)) {
-      return SetLoad(weights: [first], reps: [second], check: true, end: end);
-    }
-    // "12 في 3" is 3 sets of 12: nobody does 12 sets of 3.
-    final swapped = (first > 10 && second <= 10) || (first >= 6 && second <= 5 && list.values.length == 1);
-    return swapped
-        ? SetLoad(sets: second, reps: [first], check: true, end: end)
-        : SetLoad(
-            sets: first,
-            reps: list.values,
-            weights: list.weights,
-            isRange: list.isRange,
-            check: list.isRange || first > 10,
-            end: end,
-          );
+    final (second, end) = (tokens[j].value, _afterRepWord(list.end));
+    final said =
+        TwoNumbers.of(first, second, hasWeight: _weightFollows(list), hasMoreReps: list.values.length > 1);
+    return switch (said) {
+      TwoNumbers.repsAtWeight => SetLoad(reps: [first], weights: [second], check: true, end: list.end),
+      TwoNumbers.weightForReps => SetLoad(weights: [first], reps: [second], check: true, end: end),
+      TwoNumbers.repsBySets => SetLoad(sets: second, reps: [first], weights: list.weights, check: true, end: end),
+      TwoNumbers.setsOfReps => SetLoad(
+          sets: first,
+          reps: list.values,
+          weights: list.weights,
+          isRange: list.isRange,
+          check: list.isRange || first > 10,
+          end: end,
+        ),
+    };
   }
 
   bool _weightFollows(_RepList reps) {
@@ -273,11 +279,24 @@ class NumberReader {
     if (!isRange && _plain(last) && _is(last + 1, _kilos)) {
       final numbers = [...values, tokens[last].value];
       final first = RepsThenWeights.firstWeight(numbers);
-      if (first != null) {
-        return (values: numbers.sublist(0, first), weights: numbers.sublist(first), end: last + 2, isRange: false);
-      }
+      if (first != null) return _split(numbers, first, last + 2);
     }
-    return (values: values, weights: null, end: end, isRange: isRange);
+    final first = isRange ? null : RepsThenWeights.firstBareWeight(values);
+    return first == null ? (values: values, weights: null, end: end, isRange: isRange) : _split(values, first, end);
+  }
+
+  static _RepList _split(List<double> numbers, int firstWeight, Spot end) =>
+      (values: numbers.sublist(0, firstWeight), weights: numbers.sublist(firstWeight), end: end, isRange: false);
+
+  /// "من 40 ل 55 كيلو", "بوزن من 40 الى 60": the lower one is kept, and the coach looks.
+  SetLoad? _weightRange(Spot i) {
+    final from = _is(i, _weightWords) ? i + 1 : i;
+    if (_at(from)?.word != 'من' || !_number(from + 1)) return null;
+    final to = _rangeEnd(from + 2);
+    if (to == null) return null;
+    final (first, inKilos) = (tokens[from + 1].value, _is(to, _kilos));
+    if (!inKilos && (first < RepsThenWeights.leastHeavy || _is(to, _repWords))) return null;
+    return SetLoad(weights: [first], tied: true, isRange: true, check: true, end: inKilos ? to + 1 : to);
   }
 
   SetLoad _weight(Spot i, {required bool tied}) {
@@ -333,7 +352,17 @@ class NumberReader {
       values.add(tokens[j].value);
       end = j + 2;
     }
-    return (values: values, end: end);
+    if (values.length > 1) return (values: values, end: end);
+    return _kiloSaidOnce(values.single, end);
+  }
+
+  /// "80 كيلو و85 و90". Not "80 كيلو و30 عدة".
+  ({List<double> values, Spot end}) _kiloSaidOnce(double first, Spot after) {
+    final j = _listNext(after, acrossCommas: false);
+    final isMore = _continuesList(j, _repWords) && !_hasOwnWeight(j) && tokens[j].value >= RepsThenWeights.leastHeavy;
+    if (!isMore || first < RepsThenWeights.leastHeavy) return (values: [first], end: after);
+    final more = _list(j, stop: _repWords, acrossCommas: false, ofWeights: true);
+    return (values: [first, ...more.values], end: more.end);
   }
 
   /// "… 60 كيلو، 80 كيلو ليج بريس": after a comma and right before a name, a weight is that name's.
@@ -363,11 +392,18 @@ class NumberReader {
       final rangeEnd = _rangeEnd(end);
       if (rangeEnd != null) return (values: values, end: rangeEnd, isRange: true);
       final k = _listNext(end, acrossCommas: acrossCommas);
-      if (!_continuesList(k, stop) || (ofWeights && _hasOwnWeight(k))) break;
+      if (_startsWeightRange(end, k) || !_continuesList(k, stop) || (ofWeights && _hasOwnWeight(k))) break;
       values.add(tokens[k].value);
       end = k + 1;
     }
     return (values: values, end: end, isRange: false);
+  }
+
+  bool _startsWeightRange(Spot from, Spot to) {
+    for (var k = from; k < to; k += 1) {
+      if (_weightRange(k) != null) return true;
+    }
+    return false;
   }
 
   bool _continuesList(Spot i, Set<String> stop) => _plain(i) && !_is(i + 1, stop) && tokens[i].particle != 'ب';
@@ -387,6 +423,13 @@ class NumberReader {
 
   /// A plain number that is not a weight.
   bool _isReps(Spot i) => _plain(i) && !_is(i + 1, _kilos) && tokens[i].particle != 'ب';
+
+  /// "10 عدات 60", "آخر مجموعة 70": too many to be reps when "عدة" is not said.
+  bool _isBareWeight(Spot i) =>
+      _isReps(i) && tokens[i].value >= RepsThenWeights.leastHeavy && !_is(i + 1, _repWords) && !_hasOwnWeight(i);
+
+  /// "10 عدات" ends right before [end].
+  bool endsWithReps(Spot end) => end > 0 && _is(Spot(end - 1), _repWords);
 
   Spot _afterRepWord(Spot i) => _is(i, _repWords) ? i + 1 : i;
 

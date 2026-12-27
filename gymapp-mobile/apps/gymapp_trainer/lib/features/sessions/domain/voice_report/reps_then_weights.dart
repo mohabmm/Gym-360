@@ -2,9 +2,19 @@
 abstract final class RepsThenWeights {
   static const leastHeavy = 25;
 
+  /// From here a number is always kilos.
+  static const neverReps = 80;
+
   /// The index of the first weight in [numbers], whose last is known to be kilos, or null when that
   /// is the only weight ("12 10 8 60 كيلو").
   static int? firstWeight(List<double> numbers) => _heavyFrom(numbers) ?? _climbingFrom(numbers);
+
+  /// "3 في 10 60": far more than the reps before it, so 60 is the weight though "كيلو" was not said.
+  static int? firstBareWeight(List<double> numbers) {
+    final first = numbers.indexWhere((n) => n >= leastHeavy);
+    if (first < 1 || numbers[first] <= numbers[first - 1] * 2) return null;
+    return numbers.skip(first).every((n) => n >= leastHeavy) ? first : null;
+  }
 
   static int? _heavyFrom(List<double> numbers) {
     var first = numbers.length - 1;

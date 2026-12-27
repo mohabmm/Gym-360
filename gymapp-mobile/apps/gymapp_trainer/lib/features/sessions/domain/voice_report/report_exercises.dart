@@ -8,6 +8,7 @@ import 'report_token.dart';
 import 'same_as_before.dart';
 import 'set_load.dart';
 import 'shared_numbers.dart';
+import 'spoken_shorthand.dart';
 
 /// One exercise read from the coach's report, for the coach to review.
 class ReportedExercise {
@@ -106,7 +107,7 @@ class _ClauseReader {
   /// A comma or full stop came after the last name.
   bool _markSinceName = false;
 
-  _ClauseReader(this.text, this.matcher) : _tokens = ReportTokenizer.read(text);
+  _ClauseReader(this.text, this.matcher) : _tokens = SpokenShorthand.spellOut(ReportTokenizer.read(text));
 
   static const _connectives = {
     'بعدين', 'بعدها', 'ثم', 'بعده', 'بعد', 'كده', 'كمان', 'اخيرا', //
@@ -288,6 +289,7 @@ class _ClauseReader {
       ..end = _tokens[next - 1].end
       ..afterAnd = _tokens[i].particle == 'و' || (i > 0 && _tokens[i - 1].word == 'و')
       ..isWeighted = load.weights != null || (_numbers.read(Spot(next))?.isOnlyWeight ?? false)
+      ..isWholeClause = _numbers.endsWithReps(Spot(next)) && (next == _tokens.length || _tokens[next].isMark)
       ..gap = _gap;
     final last = _opensNextExercise(load, Spot(next)) ? null : _lastLoad;
     if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {

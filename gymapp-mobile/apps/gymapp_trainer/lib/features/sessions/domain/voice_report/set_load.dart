@@ -46,6 +46,9 @@ class SetLoad {
   /// Its weight is said with it or right after it: "10 على 50".
   bool isWeighted;
 
+  /// "10 عدات" between two marks: no name follows that it could belong to.
+  bool isWholeClause = false;
+
   /// Nothing about sets: rest time, speed, "per leg".
   final bool isOdd;
 
@@ -123,7 +126,7 @@ class SetLoad {
     if (setBySet != SetBySet.maybe) return setBySet == SetBySet.yes;
     // "12 ب 40، 10 ب 50" and "12 عدة 40 كيلو 10 عدات 50 كيلو" need no "و" between the sets.
     if (afterStop) return false;
-    return afterComma ? weights != null && next.isWeighted : next.afterAnd || weights != null;
+    return afterComma ? next.isWholeClause || (weights != null && next.isWeighted) : next.afterAnd || weights != null;
   }
 
   bool get _isOneSet => sets == null && seconds == null && reps?.length == 1;
