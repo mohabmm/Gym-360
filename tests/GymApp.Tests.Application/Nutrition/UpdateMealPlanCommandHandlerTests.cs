@@ -59,6 +59,23 @@ public sealed class UpdateMealPlanCommandHandlerTests
         _plan.Days.Should().HaveCount(2);
     }
 
+    [Fact]
+    public async Task Changing_the_name_and_macros_keeps_the_description_and_calories()
+    {
+        await Update(_nothing with { Name = "Bulk", MacroTargets = new MacroTargetsDto(180, 300, 80) });
+
+        (_plan.Name, _plan.Description, _plan.DailyCalorieTarget).Should().Be(("Bulk", "First month", 2000));
+        _plan.MacroTargets.Should().Be(new MacroTargets(180, 300, 80));
+    }
+
+    [Fact]
+    public async Task Changing_only_the_macros_is_kept()
+    {
+        await Update(_nothing with { MacroTargets = new MacroTargetsDto(180, 300, 80) });
+
+        _plan.MacroTargets.Should().Be(new MacroTargets(180, 300, 80));
+    }
+
     // Changing only the description used to be dropped, and the coach was told it was saved.
     [Fact]
     public async Task Changing_only_the_description_is_kept()

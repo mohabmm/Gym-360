@@ -21,5 +21,6 @@ internal sealed class CreateMealPlanCommandValidator : AbstractValidator<CreateM
             .When(x => x.MacroTargets is not null);
 
         RuleFor(x => x.Days).NotNull();
+        RuleForEach(x => x.Days).SetValidator(new MealPlanDayValidator());
     }
 }

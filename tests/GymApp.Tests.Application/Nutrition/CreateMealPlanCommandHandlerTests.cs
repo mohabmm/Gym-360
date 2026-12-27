@@ -55,7 +55,10 @@ public class CreateMealPlanCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeEmpty();
-        await _mealPlanRepository.Received(1).AddAsync(Arg.Any<MealPlan>(), Arg.Any<CancellationToken>());
+        await _mealPlanRepository.Received(1).AddAsync(
+            Arg.Is<MealPlan>(p => p.Name == command.Name && p.Days.Single().DayOfWeek == DayOfWeek.Monday
+                && p.Days[0].PlannedMeals.Single().FoodItems.Single().Name == "Oats"),
+            Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
