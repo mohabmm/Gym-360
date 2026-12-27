@@ -161,10 +161,11 @@ internal sealed class IdentityJwtTokenService : Application.Contracts.IJwtTokenS
     {
         // A gym that is no longer there has no tables to read the job from: sign-in ended in an error.
         var gymIsGone = _tenancyOptions.Mode == TenancyMode.Hard && string.IsNullOrEmpty(schemaPrefix);
-        if (user.Role != UserRole.GymStaff || !gymId.HasValue || gymIsGone)
+        var worksAtGym = user.Role == UserRole.GymStaff && gymId.HasValue;
+        if (!worksAtGym || gymIsGone)
             return Task.FromResult<string?>(null);
 
-        return ResolveStaffSubRoleAsync(gymId.Value, schemaPrefix, user.Id, cancellationToken);
+        return ResolveStaffSubRoleAsync(gymId!.Value, schemaPrefix, user.Id, cancellationToken);
     }
 
     public Task<string> GenerateRefreshTokenAsync(CancellationToken cancellationToken = default)

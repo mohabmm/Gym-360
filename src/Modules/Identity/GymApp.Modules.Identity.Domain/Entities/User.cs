@@ -201,9 +201,9 @@ public sealed class User : Entity
 
     public void RevokeAllRefreshTokens() => RevokeRefreshTokensExcept(null);
 
-    public void RevokeRefreshTokensExcept(string? kept)
+    public void RevokeRefreshTokensExcept(RefreshToken? kept)
     {
-        foreach (var token in _refreshTokens.Where(t => t.IsActive && t.Token != kept))
+        foreach (var token in _refreshTokens.Where(t => t.IsActive && t != kept))
         {
             token.Revoke();
         }

@@ -1,4 +1,3 @@
-using GymApp.Modules.Gyms.IntegrationEvents;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
@@ -14,26 +13,23 @@ namespace GymApp.Modules.Gyms.Application.Commands.RecordCheckIn;
 internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckInCommand, CheckInResultDto>
 {
     private readonly IGymRepository _gymRepository;
-    private readonly ICheckInRepository _checkInRepository;
     private readonly CheckInEligibilityChecker _eligibilityChecker;
+    private readonly CheckInRecorder _recorder;
     private readonly IUserProfileLookup _userProfileLookup;
     private readonly IGymsUnitOfWork _unitOfWork;
-    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public RecordCheckInCommandHandler(
         IGymRepository gymRepository,
-        ICheckInRepository checkInRepository,
         CheckInEligibilityChecker eligibilityChecker,
+        CheckInRecorder recorder,
         IUserProfileLookup userProfileLookup,
-        IGymsUnitOfWork unitOfWork,
-        IIntegrationEventPublisher integrationEvents)
+        IGymsUnitOfWork unitOfWork)
     {
         _gymRepository = gymRepository;
-        _checkInRepository = checkInRepository;
         _eligibilityChecker = eligibilityChecker;
+        _recorder = recorder;
         _userProfileLookup = userProfileLookup;
         _unitOfWork = unitOfWork;
-        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<CheckInResultDto>> Handle(RecordCheckInCommand request, CancellationToken cancellationToken)
@@ -52,9 +48,7 @@ internal sealed class RecordCheckInCommandHandler : ICommandHandler<RecordCheckI
         var memberId = eligibleMember.Value;
         var checkIn = CheckIn.Create(request.GymId, memberId, method, request.StaffId);
 
-        await _checkInRepository.AddAsync(checkIn, cancellationToken);
-        // The member's check-in streak is counted from these.
-        _integrationEvents.Enqueue(new CheckInRecordedIntegrationEvent(request.GymId, memberId, checkIn.CheckedInAt));
+        await _recorder.AddAsync(checkIn, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var profile = await _userProfileLookup.GetProfileAsync(memberId, cancellationToken);

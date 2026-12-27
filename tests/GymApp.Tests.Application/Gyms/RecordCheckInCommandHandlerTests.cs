@@ -32,11 +32,10 @@ public class RecordCheckInCommandHandlerTests
         _clock.UtcNow.Returns(_ => DateTime.UtcNow);
         _sut = new RecordCheckInCommandHandler(
             _gymRepository,
-            _checkInRepository,
             new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository, _clock),
+            new CheckInRecorder(_checkInRepository, Substitute.For<IIntegrationEventPublisher>()),
             _userProfileLookup,
-            _unitOfWork,
-            Substitute.For<IIntegrationEventPublisher>());
+            _unitOfWork);
     }
 
     private static Gym CreateActiveGym()

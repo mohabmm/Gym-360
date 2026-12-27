@@ -22,16 +22,15 @@ internal static class StaffAccounts
 {
     public static async Task<IResult> CreateAsync(Guid gymId, NewStaffRequest request, ISender sender, CancellationToken ct)
     {
-        var role = string.IsNullOrWhiteSpace(request.StaffSubRole) ? "Receptionist" : request.StaffSubRole;
-        var created = await CreateAsync(gymId, request, role, sender, ct);
+        var created = await MakeAsync(gymId, request, sender, ct);
         return created.IsFailure
             ? ApiResults.Problem(created.Error)
             : ApiResults.Created(new NewStaffResponse(created.Value), $"api/v1/gyms/{gymId}/staff");
     }
 
-    private static async Task<Result<Guid>> CreateAsync(
-        Guid gymId, NewStaffRequest request, string role, ISender sender, CancellationToken ct)
+    private static async Task<Result<Guid>> MakeAsync(Guid gymId, NewStaffRequest request, ISender sender, CancellationToken ct)
     {
+        var role = string.IsNullOrWhiteSpace(request.StaffSubRole) ? "Receptionist" : request.StaffSubRole;
         // Before the account: one made first could sign in to the gym that then had no seat for it.
         var allowed = await sender.Send(new CanAddStaffQuery(gymId, role), ct);
         if (allowed.IsFailure)

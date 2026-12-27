@@ -33,7 +33,8 @@ internal sealed class ChangePasswordCommandHandler : ICommandHandler<ChangePassw
             return Result.Failure(UserErrors.InvalidCredentials);
 
         // As after a forgotten password: whoever knew the old one is signed out.
-        user.RevokeRefreshTokensExcept(request.KeepSession);
+        var kept = user.RefreshTokens.FirstOrDefault(token => token.Token == request.KeepSession);
+        user.RevokeRefreshTokensExcept(kept);
         user.UpdatePasswordHash(_passwordHasher.Hash(request.NewPassword));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

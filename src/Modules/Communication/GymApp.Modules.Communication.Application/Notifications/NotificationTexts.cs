@@ -40,9 +40,7 @@ internal static class NotificationTexts
         "إنجاز جديد!",
         $"مبروك! وصلت إلى {milestoneDay.ToString(Inv)} يوم متتالي.",
         "Streak Milestone!",
-        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {StreakName(streakType)} streak!");
-
-    private static string StreakName(string streakType) => streakType == "DailyCheckIn" ? "check-in" : "workout";
+        $"Congratulations! You've reached a {milestoneDay.ToString(Inv)}-day {(streakType == "DailyCheckIn" ? "check-in" : "workout")} streak!");
 
     public static NotificationText MembershipExpiring(DateTime expiresAt) => new(
         "اشتراكك على وشك الانتهاء",
