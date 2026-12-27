@@ -26,12 +26,6 @@ public sealed class UserDeviceToken : Entity
         };
     }
 
-    public void UpdateToken(string newToken)
-    {
-        Token = newToken;
-        LastSeenUtc = DateTime.UtcNow;
-    }
-
     public void RefreshLastSeen()
     {
         LastSeenUtc = DateTime.UtcNow;

@@ -1,74 +1,60 @@
+using System.Data.Common;
+using GymApp.Common.Application.Tenancy;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Application.Queries.Analytics;
 using GymApp.Modules.Billing.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GymApp.Modules.Billing.Infrastructure.Services;
 
-// Builds admin-dashboard analytics from the Billing DbContext plus the lightweight gym summary
-// read model. Deliberately conservative: we compute what we have authoritative data for
-// (gym counts by status/city, plan distribution, MRR from active subscriptions) and return
-// empty arrays for series we cannot derive yet (per-month member growth, feature usage,
-// cohort retention). The frontend handles empty arrays gracefully.
+// Builds admin-dashboard analytics by adding up every gym's own Billing schema and gym row.
+// Deliberately conservative: we compute what we have authoritative data for (gyms by status/city,
+// people, plan distribution, MRR from active subscriptions) and return empty arrays for series we
+// cannot derive yet (per-month member growth, feature usage, cohort retention). The frontend
+// handles empty arrays gracefully. Plan names and prices come from the shared plan catalog.
 internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
 {
-    private readonly BillingDbContext _billing;
+    private const int TopCities = 10;
 
-    public PlatformAnalyticsReader(BillingDbContext billing)
+    private readonly BillingDbContext _catalog;
+    private readonly ITenantFanOut _gyms;
+    private readonly ILogger<PlatformAnalyticsReader> _logger;
+
+    public PlatformAnalyticsReader(BillingDbContext catalog, ITenantFanOut gyms, ILogger<PlatformAnalyticsReader> logger)
     {
-        _billing = billing;
+        _catalog = catalog;
+        _gyms = gyms;
+        _logger = logger;
     }
+
+    private sealed record GymFacts(string Status, string? City, DateTime CreatedAt, int Members, int Trainers);
+
+    private sealed record SubscriptionFacts(Guid PlanId, bool IsActive);
+
+    private sealed record PlanFacts(Guid Id, string Code, string Name, decimal MonthlyPrice);
 
     public async Task<PlatformAnalyticsDto> GetPlatformAnalyticsAsync(CancellationToken cancellationToken)
     {
-        var gyms = await _billing.GymSummaries.AsNoTracking().ToListAsync(cancellationToken);
-        var activeGyms = gyms.Where(g => string.Equals(g.StatusText, "Active", StringComparison.OrdinalIgnoreCase)).ToList();
-
-        var activeSubs = await _billing.GymSubscriptions
-            .AsNoTracking()
-            .Where(s => s.IsActive)
-            .Select(s => new { s.GymId, s.PlanId })
-            .ToListAsync(cancellationToken);
-
-        var plans = await _billing.SubscriptionPlans
-            .AsNoTracking()
-            .Select(p => new { p.Id, p.Code, p.Name, p.MonthlyPriceEgp })
-            .ToListAsync(cancellationToken);
-
-        var priceByPlan = plans.ToDictionary(p => p.Id, p => p.MonthlyPriceEgp);
-        var mrr = activeSubs.Sum(s => priceByPlan.TryGetValue(s.PlanId, out var price) ? price : 0m);
-
-        var subsByPlan = activeSubs
-            .GroupBy(s => s.PlanId)
+        var gyms = await FromEveryGymAsync(
+            billing => billing.GymSummaries.Select(g =>
+                new GymFacts(g.StatusText, g.City, g.CreatedAt, g.MemberIds.Count, g.TrainerIds.Count)),
+            cancellationToken);
+        var subscriptions = await SubscriptionsAsync(cancellationToken);
+        var gymsPerPlan = subscriptions.Where(s => s.IsActive).GroupBy(s => s.PlanId)
             .ToDictionary(g => g.Key, g => g.Count());
-
-        int totalSubs = Math.Max(1, activeSubs.Count);
-
-        var planDistribution = plans
-            .Select(p => new PlanDistributionDto(
-                Plan: p.Name,
-                Count: subsByPlan.TryGetValue(p.Id, out var c) ? c : 0,
-                Percentage: subsByPlan.TryGetValue(p.Id, out var c2) ? Math.Round(100m * c2 / totalSubs, 2) : 0m,
-                Color: ColorFor(p.Code)))
-            .ToList();
-
-        var cityRevenue = activeGyms
-            .Where(g => !string.IsNullOrWhiteSpace(g.City))
-            .GroupBy(g => g.City!)
-            .Select(g => new CityRevenueDto(
-                City: g.Key,
-                Revenue: 0m,
-                GymCount: g.Count()))
-            .OrderByDescending(c => c.GymCount)
-            .Take(10)
-            .ToList();
+        var plans = await _catalog.SubscriptionPlans
+            .AsNoTracking()
+            .Select(p => new PlanFacts(p.Id, p.Code, p.Name, p.MonthlyPriceEgp))
+            .ToListAsync(cancellationToken);
 
         var kpis = new PlatformKpisDto(
             TotalGyms: gyms.Count,
-            TotalMembers: 0,
-            TotalTrainers: 0,
-            Mrr: mrr,
+            TotalMembers: gyms.Sum(g => g.Members),
+            TotalTrainers: gyms.Sum(g => g.Trainers),
+            Mrr: plans.Sum(p => p.MonthlyPrice * gymsPerPlan.GetValueOrDefault(p.Id)),
             MrrChange: 0m,
             ActiveGymsChange: 0m,
             MemberGrowthRate: 0m,
@@ -84,21 +70,18 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
             RevenueTrend: new List<TimeSeriesPointDto>(),
             GymGrowth: gymGrowth,
             MemberGrowth: new List<TimeSeriesPointDto>(),
-            PlanDistribution: planDistribution,
-            CityRevenue: cityRevenue,
+            PlanDistribution: DistributionOf(plans, gymsPerPlan),
+            CityRevenue: CitiesOf(gyms),
             FeatureUsage: new List<FeatureUsageDto>(),
             AtRiskGyms: new List<AtRiskGymDto>());
     }
 
     public async Task<ChurnAnalyticsDto> GetChurnAnalyticsAsync(CancellationToken cancellationToken)
     {
-        var totalSubs = await _billing.GymSubscriptions.AsNoTracking().CountAsync(cancellationToken);
-        var inactiveSubs = await _billing.GymSubscriptions.AsNoTracking().CountAsync(s => !s.IsActive, cancellationToken);
-
-        var churnRate = totalSubs == 0 ? 0m : Math.Round(100m * inactiveSubs / totalSubs, 2);
+        var subscriptions = await SubscriptionsAsync(cancellationToken);
 
         var metrics = new ChurnMetricsDto(
-            ChurnRate: churnRate,
+            ChurnRate: Percentage(subscriptions.Count(s => !s.IsActive), subscriptions.Count),
             ChurnRateChange: 0m,
             AtRiskCount: 0,
             AtRiskChange: 0,
@@ -112,6 +95,51 @@ internal sealed class PlatformAnalyticsReader : IPlatformAnalyticsReader
             AtRiskGyms: new List<AtRiskGymDto>(),
             CohortData: new List<CohortRowDto>());
     }
+
+    private Task<List<SubscriptionFacts>> SubscriptionsAsync(CancellationToken cancellationToken) =>
+        FromEveryGymAsync(
+            billing => billing.GymSubscriptions.Select(s => new SubscriptionFacts(s.PlanId, s.IsActive)),
+            cancellationToken);
+
+    /// <summary>The query's rows from every gym together. A gym that can't be read is left out, not fatal.</summary>
+    private async Task<List<T>> FromEveryGymAsync<T>(
+        Func<BillingDbContext, IQueryable<T>> query, CancellationToken cancellationToken)
+    {
+        var rows = new List<T>();
+        await _gyms.ForEachTenantAsync(async (services, ct) =>
+        {
+            try
+            {
+                rows.AddRange(await query(services.GetRequiredService<BillingDbContext>()).ToListAsync(ct));
+            }
+            catch (DbException ex)
+            {
+                _logger.LogError(ex, "Platform analytics: a gym could not be read and is left out");
+            }
+        }, cancellationToken);
+        return rows;
+    }
+
+    private static List<PlanDistributionDto> DistributionOf(List<PlanFacts> plans, IReadOnlyDictionary<Guid, int> gymsPerPlan)
+    {
+        var total = gymsPerPlan.Values.Sum();
+        return plans
+            .Select(p => (Plan: p, Gyms: gymsPerPlan.GetValueOrDefault(p.Id)))
+            .Select(x => new PlanDistributionDto(x.Plan.Name, x.Gyms, Percentage(x.Gyms, total), ColorFor(x.Plan.Code)))
+            .ToList();
+    }
+
+    private static List<CityRevenueDto> CitiesOf(List<GymFacts> gyms) =>
+        gyms.Where(g => string.Equals(g.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(g.City))
+            .GroupBy(g => g.City!)
+            .Select(g => new CityRevenueDto(City: g.Key, Revenue: 0m, GymCount: g.Count()))
+            .OrderByDescending(c => c.GymCount)
+            .Take(TopCities)
+            .ToList();
+
+    private static decimal Percentage(int part, int total) =>
+        total == 0 ? 0m : Math.Round(100m * part / total, 2);
 
     private static string ColorFor(string code) => code?.ToLowerInvariant() switch
     {

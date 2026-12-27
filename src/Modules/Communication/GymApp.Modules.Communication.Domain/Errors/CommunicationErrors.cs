@@ -16,6 +16,9 @@ public static class CommunicationErrors
     public static readonly Error NotParticipant =
         new("Communication.NotParticipant", "User is not a participant in this conversation.");
 
+    public static readonly Error MemberToMemberChat =
+        new("Communication.MemberToMemberChat.Forbidden", "Members can write to their coach or the gym, not to other members.");
+
     public static readonly Error NoBroadcastRecipients =
         new("Communication.NoBroadcastRecipients", "None of the recipients are your clients, so nothing was sent.");
 

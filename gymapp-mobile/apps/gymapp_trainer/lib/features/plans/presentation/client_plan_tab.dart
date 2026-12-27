@@ -42,7 +42,7 @@ class ClientPlanTab extends ConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             if (data.active == null)
-              _NoPlan(strings: s, limit: access.limit, onGive: () => startPlanForClient(context, ref, clientId))
+              _NoPlan(strings: s, limit: access.limit, onGive: () => startPlanForClient(context, clientId))
             else
               _ActivePlan(plan: data.active!, strings: s, clientId: clientId, access: access),
             if (data.history.isNotEmpty) ...[
@@ -137,7 +137,7 @@ class _ActivePlan extends ConsumerWidget {
               label: Text(s.editPlan),
             ),
             OutlinedButton.icon(
-              onPressed: () => startPlanForClient(context, ref, clientId),
+              onPressed: () => startPlanForClient(context, clientId),
               icon: const Icon(Icons.swap_horiz),
               label: Text(access.limit.isUnlocked ? s.limitTitle(access.limit) : s.replacePlan),
             ),

@@ -34,8 +34,8 @@ class TrainerPlanStrings extends PlanStrings {
   String get assignAsIs => _t('اعطِ كما هي', 'Give as is');
   String get customize => _t('عدّل قبل الإعطاء', 'Customize first');
   String get noPlan => _t('لا توجد خطة بعد', 'No plan yet');
-  String get noPlanHint => _t('اعطِ العميل خطة يتابعها في الأيام اللي مش معاك فيها.',
-      'Give your client a plan to follow on the days without you.');
+  String get noPlanHint => _t('اكتب للعميل خطة تمشوا عليها سوا في حصصكم.',
+      'Write a plan the two of you follow in your sessions.');
   String get editPlan => _t('عدّل الخطة', 'Edit plan');
   String get replacePlan => _t('خطة جديدة بدلها', 'Replace with a new plan');
   String get saveAsTemplate => _t('احفظ كقالب', 'Save as template');

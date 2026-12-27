@@ -107,7 +107,10 @@ PDPL deprovisioning: `IGymProvisioningService.DeprovisionAsync(gymId)` drops eve
 
 For owners on `Contract.DashboardMode ∈ {Unified, Both}`, the admin web aggregates across owned gyms:
 
-- `OwnerDashboardQuery` (planned, Phase 4 follow-up) builds raw SQL with `UNION ALL` across `g{N}_billing.payments`, `g{N}_gyms.gym_members`, `g{N}_scheduling.sessions`, dynamically substituting validated `SchemaPrefix` values from `gyms_registry`.
+- `OwnerDashboardService` reads each of the owner's gyms from its own schemas (validated `SchemaPrefix`), one gym at a time, so a gym that can't be read shows empty and the others keep their numbers. Only completed payments and sessions that happened count.
+- `PlatformAnalyticsReader` and the plan change log add up every gym with `ITenantFanOut`.
+- **Shared plan catalog:** plans and features are edited in the shared `billing.*` schema. Admin endpoints on it are marked `.UsesSharedCatalog()` (tenant resolution leaves them without a gym) and the ones that change it `.ChangesPlanCatalog()`, which copies the change to every `g{N}_billing` right away.
+- **Jobs and the outbox:** every gym runs in its own scope and its own try/catch; every outbox handler gets its own scope, so one failing handler never spoils the next one.
 - Cached in `IDistributedCache` keyed `owner-dashboard:{ownerId}`, TTL 5 min, invalidated on `PaymentReceivedIntegrationEvent`.
 - Schema-prefix injection prevention: regex `^g\d+$` validation enforced at registry insert.
 
@@ -135,7 +138,6 @@ Safe rollout (one DB instance per environment):
 
 ## 9. Open Items (non-blocking)
 
-- Owner unified dashboard aggregator service (Phase 4) — sketched but not yet implemented.
 - Admin web `GymSwitcher.tsx` + `/select-gym` chooser page — UI path pending.
 - Cross-gym query telemetry (model cache size, per-gym migration latency).
 - Decision: when N gyms grows past ~500, evaluate splitting hot gyms into dedicated SQL Server databases (DB-per-Gym escape hatch). Current architecture supports this via per-gym connection-string override on `IGymProvisioningService` (not yet implemented).

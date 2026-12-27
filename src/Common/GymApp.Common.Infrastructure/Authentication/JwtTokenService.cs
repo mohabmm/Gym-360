@@ -36,7 +36,6 @@ public interface IJwtTokenService
     string GenerateAccessToken(AccessTokenClaims claims);
 
     string GenerateRefreshToken();
-    ClaimsPrincipal? ValidateToken(string token);
 }
 
 public sealed class JwtTokenService : IJwtTokenService
@@ -97,30 +96,5 @@ public sealed class JwtTokenService : IJwtTokenService
         // Cryptographically random 64 bytes -> 88-char base64 string.
         // Much stronger than Guid.NewGuid (which is not for secrets).
         return Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-    }
-
-    public ClaimsPrincipal? ValidateToken(string token)
-    {
-        var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_options.SecretKey);
-
-        try
-        {
-            return tokenHandler.ValidateToken(token, new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidIssuer = _options.Issuer,
-                ValidateAudience = true,
-                ValidAudience = _options.Audience,
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(key),
-                ValidateLifetime = true,
-                ClockSkew = TimeSpan.Zero
-            }, out _);
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

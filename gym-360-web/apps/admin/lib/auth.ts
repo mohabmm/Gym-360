@@ -228,7 +228,3 @@ export function canAccessRoute(adminRole: AdminRole, path: string): boolean {
   }
   return true; // Default allow for unspecified routes
 }
-
-export function isReadOnly(adminRole: AdminRole): boolean {
-  return adminRole === 'support';
-}

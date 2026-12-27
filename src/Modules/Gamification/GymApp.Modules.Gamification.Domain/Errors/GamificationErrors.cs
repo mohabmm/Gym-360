@@ -24,6 +24,10 @@ public static class GamificationErrors
         "Gamification.AlreadyRatedForSession",
         "A rating has already been submitted for this session.");
 
+    public static readonly Error NotClientOfTrainer = new(
+        "Gamification.NotClientOfTrainer.Forbidden",
+        "You can rate only a coach you have trained with.");
+
     public static readonly Error InvalidStarRating = new(
         "Gamification.InvalidStarRating",
         "Star rating must be between 1 and 5.");

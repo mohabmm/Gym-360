@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/feature_codes.dart';
 import '../theme/app_colors.dart';
 import 'app_button.dart';
+import '../theme/trend_icons.dart';
 
 /// Upgrade prompt shown when a user tries to access a gated feature.
 /// Consistent design across all apps.
@@ -195,7 +196,7 @@ class UpgradePrompt extends StatelessWidget {
       case FeatureCodes.customPermissions:
         return Icons.admin_panel_settings_outlined;
       case FeatureCodes.progressTracking:
-        return Icons.trending_up;
+        return TrendIcons.up;
       case FeatureCodes.sessionBooking:
         return Icons.calendar_today_outlined;
       case FeatureCodes.classManagement:

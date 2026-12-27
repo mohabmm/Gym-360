@@ -22,6 +22,7 @@ internal sealed class GetAllFeaturesEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithSummary("List all features")
         .WithDescription("Returns all features defined on the platform (active and inactive). Requires platform_admin role.")
         .WithTags("Billing")

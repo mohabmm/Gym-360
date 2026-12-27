@@ -11,27 +11,6 @@ List<dynamic> _asList(dynamic data) {
   return const [];
 }
 
-/// Meal plans created by this trainer.
-/// BE requires trainerId + gymId query params.
-final trainerMealPlansProvider =
-    FutureProvider.autoDispose<List<MealPlanModel>>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final trainerId = ref.watch(authProvider).user?.id;
-  final gymId = ref.watch(activeGymIdProvider);
-  if (trainerId == null || gymId == null) return const [];
-
-  return apiClient.get<List<MealPlanModel>>(
-    ApiEndpoints.mealPlans,
-    queryParameters: {
-      'trainerId': trainerId,
-      'gymId': gymId,
-    },
-    parser: (data) => _asList(data)
-        .map((e) => MealPlanModel.fromJson(e as Map<String, dynamic>))
-        .toList(),
-  );
-});
-
 /// Food items (Egyptian food database) — BE exposes /nutrition/food-database.
 /// Requires page/pageSize.
 final foodItemsProvider =

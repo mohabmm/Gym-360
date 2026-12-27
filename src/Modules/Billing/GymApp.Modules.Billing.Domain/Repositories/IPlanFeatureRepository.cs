@@ -8,5 +8,4 @@ public interface IPlanFeatureRepository
     Task<PlanFeature?> GetByPlanAndFeatureAsync(Guid planId, Guid featureId, CancellationToken cancellationToken = default);
     Task AddAsync(PlanFeature planFeature, CancellationToken cancellationToken = default);
     void Update(PlanFeature planFeature);
-    Task DeleteByPlanAndFeatureAsync(Guid planId, Guid featureId, CancellationToken cancellationToken = default);
 }

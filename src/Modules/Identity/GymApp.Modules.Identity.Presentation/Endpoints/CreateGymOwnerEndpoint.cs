@@ -48,6 +48,6 @@ internal sealed class CreateGymOwnerEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization(PlatformAdminAccess.AdminOrAbove);
     }
 }

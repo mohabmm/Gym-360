@@ -6,6 +6,8 @@ using GymApp.Modules.Training.Domain.Errors;
 using GymApp.Modules.Training.Domain.Repositories;
 using GymApp.Modules.Training.Domain.ValueObjects;
 using GymApp.Modules.Training.Application.Abstractions;
+using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Training.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Training;
 
@@ -14,11 +16,12 @@ public class AssignWorkoutCommandHandlerTests
     private readonly IWorkoutAssignmentRepository _assignmentRepository = Substitute.For<IWorkoutAssignmentRepository>();
     private readonly IWorkoutRepository _workoutRepository = Substitute.For<IWorkoutRepository>();
     private readonly ITrainingUnitOfWork _unitOfWork = Substitute.For<ITrainingUnitOfWork>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly AssignWorkoutCommandHandler _sut;
 
     public AssignWorkoutCommandHandlerTests()
     {
-        _sut = new AssignWorkoutCommandHandler(_assignmentRepository, _workoutRepository, _unitOfWork);
+        _sut = new AssignWorkoutCommandHandler(_assignmentRepository, _workoutRepository, _unitOfWork, _events);
     }
 
     [Fact]
@@ -26,7 +29,7 @@ public class AssignWorkoutCommandHandlerTests
     {
         // Arrange
         var workoutId = Guid.NewGuid();
-        var workout = Workout.Create(Guid.NewGuid(), Guid.NewGuid(), new WorkoutDetails { Name = "Test Workout" });
+        var workout = Workout.Create(Guid.NewGuid(), Guid.NewGuid(), new WorkoutDetails { Name = "Leg day", NameAr = "يوم الرجل" });
         _workoutRepository.GetByIdAsync(workoutId, Arg.Any<CancellationToken>()).Returns(workout);
 
         var command = new AssignWorkoutCommand(
@@ -48,6 +51,8 @@ public class AssignWorkoutCommandHandlerTests
         await _assignmentRepository.Received(1).AddAsync(
             Arg.Is<WorkoutAssignment>(a => a.ClientId == command.ClientId && a.WorkoutId == workoutId && a.Status == AssignmentStatus.Active),
             Arg.Any<CancellationToken>());
+        // The member was never told: nothing sent the notice Communication was waiting for.
+        _events.Received(1).Enqueue(new WorkoutAssignedIntegrationEvent(command.TrainerId, command.ClientId, command.GymId, "يوم الرجل"));
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

@@ -33,6 +33,7 @@ public static class ApiServicesExtensions
         builder.Services.AddSignalR()
             .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter()));
         builder.Services.AddScoped<GymApp.Common.Application.Abstractions.IChatNotifier, GymApp.Api.Hubs.SignalRChatNotifier>();
+        builder.Services.AddScoped<GymApp.Api.Orchestration.DeskMembership>();
 
         // --- Health Checks ---
         builder.Services.AddHealthChecks()

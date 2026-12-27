@@ -6,6 +6,7 @@ import { PageHeader, PageSkeleton, type Gym, type SubscriptionPlan } from '@gym3
 import { useGym, usePlans, useFeatures, usePlanFeatureMatrix, useGymFeatureOverrides, useGymSubscription } from '@/lib/hooks';
 import { GymSettingsPanel } from '@/components/gym-settings-panel';
 import { GymRevenuePanel } from '@/components/gym-revenue-panel';
+import { ChangesOnly, useMayChange } from '@/components/changes-only';
 import { buildFeatureMatrix, summarizeGymPlan, type GymDetailModal, type GymDetailTab, type GymPlanSummary } from '@/lib/gym-detail';
 import { ActionErrorBanner, GymHeaderActions, GymStatusBadges, GymTabBar } from '@/components/gym-detail/gym-detail-header';
 import { GymOverviewTab } from '@/components/gym-detail/gym-overview-tab';
@@ -48,6 +49,7 @@ interface GymTabContentProps {
 }
 
 function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: GymTabContentProps) {
+  const mayChange = useMayChange();
   const renderers: Record<GymDetailTab, () => ReactNode> = {
     Overview: () => <GymOverviewTab gym={gym} summary={summary} />,
     Members: () => <GymMembersTab gymId={gymId} count={gym.activeMemberCount} />,
@@ -65,7 +67,11 @@ function GymTabContent({ activeTab, gymId, gym, summary, catalog, openModal }: G
         onChangePlan={() => openModal('changePlan')}
       />
     ),
-    Settings: () => <GymSettingsPanel gymId={gymId} gymName={gym.name} />,
+    Settings: () => (
+      <fieldset disabled={!mayChange} className="min-w-0">
+        <GymSettingsPanel gymId={gymId} gymName={gym.name} />
+      </fieldset>
+    ),
   };
   return <>{renderers[activeTab]()}</>;
 }
@@ -129,13 +135,15 @@ export default function GymDetailPage() {
         description={gymDescription(gym, summary.ownerName)}
         breadcrumbs={[{ label: 'Gyms', href: '/gyms' }, { label: gym.name }]}
         actions={
-          <GymHeaderActions
-            status={gym.status}
-            onEdit={() => setOpenModal('edit')}
-            onSuspend={() => setOpenModal('suspend')}
-            onReactivate={() => setOpenModal('reactivate')}
-            onDelete={() => setOpenModal('delete')}
-          />
+          <ChangesOnly>
+            <GymHeaderActions
+              status={gym.status}
+              onEdit={() => setOpenModal('edit')}
+              onSuspend={() => setOpenModal('suspend')}
+              onReactivate={() => setOpenModal('reactivate')}
+              onDelete={() => setOpenModal('delete')}
+            />
+          </ChangesOnly>
         }
       />
 

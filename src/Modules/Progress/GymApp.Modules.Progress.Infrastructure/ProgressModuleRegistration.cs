@@ -4,7 +4,6 @@ using GymApp.Common.Application.Behaviors;
 using GymApp.Common.Infrastructure.Interceptors;
 using GymApp.Common.Infrastructure.Tenancy;
 using GymApp.Modules.Progress.Application.Abstractions;
-using GymApp.Modules.Progress.Application.Contracts;
 using GymApp.Modules.Progress.Domain.Repositories;
 using GymApp.Modules.Progress.Infrastructure.Persistence;
 using GymApp.Modules.Progress.Infrastructure.Repositories;
@@ -40,18 +39,17 @@ public static class ProgressModuleRegistration
         services.AddScoped<IProgressGoalRepository, ProgressGoalRepository>();
         services.AddScoped<ISuccessStoryRepository, SuccessStoryRepository>();
 
-        services.AddScoped<IProgressQueryService, ProgressQueryService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Progress.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.ProgressUserDataEraser>();
 
         services.AddMediatR(cfg =>
         {
-            cfg.RegisterServicesFromAssembly(typeof(GymApp.Modules.Progress.Application.Contracts.IProgressQueryService).Assembly);
+            cfg.RegisterServicesFromAssembly(typeof(IProgressUnitOfWork).Assembly);
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(
-            typeof(GymApp.Modules.Progress.Application.Contracts.IProgressQueryService).Assembly,
+            typeof(IProgressUnitOfWork).Assembly,
             includeInternalTypes: true);
 
         return services;

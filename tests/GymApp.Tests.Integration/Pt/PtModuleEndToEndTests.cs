@@ -93,7 +93,7 @@ public sealed class PtModuleEndToEndTests : BaseIntegrationTest
 
         await EventuallyAsync(() => HasNotificationAsync(trainee, "renewal_3_left"), "trainee gets the 3-left reminder");
         await EventuallyAsync(() => HasNotificationAsync(trainee, "renewal_1_left"), "trainee gets the 1-left reminder");
-        (await HasNotificationAsync(coach, "renewal_1_left")).Should().BeTrue("the coach hears about 1 left too");
+        await EventuallyAsync(() => HasNotificationAsync(coach, "renewal_1_left"), "the coach hears about 1 left too");
 
         // 8. Owner dashboard: 1 trial finished and converted (100%), 1 new paid package, 5 sessions.
         await EventuallyAsync(async () => (await CoachRowAsync(owner)).GetProperty("sessionsLogged").GetInt32() == 5,

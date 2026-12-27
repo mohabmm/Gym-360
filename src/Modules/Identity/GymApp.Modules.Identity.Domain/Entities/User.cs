@@ -141,11 +141,14 @@ public sealed class User : Entity
 
     public Result LinkToGym(Guid gymId, UserRole role, string? section, string? memberNumber)
     {
-        if (IsActiveAt(gymId, role))
+        if (_gymMemberships.Any(m => m.IsActiveAs(gymId, role)))
             return Result.Failure(Errors.UserErrors.AlreadyLinkedToGym);
 
-        if (IsSingleGymRole(role) && IsActiveElsewhere(gymId))
+        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActive && m.GymId != gymId))
             return Result.Failure(Errors.UserErrors.AlreadyActiveInAnotherGym);
+
+        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActiveAt(gymId)))
+            return Result.Failure(Errors.UserErrors.AlreadyInGymInAnotherRole);
 
         // Trainees must always have a MemberNumber so the trainee app's QR check-in
         // works. Non-trainee roles (Owner/Staff/Trainer) don't need one.
@@ -163,11 +166,16 @@ public sealed class User : Entity
         return Result.Success();
     }
 
-    private bool IsActiveAt(Guid gymId, UserRole role) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId == gymId && m.Role == role);
-
-    private bool IsActiveElsewhere(Guid gymId) =>
-        _gymMemberships.Any(m => m.IsActive && m.GymId != gymId);
+    /// <summary>
+    /// The person no longer belongs to the gym in this role, so they are free to join another one.
+    /// The old membership stays as history; joining again starts a new one.
+    /// </summary>
+    public void LeaveGym(Guid gymId, UserRole role)
+    {
+        foreach (var membership in _gymMemberships.Where(m => m.IsActiveAs(gymId, role)))
+            membership.Deactivate();
+        UpdatedAt = DateTime.UtcNow;
+    }
 
     // One-Gym principal rule (CLAUDE.md Rule 11): Trainer/Trainee/GymStaff hold at
     // most one Active membership across ALL gyms — enforced in the DB by the filtered

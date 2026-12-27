@@ -65,9 +65,10 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
               exerciseId: e.exerciseId,
               exerciseName: name,
               sets: e.sets,
-              reps: int.tryParse(e.reps ?? '') ?? 12,
+              reps: e.reps ?? '12',
               restSeconds: e.restSeconds ?? 60,
               notes: e.notes,
+              saved: e,
             );
           }));
         _isHydrating = false;
@@ -120,15 +121,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
       }
 
       final apiClient = ref.read(apiClientProvider);
-      final exercises = _exercises
-          .map((e) => {
-                'exerciseId': e.exerciseId,
-                'sets': e.sets,
-                'reps': e.reps.toString(),
-                'restSeconds': e.restSeconds,
-                if (e.notes != null && e.notes!.isNotEmpty) 'notes': e.notes,
-              })
-          .toList();
+      final exercises = [for (final e in _exercises) e.toJson()];
 
       if (_isEditing) {
         await apiClient.putVoid(
@@ -137,9 +130,8 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             'name': _nameController.text.trim(),
             if (_nameArController.text.trim().isNotEmpty)
               'nameAr': _nameArController.text.trim(),
-            'description': _descriptionController.text.trim().isEmpty
-                ? null
-                : _descriptionController.text.trim(),
+            // Empty, not null: the server keeps the old description when it gets none.
+            'description': _descriptionController.text.trim(),
             'exercises': exercises,
           },
         );
@@ -186,7 +178,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
           language: AppLanguage.of(context),
         ),
         sets: 3,
-        reps: 12,
+        reps: '12',
         restSeconds: 60,
       ));
     });
@@ -261,17 +253,19 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             maxLines: 2,
           ),
           const SizedBox(height: 12),
-          SwitchListTile(
-            title: Text(isArabic ? 'حفظ كقالب' : 'Save as template'),
-            subtitle: Text(
-              isArabic
-                  ? 'يمكن استخدامه مع عملاء آخرين'
-                  : 'Can be reused with other clients',
+          // Only when it is made: the server does not change this afterwards.
+          if (!_isEditing)
+            SwitchListTile(
+              title: Text(isArabic ? 'حفظ كقالب' : 'Save as template'),
+              subtitle: Text(
+                isArabic
+                    ? 'يمكن استخدامه مع عملاء آخرين'
+                    : 'Can be reused with other clients',
+              ),
+              value: _isTemplate,
+              onChanged: (v) => setState(() => _isTemplate = v),
+              contentPadding: EdgeInsets.zero,
             ),
-            value: _isTemplate,
-            onChanged: (v) => setState(() => _isTemplate = v),
-            contentPadding: EdgeInsets.zero,
-          ),
           const Divider(),
           const SizedBox(height: 8),
 
@@ -374,34 +368,50 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
 class _ExerciseEntry {
   final String exerciseId;
   final String exerciseName;
-  int sets;
-  int reps;
-  int restSeconds;
-  String? notes;
+  final int sets;
 
-  _ExerciseEntry({
+  /// As the server keeps it: "12", or a range like "8-12".
+  final String reps;
+  final int restSeconds;
+  final String? notes;
+
+  /// The exercise as it was saved. A save replaces the whole list, so what this screen does not
+  /// show (weight, time, superset) has to go back with it.
+  final WorkoutExerciseModel? saved;
+
+  const _ExerciseEntry({
     required this.exerciseId,
     required this.exerciseName,
     required this.sets,
     required this.reps,
     required this.restSeconds,
     this.notes,
+    this.saved,
   });
 
-  _ExerciseEntry copyWith({
-    int? sets,
-    int? reps,
-    int? restSeconds,
-    String? notes,
-  }) =>
-      _ExerciseEntry(
+  /// Where the reps counter goes on from: the lower end of a range.
+  int get repsCount => int.tryParse(RegExp(r'\d+').stringMatch(reps) ?? '') ?? 0;
+
+  _ExerciseEntry copyWith({int? sets, int? reps, int? restSeconds}) => _ExerciseEntry(
         exerciseId: exerciseId,
         exerciseName: exerciseName,
         sets: sets ?? this.sets,
-        reps: reps ?? this.reps,
+        reps: reps?.toString() ?? this.reps,
         restSeconds: restSeconds ?? this.restSeconds,
-        notes: notes ?? this.notes,
+        notes: notes,
+        saved: saved,
       );
+
+  Map<String, dynamic> toJson() => {
+        'exerciseId': exerciseId,
+        'sets': sets,
+        'reps': reps,
+        'restSeconds': restSeconds,
+        if (notes != null && notes!.isNotEmpty) 'notes': notes,
+        if (saved?.weight != null) 'weight': saved!.weight,
+        if (saved?.durationSeconds != null) 'durationSeconds': saved!.durationSeconds,
+        if (saved?.supersetGroupId != null) 'supersetGroupId': saved!.supersetGroupId,
+      };
 }
 
 class _ExerciseRow extends StatelessWidget {
@@ -459,7 +469,8 @@ class _ExerciseRow extends StatelessWidget {
                 const SizedBox(width: 4),
                 _CounterField(
                   label: isArabic ? 'تكرار' : 'Reps',
-                  value: entry.reps,
+                  value: entry.repsCount,
+                  text: entry.reps,
                   onChanged: (v) => onChanged(entry.copyWith(reps: v)),
                 ),
                 const SizedBox(width: 4),
@@ -482,12 +493,16 @@ class _ExerciseRow extends StatelessWidget {
 class _CounterField extends StatelessWidget {
   final String label;
   final int value;
+
+  /// What is shown for [value] when it is not just the number ("8-12").
+  final String? text;
   final int step;
   final ValueChanged<int> onChanged;
 
   const _CounterField({
     required this.label,
     required this.value,
+    this.text,
     this.step = 1,
     required this.onChanged,
   });
@@ -518,7 +533,7 @@ class _CounterField extends StatelessWidget {
                   ),
                 ),
               ),
-              Text('$value',
+              Text(text ?? '$value',
                   style: theme.textTheme.titleSmall
                       ?.copyWith(fontWeight: FontWeight.w700)),
               SizedBox(

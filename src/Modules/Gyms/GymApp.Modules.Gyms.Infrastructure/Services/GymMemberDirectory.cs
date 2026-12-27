@@ -28,7 +28,7 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
 
     public async Task<string> RegisterAsync(GymMemberRegistration registration, CancellationToken cancellationToken)
     {
-        var (gymId, memberId, preferredNumber, section) = registration;
+        var (gymId, memberId, preferredNumber, section, joinedAt) = registration;
         var existing = await _dbContext.GymMembers
             .FirstOrDefaultAsync(m => m.GymId == gymId && m.MemberId == memberId, cancellationToken);
 
@@ -43,7 +43,7 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
             ? preferredNumber.Trim()
             : await GenerateNextNumberAsync(gymId, cancellationToken);
 
-        var row = GymMember.Create(gymId, memberId, number, section);
+        var row = GymMember.Create(gymId, memberId, number, section).JoinedOn(joinedAt ?? DateTime.UtcNow);
         _dbContext.GymMembers.Add(row);
         return number;
     }

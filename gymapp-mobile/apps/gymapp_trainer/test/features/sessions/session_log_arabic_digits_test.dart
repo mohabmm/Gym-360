@@ -17,6 +17,7 @@ const _session = SessionId('session-1');
 Future<TestApiClient> _open(WidgetTester tester, Widget page) async {
   final t = buildTestApiClient();
   t.adapter.onGet(ApiEndpoints.sessionById(_session), respond: (_) => t.adapter.ok(Samples.session()));
+  t.adapter.onGet(ApiEndpoints.sessionExerciseLogs(_session), respond: (_) => t.adapter.ok(<Object>[]));
   for (final path in [
     ApiEndpoints.sessionStart(_session),
     ApiEndpoints.sessionComplete(_session),

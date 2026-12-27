@@ -63,7 +63,7 @@ public class StartDataImportCommandHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("PLAN.FEATURE_NOT_AVAILABLE");
         await _jobRepository.DidNotReceive().AddAsync(Arg.Any<DataImportJob>(), Arg.Any<CancellationToken>());
-        await _scheduler.DidNotReceive().EnqueueAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        await _scheduler.DidNotReceive().EnqueueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class StartDataImportCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().NotBeEmpty();
         await _jobRepository.Received(1).AddAsync(Arg.Any<DataImportJob>(), Arg.Any<CancellationToken>());
-        await _scheduler.Received(1).EnqueueAsync(result.Value, Arg.Any<CancellationToken>());
+        await _scheduler.Received(1).EnqueueAsync(gym.Id, result.Value, Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 

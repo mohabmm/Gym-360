@@ -1,3 +1,4 @@
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Modules.Identity.Application.DTOs;
@@ -7,7 +8,7 @@ using DomainEntities = GymApp.Modules.Identity.Domain.Entities;
 namespace GymApp.Modules.Identity.Application.Commands.Login;
 
 /// <summary>
-/// Builds the <see cref="UserResponse"/> returned by <see cref="LoginCommandHandler"/>:
+/// Builds the <see cref="UserResponse"/> returned at sign-in and by "who am I":
 /// owned-gym chooser for Owner principals, active gym name for everyone else.
 /// </summary>
 internal sealed class LoginUserResponseBuilder
@@ -25,26 +26,16 @@ internal sealed class LoginUserResponseBuilder
     {
         // Owner branch: surface owned gyms so the client can render a chooser.
         // No GymId is embedded in the token until the Owner picks via /api/auth/select-gym.
-        return user.Role == UserRole.GymOwner && user.OwnerId.HasValue
-            ? BuildOwnerResponseAsync(user, user.OwnerId.Value, cancellationToken)
+        return OwnerGymScope.IsOwner(user)
+            ? BuildOwnerResponseAsync(user, cancellationToken)
             : BuildMemberResponseAsync(user, cancellationToken);
     }
 
     private async Task<UserResponse> BuildOwnerResponseAsync(
         DomainEntities.User user,
-        Guid ownerId,
         CancellationToken cancellationToken)
     {
-        // gyms_registry.OwnerId may be either the Owner aggregate Id (legacy
-        // bootstrap migration) or the User Id (admin /gyms flow). Query both
-        // so the chooser always reflects every gym the user actually owns.
-        var byAggregate = await _gymRegistry.GetByOwnerAsync(ownerId, cancellationToken);
-        var byUser = await _gymRegistry.GetByOwnerAsync(user.Id, cancellationToken);
-        var ownedGyms = byAggregate
-            .Concat(byUser)
-            .GroupBy(g => g.GymId)
-            .Select(g => g.First())
-            .ToList();
+        var ownedGyms = await OwnerGymScope.GetOwnedGymsAsync(_gymRegistry, user, cancellationToken);
 
         return new UserResponse(
             user.Id,

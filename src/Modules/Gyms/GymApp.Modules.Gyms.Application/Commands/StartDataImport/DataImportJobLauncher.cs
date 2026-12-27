@@ -51,7 +51,7 @@ internal sealed class DataImportJobLauncher
         await _jobRepository.AddAsync(job, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _scheduler.EnqueueAsync(job.Id, cancellationToken);
+        await _scheduler.EnqueueAsync(job.GymId, job.Id, cancellationToken);
 
         return job.Id;
     }

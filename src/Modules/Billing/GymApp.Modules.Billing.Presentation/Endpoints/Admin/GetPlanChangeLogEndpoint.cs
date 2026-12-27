@@ -26,6 +26,7 @@ internal sealed class GetPlanChangeLogEndpoint : IEndpoint
                 : ApiResults.Problem(result.Error);
         })
         .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
         .WithSummary("Get plan change audit log")
         .WithDescription("Returns a paginated log of all subscription plan changes, optionally filtered by gym. Requires platform_admin role.")
         .WithTags("Billing")

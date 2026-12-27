@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Abstractions;
 using GymApp.Common.Application.FeatureFlags;
+using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Billing.Infrastructure.Data;
@@ -95,40 +96,12 @@ internal sealed class GymPlanService : IGymPlanService
         return featureSet?.PlanCode ?? "free";
     }
 
-    public async Task<long> GetStorageLimitBytesAsync(
-        Guid gymId,
-        CancellationToken cancellationToken = default)
-    {
-        var featureSet = await GetOrBuildFeatureSetAsync(gymId, cancellationToken);
-        return featureSet?.StorageLimitBytes ?? StorageLimitLookup.DefaultStorageLimitBytes;
-    }
-
-    public async Task<long> GetCurrentStorageUsedBytesAsync(
-        Guid gymId,
-        CancellationToken cancellationToken = default)
-    {
-        var usage = await _dbContext.GymStorageUsages
-            .AsNoTracking()
-            .Where(u => u.GymId == gymId && u.ResourceType == "total_storage")
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return usage?.CurrentUsage ?? 0;
-    }
-
     public async Task<int> GetPhotoLimitPerMemberAsync(
         Guid gymId,
         CancellationToken cancellationToken = default)
     {
         var featureSet = await GetOrBuildFeatureSetAsync(gymId, cancellationToken);
         return featureSet?.PhotoLimitPerMember ?? 5;
-    }
-
-    public async Task<int> GetCheckInRetentionDaysAsync(
-        Guid gymId,
-        CancellationToken cancellationToken = default)
-    {
-        var featureSet = await GetOrBuildFeatureSetAsync(gymId, cancellationToken);
-        return featureSet?.CheckInRetentionDays ?? 30;
     }
 
     /// <summary>How to read one seat limit from a plan or a cached feature set, and its fallback.</summary>
@@ -169,7 +142,7 @@ internal sealed class GymPlanService : IGymPlanService
         Guid gymId,
         CancellationToken cancellationToken)
     {
-        var cacheKey = $"v2:plan-features:{gymId}";
+        var cacheKey = GymPlanCache.KeyFor(gymId);
 
         var cached = await _cacheService.GetAsync<GymFeatureSet>(cacheKey, cancellationToken);
         if (cached is not null)
@@ -300,9 +273,7 @@ internal sealed class GymPlanService : IGymPlanService
             MemberLimit = plan.MemberLimit,
             TrainerLimit = plan.TrainerLimit,
             StaffLimit = plan.StaffLimit,
-            StorageLimitBytes = storageLimits.TotalStorageBytes,
-            PhotoLimitPerMember = storageLimits.PhotoLimitPerMember,
-            CheckInRetentionDays = storageLimits.CheckInRetentionDays
+            PhotoLimitPerMember = storageLimits.PhotoLimitPerMember
         };
     }
 }

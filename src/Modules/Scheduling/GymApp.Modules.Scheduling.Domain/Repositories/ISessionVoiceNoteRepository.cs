@@ -9,6 +9,9 @@ public interface ISessionVoiceNoteRepository
 
     Task AddAsync(SessionVoiceNote note, CancellationToken cancellationToken = default);
 
+    /// <summary>Reads the report again, in case the coach changed it since it was loaded.</summary>
+    Task ReloadAsync(SessionVoiceNote note, CancellationToken cancellationToken = default);
+
     /// <summary>Reports waiting for speech to text, oldest first.</summary>
     Task<IReadOnlyList<SessionVoiceNote>> GetPendingAsync(int take, CancellationToken cancellationToken = default);
 }

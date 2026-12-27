@@ -26,6 +26,4 @@ internal sealed class GymSectionRepository : IGymSectionRepository
         await _dbContext.GymSections.AddAsync(section, cancellationToken);
     }
 
-    public void Update(GymSection section) => _dbContext.GymSections.Update(section);
-    public void Remove(GymSection section) => _dbContext.GymSections.Remove(section);
 }

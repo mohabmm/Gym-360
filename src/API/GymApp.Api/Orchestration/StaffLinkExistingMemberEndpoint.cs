@@ -1,10 +1,5 @@
-using GymApp.Common.Domain;
 using GymApp.Common.Presentation;
-using GymApp.Modules.Gyms.Application.Commands.AddMember;
-using GymApp.Modules.Gyms.Application.Contracts;
-using GymApp.Modules.Identity.Application.Commands.LinkMemberToGym;
 using GymApp.Modules.Identity.Application.Queries.LookupTraineeByPhone;
-using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -17,7 +12,7 @@ namespace GymApp.Api.Orchestration;
 /// Re-links an EXISTING trainee to the caller's gym ("Add existing member"). This is the
 /// sanctioned path for adding a returning member whose phone/email already exists — it
 /// reuses the account WITHOUT creating a duplicate or resetting their password, then runs
-/// the same AddMember + LinkMemberToGym tail as staff-create. The silent reuse that used
+/// the same last step as staff-create (<see cref="DeskMembership"/>). The silent reuse that used
 /// to live inside staff-create now lives here, behind an explicit staff confirmation.
 /// </summary>
 internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
@@ -44,7 +39,7 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         Request request,
         HttpContext http,
         ISender sender,
-        IGymMemberDirectory directory)
+        DeskMembership desk)
     {
         var ct = http.RequestAborted;
         if (!StaffGymScope.TryGetGymId(http.User, out var gymId))
@@ -61,37 +56,13 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         if (IsActiveElsewhere(lookup.Value.ActiveGymId, gymId))
             return ApiResults.Problem(UserErrors.AlreadyActiveInAnotherGym);
 
-        var linkResult = await AddAndLinkAsync(new LinkTarget(gymId, lookup.Value.UserId, request.Section), sender, directory, ct);
-        return linkResult.IsFailure
-            ? ApiResults.Problem(linkResult.Error)
-            : ApiResults.Created(linkResult.Value);
+        var userId = lookup.Value.UserId;
+        var joined = await desk.JoinAsync(new(gymId, userId, request.Section), ct);
+        return joined.IsFailure
+            ? ApiResults.Problem(joined.Error)
+            : ApiResults.Created(new Response(userId, joined.Value));
     }
 
     private static bool IsActiveElsewhere(Guid? activeGymId, Guid gymId) =>
         activeGymId is not null && activeGymId != gymId;
-
-    private sealed record LinkTarget(Guid GymId, Guid UserId, string? Section);
-
-    private static async Task<Result<Response>> AddAndLinkAsync(
-        LinkTarget target,
-        ISender sender,
-        IGymMemberDirectory directory,
-        CancellationToken ct)
-    {
-        // Same authoritative tail as StaffCreateMemberEndpoint: AddMemberCommand updates
-        // Gym.MemberIds (read by membership checks), registers a gym_members row + assigns
-        // a MemberNumber, and publishes MemberAddedToGymIntegrationEvent.
-        var addResult = await sender.Send(new AddMemberCommand(target.GymId, target.UserId, target.Section, MemberNumber: null), ct);
-        if (addResult.IsFailure)
-            return Result.Failure<Response>(addResult.Error);
-
-        var memberNumber = await directory.GetMemberNumberAsync(target.GymId, target.UserId, ct) ?? string.Empty;
-
-        var linkResult = await sender.Send(
-            new LinkMemberToGymCommand(target.UserId, target.GymId, UserRole.Trainee, target.Section, memberNumber), ct);
-        if (linkResult.IsFailure)
-            return Result.Failure<Response>(linkResult.Error);
-
-        return Result.Success(new Response(target.UserId, memberNumber));
-    }
 }

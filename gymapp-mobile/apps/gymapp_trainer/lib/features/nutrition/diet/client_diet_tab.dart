@@ -39,7 +39,7 @@ class ClientDietTab extends ConsumerWidget {
   }
 
   List<Widget> _content(BuildContext context, WidgetRef ref, ClientDietModel diet, ClientDietStrings s) {
-    void give() => startDietForClient(context, ref, clientId);
+    void give() => startDietForClient(context, clientId);
     final plan = diet.plan;
     if (plan == null) return [_NoDiet(s: s, onGive: give)];
     return [
@@ -52,6 +52,7 @@ class ClientDietTab extends ConsumerWidget {
         s: s,
         onEdit: () => openDietEditor(context, clientId, DietDraft.fromPlan(plan)),
         onReplace: give,
+        onKeepAsTemplate: () => openTemplateEditor(context, DietDraft.copyOf(plan)),
       ),
     ];
   }

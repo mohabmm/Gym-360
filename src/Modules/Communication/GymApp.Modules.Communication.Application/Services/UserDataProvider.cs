@@ -22,25 +22,25 @@ internal sealed class UserDataProvider : IUserDataProvider
     public async Task<object> GetUserDataAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         // Return notification preferences and notification metadata (not message content for privacy)
-        var preferences = await _preferenceRepository.GetByUserAsync(userId, gymId: null, cancellationToken);
+        var preferences = await _preferenceRepository.ListByUserAsync(userId, cancellationToken);
         var recentNotifications = await _notificationRepository.GetByUserAsync(
             userId, gymId: null, new PageRequest(Page: 1, PageSize: 100), cancellationToken);
 
         return new
         {
-            NotificationPreferences = preferences is null ? null : new
+            NotificationPreferences = preferences.Select(choice => new
             {
-                preferences.UserId,
-                preferences.GymId,
-                preferences.QuietHoursStart,
-                preferences.QuietHoursEnd,
-                Preferences = preferences.Preferences.Select(p => new
+                choice.UserId,
+                choice.GymId,
+                choice.QuietHoursStart,
+                choice.QuietHoursEnd,
+                Preferences = choice.Preferences.Select(p => new
                 {
                     p.NotificationType,
                     p.PushEnabled,
                     p.InAppEnabled
                 })
-            },
+            }),
             Notifications = recentNotifications.Select(n => new
             {
                 n.Id,

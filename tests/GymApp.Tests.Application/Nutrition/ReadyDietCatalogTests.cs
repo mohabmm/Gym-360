@@ -89,4 +89,18 @@ public class ReadyDietCatalogTests
         ReadyDietCatalog.ForGoal(DietGoal.FatLoss)[0].Key.Should().Be("fat_loss_high_protein");
         ReadyDietCatalog.Find("nope").Should().BeNull();
     }
+
+    /// <summary>A bug: "Breakfast: ful &amp; 3 eggs" kept its name with 2 eggs on the plate.</summary>
+    [Fact]
+    public void A_meal_named_by_its_amount_says_what_is_really_on_the_plate()
+    {
+        var diet = ReadyDietCatalog.Find("muscle_gain_home")!;
+
+        foreach (var calories in new[] { 1500, 2000, 3500 })
+        {
+            var breakfast = diet.ScaleTo(calories)[0].Meals[0];
+            var eggs = breakfast.FoodItems.Single(f => f.Name.StartsWith("بيض")).Quantity;
+            (breakfast.Name.Contains("٣ بيضات"), breakfast.Description!.Contains("3 eggs")).Should().Be((eggs == 3, eggs == 3), $"{eggs} eggs at {calories}");
+        }
+    }
 }

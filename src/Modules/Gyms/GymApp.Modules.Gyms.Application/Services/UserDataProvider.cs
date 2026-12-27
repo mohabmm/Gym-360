@@ -1,19 +1,43 @@
 using GymApp.Common.Application.Abstractions;
+using GymApp.Modules.Gyms.Domain.Repositories;
 
 namespace GymApp.Modules.Gyms.Application.Services;
 
+/// <summary>
+/// The gym's part of "Download my data": the member's visits and the intake form with their medical
+/// answers. The gym link itself comes from Identity; notes the gym wrote for its own staff stay out,
+/// as they do everywhere else for members.
+/// </summary>
 internal sealed class UserDataProvider : IUserDataProvider
 {
+    private readonly ICheckInRepository _checkInRepository;
+    private readonly IMemberOnboardingRepository _onboardingRepository;
+
+    public UserDataProvider(ICheckInRepository checkInRepository, IMemberOnboardingRepository onboardingRepository)
+    {
+        _checkInRepository = checkInRepository;
+        _onboardingRepository = onboardingRepository;
+    }
+
     public string ModuleName => "Gyms";
 
-    public Task<object> GetUserDataAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<object> GetUserDataAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        // Gym membership data is stored in the Identity module (GymMembership value object on User).
-        // The Gyms module manages gym-level entities (Gym, GymClass, Announcement) not per-user membership records.
-        // Check-in history is queryable by gym, not by member across all gyms.
-        return Task.FromResult<object>(new
+        var checkIns = await _checkInRepository.ListForMemberAsync(userId, cancellationToken);
+        var forms = await _onboardingRepository.ListForMemberAsync(userId, cancellationToken);
+
+        return new
         {
-            Note = "Gym-level check-in records are accessible per gym. Membership linkage is tracked in the Identity module."
-        });
+            CheckIns = checkIns.Select(c => new { c.GymId, c.CheckedInAt, Method = c.Method.ToString() }),
+            IntakeForms = forms.Select(f => new
+            {
+                f.GymId,
+                f.MedicalHistory,
+                f.FitnessGoals,
+                f.Injuries,
+                f.Medications,
+                f.FitnessLevel
+            })
+        };
     }
 }

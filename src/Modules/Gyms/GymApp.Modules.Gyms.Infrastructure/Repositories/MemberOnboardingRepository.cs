@@ -20,6 +20,14 @@ internal sealed class MemberOnboardingRepository : IMemberOnboardingRepository
             .FirstOrDefaultAsync(o => o.GymId == gymId && o.MemberId == memberId, cancellationToken);
     }
 
+    public async Task<List<MemberOnboarding>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.MemberOnboardings
+            .AsNoTracking()
+            .Where(o => o.MemberId == memberId)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(MemberOnboarding onboarding, CancellationToken cancellationToken = default)
     {
         await _dbContext.MemberOnboardings.AddAsync(onboarding, cancellationToken);

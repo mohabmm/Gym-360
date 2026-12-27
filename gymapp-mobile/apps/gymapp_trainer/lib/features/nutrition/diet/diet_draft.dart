@@ -153,13 +153,25 @@ class DietDraft {
 
   /// The plan the client follows now. A target that was only the meals' own total is left empty,
   /// so it keeps following the meals.
-  factory DietDraft.fromPlan(DietPlanModel plan) {
+  factory DietDraft.fromPlan(DietPlanModel plan) => DietDraft._of(plan, isEdit: true);
+
+  /// The meals and target of a client's plan, to keep as a template. Its name and the notes on its
+  /// meals were written to that client, so neither goes along to the next one.
+  factory DietDraft.copyOf(DietPlanModel plan) {
+    final copy = DietDraft._of(plan, isEdit: false)..name = '';
+    for (final meal in copy.meals) {
+      meal.note = '';
+    }
+    return copy;
+  }
+
+  factory DietDraft._of(DietPlanModel plan, {required bool isEdit}) {
     final draft = DietDraft._(
       name: plan.name,
       nameEn: plan.description,
       targetBefore: _target(plan.dailyCalories, plan.proteinGrams, plan.carbsGrams, plan.fatGrams),
       meals: _mealsOf(plan.days),
-      isEdit: true,
+      isEdit: isEdit,
     );
     final typed = plan.dailyCalories > 0 && !_same(draft._targetBefore!, draft.mealsTarget);
     return draft..targetCalories = typed ? plan.dailyCalories : null;
@@ -171,6 +183,13 @@ class DietDraft {
         nameEn: ready.summary.name,
         targetCalories: target.calories,
         targetBefore: target,
+        meals: _mealsOf(ready.days),
+      );
+
+  /// A ready diet to make a template from: no client yet, so the meals' own total is its target.
+  factory DietDraft.fromReadyMeals(ReadyDietPreviewModel ready) => DietDraft._(
+        name: ready.summary.nameAr.isEmpty ? ready.summary.name : ready.summary.nameAr,
+        nameEn: ready.summary.name,
         meals: _mealsOf(ready.days),
       );
 

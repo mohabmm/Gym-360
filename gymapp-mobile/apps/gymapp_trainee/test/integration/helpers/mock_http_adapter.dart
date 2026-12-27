@@ -197,7 +197,8 @@ class MockHttpAdapter implements HttpClientAdapter {
       chunks.addAll(c);
     }
     if (chunks.isEmpty) return options.data;
-    final text = utf8.decode(chunks);
+    // A real image in an upload is not text.
+    final text = utf8.decode(chunks, allowMalformed: true);
     if (text.isEmpty) return options.data;
     try {
       return jsonDecode(text);

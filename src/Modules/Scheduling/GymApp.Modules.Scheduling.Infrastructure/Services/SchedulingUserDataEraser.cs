@@ -54,10 +54,12 @@ internal sealed class SchedulingUserDataEraser : IUserDataEraser
     {
         var upcoming = await _sessions.GetUpcomingByTrainerAsync(trainerId, cancellationToken);
         var cancellation = new SessionCancellation(CancellationReason, trainerId, IsLateCancellation: false);
-        var cancelled = upcoming.Count(session => session.Cancel(cancellation).IsSuccess);
+        var cancelled = upcoming.Where(session => session.Cancel(cancellation).IsSuccess).ToList();
 
-        if (cancelled > 0)
+        // The list is read without tracking: without Update nothing would be saved.
+        cancelled.ForEach(_sessions.Update);
+        if (cancelled.Count > 0)
             await _db.SaveChangesAsync(cancellationToken);
-        return cancelled;
+        return cancelled.Count;
     }
 }

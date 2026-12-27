@@ -48,11 +48,24 @@ internal sealed class ProcessExpiredSessionPackagesJob : IJob
             var gyms = await registry.GetActiveAsync(ct);
 
             foreach (var gym in gyms)
-                await ProcessAsync(gym, ct);
+                await TryProcessAsync(gym, ct);
         }
         else
         {
             await ProcessAsync(null, ct);
+        }
+    }
+
+    /// <summary>One gym failing never stops the others.</summary>
+    private async Task TryProcessAsync(GymRegistration gym, CancellationToken ct)
+    {
+        try
+        {
+            await ProcessAsync(gym, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "ProcessExpiredSessionPackagesJob[{Prefix}]: failed.", gym.SchemaPrefix);
         }
     }
 

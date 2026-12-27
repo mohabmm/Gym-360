@@ -5,6 +5,11 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
+  <!-- The same sample photos the phone's code is tested with. -->
+  <ItemGroup>
+    <None Include="..\..\gymapp-mobile\packages\gymapp_core\test\fixtures\photos\*" Link="Photos\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="FluentAssertions" />

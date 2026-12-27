@@ -59,7 +59,7 @@ class _OverviewList extends StatelessWidget {
         for (final c in quiet) ClientPlanTile(client: c, s: s),
         if (onTrack.isNotEmpty) ...[
           const SizedBox(height: 16),
-          SectionHeader(title: s.onTrack, icon: Icons.trending_up_rounded),
+          SectionHeader(title: s.onTrack, icon: TrendIcons.upRounded),
           for (final c in onTrack) ClientPlanTile(client: c, s: s),
         ],
         if (noPlan.isNotEmpty) ...[
@@ -141,19 +141,16 @@ class _Actions extends ConsumerStatefulWidget {
 }
 
 /// A client without a plan: start one right here (blank, a ready program or a template).
-class _WritePlanButton extends ConsumerWidget {
+class _WritePlanButton extends StatelessWidget {
   final CoachClientPlan client;
   final ClientPlansStrings s;
 
   const _WritePlanButton({required this.client, required this.s});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
+  Widget build(BuildContext context) => TextButton.icon(
         key: ValueKey('write-plan-${client.traineeId}'),
-        onPressed: () async {
-          await startPlanForClient(context, ref, client.traineeId);
-          ref.invalidate(coachPlanOverviewProvider);
-        },
+        onPressed: () => startPlanForClient(context, client.traineeId),
         icon: const Icon(Icons.add_task),
         label: Text(s.writePlan),
       );

@@ -13,13 +13,14 @@ internal sealed class QuartzImportJobScheduler : IImportJobScheduler
         _schedulerFactory = schedulerFactory;
     }
 
-    public async Task EnqueueAsync(Guid jobId, CancellationToken cancellationToken = default)
+    public async Task EnqueueAsync(Guid gymId, Guid jobId, CancellationToken cancellationToken = default)
     {
         var scheduler = await _schedulerFactory.GetScheduler(cancellationToken);
 
         var job = JobBuilder.Create<ProcessDataImportJob>()
             .WithIdentity($"data-import-{jobId:N}", "data-imports")
             .UsingJobData(ProcessDataImportJob.JobDataKey, jobId.ToString())
+            .UsingJobData(ProcessDataImportJob.GymDataKey, gymId.ToString())
             .StoreDurably(false)
             .Build();
 

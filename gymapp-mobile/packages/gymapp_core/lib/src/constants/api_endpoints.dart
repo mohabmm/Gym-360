@@ -175,6 +175,9 @@ class ApiEndpoints {
   static const String progressPhotos = '$basePrefix/progress/photos';
   static String progressPhotoById(ProgressPhotoId id) =>
       '$basePrefix/progress/photos/$id';
+  /// PUT { date }: the day the photo was taken.
+  static String progressPhotoDate(ProgressPhotoId id) => '${progressPhotoById(id)}/date';
+
   /// Multipart progress-photo upload (file, angle, date, notes).
   static const String progressPhotoUpload = '$basePrefix/progress/photos/upload';
 
@@ -275,6 +278,12 @@ class ApiEndpoints {
   static const String readyDiets = '$basePrefix/nutrition/ready-diets';
   static String readyDietByKey(String key) => '$basePrefix/nutrition/ready-diets/${Uri.encodeComponent(key)}';
   static const String dietFoods = '$basePrefix/nutrition/diet-foods';
+  // The coach's own diet templates, and who they can give one to.
+  static const String dietTemplates = '$basePrefix/nutrition/diet-templates';
+  static String dietTemplateById(String id) => '$dietTemplates/$id';
+  static String dietTemplatePreview(String id) => '$dietTemplates/$id/preview';
+  static String dietTemplateShare(String id) => '$dietTemplates/$id/share';
+  static const String dietClients = '$basePrefix/nutrition/diet-clients';
   static String clientDiet(String clientId) => '$basePrefix/nutrition/clients/$clientId/diet';
   static const String myMealsToday = '$basePrefix/nutrition/me/meal-plan/today';
   static String myMealDone(int index) => '$basePrefix/nutrition/me/meal-plan/today/$index/done';

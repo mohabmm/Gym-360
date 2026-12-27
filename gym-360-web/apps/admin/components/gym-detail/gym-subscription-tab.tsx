@@ -9,6 +9,7 @@ import {
   type FeatureMatrixLookup,
   type GymPlanSummary,
 } from '@/lib/gym-detail';
+import { ChangesOnly } from '@/components/changes-only';
 import { ActionErrorBanner } from './gym-detail-header';
 import { useFeatureOverrideToggle } from './use-gym-detail-actions';
 
@@ -69,12 +70,14 @@ function CurrentPlanCard({ gym, summary, onChangePlan }: { gym: Gym; summary: Gy
     <div className="rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-semibold">Current Plan</h3>
-        <button
-          onClick={onChangePlan}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90"
-        >
-          Change Plan
-        </button>
+        <ChangesOnly>
+          <button
+            onClick={onChangePlan}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90"
+          >
+            Change Plan
+          </button>
+        </ChangesOnly>
       </div>
       <div className="flex items-center gap-4 mb-4">
         <StatusBadge variant={planNameLower || 'inactive'} label={planLabel} className="text-base px-4 py-1" />
@@ -141,15 +144,17 @@ function FeatureOverridesCard({ gymId, plan, features, featureMatrix, gymOverrid
                     <OverrideCell overrideValue={override?.overrideValue} />
                   </td>
                   <td className="py-2 px-3">
-                    <button
-                      onClick={() =>
-                        toggleOverride({ featureId: feature.id, featureCode: feature.code, existingOverrideId: override?.id, planDefault })
-                      }
-                      disabled={isBusy}
-                      className="text-xs text-primary hover:underline disabled:opacity-50"
-                    >
-                      {overrideActionLabel(isBusy, Boolean(override))}
-                    </button>
+                    <ChangesOnly>
+                      <button
+                        onClick={() =>
+                          toggleOverride({ featureId: feature.id, featureCode: feature.code, existingOverrideId: override?.id, planDefault })
+                        }
+                        disabled={isBusy}
+                        className="text-xs text-primary hover:underline disabled:opacity-50"
+                      >
+                        {overrideActionLabel(isBusy, Boolean(override))}
+                      </button>
+                    </ChangesOnly>
                   </td>
                 </tr>
               );

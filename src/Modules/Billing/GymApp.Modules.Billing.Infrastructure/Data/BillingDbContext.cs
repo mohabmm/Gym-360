@@ -92,10 +92,8 @@ public sealed class BillingDbContext : DbContext, IBillingUnitOfWork
             entity.Property(e => e.CreatedAt).IsRequired();
             entity.Property(e => e.UpdatedAt).IsRequired();
 
-            // The Gyms module stores _memberIds/_trainerIds as JSON-encoded primitive collections.
-            // We only need counts, so ignore the raw columns in queries below.
-            entity.Ignore(e => e.MemberCount);
-            entity.Ignore(e => e.TrainerCount);
+            entity.PrimitiveCollection(e => e.MemberIds);
+            entity.PrimitiveCollection(e => e.TrainerIds);
         });
     }
 }

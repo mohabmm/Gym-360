@@ -19,7 +19,7 @@ void main() {
       '/more/chat/xyz',
       AppRoutes.broadcast,
       AppRoutes.formCheck,
-      AppRoutes.mealPlanBuilder,
+      AppRoutes.dietTemplates,
       AppRoutes.earningsDashboard,
       AppRoutes.myRatings,
       '/clients/c1/notes',

@@ -102,10 +102,4 @@ public sealed class Notification : Entity
         IsRead = true;
         ReadAt = DateTime.UtcNow;
     }
-
-    public void MarkPushSent()
-    {
-        IsPushSent = true;
-        PushSentAt = DateTime.UtcNow;
-    }
 }

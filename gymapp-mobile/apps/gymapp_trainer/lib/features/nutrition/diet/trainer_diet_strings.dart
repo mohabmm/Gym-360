@@ -30,16 +30,23 @@ class TrainerDietStrings extends DietStrings {
       'الحرق وقت الراحة ${target.bmr} · مع نشاطه ${target.maintenance} · للهدف ${target.calories} سعرة',
       'At rest ${target.bmr} · with activity ${target.maintenance} · for the goal ${target.calories} kcal');
   String get pickDiet => t('اختار نظام أكل جاهز', 'Pick a ready diet');
-  String get preview => t('شكل يوم في الخطة', 'A day on the plan');
+
+  /// "شكل يوم في الخطة · 1370 سعرة · بروتين 98 جم": what a coach checks before giving it.
+  String previewOf(DietDayModel day) {
+    final eaten = day.meals.fold(0.0, (sum, m) => sum + m.protein);
+    return [t('شكل يوم في الخطة', 'A day on the plan'), kcal(day.calories), if (eaten >= 1) '$protein ${grams(eaten)}'].join(' · ');
+  }
+
   String give(int kcal) => t('اعطِ الخطة · $kcal سعرة', 'Give plan · $kcal kcal');
   String get given => t('تم إعطاء خطة الأكل ✅ وصل إشعار للعميل', 'Diet given ✅ the client is notified');
   String get failed => t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get loadFailed => t('تعذّر التحميل', "Couldn't load");
   String get retry => t('جرّب تاني', 'Try again');
   String get notYourClient => t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
-  String get onboardingTitle => t('كمّل أونبوردينج العميل', "Complete the client's onboarding");
-  String get onboardingBody => t('خطة التمرين اتبعتت. تحب تديله خطة أكل على قد احتياجه دلوقتي؟',
-      'The training plan is sent. Give a diet sized for them now?');
+  String get onboardingTitle => t('خطة الأكل كمان؟', 'Add a diet plan too?');
+  String get onboardingBody => t('خطة التمرين وصلت للعميل. تحب تديله خطة أكل على قد احتياجه دلوقتي؟',
+      'The client has the training plan. Give them a diet sized for them now?');
   String get later => t('بعدين', 'Later');
+  String use(int kcal) => t('خد $kcal سعرة', 'Use $kcal kcal');
   String get dietGoalAny => t('لأي هدف', 'Any goal');
 }

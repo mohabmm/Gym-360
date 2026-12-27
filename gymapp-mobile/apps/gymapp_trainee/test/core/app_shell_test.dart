@@ -22,20 +22,37 @@ void main() {
   for (final what in keptAlive.keys) {
     testWidgets('the app shell keeps this running: $what', (tester) async {
       running.clear();
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          routerProvider.overrideWithValue(GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => const SizedBox())])),
-          localeProvider.overrideWith((ref) => const Locale('ar')),
-          themeModeProvider.overrideWith((ref) => ThemeMode.light),
-          gymBrandingProvider.overrideWith((ref) async => null),
-          brandingHubServiceProvider.overrideWithValue(null),
-          trialCompleteAutoOpenProvider.overrideWithValue(null),
-          for (final MapEntry(key: name, value: kept) in keptAlive.entries) kept.overrideWith((ref) => running.add(name)),
-        ],
-        child: const GymAppTrainee(),
-      ));
+      await _openApp(tester, const SizedBox(), [
+        for (final MapEntry(key: name, value: kept) in keptAlive.entries) kept.overrideWith((ref) => running.add(name)),
+      ]);
 
       expect(running, contains(what));
     });
   }
+
+  // Calendars, their buttons and the short days under photos were in English on an Arabic phone.
+  testWidgets('the calendar and its buttons are in Arabic, with the week from Saturday', (tester) async {
+    await _openApp(tester, const Text('page'), [for (final kept in keptAlive.values) kept.overrideWith((ref) {})]);
+    await tester.pumpAndSettle();
+    final words = MaterialLocalizations.of(tester.element(find.text('page')));
+
+    expect(words.formatShortMonthDay(DateTime(2026, 12, 27)), '27 ديسمبر');
+    expect(words.formatFullDate(DateTime(2026, 12, 27)), contains('الأحد'));
+    expect(words.okButtonLabel, 'حسنًا');
+    expect(words.firstDayOfWeekIndex, DateTime.saturday);
+  });
 }
+
+/// The whole app in Arabic, with [page] as its only page.
+Future<void> _openApp(WidgetTester tester, Widget page, List<Override> overrides) => tester.pumpWidget(ProviderScope(
+      overrides: [
+        routerProvider.overrideWithValue(GoRouter(routes: [GoRoute(path: '/', builder: (_, __) => page)])),
+        localeProvider.overrideWith((ref) => const Locale('ar')),
+        themeModeProvider.overrideWith((ref) => ThemeMode.light),
+        gymBrandingProvider.overrideWith((ref) async => null),
+        brandingHubServiceProvider.overrideWithValue(null),
+        trialCompleteAutoOpenProvider.overrideWithValue(null),
+        ...overrides,
+      ],
+      child: const GymAppTrainee(),
+    ));

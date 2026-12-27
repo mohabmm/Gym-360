@@ -30,12 +30,6 @@ internal static class NotificationTexts
         "New Session Booked",
         $"A member has booked a session with you on {scheduledAt.ToString("MMM dd, yyyy 'at' HH:mm", Inv)}.");
 
-    public static NotificationText SessionPackageLow(int remaining) => new(
-        "باقة الجلسات على وشك الانتهاء",
-        $"تبقى لك {remaining.ToString(Inv)} جلسات فقط في باقتك.",
-        "Session Package Running Low",
-        $"You have only {remaining.ToString(Inv)} sessions remaining in your package.");
-
     public static NotificationText WorkoutAssigned(string workoutName) => new(
         "تمرين جديد",
         $"قام مدربك بتعيين تمرين جديد لك: {workoutName}",
@@ -72,25 +66,13 @@ internal static class NotificationTexts
         "Coach of the Month!",
         $"Congratulations! You have been selected as Coach of the Month for {month.ToString(Inv)}/{year.ToString(Inv)}!");
 
-    public static NotificationText RemoteWorkoutActivated(string? reason) => reason is not null
-        ? new(
-            "تم تفعيل التمرين عن بعد",
-            $"قام مدربك بتفعيل وضع التمرين عن بعد. السبب: {reason}",
-            "Remote Workout Activated",
-            $"Your trainer has activated remote workout mode. Reason: {reason}")
-        : new(
-            "تم تفعيل التمرين عن بعد",
-            "قام مدربك بتفعيل وضع التمرين عن بعد لك.",
-            "Remote Workout Activated",
-            "Your trainer has activated remote workout mode for you.");
+    /// <summary>The words themselves stay in the chat: a phone's lock screen is seen by others.</summary>
+    public static NotificationText ChatMessage(string senderName) => new(
+        "رسالة جديدة",
+        $"عندك رسالة من {senderName}.",
+        "New message",
+        $"{senderName} sent you a message.");
 
-    public static NotificationText RemoteWorkoutDeactivated() => new(
-        "تم إيقاف التمرين عن بعد",
-        "قام مدربك بإيقاف وضع التمرين عن بعد. عدت إلى التمرين داخل الصالة.",
-        "Remote Workout Deactivated",
-        "Your trainer has deactivated remote workout mode. You are back to in-gym training.");
-
-    /// <summary>The title is the gym's own announcement text and is shown as written.</summary>
     public static NotificationText Announcement(string title) => new(
         title,
         $"إعلان جديد: {title}",

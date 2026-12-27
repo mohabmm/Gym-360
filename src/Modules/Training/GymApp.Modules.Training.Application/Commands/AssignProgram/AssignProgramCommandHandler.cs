@@ -6,6 +6,7 @@ using GymApp.Modules.Training.Domain.Errors;
 using GymApp.Modules.Training.Domain.Repositories;
 using GymApp.Modules.Training.Application.Abstractions;
 using GymApp.Modules.Training.Domain.ValueObjects;
+using GymApp.Modules.Training.IntegrationEvents;
 
 namespace GymApp.Modules.Training.Application.Commands.AssignProgram;
 
@@ -14,15 +15,18 @@ internal sealed class AssignProgramCommandHandler : ICommandHandler<AssignProgra
     private readonly IWorkoutAssignmentRepository _assignmentRepository;
     private readonly IProgramRepository _programRepository;
     private readonly ITrainingUnitOfWork _unitOfWork;
+    private readonly IIntegrationEventPublisher _integrationEvents;
 
     public AssignProgramCommandHandler(
         IWorkoutAssignmentRepository assignmentRepository,
         IProgramRepository programRepository,
-        ITrainingUnitOfWork unitOfWork)
+        ITrainingUnitOfWork unitOfWork,
+        IIntegrationEventPublisher integrationEvents)
     {
         _assignmentRepository = assignmentRepository;
         _programRepository = programRepository;
         _unitOfWork = unitOfWork;
+        _integrationEvents = integrationEvents;
     }
 
     public async Task<Result<Guid>> Handle(AssignProgramCommand request, CancellationToken cancellationToken)
@@ -49,6 +53,8 @@ internal sealed class AssignProgramCommandHandler : ICommandHandler<AssignProgra
         });
 
         await _assignmentRepository.AddAsync(assignment, cancellationToken);
+        _integrationEvents.Enqueue(new WorkoutAssignedIntegrationEvent(
+            request.TrainerId, request.ClientId, request.GymId, program.NameAr ?? program.Name));
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(assignment.Id);

@@ -19,16 +19,13 @@ public class NotificationTextsTests
         new object[] { NotificationTexts.SessionCompletedForTrainer() },
         new object[] { NotificationTexts.SessionCompletedForMember() },
         new object[] { NotificationTexts.SessionBooked(When) },
-        new object[] { NotificationTexts.SessionPackageLow(2) },
         new object[] { NotificationTexts.WorkoutAssigned("Push Day") },
         new object[] { NotificationTexts.StreakMilestone(7, "Workout") },
         new object[] { NotificationTexts.MembershipExpiring(When) },
         new object[] { NotificationTexts.PaymentReceived(150.5m) },
         new object[] { NotificationTexts.TrainerRated(5) },
         new object[] { NotificationTexts.CoachOfTheMonth(10, 2026) },
-        new object[] { NotificationTexts.RemoteWorkoutActivated(null) },
-        new object[] { NotificationTexts.RemoteWorkoutActivated("travel") },
-        new object[] { NotificationTexts.RemoteWorkoutDeactivated() },
+        new object[] { NotificationTexts.ChatMessage("Bassem") },
     };
 
     [Theory]
@@ -97,12 +94,5 @@ public class NotificationTextsTests
         dto.Title.Should().Be(expectedTitle);
         dto.Data.Should().ContainKey("sessionId");
         dto.Data.Keys.Should().NotContain(k => k.StartsWith('_'));
-    }
-
-    [Fact]
-    public void RemoteWorkout_GivesTheCoachsReasonOnlyWhenThereIsOne()
-    {
-        NotificationTexts.RemoteWorkoutActivated("travel").BodyAr.Should().Contain("السبب: travel");
-        NotificationTexts.RemoteWorkoutActivated(null).BodyAr.Should().NotContain("السبب");
     }
 }

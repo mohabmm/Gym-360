@@ -25,6 +25,16 @@ internal sealed class NotificationPreferenceRepository : INotificationPreference
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NotificationPreference>> ListByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.NotificationPreferences
+            .AsNoTracking()
+            .Where(np => np.UserId == userId)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(NotificationPreference preference, CancellationToken cancellationToken = default)
     {
         await _dbContext.NotificationPreferences.AddAsync(preference, cancellationToken);

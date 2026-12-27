@@ -2,6 +2,8 @@ using GymApp.Common.Application.Errors;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Nutrition.Domain.Diet;
+using GymApp.Modules.Nutrition.Domain.Entities;
+using GymApp.Modules.Nutrition.Domain.Repositories;
 
 namespace GymApp.Modules.Nutrition.Application.Diets;
 
@@ -36,8 +38,22 @@ internal sealed class DietAccess
         var enabled = await EnsureMealPlansAsync(coach.GymId, cancellationToken);
         if (enabled.IsFailure)
             return enabled;
-        var clients = await _assignments.GetClientsForTrainerAsync(coach.TrainerId, coach.GymId, cancellationToken);
+        var clients = await ClientsOfAsync(coach, cancellationToken);
         return clients.Contains(clientId) ? Result.Success() : Result.Failure(DietErrors.NotYourClient);
+    }
+
+    /// <summary>The members with an active package with the coach.</summary>
+    public Task<IReadOnlyList<Guid>> ClientsOfAsync(DietCoach coach, CancellationToken cancellationToken) =>
+        _assignments.GetClientsForTrainerAsync(coach.TrainerId, coach.GymId, cancellationToken);
+
+    /// <summary>The feature is on and the template is the coach's own; anyone else's is not found.</summary>
+    public async Task<Result<MealPlan>> FindTemplateAsync(DietTemplateRef template, IMealPlanRepository plans, CancellationToken cancellationToken)
+    {
+        var enabled = await EnsureMealPlansAsync(template.Coach.GymId, cancellationToken);
+        if (enabled.IsFailure)
+            return Result.Failure<MealPlan>(enabled.Error);
+        var found = await plans.GetTemplateAsync(new GymCoach(template.Coach.TrainerId, template.Coach.GymId), template.TemplateId, cancellationToken);
+        return found is null ? Result.Failure<MealPlan>(DietErrors.TemplateNotFound) : Result.Success(found);
     }
 
     private async Task<Result> EnsureAsync(Guid gymId, string feature, CancellationToken cancellationToken)

@@ -1,81 +1,47 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/features/gamification/presentation/screens/my_ratings_dashboard_screen.dart';
 
+import 'helpers/coach_page.dart';
 import 'helpers/sample_payloads.dart';
+import 'helpers/signed_in_coach.dart';
 import 'helpers/test_api_client.dart';
 
-/// Covers MyRatingsDashboardScreen.
-/// Trainers see the aggregated public profile (rating + anonymized
-/// testimonials). They do NOT see individual rating rows.
+/// "My Ratings": what clients gave the coach, in a gym that has ratings on. (These tests used to
+/// send the request themselves and check an answer the server never gives.)
+Future<TestApiClient> _open(WidgetTester tester, Map<String, dynamic> profile) async {
+  final t = buildTestApiClient();
+  t.adapter.onGet(ApiEndpoints.trainerPublicProfile(kTrainer), respond: (_) => t.adapter.ok(profile));
+  final container = (await tester.runAsync(() => signedInCoach(t)))!;
+  addTearDown(container.dispose);
+  await pumpCoachPage(tester, container, const MyRatingsDashboardScreen());
+  return t;
+}
+
 void main() {
-  late TestApiClient t;
+  testWidgets("the coach sees their own rating, their months as best coach and what clients said", (tester) async {
+    final t = await _open(tester, Samples.trainerPublicProfile());
 
-  setUp(() {
-    t = buildTestApiClient();
+    final asked = t.requestWhere(method: 'GET', path: '/api/v1/gamification/trainers/$kTrainerId/public-profile');
+    expect(asked.q('gymId'), kGymId);
+    expect(find.text('4.7'), findsOneWidget);
+    expect((find.byIcon(Icons.star).evaluate().length, find.byIcon(Icons.star_half).evaluate().length), (4, 1));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Great coach!'), findsOneWidget);
+    expect(find.textContaining('ratings'), findsNothing, reason: 'the server sends no count: none is made up');
   });
 
-  test('GET /gamification/trainers/{id}/public-profile returns summary',
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      respond: (_) => t.adapter.ok(Samples.trainerPublicProfile()),
-    );
+  testWidgets('a coach nobody has rated yet is told so, not given 0.0 stars', (tester) async {
+    await _open(tester, {
+      ...Samples.trainerPublicProfile(),
+      'displayRating': 0,
+      'coachOfTheMonthCount': 0,
+      'testimonials': <Object>[],
+    });
 
-    final profile = await t.apiClient.get<Map<String, dynamic>>(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      queryParameters: {'gymId': kGymId},
-      parser: (d) => d as Map<String, dynamic>,
-    );
-
-    final req = t.onlyRequest;
-    expect(req.path, '/api/v1/gamification/trainers/$kTrainerId/public-profile');
-    expect(req.q('gymId'), kGymId);
-    expect((profile['averageRating'] as num).toDouble(), 4.7);
-    expect(profile['totalReviews'], 31);
-    expect(profile['testimonials'], isA<List>());
-  });
-
-  test('testimonials payload is a list of anonymized entries', () async {
-    t.adapter.onGet(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      respond: (_) => t.adapter.ok({
-        ...Samples.trainerPublicProfile(),
-        'testimonials': [
-          {'memberInitials': 'M.A.', 'comment': 'Great!', 'rating': 5},
-          {'memberInitials': 'S.K.', 'comment': 'Very motivating', 'rating': 4},
-        ],
-      }),
-    );
-
-    final profile = await t.apiClient.get<Map<String, dynamic>>(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      queryParameters: {'gymId': kGymId},
-      parser: (d) => d as Map<String, dynamic>,
-    );
-
-    final testimonials = (profile['testimonials'] as List).cast<Map>();
-    expect(testimonials, hasLength(2));
-    expect(testimonials.first['memberInitials'], 'M.A.');
-    // PDPL: individual member names MUST NOT be exposed to trainers.
-    for (final tst in testimonials) {
-      expect(tst.containsKey('memberName'), isFalse);
-      expect(tst.containsKey('memberId'), isFalse);
-    }
-  });
-
-  test('404 on public profile falls back gracefully', () async {
-    t.adapter.onGet(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      respond: (_) => t.adapter.error(404, code: 'NOT_FOUND'),
-    );
-
-    await expectLater(
-      t.apiClient.get<Map<String, dynamic>>(
-        ApiEndpoints.trainerPublicProfile(kTrainer),
-        queryParameters: {'gymId': kGymId},
-        parser: (d) => d as Map<String, dynamic>,
-      ),
-      throwsA(isA<NotFoundException>()),
-    );
+    expect(find.text('No ratings yet'), findsOneWidget);
+    expect(find.text('0.0'), findsNothing);
+    expect(find.text('No testimonials yet'), findsOneWidget);
   });
 }

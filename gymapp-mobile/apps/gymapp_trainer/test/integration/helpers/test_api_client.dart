@@ -39,6 +39,10 @@ class TestApiClient {
     return adapter.recorded.single;
   }
 
+  /// Every request sent with [method] to [path], in order.
+  List<RecordedRequest> sent(String method, String path) =>
+      [for (final r in adapter.recorded) if (r.method == method && r.path == path) r];
+
   /// Returns the first recorded request matching a method+path. Fails if none.
   RecordedRequest requestWhere({String? method, String? path}) {
     return adapter.recorded.firstWhere(

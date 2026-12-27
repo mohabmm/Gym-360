@@ -39,8 +39,4 @@ internal sealed class ProgramRepository : IProgramRepository
         await _dbContext.Programs.AddAsync(program, cancellationToken);
     }
 
-    public void Update(Program program)
-    {
-        _dbContext.Programs.Update(program);
-    }
 }

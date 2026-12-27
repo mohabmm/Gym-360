@@ -7,21 +7,23 @@ import 'diet_editor_strings.dart';
 /// The plan's name and its daily target.
 typedef DietDetails = ({String name, int? target});
 
-/// Changes the name and target of [draft]'s plan. Null when closed without "Done".
-Future<DietDetails?> showDietDetailsSheet(BuildContext context, DietDraft draft) => showModalBottomSheet<DietDetails>(
+/// Changes the name and target of [draft]'s plan, with [nameHelp] under the name. Null when closed
+/// without "Done".
+Future<DietDetails?> showDietDetailsSheet(BuildContext context, DietDraft draft, {String? nameHelp}) => showModalBottomSheet<DietDetails>(
       context: context,
       // A tap beside it or a drag must not lose what was typed.
       isDismissible: false,
       enableDrag: false,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (_) => _DetailsSheet(draft: draft),
+      builder: (_) => _DetailsSheet(draft: draft, nameHelp: nameHelp),
     );
 
 class _DetailsSheet extends StatefulWidget {
   final DietDraft draft;
+  final String? nameHelp;
 
-  const _DetailsSheet({required this.draft});
+  const _DetailsSheet({required this.draft, this.nameHelp});
 
   @override
   State<_DetailsSheet> createState() => _DetailsSheetState();
@@ -68,7 +70,8 @@ class _DetailsSheetState extends State<_DetailsSheet> {
         key: const Key('diet-name'),
         initialValue: _name,
         maxLength: 200,
-        decoration: InputDecoration(labelText: s.planName, counterText: ''),
+        autofocus: _name.isEmpty,
+        decoration: InputDecoration(labelText: s.planName, helperText: widget.nameHelp, counterText: ''),
         validator: (v) => (v ?? '').trim().isEmpty ? s.nameNeeded : null,
         onChanged: (v) => _name = v,
       );

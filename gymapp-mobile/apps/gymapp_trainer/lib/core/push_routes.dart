@@ -4,8 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/communication/presentation/providers/communication_providers.dart';
 import 'router.dart';
 
-/// Notifications whose tap opens the screen in their `route` (pt.starter_plan: the member's profile).
-const _routedTypes = {'new_client_assigned', 'plan_programs_unlocked'};
+/// Notifications whose tap opens the screen in their `route`, and the part of the app it must be in:
+/// the member's profile (pt.starter_plan) or the chats.
+const _routedTypes = {
+  'new_client_assigned': '/clients/',
+  'plan_programs_unlocked': '/clients/',
+  'chat_message': '/more/chat',
+};
 
 /// A member id as the API sends it (a GUID): nothing that could change the path.
 final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
@@ -15,7 +20,8 @@ final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
 /// carries their `memberId` and opens that client's page.
 String? trainerPushRoute(Map<String, dynamic>? data) {
   final route = data?['route'];
-  if (_routedTypes.contains(data?['type']) && route is String && route.startsWith('/clients/')) return route;
+  final section = _routedTypes[data?['type']];
+  if (section != null && route is String && route.startsWith(section)) return route;
   final memberId = data?['memberId'];
   if (memberId is String && _memberId.hasMatch(memberId)) return '/clients/$memberId';
   return null;

@@ -33,7 +33,3 @@ List<StoryPhotoChoice> storyPhotoChoices(List<ProgressPhotoSetModel> sets) {
   out.sort((a, b) => a.date.compareTo(b.date));
   return out;
 }
-
-/// The server's rule: before and after at least 4 weeks apart in calendar days, before first.
-bool storyPhotosFarEnough(StoryPhotoChoice before, StoryPhotoChoice after) =>
-    after.date.calendarDaysSince(before.date) >= 28;
