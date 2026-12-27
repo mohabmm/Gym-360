@@ -1,174 +1,114 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/features/home/presentation/providers/trainer_dashboard_provider.dart';
 
+import 'helpers/mock_http_adapter.dart';
 import 'helpers/sample_payloads.dart';
+import 'helpers/signed_in_coach.dart';
 import 'helpers/test_api_client.dart';
 
-/// TrainerHomeScreen (trainer dashboard) fans out to 5 endpoints:
-///   GET /scheduling/sessions/upcoming   (today's sessions for trainer)
-///   GET /scheduling/sessions            (pending bookings via ?status=pending)
-///   GET /communication/conversations    (unread counts)
-///   GET /gyms/{gymId}/members           (total clients)
-///   GET /gamification/trainers/{id}/public-profile  (display rating)
+/// The numbers on the coach's home, loaded the way the app loads them for a signed-in coach.
+/// (These tests used to send the requests themselves, so nothing the app asked for was checked.)
+late TestApiClient t;
+
+final _now = DateTime.now();
+
+/// One of today's sessions, or a waiting request when asked with a status (as the server filters).
+void _serverHasSessions(List<String> todayStatuses, {int waiting = 0}) =>
+    t.adapter.onGet(ApiEndpoints.sessions, respond: (r) {
+      final statuses = r.q('status') == null ? todayStatuses : List.filled(waiting, 'Pending');
+      return t.adapter.ok({
+        'items': [for (final (i, s) in statuses.indexed) Samples.session(id: '$s-$i', status: s)],
+      });
+    });
+
+Future<TrainerDashboardData> _openHome() async {
+  final container = await signedInCoach(t);
+  addTearDown(container.dispose);
+  container.listen(trainerDashboardProvider, (_, __) {});
+  return container.read(trainerDashboardProvider.future);
+}
+
+RecordedRequest _asked(String path) => t.requestWhere(method: 'GET', path: path);
+
 void main() {
-  late TestApiClient t;
+  setUp(() => t = buildTestApiClient());
+  _todayTests();
+  _countTests();
+}
 
-  setUp(() {
-    t = buildTestApiClient();
+void _todayTests() {
+  test("today's list is this coach's sessions of today only", () async {
+    _serverHasSessions(['Confirmed']);
+
+    final home = await _openHome();
+
+    final asked = t.adapter.recorded.firstWhere((r) => r.path == ApiEndpoints.sessions && r.q('status') == null);
+    expect((asked.q('trainerId'), asked.q('gymId')), (kTrainerId, kGymId));
+    expect((asked.q('from'), asked.q('to')), (apiDate(_now), apiDate(_now)));
+    expect(home.todaySessions, hasLength(1));
   });
 
-  test("GET /scheduling/sessions/upcoming carries userId+gymId+role=trainer",
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.upcomingSessions,
-      respond: (_) => t.adapter.ok([Samples.session()]),
+  test('a session that was cancelled, missed or not accepted yet is not on today', () async {
+    _serverHasSessions(
+      ['Pending', 'CancelledByTrainer', 'CancelledByMember', 'LateCancelled', 'NoShow', 'Confirmed', 'InProgress', 'Completed'],
+      waiting: 2,
     );
 
-    final sessions = await t.apiClient.get<List<SessionModel>>(
-      ApiEndpoints.upcomingSessions,
-      queryParameters: {
-        'userId': kTrainerId,
-        'gymId': kGymId,
-        'role': 'trainer',
-      },
-      parser: (data) => (data as List<dynamic>)
-          .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+    final home = await _openHome();
 
-    final req = t.onlyRequest;
-    expect(req.method, 'GET');
-    expect(req.path, '/api/v1/scheduling/sessions/upcoming');
-    expect(req.q('userId'), kTrainerId);
-    expect(req.q('gymId'), kGymId);
-    expect(req.q('role'), 'trainer');
-    expect(sessions, hasLength(1));
-    expect(sessions.first.id, 'session-1');
-    expect(sessions.first.trainerId, 'trainer-1');
+    expect([for (final s in home.todaySessions) s.status], ['Confirmed', 'InProgress', 'Completed']);
+    expect(home.pendingBookings, 2);
+  });
+}
+
+void _countTests() {
+  test("the client count is this coach's clients, not the whole gym", () async {
+    t.adapter.onGet(ApiEndpoints.gymMembers(kGym),
+        respond: (r) => t.adapter.ok({'items': [Samples.clientUser()], 'totalCount': r.q('trainerId') == kTrainerId ? 7 : 400}));
+
+    expect((await _openHome()).totalClients, 7);
   });
 
-  test('GET /scheduling/sessions?status=pending returns pending booking count',
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.sessions,
-      respond: (_) => t.adapter.ok([
-        Samples.session(id: 'session-p1', status: 'Pending'),
-        Samples.session(id: 'session-p2', status: 'Pending'),
-      ]),
-    );
+  test('sessions done "this month" are counted from the 1st to today', () async {
+    t.adapter.onGet(ApiEndpoints.sessionStats, respond: (_) => t.adapter.ok({'completedCount': 58}));
 
-    final pending = await t.apiClient.get<List<dynamic>>(
-      ApiEndpoints.sessions,
-      queryParameters: {
-        'gymId': kGymId,
-        'trainerId': kTrainerId,
-        'status': 'pending',
-        'page': 1,
-        'pageSize': 50,
-      },
-      parser: (data) => data as List<dynamic>,
-    );
-
-    final req = t.onlyRequest;
-    expect(req.path, '/api/v1/scheduling/sessions');
-    expect(req.q('status'), 'pending');
-    expect(req.q('trainerId'), kTrainerId);
-    expect(req.q('page'), '1');
-    expect(req.q('pageSize'), '50');
-    expect(pending, hasLength(2));
+    expect((await _openHome()).sessionsCompletedThisMonth, 58);
+    final asked = _asked(ApiEndpoints.sessionStats);
+    expect((asked.q('from'), asked.q('to')), (apiDate(DateTime(_now.year, _now.month)), apiDate(_now)));
+    expect(asked.q('trainerId'), kTrainerId);
   });
 
-  test('GET /communication/conversations aggregates unread counts', () async {
-    // BE's ConversationDto does not return unreadCount; the dashboard
-    // provider tolerates the missing field and falls back to 0. Here we
-    // inject the field inline to exercise the aggregation path itself.
-    t.adapter.onGet(
-      ApiEndpoints.conversations,
-      respond: (_) => t.adapter.ok([
-        {...Samples.conversation(), 'unreadCount': 2},
-        {...Samples.conversation(), 'id': 'conv-2', 'unreadCount': 3},
-      ]),
-    );
+  test('unread messages are added up over all chats', () async {
+    t.adapter.onGet(ApiEndpoints.conversations, respond: (_) => t.adapter.ok([
+          {...Samples.conversation(), 'unreadCount': 2},
+          {...Samples.conversation(), 'id': 'conv-2', 'unreadCount': 3},
+          {...Samples.conversation(), 'id': 'conv-3'}..remove('unreadCount'),
+        ]));
 
-    final convs = await t.apiClient.get<List<dynamic>>(
-      ApiEndpoints.conversations,
-      parser: (data) => data as List<dynamic>,
-    );
-
-    final totalUnread = convs.fold<int>(
-      0,
-      (sum, c) =>
-          sum + ((c as Map<String, dynamic>)['unreadCount'] as int? ?? 0),
-    );
-    expect(totalUnread, 5);
-    expect(t.onlyRequest.path, '/api/v1/communication/conversations');
+    expect((await _openHome()).unreadMessages, 5);
   });
 
-  test('GET /gyms/{gymId}/members returns paged members', () async {
-    t.adapter.onGet(
-      ApiEndpoints.gymMembers(kGym),
-      respond: (_) => t.adapter.ok({
-        'items': [Samples.clientUser()],
-        'totalCount': 42,
-        'page': 1,
-        'pageSize': 1,
-      }),
-    );
+  test('new clients this month come from the packages, and the rating from the public profile', () async {
+    t.adapter.onGet(ApiEndpoints.myClientPackages, respond: (_) => t.adapter.ok([
+          {...Samples.sessionPackage(), 'memberId': 'new', 'createdAt': _now.toIso8601String()},
+          {...Samples.sessionPackage(), 'memberId': 'old', 'createdAt': '2025-01-10T10:00:00'},
+        ]));
+    t.adapter.onGet(ApiEndpoints.trainerPublicProfile(kTrainer), respond: (_) => t.adapter.ok(Samples.trainerPublicProfile()));
 
-    final raw = await t.apiClient.get<Map<String, dynamic>>(
-      ApiEndpoints.gymMembers(kGym),
-      queryParameters: {'page': 1, 'pageSize': 1},
-      parser: (data) => data as Map<String, dynamic>,
-    );
+    final home = await _openHome();
 
-    final req = t.onlyRequest;
-    expect(req.path, '/api/v1/gyms/$kGymId/members');
-    expect(req.q('page'), '1');
-    expect(req.q('pageSize'), '1');
-    expect(raw['totalCount'], 42);
+    expect(home.newClientsThisMonth, 1);
+    expect((home.averageRating, home.ratingCount), (4.7, 1));
   });
 
-  test('GET /gamification/trainers/{id}/public-profile returns displayRating',
-      () async {
-    t.adapter.onGet(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      respond: (_) => t.adapter.ok(Samples.trainerPublicProfile()),
-    );
+  test('one card that cannot load leaves the others with their numbers', () async {
+    t.adapter.onGet(ApiEndpoints.sessions, respond: (_) => t.adapter.error(500, code: 'INTERNAL'));
+    t.adapter.onGet(ApiEndpoints.sessionStats, respond: (_) => t.adapter.ok({'completedCount': 58}));
 
-    final profile = await t.apiClient.get<Map<String, dynamic>>(
-      ApiEndpoints.trainerPublicProfile(kTrainer),
-      queryParameters: {'gymId': kGymId},
-      parser: (data) => data as Map<String, dynamic>,
-    );
+    final home = await _openHome();
 
-    final req = t.onlyRequest;
-    expect(req.path, '/api/v1/gamification/trainers/$kTrainerId/public-profile');
-    expect(req.q('gymId'), kGymId);
-    expect((profile['displayRating'] as num).toDouble(), 4.7);
-  });
-
-  test('any failing call swallows gracefully — dashboard keeps rendering',
-      () async {
-    // Simulate a 500 on upcoming sessions — the dashboard catches it and
-    // leaves that card empty. This test pins that contract.
-    t.adapter.onGet(
-      ApiEndpoints.upcomingSessions,
-      respond: (_) => t.adapter.error(500, code: 'INTERNAL'),
-    );
-
-    try {
-      await t.apiClient.get<List<dynamic>>(
-        ApiEndpoints.upcomingSessions,
-        queryParameters: {
-          'userId': kTrainerId,
-          'gymId': kGymId,
-          'role': 'trainer',
-        },
-        parser: (d) => d as List<dynamic>,
-      );
-      fail('expected ApiException');
-    } on ApiException catch (e) {
-      expect(e.statusCode, 500);
-    }
+    expect((home.todaySessions.length, home.sessionsCompletedThisMonth), (0, 58));
   });
 }
