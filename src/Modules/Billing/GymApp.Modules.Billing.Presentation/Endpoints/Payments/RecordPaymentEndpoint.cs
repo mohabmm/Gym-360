@@ -17,7 +17,8 @@ internal sealed class RecordPaymentEndpoint : IEndpoint
         string Purpose,
         Guid? ReferenceId,
         Guid? TrainerId,
-        int? SessionCount);
+        int? SessionCount,
+        Guid? PaymentId = null);
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -38,7 +39,8 @@ internal sealed class RecordPaymentEndpoint : IEndpoint
                 request.ReferenceId,
                 recordedBy,
                 request.TrainerId,
-                request.SessionCount);
+                request.SessionCount,
+                request.PaymentId);
 
             var result = await sender.Send(command);
 
@@ -48,7 +50,7 @@ internal sealed class RecordPaymentEndpoint : IEndpoint
         })
         .RequireAuthorization("gym_staff")
         .WithSummary("Record a payment")
-        .WithDescription("Records a payment for a member. When `purpose=SessionPackage` and `referenceId` is null, supplying `trainerId` + `sessionCount` (multiple of 4) atomically creates the SessionPackage and links the new payment to it — the bidirectional 'Record Payment + Assign Trainer' flow.")
+        .WithDescription("Records a payment for a member. When `purpose=SessionPackage` and `referenceId` is null, supplying `trainerId` + `sessionCount` (multiple of 4) atomically creates the SessionPackage and links the new payment to it — the bidirectional 'Record Payment + Assign Trainer' flow. `paymentId` (optional) is the payment's number given by the app: sent again, it answers with the payment already recorded.")
         .WithTags("Billing")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)

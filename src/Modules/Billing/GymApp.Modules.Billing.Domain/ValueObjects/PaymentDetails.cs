@@ -5,6 +5,8 @@ namespace GymApp.Modules.Billing.Domain.ValueObjects;
 /// <summary>A recorded payment: who paid, how much, how, for what, and who recorded it.</summary>
 public sealed record PaymentDetails
 {
+    /// <summary>The number the desk's app gave this payment before sending it; null makes a new one.</summary>
+    public Guid? Id { get; init; }
     public required Guid GymId { get; init; }
     public required Guid MemberId { get; init; }
     public required Money Amount { get; init; }
