@@ -31,12 +31,12 @@ class SessionSummaryModel {
   });
 
   factory SessionSummaryModel.fromJson(Map<String, dynamic> json) => SessionSummaryModel(
-        sessionId: (mutOn(682) ? (('')) : (json['sessionId']?.toString() ?? '')),
-        sessionNumber: (mutOn(683) ? ((0)) : ((json['sessionNumber'] as num?)?.toInt() ?? (mutOn(684) ? (1) : (0)))),
-        date: (mutOn(685) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(686) ? (('')) : (json['date']?.toString() ?? ''))) ?? DateTime.now())),
+        sessionId: (mutOn(696) ? (('')) : (json['sessionId']?.toString() ?? '')),
+        sessionNumber: (mutOn(697) ? ((0)) : ((json['sessionNumber'] as num?)?.toInt() ?? (mutOn(698) ? (1) : (0)))),
+        date: (mutOn(699) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(700) ? (('')) : (json['date']?.toString() ?? ''))) ?? DateTime.now())),
         dayLabel: json['dayLabel']?.toString(),
-        isTrialSession: (mutOn(687) ? (json['isTrialSession'] != true) : (json['isTrialSession'] == (mutOn(688) ? (false) : (true)))),
-        exerciseKeys: ((mutOn(689) ? ((const [])) : (json['exerciseKeys'] as List? ?? const []))).map((e) => e.toString()).toList(),
+        isTrialSession: (mutOn(701) ? (json['isTrialSession'] != true) : (json['isTrialSession'] == (mutOn(702) ? (false) : (true)))),
+        exerciseKeys: ((mutOn(703) ? ((const [])) : (json['exerciseKeys'] as List? ?? const []))).map((e) => e.toString()).toList(),
         coachRecap: SessionCoachRecapModel.tryFromJson(json['coachRecap']),
         durationMinutes: (json['durationMinutes'] as num?)?.toInt(),
       );
@@ -47,7 +47,7 @@ class SessionSummaryModel {
     for (final exercise in exercises) {
       for (final entry in exercise.entries) {
         final known = byId[entry.sessionId];
-        if (!mutOn(690)) { byId[entry.sessionId] = SessionSummaryModel(
+        if (!mutOn(704)) { byId[entry.sessionId] = SessionSummaryModel(
           sessionId: entry.sessionId,
           sessionNumber: entry.sessionNumber,
           date: entry.date,
@@ -76,7 +76,7 @@ class SessionCoachRecapModel {
     return SessionCoachRecapModel(
       feedback: _text(json['feedback']),
       nextSessionFocus: _text(json['nextSessionFocus']),
-      effortRating: (mutOn(692) ? ((0)) : ((json['effortRating'] as num?)?.toInt() ?? (mutOn(693) ? (1) : (0)))),
+      effortRating: (mutOn(706) ? ((0)) : ((json['effortRating'] as num?)?.toInt() ?? (mutOn(707) ? (1) : (0)))),
     );
   }
 
@@ -85,6 +85,6 @@ class SessionCoachRecapModel {
 
   static String? _text(Object? raw) {
     final value = raw?.toString().trim();
-    return value == null || (mutOn(698) ? (value.isNotEmpty) : (value.isEmpty)) ? null : value;
+    return value == null || (mutOn(712) ? (value.isNotEmpty) : (value.isEmpty)) ? null : value;
   }
 }

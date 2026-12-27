@@ -21,9 +21,9 @@ typedef SessionTemplate = ({String name, SessionPlanDays days});
 Future<SessionTemplate?> pickSessionTemplate(BuildContext context, WidgetRef ref, {required bool isArabic}) async {
   final choice = await showModalBottomSheet<StartChoice>(
     context: context,
-    isScrollControlled: (mutOn(12507) ? (false) : (true)),
-    showDragHandle: (mutOn(12508) ? (false) : (true)),
-    builder: (_) => FractionallySizedBox(heightFactor: (mutOn(12509) ? (1.85) : (0.85)), child: _TemplateSheet(isArabic: isArabic)),
+    isScrollControlled: (mutOn(12583) ? (false) : (true)),
+    showDragHandle: (mutOn(12584) ? (false) : (true)),
+    builder: (_) => FractionallySizedBox(heightFactor: (mutOn(12585) ? (1.85) : (0.85)), child: _TemplateSheet(isArabic: isArabic)),
   );
   if (choice == null) return null;
   try {
@@ -47,7 +47,7 @@ Future<SessionTemplate?> _load(WidgetRef ref, StartChoice choice, bool isArabic)
 
 SessionTemplate? _of(String name, PlanDocumentModel document) {
   final slots = PlanSlot.of(document);
-  return (mutOn(12513) ? (!(slots.isEmpty)) : mutOn(12514) ? (slots.isNotEmpty) : (slots.isEmpty)) ? null : (name: name, days: SessionPlanDays(planId: '', slots: slots));
+  return (mutOn(12589) ? (!(slots.isEmpty)) : mutOn(12590) ? (slots.isNotEmpty) : (slots.isEmpty)) ? null : (name: name, days: SessionPlanDays(planId: '', slots: slots));
 }
 
 /// Ready programs first, then the gym's and the coach's templates.
@@ -61,14 +61,14 @@ class _TemplateSheet extends ConsumerWidget {
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     return Directionality(
-      textDirection: (mutOn(12515) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(12591) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
         key: const ValueKey('session-template-sheet'),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text((mutOn(12516) ? (!(isArabic)) : (isArabic)) ? 'اختار قالب للحصة' : 'Pick a template for this session',
+          Text((mutOn(12592) ? (!(isArabic)) : (isArabic)) ? 'اختار قالب للحصة' : 'Pick a template for this session',
               style: Theme.of(context).textTheme.titleLarge),
-          Text((mutOn(12517) ? (!(isArabic)) : (isArabic)) ? 'هنملا التمارين من اليوم اللي تختاره، وتقدر تعدّل عليها.'
+          Text((mutOn(12593) ? (!(isArabic)) : (isArabic)) ? 'هنملا التمارين من اليوم اللي تختاره، وتقدر تعدّل عليها.'
               : "The day you pick fills in the exercises; you can change them."),
           const SizedBox(height: 12),
           ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p))),
@@ -76,7 +76,7 @@ class _TemplateSheet extends ConsumerWidget {
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
           templates.when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
             data: (list) => Column(children: [
               for (final t in list)
                 PlanTemplateTile(template: t, strings: s, onTap: () => Navigator.pop(context, StartChoice.template(t))),

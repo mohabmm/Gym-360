@@ -12,13 +12,13 @@ final trialCompleteAutoOpenProvider = Provider<void>((ref) {
   final router = ref.watch(routerProvider);
   ref.listen<SessionPackageModel?>(finishedTrialProvider, (_, trial) {
     if (trial == null) return;
-    if ((mutOn(4150) ? (ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) return;
+    if ((mutOn(4168) ? (ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.read(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) return;
     final userId = ref.read(authProvider).valueOrNull?.user?.id;
-    if (userId == null || (mutOn(4153) ? (Hive.isBoxOpen(StorageKeys.settingsBox)) : (!Hive.isBoxOpen(StorageKeys.settingsBox)))) return;
+    if (userId == null || (mutOn(4171) ? (Hive.isBoxOpen(StorageKeys.settingsBox)) : (!Hive.isBoxOpen(StorageKeys.settingsBox)))) return;
     final box = Hive.box(StorageKeys.settingsBox);
     final key = StorageKeys.trialCompleteSeenFor(userId);
-    if ((mutOn(4154) ? (box.get(key) != trial.id) : (box.get(key) == trial.id))) return;
-    if (!mutOn(4155)) { box.put(key, trial.id); }
-    if (!mutOn(4156)) { router.push(AppRoutes.trialComplete); }
-  }, fireImmediately: (mutOn(4157) ? (false) : (true)));
+    if ((mutOn(4172) ? (box.get(key) != trial.id) : (box.get(key) == trial.id))) return;
+    if (!mutOn(4173)) { box.put(key, trial.id); }
+    if (!mutOn(4174)) { router.push(AppRoutes.trialComplete); }
+  }, fireImmediately: (mutOn(4175) ? (false) : (true)));
 });

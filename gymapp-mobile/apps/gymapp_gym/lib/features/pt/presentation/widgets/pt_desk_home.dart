@@ -19,30 +19,30 @@ class PtDeskHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ar = (mutOn(16485) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final ar = (mutOn(16574) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final flags = ref.watch(featureFlagsProvider);
     final auth = ref.watch(authProvider).valueOrNull;
     final canAssign =
-        auth?.hasPermission(StaffPermission.assignPackage) ?? (mutOn(16486) ? (true) : (false));
-    final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? (mutOn(16487) ? (true) : (false));
+        auth?.hasPermission(StaffPermission.assignPackage) ?? (mutOn(16575) ? (true) : (false));
+    final canAddMember = auth?.hasPermission(StaffPermission.addMember) ?? (mutOn(16576) ? (true) : (false));
     // The owner's numbers: owner and manager, the same roles that may open the PT dashboard.
-    final isOwnerOrManager = auth?.hasPermission(StaffPermission.viewAnalytics) ?? (mutOn(16488) ? (true) : (false));
+    final isOwnerOrManager = auth?.hasPermission(StaffPermission.viewAnalytics) ?? (mutOn(16577) ? (true) : (false));
     final pagePad = context.responsivePagePadding;
 
-    final trials = (mutOn(16489) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts))) : (flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts)))
+    final trials = (mutOn(16578) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts))) : (flags.isEnabled(FeatureFlagKeys.ptTrialEndAlerts)))
         ? ref.watch(notConvertedTrialsProvider)
         : null;
-    final interests = (mutOn(16490) ? (!(flags.isEnabled(FeatureFlagKeys.ptPackageInterest))) : (flags.isEnabled(FeatureFlagKeys.ptPackageInterest)))
+    final interests = (mutOn(16579) ? (!(flags.isEnabled(FeatureFlagKeys.ptPackageInterest))) : (flags.isEnabled(FeatureFlagKeys.ptPackageInterest)))
         ? ref.watch(pendingInterestsProvider)
         : null;
-    final disputed = (mutOn(16491) ? (!(flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging))) : (flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)))
+    final disputed = (mutOn(16580) ? (!(flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging))) : (flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)))
         ? ref.watch(disputedSessionsProvider)
         : null;
 
-    final hasFollowUps = (mutOn(16492) ? ([interests, trials, disputed].every((list) => list != null)) : ([interests, trials, disputed].any((list) => list != null)));
+    final hasFollowUps = (mutOn(16581) ? ([interests, trials, disputed].every((list) => list != null)) : ([interests, trials, disputed].any((list) => list != null)));
 
     return Scaffold(
-      appBar: AppBar(title: Text((mutOn(16494) ? (!(ar)) : (ar)) ? 'الرئيسية' : 'Home')),
+      appBar: AppBar(title: Text((mutOn(16583) ? (!(ar)) : (ar)) ? 'الرئيسية' : 'Home')),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => refreshAfterPackageChange(ref),
         child: ListView(
@@ -50,34 +50,34 @@ class PtDeskHome extends ConsumerWidget {
           children: [
             // The desk's most common job: a walk-in. One tap to the Add Member form
             // (member, coach and sessions in one step) instead of hunting through the list.
-            if ((mutOn(16495) ? (!(canAddMember)) : (canAddMember)))
+            if ((mutOn(16584) ? (!(canAddMember)) : (canAddMember)))
               _ActionTile(
                 key: const ValueKey('desk-new-member'),
                 icon: Icons.person_add,
                 primary: true,
-                title: (mutOn(16496) ? (!(ar)) : (ar)) ? 'عضو جديد' : 'New member',
-                subtitle: (mutOn(16497) ? (!(ar)) : (ar))
+                title: (mutOn(16585) ? (!(ar)) : (ar)) ? 'عضو جديد' : 'New member',
+                subtitle: (mutOn(16586) ? (!(ar)) : (ar))
                     ? 'سجّل العضو واختار مدربه وعدد الحصص'
                     : 'Add the member, pick their coach and sessions',
                 onTap: () => context.push(RoutePaths.addMember),
               ),
-            if ((mutOn(16498) ? (canAssign || flags.isEnabled(FeatureFlagKeys.ptPackages)) : (canAssign && flags.isEnabled(FeatureFlagKeys.ptPackages))))
+            if ((mutOn(16587) ? (canAssign || flags.isEnabled(FeatureFlagKeys.ptPackages)) : (canAssign && flags.isEnabled(FeatureFlagKeys.ptPackages))))
               _ActionTile(
                 icon: Icons.person_add_alt_1,
-                title: (mutOn(16499) ? (!(ar)) : (ar)) ? 'تعيين تجربة أو باقة' : 'Assign a trial or package',
-                subtitle: (mutOn(16500) ? (!(ar)) : (ar))
+                title: (mutOn(16588) ? (!(ar)) : (ar)) ? 'تعيين تجربة أو باقة' : 'Assign a trial or package',
+                subtitle: (mutOn(16589) ? (!(ar)) : (ar))
                     ? 'اختر المتدرب ثم «تعيين مدرب»'
                     : 'Pick the trainee, then “Assign trainer”',
                 onTap: () => context.go('/members'),
               ),
-            if ((mutOn(16501) ? (!(hasFollowUps)) : (hasFollowUps)))
-              DeskSectionLabel((mutOn(16502) ? (!(ar)) : (ar)) ? 'للمتابعة اليوم' : 'To follow up today'),
+            if ((mutOn(16590) ? (!(hasFollowUps)) : (hasFollowUps)))
+              DeskSectionLabel((mutOn(16591) ? (!(ar)) : (ar)) ? 'للمتابعة اليوم' : 'To follow up today'),
             // Hottest leads first: trainees who asked for a package.
             if (interests != null)
               _ActionTile(
                 icon: Icons.thumb_up_alt_outlined,
-                title: (mutOn(16504) ? (!(ar)) : (ar)) ? 'مهتمون بالباقات' : 'Interested in a package',
-                subtitle: (mutOn(16505) ? (!(ar)) : (ar))
+                title: (mutOn(16593) ? (!(ar)) : (ar)) ? 'مهتمون بالباقات' : 'Interested in a package',
+                subtitle: (mutOn(16594) ? (!(ar)) : (ar))
                     ? 'ضغطوا «مهتم» — تواصل معهم الآن'
                     : 'They tapped “I’m interested” — contact them now',
                 count: interests.valueOrNull?.length,
@@ -86,10 +86,10 @@ class PtDeskHome extends ConsumerWidget {
             if (trials != null)
               _ActionTile(
                 icon: Icons.hourglass_bottom,
-                title: (mutOn(16507) ? (!(ar)) : (ar))
+                title: (mutOn(16596) ? (!(ar)) : (ar))
                     ? 'أنهوا التجربة ولم يشتركوا'
                     : 'Finished trial, not converted',
-                subtitle: (mutOn(16508) ? (!(ar)) : (ar))
+                subtitle: (mutOn(16597) ? (!(ar)) : (ar))
                     ? 'تواصل معهم لعرض الباقات'
                     : 'Follow up and offer a package',
                 count: trials.valueOrNull?.length,
@@ -98,14 +98,14 @@ class PtDeskHome extends ConsumerWidget {
             if (disputed != null)
               _ActionTile(
                 icon: Icons.fact_check_outlined,
-                title: (mutOn(16510) ? (!(ar)) : (ar)) ? 'حصص للمراجعة' : 'Sessions to review',
-                subtitle: (mutOn(16511) ? (!(ar)) : (ar))
+                title: (mutOn(16599) ? (!(ar)) : (ar)) ? 'حصص للمراجعة' : 'Sessions to review',
+                subtitle: (mutOn(16600) ? (!(ar)) : (ar))
                     ? 'حصص قال المتدرب إنها لم تتم'
                     : 'Sessions a trainee says did not happen',
                 count: disputed.valueOrNull?.length,
                 onTap: () => context.push('/pt/review'),
               ),
-            if ((mutOn(16512) ? (isOwnerOrManager ||
+            if ((mutOn(16601) ? (isOwnerOrManager ||
                 flags.isEnabled(FeatureFlagKeys.ptOwnerDashboard)) : (isOwnerOrManager &&
                 flags.isEnabled(FeatureFlagKeys.ptOwnerDashboard)))) ...[
               const SizedBox(height: 6),
@@ -138,7 +138,7 @@ class _ActionTile extends StatelessWidget {
       this.primary = false});
 
   /// Text and chevron colors: white on the dark card, the usual greys on a light one.
-  ({Color? title, Color subtitle, Color chevron}) get _colors => (mutOn(16513) ? (!(primary)) : (primary))
+  ({Color? title, Color subtitle, Color chevron}) get _colors => (mutOn(16602) ? (!(primary)) : (primary))
       ? (title: Colors.white, subtitle: Colors.white.withValues(alpha: 0.75), chevron: Colors.white70)
       : (title: null, subtitle: AppColors.grey500, chevron: AppColors.grey400);
 
@@ -152,8 +152,8 @@ class _ActionTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 14),
       // A solid dark card for the main job; the gradient variant adds a red glow under it.
-      variant: (mutOn(16514) ? (!(primary)) : (primary)) ? AppCardVariant.flat : AppCardVariant.elevated,
-      color: (mutOn(16515) ? (!(primary)) : (primary)) ? AppColors.secondary : null,
+      variant: (mutOn(16603) ? (!(primary)) : (primary)) ? AppCardVariant.flat : AppCardVariant.elevated,
+      color: (mutOn(16604) ? (!(primary)) : (primary)) ? AppColors.secondary : null,
       onTap: onTap,
       child: Row(
         children: [
@@ -171,7 +171,7 @@ class _ActionTile extends StatelessWidget {
               ],
             ),
           ),
-          if ((mutOn(16516) ? (waiting >= 0) : mutOn(16517) ? (waiting <= 0) : (waiting > 0))) ...[
+          if ((mutOn(16605) ? (waiting >= 0) : mutOn(16606) ? (waiting <= 0) : (waiting > 0))) ...[
             const SizedBox(width: 8),
             _WaitingCount(waiting, color: accent),
           ],

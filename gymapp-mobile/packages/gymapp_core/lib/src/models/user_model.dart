@@ -39,7 +39,7 @@ class UserModel with _$UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json) =>
       _$UserModelFromJson(json);
 
-  String? get photoUrl => (mutOn(1166) ? ((legacyPhotoUrl)) : (profilePhotoUrl ?? legacyPhotoUrl));
+  String? get photoUrl => (mutOn(1180) ? ((legacyPhotoUrl)) : (profilePhotoUrl ?? legacyPhotoUrl));
 }
 
 @freezed

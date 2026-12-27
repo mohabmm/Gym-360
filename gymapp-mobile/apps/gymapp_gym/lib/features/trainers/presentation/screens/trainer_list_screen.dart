@@ -14,40 +14,40 @@ class TrainerListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trainers = ref.watch(trainersProvider);
-    final isArabic = (mutOn(17138) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(17227) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     // Owner, manager and receptionist can all add a coach at the desk.
     final auth = ref.watch(authProvider).valueOrNull;
-    final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? (mutOn(17139) ? (true) : (false));
+    final canAdd = auth?.hasPermission(StaffPermission.addTrainer) ?? (mutOn(17228) ? (true) : (false));
     // Sign-up requests are approved or rejected by the owner or a manager only.
-    final canApprove = auth?.hasPermission(StaffPermission.approveTrainer) ?? (mutOn(17140) ? (true) : (false));
+    final canApprove = auth?.hasPermission(StaffPermission.approveTrainer) ?? (mutOn(17229) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(17141) ? (!(isArabic)) : (isArabic)) ? 'المدربون' : 'Trainers'),
+        title: Text((mutOn(17230) ? (!(isArabic)) : (isArabic)) ? 'المدربون' : 'Trainers'),
         actions: [
-          if ((mutOn(17142) ? (!(canApprove)) : (canApprove)))
+          if ((mutOn(17231) ? (!(canApprove)) : (canApprove)))
             TextButton(
               onPressed: () => context.push(RoutePaths.pendingTrainers),
-              child: Text((mutOn(17143) ? (!(isArabic)) : (isArabic)) ? 'طلبات الانضمام' : 'Pending'),
+              child: Text((mutOn(17232) ? (!(isArabic)) : (isArabic)) ? 'طلبات الانضمام' : 'Pending'),
             ),
         ],
       ),
-      floatingActionButton: (mutOn(17144) ? (!(canAdd)) : (canAdd))
+      floatingActionButton: (mutOn(17233) ? (!(canAdd)) : (canAdd))
           ? FloatingActionButton.extended(
               onPressed: () => context.push(RoutePaths.addTrainer),
               icon: const Icon(Icons.person_add_alt_1),
-              label: Text((mutOn(17145) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer'),
+              label: Text((mutOn(17234) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer'),
             )
           : null,
       body: TabletBody(child: trainers.when(
         data: (items) {
-          if ((mutOn(17146) ? (!(items.isEmpty)) : mutOn(17147) ? (items.isNotEmpty) : (items.isEmpty))) {
+          if ((mutOn(17235) ? (!(items.isEmpty)) : mutOn(17236) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.fitness_center_outlined,
-              title: (mutOn(17148) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون' : 'No trainers',
-              subtitle: (mutOn(17149) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
-              actionLabel: (mutOn(17150) ? (!(canAdd)) : (canAdd)) ? ((mutOn(17151) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer') : null,
-              onAction: (mutOn(17152) ? (!(canAdd)) : (canAdd)) ? () => context.push(RoutePaths.addTrainer) : null,
+              title: (mutOn(17237) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون' : 'No trainers',
+              subtitle: (mutOn(17238) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد مدربون مسجلون في صالتك' : 'No trainers registered at your gym',
+              actionLabel: (mutOn(17239) ? (!(canAdd)) : (canAdd)) ? ((mutOn(17240) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer') : null,
+              onAction: (mutOn(17241) ? (!(canAdd)) : (canAdd)) ? () => context.push(RoutePaths.addTrainer) : null,
             );
           }
           return RefreshIndicator(
@@ -97,7 +97,7 @@ class TrainerListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(17154) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
+          message: (mutOn(17243) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل المدربين' : 'Error loading trainers',
           onRetry: () => ref.invalidate(trainersProvider),
         ),
       )),

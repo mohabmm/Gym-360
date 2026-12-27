@@ -31,7 +31,7 @@ class SinceDayOneCard extends StatelessWidget {
         children: [
           _Header(change: change, elapsed: Duration(days: journey.daysSinceStart(now ?? DateTime.now())), s: s),
           // The target is in kilos: a weight kept in pounds, or no weight at all, has no bar.
-          if (journey.wayToTarget case final way? when (mutOn(2386) ? (change.unit != MetricValue.kg) : (change.unit == MetricValue.kg))) _Way(way: way, s: s),
+          if (journey.wayToTarget case final way? when (mutOn(2401) ? (change.unit != MetricValue.kg) : (change.unit == MetricValue.kg))) _Way(way: way, s: s),
         ],
       ),
     );
@@ -50,7 +50,7 @@ class _Header extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Row(children: [
       // Green only for a step towards the goal; the other way is told quietly, never in red.
-      IconTile(_icon, tone: (mutOn(2387) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? IconTileTone.good : IconTileTone.quiet),
+      IconTile(_icon, tone: (mutOn(2402) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? IconTileTone.good : IconTileTone.quiet),
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -63,8 +63,8 @@ class _Header extends StatelessWidget {
   }
 
   IconData get _icon {
-    if ((mutOn(2388) ? (change.delta.abs() <= ProgressMetric.noChange) : mutOn(2389) ? (change.delta.abs() >= ProgressMetric.noChange) : (change.delta.abs() < ProgressMetric.noChange))) return Icons.drag_handle_rounded;
-    return (mutOn(2390) ? (change.delta <= 0) : mutOn(2391) ? (change.delta >= 0) : (change.delta < 0)) ? Icons.south_rounded : Icons.north_rounded;
+    if ((mutOn(2403) ? (change.delta.abs() <= ProgressMetric.noChange) : mutOn(2404) ? (change.delta.abs() >= ProgressMetric.noChange) : (change.delta.abs() < ProgressMetric.noChange))) return Icons.drag_handle_rounded;
+    return (mutOn(2405) ? (change.delta <= 0) : mutOn(2406) ? (change.delta >= 0) : (change.delta < 0)) ? Icons.south_rounded : Icons.north_rounded;
   }
 }
 

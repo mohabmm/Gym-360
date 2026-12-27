@@ -10,21 +10,21 @@ class MemberLeaderboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final leaderboard = ref.watch(memberLeaderboardProvider);
-    final isArabic = (mutOn(15685) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15766) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(15686) ? (!(isArabic)) : (isArabic)) ? 'لوحة الأعضاء' : 'Member Leaderboard'),
+        title: Text((mutOn(15767) ? (!(isArabic)) : (isArabic)) ? 'لوحة الأعضاء' : 'Member Leaderboard'),
       ),
       body: TabletBody(child: FeatureGate(
         featureCode: FeatureCodes.leaderboards,
         child: leaderboard.when(
           data: (entries) {
-            if ((mutOn(15687) ? (!(entries.isEmpty)) : mutOn(15688) ? (entries.isNotEmpty) : (entries.isEmpty))) {
+            if ((mutOn(15768) ? (!(entries.isEmpty)) : mutOn(15769) ? (entries.isNotEmpty) : (entries.isEmpty))) {
               return EmptyState(
                 icon: Icons.leaderboard_outlined,
-                title: (mutOn(15689) ? (!(isArabic)) : (isArabic)) ? 'لا توجد بيانات' : 'No data yet',
+                title: (mutOn(15770) ? (!(isArabic)) : (isArabic)) ? 'لا توجد بيانات' : 'No data yet',
               );
             }
             return RefreshIndicator(
@@ -39,7 +39,7 @@ class MemberLeaderboardScreen extends ConsumerWidget {
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Row(
-                        mainAxisSize: (mutOn(15690) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                        mainAxisSize: (mutOn(15771) ? (MainAxisSize.max) : (MainAxisSize.min)),
                         children: [
                           SizedBox(
                             width: 32,
@@ -81,7 +81,7 @@ class MemberLeaderboardScreen extends ConsumerWidget {
           },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: (mutOn(15691) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading leaderboard',
+            message: (mutOn(15772) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading leaderboard',
             onRetry: () => ref.invalidate(memberLeaderboardProvider),
           ),
         ),
@@ -91,11 +91,11 @@ class MemberLeaderboardScreen extends ConsumerWidget {
 
   String _formatScore(String? label, double score, bool isArabic) {
     final n = score.toInt();
-    if ((mutOn(15692) ? (isArabic) : (!isArabic))) return label ?? '$n pts';
+    if ((mutOn(15773) ? (isArabic) : (!isArabic))) return label ?? '$n pts';
     if (label == null) return '$n نقطة';
-    final lower = (mutOn(15694) ? (label.toUpperCase()) : (label.toLowerCase()));
-    if ((mutOn(15695) ? (!(lower.contains('session'))) : (lower.contains('session')))) return '$n حصة';
-    if ((mutOn(15696) ? (lower.contains('check') || lower.contains('visit') && lower.contains('attendance')) : ((mutOn(15697) ? (lower.contains('check') && lower.contains('visit')) : (lower.contains('check') || lower.contains('visit'))) || lower.contains('attendance')))) return '$n حضور';
+    final lower = (mutOn(15775) ? (label.toUpperCase()) : (label.toLowerCase()));
+    if ((mutOn(15776) ? (!(lower.contains('session'))) : (lower.contains('session')))) return '$n حصة';
+    if ((mutOn(15777) ? (lower.contains('check') || lower.contains('visit') && lower.contains('attendance')) : ((mutOn(15778) ? (lower.contains('check') && lower.contains('visit')) : (lower.contains('check') || lower.contains('visit'))) || lower.contains('attendance')))) return '$n حضور';
     return '$n نقطة';
   }
 }

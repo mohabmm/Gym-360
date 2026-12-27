@@ -20,10 +20,10 @@ Future<void> saveSessionExercises(
   required String clientId,
   required SessionExercisesDraft draft,
 }) async {
-  if (!mutOn(12097)) { await ref.read(apiClientProvider).post<Object?>(
+  if (!mutOn(12172)) { await ref.read(apiClientProvider).post<Object?>(
         ApiEndpoints.sessionExerciseLogs(SessionId(sessionId)),
         data: draft.toJson(),
         parser: (data) => data,
       ); }
-  if (!mutOn(12098)) { ref.invalidate(clientExerciseProgressProvider(clientId)); }
+  if (!mutOn(12173)) { ref.invalidate(clientExerciseProgressProvider(clientId)); }
 }

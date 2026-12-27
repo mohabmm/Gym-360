@@ -14,7 +14,7 @@ final checkInLogDayProvider = Provider.autoDispose<DateTime>((ref) {
 /// before the next one, as UTC instants.
 Map<String, String> checkInDayRange(DateTime day) {
   final start = DateTime(day.year, day.month, day.day);
-  final end = DateTime(day.year, day.month, (mutOn(14929) ? (day.day - 1) : (day.day + (mutOn(14930) ? (2) : (1))))).subtract(const Duration(milliseconds: 1));
+  final end = DateTime(day.year, day.month, (mutOn(15010) ? (day.day - 1) : (day.day + (mutOn(15011) ? (2) : (1))))).subtract(const Duration(milliseconds: 1));
   return {'from': start.toUtc().toIso8601String(), 'to': end.toUtc().toIso8601String()};
 }
 
@@ -22,7 +22,7 @@ Map<String, String> checkInDayRange(DateTime day) {
 /// 01:00 in Cairo is still "yesterday" in UTC, so the day is compared after converting.
 List<CheckInModel> checkInsOn(DateTime day, List<CheckInModel> all) => all.where((c) {
       final at = DateFormatter.apiUtcToLocal(c.checkedInAt);
-      return (mutOn(14931) ? (at.year == day.year && at.month == day.month || at.day == day.day) : ((mutOn(14932) ? (at.year == day.year || at.month == day.month) : ((mutOn(14933) ? (at.year != day.year) : (at.year == day.year)) && (mutOn(14934) ? (at.month != day.month) : (at.month == day.month)))) && (mutOn(14935) ? (at.day != day.day) : (at.day == day.day))));
+      return (mutOn(15012) ? (at.year == day.year && at.month == day.month || at.day == day.day) : ((mutOn(15013) ? (at.year == day.year || at.month == day.month) : ((mutOn(15014) ? (at.year != day.year) : (at.year == day.year)) && (mutOn(15015) ? (at.month != day.month) : (at.month == day.month)))) && (mutOn(15016) ? (at.day != day.day) : (at.day == day.day))));
     }).toList();
 
 List<CheckInModel> _parseCheckIns(dynamic data) {
@@ -43,10 +43,10 @@ final checkInLogProvider =
   final gymId = ref.watch(currentGymIdProvider);
   final day = ref.watch(checkInLogDayProvider);
 
-  if ((mutOn(14936) ? (!(gymId.isEmpty)) : mutOn(14937) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return <CheckInModel>[];
+  if ((mutOn(15017) ? (!(gymId.isEmpty)) : mutOn(15018) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return <CheckInModel>[];
   final all = await apiClient.get<List<CheckInModel>>(
     ApiEndpoints.checkInHistory(GymId(gymId)),
-    queryParameters: {'page': (mutOn(14938) ? (2) : (1)), 'pageSize': (mutOn(14939) ? (101) : (100)), ...checkInDayRange(day)},
+    queryParameters: {'page': (mutOn(15019) ? (2) : (1)), 'pageSize': (mutOn(15020) ? (101) : (100)), ...checkInDayRange(day)},
     parser: _parseCheckIns,
   );
   return checkInsOn(day, all);

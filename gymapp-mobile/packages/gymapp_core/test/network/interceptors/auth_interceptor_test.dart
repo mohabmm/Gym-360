@@ -11,6 +11,7 @@ class _FakeStorage extends SecureStorageService {
   String? refreshToken;
   int clearTokensCalls = 0;
   bool failReads = false;
+  bool failClear = false;
 
   @override
   Future<String?> getAccessToken() async {
@@ -33,6 +34,7 @@ class _FakeStorage extends SecureStorageService {
   @override
   Future<void> clearTokens() async {
     clearTokensCalls++;
+    if (failClear) throw StateError('stored tokens cannot be deleted');
     accessToken = null;
     refreshToken = null;
   }
@@ -123,6 +125,23 @@ void main() {
           .having((e) => e.response?.statusCode, 'status', 401)),
     );
 
+    expect(invalidatedCalls, 1);
+  });
+
+  // The store threw while the tokens were being dropped, so the app never heard that the
+  // session had ended and stayed on screens full of errors.
+  test('a login that cannot be deleted still sends the app back to the login screen', () async {
+    storage
+      ..accessToken = 'expired-access'
+      ..failClear = true;
+
+    await expectLater(
+      dio.get(ApiEndpoints.profile).timeout(const Duration(seconds: 2)),
+      throwsA(isA<DioException>()
+          .having((e) => e.response?.statusCode, 'status', 401)),
+    );
+
+    expect(storage.clearTokensCalls, 1);
     expect(invalidatedCalls, 1);
   });
 

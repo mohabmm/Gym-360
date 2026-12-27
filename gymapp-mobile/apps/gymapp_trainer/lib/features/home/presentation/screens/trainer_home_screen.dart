@@ -27,7 +27,7 @@ class TrainerHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isArabic = (mutOn(8859) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(8902) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final auth = ref.watch(authProvider);
     final dashboard = ref.watch(trainerDashboardProvider);
     final flags = ref.watch(featureFlagsProvider);
@@ -38,8 +38,8 @@ class TrainerHomeScreen extends ConsumerWidget {
     final fullName = '$firstName $lastName'.trim();
     final pagePad = context.responsivePagePadding;
     final todayLabel = DateFormat(
-      (mutOn(8860) ? (!(isArabic)) : (isArabic)) ? 'EEEE, d MMMM' : 'EEEE, MMMM d',
-      (mutOn(8861) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
+      (mutOn(8903) ? (!(isArabic)) : (isArabic)) ? 'EEEE, d MMMM' : 'EEEE, MMMM d',
+      (mutOn(8904) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
     ).format(DateTime.now());
 
     return RtlScaffold(
@@ -58,16 +58,16 @@ class TrainerHomeScreen extends ConsumerWidget {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               title: Text(
-                (mutOn(8862) ? (!(isArabic)) : (isArabic))
+                (mutOn(8905) ? (!(isArabic)) : (isArabic))
                     ? '${AppConstants.appNameAr} - المدرب'
                     : '${AppConstants.appName} Trainer',
                 style: theme.textTheme.titleLarge,
               ),
               actions: [
-                if ((mutOn(8863) ? (!(flags.isEnabled(FeatureFlagKeys.communicationChat))) : (flags.isEnabled(FeatureFlagKeys.communicationChat))))
+                if ((mutOn(8906) ? (!(flags.isEnabled(FeatureFlagKeys.communicationChat))) : (flags.isEnabled(FeatureFlagKeys.communicationChat))))
                   IconButton(
                     icon: const Icon(Icons.chat_bubble_outline_rounded),
-                    tooltip: (mutOn(8864) ? (!(isArabic)) : (isArabic)) ? 'الرسائل' : 'Messages',
+                    tooltip: (mutOn(8907) ? (!(isArabic)) : (isArabic)) ? 'الرسائل' : 'Messages',
                     onPressed: () => context.push(AppRoutes.chatList),
                   ),
                 const NotificationBell(),
@@ -79,7 +79,7 @@ class TrainerHomeScreen extends ConsumerWidget {
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _GreetingHero(
-                    fullName: (mutOn(8865) ? (!(fullName.isEmpty)) : mutOn(8866) ? (fullName.isNotEmpty) : (fullName.isEmpty)) ? firstName : fullName,
+                    fullName: (mutOn(8908) ? (!(fullName.isEmpty)) : mutOn(8909) ? (fullName.isNotEmpty) : (fullName.isEmpty)) ? firstName : fullName,
                     isArabic: isArabic,
                     todayLabel: todayLabel,
                   ),
@@ -91,40 +91,40 @@ class TrainerHomeScreen extends ConsumerWidget {
                     error: (_, __) => const SizedBox.shrink(),
                   ),
                   // PT gyms: the coach's clients with sessions left and one-tap logging.
-                  if ((mutOn(8867) ? (!(ptClients)) : (ptClients))) ...[
+                  if ((mutOn(8910) ? (!(ptClients)) : (ptClients))) ...[
                     const SizedBox(height: 24),
                     SectionHeader(
-                      title: (mutOn(8868) ? (!(isArabic)) : (isArabic)) ? 'عملائي' : 'My clients',
-                      actionText: (mutOn(8869) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View All',
+                      title: (mutOn(8911) ? (!(isArabic)) : (isArabic)) ? 'عملائي' : 'My clients',
+                      actionText: (mutOn(8912) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View All',
                       onAction: () => context.go(AppRoutes.clients),
                     ),
                     const PtClientsPanel(),
-                    if ((mutOn(8870) ? (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) || flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) : (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)))) ...[
+                    if ((mutOn(8913) ? (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) || flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)) : (flags.isEnabled(FeatureFlagKeys.ptTrainingPlan) && flags.isEnabled(FeatureFlagKeys.ptPlanAssignment)))) ...[
                       const QuietClientsCard(),
                       const NoPlanClientsCard(),
                     ],
-                    if ((mutOn(8871) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) : (flags.isEnabled(FeatureFlagKeys.ptTrialRecap)))) ...[
+                    if ((mutOn(8914) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) : (flags.isEnabled(FeatureFlagKeys.ptTrialRecap)))) ...[
                       const SizedBox(height: 8),
                       const FinishedTrialsPanel(),
                     ],
                     const FinishedPackagesPanel(),
                   ],
-                  if ((mutOn(8872) ? (!(booking)) : (booking))) ...[
+                  if ((mutOn(8915) ? (!(booking)) : (booking))) ...[
                     const SizedBox(height: 24),
                     SectionHeader(
-                      title: (mutOn(8873) ? (!(isArabic)) : (isArabic)) ? 'جدول اليوم' : "Today's Schedule",
-                      actionText: (mutOn(8874) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View All',
+                      title: (mutOn(8916) ? (!(isArabic)) : (isArabic)) ? 'جدول اليوم' : "Today's Schedule",
+                      actionText: (mutOn(8917) ? (!(isArabic)) : (isArabic)) ? 'عرض الكل' : 'View All',
                       onAction: () => context.go(AppRoutes.schedule),
                     ),
                     dashboard.whenLastData(
                       data: (data) {
-                        if ((mutOn(8875) ? (!(data.todaySessions.isEmpty)) : mutOn(8876) ? (data.todaySessions.isNotEmpty) : (data.todaySessions.isEmpty))) {
+                        if ((mutOn(8918) ? (!(data.todaySessions.isEmpty)) : mutOn(8919) ? (data.todaySessions.isNotEmpty) : (data.todaySessions.isEmpty))) {
                           return EmptyState(
                             icon: Icons.event_available,
-                            title: (mutOn(8877) ? (!(isArabic)) : (isArabic))
+                            title: (mutOn(8920) ? (!(isArabic)) : (isArabic))
                                 ? 'لا توجد جلسات اليوم'
                                 : 'No sessions today',
-                            subtitle: (mutOn(8878) ? (!(isArabic)) : (isArabic))
+                            subtitle: (mutOn(8921) ? (!(isArabic)) : (isArabic))
                                 ? 'استمتع بيوم إجازتك!'
                                 : 'Enjoy your day off!',
                           );
@@ -158,10 +158,10 @@ class TrainerHomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
-                  if ((mutOn(8879) ? (!(_QuickActionsGrid.hasActions(flags))) : (_QuickActionsGrid.hasActions(flags)))) ...[
+                  if ((mutOn(8922) ? (!(_QuickActionsGrid.hasActions(flags))) : (_QuickActionsGrid.hasActions(flags)))) ...[
                     const SizedBox(height: 24),
                     SectionHeader(
-                      title: (mutOn(8880) ? (!(isArabic)) : (isArabic)) ? 'إجراءات سريعة' : 'Quick Actions',
+                      title: (mutOn(8923) ? (!(isArabic)) : (isArabic)) ? 'إجراءات سريعة' : 'Quick Actions',
                     ),
                     const SizedBox(height: 8),
                     _QuickActionsGrid(isArabic: isArabic),
@@ -197,7 +197,7 @@ class _GreetingHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final greeting = _greeting(isArabic);
-    final welcome = (mutOn(8881) ? (!(isArabic)) : (isArabic)) ? 'كابتن $fullName' : 'Coach $fullName';
+    final welcome = (mutOn(8924) ? (!(isArabic)) : (isArabic)) ? 'كابتن $fullName' : 'Coach $fullName';
 
     return AppCard.gradient(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -206,7 +206,7 @@ class _GreetingHero extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: (mutOn(8882) ? (MainAxisSize.max) : (MainAxisSize.min)),
+              mainAxisSize: (mutOn(8925) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Text(
                   todayLabel,
@@ -262,9 +262,9 @@ class _GreetingHero extends StatelessWidget {
 
   String _greeting(bool ar) {
     final h = DateTime.now().hour;
-    if ((mutOn(8883) ? (h <= 12) : mutOn(8884) ? (h >= 12) : (h < 12))) return (mutOn(8885) ? (!(ar)) : (ar)) ? 'صباح الخير،' : 'Good morning,';
-    if ((mutOn(8886) ? (h <= 17) : mutOn(8887) ? (h >= 17) : (h < 17))) return (mutOn(8888) ? (!(ar)) : (ar)) ? 'مساء النور،' : 'Good afternoon,';
-    return (mutOn(8889) ? (!(ar)) : (ar)) ? 'مساء الخير،' : 'Good evening,';
+    if ((mutOn(8926) ? (h <= 12) : mutOn(8927) ? (h >= 12) : (h < 12))) return (mutOn(8928) ? (!(ar)) : (ar)) ? 'صباح الخير،' : 'Good morning,';
+    if ((mutOn(8929) ? (h <= 17) : mutOn(8930) ? (h >= 17) : (h < 17))) return (mutOn(8931) ? (!(ar)) : (ar)) ? 'مساء النور،' : 'Good afternoon,';
+    return (mutOn(8932) ? (!(ar)) : (ar)) ? 'مساء الخير،' : 'Good evening,';
   }
 }
 
@@ -296,31 +296,31 @@ class _StatsRow extends StatelessWidget {
     final showMessages = flags.isEnabled(FeatureFlagKeys.communicationChat);
     return Row(
       children: [
-        if ((mutOn(8890) ? (!(showBookings)) : (showBookings)))
+        if ((mutOn(8933) ? (!(showBookings)) : (showBookings)))
           Expanded(
             child: StatCard(
-              label: (mutOn(8891) ? (!(isArabic)) : (isArabic)) ? 'حجوزات معلقة' : 'Pending',
+              label: (mutOn(8934) ? (!(isArabic)) : (isArabic)) ? 'حجوزات معلقة' : 'Pending',
               value: '${data.pendingBookings}',
               icon: Icons.pending_actions,
               iconColor: AppColors.warning,
               onTap: () => context.push(AppRoutes.bookingRequests),
             ),
           ),
-        if ((mutOn(8892) ? (!(showBookings)) : (showBookings))) const SizedBox(width: 12),
-        if ((mutOn(8893) ? (!(showMessages)) : (showMessages)))
+        if ((mutOn(8935) ? (!(showBookings)) : (showBookings))) const SizedBox(width: 12),
+        if ((mutOn(8936) ? (!(showMessages)) : (showMessages)))
           Expanded(
             child: StatCard(
-              label: (mutOn(8894) ? (!(isArabic)) : (isArabic)) ? 'رسائل' : 'Messages',
+              label: (mutOn(8937) ? (!(isArabic)) : (isArabic)) ? 'رسائل' : 'Messages',
               value: '${data.unreadMessages}',
               icon: Icons.chat_bubble_outline,
               iconColor: AppColors.info,
               onTap: () => context.push(AppRoutes.chatList),
             ),
           ),
-        if ((mutOn(8895) ? (!(showMessages)) : (showMessages))) const SizedBox(width: 12),
+        if ((mutOn(8938) ? (!(showMessages)) : (showMessages))) const SizedBox(width: 12),
         Expanded(
           child: StatCard(
-            label: (mutOn(8896) ? (!(isArabic)) : (isArabic)) ? 'عملاء' : 'Clients',
+            label: (mutOn(8939) ? (!(isArabic)) : (isArabic)) ? 'عملاء' : 'Clients',
             value: '${data.totalClients}',
             icon: Icons.people_outline,
             iconColor: AppColors.success,
@@ -344,43 +344,43 @@ class _SessionCard extends ConsumerWidget {
   });
 
   static bool _canStartSession(String status, {bool testMode = false}) {
-    final s = (mutOn(8897) ? (status.toUpperCase()) : (status.toLowerCase()));
-    if ((mutOn(8898) ? (testMode || s == 'pending') : (testMode && (mutOn(8899) ? (s != 'pending') : (s == 'pending'))))) return (mutOn(8900) ? (false) : (true));
-    return (mutOn(8901) ? (s == 'confirmed' ||
+    final s = (mutOn(8940) ? (status.toUpperCase()) : (status.toLowerCase()));
+    if ((mutOn(8941) ? (testMode || s == 'pending') : (testMode && (mutOn(8942) ? (s != 'pending') : (s == 'pending'))))) return (mutOn(8943) ? (false) : (true));
+    return (mutOn(8944) ? (s == 'confirmed' ||
         s == 'scheduled' ||
         s == 'inprogress' &&
-        s == 'in_progress') : ((mutOn(8902) ? (s == 'confirmed' ||
+        s == 'in_progress') : ((mutOn(8945) ? (s == 'confirmed' ||
         s == 'scheduled' &&
-        s == 'inprogress') : ((mutOn(8903) ? (s == 'confirmed' &&
-        s == 'scheduled') : ((mutOn(8904) ? (s != 'confirmed') : (s == 'confirmed')) ||
-        (mutOn(8905) ? (s != 'scheduled') : (s == 'scheduled')))) ||
-        (mutOn(8906) ? (s != 'inprogress') : (s == 'inprogress')))) ||
-        (mutOn(8907) ? (s != 'in_progress') : (s == 'in_progress'))));
+        s == 'inprogress') : ((mutOn(8946) ? (s == 'confirmed' &&
+        s == 'scheduled') : ((mutOn(8947) ? (s != 'confirmed') : (s == 'confirmed')) ||
+        (mutOn(8948) ? (s != 'scheduled') : (s == 'scheduled')))) ||
+        (mutOn(8949) ? (s != 'inprogress') : (s == 'inprogress')))) ||
+        (mutOn(8950) ? (s != 'in_progress') : (s == 'in_progress'))));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final isArabic = (mutOn(8908) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
-    final timeStr = DateFormat('hh:mm a', (mutOn(8909) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
+    final isArabic = (mutOn(8951) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final timeStr = DateFormat('hh:mm a', (mutOn(8952) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
         .format(session.scheduledAt);
     // Trigger BE testing-mode fetch so the local mirror stays fresh; the value
     // we evaluate against is still the synced [testModeProvider].
-    if (!mutOn(8910)) { ref.watch(serverTestingModeProvider); }
+    if (!mutOn(8953)) { ref.watch(serverTestingModeProvider); }
     final testMode = ref.watch(testModeProvider);
     final canStart = _canStartSession(session.status, testMode: testMode);
-    final isNext = (mutOn(8911) ? (session.scheduledAt.isAfter(DateTime.now()) || canStart) : ((mutOn(8912) ? (session.scheduledAt.isBefore(DateTime.now())) : (session.scheduledAt.isAfter(DateTime.now()))) && canStart));
+    final isNext = (mutOn(8954) ? (session.scheduledAt.isAfter(DateTime.now()) || canStart) : ((mutOn(8955) ? (session.scheduledAt.isBefore(DateTime.now())) : (session.scheduledAt.isAfter(DateTime.now()))) && canStart));
 
     return AppCard(
       onTap:
-          (mutOn(8913) ? (!(canStart)) : (canStart)) ? () => context.push('/sessions/${session.id}/live') : null,
+          (mutOn(8956) ? (!(canStart)) : (canStart)) ? () => context.push('/sessions/${session.id}/live') : null,
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: (mutOn(8914) ? (!(isNext)) : (isNext))
+              color: (mutOn(8957) ? (!(isNext)) : (isNext))
                   ? theme.colorScheme.primary.withOpacity(0.1)
                   : AppColors.grey100,
               borderRadius: BorderRadius.circular(10),
@@ -391,12 +391,12 @@ class _SessionCard extends ConsumerWidget {
                   timeStr,
                   style: theme.textTheme.titleSmall?.copyWith(
                     color:
-                        (mutOn(8915) ? (!(isNext)) : (isNext)) ? theme.colorScheme.primary : AppColors.grey600,
+                        (mutOn(8958) ? (!(isNext)) : (isNext)) ? theme.colorScheme.primary : AppColors.grey600,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  '${session.durationMinutes} ${(mutOn(8916) ? (!(isArabic)) : (isArabic)) ? 'د' : 'min'}',
+                  '${session.durationMinutes} ${(mutOn(8959) ? (!(isArabic)) : (isArabic)) ? 'د' : 'min'}',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -408,9 +408,9 @@ class _SessionCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  ((mutOn(8917) ? (memberName != null || memberName!.isNotEmpty) : (memberName != null && (mutOn(8919) ? (memberName!.isEmpty) : (memberName!.isNotEmpty)))))
+                  ((mutOn(8960) ? (memberName != null || memberName!.isNotEmpty) : (memberName != null && (mutOn(8962) ? (memberName!.isEmpty) : (memberName!.isNotEmpty)))))
                       ? memberName!
-                      : ((mutOn(8920) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client'),
+                      : ((mutOn(8963) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -428,7 +428,7 @@ class _SessionCard extends ConsumerWidget {
               ],
             ),
           ),
-          if ((mutOn(8921) ? (!(isNext)) : (isNext)))
+          if ((mutOn(8964) ? (!(isNext)) : (isNext)))
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -436,7 +436,7 @@ class _SessionCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                (mutOn(8922) ? (!(isArabic)) : (isArabic)) ? 'التالي' : 'NEXT',
+                (mutOn(8965) ? (!(isArabic)) : (isArabic)) ? 'التالي' : 'NEXT',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
@@ -533,28 +533,28 @@ class _QuickActionsGrid extends ConsumerWidget {
     bool testMode = false,
   }) {
     bool isScheduled(String s) {
-      final l = (mutOn(8943) ? (s.toUpperCase()) : (s.toLowerCase()));
-      return (mutOn(8944) ? (l == 'confirmed' ||
+      final l = (mutOn(8986) ? (s.toUpperCase()) : (s.toLowerCase()));
+      return (mutOn(8987) ? (l == 'confirmed' ||
           l == 'scheduled' &&
-          (testMode && l == 'pending')) : ((mutOn(8945) ? (l == 'confirmed' &&
-          l == 'scheduled') : ((mutOn(8946) ? (l != 'confirmed') : (l == 'confirmed')) ||
-          (mutOn(8947) ? (l != 'scheduled') : (l == 'scheduled')))) ||
-          ((mutOn(8948) ? (testMode || l == 'pending') : (testMode && (mutOn(8949) ? (l != 'pending') : (l == 'pending')))))));
+          (testMode && l == 'pending')) : ((mutOn(8988) ? (l == 'confirmed' &&
+          l == 'scheduled') : ((mutOn(8989) ? (l != 'confirmed') : (l == 'confirmed')) ||
+          (mutOn(8990) ? (l != 'scheduled') : (l == 'scheduled')))) ||
+          ((mutOn(8991) ? (testMode || l == 'pending') : (testMode && (mutOn(8992) ? (l != 'pending') : (l == 'pending')))))));
     }
 
     bool isInProgress(String s) {
-      final l = (mutOn(8950) ? (s.toUpperCase()) : (s.toLowerCase()));
-      return (mutOn(8951) ? (l == 'inprogress' && l == 'in_progress') : ((mutOn(8952) ? (l != 'inprogress') : (l == 'inprogress')) || (mutOn(8953) ? (l != 'in_progress') : (l == 'in_progress'))));
+      final l = (mutOn(8993) ? (s.toUpperCase()) : (s.toLowerCase()));
+      return (mutOn(8994) ? (l == 'inprogress' && l == 'in_progress') : ((mutOn(8995) ? (l != 'inprogress') : (l == 'inprogress')) || (mutOn(8996) ? (l != 'in_progress') : (l == 'in_progress'))));
     }
 
     final active = todaySessions.where((s) => isInProgress(s.status)).toList();
-    if ((mutOn(8954) ? (!(active.isNotEmpty)) : mutOn(8955) ? (active.isEmpty) : (active.isNotEmpty))) {
-      if (!mutOn(8956)) { active.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt)); }
-      return (mutOn(8957) ? (active.last) : (active.first));
+    if ((mutOn(8997) ? (!(active.isNotEmpty)) : mutOn(8998) ? (active.isEmpty) : (active.isNotEmpty))) {
+      if (!mutOn(8999)) { active.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt)); }
+      return (mutOn(9000) ? (active.last) : (active.first));
     }
     final upcoming = todaySessions.where((s) => isScheduled(s.status)).toList()
       ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-    return (mutOn(8958) ? (!(upcoming.isNotEmpty)) : mutOn(8959) ? (upcoming.isEmpty) : (upcoming.isNotEmpty)) ? (mutOn(8960) ? (upcoming.last) : (upcoming.first)) : null;
+    return (mutOn(9001) ? (!(upcoming.isNotEmpty)) : mutOn(9002) ? (upcoming.isEmpty) : (upcoming.isNotEmpty)) ? (mutOn(9003) ? (upcoming.last) : (upcoming.first)) : null;
   }
 
   @override
@@ -565,36 +565,36 @@ class _QuickActionsGrid extends ConsumerWidget {
 
     final flags = ref.watch(featureFlagsProvider);
     final actions = [
-      if ((mutOn(8961) ? (!(flags.isEnabled(FeatureFlagKeys.schedulingBooking))) : (flags.isEnabled(FeatureFlagKeys.schedulingBooking))))
+      if ((mutOn(9004) ? (!(flags.isEnabled(FeatureFlagKeys.schedulingBooking))) : (flags.isEnabled(FeatureFlagKeys.schedulingBooking))))
         _QuickAction(
           icon: Icons.play_circle_outline,
-          label: (mutOn(8962) ? (!(isArabic)) : (isArabic)) ? 'بدء جلسة' : 'Start Session',
+          label: (mutOn(9005) ? (!(isArabic)) : (isArabic)) ? 'بدء جلسة' : 'Start Session',
           onTap: () {
             final target =
                 _nextStartableSession(todaySessions, testMode: testMode);
             if (target != null) {
-              if (!mutOn(8964)) { context.push('/sessions/${target.id}/live'); }
+              if (!mutOn(9007)) { context.push('/sessions/${target.id}/live'); }
             } else {
-              if (!mutOn(8965)) { context.go(AppRoutes.schedule); }
+              if (!mutOn(9008)) { context.go(AppRoutes.schedule); }
             }
           },
         ),
-      if ((mutOn(8966) ? (!(flags.isEnabled(FeatureFlagKeys.trainingWorkouts))) : (flags.isEnabled(FeatureFlagKeys.trainingWorkouts))))
+      if ((mutOn(9009) ? (!(flags.isEnabled(FeatureFlagKeys.trainingWorkouts))) : (flags.isEnabled(FeatureFlagKeys.trainingWorkouts))))
         _QuickAction(
           icon: Icons.fitness_center,
-          label: (mutOn(8967) ? (!(isArabic)) : (isArabic)) ? 'بناء تمرين' : 'Build Workout',
+          label: (mutOn(9010) ? (!(isArabic)) : (isArabic)) ? 'بناء تمرين' : 'Build Workout',
           onTap: () => context.push(AppRoutes.workoutBuilder),
         ),
-      if ((mutOn(8968) ? (!(flags.isEnabled(FeatureFlagKeys.schedulingBooking))) : (flags.isEnabled(FeatureFlagKeys.schedulingBooking))))
+      if ((mutOn(9011) ? (!(flags.isEnabled(FeatureFlagKeys.schedulingBooking))) : (flags.isEnabled(FeatureFlagKeys.schedulingBooking))))
         _QuickAction(
           icon: Icons.calendar_month,
-          label: (mutOn(8969) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule',
+          label: (mutOn(9012) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule',
           onTap: () => context.go(AppRoutes.schedule),
         ),
-      if ((mutOn(8970) ? (!(flags.isEnabled(FeatureFlagKeys.communicationChat))) : (flags.isEnabled(FeatureFlagKeys.communicationChat))))
+      if ((mutOn(9013) ? (!(flags.isEnabled(FeatureFlagKeys.communicationChat))) : (flags.isEnabled(FeatureFlagKeys.communicationChat))))
         _QuickAction(
           icon: Icons.chat_outlined,
-          label: (mutOn(8971) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
+          label: (mutOn(9014) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
           onTap: () => context.push(AppRoutes.chatList),
         ),
     ];
@@ -607,7 +607,7 @@ class _QuickActionsGrid extends ConsumerWidget {
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
       // Wider than tall on a tablet, so four tiles don't turn into four tall slabs.
-      childAspectRatio: (mutOn(8972) ? (MediaQuery.sizeOf(context).width > Breakpoints.md) : mutOn(8973) ? (MediaQuery.sizeOf(context).width < Breakpoints.md) : (MediaQuery.sizeOf(context).width >= Breakpoints.md)) ? 1.6 : 0.85,
+      childAspectRatio: (mutOn(9015) ? (MediaQuery.sizeOf(context).width > Breakpoints.md) : mutOn(9016) ? (MediaQuery.sizeOf(context).width < Breakpoints.md) : (MediaQuery.sizeOf(context).width >= Breakpoints.md)) ? 1.6 : 0.85,
       children: actions.map((a) => _QuickActionTile(action: a)).toList(),
     );
   }
@@ -620,7 +620,7 @@ class _QuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = (mutOn(8974) ? (theme.brightness != Brightness.dark) : (theme.brightness == Brightness.dark));
+    final isDark = (mutOn(9017) ? (theme.brightness != Brightness.dark) : (theme.brightness == Brightness.dark));
     return AppCard.outlined(
       onTap: action.onTap,
       padding: const EdgeInsets.all(10),
@@ -632,8 +632,8 @@ class _QuickActionTile extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  theme.colorScheme.primary.withOpacity((mutOn(8975) ? (!(isDark)) : (isDark)) ? 0.25 : 0.14),
-                  theme.colorScheme.primary.withOpacity((mutOn(8976) ? (!(isDark)) : (isDark)) ? 0.1 : 0.06),
+                  theme.colorScheme.primary.withOpacity((mutOn(9018) ? (!(isDark)) : (isDark)) ? 0.25 : 0.14),
+                  theme.colorScheme.primary.withOpacity((mutOn(9019) ? (!(isDark)) : (isDark)) ? 0.1 : 0.06),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -685,7 +685,7 @@ class _MonthSummary extends StatelessWidget {
     final theme = Theme.of(context);
     final monthName = DateFormat(
       'MMMM',
-      (mutOn(8977) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
+      (mutOn(9020) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en',
     ).format(DateTime.now());
 
     return AppCard(
@@ -707,7 +707,7 @@ class _MonthSummary extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  (mutOn(8978) ? (!(isArabic)) : (isArabic)) ? 'ملخص $monthName' : '$monthName summary',
+                  (mutOn(9021) ? (!(isArabic)) : (isArabic)) ? 'ملخص $monthName' : '$monthName summary',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -722,21 +722,21 @@ class _MonthSummary extends StatelessWidget {
             children: [
               _SummaryItem(
                 value: '${data.sessionsCompletedThisMonth}',
-                label: (mutOn(8979) ? (!(isArabic)) : (isArabic)) ? 'حصص مكتملة' : 'Sessions Done',
+                label: (mutOn(9022) ? (!(isArabic)) : (isArabic)) ? 'حصص مكتملة' : 'Sessions Done',
                 icon: Icons.check_circle_outline,
               ),
               const SizedBox(width: 16),
               _SummaryItem(
                 value: '${data.newClientsThisMonth}',
-                label: (mutOn(8980) ? (!(isArabic)) : (isArabic)) ? 'عملاء جدد' : 'New Clients',
+                label: (mutOn(9023) ? (!(isArabic)) : (isArabic)) ? 'عملاء جدد' : 'New Clients',
                 icon: Icons.person_add_outlined,
               ),
               const SizedBox(width: 16),
               _SummaryItem(
-                value: (mutOn(8981) ? (data.averageRating >= 0) : mutOn(8982) ? (data.averageRating <= 0) : (data.averageRating > 0))
+                value: (mutOn(9024) ? (data.averageRating >= 0) : mutOn(9025) ? (data.averageRating <= 0) : (data.averageRating > 0))
                     ? data.averageRating.toStringAsFixed(1)
                     : '-',
-                label: (mutOn(8983) ? (!(isArabic)) : (isArabic)) ? 'متوسط التقييم' : 'Avg Rating',
+                label: (mutOn(9026) ? (!(isArabic)) : (isArabic)) ? 'متوسط التقييم' : 'Avg Rating',
                 icon: Icons.star_outline,
               ),
             ],

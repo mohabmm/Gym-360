@@ -24,13 +24,13 @@ class UpgradePrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(3921) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(3932) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     final featureName = _getFeatureDisplayName(featureCode, isArabic);
     final featureIcon = _getFeatureIcon(featureCode);
 
-    if ((mutOn(3922) ? (!(compact)) : (compact))) {
+    if ((mutOn(3933) ? (!(compact)) : (compact))) {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -44,7 +44,7 @@ class UpgradePrompt extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                (mutOn(3923) ? (!(isArabic)) : (isArabic))
+                (mutOn(3934) ? (!(isArabic)) : (isArabic))
                     ? 'متوفر في خطة $requiredPlan'
                     : 'Available on $requiredPlan plan',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -54,7 +54,7 @@ class UpgradePrompt extends StatelessWidget {
             ),
             TextButton(
               onPressed: onUpgrade,
-              child: Text((mutOn(3924) ? (!(isArabic)) : (isArabic)) ? 'ترقية' : 'Upgrade'),
+              child: Text((mutOn(3935) ? (!(isArabic)) : (isArabic)) ? 'ترقية' : 'Upgrade'),
             ),
           ],
         ),
@@ -65,7 +65,7 @@ class UpgradePrompt extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisSize: (mutOn(3925) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(3936) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             Container(
               padding: const EdgeInsets.all(20),
@@ -81,13 +81,13 @@ class UpgradePrompt extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              (mutOn(3926) ? (!(isArabic)) : (isArabic)) ? 'افتح $featureName' : 'Unlock $featureName',
+              (mutOn(3937) ? (!(isArabic)) : (isArabic)) ? 'افتح $featureName' : 'Unlock $featureName',
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
-              (mutOn(3927) ? (!(isArabic)) : (isArabic))
+              (mutOn(3938) ? (!(isArabic)) : (isArabic))
                   ? 'هذه الميزة متوفرة في خطة $requiredPlan'
                   : 'Available on the $requiredPlan plan',
               textAlign: TextAlign.center,
@@ -97,7 +97,7 @@ class UpgradePrompt extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             AppButton(
-              text: (mutOn(3928) ? (!(isArabic)) : (isArabic)) ? 'ترقية الآن' : 'Upgrade Now',
+              text: (mutOn(3939) ? (!(isArabic)) : (isArabic)) ? 'ترقية الآن' : 'Upgrade Now',
               onPressed: onUpgrade,
               icon: Icons.rocket_launch_outlined,
               width: 220,
@@ -105,7 +105,7 @@ class UpgradePrompt extends StatelessWidget {
             const SizedBox(height: 12),
             if (onDismiss != null)
               AppButton.text(
-                text: (mutOn(3930) ? (!(isArabic)) : (isArabic)) ? 'ربما لاحقا' : 'Maybe Later',
+                text: (mutOn(3941) ? (!(isArabic)) : (isArabic)) ? 'ربما لاحقا' : 'Maybe Later',
                 onPressed: onDismiss,
                 width: 220,
               ),
@@ -169,7 +169,7 @@ class UpgradePrompt extends StatelessWidget {
 
     final entry = names[code];
     if (entry != null) {
-      return (mutOn(3932) ? (!(isArabic)) : (isArabic)) ? entry['ar']! : entry['en']!;
+      return (mutOn(3943) ? (!(isArabic)) : (isArabic)) ? entry['ar']! : entry['en']!;
     }
     return code.replaceAll('_', ' ');
   }

@@ -35,7 +35,7 @@ class CheckInHeader extends StatelessWidget {
       lastDate: today,
       helpText: strings.checkInDate,
     );
-    if (picked != null) if (!mutOn(1842)) { onDate(picked); }
+    if (picked != null) if (!mutOn(1856)) { onDate(picked); }
   }
 
   @override
@@ -61,7 +61,7 @@ class CheckInHeader extends StatelessWidget {
               onPressed: () => _pick(context),
             ),
           ]),
-          if ((mutOn(1845) ? (!(alreadyRecorded)) : (alreadyRecorded))) ...[const SizedBox(height: 12), _Warning(text: strings.alreadyRecorded)],
+          if ((mutOn(1859) ? (!(alreadyRecorded)) : (alreadyRecorded))) ...[const SizedBox(height: 12), _Warning(text: strings.alreadyRecorded)],
         ],
       ),
     );

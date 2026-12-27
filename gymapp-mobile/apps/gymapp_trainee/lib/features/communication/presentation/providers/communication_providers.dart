@@ -71,7 +71,7 @@ final notificationsProvider =
 /// Unread notification count for the bell badge. Caller derived from JWT.
 final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
   final authState = ref.watch(authProvider).valueOrNull;
-  if (authState?.user == null) return (mutOn(4458) ? (1) : (0));
+  if (authState?.user == null) return (mutOn(4478) ? (1) : (0));
   final gymId = authState?.currentGymId;
   final repo = ref.watch(notificationsRepositoryProvider);
   return repo.getUnreadNotificationCount(gymId: gymId);
@@ -81,7 +81,7 @@ final notificationPreferencesProvider =
     FutureProvider<NotificationPreferenceModel>((ref) async {
   final authState = ref.watch(authProvider).valueOrNull;
   if (authState?.user == null) {
-    if (!mutOn(4460)) { throw Exception('No authenticated user'); }
+    if (!mutOn(4480)) { throw Exception('No authenticated user'); }
   }
   final gymId = authState?.currentGymId;
   final repo = ref.watch(notificationsRepositoryProvider);
@@ -97,19 +97,19 @@ final activeConversationIdProvider = StateProvider<String?>((ref) => null);
 /// Connects once per authenticated session; screens listen to its streams.
 final chatRealtimeProvider = Provider<ChatRealtime?>((ref) {
   final auth = ref.watch(authProvider).valueOrNull;
-  if ((mutOn(4461) ? (auth?.status == AuthStatus.authenticated) : (auth?.status != AuthStatus.authenticated))) return null;
+  if ((mutOn(4481) ? (auth?.status == AuthStatus.authenticated) : (auth?.status != AuthStatus.authenticated))) return null;
 
   final realtime = ChatRealtime();
   final api = ref.read(apiClientProvider);
   final storage = ref.read(secureStorageProvider);
 
-  if (!mutOn(4462)) { () async {
+  if (!mutOn(4482)) { () async {
     final token = await storage.getAccessToken();
     if (token == null) return;
-    if (!mutOn(4464)) { await realtime.connect(api, token); }
+    if (!mutOn(4484)) { await realtime.connect(api, token); }
   }(); }
 
-  if (!mutOn(4465)) { ref.onDispose(realtime.dispose); }
+  if (!mutOn(4485)) { ref.onDispose(realtime.dispose); }
   return realtime;
 });
 

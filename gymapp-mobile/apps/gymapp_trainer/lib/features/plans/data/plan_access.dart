@@ -17,10 +17,10 @@ class LimitedPlanStatus {
     if (json is! Map) return null;
     final map = Map<String, dynamic>.from(json);
     return LimitedPlanStatus(
-      planId: (mutOn(9795) ? (('')) : (map['planId'] as String? ?? '')),
+      planId: (mutOn(9838) ? (('')) : (map['planId'] as String? ?? '')),
       limit: PlanLimit.parse(map['limit'] as String?),
-      endsOn: (mutOn(9796) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(9797) ? (('')) : (map['endsOn'] as String? ?? ''))) ?? DateTime.now())),
-      hasEnded: (mutOn(9798) ? ((false)) : (map['hasEnded'] as bool? ?? (mutOn(9799) ? (true) : (false)))),
+      endsOn: (mutOn(9839) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(9840) ? (('')) : (map['endsOn'] as String? ?? ''))) ?? DateTime.now())),
+      hasEnded: (mutOn(9841) ? ((false)) : (map['hasEnded'] as bool? ?? (mutOn(9842) ? (true) : (false)))),
     );
   }
 }
@@ -37,13 +37,13 @@ class CoachPlanAccess {
 
   const CoachPlanAccess({this.limit = PlanLimit.none, this.limitedPlan, this.lengths = const []});
 
-  bool get isStarter => (mutOn(9800) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
+  bool get isStarter => (mutOn(9843) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
 
   factory CoachPlanAccess.fromJson(Map<String, dynamic> json) => CoachPlanAccess(
         limit: PlanLimit.parse(json['limit'] as String?),
         limitedPlan: LimitedPlanStatus.fromJson(json['limitedPlan']),
         lengths: [
-          for (final l in (mutOn(9801) ? ((const [])) : ((json['allowedLengths'] as List?) ?? const [])))
+          for (final l in (mutOn(9844) ? ((const [])) : ((json['allowedLengths'] as List?) ?? const [])))
             if (PlanLimit.parseLength(l as String?) case final length?) length,
         ],
       );

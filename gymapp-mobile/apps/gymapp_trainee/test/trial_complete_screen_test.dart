@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/providers.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/communication/presentation/providers/communication_providers.dart';
 import 'package:gymapp_trainee/features/membership/presentation/providers/membership_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/providers/exercise_progress_providers.dart';
 import 'package:gymapp_trainee/features/progress/presentation/screens/trial_complete_screen.dart';
@@ -20,10 +21,14 @@ class _Api implements ApiClient {
   Map<String, dynamic>? posted;
   Map<String, dynamic>? conversation;
 
+  /// The server does not open conversations: no signal, or chat is down.
+  bool chatIsDown = false;
+
   @override
   Future<T> post<T>(String path,
       {dynamic data, Map<String, dynamic>? queryParameters, required T Function(dynamic data) parser, dynamic cancelToken}) async {
     if (path == ApiEndpoints.conversations) {
+      if (chatIsDown) throw const ApiException(message: 'Bad gateway', statusCode: 502);
       conversation = Map<String, dynamic>.from(data as Map);
       return parser('conv-1');
     }
@@ -99,6 +104,8 @@ Future<_Api> _pump(
 }
 
 void main() {
+  group('asking the coach first', _askCoachTests);
+
   testWidgets('trial numbers, coach plan, active packages with the coach pick preselected', (tester) async {
     await _pump(tester, recap: _recap);
 
@@ -194,5 +201,36 @@ void main() {
     await _pump(tester, templates: const []);
     expect(find.byKey(const Key('trial_no_packages')), findsOneWidget);
     expect(find.byKey(const Key('trial_continue')), findsNothing);
+  });
+}
+
+void _askCoachTests() {
+  // The chat list alone cannot start a conversation: a member never written to saw it empty.
+  testWidgets('the chat page opens on that conversation, not on the list', (tester) async {
+    await _pump(tester, recap: _recap, flags: _withChat);
+    final container = ProviderScope.containerOf(tester.element(find.byType(TrialCompleteScreen)));
+
+    await tester.tap(find.byKey(const Key('trial_message_coach')));
+    await tester.pumpAndSettle();
+
+    expect(container.read(activeConversationIdProvider), 'conv-1');
+  });
+
+  testWidgets('a conversation that does not open says so and stays here, never an empty chat page', (tester) async {
+    final api = await _pump(tester, recap: _recap, flags: _withChat);
+    api.chatIsDown = true;
+
+    await tester.tap(find.byKey(const Key('trial_message_coach')));
+    await tester.pumpAndSettle();
+
+    expect(find.text("The chat didn't open. Try again, or ask the desk at the gym."), findsOneWidget);
+    expect(find.text('chat page'), findsNothing);
+  });
+
+  testWidgets('with chat on but no coach known yet, a line says who to ask instead of a dead button', (tester) async {
+    await _pump(tester, flags: _withChat);
+
+    expect(find.byKey(const Key('trial_message_coach')), findsNothing);
+    expect(find.textContaining('Ask your coach or the desk at the gym'), findsOneWidget);
   });
 }

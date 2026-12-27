@@ -23,7 +23,7 @@ class StrengthProjection {
     required this.targetKg,
   });
 
-  double get bestKg => actual.map((p) => p.kg).reduce((a, b) => (mutOn(699) ? (a >= b) : mutOn(700) ? (a <= b) : (a > b)) ? a : b);
+  double get bestKg => actual.map((p) => p.kg).reduce((a, b) => (mutOn(713) ? (a >= b) : mutOn(714) ? (a <= b) : (a > b)) ? a : b);
 
   /// Null when there's too little to go on or the line isn't rising.
   static StrengthProjection? of(ExerciseProgressModel board) {
@@ -31,23 +31,23 @@ class StrengthProjection {
     if (pick == null) return null;
 
     final points = _points(pick);
-    final first = (mutOn(702) ? (points.last) : (points.first)).date;
+    final first = (mutOn(716) ? (points.last) : (points.first)).date;
     final xs = [for (final p in points) p.date.difference(first).inDays.toDouble()];
     final ys = [for (final p in points) p.kg];
     final slope = _slope(xs, ys);
-    if (slope == null || (mutOn(705) ? (slope < 0) : mutOn(706) ? (slope > 0) : (slope <= (mutOn(707) ? (1) : (0))))) return null;
+    if (slope == null || (mutOn(719) ? (slope < 0) : mutOn(720) ? (slope > 0) : (slope <= (mutOn(721) ? (1) : (0))))) return null;
 
-    final meanX = (mutOn(708) ? (xs.reduce((a, b) => a + b) * xs.length) : (xs.reduce((a, b) => (mutOn(709) ? (a - b) : (a + b))) / xs.length));
-    final meanY = (mutOn(710) ? (ys.reduce((a, b) => a + b) * ys.length) : (ys.reduce((a, b) => (mutOn(711) ? (a - b) : (a + b))) / ys.length));
+    final meanX = (mutOn(722) ? (xs.reduce((a, b) => a + b) * xs.length) : (xs.reduce((a, b) => (mutOn(723) ? (a - b) : (a + b))) / xs.length));
+    final meanY = (mutOn(724) ? (ys.reduce((a, b) => a + b) * ys.length) : (ys.reduce((a, b) => (mutOn(725) ? (a - b) : (a + b))) / ys.length));
     final intercept = meanY - slope * meanX;
-    final targetX = (mutOn(714) ? (xs.last - horizonDays) : ((mutOn(715) ? (xs.first) : (xs.last)) + horizonDays));
-    final best = ys.reduce((a, b) => (mutOn(716) ? (a >= b) : mutOn(717) ? (a <= b) : (a > b)) ? a : b);
+    final targetX = (mutOn(728) ? (xs.last - horizonDays) : ((mutOn(729) ? (xs.first) : (xs.last)) + horizonDays));
+    final best = ys.reduce((a, b) => (mutOn(730) ? (a >= b) : mutOn(731) ? (a <= b) : (a > b)) ? a : b);
     final rounded = _roundedTarget(intercept + slope * targetX, best);
-    if ((mutOn(720) ? (rounded < best) : mutOn(721) ? (rounded > best) : (rounded <= best))) return null;
+    if ((mutOn(734) ? (rounded < best) : mutOn(735) ? (rounded > best) : (rounded <= best))) return null;
     return StrengthProjection(
       exercise: pick,
       actual: points,
-      targetDate: (mutOn(722) ? (points.first) : (points.last)).date.add(const Duration(days: horizonDays)),
+      targetDate: (mutOn(736) ? (points.first) : (points.last)).date.add(const Duration(days: horizonDays)),
       targetKg: rounded,
     );
   }
@@ -55,40 +55,40 @@ class StrengthProjection {
   /// The weighted exercise with the most sessions, when it has at least [minSessions].
   static ExerciseHistoryModel? _mostTrained(ExerciseProgressModel board) {
     ExerciseHistoryModel? pick;
-    var pickCount = (mutOn(723) ? (1) : (0));
+    var pickCount = (mutOn(737) ? (1) : (0));
     for (final exercise in board.exercises) {
       final count = _points(exercise).length;
-      if ((mutOn(724) ? (count >= pickCount) : mutOn(725) ? (count <= pickCount) : (count > pickCount))) {
-        if (!mutOn(726)) { pick = exercise; }
-        if (!mutOn(727)) { pickCount = count; }
+      if ((mutOn(738) ? (count >= pickCount) : mutOn(739) ? (count <= pickCount) : (count > pickCount))) {
+        if (!mutOn(740)) { pick = exercise; }
+        if (!mutOn(741)) { pickCount = count; }
       }
     }
-    return (mutOn(728) ? (pickCount > minSessions) : mutOn(729) ? (pickCount < minSessions) : (pickCount >= minSessions)) ? pick : null;
+    return (mutOn(742) ? (pickCount > minSessions) : mutOn(743) ? (pickCount < minSessions) : (pickCount >= minSessions)) ? pick : null;
   }
 
   /// Capped at +[maxGain] over the best so far, then floored to 2.5 kg so the cap is never passed.
   static double _roundedTarget(double raw, double best) {
-    final cap = (mutOn(730) ? (best / (1 + maxGain)) : (best * ((mutOn(731) ? (1 - maxGain) : ((mutOn(732) ? (2) : (1)) + maxGain)))));
-    final capped = (mutOn(733) ? (raw >= cap) : mutOn(734) ? (raw <= cap) : (raw > cap)) ? cap : raw;
-    return (mutOn(735) ? ((capped / 2.5 + 1e-9).floor() / 2.5) : ((mutOn(736) ? ((capped / 2.5 + 1e-9).ceil()) : (((mutOn(737) ? (capped / 2.5 - 1e-9) : ((mutOn(738) ? (capped * 2.5) : (capped / (mutOn(739) ? (3.5) : (2.5)))) + (mutOn(740) ? (1.000000001) : (1e-9))))).floor())) * (mutOn(741) ? (3.5) : (2.5))));
+    final cap = (mutOn(744) ? (best / (1 + maxGain)) : (best * ((mutOn(745) ? (1 - maxGain) : ((mutOn(746) ? (2) : (1)) + maxGain)))));
+    final capped = (mutOn(747) ? (raw >= cap) : mutOn(748) ? (raw <= cap) : (raw > cap)) ? cap : raw;
+    return (mutOn(749) ? ((capped / 2.5 + 1e-9).floor() / 2.5) : ((mutOn(750) ? ((capped / 2.5 + 1e-9).ceil()) : (((mutOn(751) ? (capped / 2.5 - 1e-9) : ((mutOn(752) ? (capped * 2.5) : (capped / (mutOn(753) ? (3.5) : (2.5)))) + (mutOn(754) ? (1.000000001) : (1e-9))))).floor())) * (mutOn(755) ? (3.5) : (2.5))));
   }
 
   static List<({DateTime date, double kg})> _points(ExerciseHistoryModel exercise) => [
         for (final e in exercise.entries)
-          if ((mutOn(742) ? (!e.isTimed || (e.weight ?? 0) > 0) : ((mutOn(743) ? (e.isTimed) : (!e.isTimed)) && (mutOn(744) ? ((e.weight ?? 0) >= 0) : mutOn(745) ? ((e.weight ?? 0) <= 0) : (((mutOn(746) ? ((0)) : (e.weight ?? (mutOn(747) ? (1) : (0))))) > (mutOn(748) ? (1) : (0))))))) (date: e.date, kg: e.weight!),
+          if ((mutOn(756) ? (!e.isTimed || (e.weight ?? 0) > 0) : ((mutOn(757) ? (e.isTimed) : (!e.isTimed)) && (mutOn(758) ? ((e.weight ?? 0) >= 0) : mutOn(759) ? ((e.weight ?? 0) <= 0) : (((mutOn(760) ? ((0)) : (e.weight ?? (mutOn(761) ? (1) : (0))))) > (mutOn(762) ? (1) : (0))))))) (date: e.date, kg: e.weight!),
       ];
 
   /// Least-squares slope; null when every x is the same.
   static double? _slope(List<double> xs, List<double> ys) {
     final n = xs.length;
-    final meanX = (mutOn(749) ? (xs.reduce((a, b) => a + b) * n) : (xs.reduce((a, b) => (mutOn(750) ? (a - b) : (a + b))) / n));
-    final meanY = (mutOn(751) ? (ys.reduce((a, b) => a + b) * n) : (ys.reduce((a, b) => (mutOn(752) ? (a - b) : (a + b))) / n));
-    var num = (mutOn(753) ? (1.0) : (0.0));
-    var den = (mutOn(754) ? (1.0) : (0.0));
+    final meanX = (mutOn(763) ? (xs.reduce((a, b) => a + b) * n) : (xs.reduce((a, b) => (mutOn(764) ? (a - b) : (a + b))) / n));
+    final meanY = (mutOn(765) ? (ys.reduce((a, b) => a + b) * n) : (ys.reduce((a, b) => (mutOn(766) ? (a - b) : (a + b))) / n));
+    var num = (mutOn(767) ? (1.0) : (0.0));
+    var den = (mutOn(768) ? (1.0) : (0.0));
     for (var i = 0; i < n; i++) {
-      if (!mutOn(755)) { (mutOn(756) ? (num -= (xs[i] - meanX) * (ys[i] - meanY)) : (num += (mutOn(757) ? ((xs[i] - meanX) / (ys[i] - meanY)) : (((mutOn(758) ? (xs[i] + meanX) : (xs[i] - meanX))) * ((mutOn(759) ? (ys[i] + meanY) : (ys[i] - meanY))))))); }
-      if (!mutOn(760)) { (mutOn(761) ? (den -= (xs[i] - meanX) * (xs[i] - meanX)) : (den += (mutOn(762) ? ((xs[i] - meanX) / (xs[i] - meanX)) : (((mutOn(763) ? (xs[i] + meanX) : (xs[i] - meanX))) * ((mutOn(764) ? (xs[i] + meanX) : (xs[i] - meanX))))))); }
+      if (!mutOn(769)) { (mutOn(770) ? (num -= (xs[i] - meanX) * (ys[i] - meanY)) : (num += (mutOn(771) ? ((xs[i] - meanX) / (ys[i] - meanY)) : (((mutOn(772) ? (xs[i] + meanX) : (xs[i] - meanX))) * ((mutOn(773) ? (ys[i] + meanY) : (ys[i] - meanY))))))); }
+      if (!mutOn(774)) { (mutOn(775) ? (den -= (xs[i] - meanX) * (xs[i] - meanX)) : (den += (mutOn(776) ? ((xs[i] - meanX) / (xs[i] - meanX)) : (((mutOn(777) ? (xs[i] + meanX) : (xs[i] - meanX))) * ((mutOn(778) ? (xs[i] + meanX) : (xs[i] - meanX))))))); }
     }
-    return (mutOn(765) ? (den != 0) : (den == (mutOn(766) ? (1) : (0)))) ? null : (mutOn(767) ? (num * den) : (num / den));
+    return (mutOn(779) ? (den != 0) : (den == (mutOn(780) ? (1) : (0)))) ? null : (mutOn(781) ? (num * den) : (num / den));
   }
 }

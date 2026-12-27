@@ -20,31 +20,31 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(8561)) { _messageController.dispose(); }
+    if (!mutOn(8594)) { _messageController.dispose(); }
     super.dispose();
   }
 
   Future<void> _send() async {
     final content = _messageController.text.trim();
-    if ((mutOn(8562) ? (!(content.isEmpty)) : mutOn(8563) ? (content.isNotEmpty) : (content.isEmpty))) return;
+    if ((mutOn(8595) ? (!(content.isEmpty)) : mutOn(8596) ? (content.isNotEmpty) : (content.isEmpty))) return;
 
-    if (!mutOn(8564)) { setState(() => _isSending = (mutOn(8565) ? (false) : (true))); }
+    if (!mutOn(8597)) { setState(() => _isSending = (mutOn(8598) ? (false) : (true))); }
     try {
       final authState = ref.read(authProvider);
       final senderId = authState.user?.id;
       final gymId = ref.read(activeGymIdProvider);
-      if ((mutOn(8566) ? (senderId == null && gymId == null) : (senderId == null || gymId == null))) {
-        if (!mutOn(8569)) { throw Exception('No authenticated sender or active gym'); }
+      if ((mutOn(8599) ? (senderId == null && gymId == null) : (senderId == null || gymId == null))) {
+        if (!mutOn(8602)) { throw Exception('No authenticated sender or active gym'); }
       }
 
       final roster = await ref.read(clientRosterProvider.future);
       final recipientIds = roster.map((c) => c.user.id).toList();
-      if ((mutOn(8570) ? (!(recipientIds.isEmpty)) : mutOn(8571) ? (recipientIds.isNotEmpty) : (recipientIds.isEmpty))) {
-        if (!mutOn(8572)) { throw Exception('No recipients available'); }
+      if ((mutOn(8603) ? (!(recipientIds.isEmpty)) : mutOn(8604) ? (recipientIds.isNotEmpty) : (recipientIds.isEmpty))) {
+        if (!mutOn(8605)) { throw Exception('No recipients available'); }
       }
 
       final apiClient = ref.read(apiClientProvider);
-      if (!mutOn(8573)) { await apiClient.postVoid(
+      if (!mutOn(8606)) { await apiClient.postVoid(
         ApiEndpoints.broadcast,
         data: {
           'gymId': gymId,
@@ -53,37 +53,37 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
           'recipientIds': recipientIds,
         },
       ); }
-      if (!mutOn(8574)) { setState(() => _sent = (mutOn(8575) ? (false) : (true))); }
+      if (!mutOn(8607)) { setState(() => _sent = (mutOn(8608) ? (false) : (true))); }
     } catch (_) {
-      if ((mutOn(8576) ? (!(mounted)) : (mounted))) {
-        final isArabic = (mutOn(8577) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
-        if (!mutOn(8578)) { ScaffoldMessenger.of(context).showSnackBar(
+      if ((mutOn(8609) ? (!(mounted)) : (mounted))) {
+        final isArabic = (mutOn(8610) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        if (!mutOn(8611)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text((mutOn(8579) ? (!(isArabic)) : (isArabic))
+            content: Text((mutOn(8612) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر إرسال الرسالة. يرجى المحاولة مرة أخرى.'
                 : 'Could not send the message. Please try again.'),
           ),
         ); }
       }
     } finally {
-      if ((mutOn(8580) ? (!(mounted)) : (mounted))) if (!mutOn(8581)) { setState(() => _isSending = (mutOn(8582) ? (true) : (false))); }
+      if ((mutOn(8613) ? (!(mounted)) : (mounted))) if (!mutOn(8614)) { setState(() => _isSending = (mutOn(8615) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(8583) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(8616) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8584) ? (!(isArabic)) : (isArabic)) ? 'رسالة جماعية' : 'Broadcast Message'),
+        title: Text((mutOn(8617) ? (!(isArabic)) : (isArabic)) ? 'رسالة جماعية' : 'Broadcast Message'),
       ),
       body: TabletBody(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: (mutOn(8585) ? (!(_sent)) : (_sent))
+          child: (mutOn(8618) ? (!(_sent)) : (_sent))
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -91,14 +91,14 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                         color: AppColors.success, size: 72),
                     const SizedBox(height: 16),
                     Text(
-                      (mutOn(8586) ? (!(isArabic)) : (isArabic)) ? 'تم إرسال الرسالة!' : 'Message sent!',
+                      (mutOn(8619) ? (!(isArabic)) : (isArabic)) ? 'تم إرسال الرسالة!' : 'Message sent!',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      (mutOn(8587) ? (!(isArabic)) : (isArabic))
+                      (mutOn(8620) ? (!(isArabic)) : (isArabic))
                           ? 'تم إرسال رسالتك لجميع عملائك'
                           : 'Your message was sent to all your clients',
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -108,10 +108,10 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     ),
                     const SizedBox(height: 24),
                     AppButton.outlined(
-                      text: (mutOn(8588) ? (!(isArabic)) : (isArabic)) ? 'إرسال رسالة أخرى' : 'Send another',
+                      text: (mutOn(8621) ? (!(isArabic)) : (isArabic)) ? 'إرسال رسالة أخرى' : 'Send another',
                       onPressed: () => setState(() {
-                        if (!mutOn(8589)) { _sent = (mutOn(8590) ? (true) : (false)); }
-                        if (!mutOn(8591)) { _messageController.clear(); }
+                        if (!mutOn(8622)) { _sent = (mutOn(8623) ? (true) : (false)); }
+                        if (!mutOn(8624)) { _messageController.clear(); }
                       }),
                     ),
                   ],
@@ -132,7 +132,7 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              (mutOn(8592) ? (!(isArabic)) : (isArabic))
+                              (mutOn(8625) ? (!(isArabic)) : (isArabic))
                                   ? 'ستُرسل هذه الرسالة لجميع عملائك المسجلين'
                                   : 'This message will be sent to all your registered clients',
                               style: theme.textTheme.bodySmall,
@@ -145,8 +145,8 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     SizedBox(
                       height: 220,
                       child: AppTextField(
-                        label: (mutOn(8593) ? (!(isArabic)) : (isArabic)) ? 'الرسالة' : 'Message',
-                        hint: (mutOn(8594) ? (!(isArabic)) : (isArabic))
+                        label: (mutOn(8626) ? (!(isArabic)) : (isArabic)) ? 'الرسالة' : 'Message',
+                        hint: (mutOn(8627) ? (!(isArabic)) : (isArabic))
                             ? 'اكتب رسالتك هنا...'
                             : 'Type your message here...',
                         controller: _messageController,
@@ -155,10 +155,10 @@ class _BroadcastScreenState extends ConsumerState<BroadcastScreen> {
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      text: (mutOn(8595) ? (!(isArabic)) : (isArabic))
+                      text: (mutOn(8628) ? (!(isArabic)) : (isArabic))
                           ? 'إرسال للجميع'
                           : 'Send to All Clients',
-                      onPressed: (mutOn(8596) ? (!(_isSending)) : (_isSending)) ? null : _send,
+                      onPressed: (mutOn(8629) ? (!(_isSending)) : (_isSending)) ? null : _send,
                       isLoading: _isSending,
                     ),
                   ],

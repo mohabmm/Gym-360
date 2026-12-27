@@ -35,9 +35,9 @@ class WaterEntryRequest {
   Map<String, dynamic> toJson() => {
         'userId': userId,
         'gymId': gymId,
-        'date': '${date.year.toString().padLeft((mutOn(5277) ? (5) : (4)), '0')}-'
-            '${date.month.toString().padLeft((mutOn(5278) ? (3) : (2)), '0')}-'
-            '${date.day.toString().padLeft((mutOn(5279) ? (3) : (2)), '0')}',
+        'date': '${date.year.toString().padLeft((mutOn(5292) ? (5) : (4)), '0')}-'
+            '${date.month.toString().padLeft((mutOn(5293) ? (3) : (2)), '0')}-'
+            '${date.day.toString().padLeft((mutOn(5294) ? (3) : (2)), '0')}',
         'amountMl': amountMl,
       };
 }

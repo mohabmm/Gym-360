@@ -48,7 +48,7 @@ class SessionPackageModel with _$SessionPackageModel {
 extension SessionPackageBalance on SessionPackageModel {
   static const lowAt = 3;
 
-  bool get isRunningLow => (mutOn(1154) ? (remainingSessions > 0 && remainingSessions <= lowAt || remainingSessions < totalSessions) : ((mutOn(1155) ? (remainingSessions > 0 || remainingSessions <= lowAt) : ((mutOn(1156) ? (remainingSessions >= 0) : mutOn(1157) ? (remainingSessions <= 0) : (remainingSessions > (mutOn(1158) ? (1) : (0)))) && (mutOn(1159) ? (remainingSessions < lowAt) : mutOn(1160) ? (remainingSessions > lowAt) : (remainingSessions <= lowAt)))) && (mutOn(1161) ? (remainingSessions <= totalSessions) : mutOn(1162) ? (remainingSessions >= totalSessions) : (remainingSessions < totalSessions))));
+  bool get isRunningLow => (mutOn(1168) ? (remainingSessions > 0 && remainingSessions <= lowAt || remainingSessions < totalSessions) : ((mutOn(1169) ? (remainingSessions > 0 || remainingSessions <= lowAt) : ((mutOn(1170) ? (remainingSessions >= 0) : mutOn(1171) ? (remainingSessions <= 0) : (remainingSessions > (mutOn(1172) ? (1) : (0)))) && (mutOn(1173) ? (remainingSessions < lowAt) : mutOn(1174) ? (remainingSessions > lowAt) : (remainingSessions <= lowAt)))) && (mutOn(1175) ? (remainingSessions <= totalSessions) : mutOn(1176) ? (remainingSessions >= totalSessions) : (remainingSessions < totalSessions))));
 }
 
 // Billing endpoints disagree on the money shape: /me/packages returns

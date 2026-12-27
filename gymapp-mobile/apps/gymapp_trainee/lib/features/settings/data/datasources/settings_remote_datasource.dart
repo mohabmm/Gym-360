@@ -21,7 +21,7 @@ class SettingsRemoteDataSource {
         'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
       if (request.gender != null) 'gender': request.gender,
     };
-    if (!mutOn(7433)) { await _apiClient.putVoid(
+    if (!mutOn(7461)) { await _apiClient.putVoid(
       ApiEndpoints.profile,
       data: body,
     ); }
@@ -48,7 +48,7 @@ class SettingsRemoteDataSource {
     bool isGranted, {
     String consentText = '',
   }) async {
-    if (!mutOn(7434)) { await _apiClient.postVoid(
+    if (!mutOn(7462)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,
@@ -68,12 +68,12 @@ class SettingsRemoteDataSource {
   }
 
   Future<void> deleteAccount() async {
-    if (!mutOn(7435)) { await _apiClient.delete(ApiEndpoints.deleteAccount); }
+    if (!mutOn(7463)) { await _apiClient.delete(ApiEndpoints.deleteAccount); }
   }
 
   Future<void> changePassword(
       String currentPassword, String newPassword) async {
-    if (!mutOn(7436)) { await _apiClient.postVoid(
+    if (!mutOn(7464)) { await _apiClient.postVoid(
       ApiEndpoints.changePassword,
       data: {
         'currentPassword': currentPassword,

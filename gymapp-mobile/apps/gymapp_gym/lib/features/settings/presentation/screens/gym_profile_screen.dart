@@ -13,18 +13,18 @@ class GymProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gym = ref.watch(activeGymProvider);
-    final isArabic = (mutOn(16596) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(16685) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final apiClient = ref.read(apiClientProvider);
     final auth = ref.watch(authProvider).valueOrNull;
     final flags = ref.watch(featureFlagsProvider);
     bool on(String key) => flags.isEnabled(key);
     bool can(StaffPermission permission) =>
-        auth?.hasPermission(permission) ?? (mutOn(16597) ? (true) : (false));
+        auth?.hasPermission(permission) ?? (mutOn(16686) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(16598) ? (!(isArabic)) : (isArabic)) ? 'ملف الصالة' : 'Gym Profile'),
+        title: Text((mutOn(16687) ? (!(isArabic)) : (isArabic)) ? 'ملف الصالة' : 'Gym Profile'),
       ),
       body: TabletBody(child: gym.when(
         data: (g) {
@@ -39,7 +39,7 @@ class GymProfileScreen extends ConsumerWidget {
                     size: 56, color: theme.colorScheme.outline),
                 const SizedBox(height: 16),
                 Text(
-                  (mutOn(16600) ? (!(isArabic)) : (isArabic))
+                  (mutOn(16689) ? (!(isArabic)) : (isArabic))
                       ? 'هذا الحساب غير مرتبط بصالة'
                       : 'This account is not linked to a gym',
                   textAlign: TextAlign.center,
@@ -47,7 +47,7 @@ class GymProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  (mutOn(16601) ? (!(isArabic)) : (isArabic))
+                  (mutOn(16690) ? (!(isArabic)) : (isArabic))
                       ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
                       : 'Ask the gym owner to add you as staff, then sign in again.',
                   textAlign: TextAlign.center,
@@ -56,7 +56,7 @@ class GymProfileScreen extends ConsumerWidget {
                 const SizedBox(height: 32),
                 _SettingsTile(
                   icon: Icons.logout,
-                  title: (mutOn(16602) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out',
+                  title: (mutOn(16691) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out',
                   iconColor: AppColors.error,
                   titleColor: AppColors.error,
                   onTap: () => _confirmLogout(context, ref, isArabic),
@@ -96,7 +96,7 @@ class GymProfileScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if ((mutOn(16605) ? (g.address.street != null && g.address.city != null) : (g.address.street != null || g.address.city != null))) ...[
+                    if ((mutOn(16694) ? (g.address.street != null && g.address.city != null) : (g.address.street != null || g.address.city != null))) ...[
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -116,73 +116,73 @@ class GymProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if ((mutOn(16609) ? (can(StaffPermission.editBranding) ||
+              if ((mutOn(16698) ? (can(StaffPermission.editBranding) ||
                   on(FeatureFlagKeys.gymBranding)) : (can(StaffPermission.editBranding) &&
                   on(FeatureFlagKeys.gymBranding))))
                 _SettingsTile(
                   icon: Icons.palette_outlined,
-                  title: (mutOn(16610) ? (!(isArabic)) : (isArabic)) ? 'العلامة التجارية' : 'Branding',
+                  title: (mutOn(16699) ? (!(isArabic)) : (isArabic)) ? 'العلامة التجارية' : 'Branding',
                   onTap: () => context.push(RoutePaths.branding),
                 ),
-              if ((mutOn(16611) ? (!(can(StaffPermission.editAmenities))) : (can(StaffPermission.editAmenities))))
+              if ((mutOn(16700) ? (!(can(StaffPermission.editAmenities))) : (can(StaffPermission.editAmenities))))
                 _SettingsTile(
                   icon: Icons.hotel_outlined,
-                  title: (mutOn(16612) ? (!(isArabic)) : (isArabic)) ? 'مرافق الصالة' : 'Gym Amenities',
+                  title: (mutOn(16701) ? (!(isArabic)) : (isArabic)) ? 'مرافق الصالة' : 'Gym Amenities',
                   onTap: () => context.push(RoutePaths.amenities),
                 ),
-              if ((mutOn(16613) ? (can(StaffPermission.editSessionPolicies) ||
+              if ((mutOn(16702) ? (can(StaffPermission.editSessionPolicies) ||
                   on(FeatureFlagKeys.schedulingBooking)) : (can(StaffPermission.editSessionPolicies) &&
                   on(FeatureFlagKeys.schedulingBooking))))
                 _SettingsTile(
                   icon: Icons.policy_outlined,
-                  title: (mutOn(16614) ? (!(isArabic)) : (isArabic)) ? 'سياسات الحصص' : 'Session Policies',
+                  title: (mutOn(16703) ? (!(isArabic)) : (isArabic)) ? 'سياسات الحصص' : 'Session Policies',
                   onTap: () => context.push(RoutePaths.sessionPolicies),
                 ),
-              if ((mutOn(16615) ? (!(can(StaffPermission.editSections))) : (can(StaffPermission.editSections))))
+              if ((mutOn(16704) ? (!(can(StaffPermission.editSections))) : (can(StaffPermission.editSections))))
                 _SettingsTile(
                   icon: Icons.meeting_room_outlined,
-                  title: (mutOn(16616) ? (!(isArabic)) : (isArabic)) ? 'اقسام الصالة' : 'Gym Sections',
+                  title: (mutOn(16705) ? (!(isArabic)) : (isArabic)) ? 'اقسام الصالة' : 'Gym Sections',
                   onTap: () => context.push(RoutePaths.gymSections),
                 ),
-              if ((mutOn(16617) ? (!(can(StaffPermission.editSeasonalHours))) : (can(StaffPermission.editSeasonalHours))))
+              if ((mutOn(16706) ? (!(can(StaffPermission.editSeasonalHours))) : (can(StaffPermission.editSeasonalHours))))
                 _SettingsTile(
                   icon: Icons.wb_sunny_outlined,
-                  title: (mutOn(16618) ? (!(isArabic)) : (isArabic)) ? 'ساعات موسمية' : 'Seasonal Hours',
+                  title: (mutOn(16707) ? (!(isArabic)) : (isArabic)) ? 'ساعات موسمية' : 'Seasonal Hours',
                   onTap: () => context.push(RoutePaths.seasonalHours),
                 ),
               _SettingsTile(
                 icon: Icons.notifications_outlined,
-                title: (mutOn(16619) ? (!(isArabic)) : (isArabic)) ? 'إعدادات الإشعارات' : 'Notification Settings',
+                title: (mutOn(16708) ? (!(isArabic)) : (isArabic)) ? 'إعدادات الإشعارات' : 'Notification Settings',
                 onTap: () => context.push(RoutePaths.notificationSettings),
               ),
-              if ((mutOn(16620) ? (can(StaffPermission.editGymProfile) ||
+              if ((mutOn(16709) ? (can(StaffPermission.editGymProfile) ||
                   on(FeatureFlagKeys.gymAttendance)) : (can(StaffPermission.editGymProfile) &&
                   on(FeatureFlagKeys.gymAttendance))))
                 _SettingsTile(
                   icon: Icons.lock_outline,
-                  title: (mutOn(16621) ? (!(isArabic)) : (isArabic)) ? 'رقم PIN الكيوسك' : 'Kiosk PIN',
+                  title: (mutOn(16710) ? (!(isArabic)) : (isArabic)) ? 'رقم PIN الكيوسك' : 'Kiosk PIN',
                   onTap: () => context.push(RoutePaths.kioskPin),
                 ),
-              if ((mutOn(16622) ? (can(StaffPermission.editGymProfile) ||
+              if ((mutOn(16711) ? (can(StaffPermission.editGymProfile) ||
                   on(FeatureFlagKeys.schedulingBooking)) : (can(StaffPermission.editGymProfile) &&
                   on(FeatureFlagKeys.schedulingBooking))))
                 _SettingsTile(
                   icon: Icons.bug_report_outlined,
-                  title: (mutOn(16623) ? (!(isArabic)) : (isArabic)) ? 'وضع الاختبار' : 'Testing Mode',
+                  title: (mutOn(16712) ? (!(isArabic)) : (isArabic)) ? 'وضع الاختبار' : 'Testing Mode',
                   onTap: () => context.push(RoutePaths.testingMode),
                 ),
               const SizedBox(height: 16),
               PdplSettingsSection(
                 apiClient: apiClient,
                 onAfterDeletion: () async {
-                  if (!mutOn(16624)) { await ref.read(authProvider.notifier).logout(); }
-                  if ((mutOn(16625) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16626)) { context.go(RoutePaths.login); }
+                  if (!mutOn(16713)) { await ref.read(authProvider.notifier).logout(); }
+                  if ((mutOn(16714) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16715)) { context.go(RoutePaths.login); }
                 },
               ),
               const SizedBox(height: 16),
               _SettingsTile(
                 icon: Icons.logout,
-                title: (mutOn(16627) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out',
+                title: (mutOn(16716) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out',
                 iconColor: AppColors.error,
                 titleColor: AppColors.error,
                 onTap: () => _confirmLogout(context, ref, isArabic),
@@ -192,7 +192,7 @@ class GymProfileScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(16628) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading gym',
+          message: (mutOn(16717) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading gym',
           onRetry: () => ref.invalidate(activeGymProvider),
         ),
       )),
@@ -207,29 +207,29 @@ class GymProfileScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text((mutOn(16629) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out'),
-        content: Text((mutOn(16630) ? (!(isArabic)) : (isArabic))
+        title: Text((mutOn(16718) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign Out'),
+        content: Text((mutOn(16719) ? (!(isArabic)) : (isArabic))
             ? 'هل تريد تسجيل الخروج من الحساب؟'
             : 'Are you sure you want to sign out?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(16631) ? (true) : (false))),
-            child: Text((mutOn(16632) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16720) ? (true) : (false))),
+            child: Text((mutOn(16721) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(16633) ? (false) : (true))),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16722) ? (false) : (true))),
             child: Text(
-              (mutOn(16634) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Sign Out',
+              (mutOn(16723) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Sign Out',
               style: const TextStyle(color: AppColors.error),
             ),
           ),
         ],
       ),
     );
-    if ((mutOn(16635) ? (confirmed != true && !context.mounted) : ((mutOn(16636) ? (confirmed == true) : (confirmed != (mutOn(16637) ? (false) : (true)))) || (mutOn(16638) ? (context.mounted) : (!context.mounted))))) return;
+    if ((mutOn(16724) ? (confirmed != true && !context.mounted) : ((mutOn(16725) ? (confirmed == true) : (confirmed != (mutOn(16726) ? (false) : (true)))) || (mutOn(16727) ? (context.mounted) : (!context.mounted))))) return;
 
-    if (!mutOn(16639)) { await ref.read(authProvider.notifier).logout(); }
-    if ((mutOn(16640) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16641)) { context.go(RoutePaths.login); }
+    if (!mutOn(16728)) { await ref.read(authProvider.notifier).logout(); }
+    if ((mutOn(16729) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16730)) { context.go(RoutePaths.login); }
   }
 }
 

@@ -33,14 +33,14 @@ class SessionRecordedSheet extends StatelessWidget {
   /// What happened to the client's sessions. After a retry the count is left out: the server may
   /// not have taken the session off the package yet.
   String get _body {
-    if ((mutOn(12706) ? (!(result.alreadyLogged)) : (result.alreadyLogged))) return strings.alreadyBody;
-    final sessions = (mutOn(12707) ? (!(result.savedByEarlierTry)) : (result.savedByEarlierTry)) ? strings.savedOnce : strings.left(result.remaining);
+    if ((mutOn(12791) ? (!(result.alreadyLogged)) : (result.alreadyLogged))) return strings.alreadyBody;
+    final sessions = (mutOn(12792) ? (!(result.savedByEarlierTry)) : (result.savedByEarlierTry)) ? strings.savedOnce : strings.left(result.remaining);
     return '$sessions · ${strings.willConfirm(clientName)}';
   }
 
   void _go(BuildContext context, VoidCallback action) {
-    if (!mutOn(12708)) { Navigator.of(context).pop(); }
-    if (!mutOn(12709)) { action(); }
+    if (!mutOn(12793)) { Navigator.of(context).pop(); }
+    if (!mutOn(12794)) { action(); }
   }
 
   @override
@@ -53,10 +53,10 @@ class SessionRecordedSheet extends StatelessWidget {
         // Scrolls when the three next steps and large text do not fit a short phone.
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: (mutOn(12710) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(12795) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text((mutOn(12711) ? (!(result.alreadyLogged)) : (result.alreadyLogged)) ? strings.alreadyTitle : strings.recordedTitle,
+              Text((mutOn(12796) ? (!(result.alreadyLogged)) : (result.alreadyLogged)) ? strings.alreadyTitle : strings.recordedTitle,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),

@@ -8,9 +8,9 @@ class TwoLineTitle extends StatelessWidget {
   const TwoLineTitle(this.title, this.subtitle, {super.key});
 
   @override
-  Widget build(BuildContext context) => Column(mainAxisSize: (mutOn(3918) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
+  Widget build(BuildContext context) => Column(mainAxisSize: (mutOn(3929) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        if ((mutOn(3919) ? (!(subtitle.isNotEmpty)) : mutOn(3920) ? (subtitle.isEmpty) : (subtitle.isNotEmpty)))
+        if ((mutOn(3930) ? (!(subtitle.isNotEmpty)) : mutOn(3931) ? (subtitle.isEmpty) : (subtitle.isNotEmpty)))
           Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
       ]);
 }

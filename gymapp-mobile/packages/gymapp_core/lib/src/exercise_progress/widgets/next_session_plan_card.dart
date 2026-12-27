@@ -38,7 +38,7 @@ class NextSessionPlanCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text('${strings.focus}: ${plan.focus!}', style: text.bodyMedium),
           ],
-          if ((mutOn(844) ? (!(plan.targets.isNotEmpty)) : mutOn(845) ? (plan.targets.isEmpty) : (plan.targets.isNotEmpty))) ...[
+          if ((mutOn(858) ? (!(plan.targets.isNotEmpty)) : mutOn(859) ? (plan.targets.isEmpty) : (plan.targets.isNotEmpty))) ...[
             const SizedBox(height: 8),
             Text(strings.targetsSet(plan.targets.length), style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
             for (final row in plan.targets)

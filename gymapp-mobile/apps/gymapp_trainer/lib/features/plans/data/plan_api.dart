@@ -66,26 +66,26 @@ class LibraryExercise {
     this.equipment = '',
   });
 
-  String displayName(bool isArabic) => (mutOn(9802) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(9803) ? ((false)) : ((mutOn(9804) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(9805) ? (true) : (false))))))) ? nameAr! : name;
+  String displayName(bool isArabic) => (mutOn(9845) ? (isArabic || (nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(9846) ? ((false)) : ((mutOn(9847) ? (nameAr?.isEmpty) : (nameAr?.isNotEmpty)) ?? (mutOn(9848) ? (true) : (false))))))) ? nameAr! : name;
 
   factory LibraryExercise.fromJson(Map<String, dynamic> json) => LibraryExercise(
         id: json['id'] as String,
-        name: (mutOn(9806) ? (('')) : (json['name'] as String? ?? '')),
+        name: (mutOn(9849) ? (('')) : (json['name'] as String? ?? '')),
         nameAr: json['nameAr'] as String?,
         demoMediaUrl: json['demoMediaUrl'] as String?,
-        muscleGroups: [for (final m in (mutOn(9807) ? ((const [])) : (json['muscleGroups'] as List? ?? const []))) m.toString()],
-        equipment: (mutOn(9808) ? (('')) : (json['equipment']?.toString() ?? '')),
+        muscleGroups: [for (final m in (mutOn(9850) ? ((const [])) : (json['muscleGroups'] as List? ?? const []))) m.toString()],
+        equipment: (mutOn(9851) ? (('')) : (json['equipment']?.toString() ?? '')),
       );
 }
 
 final planExerciseSearchProvider =
     FutureProvider.autoDispose.family<List<LibraryExercise>, String>((ref, query) async {
-  if ((mutOn(9809) ? (query.trim().length <= 2) : mutOn(9810) ? (query.trim().length >= 2) : (query.trim().length < (mutOn(9811) ? (3) : (2))))) return const [];
+  if ((mutOn(9852) ? (query.trim().length <= 2) : mutOn(9853) ? (query.trim().length >= 2) : (query.trim().length < (mutOn(9854) ? (3) : (2))))) return const [];
   return ref.watch(apiClientProvider).get<List<LibraryExercise>>(
         ApiEndpoints.planExercises,
-        queryParameters: {'search': query.trim(), 'pageSize': (mutOn(9812) ? (21) : (20))},
+        queryParameters: {'search': query.trim(), 'pageSize': (mutOn(9855) ? (21) : (20))},
         parser: (data) => [
-          for (final item in ((mutOn(9813) ? ((const [])) : (Map<String, dynamic>.from(data as Map)['items'] as List? ?? const []))))
+          for (final item in ((mutOn(9856) ? ((const [])) : (Map<String, dynamic>.from(data as Map)['items'] as List? ?? const []))))
             LibraryExercise.fromJson(Map<String, dynamic>.from(item as Map))
         ],
       );
@@ -119,7 +119,7 @@ class PlanApi {
           if (draft.limit.apiLength case final length?) 'length': length,
         },
         parser: _plan);
-    if (!mutOn(9814)) { _refreshPlansOf(plan.summary); }
+    if (!mutOn(9857)) { _refreshPlansOf(plan.summary); }
     return plan;
   }
 
@@ -127,7 +127,7 @@ class PlanApi {
   Future<TrainingPlanModel> update({required TrainingPlanSummaryModel plan, required PlanDraft draft}) async {
     final saved = await _api.put<TrainingPlanModel>(ApiEndpoints.trainingPlanById(plan.id),
         data: {'expectedVersion': plan.version, 'content': draft.toContentJson()}, parser: _plan);
-    if (!mutOn(9815)) { _refreshPlansOf(plan); }
+    if (!mutOn(9858)) { _refreshPlansOf(plan); }
     return saved;
   }
 
@@ -144,26 +144,26 @@ class PlanApi {
         ? await _api.post<PlanTemplateModel>(ApiEndpoints.planTemplates,
             data: {'asGymTemplate': asGymTemplate, 'content': content}, parser: _template)
         : await _api.put<PlanTemplateModel>(ApiEndpoints.planTemplateById(templateId), data: content, parser: _template);
-    if (!mutOn(9817)) { _ref.invalidate(planTemplatesProvider); }
+    if (!mutOn(9860)) { _ref.invalidate(planTemplatesProvider); }
     return saved;
   }
 
   Future<PlanTemplateModel> savePlanAsTemplate(String planId, String name) async {
     final saved = await _api.post<PlanTemplateModel>(ApiEndpoints.savePlanAsTemplate(planId),
-        data: {'asGymTemplate': (mutOn(9818) ? (true) : (false)), 'name': name}, parser: _template);
-    if (!mutOn(9819)) { _ref.invalidate(planTemplatesProvider); }
+        data: {'asGymTemplate': (mutOn(9861) ? (true) : (false)), 'name': name}, parser: _template);
+    if (!mutOn(9862)) { _ref.invalidate(planTemplatesProvider); }
     return saved;
   }
 
   Future<PlanTemplateModel> duplicateTemplate(String templateId, String name) async {
     final saved = await _api.post<PlanTemplateModel>(ApiEndpoints.duplicatePlanTemplate(templateId),
-        data: {'asGymTemplate': (mutOn(9820) ? (true) : (false)), 'name': name}, parser: _template);
-    if (!mutOn(9821)) { _ref.invalidate(planTemplatesProvider); }
+        data: {'asGymTemplate': (mutOn(9863) ? (true) : (false)), 'name': name}, parser: _template);
+    if (!mutOn(9864)) { _ref.invalidate(planTemplatesProvider); }
     return saved;
   }
 
   static String _date(DateTime d) =>
-      '${d.year.toString().padLeft((mutOn(9822) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(9823) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(9824) ? (3) : (2)), '0')}';
+      '${d.year.toString().padLeft((mutOn(9865) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(9866) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(9867) ? (3) : (2)), '0')}';
 }
 
 final planApiProvider = Provider<PlanApi>(PlanApi.new);

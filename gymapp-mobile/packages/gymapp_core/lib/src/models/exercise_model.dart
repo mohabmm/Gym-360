@@ -30,9 +30,9 @@ class ExerciseModel with _$ExerciseModel {
   /// BE's PagedResponse returns `muscleGroups: List<string>`; UI historically
   /// showed a single label, so we expose the first entry here.
   String get muscleGroup =>
-      (mutOn(1072) ? (!(muscleGroups.isNotEmpty)) : mutOn(1073) ? (muscleGroups.isEmpty) : (muscleGroups.isNotEmpty)) ? (mutOn(1074) ? (muscleGroups.last) : (muscleGroups.first)) : '';
+      (mutOn(1086) ? (!(muscleGroups.isNotEmpty)) : mutOn(1087) ? (muscleGroups.isEmpty) : (muscleGroups.isNotEmpty)) ? (mutOn(1088) ? (muscleGroups.last) : (muscleGroups.first)) : '';
 
-  bool get isCustom => (mutOn(1075) ? (scope.toLowerCase() != 'custom') : ((mutOn(1076) ? (scope.toUpperCase()) : (scope.toLowerCase())) == 'custom'));
+  bool get isCustom => (mutOn(1089) ? (scope.toLowerCase() != 'custom') : ((mutOn(1090) ? (scope.toUpperCase()) : (scope.toLowerCase())) == 'custom'));
 }
 
 @freezed

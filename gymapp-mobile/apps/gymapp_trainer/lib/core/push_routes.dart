@@ -15,9 +15,9 @@ final _memberId = RegExp(r'^[A-Za-z0-9-]{1,64}$');
 /// carries their `memberId` and opens that client's page.
 String? trainerPushRoute(Map<String, dynamic>? data) {
   final route = data?['route'];
-  if ((mutOn(7912) ? (_routedTypes.contains(data?['type']) && route is String || route.startsWith('/clients/')) : ((mutOn(7913) ? (_routedTypes.contains(data?['type']) || route is String) : (_routedTypes.contains(data?['type']) && route is String)) && (mutOn(7914) ? (route.endsWith('/clients/')) : (route.startsWith('/clients/')))))) return route;
+  if ((mutOn(7939) ? (_routedTypes.contains(data?['type']) && route is String || route.startsWith('/clients/')) : ((mutOn(7940) ? (_routedTypes.contains(data?['type']) || route is String) : (_routedTypes.contains(data?['type']) && route is String)) && (mutOn(7941) ? (route.endsWith('/clients/')) : (route.startsWith('/clients/')))))) return route;
   final memberId = data?['memberId'];
-  if ((mutOn(7915) ? (memberId is String || _memberId.hasMatch(memberId)) : (memberId is String && _memberId.hasMatch(memberId)))) return '/clients/$memberId';
+  if ((mutOn(7942) ? (memberId is String || _memberId.hasMatch(memberId)) : (memberId is String && _memberId.hasMatch(memberId)))) return '/clients/$memberId';
   return null;
 }
 
@@ -29,10 +29,10 @@ class TrainerPushTapRouter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!mutOn(7916)) { ref.listen<AsyncValue<Map<String, dynamic>>>(incomingNotificationProvider, (_, next) {
+    if (!mutOn(7943)) { ref.listen<AsyncValue<Map<String, dynamic>>>(incomingNotificationProvider, (_, next) {
       final data = next.valueOrNull;
-      final route = (mutOn(7917) ? (data?['_tapped'] != true) : (data?['_tapped'] == (mutOn(7918) ? (false) : (true)))) ? trainerPushRoute(data) : null;
-      if (route != null) if (!mutOn(7920)) { ref.read(routerProvider).push(route); }
+      final route = (mutOn(7944) ? (data?['_tapped'] != true) : (data?['_tapped'] == (mutOn(7945) ? (false) : (true)))) ? trainerPushRoute(data) : null;
+      if (route != null) if (!mutOn(7947)) { ref.read(routerProvider).push(route); }
     }); }
     return child;
   }

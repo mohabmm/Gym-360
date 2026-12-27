@@ -24,42 +24,42 @@ class MemberDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(memberDetailProvider(memberId));
-    final isArabic = (mutOn(15907) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15994) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider).valueOrNull;
     final flags = ref.watch(featureFlagsProvider);
     // Payments and freeze belong to modules PT gyms keep off: not built, not fetched.
     final showPayments = flags.isEnabled(FeatureFlagKeys.gymFinance);
-    final payments = (mutOn(15908) ? (!(showPayments)) : (showPayments))
+    final payments = (mutOn(15995) ? (!(showPayments)) : (showPayments))
         ? ref.watch(memberPaymentsProvider(memberId))
         : const AsyncValue<List<PaymentModel>>.data([]);
     final canFreeze =
-        (mutOn(15909) ? ((authState?.hasPermission(StaffPermission.freezeMember) ?? false) ||
-            flags.isEnabled(FeatureFlagKeys.gymMemberships)) : ((authState?.hasPermission(StaffPermission.freezeMember) ?? (mutOn(15910) ? (true) : (false))) &&
+        (mutOn(15996) ? ((authState?.hasPermission(StaffPermission.freezeMember) ?? false) ||
+            flags.isEnabled(FeatureFlagKeys.gymMemberships)) : ((authState?.hasPermission(StaffPermission.freezeMember) ?? (mutOn(15997) ? (true) : (false))) &&
             flags.isEnabled(FeatureFlagKeys.gymMemberships)));
     final canDelete =
-        authState?.hasPermission(StaffPermission.deleteMember) ?? (mutOn(15911) ? (true) : (false));
+        authState?.hasPermission(StaffPermission.deleteMember) ?? (mutOn(15998) ? (true) : (false));
     final canEdit =
-        authState?.hasPermission(StaffPermission.editMember) ?? (mutOn(15912) ? (true) : (false));
+        authState?.hasPermission(StaffPermission.editMember) ?? (mutOn(15999) ? (true) : (false));
     final canAssignTrainer =
-        authState?.hasPermission(StaffPermission.assignPackage) ?? (mutOn(15913) ? (true) : (false));
+        authState?.hasPermission(StaffPermission.assignPackage) ?? (mutOn(16000) ? (true) : (false));
     // One coach at a time: while the member has sessions left with a coach, show that
     // coach instead of "Assign Trainer". On a failed lookup the button stays (the
     // backend still refuses a second coach).
-    final currentCoach = (mutOn(15914) ? (!(canAssignTrainer)) : (canAssignTrainer))
+    final currentCoach = (mutOn(16001) ? (!(canAssignTrainer)) : (canAssignTrainer))
         ? ref.watch(memberCurrentCoachProvider(memberId))
         : const AsyncValue<SessionPackageModel?>.data(null);
     final coachPackage = currentCoach.valueOrNull;
-    final showAssign = (mutOn(15915) ? (canAssignTrainer && !currentCoach.isLoading || coachPackage == null) : ((mutOn(15916) ? (canAssignTrainer || !currentCoach.isLoading) : (canAssignTrainer && (mutOn(15917) ? (currentCoach.isLoading) : (!currentCoach.isLoading)))) && coachPackage == null));
+    final showAssign = (mutOn(16002) ? (canAssignTrainer && !currentCoach.isLoading || coachPackage == null) : ((mutOn(16003) ? (canAssignTrainer || !currentCoach.isLoading) : (canAssignTrainer && (mutOn(16004) ? (currentCoach.isLoading) : (!currentCoach.isLoading)))) && coachPackage == null));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(15919) ? (!(isArabic)) : (isArabic)) ? 'ملف العضو' : 'Member Profile'),
+        title: Text((mutOn(16006) ? (!(isArabic)) : (isArabic)) ? 'ملف العضو' : 'Member Profile'),
         actions: [
-          if ((mutOn(15920) ? (!(canEdit)) : (canEdit)))
+          if ((mutOn(16007) ? (!(canEdit)) : (canEdit)))
             IconButton(
               key: const Key('member_edit'),
               icon: const Icon(Icons.edit_outlined),
-              tooltip: (mutOn(15921) ? (!(isArabic)) : (isArabic)) ? 'تعديل العضو' : 'Edit Member',
+              tooltip: (mutOn(16008) ? (!(isArabic)) : (isArabic)) ? 'تعديل العضو' : 'Edit Member',
               onPressed: () => context.push(
                 RoutePaths.editMember.replaceFirst(':id', memberId),
               ),
@@ -68,8 +68,8 @@ class MemberDetailScreen extends ConsumerWidget {
       ),
       body: TabletBody(child: member.when(
         data: (m) {
-          final membership = (mutOn(15922) ? (m.gymMemberships?.isNotEmpty != true) : ((mutOn(15923) ? (m.gymMemberships?.isEmpty) : (m.gymMemberships?.isNotEmpty)) == (mutOn(15924) ? (false) : (true))))
-              ? (mutOn(15925) ? (m.gymMemberships!.last) : (m.gymMemberships!.first))
+          final membership = (mutOn(16009) ? (m.gymMemberships?.isNotEmpty != true) : ((mutOn(16010) ? (m.gymMemberships?.isEmpty) : (m.gymMemberships?.isNotEmpty)) == (mutOn(16011) ? (false) : (true))))
+              ? (mutOn(16012) ? (m.gymMemberships!.last) : (m.gymMemberships!.first))
               : null;
           return RefreshIndicator(
             onRefresh: () async => refreshAfterPackageChange(ref, memberId),
@@ -99,15 +99,15 @@ class MemberDetailScreen extends ConsumerWidget {
                                     fontWeight: FontWeight.w700,
                                   ),
                             ),
-                            if ((mutOn(15926) ? (m.status?.toLowerCase() !=
-                                AppConstants.memberFrozen) : ((mutOn(15927) ? (m.status?.toUpperCase()) : (m.status?.toLowerCase())) ==
+                            if ((mutOn(16013) ? (m.status?.toLowerCase() !=
+                                AppConstants.memberFrozen) : ((mutOn(16014) ? (m.status?.toUpperCase()) : (m.status?.toLowerCase())) ==
                                 AppConstants.memberFrozen)))
                               Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 4),
                                 child: Chip(
                                   avatar: const Icon(Icons.ac_unit, size: 16),
-                                  label: Text((mutOn(15928) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen'),
+                                  label: Text((mutOn(16015) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen'),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ),
@@ -117,12 +117,12 @@ class MemberDetailScreen extends ConsumerWidget {
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             if (m.phone != null) PhoneText(m.phone!),
-                            if ((mutOn(15931) ? (!(m.email.isNotEmpty)) : mutOn(15932) ? (m.email.isEmpty) : (m.email.isNotEmpty))) PhoneText(m.email),
-                            if ((mutOn(15933) ? (m.nationalId != null ||
+                            if ((mutOn(16018) ? (!(m.email.isNotEmpty)) : mutOn(16019) ? (m.email.isEmpty) : (m.email.isNotEmpty))) PhoneText(m.email),
+                            if ((mutOn(16020) ? (m.nationalId != null ||
                                 m.nationalId!.isNotEmpty) : (m.nationalId != null &&
-                                (mutOn(15935) ? (m.nationalId!.isEmpty) : (m.nationalId!.isNotEmpty)))))
+                                (mutOn(16022) ? (m.nationalId!.isEmpty) : (m.nationalId!.isNotEmpty)))))
                               Text(
-                                '${(mutOn(15936) ? (!(isArabic)) : (isArabic)) ? 'الرقم القومي' : 'National ID'}: ${ltr(m.nationalId!)}',
+                                '${(mutOn(16023) ? (!(isArabic)) : (isArabic)) ? 'الرقم القومي' : 'National ID'}: ${ltr(m.nationalId!)}',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                           ],
@@ -140,7 +140,7 @@ class MemberDetailScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          (mutOn(15938) ? (!(isArabic)) : (isArabic)) ? 'تفاصيل الاشتراك' : 'Membership Details',
+                          (mutOn(16025) ? (!(isArabic)) : (isArabic)) ? 'تفاصيل الاشتراك' : 'Membership Details',
                           style:
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
@@ -148,17 +148,17 @@ class MemberDetailScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         _DetailRow(
-                          label: (mutOn(15939) ? (!(isArabic)) : (isArabic)) ? 'النوع' : 'Type',
+                          label: (mutOn(16026) ? (!(isArabic)) : (isArabic)) ? 'النوع' : 'Type',
                           value: membership.membershipType ?? '-',
                         ),
                         _DetailRow(
-                          label: (mutOn(15940) ? (!(isArabic)) : (isArabic)) ? 'تاريخ الانتهاء' : 'Expires',
+                          label: (mutOn(16027) ? (!(isArabic)) : (isArabic)) ? 'تاريخ الانتهاء' : 'Expires',
                           value: membership.endDate != null
                               ? DateFormatter.formatShort(membership.endDate!)
                               : '-',
                         ),
                         _DetailRow(
-                          label: (mutOn(15942) ? (!(isArabic)) : (isArabic)) ? 'الحالة' : 'Status',
+                          label: (mutOn(16029) ? (!(isArabic)) : (isArabic)) ? 'الحالة' : 'Status',
                           value: _membershipStatus(membership.status, isArabic),
                         ),
                       ],
@@ -172,46 +172,46 @@ class MemberDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                 ],
                 // pt.starter_plan: the desk opens the coach's monthly programs for this member.
-                if ((mutOn(15944) ? (!(flags.isEnabled(FeatureFlagKeys.ptStarterPlan))) : (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)))) ...[
+                if ((mutOn(16031) ? (!(flags.isEnabled(FeatureFlagKeys.ptStarterPlan))) : (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)))) ...[
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
                   const SizedBox(height: 8),
                 ],
-                if ((mutOn(15945) ? (!(showAssign)) : (showAssign)))
+                if ((mutOn(16032) ? (!(showAssign)) : (showAssign)))
                   SizedBox(
                     width: double.infinity,
                     child: AppButton(
-                      text: (mutOn(15946) ? (!(isArabic)) : (isArabic)) ? 'تعيين مدرب' : 'Assign Trainer',
+                      text: (mutOn(16033) ? (!(isArabic)) : (isArabic)) ? 'تعيين مدرب' : 'Assign Trainer',
                       icon: Icons.fitness_center,
                       onPressed: () =>
                           _showAssignTrainerDialog(context, ref, isArabic),
                     ),
                   ),
-                if ((mutOn(15947) ? (!(showAssign)) : (showAssign))) const SizedBox(height: 8),
-                if ((mutOn(15948) ? (canAssignTrainer || flags.isEnabled(FeatureFlagKeys.ptPackages)) : (canAssignTrainer && flags.isEnabled(FeatureFlagKeys.ptPackages)))) ...[
+                if ((mutOn(16034) ? (!(showAssign)) : (showAssign))) const SizedBox(height: 8),
+                if ((mutOn(16035) ? (canAssignTrainer || flags.isEnabled(FeatureFlagKeys.ptPackages)) : (canAssignTrainer && flags.isEnabled(FeatureFlagKeys.ptPackages)))) ...[
                   SizedBox(
                     width: double.infinity,
                     child: AppButton.outlined(
                       key: const ValueKey('member-assign-package'),
-                      text: (mutOn(15949) ? (!(isArabic)) : (isArabic)) ? 'تعيين باقة' : 'Assign package',
+                      text: (mutOn(16036) ? (!(isArabic)) : (isArabic)) ? 'تعيين باقة' : 'Assign package',
                       icon: Icons.card_membership_outlined,
                       onPressed: () => context.push('${RoutePaths.assignPackage}?memberId=$memberId'),
                     ),
                   ),
                   const SizedBox(height: 8),
                 ],
-                if ((mutOn(15950) ? (!(canFreeze)) : (canFreeze)))
+                if ((mutOn(16037) ? (!(canFreeze)) : (canFreeze)))
                   SizedBox(
                     width: double.infinity,
-                    child: (mutOn(15951) ? (m.status?.toLowerCase() != AppConstants.memberFrozen) : ((mutOn(15952) ? (m.status?.toUpperCase()) : (m.status?.toLowerCase())) == AppConstants.memberFrozen))
+                    child: (mutOn(16038) ? (m.status?.toLowerCase() != AppConstants.memberFrozen) : ((mutOn(16039) ? (m.status?.toUpperCase()) : (m.status?.toLowerCase())) == AppConstants.memberFrozen))
                         ? AppButton.outlined(
-                            text: (mutOn(15953) ? (!(isArabic)) : (isArabic)) ? 'إلغاء التجميد' : 'Unfreeze',
+                            text: (mutOn(16040) ? (!(isArabic)) : (isArabic)) ? 'إلغاء التجميد' : 'Unfreeze',
                             icon: Icons.play_arrow,
                             onPressed: () => _showFreezeDialog(
                                 context, ref, isArabic,
                                 freeze: false),
                           )
                         : AppButton.outlined(
-                            text: (mutOn(15954) ? (!(isArabic)) : (isArabic)) ? 'تجميد' : 'Freeze',
+                            text: (mutOn(16041) ? (!(isArabic)) : (isArabic)) ? 'تجميد' : 'Freeze',
                             icon: Icons.ac_unit,
                             onPressed: () => _showFreezeDialog(
                                 context, ref, isArabic,
@@ -221,9 +221,9 @@ class MemberDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 20),
 
                 // Payment History
-                if ((mutOn(15955) ? (!(showPayments)) : (showPayments))) ...[
+                if ((mutOn(16042) ? (!(showPayments)) : (showPayments))) ...[
                   Text(
-                    (mutOn(15956) ? (!(isArabic)) : (isArabic)) ? 'سجل المدفوعات' : 'Payment History',
+                    (mutOn(16043) ? (!(isArabic)) : (isArabic)) ? 'سجل المدفوعات' : 'Payment History',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -231,9 +231,9 @@ class MemberDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   payments.when(
                     data: (payList) {
-                      if ((mutOn(15957) ? (!(payList.isEmpty)) : mutOn(15958) ? (payList.isNotEmpty) : (payList.isEmpty))) {
+                      if ((mutOn(16044) ? (!(payList.isEmpty)) : mutOn(16045) ? (payList.isNotEmpty) : (payList.isEmpty))) {
                         return Text(
-                          (mutOn(15959) ? (!(isArabic)) : (isArabic)) ? 'لا توجد مدفوعات' : 'No payments yet',
+                          (mutOn(16046) ? (!(isArabic)) : (isArabic)) ? 'لا توجد مدفوعات' : 'No payments yet',
                           style: Theme.of(context).textTheme.bodyMedium,
                         );
                       }
@@ -256,14 +256,14 @@ class MemberDetailScreen extends ConsumerWidget {
                     },
                     loading: () => const CircularProgressIndicator(),
                     error: (_, __) =>
-                        Text((mutOn(15961) ? (!(isArabic)) : (isArabic)) ? 'تعذر التحميل' : 'Failed to load'),
+                        Text((mutOn(16048) ? (!(isArabic)) : (isArabic)) ? 'تعذر التحميل' : 'Failed to load'),
                   ),
                 ],
 
-                if ((mutOn(15962) ? (!(canDelete)) : (canDelete))) ...[
+                if ((mutOn(16049) ? (!(canDelete)) : (canDelete))) ...[
                   const SizedBox(height: 20),
                   AppButton(
-                    text: (mutOn(15963) ? (!(isArabic)) : (isArabic)) ? 'حذف العضو' : 'Remove Member',
+                    text: (mutOn(16050) ? (!(isArabic)) : (isArabic)) ? 'حذف العضو' : 'Remove Member',
                     backgroundColor: AppColors.error,
                     onPressed: () => _showDeleteDialog(context, ref, isArabic),
                   ),
@@ -274,7 +274,7 @@ class MemberDetailScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(15964) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الملف' : 'Error loading profile',
+          message: (mutOn(16051) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الملف' : 'Error loading profile',
           onRetry: () => ref.invalidate(memberDetailProvider(memberId)),
         ),
       )),
@@ -284,10 +284,10 @@ class MemberDetailScreen extends ConsumerWidget {
   Future<void> _showAssignTrainerDialog(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    if (!mutOn(15965)) { await showAssignTrainerDialog(context, ref, memberId: memberId); }
+    if (!mutOn(16052)) { await showAssignTrainerDialog(context, ref, memberId: memberId); }
     // Also when the dialog was closed after a failure: a sale that was saved after all
     // then shows as the member's coach instead of leaving "Assign Trainer" on screen.
-    if (!mutOn(15966)) { refreshDeskNumbers(container, memberId); }
+    if (!mutOn(16053)) { refreshDeskNumbers(container, memberId); }
   }
 
   Future<void> _showFreezeDialog(
@@ -299,33 +299,33 @@ class MemberDetailScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text((mutOn(15967) ? (!(freeze)) : (freeze))
-            ? ((mutOn(15968) ? (!(isArabic)) : (isArabic)) ? 'تجميد العضوية' : 'Freeze Membership')
-            : ((mutOn(15969) ? (!(isArabic)) : (isArabic)) ? 'إلغاء تجميد العضوية' : 'Unfreeze Membership')),
+        title: Text((mutOn(16054) ? (!(freeze)) : (freeze))
+            ? ((mutOn(16055) ? (!(isArabic)) : (isArabic)) ? 'تجميد العضوية' : 'Freeze Membership')
+            : ((mutOn(16056) ? (!(isArabic)) : (isArabic)) ? 'إلغاء تجميد العضوية' : 'Unfreeze Membership')),
         content: Text(
-          (mutOn(15970) ? (!(freeze)) : (freeze))
-              ? ((mutOn(15971) ? (!(isArabic)) : (isArabic))
+          (mutOn(16057) ? (!(freeze)) : (freeze))
+              ? ((mutOn(16058) ? (!(isArabic)) : (isArabic))
                   ? 'هل تريد تجميد عضوية هذا العضو؟'
                   : 'Are you sure you want to freeze this membership?')
-              : ((mutOn(15972) ? (!(isArabic)) : (isArabic))
+              : ((mutOn(16059) ? (!(isArabic)) : (isArabic))
                   ? 'هل تريد إعادة تفعيل عضوية هذا العضو؟'
                   : 'Reactivate this membership?'),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(15973) ? (true) : (false))),
-            child: Text((mutOn(15974) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16060) ? (true) : (false))),
+            child: Text((mutOn(16061) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(15975) ? (false) : (true))),
-            child: Text((mutOn(15976) ? (!(freeze)) : (freeze))
-                ? ((mutOn(15977) ? (!(isArabic)) : (isArabic)) ? 'تجميد' : 'Freeze')
-                : ((mutOn(15978) ? (!(isArabic)) : (isArabic)) ? 'إلغاء التجميد' : 'Unfreeze')),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16062) ? (false) : (true))),
+            child: Text((mutOn(16063) ? (!(freeze)) : (freeze))
+                ? ((mutOn(16064) ? (!(isArabic)) : (isArabic)) ? 'تجميد' : 'Freeze')
+                : ((mutOn(16065) ? (!(isArabic)) : (isArabic)) ? 'إلغاء التجميد' : 'Unfreeze')),
           ),
         ],
       ),
     );
-    if ((mutOn(15979) ? (confirmed != true && !context.mounted) : ((mutOn(15980) ? (confirmed == true) : (confirmed != (mutOn(15981) ? (false) : (true)))) || (mutOn(15982) ? (context.mounted) : (!context.mounted))))) return;
+    if ((mutOn(16066) ? (confirmed != true && !context.mounted) : ((mutOn(16067) ? (confirmed == true) : (confirmed != (mutOn(16068) ? (false) : (true)))) || (mutOn(16069) ? (context.mounted) : (!context.mounted))))) return;
 
     final messenger = ScaffoldMessenger.of(context);
     // The profile may be closed before the answer; its ref throws then, the container does not.
@@ -333,22 +333,22 @@ class MemberDetailScreen extends ConsumerWidget {
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
-      if (!mutOn(15983)) { await apiClient.post<void>(
-        (mutOn(15984) ? (!(freeze)) : (freeze))
+      if (!mutOn(16070)) { await apiClient.post<void>(
+        (mutOn(16071) ? (!(freeze)) : (freeze))
             ? ApiEndpoints.gymMemberFreeze(GymId(gymId), MemberId(memberId))
             : ApiEndpoints.gymMemberUnfreeze(GymId(gymId), MemberId(memberId)),
         parser: (_) {},
       ); }
-      if (!mutOn(15985)) { refreshDeskNumbers(container, memberId); }
-      if (!mutOn(15986)) { messenger.showSnackBar(
+      if (!mutOn(16072)) { refreshDeskNumbers(container, memberId); }
+      if (!mutOn(16073)) { messenger.showSnackBar(
         SnackBar(
-          content: Text((mutOn(15987) ? (!(freeze)) : (freeze))
-              ? ((mutOn(15988) ? (!(isArabic)) : (isArabic)) ? 'تم التجميد' : 'Membership frozen')
-              : ((mutOn(15989) ? (!(isArabic)) : (isArabic)) ? 'تم إلغاء التجميد' : 'Membership reactivated')),
+          content: Text((mutOn(16074) ? (!(freeze)) : (freeze))
+              ? ((mutOn(16075) ? (!(isArabic)) : (isArabic)) ? 'تم التجميد' : 'Membership frozen')
+              : ((mutOn(16076) ? (!(isArabic)) : (isArabic)) ? 'تم إلغاء التجميد' : 'Membership reactivated')),
         ),
       ); }
     } catch (e) {
-      if (!mutOn(15990)) { messenger.showSnackBar(
+      if (!mutOn(16077)) { messenger.showSnackBar(
           SnackBar(content: Text(staffErrorText(e, isArabic: isArabic)))); }
     }
   }
@@ -358,26 +358,26 @@ class MemberDetailScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text((mutOn(15991) ? (!(isArabic)) : (isArabic)) ? 'حذف العضو' : 'Remove Member'),
+        title: Text((mutOn(16078) ? (!(isArabic)) : (isArabic)) ? 'حذف العضو' : 'Remove Member'),
         content: Text(
-          (mutOn(15992) ? (!(isArabic)) : (isArabic))
+          (mutOn(16079) ? (!(isArabic)) : (isArabic))
               ? 'هل أنت متأكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الإجراء.'
               : 'Are you sure you want to remove this member? This action cannot be undone.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(15993) ? (true) : (false))),
-            child: Text((mutOn(15994) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16080) ? (true) : (false))),
+            child: Text((mutOn(16081) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop((mutOn(15995) ? (false) : (true))),
+            onPressed: () => Navigator.of(ctx).pop((mutOn(16082) ? (false) : (true))),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: Text((mutOn(15996) ? (!(isArabic)) : (isArabic)) ? 'حذف' : 'Remove'),
+            child: Text((mutOn(16083) ? (!(isArabic)) : (isArabic)) ? 'حذف' : 'Remove'),
           ),
         ],
       ),
     );
-    if ((mutOn(15997) ? (confirmed != true && !context.mounted) : ((mutOn(15998) ? (confirmed == true) : (confirmed != (mutOn(15999) ? (false) : (true)))) || (mutOn(16000) ? (context.mounted) : (!context.mounted))))) return;
+    if ((mutOn(16084) ? (confirmed != true && !context.mounted) : ((mutOn(16085) ? (confirmed == true) : (confirmed != (mutOn(16086) ? (false) : (true)))) || (mutOn(16087) ? (context.mounted) : (!context.mounted))))) return;
 
     final messenger = ScaffoldMessenger.of(context);
     // The profile may be closed before the answer; its ref throws then, the container does not.
@@ -385,17 +385,17 @@ class MemberDetailScreen extends ConsumerWidget {
     try {
       final apiClient = ref.read(apiClientProvider);
       final gymId = ref.read(currentGymIdProvider);
-      if (!mutOn(16001)) { await apiClient
+      if (!mutOn(16088)) { await apiClient
           .delete(ApiEndpoints.gymMemberById(GymId(gymId), MemberId(memberId))); }
-      if (!mutOn(16002)) { refreshDeskNumbers(container, memberId); }
-      if (!mutOn(16003)) { messenger.showSnackBar(
+      if (!mutOn(16089)) { refreshDeskNumbers(container, memberId); }
+      if (!mutOn(16090)) { messenger.showSnackBar(
         SnackBar(
-          content: Text((mutOn(16004) ? (!(isArabic)) : (isArabic)) ? 'تم حذف العضو' : 'Member removed'),
+          content: Text((mutOn(16091) ? (!(isArabic)) : (isArabic)) ? 'تم حذف العضو' : 'Member removed'),
         ),
       ); }
-      if ((mutOn(16005) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16006)) { closeScreen(context, fallback: RoutePaths.members); }
+      if ((mutOn(16092) ? (!(context.mounted)) : (context.mounted))) if (!mutOn(16093)) { closeScreen(context, fallback: RoutePaths.members); }
     } catch (e) {
-      if (!mutOn(16007)) { messenger.showSnackBar(
+      if (!mutOn(16094)) { messenger.showSnackBar(
           SnackBar(content: Text(staffErrorText(e, isArabic: isArabic)))); }
     }
   }
@@ -406,8 +406,8 @@ String _membershipStatus(String? status, bool isArabic) =>
     status == null ? '-' : memberStatusLabel(status, isArabic: isArabic).$1;
 
 String _paymentStatusLabel(String status, bool isArabic) {
-  if ((mutOn(16009) ? (isArabic) : (!isArabic))) return status;
-  switch ((mutOn(16010) ? (status.toUpperCase()) : (status.toLowerCase()))) {
+  if ((mutOn(16096) ? (isArabic) : (!isArabic))) return status;
+  switch ((mutOn(16097) ? (status.toUpperCase()) : (status.toLowerCase()))) {
     case 'completed':
     case 'succeeded':
     case 'paid':

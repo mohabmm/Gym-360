@@ -98,7 +98,7 @@ class AppButton extends StatelessWidget {
       case AppButtonSize.medium:
         return height;
       case AppButtonSize.large:
-        return (mutOn(3493) ? (height <= 54) : mutOn(3494) ? (height >= 54) : (height < 54)) ? 54 : height;
+        return (mutOn(3504) ? (height <= 54) : mutOn(3505) ? (height >= 54) : (height < 54)) ? 54 : height;
     }
   }
 

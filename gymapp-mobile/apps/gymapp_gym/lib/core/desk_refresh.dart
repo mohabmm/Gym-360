@@ -60,18 +60,18 @@ class _DeskRefreshOnResumeState extends ConsumerState<DeskRefreshOnResume> with 
   @override
   void initState() {
     super.initState();
-    if (!mutOn(13816)) { WidgetsBinding.instance.addObserver(this); }
+    if (!mutOn(13897)) { WidgetsBinding.instance.addObserver(this); }
   }
 
   @override
   void dispose() {
-    if (!mutOn(13817)) { WidgetsBinding.instance.removeObserver(this); }
+    if (!mutOn(13898)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if ((mutOn(13818) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(13819)) { refreshAfterPackageChange(ref); }
+    if ((mutOn(13899) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(13900)) { refreshAfterPackageChange(ref); }
   }
 
   @override

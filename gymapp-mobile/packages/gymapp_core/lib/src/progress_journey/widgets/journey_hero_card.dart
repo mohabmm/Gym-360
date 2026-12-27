@@ -24,8 +24,8 @@ class JourneyHeroCard extends StatelessWidget {
   /// The target is in kilos: a weight kept in pounds, or no weight at all, has no road.
   WayToTarget? get _way {
     final change = journey.headline;
-    final inKilos = change == null || (mutOn(2245) ? (change.unit != MetricValue.kg) : (change.unit == MetricValue.kg));
-    return (mutOn(2246) ? (!(inKilos)) : (inKilos)) ? journey.wayToTarget : null;
+    final inKilos = change == null || (mutOn(2260) ? (change.unit != MetricValue.kg) : (change.unit == MetricValue.kg));
+    return (mutOn(2261) ? (!(inKilos)) : (inKilos)) ? journey.wayToTarget : null;
   }
 
   @override
@@ -56,10 +56,10 @@ class JourneyHeroCard extends StatelessWidget {
       ),
       Text(change == null ? strings.baselineSet : strings.changeHeadline(change),
           style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: AppColors.white)),
-      if ((mutOn(2250) ? (!(way?.isDone ?? false)) : (way?.isDone ?? (mutOn(2251) ? (true) : (false)))))
+      if ((mutOn(2265) ? (!(way?.isDone ?? false)) : (way?.isDone ?? (mutOn(2266) ? (true) : (false)))))
         Text(strings.wayDone(way!), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: NavyCard.mint)),
       if (change == null) Text(strings.baselineSetHint, style: quiet),
-      if ((mutOn(2253) ? (!(journey.baselineIsSelfReported)) : (journey.baselineIsSelfReported))) Text(strings.selfReportedBaseline, style: quiet),
+      if ((mutOn(2268) ? (!(journey.baselineIsSelfReported)) : (journey.baselineIsSelfReported))) Text(strings.selfReportedBaseline, style: quiet),
     ];
   }
 }
@@ -111,9 +111,9 @@ class _Points extends StatelessWidget {
       if (change != null)
         Expanded(
           child: _point(context, strings.now, change.latestValue,
-              color: (mutOn(2256) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? NavyCard.mint : AppColors.white),
+              color: (mutOn(2271) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? NavyCard.mint : AppColors.white),
         ),
-      if ((mutOn(2257) ? (way != null && onEditGoal != null) : (way != null || onEditGoal != null))) Expanded(child: _goal(context, way)),
+      if ((mutOn(2272) ? (way != null && onEditGoal != null) : (way != null || onEditGoal != null))) Expanded(child: _goal(context, way)),
     ]);
   }
 
@@ -149,7 +149,7 @@ class _Points extends StatelessWidget {
     final edit = onEditGoal;
     final label = way == null ? (journey.goalType == null ? strings.setGoal : strings.editGoal) : strings.target;
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisSize: (mutOn(2262) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
+      Row(mainAxisSize: (mutOn(2277) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         Flexible(child: Text(label, style: text.bodySmall?.copyWith(color: way == null ? AppColors.white : NavyCard.quiet))),
         if (edit != null) ...[
           const SizedBox(width: 4),

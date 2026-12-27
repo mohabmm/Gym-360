@@ -31,7 +31,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(8412)) { WidgetsBinding.instance.addPostFrameCallback((_) => _load()); }
+    if (!mutOn(8445)) { WidgetsBinding.instance.addPostFrameCallback((_) => _load()); }
   }
 
   /// Prefill with the member's saved answers. Without this the form always
@@ -83,10 +83,10 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(8438)) { _medicalHistoryController.dispose(); }
-    if (!mutOn(8439)) { _fitnessGoalsController.dispose(); }
-    if (!mutOn(8440)) { _injuriesController.dispose(); }
-    if (!mutOn(8441)) { _medicationsController.dispose(); }
+    if (!mutOn(8471)) { _medicalHistoryController.dispose(); }
+    if (!mutOn(8472)) { _fitnessGoalsController.dispose(); }
+    if (!mutOn(8473)) { _injuriesController.dispose(); }
+    if (!mutOn(8474)) { _medicationsController.dispose(); }
     super.dispose();
   }
 
@@ -132,17 +132,17 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(8458) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(8491) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8459) ? (!(isArabic)) : (isArabic)) ? 'نموذج الاستقبال' : 'Intake Form'),
+        title: Text((mutOn(8492) ? (!(isArabic)) : (isArabic)) ? 'نموذج الاستقبال' : 'Intake Form'),
         actions: [
           // No saving until the stored answers are on screen — saving a form
           // that failed to load would overwrite them with blanks.
-          if ((mutOn(8460) ? (_isLoading && _loadError != null) : (_isLoading || _loadError != null)))
+          if ((mutOn(8493) ? (_isLoading && _loadError != null) : (_isLoading || _loadError != null)))
             const SizedBox.shrink()
-          else if ((mutOn(8462) ? (!(_isSaving)) : (_isSaving)))
+          else if ((mutOn(8495) ? (!(_isSaving)) : (_isSaving)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -154,11 +154,11 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
           else
             TextButton(
               onPressed: _save,
-              child: Text((mutOn(8463) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
+              child: Text((mutOn(8496) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
             ),
         ],
       ),
-      body: TabletBody(child: (mutOn(8464) ? (!(_isLoading)) : (_isLoading))
+      body: TabletBody(child: (mutOn(8497) ? (!(_isLoading)) : (_isLoading))
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
               ? AppErrorWidget(message: _loadError!, onRetry: _load)
@@ -168,25 +168,25 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       Text(
-                        (mutOn(8466) ? (!(isArabic)) : (isArabic)) ? 'مستوى اللياقة البدنية' : 'Fitness Level',
+                        (mutOn(8499) ? (!(isArabic)) : (isArabic)) ? 'مستوى اللياقة البدنية' : 'Fitness Level',
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _fitnessLevel,
-                        hint: Text((mutOn(8467) ? (!(isArabic)) : (isArabic)) ? 'اختر المستوى' : 'Select level'),
+                        hint: Text((mutOn(8500) ? (!(isArabic)) : (isArabic)) ? 'اختر المستوى' : 'Select level'),
                         items: [
                           DropdownMenuItem(
                             value: 'beginner',
-                            child: Text((mutOn(8468) ? (!(isArabic)) : (isArabic)) ? 'مبتدئ' : 'Beginner'),
+                            child: Text((mutOn(8501) ? (!(isArabic)) : (isArabic)) ? 'مبتدئ' : 'Beginner'),
                           ),
                           DropdownMenuItem(
                             value: 'intermediate',
-                            child: Text((mutOn(8469) ? (!(isArabic)) : (isArabic)) ? 'متوسط' : 'Intermediate'),
+                            child: Text((mutOn(8502) ? (!(isArabic)) : (isArabic)) ? 'متوسط' : 'Intermediate'),
                           ),
                           DropdownMenuItem(
                             value: 'advanced',
-                            child: Text((mutOn(8470) ? (!(isArabic)) : (isArabic)) ? 'متقدم' : 'Advanced'),
+                            child: Text((mutOn(8503) ? (!(isArabic)) : (isArabic)) ? 'متقدم' : 'Advanced'),
                           ),
                         ],
                         onChanged: (value) =>
@@ -196,8 +196,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: (mutOn(8471) ? (!(isArabic)) : (isArabic)) ? 'أهداف اللياقة' : 'Fitness Goals',
-                        hint: (mutOn(8472) ? (!(isArabic)) : (isArabic))
+                        label: (mutOn(8504) ? (!(isArabic)) : (isArabic)) ? 'أهداف اللياقة' : 'Fitness Goals',
+                        hint: (mutOn(8505) ? (!(isArabic)) : (isArabic))
                             ? 'مثال: خسارة وزن، بناء عضلات'
                             : 'e.g., weight loss, muscle gain',
                         controller: _fitnessGoalsController,
@@ -205,8 +205,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: (mutOn(8473) ? (!(isArabic)) : (isArabic)) ? 'التاريخ الطبي' : 'Medical History',
-                        hint: (mutOn(8474) ? (!(isArabic)) : (isArabic))
+                        label: (mutOn(8506) ? (!(isArabic)) : (isArabic)) ? 'التاريخ الطبي' : 'Medical History',
+                        hint: (mutOn(8507) ? (!(isArabic)) : (isArabic))
                             ? 'أي حالات طبية يجب معرفتها'
                             : 'Any medical conditions we should know about',
                         controller: _medicalHistoryController,
@@ -214,8 +214,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: (mutOn(8475) ? (!(isArabic)) : (isArabic)) ? 'الإصابات' : 'Injuries',
-                        hint: (mutOn(8476) ? (!(isArabic)) : (isArabic))
+                        label: (mutOn(8508) ? (!(isArabic)) : (isArabic)) ? 'الإصابات' : 'Injuries',
+                        hint: (mutOn(8509) ? (!(isArabic)) : (isArabic))
                             ? 'الإصابات الحالية أو السابقة'
                             : 'Current or past injuries',
                         controller: _injuriesController,
@@ -223,8 +223,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
-                        label: (mutOn(8477) ? (!(isArabic)) : (isArabic)) ? 'الادوية' : 'Medications',
-                        hint: (mutOn(8478) ? (!(isArabic)) : (isArabic))
+                        label: (mutOn(8510) ? (!(isArabic)) : (isArabic)) ? 'الادوية' : 'Medications',
+                        hint: (mutOn(8511) ? (!(isArabic)) : (isArabic))
                             ? 'الادوية التي يتناولها العميل'
                             : 'Medications currently taken',
                         controller: _medicationsController,
@@ -232,8 +232,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
                       ),
                       const SizedBox(height: 32),
                       AppButton(
-                        text: (mutOn(8479) ? (!(isArabic)) : (isArabic)) ? 'حفظ النموذج' : 'Save Form',
-                        onPressed: (mutOn(8480) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
+                        text: (mutOn(8512) ? (!(isArabic)) : (isArabic)) ? 'حفظ النموذج' : 'Save Form',
+                        onPressed: (mutOn(8513) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
                         isLoading: _isSaving,
                       ),
                     ],

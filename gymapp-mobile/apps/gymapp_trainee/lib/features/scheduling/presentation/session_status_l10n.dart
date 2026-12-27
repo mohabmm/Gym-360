@@ -35,7 +35,7 @@ String _localized(
 ) {
   final label = labels[_normalize(raw)];
   if (label == null) return raw;
-  return (mutOn(7200) ? (!(isArabic)) : (isArabic)) ? label.$1 : label.$2;
+  return (mutOn(7228) ? (!(isArabic)) : (isArabic)) ? label.$1 : label.$2;
 }
 
 Color sessionStatusColor(String status) {
@@ -73,4 +73,4 @@ const Map<String, (String, String)> _typeLabels = {
 /// Lowercases and strips separators so `Late_Cancelled`, `LATE-CANCELLED`,
 /// `LateCancelled` and `late cancelled` all collapse to `latecancelled`.
 String _normalize(String s) =>
-    (mutOn(7201) ? (s.toUpperCase()) : (s.toLowerCase())).replaceAll(RegExp(r'[\s_\-]'), '');
+    (mutOn(7229) ? (s.toUpperCase()) : (s.toLowerCase())).replaceAll(RegExp(r'[\s_\-]'), '');

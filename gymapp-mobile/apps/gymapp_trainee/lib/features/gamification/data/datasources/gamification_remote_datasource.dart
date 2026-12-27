@@ -45,7 +45,7 @@ class GamificationRemoteDataSource {
   Future<void> toggleLeaderboardOptOut({
     required String gymId,
   }) async {
-    if (!mutOn(4663)) { await _apiClient.putVoid(
+    if (!mutOn(4683)) { await _apiClient.putVoid(
       ApiEndpoints.leaderboardOptOut,
       data: {
         'gymId': gymId,

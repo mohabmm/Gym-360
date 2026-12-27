@@ -19,7 +19,7 @@ import 'package:gymapp_core/mut_switch.dart'; class PendingTestimonialModel {
       id: json['id'] as String,
       trainerId: json['trainerId'] as String,
       gymId: json['gymId'] as String,
-      content: ((mutOn(1120) ? (('')) : ((mutOn(1121) ? ((json['content'])) : (json['commentText'] ?? json['content'])) ?? ''))) as String,
+      content: ((mutOn(1134) ? (('')) : ((mutOn(1135) ? ((json['content'])) : (json['commentText'] ?? json['content'])) ?? ''))) as String,
       createdAt: createdAtRaw == null ? null : DateTime.tryParse(createdAtRaw),
     );
   }

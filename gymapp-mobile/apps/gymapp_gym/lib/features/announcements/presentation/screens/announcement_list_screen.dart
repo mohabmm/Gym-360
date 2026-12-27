@@ -12,16 +12,16 @@ import '../providers/announcements_provider.dart';
 /// Maintenance) for the Arabic-first list. Previously the list rendered the
 /// raw enum string ("General"), leaking English into the Arabic UI.
 String _categoryLabel(String? category, bool isArabic) {
-  switch ((mutOn(14207) ? ((category ?? 'general').toUpperCase()) : (((mutOn(14208) ? (('general')) : (category ?? 'general'))).toLowerCase()))) {
+  switch ((mutOn(14288) ? ((category ?? 'general').toUpperCase()) : (((mutOn(14289) ? (('general')) : (category ?? 'general'))).toLowerCase()))) {
     case 'schedule':
-      return (mutOn(14209) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule';
+      return (mutOn(14290) ? (!(isArabic)) : (isArabic)) ? 'الجدول' : 'Schedule';
     case 'offer':
-      return (mutOn(14210) ? (!(isArabic)) : (isArabic)) ? 'عرض' : 'Offer';
+      return (mutOn(14291) ? (!(isArabic)) : (isArabic)) ? 'عرض' : 'Offer';
     case 'maintenance':
-      return (mutOn(14211) ? (!(isArabic)) : (isArabic)) ? 'صيانة' : 'Maintenance';
+      return (mutOn(14292) ? (!(isArabic)) : (isArabic)) ? 'صيانة' : 'Maintenance';
     case 'general':
     default:
-      return (mutOn(14212) ? (!(isArabic)) : (isArabic)) ? 'عام' : 'General';
+      return (mutOn(14293) ? (!(isArabic)) : (isArabic)) ? 'عام' : 'General';
   }
 }
 
@@ -31,17 +31,17 @@ class AnnouncementListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final announcements = ref.watch(announcementsProvider);
-    final isArabic = (mutOn(14213) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(14294) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     // Receptionists read announcements but may not post them (the API answers 403).
     final canCreate =
-        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createAnnouncement) ?? (mutOn(14214) ? (true) : (false));
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.createAnnouncement) ?? (mutOn(14295) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(14215) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements'),
+        title: Text((mutOn(14296) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements'),
       ),
-      floatingActionButton: (mutOn(14216) ? (!(canCreate)) : (canCreate))
+      floatingActionButton: (mutOn(14297) ? (!(canCreate)) : (canCreate))
           ? FloatingActionButton(
               onPressed: () => context.push(RoutePaths.createAnnouncement),
               child: const Icon(Icons.add),
@@ -49,13 +49,13 @@ class AnnouncementListScreen extends ConsumerWidget {
           : null,
       body: TabletBody(child: announcements.when(
         data: (items) {
-          if ((mutOn(14217) ? (!(items.isEmpty)) : mutOn(14218) ? (items.isNotEmpty) : (items.isEmpty))) {
+          if ((mutOn(14298) ? (!(items.isEmpty)) : mutOn(14299) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.campaign_outlined,
-              title: (mutOn(14219) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد إعلانات' : 'No announcements',
-              subtitle: (mutOn(14220) ? (canCreate) : (!canCreate))
+              title: (mutOn(14300) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد إعلانات' : 'No announcements',
+              subtitle: (mutOn(14301) ? (canCreate) : (!canCreate))
                   ? null
-                  : (mutOn(14221) ? (!(isArabic)) : (isArabic))
+                  : (mutOn(14302) ? (!(isArabic)) : (isArabic))
                       ? 'أضف اعلانا جديدا للبدء'
                       : 'Create a new announcement to get started',
             );
@@ -121,7 +121,7 @@ class AnnouncementListScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(14223) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الإعلانات' : 'Error loading announcements',
+          message: (mutOn(14304) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل الإعلانات' : 'Error loading announcements',
           onRetry: () => ref.invalidate(announcementsProvider),
         ),
       )),

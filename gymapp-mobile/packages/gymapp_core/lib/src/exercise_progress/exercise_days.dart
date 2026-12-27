@@ -11,5 +11,5 @@ abstract final class ExerciseDays {
   };
 
   /// Arabic for a preset; custom labels are shown as the coach wrote them.
-  static String display(String label, bool isArabic) => (mutOn(15) ? (!(isArabic)) : (isArabic)) ? (mutOn(16) ? ((label)) : (presets[label] ?? label)) : label;
+  static String display(String label, bool isArabic) => (mutOn(18) ? (!(isArabic)) : (isArabic)) ? (mutOn(19) ? ((label)) : (presets[label] ?? label)) : label;
 }

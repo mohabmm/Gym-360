@@ -21,7 +21,7 @@ class SessionTimeDraft {
   bool _startPicked = false;
 
   SessionTimeDraft(this.now) {
-    if (!mutOn(12713)) { _resetToNow(); }
+    if (!mutOn(12798)) { _resetToNow(); }
   }
 
   DateTime get day => _day;
@@ -29,8 +29,11 @@ class SessionTimeDraft {
   int get minutes => _minutes;
 
   DateTime get today => DateUtils.dateOnly(now);
-  DateTime get yesterday => today.subtract(const Duration(days: 1));
-  DateTime get firstDay => today.subtract(const Duration(days: maxDaysBack));
+  DateTime get yesterday => _daysBack((mutOn(12799) ? (2) : (1)));
+  DateTime get firstDay => _daysBack(maxDaysBack);
+
+  /// Calendar days: a day is 23 or 25 hours long when Egypt moves its clocks.
+  DateTime _daysBack(int days) => DateTime(now.year, now.month, (mutOn(12800) ? (now.day + days) : (now.day - days)));
 
   bool get isToday => DateUtils.isSameDay(_day, today);
   bool get isYesterday => DateUtils.isSameDay(_day, yesterday);
@@ -39,42 +42,42 @@ class SessionTimeDraft {
   DateTime get endAt => startAt.add(Duration(minutes: _minutes));
 
   SessionTimeIssue? get issue {
-    if ((mutOn(12714) ? (!(_day.isBefore(firstDay))) : mutOn(12715) ? (_day.isAfter(firstDay)) : (_day.isBefore(firstDay)))) return SessionTimeIssue.tooOld;
-    if ((mutOn(12716) ? (!(startAt.isAfter(now.add(_startSlack)))) : mutOn(12717) ? (startAt.isBefore(now.add(_startSlack))) : (startAt.isAfter(now.add(_startSlack))))) return SessionTimeIssue.notStarted;
+    if ((mutOn(12801) ? (!(_day.isBefore(firstDay))) : mutOn(12802) ? (_day.isAfter(firstDay)) : (_day.isBefore(firstDay)))) return SessionTimeIssue.tooOld;
+    if ((mutOn(12803) ? (!(startAt.isAfter(now.add(_startSlack)))) : mutOn(12804) ? (startAt.isBefore(now.add(_startSlack))) : (startAt.isAfter(now.add(_startSlack))))) return SessionTimeIssue.notStarted;
     return null;
   }
 
   void setDay(DateTime day) {
-    if (!mutOn(12718)) { _day = DateUtils.dateOnly(day); }
+    if (!mutOn(12805)) { _day = DateUtils.dateOnly(day); }
     // A past day has no "now": keep the time unless the coach never picked one and goes back
     // to today.
-    if ((mutOn(12719) ? (isToday || !_startPicked) : (isToday && (mutOn(12720) ? (_startPicked) : (!_startPicked))))) if (!mutOn(12721)) { _resetToNow(); }
+    if ((mutOn(12806) ? (isToday || !_startPicked) : (isToday && (mutOn(12807) ? (_startPicked) : (!_startPicked))))) if (!mutOn(12808)) { _resetToNow(); }
   }
 
   void setStart(TimeOfDay start) {
-    if (!mutOn(12722)) { _start = start; }
-    if (!mutOn(12723)) { _startPicked = (mutOn(12724) ? (false) : (true)); }
+    if (!mutOn(12809)) { _start = start; }
+    if (!mutOn(12810)) { _startPicked = (mutOn(12811) ? (false) : (true)); }
   }
 
   void setMinutes(int minutes) => _minutes = minutes;
 
   /// Back to "going on now" (the default) after picking another day or time.
   void resetToNow() {
-    if (!mutOn(12725)) { _startPicked = (mutOn(12726) ? (true) : (false)); }
-    if (!mutOn(12727)) { _resetToNow(); }
+    if (!mutOn(12812)) { _startPicked = (mutOn(12813) ? (true) : (false)); }
+    if (!mutOn(12814)) { _resetToNow(); }
   }
 
   /// True when the slot is still the default "now" one.
-  bool get isNow => (mutOn(12728) ? (isToday || !_startPicked) : (isToday && (mutOn(12729) ? (_startPicked) : (!_startPicked))));
+  bool get isNow => (mutOn(12815) ? (isToday || !_startPicked) : (isToday && (mutOn(12816) ? (_startPicked) : (!_startPicked))));
 
   void _resetToNow() {
-    if (!mutOn(12730)) { _day = DateUtils.dateOnly(now); }
-    if (!mutOn(12731)) { _start = TimeOfDay(hour: now.hour, minute: (mutOn(12732) ? (now.minute + now.minute % 15) : (now.minute - (mutOn(12733) ? (now.minute * 15) : (now.minute % (mutOn(12734) ? (16) : (15))))))); }
+    if (!mutOn(12817)) { _day = DateUtils.dateOnly(now); }
+    if (!mutOn(12818)) { _start = TimeOfDay(hour: now.hour, minute: (mutOn(12819) ? (now.minute + now.minute % 15) : (now.minute - (mutOn(12820) ? (now.minute * 15) : (now.minute % (mutOn(12821) ? (16) : (15))))))); }
   }
 
-  static String _two(int v) => v.toString().padLeft((mutOn(12735) ? (3) : (2)), '0');
+  static String _two(int v) => v.toString().padLeft((mutOn(12822) ? (3) : (2)), '0');
 
-  String get _date => '${_day.year.toString().padLeft((mutOn(12736) ? (5) : (4)), '0')}-${_two(_day.month)}-${_two(_day.day)}';
+  String get _date => '${_day.year.toString().padLeft((mutOn(12823) ? (5) : (4)), '0')}-${_two(_day.month)}-${_two(_day.day)}';
   String get _startTime => '${_two(_start.hour)}:${_two(_start.minute)}:00';
 
   /// The day and start time: what the server goes by to tell a retry from another session.
@@ -104,14 +107,14 @@ class RecordedSession {
   });
 
   /// This answer as the coach should read it when it comes to a retry after a try with no answer.
-  RecordedSession afterUnansweredTry() => (mutOn(12737) ? (alreadyLogged) : (!alreadyLogged))
+  RecordedSession afterUnansweredTry() => (mutOn(12824) ? (alreadyLogged) : (!alreadyLogged))
       ? this
       : RecordedSession(
           sessionId: sessionId,
           remaining: remaining,
-          alreadyLogged: (mutOn(12738) ? (true) : (false)),
+          alreadyLogged: (mutOn(12825) ? (true) : (false)),
           startAt: startAt,
-          savedByEarlierTry: (mutOn(12739) ? (false) : (true)),
+          savedByEarlierTry: (mutOn(12826) ? (false) : (true)),
         );
 
   factory RecordedSession.fromJson(Map<String, dynamic> json) {

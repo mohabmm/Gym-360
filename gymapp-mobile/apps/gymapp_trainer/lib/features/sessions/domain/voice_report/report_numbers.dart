@@ -14,6 +14,8 @@ class NumberReader {
     'مجموعه', 'مجموعات', 'مجاميع', 'سيت', 'سيتات', 'سيتس', 'ستات', 'جوله', 'جولات', 'راوند', 'راوندات', 'روند', //
     'set', 'sets', 'مرات',
   };
+  static const _oneSet = {'مجموعه', 'جوله', 'سيت', 'راوند'};
+  static const _one = {'واحده', 'واحد'};
   static const _twoSets = {'مجموعتين', 'جولتين', 'سيتين', 'مرتين'};
   static const _repWords = {'عده', 'عدات', 'عدد', 'عداد', 'تكرار', 'تكرارات', 'ريب', 'ريبس', 'ريبز', 'reps', 'rep'};
   static const _kilos = {'كيلو', 'كجم', 'كيلوجرام', 'كيلوغرام', 'كيلوهات', 'ك', 'كج', 'kg'};
@@ -31,14 +33,14 @@ class NumberReader {
   static const _gauges = {'سرعه', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل'};
   static const _exerciseWords = {'تمرين', 'تمارين'};
 
-  ReportToken? _at(Spot i) => (mutOn(11085) ? (i <= tokens.length) : mutOn(11086) ? (i >= tokens.length) : (i < tokens.length)) ? tokens[i] : null;
-  bool _number(Spot i) => (mutOn(11087) ? ((false)) : (_at(i)?.isNumber ?? (mutOn(11088) ? (true) : (false))));
+  ReportToken? _at(Spot i) => (mutOn(11128) ? (i <= tokens.length) : mutOn(11129) ? (i >= tokens.length) : (i < tokens.length)) ? tokens[i] : null;
+  bool _number(Spot i) => (mutOn(11130) ? ((false)) : (_at(i)?.isNumber ?? (mutOn(11131) ? (true) : (false))));
   bool _is(Spot i, Set<String> words) => matches(_at(i), words);
 
   /// [token] is one of [words], also with "و", "ف" or "ب" stuck to it.
   static bool matches(ReportToken? token, Set<String> words) {
     final word = token != null && token.isWord ? token.word : '';
-    return (mutOn(11091) ? (words.contains(word) && words.contains(_withoutParticle(word))) : (words.contains(word) || words.contains(_withoutParticle(word))));
+    return (mutOn(11134) ? (words.contains(word) && words.contains(_withoutParticle(word))) : (words.contains(word) || words.contains(_withoutParticle(word))));
   }
 
   static String _withoutParticle(String word) {
@@ -95,6 +97,8 @@ class NumberReader {
 
   SetLoad? _counted(Spot i) {
     if (_is(i, _twoSets)) return _afterSets(i + 1, 2);
+    // "مجموعة واحدة": one set, not one rep.
+    if (_is(i, _oneSet) && _one.contains(_at(i + 1)?.word)) return _afterSets(i + 2, 1);
     if (!_number(i)) return null;
     final value = tokens[i].value;
     if (_is(i + 1, _kilos)) return _weight(i, tied: false);
@@ -172,13 +176,13 @@ class NumberReader {
   }
 
   SetLoad _timesReps(double first, Spot j) {
-    final list = _list(j, stop: _kilos, acrossCommas: (mutOn(11272) ? (true) : (false)));
+    final list = _list(j, stop: _kilos, acrossCommas: (mutOn(11321) ? (true) : (false)));
     final second = tokens[j].value;
     final end = _afterRepWord(list.end);
     // "12 في 3" is 3 sets of 12: nobody does 12 sets of 3.
-    final swapped = (mutOn(11273) ? ((first > 10 && second <= 10) && (first >= 6 && second <= 5 && list.values.length == 1)) : (((mutOn(11274) ? (first > 10 || second <= 10) : ((mutOn(11275) ? (first >= 10) : mutOn(11276) ? (first <= 10) : (first > (mutOn(11277) ? (11) : (10)))) && (mutOn(11278) ? (second < 10) : mutOn(11279) ? (second > 10) : (second <= (mutOn(11280) ? (11) : (10))))))) || ((mutOn(11281) ? (first >= 6 && second <= 5 || list.values.length == 1) : ((mutOn(11282) ? (first >= 6 || second <= 5) : ((mutOn(11283) ? (first > 6) : mutOn(11284) ? (first < 6) : (first >= (mutOn(11285) ? (7) : (6)))) && (mutOn(11286) ? (second < 5) : mutOn(11287) ? (second > 5) : (second <= (mutOn(11288) ? (6) : (5)))))) && (mutOn(11289) ? (list.values.length != 1) : (list.values.length == (mutOn(11290) ? (2) : (1)))))))));
-    return (mutOn(11291) ? (!(swapped)) : (swapped))
-        ? SetLoad(sets: second, reps: [first], check: (mutOn(11292) ? (false) : (true)), end: end)
+    final swapped = (mutOn(11322) ? ((first > 10 && second <= 10) && (first >= 6 && second <= 5 && list.values.length == 1)) : (((mutOn(11323) ? (first > 10 || second <= 10) : ((mutOn(11324) ? (first >= 10) : mutOn(11325) ? (first <= 10) : (first > (mutOn(11326) ? (11) : (10)))) && (mutOn(11327) ? (second < 10) : mutOn(11328) ? (second > 10) : (second <= (mutOn(11329) ? (11) : (10))))))) || ((mutOn(11330) ? (first >= 6 && second <= 5 || list.values.length == 1) : ((mutOn(11331) ? (first >= 6 || second <= 5) : ((mutOn(11332) ? (first > 6) : mutOn(11333) ? (first < 6) : (first >= (mutOn(11334) ? (7) : (6)))) && (mutOn(11335) ? (second < 5) : mutOn(11336) ? (second > 5) : (second <= (mutOn(11337) ? (6) : (5)))))) && (mutOn(11338) ? (list.values.length != 1) : (list.values.length == (mutOn(11339) ? (2) : (1)))))))));
+    return (mutOn(11340) ? (!(swapped)) : (swapped))
+        ? SetLoad(sets: second, reps: [first], check: (mutOn(11341) ? (false) : (true)), end: end)
         : SetLoad(sets: first, reps: list.values, isRange: list.isRange, check: list.isRange, end: end);
   }
 

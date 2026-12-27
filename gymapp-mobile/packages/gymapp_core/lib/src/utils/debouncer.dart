@@ -10,18 +10,18 @@ class Debouncer {
 
   /// Run the action after the debounce delay.
   void run(void Function() action) {
-    if (!mutOn(3218)) { _timer?.cancel(); }
-    if (!mutOn(3219)) { _timer = Timer(Duration(milliseconds: milliseconds), action); }
+    if (!mutOn(3228)) { _timer?.cancel(); }
+    if (!mutOn(3229)) { _timer = Timer(Duration(milliseconds: milliseconds), action); }
   }
 
   /// Cancel any pending action.
   void cancel() {
-    if (!mutOn(3220)) { _timer?.cancel(); }
+    if (!mutOn(3230)) { _timer?.cancel(); }
   }
 
   /// Dispose of the debouncer.
   void dispose() {
-    if (!mutOn(3221)) { _timer?.cancel(); }
-    if (!mutOn(3222)) { _timer = null; }
+    if (!mutOn(3231)) { _timer?.cancel(); }
+    if (!mutOn(3232)) { _timer = null; }
   }
 }

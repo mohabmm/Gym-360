@@ -12,14 +12,14 @@ class TelemetryNavigatorObserver extends NavigatorObserver {
 
   void _update(Route<dynamic>? route) {
     final name = _nameOf(route);
-    if (name != null) if (!mutOn(3360)) { _telemetry.currentRoute = name; }
+    if (name != null) if (!mutOn(3371)) { _telemetry.currentRoute = name; }
   }
 
   String? _nameOf(Route<dynamic>? route) {
     final settings = route?.settings;
     if (settings == null) return null;
     // GoRouter sets settings.name to the matched path/name when available.
-    return (mutOn(3362) ? (((settings.arguments == null ? null : route?.toString()))) : (settings.name ?? (settings.arguments == null ? null : route?.toString())));
+    return (mutOn(3373) ? (((settings.arguments == null ? null : route?.toString()))) : (settings.name ?? (settings.arguments == null ? null : route?.toString())));
   }
 
   @override

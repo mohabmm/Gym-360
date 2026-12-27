@@ -23,14 +23,14 @@ class AuthRemoteDataSource {
   }
 
   Future<void> sendOtp(OtpRequest request) async {
-    if (!mutOn(4158)) { await _apiClient.postVoid(
+    if (!mutOn(4176)) { await _apiClient.postVoid(
       ApiEndpoints.sendOtp,
       data: request.toJson(),
     ); }
   }
 
   Future<void> verifyOtp(VerifyOtpRequest request) async {
-    if (!mutOn(4159)) { await _apiClient.postVoid(
+    if (!mutOn(4177)) { await _apiClient.postVoid(
       ApiEndpoints.verifyOtp,
       data: request.toJson(),
     ); }
@@ -58,7 +58,7 @@ class AuthRemoteDataSource {
         'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
       if (request.gender != null) 'gender': request.gender,
     };
-    if (!mutOn(4166)) { await _apiClient.putVoid(
+    if (!mutOn(4184)) { await _apiClient.putVoid(
       ApiEndpoints.profile,
       data: body,
     ); }
@@ -67,7 +67,7 @@ class AuthRemoteDataSource {
   }
 
   Future<void> linkGym(LinkGymRequest request) async {
-    if (!mutOn(4167)) { await _apiClient.postVoid(
+    if (!mutOn(4185)) { await _apiClient.postVoid(
       ApiEndpoints.linkGym,
       data: request.toJson(),
     ); }
@@ -84,7 +84,7 @@ class AuthRemoteDataSource {
   }
 
   Future<void> forgotPassword(ForgotPasswordRequest request) async {
-    if (!mutOn(4168)) { await _apiClient.postVoid(
+    if (!mutOn(4186)) { await _apiClient.postVoid(
       ApiEndpoints.forgotPassword,
       data: request.toJson(),
     ); }
@@ -96,7 +96,7 @@ class AuthRemoteDataSource {
     required bool isGranted,
     String consentText = '',
   }) async {
-    if (!mutOn(4169)) { await _apiClient.postVoid(
+    if (!mutOn(4187)) { await _apiClient.postVoid(
       ApiEndpoints.consent,
       data: {
         'consentType': consentType,

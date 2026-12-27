@@ -56,7 +56,7 @@ class FeatureGate extends ConsumerWidget {
 
     return features.when(
       data: (planFeatures) {
-        if ((mutOn(3741) ? (!(planFeatures.isEnabled(featureCode))) : (planFeatures.isEnabled(featureCode)))) {
+        if ((mutOn(3752) ? (!(planFeatures.isEnabled(featureCode))) : (planFeatures.isEnabled(featureCode)))) {
           return child;
         }
         return lockedWidget ??
@@ -66,7 +66,7 @@ class FeatureGate extends ConsumerWidget {
                   requiredPlan ?? FeatureCodes.requiredPlanFor(featureCode),
             );
       },
-      loading: () => (mutOn(3742) ? (!(showLoadingShimmer)) : (showLoadingShimmer))
+      loading: () => (mutOn(3753) ? (!(showLoadingShimmer)) : (showLoadingShimmer))
           ? const ShimmerCard(height: 200)
           : const SizedBox.shrink(),
       // Fail-open: show feature if can't check
@@ -95,7 +95,7 @@ class FeatureGateIcon extends ConsumerWidget {
 
     return features.when(
       data: (planFeatures) {
-        if ((mutOn(3743) ? (!(planFeatures.isEnabled(featureCode))) : (planFeatures.isEnabled(featureCode)))) {
+        if ((mutOn(3754) ? (!(planFeatures.isEnabled(featureCode))) : (planFeatures.isEnabled(featureCode)))) {
           return icon;
         }
         return Stack(

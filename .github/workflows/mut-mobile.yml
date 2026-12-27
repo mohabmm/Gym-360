@@ -2,6 +2,7 @@
 name: mut-mobile
 on: {push: {branches: [scratch/mutation-mobile], paths: [".github/workflows/mut-mobile.yml", ".github/mut/**"]}}
 permissions: {contents: read}
+env: {TZ: Africa/Cairo}
 jobs:
   m:
     runs-on: ubuntu-latest

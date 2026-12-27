@@ -9,7 +9,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(16994) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(17083) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     final roles = [
@@ -21,7 +21,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(16995) ? (!(isArabic)) : (isArabic)) ? 'مصفوفة الصلاحيات' : 'Permission Matrix'),
+        title: Text((mutOn(17084) ? (!(isArabic)) : (isArabic)) ? 'مصفوفة الصلاحيات' : 'Permission Matrix'),
       ),
       body: TabletBody(child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -33,7 +33,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
             columns: [
               DataColumn(
                 label: Text(
-                  (mutOn(16996) ? (!(isArabic)) : (isArabic)) ? 'الصلاحية' : 'Permission',
+                  (mutOn(17085) ? (!(isArabic)) : (isArabic)) ? 'الصلاحية' : 'Permission',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -61,8 +61,8 @@ class PermissionMatrixScreen extends ConsumerWidget {
                     final has = StaffPermissions.hasPermission(r, p);
                     return DataCell(
                       Icon(
-                        (mutOn(16997) ? (!(has)) : (has)) ? Icons.check_circle : Icons.cancel_outlined,
-                        color: (mutOn(16998) ? (!(has)) : (has)) ? AppColors.success : AppColors.grey400,
+                        (mutOn(17086) ? (!(has)) : (has)) ? Icons.check_circle : Icons.cancel_outlined,
+                        color: (mutOn(17087) ? (!(has)) : (has)) ? AppColors.success : AppColors.grey400,
                         size: 20,
                       ),
                     );
@@ -77,7 +77,7 @@ class PermissionMatrixScreen extends ConsumerWidget {
   }
 
   String _permissionLabel(StaffPermission p, bool isArabic) {
-    if ((mutOn(16999) ? (!(isArabic)) : (isArabic))) {
+    if ((mutOn(17088) ? (!(isArabic)) : (isArabic))) {
       switch (p) {
         case StaffPermission.viewDashboard: return 'عرض الرئيسية';
         case StaffPermission.viewAnalytics: return 'عرض التحليلات';

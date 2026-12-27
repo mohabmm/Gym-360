@@ -15,17 +15,17 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(4722) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(4742) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final profileAsync =
         ref.watch(trainerPublicProfileProvider(trainerId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(4723) ? (!(isArabic)) : (isArabic)) ? 'ملف المدرب' : 'Trainer Profile'),
+        title: Text((mutOn(4743) ? (!(isArabic)) : (isArabic)) ? 'ملف المدرب' : 'Trainer Profile'),
         actions: [
           IconButton(
             icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: (mutOn(4724) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
+            tooltip: (mutOn(4744) ? (!(isArabic)) : (isArabic)) ? 'محادثة' : 'Chat',
             onPressed: () => _startChat(context, ref),
           ),
         ],
@@ -40,13 +40,13 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _startChat(BuildContext context, WidgetRef ref) async {
-    final isArabic = (mutOn(4725) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(4745) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final auth = ref.read(authProvider).valueOrNull;
     final gymId = auth?.currentGymId;
     if (gymId == null) {
-      if ((mutOn(4727) ? (context.mounted) : (!context.mounted))) return;
-      if (!mutOn(4728)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text((mutOn(4729) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد جيم نشط' : 'No active gym'),
+      if ((mutOn(4747) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(4748)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(4749) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد جيم نشط' : 'No active gym'),
       )); }
       return;
     }
@@ -57,15 +57,15 @@ class TrainerPublicProfileScreen extends ConsumerWidget {
         data: {'gymId': gymId, 'participant2': trainerId},
         parser: (data) => data.toString(),
       );
-      if (!mutOn(4730)) { ref.read(activeConversationIdProvider.notifier).state =
+      if (!mutOn(4750)) { ref.read(activeConversationIdProvider.notifier).state =
           conversationId; }
-      if (!mutOn(4731)) { ref.invalidate(conversationsProvider); }
-      if ((mutOn(4732) ? (context.mounted) : (!context.mounted))) return;
-      if (!mutOn(4733)) { context.go(AppRoutes.chat); }
+      if (!mutOn(4751)) { ref.invalidate(conversationsProvider); }
+      if ((mutOn(4752) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(4753)) { context.go(AppRoutes.chat); }
     } catch (_) {
-      if ((mutOn(4734) ? (context.mounted) : (!context.mounted))) return;
-      if (!mutOn(4735)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text((mutOn(4736) ? (!(isArabic)) : (isArabic))
+      if ((mutOn(4754) ? (context.mounted) : (!context.mounted))) return;
+      if (!mutOn(4755)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(4756) ? (!(isArabic)) : (isArabic))
             ? 'تعذر بدء المحادثة. حاول مرة أخرى.'
             : 'Could not start chat. Try again.'),
       )); }
@@ -121,27 +121,27 @@ class _ProfileContent extends StatelessWidget {
                     _StatItem(
                       value:
                           profile.averageRating.toStringAsFixed(1),
-                      label: (mutOn(4738) ? (!(isArabic)) : (isArabic)) ? 'التقييم' : 'Rating',
+                      label: (mutOn(4758) ? (!(isArabic)) : (isArabic)) ? 'التقييم' : 'Rating',
                       icon: Icons.star,
                       color: Colors.amber,
                     ),
                     _StatItem(
                       value: '${profile.totalReviews}',
-                      label: (mutOn(4739) ? (!(isArabic)) : (isArabic)) ? 'تقييمات' : 'Reviews',
+                      label: (mutOn(4759) ? (!(isArabic)) : (isArabic)) ? 'تقييمات' : 'Reviews',
                       icon: Icons.rate_review_outlined,
                       color: Colors.blue,
                     ),
                     if (profile.totalClients != null)
                       _StatItem(
                         value: '${profile.totalClients}',
-                        label: (mutOn(4741) ? (!(isArabic)) : (isArabic)) ? 'عملاء' : 'Clients',
+                        label: (mutOn(4761) ? (!(isArabic)) : (isArabic)) ? 'عملاء' : 'Clients',
                         icon: Icons.people_outline,
                         color: Colors.green,
                       ),
                     if (profile.totalSessions != null)
                       _StatItem(
                         value: '${profile.totalSessions}',
-                        label: (mutOn(4743) ? (!(isArabic)) : (isArabic)) ? 'جلسات' : 'Sessions',
+                        label: (mutOn(4763) ? (!(isArabic)) : (isArabic)) ? 'جلسات' : 'Sessions',
                         icon: Icons.fitness_center,
                         color: Colors.purple,
                       ),
@@ -162,12 +162,12 @@ class _ProfileContent extends StatelessWidget {
         ),
 
         // Badges
-        if ((mutOn(4745) ? (profile.badges?.isNotEmpty != true) : ((mutOn(4746) ? (profile.badges?.isEmpty) : (profile.badges?.isNotEmpty)) == (mutOn(4747) ? (false) : (true))))) ...[
+        if ((mutOn(4765) ? (profile.badges?.isNotEmpty != true) : ((mutOn(4766) ? (profile.badges?.isEmpty) : (profile.badges?.isNotEmpty)) == (mutOn(4767) ? (false) : (true))))) ...[
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: Text(
-                (mutOn(4748) ? (!(isArabic)) : (isArabic)) ? 'الشارات' : 'Badges',
+                (mutOn(4768) ? (!(isArabic)) : (isArabic)) ? 'الشارات' : 'Badges',
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
@@ -214,12 +214,12 @@ class _ProfileContent extends StatelessWidget {
         ],
 
         // Testimonials
-        if ((mutOn(4749) ? (profile.testimonials?.isNotEmpty != true) : ((mutOn(4750) ? (profile.testimonials?.isEmpty) : (profile.testimonials?.isNotEmpty)) == (mutOn(4751) ? (false) : (true))))) ...[
+        if ((mutOn(4769) ? (profile.testimonials?.isNotEmpty != true) : ((mutOn(4770) ? (profile.testimonials?.isEmpty) : (profile.testimonials?.isNotEmpty)) == (mutOn(4771) ? (false) : (true))))) ...[
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(
-                (mutOn(4752) ? (!(isArabic)) : (isArabic)) ? 'آراء العملاء' : 'Client Reviews',
+                (mutOn(4772) ? (!(isArabic)) : (isArabic)) ? 'آراء العملاء' : 'Client Reviews',
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall

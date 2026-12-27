@@ -38,21 +38,21 @@ class _PostSessionLogScreenState
 
   @override
   void dispose() {
-    if (!mutOn(13176)) { _trainerNotesController.dispose(); }
+    if (!mutOn(13257)) { _trainerNotesController.dispose(); }
     for (final row in _exercises) {
-      if (!mutOn(13177)) { row.dispose(); }
+      if (!mutOn(13258)) { row.dispose(); }
     }
     super.dispose();
   }
 
   void _addExercise() {
-    if (!mutOn(13178)) { setState(() => _exercises.add(_ExerciseRow())); }
+    if (!mutOn(13259)) { setState(() => _exercises.add(_ExerciseRow())); }
   }
 
   void _removeExercise(int index) {
-    if (!mutOn(13179)) { setState(() {
-      if (!mutOn(13180)) { _exercises[index].dispose(); }
-      if (!mutOn(13181)) { _exercises.removeAt(index); }
+    if (!mutOn(13260)) { setState(() {
+      if (!mutOn(13261)) { _exercises[index].dispose(); }
+      if (!mutOn(13262)) { _exercises.removeAt(index); }
     }); }
   }
 
@@ -61,60 +61,60 @@ class _PostSessionLogScreenState
   bool _trainerLogSaved = false;
 
   Future<void> _submit() async {
-    if (!mutOn(13182)) { setState(() => _isSubmitting = (mutOn(13183) ? (false) : (true))); }
+    if (!mutOn(13263)) { setState(() => _isSubmitting = (mutOn(13264) ? (false) : (true))); }
     try {
       final trainerId = ref.read(authProvider).user?.id;
       if (trainerId == null) {
-        if (!mutOn(13185)) { throw Exception('No authenticated trainer'); }
+        if (!mutOn(13266)) { throw Exception('No authenticated trainer'); }
       }
       final notes = _trainerNotesController.text.trim();
       final apiClient = ref.read(apiClientProvider);
-      if ((mutOn(13186) ? (_trainerLogSaved) : (!_trainerLogSaved))) {
-        if (!mutOn(13187)) { await apiClient.postVoid(
+      if ((mutOn(13267) ? (_trainerLogSaved) : (!_trainerLogSaved))) {
+        if (!mutOn(13268)) { await apiClient.postVoid(
           ApiEndpoints.sessionTrainerLog(SessionId(widget.sessionId)),
           data: {
             'trainerId': trainerId,
-            'exercisesPerformed': (mutOn(13188) ? (!(notes.isEmpty)) : mutOn(13189) ? (notes.isNotEmpty) : (notes.isEmpty)) ? '-' : notes,
+            'exercisesPerformed': (mutOn(13269) ? (!(notes.isEmpty)) : mutOn(13270) ? (notes.isNotEmpty) : (notes.isEmpty)) ? '-' : notes,
             'clientEffortRating': _trainerRating,
-            'nextSessionFocus': (mutOn(13190) ? (!(notes.isEmpty)) : mutOn(13191) ? (notes.isNotEmpty) : (notes.isEmpty)) ? null : notes,
-            'attendanceConfirmed': (mutOn(13192) ? (false) : (true)),
+            'nextSessionFocus': (mutOn(13271) ? (!(notes.isEmpty)) : mutOn(13272) ? (notes.isNotEmpty) : (notes.isEmpty)) ? null : notes,
+            'attendanceConfirmed': (mutOn(13273) ? (false) : (true)),
           },
         ); }
-        if (!mutOn(13193)) { _trainerLogSaved = (mutOn(13194) ? (false) : (true)); }
+        if (!mutOn(13274)) { _trainerLogSaved = (mutOn(13275) ? (false) : (true)); }
       }
 
       final items = _exercises
-          .where((e) => (mutOn(13195) ? (e.nameController.text.trim().isEmpty) : (e.nameController.text.trim().isNotEmpty)))
+          .where((e) => (mutOn(13276) ? (e.nameController.text.trim().isEmpty) : (e.nameController.text.trim().isNotEmpty)))
           .toList();
-      if ((mutOn(13196) ? (!(items.isNotEmpty)) : mutOn(13197) ? (items.isEmpty) : (items.isNotEmpty))) {
+      if ((mutOn(13277) ? (!(items.isNotEmpty)) : mutOn(13278) ? (items.isEmpty) : (items.isNotEmpty))) {
         final payload = <Map<String, dynamic>>[];
         for (var i = 0; i < items.length; i++) {
           final row = items[i];
-          if (!mutOn(13198)) { payload.add({
+          if (!mutOn(13279)) { payload.add({
             'exerciseName': row.nameController.text.trim(),
             'orderIndex': i,
             'sets': parseWholeNumber(row.setsController.text) ?? 1,
-            'reps': (mutOn(13199) ? (!(row.repsController.text.trim().isEmpty)) : mutOn(13200) ? (row.repsController.text.trim().isNotEmpty) : (row.repsController.text.trim().isEmpty))
+            'reps': (mutOn(13280) ? (!(row.repsController.text.trim().isEmpty)) : mutOn(13281) ? (row.repsController.text.trim().isNotEmpty) : (row.repsController.text.trim().isEmpty))
                 ? '1'
                 : ExerciseRowDraft.westernDigits(row.repsController.text.trim()),
             'weight': parseDecimalNumber(row.weightController.text),
-            'notes': (mutOn(13201) ? (!(row.notesController.text.trim().isEmpty)) : mutOn(13202) ? (row.notesController.text.trim().isNotEmpty) : (row.notesController.text.trim().isEmpty))
+            'notes': (mutOn(13282) ? (!(row.notesController.text.trim().isEmpty)) : mutOn(13283) ? (row.notesController.text.trim().isNotEmpty) : (row.notesController.text.trim().isEmpty))
                 ? null
                 : row.notesController.text.trim(),
           }); }
         }
-        if (!mutOn(13203)) { await apiClient.postVoid(
+        if (!mutOn(13284)) { await apiClient.postVoid(
           ApiEndpoints.sessionExerciseLogs(SessionId(widget.sessionId)),
           data: {'items': payload},
         ); }
       }
 
-      if (!mutOn(13204)) { refreshCoachLists(ref.invalidate); }
-      if ((mutOn(13205) ? (!(mounted)) : (mounted))) if (!mutOn(13206)) { context.go(AppRoutes.home); }
+      if (!mutOn(13285)) { refreshCoachLists(ref.invalidate); }
+      if ((mutOn(13286) ? (!(mounted)) : (mounted))) if (!mutOn(13287)) { context.go(AppRoutes.home); }
     } catch (e) {
-      if ((mutOn(13207) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(13208)) { setState(() => _isSubmitting = (mutOn(13209) ? (true) : (false))); }
-        if (!mutOn(13210)) { ScaffoldMessenger.of(context)
+      if ((mutOn(13288) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(13289)) { setState(() => _isSubmitting = (mutOn(13290) ? (true) : (false))); }
+        if (!mutOn(13291)) { ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(failureOf(context, e)))); }
       }
     }
@@ -123,14 +123,14 @@ class _PostSessionLogScreenState
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(13211) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(13292) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final sessionAsync =
         ref.watch(sessionDetailProvider(widget.sessionId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(13212) ? (!(isArabic)) : (isArabic)) ? 'تقرير الجلسة' : 'Session Summary'),
+        title: Text((mutOn(13293) ? (!(isArabic)) : (isArabic)) ? 'تقرير الجلسة' : 'Session Summary'),
         automaticallyImplyLeading: false,
       ),
       body: TabletBody(child: ListView(
@@ -148,7 +148,7 @@ class _PostSessionLogScreenState
                     color: AppColors.success, size: 48),
                 const SizedBox(height: 8),
                 Text(
-                  (mutOn(13213) ? (!(isArabic)) : (isArabic)) ? 'تمت الجلسة بنجاح!' : 'Session completed!',
+                  (mutOn(13294) ? (!(isArabic)) : (isArabic)) ? 'تمت الجلسة بنجاح!' : 'Session completed!',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.success,
@@ -163,7 +163,7 @@ class _PostSessionLogScreenState
             data: (session) {
               final names = ref.watch(clientNameByIdProvider);
               final clientName = names[session.memberId] ??
-                  ((mutOn(13214) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client');
+                  ((mutOn(13295) ? (!(isArabic)) : (isArabic)) ? 'عميل' : 'Client');
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -171,27 +171,27 @@ class _PostSessionLogScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        (mutOn(13215) ? (!(isArabic)) : (isArabic)) ? 'ملخص الجلسة' : 'Session Summary',
+                        (mutOn(13296) ? (!(isArabic)) : (isArabic)) ? 'ملخص الجلسة' : 'Session Summary',
                         style: theme.textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 12),
                       _SummaryRow(
                         icon: Icons.person,
-                        label: (mutOn(13216) ? (!(isArabic)) : (isArabic)) ? 'العميل' : 'Client',
+                        label: (mutOn(13297) ? (!(isArabic)) : (isArabic)) ? 'العميل' : 'Client',
                         value: clientName,
                       ),
                       _SummaryRow(
                         icon: Icons.access_time,
-                        label: (mutOn(13217) ? (!(isArabic)) : (isArabic)) ? 'الوقت' : 'Time',
-                        value: DateFormat('hh:mm a', (mutOn(13218) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
+                        label: (mutOn(13298) ? (!(isArabic)) : (isArabic)) ? 'الوقت' : 'Time',
+                        value: DateFormat('hh:mm a', (mutOn(13299) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                             .format(session.scheduledAt),
                       ),
                       _SummaryRow(
                         icon: Icons.timer,
-                        label: (mutOn(13219) ? (!(isArabic)) : (isArabic)) ? 'المدة' : 'Duration',
+                        label: (mutOn(13300) ? (!(isArabic)) : (isArabic)) ? 'المدة' : 'Duration',
                         value:
-                            '${session.durationMinutes} ${(mutOn(13220) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
+                            '${session.durationMinutes} ${(mutOn(13301) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
                       ),
                     ],
                   ),
@@ -208,7 +208,7 @@ class _PostSessionLogScreenState
             children: [
               Expanded(
                 child: Text(
-                  (mutOn(13221) ? (!(isArabic)) : (isArabic)) ? 'سجل التمارين' : 'Exercise log',
+                  (mutOn(13302) ? (!(isArabic)) : (isArabic)) ? 'سجل التمارين' : 'Exercise log',
                   style: theme.textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.w600),
                 ),
@@ -216,15 +216,15 @@ class _PostSessionLogScreenState
               TextButton.icon(
                 onPressed: _addExercise,
                 icon: const Icon(Icons.add),
-                label: Text((mutOn(13222) ? (!(isArabic)) : (isArabic)) ? 'تمرين' : 'Exercise'),
+                label: Text((mutOn(13303) ? (!(isArabic)) : (isArabic)) ? 'تمرين' : 'Exercise'),
               ),
             ],
           ),
-          if ((mutOn(13223) ? (!(_exercises.isEmpty)) : mutOn(13224) ? (_exercises.isNotEmpty) : (_exercises.isEmpty)))
+          if ((mutOn(13304) ? (!(_exercises.isEmpty)) : mutOn(13305) ? (_exercises.isNotEmpty) : (_exercises.isEmpty)))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                (mutOn(13225) ? (!(isArabic)) : (isArabic))
+                (mutOn(13306) ? (!(isArabic)) : (isArabic))
                     ? 'اضغط على «+ تمرين» لإضافة تمارين الجلسة (اختياري)'
                     : 'Tap "+ Exercise" to record per-exercise actuals (optional)',
                 style: theme.textTheme.bodySmall
@@ -245,14 +245,14 @@ class _PostSessionLogScreenState
 
           // Trainer notes for next time
           Text(
-            (mutOn(13226) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات للجلسة القادمة' : 'Notes for Next Session',
+            (mutOn(13307) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات للجلسة القادمة' : 'Notes for Next Session',
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           AppTextField(
-            label: (mutOn(13227) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
-            hint: (mutOn(13228) ? (!(isArabic)) : (isArabic))
+            label: (mutOn(13308) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
+            hint: (mutOn(13309) ? (!(isArabic)) : (isArabic))
                 ? 'ما الذي تريد التركيز عليه في الجلسة القادمة؟'
                 : 'What to focus on next time?',
             controller: _trainerNotesController,
@@ -261,13 +261,13 @@ class _PostSessionLogScreenState
           const SizedBox(height: 24),
 
           AppButton(
-            text: (mutOn(13229) ? (!(isArabic)) : (isArabic)) ? 'إغلاق الجلسة' : 'Close Session',
-            onPressed: (mutOn(13230) ? (!(_isSubmitting)) : (_isSubmitting)) ? null : _submit,
+            text: (mutOn(13310) ? (!(isArabic)) : (isArabic)) ? 'إغلاق الجلسة' : 'Close Session',
+            onPressed: (mutOn(13311) ? (!(_isSubmitting)) : (_isSubmitting)) ? null : _submit,
             isLoading: _isSubmitting,
           ),
           const SizedBox(height: 12),
           AppButton.outlined(
-            text: (mutOn(13231) ? (!(isArabic)) : (isArabic)) ? 'العودة للرئيسية' : 'Go to Dashboard',
+            text: (mutOn(13312) ? (!(isArabic)) : (isArabic)) ? 'العودة للرئيسية' : 'Go to Dashboard',
             onPressed: () => context.go(AppRoutes.home),
           ),
         ],
@@ -286,11 +286,11 @@ class _ExerciseRow {
   final TextEditingController notesController = TextEditingController();
 
   void dispose() {
-    if (!mutOn(13232)) { nameController.dispose(); }
-    if (!mutOn(13233)) { setsController.dispose(); }
-    if (!mutOn(13234)) { repsController.dispose(); }
-    if (!mutOn(13235)) { weightController.dispose(); }
-    if (!mutOn(13236)) { notesController.dispose(); }
+    if (!mutOn(13313)) { nameController.dispose(); }
+    if (!mutOn(13314)) { setsController.dispose(); }
+    if (!mutOn(13315)) { repsController.dispose(); }
+    if (!mutOn(13316)) { weightController.dispose(); }
+    if (!mutOn(13317)) { notesController.dispose(); }
   }
 }
 
@@ -338,14 +338,14 @@ class _ExerciseEditor extends StatelessWidget {
                     isDense: true,
                     border: const OutlineInputBorder(),
                     labelText:
-                        (mutOn(13237) ? (!(isArabic)) : (isArabic)) ? 'اسم التمرين' : 'Exercise name',
+                        (mutOn(13318) ? (!(isArabic)) : (isArabic)) ? 'اسم التمرين' : 'Exercise name',
                   ),
                 ),
               ),
               IconButton(
                 icon: const Icon(Icons.close),
                 color: theme.colorScheme.error,
-                tooltip: (mutOn(13238) ? (!(isArabic)) : (isArabic)) ? 'حذف' : 'Remove',
+                tooltip: (mutOn(13319) ? (!(isArabic)) : (isArabic)) ? 'حذف' : 'Remove',
                 onPressed: onRemove,
               ),
             ],
@@ -361,7 +361,7 @@ class _ExerciseEditor extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     border: const OutlineInputBorder(),
-                    labelText: (mutOn(13239) ? (!(isArabic)) : (isArabic)) ? 'المجموعات' : 'Sets',
+                    labelText: (mutOn(13320) ? (!(isArabic)) : (isArabic)) ? 'المجموعات' : 'Sets',
                   ),
                 ),
               ),
@@ -372,7 +372,7 @@ class _ExerciseEditor extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     border: const OutlineInputBorder(),
-                    labelText: (mutOn(13240) ? (!(isArabic)) : (isArabic)) ? 'التكرارات' : 'Reps',
+                    labelText: (mutOn(13321) ? (!(isArabic)) : (isArabic)) ? 'التكرارات' : 'Reps',
                   ),
                 ),
               ),
@@ -386,7 +386,7 @@ class _ExerciseEditor extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     border: const OutlineInputBorder(),
-                    labelText: (mutOn(13241) ? (!(isArabic)) : (isArabic)) ? 'الوزن (كجم)' : 'Weight (kg)',
+                    labelText: (mutOn(13322) ? (!(isArabic)) : (isArabic)) ? 'الوزن (كجم)' : 'Weight (kg)',
                   ),
                 ),
               ),
@@ -399,7 +399,7 @@ class _ExerciseEditor extends StatelessWidget {
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
-              labelText: (mutOn(13242) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
+              labelText: (mutOn(13323) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
             ),
           ),
         ],

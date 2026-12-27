@@ -38,8 +38,8 @@ class MemberViewer extends JourneyViewer {
       };
 
   String _named(BodyMetricEntryModel entry, ProgressJourneyStrings s) {
-    final name = (mutOn(2364) ? (('')) : (coachName?.trim() ?? ''));
-    return (mutOn(2365) ? (name.isNotEmpty || entry.loggedBy == coachId) : ((mutOn(2366) ? (name.isEmpty) : (name.isNotEmpty)) && (mutOn(2367) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)))) ? s.coachNamed(name) : s.coach;
+    final name = (mutOn(2379) ? (('')) : (coachName?.trim() ?? ''));
+    return (mutOn(2380) ? (name.isNotEmpty || entry.loggedBy == coachId) : ((mutOn(2381) ? (name.isEmpty) : (name.isNotEmpty)) && (mutOn(2382) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)))) ? s.coachNamed(name) : s.coach;
   }
 }
 
@@ -56,7 +56,7 @@ class CoachViewer extends JourneyViewer {
   String measuredBy(BodyMetricEntryModel entry, ProgressJourneyStrings s) => switch (ProgressJourney.measuredBy(entry)) {
         MeasuredBy.member => s.client,
         MeasuredBy.inBody => s.inBody,
-        MeasuredBy.coach => (mutOn(2368) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)) ? s.you : s.coach,
+        MeasuredBy.coach => (mutOn(2383) ? (entry.loggedBy != coachId) : (entry.loggedBy == coachId)) ? s.you : s.coach,
       };
 }
 
@@ -86,20 +86,20 @@ class ProgressJourneyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = viewer is CoachViewer ? CoachJourneyStrings(isArabic) : ProgressJourneyStrings(isArabic);
-    if ((mutOn(2370) ? (!(journey.isEmpty)) : (journey.isEmpty))) return _empty(s);
+    if ((mutOn(2385) ? (!(journey.isEmpty)) : (journey.isEmpty))) return _empty(s);
     final today = now ?? DateTime.now();
-    final others = (mutOn(2372) ? (journey.changes.take(1)) : (journey.changes.skip(1))).toList();
+    final others = (mutOn(2387) ? (journey.changes.take(1)) : (journey.changes.skip(1))).toList();
     final cards = [
-      if ((mutOn(2373) ? (daysToNextCheckIn(journey, today)! < 0) : mutOn(2374) ? (daysToNextCheckIn(journey, today)! > 0) : (daysToNextCheckIn(journey, today)! <= 0))) CheckInDueCard(strings: s, onLog: onRecordMeasurements),
+      if ((mutOn(2388) ? (daysToNextCheckIn(journey, today)! < 0) : mutOn(2389) ? (daysToNextCheckIn(journey, today)! > 0) : (daysToNextCheckIn(journey, today)! <= 0))) CheckInDueCard(strings: s, onLog: onRecordMeasurements),
       JourneyHeroCard(journey: journey, strings: s, now: today, onEditGoal: onEditGoal),
-      if ((mutOn(2375) ? (journey.hasOnlyBaseline) : (!journey.hasOnlyBaseline))) MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
-      if ((mutOn(2376) ? (!(others.isNotEmpty)) : mutOn(2377) ? (others.isEmpty) : (others.isNotEmpty))) BodyChangesCard(changes: others, strings: s),
+      if ((mutOn(2390) ? (journey.hasOnlyBaseline) : (!journey.hasOnlyBaseline))) MetricTrendCard(journey: journey, strings: s, now: today, selfLabel: viewer.selfLabel(s)),
+      if ((mutOn(2391) ? (!(others.isNotEmpty)) : mutOn(2392) ? (others.isEmpty) : (others.isNotEmpty))) BodyChangesCard(changes: others, strings: s),
       CheckInsRow(journey: journey, strings: s, now: today, measuredByLabel: (e) => viewer.measuredBy(e, s)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, card) in cards.indexed) ...[if ((mutOn(2378) ? (i >= 0) : mutOn(2379) ? (i <= 0) : (i > 0))) const SizedBox(height: 12), card],
+        for (final (i, card) in cards.indexed) ...[if ((mutOn(2393) ? (i >= 0) : mutOn(2394) ? (i <= 0) : (i > 0))) const SizedBox(height: 12), card],
       ],
     );
   }
@@ -108,10 +108,10 @@ class ProgressJourneyView extends StatelessWidget {
     final coach = viewer is CoachViewer;
     return EmptyState(
       icon: Icons.straighten,
-      title: (mutOn(2380) ? (!(coach)) : (coach)) ? s.coachEmptyTitle : s.memberEmptyTitle,
-      subtitle: (mutOn(2381) ? (!(coach)) : (coach)) ? s.coachEmptyBody : s.memberEmptyBody,
-      actionLabel: (mutOn(2382) ? (coach || onRecordMeasurements != null) : (coach && onRecordMeasurements != null)) ? s.recordMeasurements : null,
-      onAction: (mutOn(2384) ? (!(coach)) : (coach)) ? onRecordMeasurements : null,
+      title: (mutOn(2395) ? (!(coach)) : (coach)) ? s.coachEmptyTitle : s.memberEmptyTitle,
+      subtitle: (mutOn(2396) ? (!(coach)) : (coach)) ? s.coachEmptyBody : s.memberEmptyBody,
+      actionLabel: (mutOn(2397) ? (coach || onRecordMeasurements != null) : (coach && onRecordMeasurements != null)) ? s.recordMeasurements : null,
+      onAction: (mutOn(2399) ? (!(coach)) : (coach)) ? onRecordMeasurements : null,
     );
   }
 }

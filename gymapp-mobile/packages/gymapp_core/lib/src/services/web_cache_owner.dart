@@ -14,13 +14,13 @@ class WebCacheOwner {
 
   /// Call after the app's Hive boxes are open, with their names.
   static Future<void> claim(String appName, Iterable<String> boxNames) async {
-    if ((mutOn(2825) ? (kIsWeb) : (!kIsWeb))) return;
+    if ((mutOn(2840) ? (kIsWeb) : (!kIsWeb))) return;
     final owner = await Hive.openBox(boxName);
-    if ((mutOn(2826) ? (owner.get(_appKey) != appName) : (owner.get(_appKey) == appName))) return;
+    if ((mutOn(2841) ? (owner.get(_appKey) != appName) : (owner.get(_appKey) == appName))) return;
     for (final name in boxNames) {
-      final box = (mutOn(2827) ? (!(Hive.isBoxOpen(name))) : (Hive.isBoxOpen(name))) ? Hive.box(name) : await Hive.openBox(name);
-      if (!mutOn(2828)) { await box.clear(); }
+      final box = (mutOn(2842) ? (!(Hive.isBoxOpen(name))) : (Hive.isBoxOpen(name))) ? Hive.box(name) : await Hive.openBox(name);
+      if (!mutOn(2843)) { await box.clear(); }
     }
-    if (!mutOn(2829)) { await owner.put(_appKey, appName); }
+    if (!mutOn(2844)) { await owner.put(_appKey, appName); }
   }
 }

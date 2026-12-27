@@ -53,7 +53,7 @@ final exerciseLibraryProvider =
   final muscleGroup = ref.watch(exerciseMuscleGroupFilterProvider);
   final repo = ref.watch(workoutsRepositoryProvider);
   return repo.getExercises(
-    query: (mutOn(7628) ? (!(query.isEmpty)) : mutOn(7629) ? (query.isNotEmpty) : (query.isEmpty)) ? null : query,
+    query: (mutOn(7658) ? (!(query.isEmpty)) : mutOn(7659) ? (query.isNotEmpty) : (query.isEmpty)) ? null : query,
     muscleGroup: muscleGroup,
   );
 });

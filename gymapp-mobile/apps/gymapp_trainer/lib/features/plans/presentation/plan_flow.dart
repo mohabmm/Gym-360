@@ -16,13 +16,16 @@ import '../../nutrition/diet/diet_flow.dart';
 /// pt.starter_plan: a 3-day starter plan (blank or a ready program's first days, no template)
 /// until the desk unlocks this client; each unlock allows one week from a template or program.
 /// Otherwise the plan has the length the coach picked (one week by default), cut to fit.
-Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) async {
+Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) =>
+    openPlanOrSay(context, () => _startPlan(context, ref, clientId));
+
+/// Runs [open]; offline or refused, the coach is told (the tap used to do nothing, with no word why).
+Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) async {
   try {
-    if (!mutOn(10121)) { await _startPlan(context, ref, clientId); }
+    if (!mutOn(10164)) { await open(); }
   } on ApiException catch (e) {
-    // Offline or refused: the button used to do nothing at all, with no word why.
-    if ((mutOn(10122) ? (context.mounted) : (!context.mounted))) return;
-    if (!mutOn(10123)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    if ((mutOn(10165) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10166)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failureOf(context, e, ar: 'ما قدرناش نفتح الخطة. جرّب تاني.', en: 'Could not open the plan. Try again.')),
     )); }
   }
@@ -30,11 +33,11 @@ Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clie
 
 Future<void> _startPlan(BuildContext context, WidgetRef ref, String clientId) async {
   final access = await ref.read(coachPlanAccessProvider(clientId).future);
-  if ((mutOn(10124) ? (context.mounted) : (!context.mounted))) return;
+  if ((mutOn(10167) ? (context.mounted) : (!context.mounted))) return;
   final choice = await showStartPlanSheet(context, limit: access.limit, lengths: access.lengths);
-  if (choice == null || (mutOn(10127) ? (context.mounted) : (!context.mounted))) return;
+  if (choice == null || (mutOn(10170) ? (context.mounted) : (!context.mounted))) return;
   final draft = await _draftFor(ref, choice);
-  if ((mutOn(10128) ? (context.mounted) : (!context.mounted))) return;
+  if ((mutOn(10171) ? (context.mounted) : (!context.mounted))) return;
   draft.limitTo(choice.length ?? access.limit);
   await _assign(
       context,
@@ -44,7 +47,7 @@ Future<void> _startPlan(BuildContext context, WidgetRef ref, String clientId) as
         mode: PlanBuilderMode.assign,
         draft: draft,
         clientId: clientId,
-        templateId: (mutOn(10132) ? (!(access.isStarter)) : (access.isStarter)) ? null : choice.template?.id,
+        templateId: (mutOn(10175) ? (!(access.isStarter)) : (access.isStarter)) ? null : choice.template?.id,
       ));
 }
 
@@ -60,8 +63,8 @@ Future<PlanDraft> _draftFor(WidgetRef ref, StartChoice choice) async {
 /// Opens the builder; once the plan is given, onboarding goes on to the diet (when nutrition is on).
 Future<void> _assign(BuildContext context, WidgetRef ref, String clientId, PlanBuilderArgs args) async {
   final given = await context.push<bool>(AppRoutes.planBuilder, extra: args);
-  if (!mutOn(10135)) { ref.invalidate(coachPlanAccessProvider(clientId)); }
-  if ((mutOn(10136) ? (given == true || context.mounted) : ((mutOn(10137) ? (given != true) : (given == (mutOn(10138) ? (false) : (true)))) && context.mounted))) if (!mutOn(10139)) { await offerDietAfterPlan(context, ref, clientId); }
+  if (!mutOn(10178)) { ref.invalidate(coachPlanAccessProvider(clientId)); }
+  if ((mutOn(10179) ? (given == true || context.mounted) : ((mutOn(10180) ? (given != true) : (given == (mutOn(10181) ? (false) : (true)))) && context.mounted))) if (!mutOn(10182)) { await offerDietAfterPlan(context, ref, clientId); }
 }
 
 /// Opens the client's active plan in the builder to edit it. A limited plan (starter, unlocked

@@ -42,24 +42,24 @@ class GymSwitcher extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if ((mutOn(3757) ? (!(gyms.isEmpty)) : mutOn(3758) ? (gyms.isNotEmpty) : (gyms.isEmpty))) return const SizedBox.shrink();
-    final current = (mutOn(3759) ? (gyms.lastWhere(
+    if ((mutOn(3768) ? (!(gyms.isEmpty)) : mutOn(3769) ? (gyms.isNotEmpty) : (gyms.isEmpty))) return const SizedBox.shrink();
+    final current = (mutOn(3770) ? (gyms.lastWhere(
       (g) => g.gymId == currentGymId,
       orElse: () => gyms.first,
     )) : (gyms.firstWhere(
-      (g) => (mutOn(3760) ? (g.gymId != currentGymId) : (g.gymId == currentGymId)),
-      orElse: () => (mutOn(3761) ? (gyms.last) : (gyms.first)),
+      (g) => (mutOn(3771) ? (g.gymId != currentGymId) : (g.gymId == currentGymId)),
+      orElse: () => (mutOn(3772) ? (gyms.last) : (gyms.first)),
     )));
-    final isSingle = (mutOn(3762) ? (gyms.length != 1) : (gyms.length == 1));
+    final isSingle = (mutOn(3773) ? (gyms.length != 1) : (gyms.length == 1));
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
-        onTap: (mutOn(3763) ? (!(isSingle)) : (isSingle)) ? null : () => _openSheet(context),
+        onTap: (mutOn(3774) ? (!(isSingle)) : (isSingle)) ? null : () => _openSheet(context),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: (mutOn(3764) ? (!(compact)) : (compact)) ? 10 : 12,
+            horizontal: (mutOn(3775) ? (!(compact)) : (compact)) ? 10 : 12,
             vertical: 6,
           ),
           decoration: BoxDecoration(
@@ -68,10 +68,10 @@ class GymSwitcher extends StatelessWidget {
             border: Border.all(color: AppColors.primary.withOpacity(0.18)),
           ),
           child: Row(
-            mainAxisSize: (mutOn(3765) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(3776) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Icon(Icons.apartment_rounded, size: 16, color: AppColors.primary),
-              if ((mutOn(3766) ? (compact) : (!compact))) ...[
+              if ((mutOn(3777) ? (compact) : (!compact))) ...[
                 const SizedBox(width: 6),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 140),
@@ -86,7 +86,7 @@ class GymSwitcher extends StatelessWidget {
                   ),
                 ),
               ],
-              if ((mutOn(3767) ? (isSingle) : (!isSingle))) ...[
+              if ((mutOn(3778) ? (isSingle) : (!isSingle))) ...[
                 const SizedBox(width: 4),
                 Icon(Icons.expand_more, size: 16, color: AppColors.primary),
               ],
@@ -98,7 +98,7 @@ class GymSwitcher extends StatelessWidget {
   }
 
   void _openSheet(BuildContext context) {
-    if (!mutOn(3768)) { showModalBottomSheet(
+    if (!mutOn(3779)) { showModalBottomSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -109,8 +109,8 @@ class GymSwitcher extends StatelessWidget {
         gyms: gyms,
         currentGymId: currentGymId,
         onSelect: (id) {
-          if (!mutOn(3769)) { Navigator.of(ctx).pop(); }
-          if ((mutOn(3770) ? (id == currentGymId) : (id != currentGymId))) if (!mutOn(3771)) { onSwitch(id); }
+          if (!mutOn(3780)) { Navigator.of(ctx).pop(); }
+          if ((mutOn(3781) ? (id == currentGymId) : (id != currentGymId))) if (!mutOn(3782)) { onSwitch(id); }
         },
       ),
     ); }
@@ -135,7 +135,7 @@ class _GymSwitcherSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(
-          mainAxisSize: (mutOn(3772) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(3783) ? (MainAxisSize.max) : (MainAxisSize.min)),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
@@ -154,7 +154,7 @@ class _GymSwitcherSheet extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 6),
                 itemBuilder: (_, i) => _GymRow(
                   gym: gyms[i],
-                  active: (mutOn(3773) ? (gyms[i].gymId != currentGymId) : (gyms[i].gymId == currentGymId)),
+                  active: (mutOn(3784) ? (gyms[i].gymId != currentGymId) : (gyms[i].gymId == currentGymId)),
                   onTap: () => onSelect(gyms[i].gymId),
                 ),
               ),
@@ -176,23 +176,23 @@ class _GymRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final initials = (mutOn(3774) ? (gym.gymName
+    final initials = (mutOn(3785) ? (gym.gymName
         .split(' ')
         .map((s) => s.isNotEmpty ? s[0] : '')
         .take(2)
         .join()
-        .toLowerCase()) : ((mutOn(3775) ? (gym.gymName
+        .toLowerCase()) : ((mutOn(3786) ? (gym.gymName
         .split(' ')
         .map((s) => s.isNotEmpty ? s[0] : '')
         .skip(2)) : (gym.gymName
         .split(' ')
-        .map((s) => (mutOn(3776) ? (!(s.isNotEmpty)) : mutOn(3777) ? (s.isEmpty) : (s.isNotEmpty)) ? s[0] : '')
+        .map((s) => (mutOn(3787) ? (!(s.isNotEmpty)) : mutOn(3788) ? (s.isEmpty) : (s.isNotEmpty)) ? s[0] : '')
         .take(2)))
         .join()
         .toUpperCase()));
 
     return Material(
-      color: (mutOn(3778) ? (!(active)) : (active)) ? AppColors.primary.withOpacity(0.06) : Colors.transparent,
+      color: (mutOn(3789) ? (!(active)) : (active)) ? AppColors.primary.withOpacity(0.06) : Colors.transparent,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -206,13 +206,13 @@ class _GymRow extends StatelessWidget {
                 width: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: (mutOn(3779) ? (!(active)) : (active)) ? AppColors.primary : AppColors.primary.withOpacity(0.12),
+                  color: (mutOn(3790) ? (!(active)) : (active)) ? AppColors.primary : AppColors.primary.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   initials,
                   style: TextStyle(
-                    color: (mutOn(3780) ? (!(active)) : (active)) ? Colors.white : AppColors.primary,
+                    color: (mutOn(3791) ? (!(active)) : (active)) ? Colors.white : AppColors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -234,7 +234,7 @@ class _GymRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if ((mutOn(3781) ? (!(gym.suspended)) : (gym.suspended))) ...[
+                        if ((mutOn(3792) ? (!(gym.suspended)) : (gym.suspended))) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -281,7 +281,7 @@ class _GymRow extends StatelessWidget {
                                 color: AppColors.primary,
                               ),
                             ),
-                          if ((mutOn(3784) ? (gym.role != null || gym.city != null) : (gym.role != null && gym.city != null)))
+                          if ((mutOn(3795) ? (gym.role != null || gym.city != null) : (gym.role != null && gym.city != null)))
                             Text(
                               ' · ',
                               style: theme.textTheme.bodySmall,
@@ -297,7 +297,7 @@ class _GymRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if ((mutOn(3788) ? (!(active)) : (active)))
+              if ((mutOn(3799) ? (!(active)) : (active)))
                 Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 20),
             ],
           ),

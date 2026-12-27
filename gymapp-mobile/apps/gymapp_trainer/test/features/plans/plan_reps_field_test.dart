@@ -30,7 +30,8 @@ void main() {
     expect(typed(f, '1', '12'), '12');
   });
 
-  testWidgets('the plan exercise sheet saves a typed range', (tester) async {
+  /// Opens the sheet on [exercise], types [text] in the field labelled [label] and saves.
+  Future<ExerciseDraft?> saveTyped(WidgetTester tester, ExerciseDraft exercise, (String label, String text) typed) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -42,8 +43,7 @@ void main() {
       home: Scaffold(
         body: Builder(
           builder: (context) => TextButton(
-            onPressed: () async =>
-                saved = await showPlanExerciseSheet(context, initial: ExerciseDraft(name: 'Squat', reps: '12')),
+            onPressed: () async => saved = await showPlanExerciseSheet(context, initial: exercise),
             child: const Text('open'),
           ),
         ),
@@ -52,11 +52,22 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Reps (e.g. 8-10)'), '8-10');
+    await tester.enterText(find.widgetWithText(TextFormField, typed.$1), typed.$2);
     await tester.pump();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
+    return saved;
+  }
+
+  testWidgets('the plan exercise sheet saves a typed range', (tester) async {
+    final saved = await saveTyped(tester, ExerciseDraft(name: 'Squat', reps: '12'), ('Reps (e.g. 8-10)', '8-10'));
 
     expect(saved?.reps, '8-10');
+  });
+
+  testWidgets('seconds typed on an Arabic keyboard (٠-٩) are saved, not dropped', (tester) async {
+    final saved = await saveTyped(tester, ExerciseDraft(name: 'Plank', seconds: 30), ('Time (seconds)', '٤٥'));
+
+    expect(saved?.seconds, 45);
   });
 }

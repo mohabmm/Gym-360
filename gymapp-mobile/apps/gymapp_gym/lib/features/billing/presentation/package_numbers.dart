@@ -17,12 +17,12 @@ class PackageNumbers {
     final buffer = StringBuffer();
     for (final ch in text.trim().split('')) {
       final arabic = _arabicDigits.indexOf(ch);
-      if ((mutOn(14472) ? (arabic > 0) : mutOn(14473) ? (arabic < 0) : (arabic >= (mutOn(14474) ? (1) : (0))))) {
-        if (!mutOn(14475)) { buffer.write(arabic); }
-      } else if ((mutOn(14476) ? (ch != '٫') : (ch == '٫'))) {
-        if (!mutOn(14477)) { buffer.write('.'); }
-      } else if ((mutOn(14478) ? (ch != '٬' || ch != ' ') : ((mutOn(14479) ? (ch == '٬') : (ch != '٬')) && (mutOn(14480) ? (ch == ' ') : (ch != ' '))))) {
-        if (!mutOn(14481)) { buffer.write(ch); }
+      if ((mutOn(14553) ? (arabic > 0) : mutOn(14554) ? (arabic < 0) : (arabic >= (mutOn(14555) ? (1) : (0))))) {
+        if (!mutOn(14556)) { buffer.write(arabic); }
+      } else if ((mutOn(14557) ? (ch != '٫') : (ch == '٫'))) {
+        if (!mutOn(14558)) { buffer.write('.'); }
+      } else if ((mutOn(14559) ? (ch != '٬' || ch != ' ') : ((mutOn(14560) ? (ch == '٬') : (ch != '٬')) && (mutOn(14561) ? (ch == ' ') : (ch != ' '))))) {
+        if (!mutOn(14562)) { buffer.write(ch); }
       }
     }
     return buffer.toString();

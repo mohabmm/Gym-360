@@ -15,15 +15,15 @@ class WorkoutPreviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(7692) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(7718) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final id = workoutId;
 
     return Scaffold(
-      appBar: AppBar(title: Text((mutOn(7693) ? (!(isArabic)) : (isArabic)) ? 'تمرين من المدرب' : 'Workout from your coach')),
-      body: TabletBody(child: id == null || (mutOn(7696) ? (id.isNotEmpty) : (id.isEmpty))
+      appBar: AppBar(title: Text((mutOn(7719) ? (!(isArabic)) : (isArabic)) ? 'تمرين من المدرب' : 'Workout from your coach')),
+      body: TabletBody(child: id == null || (mutOn(7722) ? (id.isNotEmpty) : (id.isEmpty))
           ? EmptyState(
               icon: Icons.fitness_center,
-              title: (mutOn(7697) ? (!(isArabic)) : (isArabic)) ? 'التمرين مش موجود' : 'Workout not found',
+              title: (mutOn(7723) ? (!(isArabic)) : (isArabic)) ? 'التمرين مش موجود' : 'Workout not found',
             )
           : ref.watch(workoutDetailProvider(id)).when(
                 data: (workout) => _WorkoutDetails(workout: workout, isArabic: isArabic),
@@ -46,14 +46,14 @@ class _WorkoutDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = isArabic && (workout.nameAr?.isNotEmpty ?? (mutOn(7700) ? (true) : (false))) ? workout.nameAr! : workout.name;
+    final name = isArabic && (workout.nameAr?.isNotEmpty ?? (mutOn(7726) ? (true) : (false))) ? workout.nameAr! : workout.name;
     final exercises = [...workout.exercises]..sort((a, b) => (a.orderIndex ?? 0).compareTo(b.orderIndex ?? 0));
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Text(name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        if (workout.description?.isNotEmpty ?? (mutOn(7703) ? (true) : (false))) ...[
+        if (workout.description?.isNotEmpty ?? (mutOn(7729) ? (true) : (false))) ...[
           const SizedBox(height: 8),
           Text(workout.description!, style: theme.textTheme.bodyMedium),
         ],
@@ -65,7 +65,7 @@ class _WorkoutDetails extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  (mutOn(7704) ? (!(isArabic)) : (isArabic))
+                  (mutOn(7730) ? (!(isArabic)) : (isArabic))
                       ? 'التمرين ده بتعمله مع مدربك، وهو اللي بيسجّله.'
                       : 'You do this workout with your coach, who logs it.',
                 ),
@@ -74,10 +74,10 @@ class _WorkoutDetails extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if ((mutOn(7705) ? (!(exercises.isEmpty)) : mutOn(7706) ? (exercises.isNotEmpty) : (exercises.isEmpty)))
+        if ((mutOn(7731) ? (!(exercises.isEmpty)) : mutOn(7732) ? (exercises.isNotEmpty) : (exercises.isEmpty)))
           EmptyState(
             icon: Icons.fitness_center,
-            title: (mutOn(7707) ? (!(isArabic)) : (isArabic)) ? 'مفيش تمارين لسه' : 'No exercises yet',
+            title: (mutOn(7733) ? (!(isArabic)) : (isArabic)) ? 'مفيش تمارين لسه' : 'No exercises yet',
           )
         else
           for (var i = 0; i < exercises.length; i++)
@@ -98,8 +98,8 @@ class _ExerciseTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = exercise.exercise;
     final title = info == null
-        ? ((mutOn(7709) ? (!(isArabic)) : (isArabic)) ? 'تمرين $index' : 'Exercise $index')
-        : ((mutOn(7710) ? (isArabic || (info.nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(7711) ? (info.nameAr?.isEmpty) : (info.nameAr?.isNotEmpty)) ?? (mutOn(7712) ? (true) : (false))))) ? info.nameAr! : info.name);
+        ? ((mutOn(7735) ? (!(isArabic)) : (isArabic)) ? 'تمرين $index' : 'Exercise $index')
+        : ((mutOn(7736) ? (isArabic || (info.nameAr?.isNotEmpty ?? false)) : (isArabic && ((mutOn(7737) ? (info.nameAr?.isEmpty) : (info.nameAr?.isNotEmpty)) ?? (mutOn(7738) ? (true) : (false))))) ? info.nameAr! : info.name);
 
     return AppCard(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -113,17 +113,17 @@ class _ExerciseTile extends StatelessWidget {
 
   String _details() {
     final parts = <String>[
-      (mutOn(7713) ? (!(isArabic)) : (isArabic)) ? ArabicNoun.sets.of(exercise.sets) : ((mutOn(7714) ? (exercise.sets != 1) : (exercise.sets == 1)) ? '1 set' : '${exercise.sets} sets'),
-      if ((mutOn(7715) ? (!(exercise.reps?.isNotEmpty ?? false)) : ((mutOn(7716) ? (exercise.reps?.isEmpty) : (exercise.reps?.isNotEmpty)) ?? (mutOn(7717) ? (true) : (false))))) (mutOn(7718) ? (!(isArabic)) : (isArabic)) ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
+      (mutOn(7739) ? (!(isArabic)) : (isArabic)) ? ArabicNoun.sets.of(exercise.sets) : ((mutOn(7740) ? (exercise.sets != 1) : (exercise.sets == 1)) ? '1 set' : '${exercise.sets} sets'),
+      if ((mutOn(7741) ? (!(exercise.reps?.isNotEmpty ?? false)) : ((mutOn(7742) ? (exercise.reps?.isEmpty) : (exercise.reps?.isNotEmpty)) ?? (mutOn(7743) ? (true) : (false))))) (mutOn(7744) ? (!(isArabic)) : (isArabic)) ? '${exercise.reps} عدّة' : '${exercise.reps} reps',
       if (exercise.durationSeconds != null)
-        (mutOn(7720) ? (!(isArabic)) : (isArabic)) ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',
-      if (exercise.weight != null) (mutOn(7722) ? (!(isArabic)) : (isArabic)) ? '${_number(exercise.weight!)} كجم' : '${_number(exercise.weight!)} kg',
+        (mutOn(7746) ? (!(isArabic)) : (isArabic)) ? '${exercise.durationSeconds} ثانية' : '${exercise.durationSeconds}s',
+      if (exercise.weight != null) (mutOn(7748) ? (!(isArabic)) : (isArabic)) ? '${_number(exercise.weight!)} كجم' : '${_number(exercise.weight!)} kg',
       if (exercise.restSeconds != null)
-        (mutOn(7724) ? (!(isArabic)) : (isArabic)) ? 'راحة ${exercise.restSeconds} ثانية' : 'rest ${exercise.restSeconds}s',
+        (mutOn(7750) ? (!(isArabic)) : (isArabic)) ? 'راحة ${exercise.restSeconds} ثانية' : 'rest ${exercise.restSeconds}s',
     ];
     final line = parts.join(' • ');
-    return ((mutOn(7725) ? (exercise.notes?.isEmpty) : (exercise.notes?.isNotEmpty)) ?? (mutOn(7726) ? (true) : (false))) ? '$line\n${exercise.notes}' : line;
+    return ((mutOn(7751) ? (exercise.notes?.isEmpty) : (exercise.notes?.isNotEmpty)) ?? (mutOn(7752) ? (true) : (false))) ? '$line\n${exercise.notes}' : line;
   }
 
-  static String _number(double value) => (mutOn(7727) ? (value != value.roundToDouble()) : (value == value.roundToDouble())) ? value.toStringAsFixed(0) : value.toString();
+  static String _number(double value) => (mutOn(7753) ? (value != value.roundToDouble()) : (value == value.roundToDouble())) ? value.toStringAsFixed(0) : value.toString();
 }

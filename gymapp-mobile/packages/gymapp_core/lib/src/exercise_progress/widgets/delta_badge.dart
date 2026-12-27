@@ -16,8 +16,8 @@ class DeltaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (mutOn(778) ? (!(delta.isUp)) : (delta.isUp)) ? AppColors.success : ((mutOn(779) ? (!(delta.isFirstTime)) : (delta.isFirstTime)) ? AppColors.info : AppColors.grey600);
+    final color = (mutOn(792) ? (!(delta.isUp)) : (delta.isUp)) ? AppColors.success : ((mutOn(793) ? (!(delta.isFirstTime)) : (delta.isFirstTime)) ? AppColors.info : AppColors.grey600);
     final label = strings.delta(delta);
-    return ProgressBadge(prefix == null ? label : '$prefix: $label', color, icon: (mutOn(781) ? (!(delta.isUp)) : (delta.isUp)) ? Icons.arrow_upward : null);
+    return ProgressBadge(prefix == null ? label : '$prefix: $label', color, icon: (mutOn(795) ? (!(delta.isUp)) : (delta.isUp)) ? Icons.arrow_upward : null);
   }
 }

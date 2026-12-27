@@ -9,8 +9,8 @@ import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
 
 String _fmtLiters(double liters) {
-  final s = liters.toStringAsFixed((mutOn(5537) ? (3) : (2)));
-  return (mutOn(5538) ? (!(s.endsWith('0'))) : mutOn(5539) ? (s.startsWith('0')) : (s.endsWith('0'))) ? liters.toStringAsFixed((mutOn(5540) ? (2) : (1))) : s;
+  final s = liters.toStringAsFixed((mutOn(5561) ? (3) : (2)));
+  return (mutOn(5562) ? (!(s.endsWith('0'))) : mutOn(5563) ? (s.startsWith('0')) : (s.endsWith('0'))) ? liters.toStringAsFixed((mutOn(5564) ? (2) : (1))) : s;
 }
 
 class WaterTrackerScreen extends ConsumerWidget {
@@ -18,16 +18,16 @@ class WaterTrackerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(5541) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(5565) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final waterAsync = ref.watch(waterLogProvider);
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if ((mutOn(5542) ? (!(didPop)) : (didPop))) if (!mutOn(5543)) { ref.invalidate(todaysWaterProvider); }
+        if ((mutOn(5566) ? (!(didPop)) : (didPop))) if (!mutOn(5567)) { ref.invalidate(todaysWaterProvider); }
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text((mutOn(5544) ? (!(isArabic)) : (isArabic)) ? 'متابعة الماء' : 'Water Tracker'),
+          title: Text((mutOn(5568) ? (!(isArabic)) : (isArabic)) ? 'متابعة الماء' : 'Water Tracker'),
         ),
         body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(waterLogProvider),
@@ -35,7 +35,7 @@ class WaterTrackerScreen extends ConsumerWidget {
           data: (log) => _WaterTrackerContent(log: log, isArabic: isArabic),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => AppErrorWidget(
-            message: (mutOn(5545) ? (!(isArabic)) : (isArabic))
+            message: (mutOn(5569) ? (!(isArabic)) : (isArabic))
                 ? 'تعذر تحميل متابعة الماء. يرجى المحاولة مرة أخرى.'
                 : 'Could not load the water tracker. Please try again.',
             onRetry: () => ref.invalidate(waterLogProvider),
@@ -59,7 +59,7 @@ class _WaterTrackerContent extends ConsumerWidget {
     // Guard targetMl == 0 (a user with no target set): 0/0 = NaN, and
     // CircularPercentIndicator asserts 0 <= percent <= 1, so NaN crashes the
     // screen.
-    final percentage = ((mutOn(5546) ? (log.targetMl >= 0) : mutOn(5547) ? (log.targetMl <= 0) : (log.targetMl > 0))
+    final percentage = ((mutOn(5570) ? (log.targetMl >= 0) : mutOn(5571) ? (log.targetMl <= 0) : (log.targetMl > 0))
             ? log.totalMl / log.targetMl
             : 0.0)
         .clamp(0.0, 1.0);
@@ -74,7 +74,7 @@ class _WaterTrackerContent extends ConsumerWidget {
             lineWidth: 16.0,
             percent: percentage,
             center: Column(
-              mainAxisSize: (mutOn(5548) ? (MainAxisSize.max) : (MainAxisSize.min)),
+              mainAxisSize: (mutOn(5572) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 const Icon(Icons.water_drop, color: Colors.cyan, size: 32),
                 const SizedBox(height: 4),
@@ -109,7 +109,7 @@ class _WaterTrackerContent extends ConsumerWidget {
 
           // Quick add buttons
           Text(
-            (mutOn(5550) ? (!(isArabic)) : (isArabic)) ? 'أضف ماء' : 'Add Water',
+            (mutOn(5574) ? (!(isArabic)) : (isArabic)) ? 'أضف ماء' : 'Add Water',
             style: Theme.of(context)
                 .textTheme
                 .titleSmall
@@ -148,13 +148,13 @@ class _WaterTrackerContent extends ConsumerWidget {
           const SizedBox(height: 24),
 
           // Recent entries
-          if ((mutOn(5551) ? (!(log.entries.isNotEmpty)) : mutOn(5552) ? (log.entries.isEmpty) : (log.entries.isNotEmpty))) ...[
+          if ((mutOn(5575) ? (!(log.entries.isNotEmpty)) : mutOn(5576) ? (log.entries.isEmpty) : (log.entries.isNotEmpty))) ...[
             Align(
-              alignment: (mutOn(5553) ? (!(isArabic)) : (isArabic))
+              alignment: (mutOn(5577) ? (!(isArabic)) : (isArabic))
                   ? Alignment.centerRight
                   : Alignment.centerLeft,
               child: Text(
-                (mutOn(5554) ? (!(isArabic)) : (isArabic)) ? 'السجل اليومي' : 'Today\'s Log',
+                (mutOn(5578) ? (!(isArabic)) : (isArabic)) ? 'السجل اليومي' : 'Today\'s Log',
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
@@ -162,7 +162,7 @@ class _WaterTrackerContent extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ...(mutOn(5555) ? (log.entries.reversed.skip(8)) : (log.entries.reversed.take(8))).map(
+            ...(mutOn(5579) ? (log.entries.reversed.skip(8)) : (log.entries.reversed.take(8))).map(
                   (e) {
                     // BE ships loggedAt as UTC; render in the device's local
                     // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
@@ -190,14 +190,14 @@ class _WaterTrackerContent extends ConsumerWidget {
 /// English one/other distinction — fixes BUG-16 where "1 glasses today"
 /// appeared after the first entry.
 String _glassesLabel(int count, {required bool isArabic}) {
-  if ((mutOn(5556) ? (isArabic) : (!isArabic))) {
-    final noun = (mutOn(5557) ? (count != 1) : (count == (mutOn(5558) ? (2) : (1)))) ? 'glass' : 'glasses';
+  if ((mutOn(5580) ? (isArabic) : (!isArabic))) {
+    final noun = (mutOn(5581) ? (count != 1) : (count == (mutOn(5582) ? (2) : (1)))) ? 'glass' : 'glasses';
     return '$count $noun today';
   }
-  if ((mutOn(5559) ? (count != 0) : (count == (mutOn(5560) ? (1) : (0))))) return 'لا أكواب اليوم';
-  if ((mutOn(5561) ? (count != 1) : (count == (mutOn(5562) ? (2) : (1))))) return 'كوب واحد اليوم';
-  if ((mutOn(5563) ? (count != 2) : (count == (mutOn(5564) ? (3) : (2))))) return 'كوبان اليوم';
-  if ((mutOn(5565) ? (count >= 3 || count <= 10) : ((mutOn(5566) ? (count > 3) : mutOn(5567) ? (count < 3) : (count >= (mutOn(5568) ? (4) : (3)))) && (mutOn(5569) ? (count < 10) : mutOn(5570) ? (count > 10) : (count <= (mutOn(5571) ? (11) : (10))))))) return '$count أكواب اليوم';
+  if ((mutOn(5583) ? (count != 0) : (count == (mutOn(5584) ? (1) : (0))))) return 'لا أكواب اليوم';
+  if ((mutOn(5585) ? (count != 1) : (count == (mutOn(5586) ? (2) : (1))))) return 'كوب واحد اليوم';
+  if ((mutOn(5587) ? (count != 2) : (count == (mutOn(5588) ? (3) : (2))))) return 'كوبان اليوم';
+  if ((mutOn(5589) ? (count >= 3 || count <= 10) : ((mutOn(5590) ? (count > 3) : mutOn(5591) ? (count < 3) : (count >= (mutOn(5592) ? (4) : (3)))) && (mutOn(5593) ? (count < 10) : mutOn(5594) ? (count > 10) : (count <= (mutOn(5595) ? (11) : (10))))))) return '$count أكواب اليوم';
   return '$count كوباً اليوم';
 }
 
@@ -221,8 +221,8 @@ class _WaterButtonState extends ConsumerState<_WaterButton> {
   @override
   Widget build(BuildContext context) {
     return FilledButton.tonal(
-      onPressed: (mutOn(5572) ? (!(_isLoading)) : (_isLoading)) ? null : _add,
-      child: (mutOn(5573) ? (!(_isLoading)) : (_isLoading))
+      onPressed: (mutOn(5596) ? (!(_isLoading)) : (_isLoading)) ? null : _add,
+      child: (mutOn(5597) ? (!(_isLoading)) : (_isLoading))
           ? const SizedBox(
               height: 16,
               width: 16,

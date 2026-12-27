@@ -11,17 +11,17 @@ import '../package_numbers.dart';
 import '../providers/billing_provider.dart';
 import 'package_templates_screen.dart';
 
-bool _ar(BuildContext c) => (mutOn(14824) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar'));
-String _t(BuildContext c, String ar, String en) => (mutOn(14825) ? (!(_ar(c))) : (_ar(c))) ? ar : en;
+bool _ar(BuildContext c) => (mutOn(14905) ? (Localizations.localeOf(c).languageCode != 'ar') : (Localizations.localeOf(c).languageCode == 'ar'));
+String _t(BuildContext c, String ar, String en) => (mutOn(14906) ? (!(_ar(c))) : (_ar(c))) ? ar : en;
 
 /// "Scan price sheet": pick camera or gallery, then review what was read. Returns when the
 /// staff member cancels or the review screen closes.
 Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
-  if ((mutOn(14826) ? (ref.read(sheetScanSupportedProvider)) : (!ref.read(sheetScanSupportedProvider)))) return _sayPhoneAppOnly(context);
+  if ((mutOn(14907) ? (ref.read(sheetScanSupportedProvider)) : (!ref.read(sheetScanSupportedProvider)))) return _sayPhoneAppOnly(context);
   final source = await showModalBottomSheet<ImageSource>(
     context: context,
     builder: (sheet) => SafeArea(
-      child: Column(mainAxisSize: (mutOn(14827) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
+      child: Column(mainAxisSize: (mutOn(14908) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
         ListTile(
           key: const Key('scan_source_camera'),
           leading: const Icon(Icons.photo_camera_outlined),
@@ -37,10 +37,10 @@ Future<void> scanPackageSheet(BuildContext context, WidgetRef ref) async {
       ]),
     ),
   );
-  if (source == null || (mutOn(14830) ? (context.mounted) : (!context.mounted))) return;
+  if (source == null || (mutOn(14911) ? (context.mounted) : (!context.mounted))) return;
   final path = await ref.read(sheetPhotoPickerProvider)(source);
-  if (path == null || (mutOn(14833) ? (context.mounted) : (!context.mounted))) return;
-  if (!mutOn(14834)) { await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path))); }
+  if (path == null || (mutOn(14914) ? (context.mounted) : (!context.mounted))) return;
+  if (!mutOn(14915)) { await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ScanPackagesScreen(imagePath: path))); }
 }
 
 /// On the web link: says where scanning works instead of asking for a photo it cannot read.
@@ -74,27 +74,27 @@ class _Draft {
         sessions = TextEditingController(text: '${p.sessions}'),
         price = TextEditingController(text: p.totalPrice == null ? '' : _plain(p.totalPrice!)),
         days = TextEditingController(text: p.validityDays?.toString() ?? ''),
-        include = (mutOn(14837) ? (duplicate) : (!duplicate));
+        include = (mutOn(14918) ? (duplicate) : (!duplicate));
 
-  static String _plain(double v) => (mutOn(14838) ? (v != v.roundToDouble()) : (v == v.roundToDouble())) ? v.toStringAsFixed((mutOn(14839) ? (1) : (0))) : v.toStringAsFixed((mutOn(14840) ? (3) : (2)));
+  static String _plain(double v) => (mutOn(14919) ? (v != v.roundToDouble()) : (v == v.roundToDouble())) ? v.toStringAsFixed((mutOn(14920) ? (1) : (0))) : v.toStringAsFixed((mutOn(14921) ? (3) : (2)));
 
-  int get sessionCount => (mutOn(14841) ? ((0)) : (PackageNumbers.sessions(sessions.text) ?? (mutOn(14842) ? (1) : (0))));
-  double get totalPrice => (mutOn(14843) ? ((0)) : (PackageNumbers.price(price.text) ?? (mutOn(14844) ? (1) : (0))));
+  int get sessionCount => (mutOn(14922) ? ((0)) : (PackageNumbers.sessions(sessions.text) ?? (mutOn(14923) ? (1) : (0))));
+  double get totalPrice => (mutOn(14924) ? ((0)) : (PackageNumbers.price(price.text) ?? (mutOn(14925) ? (1) : (0))));
   int? get validityDays => PackageNumbers.sessions(days.text);
-  bool get isComplete => (mutOn(14845) ? (name.text.trim().isNotEmpty && sessionCount > 0 || totalPrice > 0) : ((mutOn(14846) ? (name.text.trim().isNotEmpty || sessionCount > 0) : ((mutOn(14847) ? (name.text.trim().isEmpty) : (name.text.trim().isNotEmpty)) && (mutOn(14848) ? (sessionCount >= 0) : mutOn(14849) ? (sessionCount <= 0) : (sessionCount > (mutOn(14850) ? (1) : (0)))))) && (mutOn(14851) ? (totalPrice >= 0) : mutOn(14852) ? (totalPrice <= 0) : (totalPrice > (mutOn(14853) ? (1) : (0))))));
+  bool get isComplete => (mutOn(14926) ? (name.text.trim().isNotEmpty && sessionCount > 0 || totalPrice > 0) : ((mutOn(14927) ? (name.text.trim().isNotEmpty || sessionCount > 0) : ((mutOn(14928) ? (name.text.trim().isEmpty) : (name.text.trim().isNotEmpty)) && (mutOn(14929) ? (sessionCount >= 0) : mutOn(14930) ? (sessionCount <= 0) : (sessionCount > (mutOn(14931) ? (1) : (0)))))) && (mutOn(14932) ? (totalPrice >= 0) : mutOn(14933) ? (totalPrice <= 0) : (totalPrice > (mutOn(14934) ? (1) : (0))))));
 
   Map<String, dynamic> body(String gymId) => {
         'gymId': gymId,
         'name': name.text.trim(),
         'sessionCount': sessionCount,
-        'pricePerSession': (mutOn(14854) ? (totalPrice * sessionCount) : (totalPrice / sessionCount)),
+        'pricePerSession': (mutOn(14935) ? (totalPrice * sessionCount) : (totalPrice / sessionCount)),
         'totalPrice': totalPrice,
-        if (validityDays case final d? when (mutOn(14855) ? (d >= 0) : mutOn(14856) ? (d <= 0) : (d > (mutOn(14857) ? (1) : (0))))) 'validityDays': d,
+        if (validityDays case final d? when (mutOn(14936) ? (d >= 0) : mutOn(14937) ? (d <= 0) : (d > (mutOn(14938) ? (1) : (0))))) 'validityDays': d,
       };
 
   void dispose() {
     for (final c in [name, sessions, price, days]) {
-      if (!mutOn(14858)) { c.dispose(); }
+      if (!mutOn(14939)) { c.dispose(); }
     }
   }
 }
@@ -118,24 +118,24 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(14859)) { _read(); }
+    if (!mutOn(14940)) { _read(); }
   }
 
   Future<void> _read() async {
     try {
       final rows = await ref.read(packageSheetReaderProvider).read(widget.imagePath);
       final existing = await ref.read(managedPackageTemplatesProvider.future).catchError((_) => <SessionPackageTemplateModel>[]);
-      final taken = {for (final t in existing) if ((mutOn(14860) ? (!(t.isActive)) : (t.isActive))) t.sessionCount};
-      if ((mutOn(14861) ? (!(mounted)) : (mounted))) if (!mutOn(14862)) { setState(() => _drafts = [for (final r in rows) _Draft(r, duplicate: taken.contains(r.sessions))]); }
+      final taken = {for (final t in existing) if ((mutOn(14941) ? (!(t.isActive)) : (t.isActive))) t.sessionCount};
+      if ((mutOn(14942) ? (!(mounted)) : (mounted))) if (!mutOn(14943)) { setState(() => _drafts = [for (final r in rows) _Draft(r, duplicate: taken.contains(r.sessions))]); }
     } catch (_) {
-      if ((mutOn(14863) ? (!(mounted)) : (mounted))) if (!mutOn(14864)) { setState(() => _failed = (mutOn(14865) ? (false) : (true))); }
+      if ((mutOn(14944) ? (!(mounted)) : (mounted))) if (!mutOn(14945)) { setState(() => _failed = (mutOn(14946) ? (false) : (true))); }
     }
   }
 
   @override
   void dispose() {
     for (final d in _drafts ?? const <_Draft>[]) {
-      if (!mutOn(14866)) { d.dispose(); }
+      if (!mutOn(14947)) { d.dispose(); }
     }
     super.dispose();
   }
@@ -144,32 +144,32 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   Future<void> _save() async {
     final chosen = _chosen;
-    if ((mutOn(14867) ? (!(chosen.any((d) => !d.isComplete))) : mutOn(14868) ? (chosen.every((d) => !d.isComplete)) : (chosen.any((d) => (mutOn(14869) ? (d.isComplete) : (!d.isComplete)))))) {
-      if (!mutOn(14870)) { _snack(_t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages')); }
+    if ((mutOn(14948) ? (!(chosen.any((d) => !d.isComplete))) : mutOn(14949) ? (chosen.every((d) => !d.isComplete)) : (chosen.any((d) => (mutOn(14950) ? (d.isComplete) : (!d.isComplete)))))) {
+      if (!mutOn(14951)) { _snack(_t(context, 'كمّل الاسم وعدد الحصص والسعر للباقات المختارة', 'Fill in name, sessions and price for the ticked packages')); }
       return;
     }
-    if (!mutOn(14871)) { setState(() => _saving = (mutOn(14872) ? (false) : (true))); }
+    if (!mutOn(14952)) { setState(() => _saving = (mutOn(14953) ? (false) : (true))); }
     final gymId = ref.read(currentGymIdProvider);
     final api = ref.read(apiClientProvider);
     final failed = <String>[];
     for (final d in chosen) {
       try {
-        if (!mutOn(14873)) { await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {}); }
-        if (!mutOn(14874)) { d.include = (mutOn(14875) ? (true) : (false)); }
+        if (!mutOn(14954)) { await api.post<void>(ApiEndpoints.packageTemplates, data: d.body(gymId), parser: (_) {}); }
+        if (!mutOn(14955)) { d.include = (mutOn(14956) ? (true) : (false)); }
       } catch (e) {
-        if (!mutOn(14876)) { failed.add('${d.name.text.trim()}: ${staffErrorText(e)}'); }
+        if (!mutOn(14957)) { failed.add('${d.name.text.trim()}: ${staffErrorText(e)}'); }
       }
     }
-    if (!mutOn(14877)) { refreshPackageTemplates(ref); }
-    if ((mutOn(14878) ? (mounted) : (!mounted))) return;
+    if (!mutOn(14958)) { refreshPackageTemplates(ref); }
+    if ((mutOn(14959) ? (mounted) : (!mounted))) return;
     final added = chosen.length - failed.length;
-    if ((mutOn(14879) ? (!(failed.isEmpty)) : mutOn(14880) ? (failed.isNotEmpty) : (failed.isEmpty))) {
-      if (!mutOn(14881)) { Navigator.pop(context); }
-      if (!mutOn(14882)) { _snack(_t(context, 'تمت إضافة $added باقة', (mutOn(14883) ? (added != 1) : (added == 1)) ? '1 package added' : '$added packages added')); }
+    if ((mutOn(14960) ? (!(failed.isEmpty)) : mutOn(14961) ? (failed.isNotEmpty) : (failed.isEmpty))) {
+      if (!mutOn(14962)) { Navigator.pop(context); }
+      if (!mutOn(14963)) { _snack(_t(context, 'تمت إضافة ${ArabicNoun.packages.of(added)}', (mutOn(14964) ? (added != 1) : (added == 1)) ? '1 package added' : '$added packages added')); }
       return;
     }
-    if (!mutOn(14884)) { setState(() => _saving = (mutOn(14885) ? (true) : (false))); }
-    if (!mutOn(14886)) { _snack([_t(context, 'اتضاف $added، وفشل:', '$added added, failed:'), ...failed].join('\n')); }
+    if (!mutOn(14965)) { setState(() => _saving = (mutOn(14966) ? (true) : (false))); }
+    if (!mutOn(14967)) { _snack([_t(context, 'اتضاف $added، وفشل:', '$added added, failed:'), ...failed].join('\n')); }
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -179,15 +179,15 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(_t(context, 'الباقات من ورقة الأسعار', 'Packages from the price sheet'))),
       body: TabletBody(child: _body(context)),
-      bottomNavigationBar: ((mutOn(14887) ? (_drafts?.isEmpty) : (_drafts?.isNotEmpty)) ?? (mutOn(14888) ? (true) : (false)))
+      bottomNavigationBar: ((mutOn(14968) ? (_drafts?.isEmpty) : (_drafts?.isNotEmpty)) ?? (mutOn(14969) ? (true) : (false)))
           ? TabletBar(
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: FilledButton(
                     key: const Key('scan_save'),
-                    onPressed: (mutOn(14889) ? (_saving && _chosen.isEmpty) : (_saving || (mutOn(14890) ? (_chosen.isNotEmpty) : (_chosen.isEmpty)))) ? null : _save,
-                    child: Text(_t(context, 'أضف ${_chosen.length} باقة', 'Add ${_chosen.length} packages')),
+                    onPressed: (mutOn(14970) ? (_saving && _chosen.isEmpty) : (_saving || (mutOn(14971) ? (_chosen.isNotEmpty) : (_chosen.isEmpty)))) ? null : _save,
+                    child: Text(_t(context, 'أضف ${ArabicNoun.packages.of(_chosen.length)}', 'Add ${_chosen.length} packages')),
                   ),
                 ),
               ),
@@ -198,10 +198,10 @@ class _ScanPackagesScreenState extends ConsumerState<ScanPackagesScreen> {
 
   Widget _body(BuildContext context) {
     final drafts = _drafts;
-    if ((mutOn(14891) ? (_failed && (drafts != null && drafts.isEmpty)) : (_failed || (drafts != null && (mutOn(14894) ? (drafts.isNotEmpty) : (drafts.isEmpty)))))) return _NothingFound(failed: _failed);
+    if ((mutOn(14972) ? (_failed && (drafts != null && drafts.isEmpty)) : (_failed || (drafts != null && (mutOn(14975) ? (drafts.isNotEmpty) : (drafts.isEmpty)))))) return _NothingFound(failed: _failed);
     if (drafts == null) {
       return Center(
-        child: Column(mainAxisSize: (mutOn(14896) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
+        child: Column(mainAxisSize: (mutOn(14977) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 12),
           Text(_t(context, 'بنقرا الورقة…', 'Reading the sheet…')),
@@ -238,8 +238,8 @@ class _DraftCard extends StatelessWidget {
             key: Key('scan_${key}_$index'),
             controller: c,
             label: label,
-            keyboardType: (mutOn(14897) ? (!(number)) : (number)) ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-            errorText: (mutOn(14898) ? (required && draft.include || c.text.trim().isEmpty) : ((mutOn(14899) ? (required || draft.include) : (required && draft.include)) && (mutOn(14900) ? (c.text.trim().isNotEmpty) : (c.text.trim().isEmpty)))) ? _t(context, 'مطلوب', 'Required') : null,
+            keyboardType: (mutOn(14978) ? (!(number)) : (number)) ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            errorText: (mutOn(14979) ? (required && draft.include || c.text.trim().isEmpty) : ((mutOn(14980) ? (required || draft.include) : (required && draft.include)) && (mutOn(14981) ? (c.text.trim().isNotEmpty) : (c.text.trim().isEmpty)))) ? _t(context, 'مطلوب', 'Required') : null,
             onChanged: (_) => onChanged(),
           ),
         );
@@ -252,13 +252,13 @@ class _DraftCard extends StatelessWidget {
             key: Key('scan_include_$index'),
             value: draft.include,
             onChanged: (v) {
-              if (!mutOn(14901)) { draft.include = v ?? (mutOn(14902) ? (true) : (false)); }
-              if (!mutOn(14903)) { onChanged(); }
+              if (!mutOn(14982)) { draft.include = v ?? (mutOn(14983) ? (true) : (false)); }
+              if (!mutOn(14984)) { onChanged(); }
             },
           ),
           field('name', draft.name, _t(context, 'اسم الباقة', 'Package name'), number: false),
         ]),
-        if ((mutOn(14904) ? (!(draft.duplicate)) : (draft.duplicate)))
+        if ((mutOn(14985) ? (!(draft.duplicate)) : (draft.duplicate)))
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6),
             child: Text(
@@ -291,7 +291,7 @@ class _NothingFound extends StatelessWidget {
       builder: (context, ref, _) => EmptyState(
         key: const Key('scan_empty'),
         icon: Icons.document_scanner_outlined,
-        title: (mutOn(14905) ? (!(failed)) : (failed))
+        title: (mutOn(14986) ? (!(failed)) : (failed))
             ? _t(context, 'تعذر قراءة الصورة', "Couldn't read the photo")
             : _t(context, 'مفيش باقات في الصورة', 'No packages found in the photo'),
         subtitle: _t(

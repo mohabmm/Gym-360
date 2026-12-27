@@ -24,28 +24,28 @@ class _ExerciseManagerScreenState
   @override
   void initState() {
     super.initState();
-    if (!mutOn(13413)) { _tabController = TabController(length: 2, vsync: this); }
+    if (!mutOn(13494)) { _tabController = TabController(length: 2, vsync: this); }
   }
 
   @override
   void dispose() {
-    if (!mutOn(13414)) { _tabController.dispose(); }
-    if (!mutOn(13415)) { _searchController.dispose(); }
+    if (!mutOn(13495)) { _tabController.dispose(); }
+    if (!mutOn(13496)) { _searchController.dispose(); }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(13416) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(13497) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(13417) ? (!(isArabic)) : (isArabic)) ? 'مكتبة التمارين' : 'Exercise Library'),
+        title: Text((mutOn(13498) ? (!(isArabic)) : (isArabic)) ? 'مكتبة التمارين' : 'Exercise Library'),
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            Tab(text: (mutOn(13418) ? (!(isArabic)) : (isArabic)) ? 'جميع التمارين' : 'All Exercises'),
-            Tab(text: (mutOn(13419) ? (!(isArabic)) : (isArabic)) ? 'تماريني المخصصة' : 'My Custom'),
+            Tab(text: (mutOn(13499) ? (!(isArabic)) : (isArabic)) ? 'جميع التمارين' : 'All Exercises'),
+            Tab(text: (mutOn(13500) ? (!(isArabic)) : (isArabic)) ? 'تماريني المخصصة' : 'My Custom'),
           ],
         ),
       ),
@@ -55,11 +55,11 @@ class _ExerciseManagerScreenState
             padding: const EdgeInsets.all(16),
             child: AppSearchField(
               controller: _searchController,
-              hint: (mutOn(13420) ? (!(isArabic)) : (isArabic)) ? 'بحث...' : 'Search...',
+              hint: (mutOn(13501) ? (!(isArabic)) : (isArabic)) ? 'بحث...' : 'Search...',
               onChanged: (v) => setState(() => _searchQuery = v),
               onClear: () => setState(() {
-                if (!mutOn(13421)) { _searchQuery = ''; }
-                if (!mutOn(13422)) { _searchController.clear(); }
+                if (!mutOn(13502)) { _searchQuery = ''; }
+                if (!mutOn(13503)) { _searchController.clear(); }
               }),
             ),
           ),
@@ -79,7 +79,7 @@ class _ExerciseManagerScreenState
       floatingActionButton: FloatingActionButton(
         onPressed: () => _onCreateExercisePressed(context, isArabic),
         child: const Icon(Icons.add),
-        tooltip: (mutOn(13423) ? (!(isArabic)) : (isArabic)) ? 'تمرين مخصص' : 'Custom Exercise',
+        tooltip: (mutOn(13504) ? (!(isArabic)) : (isArabic)) ? 'تمرين مخصص' : 'Custom Exercise',
       ),
     );
   }
@@ -89,25 +89,25 @@ class _ExerciseManagerScreenState
   // and having the save rejected with a 403.
   Future<void> _onCreateExercisePressed(
       BuildContext context, bool isArabic) async {
-    var enabled = (mutOn(13424) ? (false) : (true));
+    var enabled = (mutOn(13505) ? (false) : (true));
     try {
       final features = await ref.read(trainerPlanFeaturesProvider.future);
-      if (!mutOn(13425)) { enabled = features.isEnabled(_customExerciseFeature); }
+      if (!mutOn(13506)) { enabled = features.isEnabled(_customExerciseFeature); }
     } catch (_) {
       // Unknown plan state: let the BE decide; the form surfaces its answer.
     }
-    if ((mutOn(13426) ? (context.mounted) : (!context.mounted))) return;
-    if ((mutOn(13427) ? (enabled) : (!enabled))) {
-      if (!mutOn(13428)) { ScaffoldMessenger.of(context).showSnackBar(
+    if ((mutOn(13507) ? (context.mounted) : (!context.mounted))) return;
+    if ((mutOn(13508) ? (enabled) : (!enabled))) {
+      if (!mutOn(13509)) { ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_featureUnavailableMessage(isArabic))),
       ); }
       return;
     }
-    if (!mutOn(13429)) { _showCreateExerciseDialog(context, isArabic); }
+    if (!mutOn(13510)) { _showCreateExerciseDialog(context, isArabic); }
   }
 
   void _showCreateExerciseDialog(BuildContext context, bool isArabic) {
-    if (!mutOn(13430)) { showModalBottomSheet(
+    if (!mutOn(13511)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -118,7 +118,7 @@ class _ExerciseManagerScreenState
 
 const _customExerciseFeature = 'custom_exercise_library';
 
-String _featureUnavailableMessage(bool isArabic) => (mutOn(13431) ? (!(isArabic)) : (isArabic))
+String _featureUnavailableMessage(bool isArabic) => (mutOn(13512) ? (!(isArabic)) : (isArabic))
     ? 'التمارين المخصصة غير متاحة في باقة الصالة الحالية. تواصل مع إدارة الصالة للترقية.'
     : "Custom exercises aren't included in your gym's current plan. Ask the gym to upgrade.";
 
@@ -160,8 +160,8 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
 
   @override
   void dispose() {
-    if (!mutOn(13432)) { _nameController.dispose(); }
-    if (!mutOn(13433)) { _nameArController.dispose(); }
+    if (!mutOn(13513)) { _nameController.dispose(); }
+    if (!mutOn(13514)) { _nameArController.dispose(); }
     super.dispose();
   }
 
@@ -429,7 +429,7 @@ class _AllExercisesTab extends ConsumerWidget {
             ),
       ),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(exerciseLibraryProvider),
       ),
     );
@@ -449,17 +449,17 @@ class _CustomExercisesTab extends ConsumerWidget {
 
     return exercisesAsync.when(
       data: (exercises) {
-        final filtered = (mutOn(13496) ? (!(searchQuery.isEmpty)) : mutOn(13497) ? (searchQuery.isNotEmpty) : (searchQuery.isEmpty))
+        final filtered = (mutOn(13577) ? (!(searchQuery.isEmpty)) : mutOn(13578) ? (searchQuery.isNotEmpty) : (searchQuery.isEmpty))
             ? exercises
             : exercises
                 .where((e) => ExerciseLabels.matches(e, searchQuery))
                 .toList();
 
-        if ((mutOn(13498) ? (!(filtered.isEmpty)) : mutOn(13499) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
+        if ((mutOn(13579) ? (!(filtered.isEmpty)) : mutOn(13580) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
           return EmptyState(
             icon: Icons.add_circle_outline,
-            title: (mutOn(13500) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين مخصصة' : 'No custom exercises',
-            subtitle: (mutOn(13501) ? (!(isArabic)) : (isArabic))
+            title: (mutOn(13581) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تمارين مخصصة' : 'No custom exercises',
+            subtitle: (mutOn(13582) ? (!(isArabic)) : (isArabic))
                 ? 'اضغط + لانشاء تمرين مخصص'
                 : 'Tap + to create a custom exercise',
           );
@@ -480,7 +480,7 @@ class _CustomExercisesTab extends ConsumerWidget {
       },
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => AppErrorWidget(
-        message: e.toString(),
+        message: loadFailureText(e, isArabic: isArabic),
         onRetry: () => ref.invalidate(customExercisesProvider),
       ),
     );

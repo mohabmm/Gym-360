@@ -19,7 +19,7 @@ class MyPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(5648) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(5672) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TraineePlanStrings(isArabic);
     return DefaultTabController(
       length: 2,
@@ -89,13 +89,13 @@ class _WeekTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slots = view.slots.where((slot) => (mutOn(5650) ? (slot.week != week) : (slot.week == week))).toList();
-    final current = view.next?.week ?? ((mutOn(5651) ? (!(view.cursor.finished)) : (view.cursor.finished)) ? -1 : 1);
+    final slots = view.slots.where((slot) => (mutOn(5674) ? (slot.week != week) : (slot.week == week))).toList();
+    final current = view.next?.week ?? ((mutOn(5675) ? (!(view.cursor.finished)) : (view.cursor.finished)) ? -1 : 1);
     final done = view.cursor.doneKeys.toSet();
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ExpansionTile(
-        initiallyExpanded: (mutOn(5652) ? (week != current) : (week == current)),
+        initiallyExpanded: (mutOn(5676) ? (week != current) : (week == current)),
         title: Text(s.weekLabel(week)),
         subtitle: Text('${slots.where((slot) => done.contains(slot.day.key)).length}/${slots.length}'),
         children: [
@@ -105,7 +105,7 @@ class _WeekTile extends StatelessWidget {
               leading: Icon(_icon(slot, done), color: _color(context, slot, done)),
               title: Text(slot.day.displayTitle(s.isArabic)),
               subtitle: Text(s.exerciseCount(slot.day)),
-              trailing: (mutOn(5653) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Chip(label: Text(s.next)) : null,
+              trailing: (mutOn(5677) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Chip(label: Text(s.next)) : null,
               onTap: () => context.push(PlanRoutes.day(slot.day.key)),
             ),
         ],
@@ -114,12 +114,12 @@ class _WeekTile extends StatelessWidget {
   }
 
   IconData _icon(PlanSlot slot, Set<String> done) {
-    if ((mutOn(5654) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key)))) return Icons.check_circle_rounded;
-    return (mutOn(5655) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Icons.today_rounded : Icons.radio_button_unchecked;
+    if ((mutOn(5678) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key)))) return Icons.check_circle_rounded;
+    return (mutOn(5679) ? (slot.day.key != view.cursor.nextDayKey) : (slot.day.key == view.cursor.nextDayKey)) ? Icons.today_rounded : Icons.radio_button_unchecked;
   }
 
   Color _color(BuildContext context, PlanSlot slot, Set<String> done) =>
-      (mutOn(5656) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key))) ? Colors.green.shade600 : Theme.of(context).colorScheme.primary;
+      (mutOn(5680) ? (!(done.contains(slot.day.key))) : (done.contains(slot.day.key))) ? Colors.green.shade600 : Theme.of(context).colorScheme.primary;
 }
 
 class _ProgressTab extends ConsumerWidget {
@@ -139,12 +139,12 @@ class _ProgressTab extends ConsumerWidget {
                 _StatsRow(progress: progress, s: s),
                 const SizedBox(height: 16),
                 SectionHeader(title: s.weights, icon: Icons.trending_up_rounded),
-                if ((mutOn(5657) ? (!(progress.exercises.isEmpty)) : mutOn(5658) ? (progress.exercises.isNotEmpty) : (progress.exercises.isEmpty))) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
+                if ((mutOn(5681) ? (!(progress.exercises.isEmpty)) : mutOn(5682) ? (progress.exercises.isNotEmpty) : (progress.exercises.isEmpty))) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
                 for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
                 const SizedBox(height: 16),
                 SectionHeader(title: s.history, icon: Icons.history_rounded),
-                if ((mutOn(5659) ? (!(progress.history.isEmpty)) : mutOn(5660) ? (progress.history.isNotEmpty) : (progress.history.isEmpty))) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
-                for (final workout in progress.history.where((w) => (mutOn(5661) ? (w.isVoided) : (!w.isVoided)))) _HistoryTile(workout: workout, s: s),
+                if ((mutOn(5683) ? (!(progress.history.isEmpty)) : mutOn(5684) ? (progress.history.isNotEmpty) : (progress.history.isEmpty))) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
+                for (final workout in progress.history.where((w) => (mutOn(5685) ? (w.isVoided) : (!w.isVoided)))) _HistoryTile(workout: workout, s: s),
               ],
             ),
           ),
@@ -186,10 +186,10 @@ class _TrendTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final up = (mutOn(5663) ? ((trend.latest ?? 0) >= (trend.first ?? 0)) : mutOn(5664) ? ((trend.latest ?? 0) <= (trend.first ?? 0)) : ((trend.latest ?? 0) > (trend.first ?? 0)));
+    final up = (mutOn(5687) ? ((trend.latest ?? 0) >= (trend.first ?? 0)) : mutOn(5688) ? ((trend.latest ?? 0) <= (trend.first ?? 0)) : ((trend.latest ?? 0) > (trend.first ?? 0)));
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon((mutOn(5666) ? (!(up)) : (up)) ? Icons.arrow_upward_rounded : Icons.drag_handle_rounded, color: (mutOn(5667) ? (!(up)) : (up)) ? Colors.green.shade600 : null),
+      leading: Icon((mutOn(5690) ? (!(up)) : (up)) ? Icons.arrow_upward_rounded : Icons.drag_handle_rounded, color: (mutOn(5691) ? (!(up)) : (up)) ? Colors.green.shade600 : null),
       title: Text(trend.displayName(s.isArabic)),
       subtitle: Text(s.best(trend)),
       trailing: Text(s.weightChange(trend), style: Theme.of(context).textTheme.titleSmall),
@@ -205,13 +205,13 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateFormat.MMMEd((mutOn(5668) ? (!(s.isArabic)) : (s.isArabic)) ? 'ar' : 'en').format(workout.completedOn);
+    final date = DateFormat.MMMEd((mutOn(5692) ? (!(s.isArabic)) : (s.isArabic)) ? 'ar' : 'en').format(workout.completedOn);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.check_circle_rounded, color: Colors.green),
       title: Text('${s.weekLabel(workout.week)} · ${workout.displayTitle(s.isArabic)}'),
       subtitle: Text('$date · ${s.setsDone(workout)}'),
-      trailing: (mutOn(5669) ? (!(workout.fromCoachSession)) : (workout.fromCoachSession)) ? Chip(label: Text(s.withCoach)) : null,
+      trailing: (mutOn(5693) ? (!(workout.fromCoachSession)) : (workout.fromCoachSession)) ? Chip(label: Text(s.withCoach)) : null,
     );
   }
 }

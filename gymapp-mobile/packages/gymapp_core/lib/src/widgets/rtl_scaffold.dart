@@ -46,10 +46,10 @@ class RtlScaffold extends StatelessWidget {
   });
 
   TextDirection _resolveDirection(BuildContext context) {
-    if ((mutOn(3875) ? (isArabic != true) : (isArabic == (mutOn(3876) ? (false) : (true))))) return TextDirection.rtl;
-    if ((mutOn(3877) ? (isArabic != false) : (isArabic == (mutOn(3878) ? (true) : (false))))) return TextDirection.ltr;
+    if ((mutOn(3886) ? (isArabic != true) : (isArabic == (mutOn(3887) ? (false) : (true))))) return TextDirection.rtl;
+    if ((mutOn(3888) ? (isArabic != false) : (isArabic == (mutOn(3889) ? (true) : (false))))) return TextDirection.ltr;
     final localeCode = Localizations.maybeLocaleOf(context)?.languageCode;
-    return (mutOn(3879) ? (localeCode != 'ar') : (localeCode == 'ar')) ? TextDirection.rtl : TextDirection.ltr;
+    return (mutOn(3890) ? (localeCode != 'ar') : (localeCode == 'ar')) ? TextDirection.rtl : TextDirection.ltr;
   }
 
   @override
@@ -57,17 +57,17 @@ class RtlScaffold extends StatelessWidget {
     Widget content = body;
 
     if (padding != null) {
-      if (!mutOn(3881)) { content = Padding(padding: padding!, child: content); }
+      if (!mutOn(3892)) { content = Padding(padding: padding!, child: content); }
     }
     // Always wrapped, so crossing the tablet breakpoint (an iPad mini turning, a split
     // view resizing) keeps the body's state.
-    if ((mutOn(3882) ? (!(constrainWidth)) : (constrainWidth))) {
-      if (!mutOn(3883)) { content = TabletBody(maxWidth: maxContentWidth, child: content); }
+    if ((mutOn(3893) ? (!(constrainWidth)) : (constrainWidth))) {
+      if (!mutOn(3894)) { content = TabletBody(maxWidth: maxContentWidth, child: content); }
     }
 
-    if ((mutOn(3884) ? (!(safeArea)) : (safeArea))) {
-      if (!mutOn(3885)) { content = SafeArea(
-        top: (mutOn(3886) ? (extendBodyBehindAppBar) : (!extendBodyBehindAppBar)),
+    if ((mutOn(3895) ? (!(safeArea)) : (safeArea))) {
+      if (!mutOn(3896)) { content = SafeArea(
+        top: (mutOn(3897) ? (extendBodyBehindAppBar) : (!extendBodyBehindAppBar)),
         bottom: bottomNavigationBar == null,
         child: content,
       ); }
@@ -125,7 +125,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if ((mutOn(3888) ? (!(showAccentBar)) : (showAccentBar)))
+          if ((mutOn(3899) ? (!(showAccentBar)) : (showAccentBar)))
             Container(
               width: 3,
               height: 18,
@@ -142,7 +142,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: (mutOn(3890) ? (MainAxisSize.max) : (MainAxisSize.min)),
+              mainAxisSize: (mutOn(3901) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Text(
                   title,
@@ -169,7 +169,7 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onAction,
               child: Row(
-                mainAxisSize: (mutOn(3893) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                mainAxisSize: (mutOn(3904) ? (MainAxisSize.max) : (MainAxisSize.min)),
                 children: [
                   Text(actionText!),
                   const SizedBox(width: 2),

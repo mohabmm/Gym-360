@@ -4,7 +4,7 @@ import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp
 /// array or a paged envelope `{ items, page, pageSize, totalCount, totalPages }`.
 List<dynamic> _unwrapItems(dynamic data) {
   if (data is List) return data;
-  if ((mutOn(7611) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
+  if ((mutOn(7641) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -54,8 +54,8 @@ class WorkoutsRemoteDataSource {
     return _apiClient.get<List<ExerciseModel>>(
       ApiEndpoints.exercises,
       queryParameters: {
-        'page': (mutOn(7612) ? (2) : (1)),
-        'pageSize': (mutOn(7613) ? (101) : (100)),
+        'page': (mutOn(7642) ? (2) : (1)),
+        'pageSize': (mutOn(7643) ? (101) : (100)),
         if (query != null) 'search': query,
         if (muscleGroup != null) 'muscleGroup': muscleGroup,
       },
@@ -80,7 +80,7 @@ class WorkoutsRemoteDataSource {
 /// (`perceivedExertion`, `muscleGroupsWorked`) that don't fit into individual
 /// sets; set-level `id`/`rpe` are never returned by the BE.
 WorkoutLogModel _workoutLogFromDto(Map<String, dynamic> dto) {
-  final startedAtRaw = (mutOn(7616) ? ((dto['date'])) : (dto['startedAt'] ?? dto['date']));
+  final startedAtRaw = (mutOn(7646) ? ((dto['date'])) : (dto['startedAt'] ?? dto['date']));
   final startedAt = startedAtRaw is String
       ? DateTime.parse(startedAtRaw)
       : DateTime.now();
@@ -102,7 +102,7 @@ WorkoutLogModel _workoutLogFromDto(Map<String, dynamic> dto) {
 
   return WorkoutLogModel(
     id: dto['id'].toString(),
-    userId: ((mutOn(7621) ? (('')) : (dto['userId'] ?? ''))).toString(),
+    userId: ((mutOn(7651) ? (('')) : (dto['userId'] ?? ''))).toString(),
     gymId: dto['gymId']?.toString(),
     workoutId: dto['workoutId']?.toString(),
     workoutName: dto['workoutName'] as String?,
@@ -120,14 +120,14 @@ WorkoutLogModel _workoutLogFromDto(Map<String, dynamic> dto) {
 LogSetModel _logSetFromDto(Map<String, dynamic> dto) {
   return LogSetModel(
     id: dto['id']?.toString(),
-    exerciseId: ((mutOn(7622) ? (('')) : (dto['exerciseId'] ?? ''))).toString(),
+    exerciseId: ((mutOn(7652) ? (('')) : (dto['exerciseId'] ?? ''))).toString(),
     exerciseName: dto['exerciseName'] as String?,
-    setNumber: (mutOn(7623) ? ((0)) : ((dto['setNumber'] as num?)?.toInt() ?? (mutOn(7624) ? (1) : (0)))),
+    setNumber: (mutOn(7653) ? ((0)) : ((dto['setNumber'] as num?)?.toInt() ?? (mutOn(7654) ? (1) : (0)))),
     reps: (dto['reps'] as num?)?.toInt(),
     weight: (dto['weight'] as num?)?.toDouble(),
-    weightUnit: ((mutOn(7625) ? (('Kg')) : (dto['weightUnit'] ?? 'Kg'))).toString(),
+    weightUnit: ((mutOn(7655) ? (('Kg')) : (dto['weightUnit'] ?? 'Kg'))).toString(),
     durationSeconds: (dto['durationSeconds'] as num?)?.toInt(),
-    isCompleted: dto['isCompleted'] is bool ? dto['isCompleted'] as bool : (mutOn(7627) ? (false) : (true)),
+    isCompleted: dto['isCompleted'] is bool ? dto['isCompleted'] as bool : (mutOn(7657) ? (false) : (true)),
     notes: dto['notes'] as String?,
   );
 }

@@ -24,14 +24,14 @@ class GymSuspensionOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(3744) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(3755) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-    if ((mutOn(3745) ? (!(isKiosk)) : (isKiosk))) {
+    if ((mutOn(3756) ? (!(isKiosk)) : (isKiosk))) {
       return Container(
         color: AppColors.kioskBackground,
         child: Center(
           child: Column(
-            mainAxisSize: (mutOn(3746) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(3757) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               const Icon(
                 Icons.block,
@@ -40,7 +40,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                (mutOn(3747) ? (!(isArabic)) : (isArabic))
+                (mutOn(3758) ? (!(isArabic)) : (isArabic))
                     ? 'هذه الصالة غير متاحة حاليا'
                     : 'This gym is temporarily unavailable',
                 style: const TextStyle(
@@ -52,7 +52,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                (mutOn(3748) ? (!(isArabic)) : (isArabic))
+                (mutOn(3759) ? (!(isArabic)) : (isArabic))
                     ? 'يرجى التواصل مع إدارة الصالة'
                     : 'Please contact gym management',
                 style: TextStyle(
@@ -67,7 +67,7 @@ class GymSuspensionOverlay extends StatelessWidget {
       );
     }
 
-    if ((mutOn(3749) ? (!(isStaffApp)) : (isStaffApp))) {
+    if ((mutOn(3760) ? (!(isStaffApp)) : (isStaffApp))) {
       // Staff app: read-only mode with banner
       return Stack(
         children: [
@@ -103,7 +103,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        (mutOn(3751) ? (!(isArabic)) : (isArabic))
+                        (mutOn(3762) ? (!(isArabic)) : (isArabic))
                             ? 'اشتراكك معلق. تواصل مع دعم جيم 360 لإعادة التفعيل.'
                             : 'Your subscription is suspended. Contact Gym 360 support to reactivate.',
                         style: const TextStyle(
@@ -129,7 +129,7 @@ class GymSuspensionOverlay extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
-              mainAxisSize: (mutOn(3752) ? (MainAxisSize.max) : (MainAxisSize.min)),
+              mainAxisSize: (mutOn(3763) ? (MainAxisSize.max) : (MainAxisSize.min)),
               children: [
                 Container(
                   padding: const EdgeInsets.all(24),
@@ -145,7 +145,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 Text(
-                  (mutOn(3753) ? (!(isArabic)) : (isArabic)) ? 'الاشتراك معلق' : 'Subscription Suspended',
+                  (mutOn(3764) ? (!(isArabic)) : (isArabic)) ? 'الاشتراك معلق' : 'Subscription Suspended',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -153,7 +153,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  (mutOn(3754) ? (!(isArabic)) : (isArabic))
+                  (mutOn(3765) ? (!(isArabic)) : (isArabic))
                       ? 'تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.'
                       : 'Your gym\'s subscription has been suspended. Please contact your gym management.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -185,7 +185,7 @@ class GraceWarningBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(3755) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(3766) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -205,7 +205,7 @@ class GraceWarningBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              (mutOn(3756) ? (!(isArabic)) : (isArabic))
+              (mutOn(3767) ? (!(isArabic)) : (isArabic))
                   ? 'اشتراكك متأخر. ادفع خلال $daysRemaining يوم لتجنب التعليق.'
                   : 'Your subscription payment is overdue. Pay within $daysRemaining days to avoid suspension.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

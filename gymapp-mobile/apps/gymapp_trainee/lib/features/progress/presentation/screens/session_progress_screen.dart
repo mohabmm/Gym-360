@@ -19,11 +19,11 @@ class SessionProgressScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(6114) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6138) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final strings = ExerciseProgressStrings(isArabic);
     final boardAsync = ref.watch(myExerciseProgressProvider);
     final board = boardAsync.valueOrNull;
-    final session = board?.sessions.where((s) => (mutOn(6116) ? (s.sessionId != sessionId) : (s.sessionId == sessionId))).firstOrNull;
+    final session = board?.sessions.where((s) => (mutOn(6140) ? (s.sessionId != sessionId) : (s.sessionId == sessionId))).firstOrNull;
     final feedbackSent = ref.watch(sessionDetailProvider(sessionId)).valueOrNull?.memberLog != null;
     return RtlScaffold(
       isArabic: isArabic,

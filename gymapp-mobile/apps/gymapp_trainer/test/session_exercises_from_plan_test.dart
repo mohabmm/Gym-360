@@ -179,6 +179,28 @@ void _draftTests() {
     expect(row.isValid, isTrue, reason: 'ready to save as planned');
   });
 
+  test('the Arabic name of a planned exercise is saved with the session, without its library id', () {
+    final json = ExerciseRowDraft.fromPlan(
+      const PlanExerciseModel(key: 'e1', exerciseId: 'lib-1', name: 'Dumbbell Row', nameAr: 'سحب الدمبل', reps: '10'),
+    ).toJson(0);
+
+    expect(json['exerciseName'], 'Dumbbell Row');
+    expect(json['exerciseNameAr'], 'سحب الدمبل');
+    expect(json.containsKey('exerciseId'), isFalse, reason: 'an id would split it from its earlier sessions');
+  });
+
+  test('repeating or editing an exercise keeps its Arabic name; a renamed one drops it', () {
+    final entry =
+        ExerciseEntryModel(sessionId: 's1', date: DateTime(2026, 12, 3), sessionNumber: 1, sets: 1, reps: '10', weight: 20);
+    final exercise = ExerciseHistoryModel(
+        key: 'row', name: 'Dumbbell Row', nameAr: 'سحب الدمبل', entries: [entry], trend: const ExerciseTrendModel());
+
+    expect(ExerciseRowDraft.fromHistory(exercise).toJson(0)['exerciseNameAr'], 'سحب الدمبل');
+    expect(ExerciseRowDraft.fromSaved(exercise, entry).toJson(0)['exerciseNameAr'], 'سحب الدمبل');
+    final renamed = ExerciseRowDraft.fromHistory(exercise)..name = 'Squat';
+    expect(renamed.toJson(0).containsKey('exerciseNameAr'), isFalse);
+  });
+
   test('a timed planned exercise is counted in time', () {
     final row = ExerciseRowDraft.fromPlan(_push.exercises.last);
 

@@ -7,12 +7,12 @@ class VoiceNoteStrings {
   const VoiceNoteStrings({required this.isArabic});
 
   factory VoiceNoteStrings.of(BuildContext context) =>
-      VoiceNoteStrings(isArabic: (mutOn(3422) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+      VoiceNoteStrings(isArabic: (mutOn(3433) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
-  String _r(String ar, String en) => (mutOn(3423) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _r(String ar, String en) => (mutOn(3434) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get title => _r('تقرير الكابتن بالصوت', "Coach's voice report");
-  String coachTitle(String? name) => name == null || (mutOn(3426) ? (name.trim().isNotEmpty) : (name.trim().isEmpty))
+  String coachTitle(String? name) => name == null || (mutOn(3437) ? (name.trim().isNotEmpty) : (name.trim().isEmpty))
       ? title
       : _r('تقرير كابتن $name بالصوت', "Coach $name's voice report");
   String get listen => _r('اسمع', 'Listen');
@@ -52,8 +52,8 @@ class VoiceNoteStrings {
   String get openAction => _r('تقرير بالصوت', 'Voice report');
 
   String duration(int seconds) {
-    final m = (mutOn(3427) ? (seconds * 60) : (seconds ~/ (mutOn(3428) ? (61) : (60))));
-    final s = ((mutOn(3429) ? (seconds * 60) : (seconds % (mutOn(3430) ? (61) : (60))))).toString().padLeft((mutOn(3431) ? (3) : (2)), '0');
+    final m = (mutOn(3438) ? (seconds * 60) : (seconds ~/ (mutOn(3439) ? (61) : (60))));
+    final s = ((mutOn(3440) ? (seconds * 60) : (seconds % (mutOn(3441) ? (61) : (60))))).toString().padLeft((mutOn(3442) ? (3) : (2)), '0');
     return '$m:$s';
   }
 }

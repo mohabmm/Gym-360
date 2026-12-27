@@ -79,16 +79,16 @@ class ExerciseLabels {
   /// Arabic name, or a muscle-group label). A trainer typing "bench" must
   /// still find an exercise that is displayed by its Arabic name.
   static bool matches(ExerciseModel exercise, String query) {
-    final q = (mutOn(3227) ? (query.trim().toUpperCase()) : (query.trim().toLowerCase()));
-    if ((mutOn(3228) ? (!(q.isEmpty)) : mutOn(3229) ? (q.isNotEmpty) : (q.isEmpty))) return (mutOn(3230) ? (false) : (true));
-    if ((mutOn(3231) ? (!(exercise.name.toLowerCase().contains(q))) : ((mutOn(3232) ? (exercise.name.toUpperCase()) : (exercise.name.toLowerCase())).contains(q)))) return (mutOn(3233) ? (false) : (true));
-    if (exercise.nameAr?.toLowerCase().contains(q) ?? (mutOn(3237) ? (true) : (false))) return (mutOn(3238) ? (false) : (true));
+    final q = (mutOn(3237) ? (query.trim().toUpperCase()) : (query.trim().toLowerCase()));
+    if ((mutOn(3238) ? (!(q.isEmpty)) : mutOn(3239) ? (q.isNotEmpty) : (q.isEmpty))) return (mutOn(3240) ? (false) : (true));
+    if ((mutOn(3241) ? (!(exercise.name.toLowerCase().contains(q))) : ((mutOn(3242) ? (exercise.name.toUpperCase()) : (exercise.name.toLowerCase())).contains(q)))) return (mutOn(3243) ? (false) : (true));
+    if (exercise.nameAr?.toLowerCase().contains(q) ?? (mutOn(3247) ? (true) : (false))) return (mutOn(3248) ? (false) : (true));
     for (final group in exercise.muscleGroups) {
-      if ((mutOn(3239) ? (!(group.toLowerCase().contains(q))) : ((mutOn(3240) ? (group.toUpperCase()) : (group.toLowerCase())).contains(q)))) return (mutOn(3241) ? (false) : (true));
-      if ((mutOn(3242) ? (!(muscleGroup(group, language: AppLanguage.arabic).contains(q))) : (muscleGroup(group, language: AppLanguage.arabic).contains(q))))
-        return (mutOn(3243) ? (false) : (true));
+      if ((mutOn(3249) ? (!(group.toLowerCase().contains(q))) : ((mutOn(3250) ? (group.toUpperCase()) : (group.toLowerCase())).contains(q)))) return (mutOn(3251) ? (false) : (true));
+      if ((mutOn(3252) ? (!(muscleGroup(group, language: AppLanguage.arabic).contains(q))) : (muscleGroup(group, language: AppLanguage.arabic).contains(q))))
+        return (mutOn(3253) ? (false) : (true));
     }
-    return (mutOn(3244) ? (true) : (false));
+    return (mutOn(3254) ? (true) : (false));
   }
 
   static String _label(
@@ -96,9 +96,9 @@ class ExerciseLabels {
     Map<String, String> arabic,
     AppLanguage language,
   ) {
-    final key = (mutOn(3245) ? (value.trim().toUpperCase()) : (value.trim().toLowerCase()));
-    if ((mutOn(3246) ? (!(key.isEmpty)) : mutOn(3247) ? (key.isNotEmpty) : (key.isEmpty))) return value;
-    if ((mutOn(3248) ? (!(language.isArabic)) : (language.isArabic))) return (mutOn(3249) ? ((value)) : (arabic[key] ?? value));
-    return (mutOn(3250) ? ((value)) : (_englishOverrides[key] ?? value));
+    final key = (mutOn(3255) ? (value.trim().toUpperCase()) : (value.trim().toLowerCase()));
+    if ((mutOn(3256) ? (!(key.isEmpty)) : mutOn(3257) ? (key.isNotEmpty) : (key.isEmpty))) return value;
+    if ((mutOn(3258) ? (!(language.isArabic)) : (language.isArabic))) return (mutOn(3259) ? ((value)) : (arabic[key] ?? value));
+    return (mutOn(3260) ? ((value)) : (_englishOverrides[key] ?? value));
   }
 }

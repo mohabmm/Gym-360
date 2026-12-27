@@ -20,13 +20,13 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(16420) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(16509) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final dashboard = ref.watch(ptDashboardProvider(_days));
     final pagePad = context.responsivePagePadding;
 
     return Scaffold(
       appBar: AppBar(
-          title: Text((mutOn(16421) ? (!(isArabic)) : (isArabic)) ? 'لوحة التدريب الشخصي' : 'PT dashboard')),
+          title: Text((mutOn(16510) ? (!(isArabic)) : (isArabic)) ? 'لوحة التدريب الشخصي' : 'PT dashboard')),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () => ref.refresh(ptDashboardProvider(_days).future),
         child: ListView(
@@ -36,12 +36,12 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
               // No tick on the chosen period: four periods need the whole row on a phone.
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: ptThisMonth, label: _PeriodLabel((mutOn(16422) ? (!(isArabic)) : (isArabic)) ? 'الشهر ده' : 'This month')),
+                ButtonSegment(value: ptThisMonth, label: _PeriodLabel((mutOn(16511) ? (!(isArabic)) : (isArabic)) ? 'الشهر ده' : 'This month')),
                 for (final d in const [7, 30, 90])
-                  ButtonSegment(value: d, label: _PeriodLabel((mutOn(16423) ? (!(isArabic)) : (isArabic)) ? daysAr(d) : '$d days')),
+                  ButtonSegment(value: d, label: _PeriodLabel((mutOn(16512) ? (!(isArabic)) : (isArabic)) ? daysAr(d) : '$d days')),
               ],
               selected: {_days},
-              onSelectionChanged: (v) => setState(() => _days = (mutOn(16424) ? (v.last) : (v.first))),
+              onSelectionChanged: (v) => setState(() => _days = (mutOn(16513) ? (v.last) : (v.first))),
             ),
             const SizedBox(height: 16),
             dashboard.when(
@@ -50,18 +50,18 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
                 children: [
                   PtTotalsGrid(dashboard: d),
                   const SizedBox(height: 20),
-                  Text((mutOn(16425) ? (!(isArabic)) : (isArabic)) ? 'كل مدرب باع كام باقة' : 'Packages sold by coach',
+                  Text((mutOn(16514) ? (!(isArabic)) : (isArabic)) ? 'كل مدرب باع كام باقة' : 'Packages sold by coach',
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  if ((mutOn(16426) ? (!(d.coaches.isEmpty)) : mutOn(16427) ? (d.coaches.isNotEmpty) : (d.coaches.isEmpty)))
-                    Text((mutOn(16428) ? (!(isArabic)) : (isArabic))
+                  if ((mutOn(16515) ? (!(d.coaches.isEmpty)) : mutOn(16516) ? (d.coaches.isNotEmpty) : (d.coaches.isEmpty)))
+                    Text((mutOn(16517) ? (!(isArabic)) : (isArabic))
                         ? 'لا توجد بيانات في هذه الفترة'
                         : 'No activity in this period')
                   else ...[
                     for (final c in d.coaches) PtCoachTile(row: c),
                     const SizedBox(height: 4),
                     Text(
-                      (mutOn(16429) ? (!(isArabic)) : (isArabic))
+                      (mutOn(16518) ? (!(isArabic)) : (isArabic))
                           ? 'كل باقة مدفوعة، جديدة أو تجديد، بتتحسب للمدرب اللي متسجلة باسمه. الحصص المجانية مش محسوبة.'
                           : 'Every paid package, new or renewal, counts for the coach it is under. Free sessions are not counted.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.grey500),
@@ -74,7 +74,7 @@ class _PtDashboardScreenState extends ConsumerState<PtDashboardScreen> {
                       padding: EdgeInsets.all(32),
                       child: CircularProgressIndicator())),
               error: (_, __) => AppErrorWidget(
-                message: (mutOn(16430) ? (!(isArabic)) : (isArabic))
+                message: (mutOn(16519) ? (!(isArabic)) : (isArabic))
                     ? 'تعذر تحميل اللوحة'
                     : 'Could not load the dashboard',
                 onRetry: () => ref.invalidate(ptDashboardProvider(_days)),

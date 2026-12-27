@@ -30,13 +30,13 @@ class ProgramUnlockRow {
   factory ProgramUnlockRow.fromJson(Map<String, dynamic> json) {
     final plan = json['limitedPlan'] is Map ? Map<String, dynamic>.from(json['limitedPlan'] as Map) : null;
     return ProgramUnlockRow(
-      trainerId: (mutOn(16264) ? (('')) : (json['trainerId'] as String? ?? '')),
-      trainerName: (mutOn(16265) ? (('')) : (json['trainerName'] as String? ?? '')),
-      unlocked: (mutOn(16266) ? ((false)) : (json['unlocked'] as bool? ?? (mutOn(16267) ? (true) : (false)))),
-      length: (mutOn(16268) ? (('OneWeek')) : (json['length'] as String? ?? 'OneWeek')),
+      trainerId: (mutOn(16353) ? (('')) : (json['trainerId'] as String? ?? '')),
+      trainerName: (mutOn(16354) ? (('')) : (json['trainerName'] as String? ?? '')),
+      unlocked: (mutOn(16355) ? ((false)) : (json['unlocked'] as bool? ?? (mutOn(16356) ? (true) : (false)))),
+      length: (mutOn(16357) ? (('OneWeek')) : (json['length'] as String? ?? 'OneWeek')),
       planLimit: plan?['limit'] as String?,
-      planEndsOn: DateTime.tryParse((mutOn(16269) ? (('')) : (plan?['endsOn'] as String? ?? ''))),
-      planEnded: (mutOn(16270) ? ((false)) : (plan?['hasEnded'] as bool? ?? (mutOn(16271) ? (true) : (false)))),
+      planEndsOn: DateTime.tryParse((mutOn(16358) ? (('')) : (plan?['endsOn'] as String? ?? ''))),
+      planEnded: (mutOn(16359) ? ((false)) : (plan?['hasEnded'] as bool? ?? (mutOn(16360) ? (true) : (false)))),
     );
   }
 }
@@ -48,7 +48,7 @@ final memberProgramUnlocksProvider =
         ApiEndpoints.planUnlocks,
         queryParameters: {'traineeId': memberId},
         parser: (data) => [
-          for (final row in ((mutOn(16272) ? ((const [])) : (Map<String, dynamic>.from(data as Map)['coaches'] as List? ?? const []))))
+          for (final row in ((mutOn(16361) ? ((const [])) : (Map<String, dynamic>.from(data as Map)['coaches'] as List? ?? const []))))
             ProgramUnlockRow.fromJson(Map<String, dynamic>.from(row as Map)),
         ],
       );
@@ -70,14 +70,14 @@ class MonthlyProgramsCard extends ConsumerStatefulWidget {
 class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
   String? _saving;
 
-  String _t(String ar, String en) => (mutOn(16273) ? (!(widget.isArabic)) : (widget.isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(16362) ? (!(widget.isArabic)) : (widget.isArabic)) ? ar : en;
 
   /// [length] `OneWeek` / `ThirtyDays` unlocks that program; null takes the unlock back.
   Future<void> _set(ProgramUnlockRow row, String? length) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (!mutOn(16274)) { setState(() => _saving = row.trainerId); }
+    if (!mutOn(16363)) { setState(() => _saving = row.trainerId); }
     try {
-      if (!mutOn(16275)) { await ref.read(apiClientProvider).put<Object?>(
+      if (!mutOn(16364)) { await ref.read(apiClientProvider).put<Object?>(
             ApiEndpoints.planUnlocks,
             data: {
               'trainerId': row.trainerId,
@@ -87,31 +87,31 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
             },
             parser: (data) => data,
           ); }
-      if (!mutOn(16277)) { ref.invalidate(memberProgramUnlocksProvider(widget.memberId)); }
-      if (!mutOn(16278)) { messenger.showSnackBar(SnackBar(
+      if (!mutOn(16366)) { ref.invalidate(memberProgramUnlocksProvider(widget.memberId)); }
+      if (!mutOn(16367)) { messenger.showSnackBar(SnackBar(
         content: Text(length != null
             ? _t('تم فتح ${_lengthName(length)} ✅ وصل إشعار للمدرب', '${_lengthName(length)} unlocked ✅ the coach is notified')
             : _t('اتقفل البرنامج', 'Program locked')),
       )); }
     } on ApiException {
-      if (!mutOn(16280)) { messenger.showSnackBar(SnackBar(content: Text(_t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.")))); }
+      if (!mutOn(16369)) { messenger.showSnackBar(SnackBar(content: Text(_t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.")))); }
     } finally {
-      if ((mutOn(16281) ? (!(mounted)) : (mounted))) if (!mutOn(16282)) { setState(() => _saving = null); }
+      if ((mutOn(16370) ? (!(mounted)) : (mounted))) if (!mutOn(16371)) { setState(() => _saving = null); }
     }
   }
 
   String _lengthName(String length) =>
-      (mutOn(16283) ? (length != 'ThirtyDays') : (length == 'ThirtyDays')) ? _t('برنامج ٣٠ يوم', '30-day program') : _t('برنامج أسبوع', 'One-week program');
+      (mutOn(16372) ? (length != 'ThirtyDays') : (length == 'ThirtyDays')) ? _t('برنامج ٣٠ يوم', '30-day program') : _t('برنامج أسبوع', 'One-week program');
 
   String _status(BuildContext context, ProgramUnlockRow row) {
-    if ((mutOn(16284) ? (!(row.unlocked)) : (row.unlocked))) {
+    if ((mutOn(16373) ? (!(row.unlocked)) : (row.unlocked))) {
       return _t('مفتوح: ${_lengthName(row.length)} – المدرب يقدر يدّيه', 'Unlocked: ${_lengthName(row.length)} – the coach can give it');
     }
     final endsOn = row.planEndsOn;
     if (row.planLimit == null || endsOn == null) return _t('مفيش خطة دلوقتي', 'No plan right now');
-    final name = (mutOn(16288) ? (row.planLimit != 'Starter') : (row.planLimit == 'Starter')) ? _t('خطة البداية ٣ أيام', 'The 3-day starter plan') : _lengthName(row.planLimit!);
-    if ((mutOn(16289) ? (!(row.planEnded)) : (row.planEnded))) {
-      return (mutOn(16290) ? (row.planLimit != 'Starter') : (row.planLimit == 'Starter'))
+    final name = (mutOn(16377) ? (row.planLimit != 'Starter') : (row.planLimit == 'Starter')) ? _t('خطة البداية ٣ أيام', 'The 3-day starter plan') : _lengthName(row.planLimit!);
+    if ((mutOn(16378) ? (!(row.planEnded)) : (row.planEnded))) {
+      return (mutOn(16379) ? (row.planLimit != 'Starter') : (row.planLimit == 'Starter'))
           ? _t('خلصت $name', '$name is over')
           : _t('خلص $name – لو لسه غايب افتح برنامج تاني', '$name is over – unlock another if they are still away');
     }
@@ -123,7 +123,7 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
   Widget build(BuildContext context) {
     final rows = ref.watch(memberProgramUnlocksProvider(widget.memberId));
     final list = rows.valueOrNull ?? const <ProgramUnlockRow>[];
-    if ((mutOn(16291) ? (!(list.isEmpty)) : mutOn(16292) ? (list.isNotEmpty) : (list.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(16380) ? (!(list.isEmpty)) : mutOn(16381) ? (list.isNotEmpty) : (list.isEmpty))) return const SizedBox.shrink();
     return AppCard(
       key: const ValueKey('monthly-programs-card'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -132,7 +132,7 @@ class _MonthlyProgramsCardState extends ConsumerState<MonthlyProgramsCard> {
         const SizedBox(height: 4),
         Text(_t('العضو غاب؟ افتح للمدرب أسبوع أو ٣٠ يوم من القوالب عشان يدّيله خطة وأكل ويرجع الجيم.',
             'Member stopped coming? Unlock one week or 30 days from the templates so the coach gives a plan and a diet to bring them back.')),
-        for (final row in list) _CoachRow(row: row, status: _status(context, row), saving: (mutOn(16293) ? (_saving != row.trainerId) : (_saving == row.trainerId)), onSet: _set, t: _t),
+        for (final row in list) _CoachRow(row: row, status: _status(context, row), saving: (mutOn(16382) ? (_saving != row.trainerId) : (_saving == row.trainerId)), onSet: _set, t: _t),
       ]),
     );
   }
@@ -155,23 +155,23 @@ class _CoachRow extends StatelessWidget {
           Text(row.trainerName, style: Theme.of(context).textTheme.titleSmall),
           Text(status),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, children: (mutOn(16294) ? (!(row.unlocked)) : (row.unlocked))
+          Wrap(spacing: 8, children: (mutOn(16383) ? (!(row.unlocked)) : (row.unlocked))
               ? [
                   OutlinedButton(
                     key: ValueKey('lock-${row.trainerId}'),
-                    onPressed: (mutOn(16295) ? (!(saving)) : (saving)) ? null : () => onSet(row, null),
+                    onPressed: (mutOn(16384) ? (!(saving)) : (saving)) ? null : () => onSet(row, null),
                     child: Text(t('اقفله', 'Lock')),
                   ),
                 ]
               : [
                   FilledButton(
                     key: ValueKey('unlock-week-${row.trainerId}'),
-                    onPressed: (mutOn(16296) ? (!(saving)) : (saving)) ? null : () => onSet(row, 'OneWeek'),
+                    onPressed: (mutOn(16385) ? (!(saving)) : (saving)) ? null : () => onSet(row, 'OneWeek'),
                     child: Text(t('أسبوع', 'One week')),
                   ),
                   FilledButton.tonal(
                     key: ValueKey('unlock-month-${row.trainerId}'),
-                    onPressed: (mutOn(16297) ? (!(saving)) : (saving)) ? null : () => onSet(row, 'ThirtyDays'),
+                    onPressed: (mutOn(16386) ? (!(saving)) : (saving)) ? null : () => onSet(row, 'ThirtyDays'),
                     child: Text(t('٣٠ يوم', '30 days')),
                   ),
                 ]),

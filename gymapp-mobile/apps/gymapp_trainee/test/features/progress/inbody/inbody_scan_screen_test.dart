@@ -105,6 +105,19 @@ void main() {
     expect(find.byType(InBodyScanScreen), findsNothing, reason: 'screen closes after saving');
   });
 
+  testWidgets('values typed on an Arabic keyboard are the values saved', (tester) async {
+    final repo = _FakeApi();
+    await _open(tester, reader: _FakeReader(_sheet), repo: repo);
+    await tester.tap(find.text('Take photo'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_field('weightKg'), '٨٢٫٥');
+    await tester.tap(find.text('Save results'));
+    await tester.pumpAndSettle();
+
+    expect(repo.saved?['weightKg'], 82.5);
+  });
+
   testWidgets('unreadable photo still opens an empty form the member can fill in', (tester) async {
     final repo = _FakeApi();
     await _open(tester, reader: _FakeReader(const InBodyReading()), repo: repo);

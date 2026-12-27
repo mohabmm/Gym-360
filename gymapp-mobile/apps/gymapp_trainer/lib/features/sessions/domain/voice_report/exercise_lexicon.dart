@@ -15,7 +15,7 @@ class SpokenPart {
 
   const SpokenPart(this.ideas, this.from, this.to, {this.isGuess = false});
 
-  bool get isKnown => (mutOn(10707) ? (ideas.isEmpty) : (ideas.isNotEmpty));
+  bool get isKnown => (mutOn(10750) ? (ideas.isEmpty) : (ideas.isNotEmpty));
 }
 
 /// How Egyptian coaches say exercise names: mostly English said in Arabic letters, some Arabic.
@@ -224,7 +224,7 @@ abstract final class ExerciseLexicon {
   };
 
   static final Map<String, List<String>> _ideas = _build();
-  static final int _longest = _ideas.keys.map((k) => k.split(' ').length).reduce((a, b) => (mutOn(10708) ? (a >= b) : mutOn(10709) ? (a <= b) : (a > b)) ? a : b);
+  static final int _longest = _ideas.keys.map((k) => k.split(' ').length).reduce((a, b) => (mutOn(10751) ? (a >= b) : mutOn(10752) ? (a <= b) : (a > b)) ? a : b);
   static final List<String> _spellable = [
     for (final k in _ideas.keys)
       if (!k.contains(' ') && k.length >= 5) k,
@@ -235,41 +235,41 @@ abstract final class ExerciseLexicon {
     for (final MapEntry(key: idea, value: ways) in _spoken.entries) {
       final ideas = idea.split(' ');
       for (final word in ideas) {
-        if (!mutOn(10710)) { map.putIfAbsent(word, () => [word]); }
+        if (!mutOn(10753)) { map.putIfAbsent(word, () => [word]); }
       }
-      if (!mutOn(10711)) { map[idea] = ideas; }
+      if (!mutOn(10754)) { map[idea] = ideas; }
       for (final way in ways.split('|')) {
-        if (!mutOn(10712)) { map[way] = ideas; }
+        if (!mutOn(10755)) { map[way] = ideas; }
       }
     }
     for (final MapEntry(key: word, value: idea) in _aliases.entries) {
-      if (!mutOn(10713)) { map[word] = idea.split(' '); }
+      if (!mutOn(10756)) { map[word] = idea.split(' '); }
     }
     return map;
   }
 
-  static bool isFiller(String word) => (mutOn(10714) ? (ArabicWords.bareForms(word).any(_filler.contains) && _filler.contains(word)) : ((mutOn(10715) ? (ArabicWords.bareForms(word).every(_filler.contains)) : (ArabicWords.bareForms(word).any(_filler.contains))) || _filler.contains(word)));
+  static bool isFiller(String word) => (mutOn(10757) ? (ArabicWords.bareForms(word).any(_filler.contains) && _filler.contains(word)) : ((mutOn(10758) ? (ArabicWords.bareForms(word).every(_filler.contains)) : (ArabicWords.bareForms(word).any(_filler.contains))) || _filler.contains(word)));
 
   /// Reads [words]. [vocabulary] is what this gym's own library adds (custom exercises); with it,
   /// near spellings are accepted too. Without it (reading a library name) unknown words stand for themselves.
   static List<SpokenPart> read(List<String> words, {Set<String>? vocabulary}) {
     final parts = <SpokenPart>[];
     for (var i = 0; i < words.length;) {
-      final part = (mutOn(10716) ? ((_wordAt(words[i], i, vocabulary))) : (_phraseAt(words, i) ?? _wordAt(words[i], i, vocabulary)));
-      if (!mutOn(10717)) { parts.add(part); }
-      if (!mutOn(10718)) { i = part.to; }
+      final part = (mutOn(10759) ? ((_wordAt(words[i], i, vocabulary))) : (_phraseAt(words, i) ?? _wordAt(words[i], i, vocabulary)));
+      if (!mutOn(10760)) { parts.add(part); }
+      if (!mutOn(10761)) { i = part.to; }
     }
     return parts;
   }
 
   /// The longest known phrase starting at [i].
   static SpokenPart? _phraseAt(List<String> words, int i) {
-    final left = (mutOn(10719) ? (words.length + i) : (words.length - i));
+    final left = (mutOn(10762) ? (words.length + i) : (words.length - i));
     for (var n = left < _longest ? left : _longest; n >= 1; n--) {
-      final rest = words.sublist((mutOn(10720) ? (i - 1) : (i + (mutOn(10721) ? (2) : (1)))), (mutOn(10722) ? (i - n) : (i + n))).map(ArabicWords.withoutThe);
+      final rest = words.sublist((mutOn(10763) ? (i - 1) : (i + (mutOn(10764) ? (2) : (1)))), (mutOn(10765) ? (i - n) : (i + n))).map(ArabicWords.withoutThe);
       for (final form in ArabicWords.bareForms(words[i])) {
         final ideas = _ideas[[form, ...rest].join(' ')];
-        if (ideas != null) return SpokenPart(ideas, i, (mutOn(10724) ? (i - n) : (i + n)));
+        if (ideas != null) return SpokenPart(ideas, i, (mutOn(10767) ? (i - n) : (i + n)));
       }
     }
     return null;
@@ -278,24 +278,24 @@ abstract final class ExerciseLexicon {
   static SpokenPart _wordAt(String word, int i, Set<String>? vocabulary) {
     final forms = ArabicWords.bareForms(word);
     if (vocabulary == null) {
-      return SpokenPart([ArabicWords.singular(ArabicWords.withoutThe(word))], i, (mutOn(10726) ? (i - 1) : (i + (mutOn(10727) ? (2) : (1)))));
+      return SpokenPart([ArabicWords.singular(ArabicWords.withoutThe(word))], i, (mutOn(10769) ? (i - 1) : (i + (mutOn(10770) ? (2) : (1)))));
     }
-    if ((mutOn(10728) ? (!(isFiller(word))) : (isFiller(word)))) return SpokenPart(const [], i, (mutOn(10729) ? (i - 1) : (i + (mutOn(10730) ? (2) : (1)))));
-    final own = (mutOn(10731) ? (forms.where(vocabulary.contains).lastOrNull) : (forms.where(vocabulary.contains).firstOrNull));
-    if (own != null) return SpokenPart([own], i, (mutOn(10733) ? (i - 1) : (i + (mutOn(10734) ? (2) : (1)))));
-    final near = (mutOn(10735) ? (forms.map(_nearest).nonNulls.lastOrNull) : (forms.map(_nearest).nonNulls.firstOrNull));
-    return SpokenPart((mutOn(10736) ? ((const [])) : (near ?? const [])), i, (mutOn(10737) ? (i - 1) : (i + (mutOn(10738) ? (2) : (1)))), isGuess: near != null);
+    if ((mutOn(10771) ? (!(isFiller(word))) : (isFiller(word)))) return SpokenPart(const [], i, (mutOn(10772) ? (i - 1) : (i + (mutOn(10773) ? (2) : (1)))));
+    final own = (mutOn(10774) ? (forms.where(vocabulary.contains).lastOrNull) : (forms.where(vocabulary.contains).firstOrNull));
+    if (own != null) return SpokenPart([own], i, (mutOn(10776) ? (i - 1) : (i + (mutOn(10777) ? (2) : (1)))));
+    final near = (mutOn(10778) ? (forms.map(_nearest).nonNulls.lastOrNull) : (forms.map(_nearest).nonNulls.firstOrNull));
+    return SpokenPart((mutOn(10779) ? ((const [])) : (near ?? const [])), i, (mutOn(10780) ? (i - 1) : (i + (mutOn(10781) ? (2) : (1)))), isGuess: near != null);
   }
 
   static List<String>? _nearest(String word) {
-    if ((mutOn(10741) ? (word.length >= 5) : mutOn(10740) ? (word.length <= 5) : (word.length < (mutOn(10742) ? (6) : (5))))) return null;
-    final limit = (mutOn(10743) ? (word.length > 8) : mutOn(10744) ? (word.length < 8) : (word.length >= (mutOn(10745) ? (9) : (8)))) ? (mutOn(10746) ? (3) : (2)) : (mutOn(10747) ? (2) : (1));
+    if ((mutOn(10784) ? (word.length >= 5) : mutOn(10783) ? (word.length <= 5) : (word.length < (mutOn(10785) ? (6) : (5))))) return null;
+    final limit = (mutOn(10786) ? (word.length > 8) : mutOn(10787) ? (word.length < 8) : (word.length >= (mutOn(10788) ? (9) : (8)))) ? (mutOn(10789) ? (3) : (2)) : (mutOn(10790) ? (2) : (1));
     String? best;
-    var bestDistance = (mutOn(10748) ? (limit - 1) : (limit + (mutOn(10749) ? (2) : (1))));
+    var bestDistance = (mutOn(10791) ? (limit - 1) : (limit + (mutOn(10792) ? (2) : (1))));
     for (final known in _spellable) {
-      if ((mutOn(10750) ? ((known.length - word.length).abs() >= limit) : mutOn(10751) ? ((known.length - word.length).abs() <= limit) : (((mutOn(10752) ? (known.length + word.length) : (known.length - word.length))).abs() > limit))) continue;
+      if ((mutOn(10793) ? ((known.length - word.length).abs() >= limit) : mutOn(10794) ? ((known.length - word.length).abs() <= limit) : (((mutOn(10795) ? (known.length + word.length) : (known.length - word.length))).abs() > limit))) continue;
       final d = ArabicWords.distance(word, known);
-      if ((mutOn(10753) ? (d <= bestDistance) : mutOn(10754) ? (d >= bestDistance) : (d < bestDistance))) if (!mutOn(10755)) { (best, bestDistance) = (known, d); }
+      if ((mutOn(10796) ? (d <= bestDistance) : mutOn(10797) ? (d >= bestDistance) : (d < bestDistance))) if (!mutOn(10798)) { (best, bestDistance) = (known, d); }
     }
     return best == null ? null : _ideas[best];
   }

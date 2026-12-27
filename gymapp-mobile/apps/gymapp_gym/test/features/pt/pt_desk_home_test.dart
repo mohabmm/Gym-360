@@ -89,14 +89,15 @@ void main() {
     expect(find.text('add member form'), findsOneWidget);
   });
 
-  testWidgets('the assign tile stays, and follow-up tiles stay visible without a badge when counts fail', (tester) async {
+  // It looked for a Flutter Badge, which the count never was: it passed with any number shown.
+  testWidgets('the assign tile stays, and follow-up tiles stay visible without a number when counts fail', (tester) async {
     await _pump(tester, locale: 'en');
 
     expect(find.text('Assign a trial or package'), findsOneWidget);
     expect(find.text('Interested in a package'), findsOneWidget);
     expect(find.text('Finished trial, not converted'), findsOneWidget);
     expect(find.text('Sessions to review'), findsOneWidget);
-    expect(find.byType(Badge), findsNothing);
+    expect(find.textContaining(RegExp(r'^\d+$')), findsNothing, reason: 'a failed count must not read as a number');
   });
 
   testWidgets('a role that cannot add members gets no "New member" action', (tester) async {

@@ -60,7 +60,7 @@ class AppTextField extends StatelessWidget {
 
   /// A left-to-right value on a right-to-left screen still starts at the screen's own side.
   TextAlign _alignFor(BuildContext context) {
-    if ((mutOn(3533) ? (textDirection == null && textDirection == Directionality.of(context)) : (textDirection == null || (mutOn(3535) ? (textDirection != Directionality.of(context)) : (textDirection == Directionality.of(context)))))) return TextAlign.start;
+    if ((mutOn(3544) ? (textDirection == null && textDirection == Directionality.of(context)) : (textDirection == null || (mutOn(3546) ? (textDirection != Directionality.of(context)) : (textDirection == Directionality.of(context)))))) return TextAlign.start;
     return TextAlign.end;
   }
 
@@ -68,7 +68,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: (mutOn(3536) ? (MainAxisSize.max) : (MainAxisSize.min)),
+      mainAxisSize: (mutOn(3547) ? (MainAxisSize.max) : (MainAxisSize.min)),
       children: [
         if (label != null)
           Padding(
@@ -138,10 +138,10 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(3538) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
-    final tooltip = (mutOn(3539) ? (!(_obscure)) : (_obscure))
-        ? ((mutOn(3540) ? (!(isArabic)) : (isArabic)) ? 'إظهار كلمة المرور' : 'Show password')
-        : ((mutOn(3541) ? (!(isArabic)) : (isArabic)) ? 'إخفاء كلمة المرور' : 'Hide password');
+    final isArabic = (mutOn(3549) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final tooltip = (mutOn(3550) ? (!(_obscure)) : (_obscure))
+        ? ((mutOn(3551) ? (!(isArabic)) : (isArabic)) ? 'إظهار كلمة المرور' : 'Show password')
+        : ((mutOn(3552) ? (!(isArabic)) : (isArabic)) ? 'إخفاء كلمة المرور' : 'Hide password');
     return AppTextField(
       label: widget.label,
       hint: widget.hint,
@@ -153,14 +153,14 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       keyboardType: TextInputType.visiblePassword,
       suffixIcon: IconButton(
         icon: Icon(
-          (mutOn(3542) ? (!(_obscure)) : (_obscure)) ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          (mutOn(3553) ? (!(_obscure)) : (_obscure)) ? Icons.visibility_off_outlined : Icons.visibility_outlined,
           size: AppConstants.iconSizeMedium,
           // Explicit semanticLabel so screen readers announce the action
           // even when tooltip isn't surfaced (common on iOS VoiceOver).
           semanticLabel: tooltip,
         ),
         tooltip: tooltip,
-        onPressed: () => setState(() => _obscure = (mutOn(3543) ? (_obscure) : (!_obscure))),
+        onPressed: () => setState(() => _obscure = (mutOn(3554) ? (_obscure) : (!_obscure))),
       ),
     );
   }
@@ -188,18 +188,18 @@ class AppSearchField extends StatelessWidget {
       hint: hint,
       onChanged: onChanged,
       prefixIcon: const Icon(Icons.search, size: AppConstants.iconSizeMedium),
-      suffixIcon: (mutOn(3544) ? (controller?.text.isNotEmpty != true) : ((mutOn(3545) ? (controller?.text.isEmpty) : (controller?.text.isNotEmpty)) == (mutOn(3546) ? (false) : (true))))
+      suffixIcon: (mutOn(3555) ? (controller?.text.isNotEmpty != true) : ((mutOn(3556) ? (controller?.text.isEmpty) : (controller?.text.isNotEmpty)) == (mutOn(3557) ? (false) : (true))))
           ? Builder(
               builder: (ctx) {
                 final isArabic =
-                    (mutOn(3547) ? (Localizations.localeOf(ctx).languageCode != 'ar') : (Localizations.localeOf(ctx).languageCode == 'ar'));
+                    (mutOn(3558) ? (Localizations.localeOf(ctx).languageCode != 'ar') : (Localizations.localeOf(ctx).languageCode == 'ar'));
                 return IconButton(
                   icon: const Icon(Icons.clear,
                       size: AppConstants.iconSizeMedium),
-                  tooltip: (mutOn(3548) ? (!(isArabic)) : (isArabic)) ? 'مسح' : 'Clear',
+                  tooltip: (mutOn(3559) ? (!(isArabic)) : (isArabic)) ? 'مسح' : 'Clear',
                   onPressed: () {
-                    if (!mutOn(3549)) { controller?.clear(); }
-                    if (!mutOn(3550)) { onClear?.call(); }
+                    if (!mutOn(3560)) { controller?.clear(); }
+                    if (!mutOn(3561)) { onClear?.call(); }
                   },
                 );
               },

@@ -15,9 +15,9 @@ class NoPlanClientsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ClientPlansStrings((mutOn(10025) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    final s = ClientPlansStrings((mutOn(10068) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final overview = ref.watch(coachPlanOverviewProvider).valueOrNull;
-    if (overview == null || (mutOn(10028) ? (overview.withoutPlan.isNotEmpty) : (overview.withoutPlan.isEmpty))) return const SizedBox.shrink();
+    if (overview == null || (mutOn(10071) ? (overview.withoutPlan.isNotEmpty) : (overview.withoutPlan.isEmpty))) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 16),

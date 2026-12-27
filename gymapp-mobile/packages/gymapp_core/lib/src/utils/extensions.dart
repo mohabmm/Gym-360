@@ -5,21 +5,21 @@ import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.d
 extension StringExtensions on String {
   /// Capitalize the first letter.
   String capitalize() {
-    if ((mutOn(3251) ? (!(isEmpty)) : (isEmpty))) return this;
-    return '${(mutOn(3252) ? (this[0].toLowerCase()) : (this[0].toUpperCase()))}${substring((mutOn(3253) ? (2) : (1)))}';
+    if ((mutOn(3261) ? (!(isEmpty)) : (isEmpty))) return this;
+    return '${(mutOn(3262) ? (this[0].toLowerCase()) : (this[0].toUpperCase()))}${substring((mutOn(3263) ? (2) : (1)))}';
   }
 
   /// Convert hex string to Color. Returns transparent for malformed input
   /// rather than throwing — callers can branch on `Color(0)` if they care.
   Color toColor() {
     final clean = replaceFirst('#', '').trim();
-    if ((mutOn(3254) ? (RegExp(r'^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$').hasMatch(clean)) : (!RegExp(r'^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$').hasMatch(clean)))) {
+    if ((mutOn(3264) ? (RegExp(r'^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$').hasMatch(clean)) : (!RegExp(r'^[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$').hasMatch(clean)))) {
       return const Color(0x00000000);
     }
     final buffer = StringBuffer();
-    if ((mutOn(3255) ? (clean.length != 6) : (clean.length == (mutOn(3256) ? (7) : (6))))) if (!mutOn(3257)) { buffer.write('FF'); }
-    if (!mutOn(3258)) { buffer.write(clean); }
-    final parsed = int.tryParse(buffer.toString(), radix: (mutOn(3259) ? (17) : (16)));
+    if ((mutOn(3265) ? (clean.length != 6) : (clean.length == (mutOn(3266) ? (7) : (6))))) if (!mutOn(3267)) { buffer.write('FF'); }
+    if (!mutOn(3268)) { buffer.write(clean); }
+    final parsed = int.tryParse(buffer.toString(), radix: (mutOn(3269) ? (17) : (16)));
     return parsed != null ? Color(parsed) : const Color(0x00000000);
   }
 
@@ -34,8 +34,8 @@ extension StringExtensions on String {
 
   /// Truncate with ellipsis.
   String truncate(int maxLength) {
-    if ((mutOn(3261) ? (length < maxLength) : mutOn(3262) ? (length > maxLength) : (length <= maxLength))) return this;
-    return '${substring((mutOn(3263) ? (1) : (0)), maxLength)}...';
+    if ((mutOn(3271) ? (length < maxLength) : mutOn(3272) ? (length > maxLength) : (length <= maxLength))) return this;
+    return '${substring((mutOn(3273) ? (1) : (0)), maxLength)}...';
   }
 
   /// Get initials from a name: the first letter of the first and last words.
@@ -46,17 +46,17 @@ extension StringExtensions on String {
   String get initials {
     final words = split(RegExp(r'\s+'))
         .map((word) => word.replaceAll(_notLetterOrDigit, ''))
-        .where((word) => (mutOn(3264) ? (word.isEmpty) : (word.isNotEmpty)))
+        .where((word) => (mutOn(3274) ? (word.isEmpty) : (word.isNotEmpty)))
         .toList();
-    if ((mutOn(3265) ? (!(words.isEmpty)) : mutOn(3266) ? (words.isNotEmpty) : (words.isEmpty))) return '';
-    final first = (mutOn(3267) ? (String.fromCharCode(words.first.runes.first).toLowerCase()) : (String.fromCharCode((mutOn(3268) ? (words.first.runes.last) : ((mutOn(3269) ? (words.last) : (words.first)).runes.first))).toUpperCase()));
-    if ((mutOn(3270) ? (words.length != 1) : (words.length == (mutOn(3271) ? (2) : (1))))) return first;
-    final last = (mutOn(3272) ? (String.fromCharCode(words.last.runes.first).toLowerCase()) : (String.fromCharCode((mutOn(3273) ? (words.last.runes.last) : ((mutOn(3274) ? (words.first) : (words.last)).runes.first))).toUpperCase()));
-    final arabic = (mutOn(3275) ? (_arabicLetter.hasMatch(first) || _arabicLetter.hasMatch(last)) : (_arabicLetter.hasMatch(first) && _arabicLetter.hasMatch(last)));
-    return (mutOn(3276) ? (!(arabic)) : (arabic)) ? '$first\u200C$last' : '$first$last';
+    if ((mutOn(3275) ? (!(words.isEmpty)) : mutOn(3276) ? (words.isNotEmpty) : (words.isEmpty))) return '';
+    final first = (mutOn(3277) ? (String.fromCharCode(words.first.runes.first).toLowerCase()) : (String.fromCharCode((mutOn(3278) ? (words.first.runes.last) : ((mutOn(3279) ? (words.last) : (words.first)).runes.first))).toUpperCase()));
+    if ((mutOn(3280) ? (words.length != 1) : (words.length == (mutOn(3281) ? (2) : (1))))) return first;
+    final last = (mutOn(3282) ? (String.fromCharCode(words.last.runes.first).toLowerCase()) : (String.fromCharCode((mutOn(3283) ? (words.last.runes.last) : ((mutOn(3284) ? (words.first) : (words.last)).runes.first))).toUpperCase()));
+    final arabic = (mutOn(3285) ? (_arabicLetter.hasMatch(first) || _arabicLetter.hasMatch(last)) : (_arabicLetter.hasMatch(first) && _arabicLetter.hasMatch(last)));
+    return (mutOn(3286) ? (!(arabic)) : (arabic)) ? '$first\u200C$last' : '$first$last';
   }
 
-  static final _notLetterOrDigit = RegExp(r'[^\p{L}\p{N}]', unicode: (mutOn(3277) ? (false) : (true)));
+  static final _notLetterOrDigit = RegExp(r'[^\p{L}\p{N}]', unicode: (mutOn(3287) ? (false) : (true)));
   static final _arabicLetter = RegExp(r'[\u0600-\u06FF]');
 }
 
@@ -64,51 +64,59 @@ extension DateTimeExtensions on DateTime {
   /// Check if this date is today.
   bool get isToday {
     final now = DateTime.now();
-    return (mutOn(3278) ? (year == now.year && month == now.month || day == now.day) : ((mutOn(3279) ? (year == now.year || month == now.month) : ((mutOn(3280) ? (year != now.year) : (year == now.year)) && (mutOn(3281) ? (month != now.month) : (month == now.month)))) && (mutOn(3282) ? (day != now.day) : (day == now.day))));
+    return (mutOn(3288) ? (year == now.year && month == now.month || day == now.day) : ((mutOn(3289) ? (year == now.year || month == now.month) : ((mutOn(3290) ? (year != now.year) : (year == now.year)) && (mutOn(3291) ? (month != now.month) : (month == now.month)))) && (mutOn(3292) ? (day != now.day) : (day == now.day))));
   }
 
   /// Check if this date is tomorrow.
   bool get isTomorrow {
     final tomorrow = DateTime.now().add(const Duration(days: 1));
-    return (mutOn(3283) ? (year == tomorrow.year &&
+    return (mutOn(3293) ? (year == tomorrow.year &&
         month == tomorrow.month ||
-        day == tomorrow.day) : ((mutOn(3284) ? (year == tomorrow.year ||
-        month == tomorrow.month) : ((mutOn(3285) ? (year != tomorrow.year) : (year == tomorrow.year)) &&
-        (mutOn(3286) ? (month != tomorrow.month) : (month == tomorrow.month)))) &&
-        (mutOn(3287) ? (day != tomorrow.day) : (day == tomorrow.day))));
+        day == tomorrow.day) : ((mutOn(3294) ? (year == tomorrow.year ||
+        month == tomorrow.month) : ((mutOn(3295) ? (year != tomorrow.year) : (year == tomorrow.year)) &&
+        (mutOn(3296) ? (month != tomorrow.month) : (month == tomorrow.month)))) &&
+        (mutOn(3297) ? (day != tomorrow.day) : (day == tomorrow.day))));
   }
 
   /// Check if this date is yesterday.
   bool get isYesterday {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
-    return (mutOn(3288) ? (year == yesterday.year &&
+    return (mutOn(3298) ? (year == yesterday.year &&
         month == yesterday.month ||
-        day == yesterday.day) : ((mutOn(3289) ? (year == yesterday.year ||
-        month == yesterday.month) : ((mutOn(3290) ? (year != yesterday.year) : (year == yesterday.year)) &&
-        (mutOn(3291) ? (month != yesterday.month) : (month == yesterday.month)))) &&
-        (mutOn(3292) ? (day != yesterday.day) : (day == yesterday.day))));
+        day == yesterday.day) : ((mutOn(3299) ? (year == yesterday.year ||
+        month == yesterday.month) : ((mutOn(3300) ? (year != yesterday.year) : (year == yesterday.year)) &&
+        (mutOn(3301) ? (month != yesterday.month) : (month == yesterday.month)))) &&
+        (mutOn(3302) ? (day != yesterday.day) : (day == yesterday.day))));
   }
 
   /// Check if this date is in the past.
-  bool get isPast => (mutOn(3293) ? (isAfter(DateTime.now())) : (isBefore(DateTime.now())));
+  bool get isPast => (mutOn(3303) ? (isAfter(DateTime.now())) : (isBefore(DateTime.now())));
 
   /// Check if this date is in the future.
-  bool get isFuture => (mutOn(3294) ? (isBefore(DateTime.now())) : (isAfter(DateTime.now())));
+  bool get isFuture => (mutOn(3304) ? (isBefore(DateTime.now())) : (isAfter(DateTime.now())));
 
   /// Get start of day.
   DateTime get startOfDay => DateTime(year, month, day);
 
   /// Get end of day.
-  DateTime get endOfDay => DateTime(year, month, day, (mutOn(3295) ? (24) : (23)), (mutOn(3296) ? (60) : (59)), (mutOn(3297) ? (60) : (59)));
+  DateTime get endOfDay => DateTime(year, month, day, (mutOn(3305) ? (24) : (23)), (mutOn(3306) ? (60) : (59)), (mutOn(3307) ? (60) : (59)));
 
   /// Get start of week (Saturday for Arabic/Egyptian calendar).
   DateTime get startOfWeek {
-    final daysFromSaturday = (mutOn(3298) ? ((weekday + 1) * 7) : (((mutOn(3299) ? (weekday - 1) : (weekday + (mutOn(3300) ? (2) : (1))))) % (mutOn(3301) ? (8) : (7))));
-    return subtract(Duration(days: daysFromSaturday)).startOfDay;
+    final daysFromSaturday = (mutOn(3308) ? ((weekday + 1) * 7) : (((mutOn(3309) ? (weekday - 1) : (weekday + (mutOn(3310) ? (2) : (1))))) % (mutOn(3311) ? (8) : (7))));
+    return daysBefore(daysFromSaturday);
   }
 
+  /// Midnight [days] calendar days earlier. Taking hours off instead lands at 23:00 or 01:00
+  /// when Egypt's clocks change in between.
+  DateTime daysBefore(int days) => DateTime(year, month, (mutOn(3312) ? (day + days) : (day - days)));
+
+  /// Whole calendar days since [earlier], whatever the clocks did in between.
+  int calendarDaysSince(DateTime earlier) =>
+      DateTime.utc(year, month, day).difference(DateTime.utc(earlier.year, earlier.month, earlier.day)).inDays;
+
   /// Get start of month.
-  DateTime get startOfMonth => DateTime(year, month, (mutOn(3302) ? (2) : (1)));
+  DateTime get startOfMonth => DateTime(year, month, (mutOn(3313) ? (2) : (1)));
 
   /// Days until this date.
   int get daysFromNow =>
@@ -116,7 +124,7 @@ extension DateTimeExtensions on DateTime {
 
   /// Format as time string (HH:mm).
   String get timeString =>
-      '${hour.toString().padLeft((mutOn(3303) ? (3) : (2)), '0')}:${minute.toString().padLeft((mutOn(3304) ? (3) : (2)), '0')}';
+      '${hour.toString().padLeft((mutOn(3314) ? (3) : (2)), '0')}:${minute.toString().padLeft((mutOn(3315) ? (3) : (2)), '0')}';
 }
 
 extension NumExtensions on num {
@@ -125,15 +133,15 @@ extension NumExtensions on num {
 
   /// Format as currency (EGP).
   String toCurrency({String locale = 'ar'}) {
-    if ((mutOn(3305) ? (locale != 'ar') : (locale == 'ar'))) return '${toStringAsFixed((mutOn(3306) ? (1) : (0)))} ج.م';
-    return 'EGP ${toStringAsFixed((mutOn(3307) ? (1) : (0)))}';
+    if ((mutOn(3316) ? (locale != 'ar') : (locale == 'ar'))) return '${toStringAsFixed((mutOn(3317) ? (1) : (0)))} ج.م';
+    return 'EGP ${toStringAsFixed((mutOn(3318) ? (1) : (0)))}';
   }
 }
 
 extension ListExtensions<T> on List<T> {
   /// Safely get element at index or null.
   T? getOrNull(int index) {
-    if ((mutOn(3308) ? (index < 0 && index >= length) : ((mutOn(3309) ? (index <= 0) : mutOn(3310) ? (index >= 0) : (index < (mutOn(3311) ? (1) : (0)))) || (mutOn(3312) ? (index > length) : mutOn(3313) ? (index < length) : (index >= length))))) return null;
+    if ((mutOn(3319) ? (index < 0 && index >= length) : ((mutOn(3320) ? (index <= 0) : mutOn(3321) ? (index >= 0) : (index < (mutOn(3322) ? (1) : (0)))) || (mutOn(3323) ? (index > length) : mutOn(3324) ? (index < length) : (index >= length))))) return null;
     return this[index];
   }
 
@@ -142,7 +150,7 @@ extension ListExtensions<T> on List<T> {
     final map = <K, List<T>>{};
     for (final element in this) {
       final key = keyFunction(element);
-      if (!mutOn(3314)) { map.putIfAbsent(key, () => []).add(element); }
+      if (!mutOn(3325)) { map.putIfAbsent(key, () => []).add(element); }
     }
     return map;
   }
@@ -168,13 +176,13 @@ extension ContextExtensions on BuildContext {
   double get screenHeight => MediaQuery.of(this).size.height;
 
   /// Check if the current locale is Arabic.
-  bool get isArabic => (mutOn(3315) ? (Localizations.localeOf(this).languageCode != 'ar') : (Localizations.localeOf(this).languageCode == 'ar'));
+  bool get isArabic => (mutOn(3326) ? (Localizations.localeOf(this).languageCode != 'ar') : (Localizations.localeOf(this).languageCode == 'ar'));
 
   /// Check if the layout is RTL.
-  bool get isRtl => (mutOn(3316) ? (Directionality.of(this) != TextDirection.rtl) : (Directionality.of(this) == TextDirection.rtl));
+  bool get isRtl => (mutOn(3327) ? (Directionality.of(this) != TextDirection.rtl) : (Directionality.of(this) == TextDirection.rtl));
 
   /// Check if dark mode is active.
-  bool get isDark => (mutOn(3317) ? (Theme.of(this).brightness != Brightness.dark) : (Theme.of(this).brightness == Brightness.dark));
+  bool get isDark => (mutOn(3328) ? (Theme.of(this).brightness != Brightness.dark) : (Theme.of(this).brightness == Brightness.dark));
 
   /// Show a snackbar.
   void showSnackBar(
@@ -183,12 +191,12 @@ extension ContextExtensions on BuildContext {
     SnackBarAction? action,
     bool isError = false,
   }) {
-    if (!mutOn(3318)) { ScaffoldMessenger.of(this).showSnackBar(
+    if (!mutOn(3329)) { ScaffoldMessenger.of(this).showSnackBar(
       SnackBar(
         content: Text(message),
         duration: duration,
         action: action,
-        backgroundColor: (mutOn(3319) ? (!(isError)) : (isError)) ? Colors.red : null,
+        backgroundColor: (mutOn(3330) ? (!(isError)) : (isError)) ? Colors.red : null,
       ),
     ); }
   }
@@ -197,7 +205,7 @@ extension ContextExtensions on BuildContext {
   Future<T?> showAppBottomSheet<T>({required Widget child}) {
     return showModalBottomSheet<T>(
       context: this,
-      isScrollControlled: (mutOn(3320) ? (false) : (true)),
+      isScrollControlled: (mutOn(3331) ? (false) : (true)),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -206,7 +214,7 @@ extension ContextExtensions on BuildContext {
   }
 
   /// Check if keyboard is visible.
-  bool get isKeyboardVisible => (mutOn(3321) ? (MediaQuery.of(this).viewInsets.bottom >= 0) : mutOn(3322) ? (MediaQuery.of(this).viewInsets.bottom <= 0) : (MediaQuery.of(this).viewInsets.bottom > (mutOn(3323) ? (1) : (0))));
+  bool get isKeyboardVisible => (mutOn(3332) ? (MediaQuery.of(this).viewInsets.bottom >= 0) : mutOn(3333) ? (MediaQuery.of(this).viewInsets.bottom <= 0) : (MediaQuery.of(this).viewInsets.bottom > (mutOn(3334) ? (1) : (0))));
 
   /// Get bottom padding (safe area).
   double get bottomPadding => MediaQuery.of(this).padding.bottom;
@@ -215,5 +223,5 @@ extension ContextExtensions on BuildContext {
   double get topPadding => MediaQuery.of(this).padding.top;
 
   /// Check if tablet.
-  bool get isTablet => (mutOn(3324) ? (screenWidth > 600) : mutOn(3325) ? (screenWidth < 600) : (screenWidth >= (mutOn(3326) ? (601) : (600))));
+  bool get isTablet => (mutOn(3335) ? (screenWidth > 600) : mutOn(3336) ? (screenWidth < 600) : (screenWidth >= (mutOn(3337) ? (601) : (600))));
 }

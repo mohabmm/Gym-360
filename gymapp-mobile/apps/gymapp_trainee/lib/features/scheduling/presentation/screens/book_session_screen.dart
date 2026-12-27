@@ -21,13 +21,13 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(6717)) { _weekStart = _startOfWeek(DateTime.now()); }
+    if (!mutOn(6744)) { _weekStart = _startOfWeek(DateTime.now()); }
     // Staff-side trainer assignment (quick-assign) is not pushed to mobile,
     // so the FutureProvider would otherwise serve a stale empty list on every
     // re-entry until the user pulls-to-refresh on Membership. Invalidate on
     // mount so the screen always reflects the current assignment.
-    if (!mutOn(6718)) { WidgetsBinding.instance.addPostFrameCallback((_) {
-      if ((mutOn(6719) ? (!(mounted)) : (mounted))) if (!mutOn(6720)) { ref.invalidate(activePackagesProvider); }
+    if (!mutOn(6745)) { WidgetsBinding.instance.addPostFrameCallback((_) {
+      if ((mutOn(6746) ? (!(mounted)) : (mounted))) if (!mutOn(6747)) { ref.invalidate(activePackagesProvider); }
     }); }
   }
 
@@ -38,7 +38,7 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(6721) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6748) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final auth = ref.watch(authProvider).valueOrNull;
     final gymId = auth?.currentGymId;
 
@@ -48,29 +48,29 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
     // `gymMemberships[].assignedTrainerId` only refreshes on cold start.
     final packagesAsync = ref.watch(activePackagesProvider);
     final activePackage = packagesAsync.valueOrNull
-        ?.where((p) => (mutOn(6722) ? (p.status.toLowerCase() != 'active') : ((mutOn(6723) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')))
+        ?.where((p) => (mutOn(6749) ? (p.status.toLowerCase() != 'active') : ((mutOn(6750) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')))
         .fold<SessionPackageModel?>(null, (latest, p) {
       if (latest == null) return p;
       final lhs = p.assignedAt ?? p.createdAt ?? DateTime(0);
       final rhs = latest.assignedAt ?? latest.createdAt ?? DateTime(0);
-      return (mutOn(6725) ? (!(lhs.isAfter(rhs))) : mutOn(6726) ? (lhs.isBefore(rhs)) : (lhs.isAfter(rhs))) ? p : latest;
+      return (mutOn(6752) ? (!(lhs.isAfter(rhs))) : mutOn(6753) ? (lhs.isBefore(rhs)) : (lhs.isAfter(rhs))) ? p : latest;
     });
-    final trainerId = activePackage?.trainerId.isNotEmpty == (mutOn(6729) ? (false) : (true))
+    final trainerId = activePackage?.trainerId.isNotEmpty == (mutOn(6756) ? (false) : (true))
         ? activePackage!.trainerId
         : auth?.user?.gymMemberships
             ?.where((m) =>
-                (gymId == null || (mutOn(6734) ? (m.gymId != gymId) : (m.gymId == gymId))) &&
+                (gymId == null || (mutOn(6761) ? (m.gymId != gymId) : (m.gymId == gymId))) &&
                 m.assignedTrainerId != null)
             .map((m) => m.assignedTrainerId)
             .firstWhere((id) => id != null, orElse: () => null);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(6737) ? (!(isArabic)) : (isArabic)) ? 'احجز جلسة' : 'Book Session'),
+        title: Text((mutOn(6764) ? (!(isArabic)) : (isArabic)) ? 'احجز جلسة' : 'Book Session'),
         actions: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
-            onPressed: (mutOn(6738) ? (!(_weekStart.isAfter(_startOfWeek(DateTime.now())))) : mutOn(6739) ? (_weekStart.isBefore(_startOfWeek(DateTime.now()))) : (_weekStart.isAfter(_startOfWeek(DateTime.now()))))
+            onPressed: (mutOn(6765) ? (!(_weekStart.isAfter(_startOfWeek(DateTime.now())))) : mutOn(6766) ? (_weekStart.isBefore(_startOfWeek(DateTime.now()))) : (_weekStart.isAfter(_startOfWeek(DateTime.now()))))
                 ? () => setState(() =>
                     _weekStart = _weekStart.subtract(const Duration(days: 7)))
                 : null,
@@ -82,14 +82,14 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
           ),
         ],
       ),
-      body: TabletBody(child: (mutOn(6740) ? (!(packagesAsync.isLoading)) : (packagesAsync.isLoading))
+      body: TabletBody(child: (mutOn(6767) ? (!(packagesAsync.isLoading)) : (packagesAsync.isLoading))
           ? const Center(child: CircularProgressIndicator())
           : (trainerId == null || gymId == null)
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  (mutOn(6744) ? (!(isArabic)) : (isArabic))
+                  (mutOn(6771) ? (!(isArabic)) : (isArabic))
                       ? 'لا يوجد مدرب مخصص لك بعد'
                       : 'No trainer assigned yet',
                   textAlign: TextAlign.center,
@@ -122,23 +122,23 @@ class _RemainingSessionsBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(6745) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6772) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final remaining = _remainingPackageSessions(ref);
     if (remaining == null) {
       return const LinearProgressIndicator(minHeight: 2);
     }
-    final color = (mutOn(6747) ? (remaining >= 0) : mutOn(6748) ? (remaining <= 0) : (remaining > 0))
+    final color = (mutOn(6774) ? (remaining >= 0) : mutOn(6775) ? (remaining <= 0) : (remaining > 0))
         ? theme.colorScheme.primaryContainer
         : theme.colorScheme.errorContainer;
-    final fg = (mutOn(6750) ? (remaining <= 0) : mutOn(6749) ? (remaining >= 0) : (remaining > 0))
+    final fg = (mutOn(6777) ? (remaining <= 0) : mutOn(6776) ? (remaining >= 0) : (remaining > 0))
         ? theme.colorScheme.onPrimaryContainer
         : theme.colorScheme.onErrorContainer;
-    final text = (mutOn(6751) ? (remaining >= 0) : mutOn(6752) ? (remaining <= 0) : (remaining > 0))
-        ? ((mutOn(6753) ? (!(isArabic)) : (isArabic))
+    final text = (mutOn(6778) ? (remaining >= 0) : mutOn(6779) ? (remaining <= 0) : (remaining > 0))
+        ? ((mutOn(6780) ? (!(isArabic)) : (isArabic))
             ? 'متبقي $remaining جلسات في باقتك'
             : '$remaining sessions remaining in your package')
-        : ((mutOn(6754) ? (!(isArabic)) : (isArabic))
+        : ((mutOn(6781) ? (!(isArabic)) : (isArabic))
             ? 'لا توجد جلسات متبقية في باقتك. لا يمكنك الحجز.'
             : 'No remaining sessions in your package. Booking is disabled.');
     return Container(
@@ -177,7 +177,7 @@ class _WeekGrid extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            (mutOn(6755) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل التقويم' : 'Failed to load schedule\n$e',
+            (mutOn(6782) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل التقويم' : 'Failed to load schedule\n$e',
             textAlign: TextAlign.center,
           ),
         ),
@@ -186,14 +186,14 @@ class _WeekGrid extends ConsumerWidget {
         final now = DateTime.now();
         final todayDate = DateTime(now.year, now.month, now.day);
         final days = week.days
-            .where((d) => (mutOn(6756) ? (d.date.isBefore(todayDate)) : (!(mutOn(6757) ? (d.date.isAfter(todayDate)) : (d.date.isBefore(todayDate))))))
+            .where((d) => (mutOn(6783) ? (d.date.isBefore(todayDate)) : (!(mutOn(6784) ? (d.date.isAfter(todayDate)) : (d.date.isBefore(todayDate))))))
             .toList();
-        if ((mutOn(6758) ? (!(days.isEmpty)) : mutOn(6759) ? (days.isNotEmpty) : (days.isEmpty))) {
+        if ((mutOn(6785) ? (!(days.isEmpty)) : mutOn(6786) ? (days.isNotEmpty) : (days.isEmpty))) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                (mutOn(6760) ? (!(isArabic)) : (isArabic))
+                (mutOn(6787) ? (!(isArabic)) : (isArabic))
                     ? 'انتقل إلى أسبوع لاحق لمشاهدة المواعيد'
                     : 'Move to a future week to see slots',
                 textAlign: TextAlign.center,
@@ -423,7 +423,7 @@ class _SlotChip extends ConsumerWidget {
 
     try {
       final repo = ref.read(schedulingRepositoryProvider);
-      if (!mutOn(6798)) { await repo.bookSession(BookSessionRequest(
+      if (!mutOn(6825)) { await repo.bookSession(BookSessionRequest(
         trainerId: trainerId,
         date:
             '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
@@ -432,20 +432,20 @@ class _SlotChip extends ConsumerWidget {
         sessionType: result.sessionType,
         focus: result.notes,
       )); }
-      if (!mutOn(6799)) { _reloadWeek(ref); }
-      if (!mutOn(6800)) { ref.invalidate(upcomingSessionsListProvider); }
-      if (!mutOn(6801)) { ref.invalidate(mySessionsAllProvider); }
-      if ((mutOn(6802) ? (!(context.mounted)) : (context.mounted))) {
-        if (!mutOn(6803)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text((mutOn(6804) ? (!(isArabic)) : (isArabic)) ? 'تم حجز الجلسة' : 'Session booked'),
+      if (!mutOn(6826)) { _reloadWeek(ref); }
+      if (!mutOn(6827)) { ref.invalidate(upcomingSessionsListProvider); }
+      if (!mutOn(6828)) { ref.invalidate(mySessionsAllProvider); }
+      if ((mutOn(6829) ? (!(context.mounted)) : (context.mounted))) {
+        if (!mutOn(6830)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(6831) ? (!(isArabic)) : (isArabic)) ? 'تم حجز الجلسة' : 'Session booked'),
         )); }
-        if (!mutOn(6805)) { Navigator.of(context).pop(); }
+        if (!mutOn(6832)) { Navigator.of(context).pop(); }
       }
     } catch (e) {
-      if ((mutOn(6806) ? (context.mounted) : (!context.mounted))) return;
+      if ((mutOn(6833) ? (context.mounted) : (!context.mounted))) return;
       // The time may have just been taken: load the week again so it stops showing as free.
-      if (!mutOn(6807)) { _reloadWeek(ref); }
-      if (!mutOn(6808)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic)))); }
+      if (!mutOn(6834)) { _reloadWeek(ref); }
+      if (!mutOn(6835)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(bookingFailureText(e, isArabic: isArabic)))); }
     }
   }
 
@@ -458,8 +458,8 @@ class _SlotChip extends ConsumerWidget {
 /// is told to pick another. Anything else keeps the usual plain wording.
 @visibleForTesting
 String bookingFailureText(Object error, {required bool isArabic}) {
-  if (error is ApiException && (mutOn(6810) ? (error.statusCode != 409) : (error.statusCode == (mutOn(6811) ? (410) : (409))))) {
-    return (mutOn(6812) ? (!(isArabic)) : (isArabic)) ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'This time was just taken. Pick another.';
+  if (error is ApiException && (mutOn(6837) ? (error.statusCode != 409) : (error.statusCode == (mutOn(6838) ? (410) : (409))))) {
+    return (mutOn(6839) ? (!(isArabic)) : (isArabic)) ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'This time was just taken. Pick another.';
   }
   return friendlyError(error, isArabic: isArabic);
 }
@@ -501,12 +501,12 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(6813)) { _duration = widget.defaultDuration; }
+    if (!mutOn(6840)) { _duration = widget.defaultDuration; }
   }
 
   @override
   void dispose() {
-    if (!mutOn(6814)) { _notes.dispose(); }
+    if (!mutOn(6841)) { _notes.dispose(); }
     super.dispose();
   }
 
@@ -517,11 +517,11 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
       padding: EdgeInsets.fromLTRB(
           16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: Column(
-        mainAxisSize: (mutOn(6815) ? (MainAxisSize.max) : (MainAxisSize.min)),
+        mainAxisSize: (mutOn(6842) ? (MainAxisSize.max) : (MainAxisSize.min)),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            (mutOn(6816) ? (!(isArabic)) : (isArabic)) ? 'تأكيد الحجز' : 'Confirm booking',
+            (mutOn(6843) ? (!(isArabic)) : (isArabic)) ? 'تأكيد الحجز' : 'Confirm booking',
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
@@ -529,12 +529,12 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${DateFormat('EEE d MMM', (mutOn(6817) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(widget.date)}'
+            '${DateFormat('EEE d MMM', (mutOn(6844) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(widget.date)}'
             ' — ${widget.slot.startTime.substring(0, 5)}',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          Text((mutOn(6818) ? (!(isArabic)) : (isArabic)) ? 'مدة الجلسة' : 'Duration'),
+          Text((mutOn(6845) ? (!(isArabic)) : (isArabic)) ? 'مدة الجلسة' : 'Duration'),
           const SizedBox(height: 4),
           SegmentedButton<int>(
             segments: const [
@@ -543,29 +543,29 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
               ButtonSegment(value: 90, label: Text('90')),
             ],
             selected: {_duration},
-            onSelectionChanged: (s) => setState(() => _duration = (mutOn(6819) ? (s.last) : (s.first))),
+            onSelectionChanged: (s) => setState(() => _duration = (mutOn(6846) ? (s.last) : (s.first))),
           ),
           const SizedBox(height: 12),
-          Text((mutOn(6820) ? (!(isArabic)) : (isArabic)) ? 'النوع' : 'Type'),
+          Text((mutOn(6847) ? (!(isArabic)) : (isArabic)) ? 'النوع' : 'Type'),
           const SizedBox(height: 4),
           SegmentedButton<String>(
             segments: [
               ButtonSegment(
                   value: 'PersonalTraining',
-                  label: Text((mutOn(6821) ? (!(isArabic)) : (isArabic)) ? 'تدريب' : 'Personal')),
+                  label: Text((mutOn(6848) ? (!(isArabic)) : (isArabic)) ? 'تدريب' : 'Personal')),
               ButtonSegment(
                   value: 'Assessment',
-                  label: Text((mutOn(6822) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'Assess')),
+                  label: Text((mutOn(6849) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'Assess')),
               ButtonSegment(
                   value: 'FollowUp',
-                  label: Text((mutOn(6823) ? (!(isArabic)) : (isArabic)) ? 'متابعة' : 'Follow')),
+                  label: Text((mutOn(6850) ? (!(isArabic)) : (isArabic)) ? 'متابعة' : 'Follow')),
             ],
             selected: {_type},
-            onSelectionChanged: (s) => setState(() => _type = (mutOn(6824) ? (s.last) : (s.first))),
+            onSelectionChanged: (s) => setState(() => _type = (mutOn(6851) ? (s.last) : (s.first))),
           ),
           const SizedBox(height: 12),
           AppTextField(
-            label: (mutOn(6825) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
+            label: (mutOn(6852) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات' : 'Notes',
             controller: _notes,
             maxLines: 2,
           ),
@@ -574,9 +574,9 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
             onPressed: () => Navigator.of(context).pop(_BookOutcome(
               durationMinutes: _duration,
               sessionType: _type,
-              notes: (mutOn(6826) ? (!(_notes.text.isEmpty)) : mutOn(6827) ? (_notes.text.isNotEmpty) : (_notes.text.isEmpty)) ? null : _notes.text,
+              notes: (mutOn(6853) ? (!(_notes.text.isEmpty)) : mutOn(6854) ? (_notes.text.isNotEmpty) : (_notes.text.isEmpty)) ? null : _notes.text,
             )),
-            child: Text((mutOn(6828) ? (!(isArabic)) : (isArabic)) ? 'تأكيد' : 'Confirm'),
+            child: Text((mutOn(6855) ? (!(isArabic)) : (isArabic)) ? 'تأكيد' : 'Confirm'),
           ),
         ],
       ),

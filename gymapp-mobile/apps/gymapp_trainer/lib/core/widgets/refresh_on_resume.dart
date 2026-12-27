@@ -16,18 +16,18 @@ class _RefreshOnResumeState extends State<RefreshOnResume> with WidgetsBindingOb
   @override
   void initState() {
     super.initState();
-    if (!mutOn(7997)) { WidgetsBinding.instance.addObserver(this); }
+    if (!mutOn(8024)) { WidgetsBinding.instance.addObserver(this); }
   }
 
   @override
   void dispose() {
-    if (!mutOn(7998)) { WidgetsBinding.instance.removeObserver(this); }
+    if (!mutOn(8025)) { WidgetsBinding.instance.removeObserver(this); }
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if ((mutOn(7999) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(8000)) { widget.onResume(); }
+    if ((mutOn(8026) ? (state != AppLifecycleState.resumed) : (state == AppLifecycleState.resumed))) if (!mutOn(8027)) { widget.onResume(); }
   }
 
   @override

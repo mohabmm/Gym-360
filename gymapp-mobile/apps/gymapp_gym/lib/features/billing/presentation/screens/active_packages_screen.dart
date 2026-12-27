@@ -13,7 +13,7 @@ List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> package
 
 /// Sessions used so far. The gym-wide list sends the total and what is left, not the used count.
 int usedSessionsOf(SessionPackageModel pkg) =>
-    (mutOn(14499) ? (pkg.usedSessions >= 0) : mutOn(14500) ? (pkg.usedSessions <= 0) : (pkg.usedSessions > (mutOn(14501) ? (1) : (0)))) ? pkg.usedSessions : ((mutOn(14502) ? (pkg.totalSessions + pkg.remainingSessions) : (pkg.totalSessions - pkg.remainingSessions))).clamp((mutOn(14503) ? (1) : (0)), pkg.totalSessions);
+    (mutOn(14580) ? (pkg.usedSessions >= 0) : mutOn(14581) ? (pkg.usedSessions <= 0) : (pkg.usedSessions > (mutOn(14582) ? (1) : (0)))) ? pkg.usedSessions : ((mutOn(14583) ? (pkg.totalSessions + pkg.remainingSessions) : (pkg.totalSessions - pkg.remainingSessions))).clamp((mutOn(14584) ? (1) : (0)), pkg.totalSessions);
 
 class ActivePackagesScreen extends ConsumerWidget {
   const ActivePackagesScreen({super.key});
@@ -21,20 +21,20 @@ class ActivePackagesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final packages = ref.watch(activePackagesProvider);
-    final isArabic = (mutOn(14504) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(14585) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(14505) ? (!(isArabic)) : (isArabic)) ? 'الباقات النشطة' : 'Active Packages'),
+        title: Text((mutOn(14586) ? (!(isArabic)) : (isArabic)) ? 'الباقات النشطة' : 'Active Packages'),
       ),
       body: TabletBody(child: packages.when(
         data: (unsorted) {
           final items = packagesByFewestLeft(unsorted);
-          if ((mutOn(14506) ? (!(items.isEmpty)) : mutOn(14507) ? (items.isNotEmpty) : (items.isEmpty))) {
+          if ((mutOn(14587) ? (!(items.isEmpty)) : mutOn(14588) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.card_giftcard_outlined,
-              title: (mutOn(14508) ? (!(isArabic)) : (isArabic)) ? 'لا توجد باقات نشطة' : 'No active packages',
+              title: (mutOn(14589) ? (!(isArabic)) : (isArabic)) ? 'لا توجد باقات نشطة' : 'No active packages',
             );
           }
           return RefreshIndicator(
@@ -45,22 +45,22 @@ class ActivePackagesScreen extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final pkg = items[index];
                 final used = usedSessionsOf(pkg);
-                final progress = (mutOn(14509) ? (pkg.totalSessions >= 0) : mutOn(14510) ? (pkg.totalSessions <= 0) : (pkg.totalSessions > 0))
+                final progress = (mutOn(14590) ? (pkg.totalSessions >= 0) : mutOn(14591) ? (pkg.totalSessions <= 0) : (pkg.totalSessions > 0))
                     ? used / pkg.totalSessions
                     : 0.0;
                 final left = sessionsLeftColor(pkg);
                 final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
-                final packageName = (mutOn(14511) ? (!(rawName.isEmpty)) : mutOn(14512) ? (rawName.isNotEmpty) : (rawName.isEmpty)) ? '' : packageDisplayName(rawName, isArabic);
+                final packageName = (mutOn(14592) ? (!(rawName.isEmpty)) : mutOn(14593) ? (rawName.isNotEmpty) : (rawName.isEmpty)) ? '' : packageDisplayName(rawName, isArabic);
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
                   // Straight to the member: renew, call or check their sessions.
-                  onTap: (mutOn(14513) ? (!(pkg.memberId.isEmpty)) : mutOn(14514) ? (pkg.memberId.isNotEmpty) : (pkg.memberId.isEmpty)) ? null : () => context.push('/members/${pkg.memberId}'),
+                  onTap: (mutOn(14594) ? (!(pkg.memberId.isEmpty)) : mutOn(14595) ? (pkg.memberId.isNotEmpty) : (pkg.memberId.isEmpty)) ? null : () => context.push('/members/${pkg.memberId}'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _MemberName(package: pkg, isArabic: isArabic),
-                      if ((mutOn(14515) ? (!(packageName.isNotEmpty)) : mutOn(14516) ? (packageName.isEmpty) : (packageName.isNotEmpty))) ...[
+                      if ((mutOn(14596) ? (!(packageName.isNotEmpty)) : mutOn(14597) ? (packageName.isEmpty) : (packageName.isNotEmpty))) ...[
                         const SizedBox(height: 2),
                         Text(
                           packageName,
@@ -94,7 +94,7 @@ class ActivePackagesScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(14517) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading packages',
+          message: (mutOn(14598) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading packages',
           onRetry: () => ref.invalidate(activePackagesProvider),
         ),
       )),
@@ -113,12 +113,12 @@ class _MemberName extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     var name = package.memberName?.trim() ?? '';
-    if ((mutOn(14518) ? (name.isEmpty || package.memberId.isNotEmpty) : ((mutOn(14519) ? (name.isNotEmpty) : (name.isEmpty)) && (mutOn(14520) ? (package.memberId.isEmpty) : (package.memberId.isNotEmpty))))) {
+    if ((mutOn(14599) ? (name.isEmpty || package.memberId.isNotEmpty) : ((mutOn(14600) ? (name.isNotEmpty) : (name.isEmpty)) && (mutOn(14601) ? (package.memberId.isEmpty) : (package.memberId.isNotEmpty))))) {
       final member = ref.watch(memberDetailProvider(package.memberId)).valueOrNull;
-      if (member != null) if (!mutOn(14522)) { name = '${member.firstName} ${member.lastName}'.trim(); }
+      if (member != null) if (!mutOn(14603)) { name = '${member.firstName} ${member.lastName}'.trim(); }
     }
     return Text(
-      (mutOn(14523) ? (!(name.isEmpty)) : mutOn(14524) ? (name.isNotEmpty) : (name.isEmpty)) ? ((mutOn(14525) ? (!(isArabic)) : (isArabic)) ? 'عضو' : 'Member') : name,
+      (mutOn(14604) ? (!(name.isEmpty)) : mutOn(14605) ? (name.isNotEmpty) : (name.isEmpty)) ? ((mutOn(14606) ? (!(isArabic)) : (isArabic)) ? 'عضو' : 'Member') : name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),

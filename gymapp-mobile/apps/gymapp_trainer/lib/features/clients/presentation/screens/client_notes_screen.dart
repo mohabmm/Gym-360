@@ -22,7 +22,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(8368)) { _noteController.dispose(); }
+    if (!mutOn(8403)) { _noteController.dispose(); }
     super.dispose();
   }
 
@@ -59,12 +59,12 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(8383) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(8418) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final clientAsync = ref.watch(clientDetailProvider(widget.clientId));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8384) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات العميل' : 'Client Notes'),
+        title: Text((mutOn(8419) ? (!(isArabic)) : (isArabic)) ? 'ملاحظات العميل' : 'Client Notes'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -76,8 +76,8 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
               children: [
                 Expanded(
                   child: AppTextField(
-                    label: (mutOn(8385) ? (!(isArabic)) : (isArabic)) ? 'ملاحظة جديدة' : 'New Note',
-                    hint: (mutOn(8386) ? (!(isArabic)) : (isArabic))
+                    label: (mutOn(8420) ? (!(isArabic)) : (isArabic)) ? 'ملاحظة جديدة' : 'New Note',
+                    hint: (mutOn(8421) ? (!(isArabic)) : (isArabic))
                         ? 'أضف ملاحظة خاصة عن هذا العميل...'
                         : 'Add a private note about this client...',
                     controller: _noteController,
@@ -86,8 +86,8 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: (mutOn(8387) ? (!(_isSaving)) : (_isSaving)) ? null : _addNote,
-                  icon: (mutOn(8388) ? (!(_isSaving)) : (_isSaving))
+                  onPressed: (mutOn(8422) ? (!(_isSaving)) : (_isSaving)) ? null : _addNote,
+                  icon: (mutOn(8423) ? (!(_isSaving)) : (_isSaving))
                       ? const SizedBox(
                           width: 20,
                           height: 20,
@@ -107,12 +107,19 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
           Expanded(
             child: clientAsync.when(
               data: (data) {
-                if ((mutOn(8389) ? (!(data.notes.isEmpty)) : mutOn(8390) ? (data.notes.isNotEmpty) : (data.notes.isEmpty))) {
+                if ((mutOn(8424) ? (!(data.notesFailed)) : (data.notesFailed))) {
+                  return AppErrorWidget(
+                    message: "Couldn't load the notes. Try again.",
+                    messageAr: 'ماقدرناش نحمّل الملاحظات. جرّب تاني.',
+                    onRetry: () => ref.invalidate(clientDetailProvider(widget.clientId)),
+                  );
+                }
+                if ((mutOn(8425) ? (!(data.notes.isEmpty)) : mutOn(8426) ? (data.notes.isNotEmpty) : (data.notes.isEmpty))) {
                   return EmptyState(
                     icon: Icons.note_outlined,
                     title:
-                        (mutOn(8391) ? (!(isArabic)) : (isArabic)) ? 'لا توجد ملاحظات' : 'No notes yet',
-                    subtitle: (mutOn(8392) ? (!(isArabic)) : (isArabic))
+                        (mutOn(8427) ? (!(isArabic)) : (isArabic)) ? 'لا توجد ملاحظات' : 'No notes yet',
+                    subtitle: (mutOn(8428) ? (!(isArabic)) : (isArabic))
                         ? 'أضف أول ملاحظة باستخدام الحقل اعلاه'
                         : 'Add your first note using the field above',
                   );
@@ -135,7 +142,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              DateFormat('dd/MM/yyyy hh:mm a', (mutOn(8393) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
+                              DateFormat('dd/MM/yyyy hh:mm a', (mutOn(8429) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en')
                                   .format(DateFormatter.apiUtcToLocal(note.createdAt)),
                               style:
                                   Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -152,7 +159,7 @@ class _ClientNotesScreenState extends ConsumerState<ClientNotesScreen> {
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: e.toString(),
+                message: loadFailureText(e, isArabic: isArabic),
                 onRetry: () =>
                     ref.invalidate(clientDetailProvider(widget.clientId)),
               ),

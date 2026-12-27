@@ -7,11 +7,11 @@ enum DietStart { ready, written }
 /// How the coach starts a client's diet: a ready one sized for them, or written meal by meal.
 Future<DietStart?> showDietStartSheet(BuildContext context) => showModalBottomSheet<DietStart>(
       context: context,
-      showDragHandle: (mutOn(9606) ? (false) : (true)),
-      useSafeArea: (mutOn(9607) ? (false) : (true)),
-      isScrollControlled: (mutOn(9608) ? (false) : (true)),
+      showDragHandle: (mutOn(9649) ? (false) : (true)),
+      useSafeArea: (mutOn(9650) ? (false) : (true)),
+      isScrollControlled: (mutOn(9651) ? (false) : (true)),
       builder: (sheet) {
-        final s = DietEditorStrings((mutOn(9609) ? (Localizations.localeOf(sheet).languageCode != 'ar') : (Localizations.localeOf(sheet).languageCode == 'ar')));
+        final s = DietEditorStrings((mutOn(9652) ? (Localizations.localeOf(sheet).languageCode != 'ar') : (Localizations.localeOf(sheet).languageCode == 'ar')));
         Widget choice(DietStart start, IconData icon, String title, String hint) => ListTile(
               key: Key('diet-start-${start.name}'),
               leading: Icon(icon),
@@ -20,7 +20,7 @@ Future<DietStart?> showDietStartSheet(BuildContext context) => showModalBottomSh
               onTap: () => Navigator.pop(sheet, start),
             );
         return Directionality(
-          textDirection: (mutOn(9610) ? (!(s.isArabic)) : (s.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: (mutOn(9653) ? (!(s.isArabic)) : (s.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
           child: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.only(bottom: 16),

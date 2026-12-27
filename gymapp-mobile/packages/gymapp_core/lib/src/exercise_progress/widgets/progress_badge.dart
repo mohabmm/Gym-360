@@ -13,7 +13,7 @@ class ProgressBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
         child: Row(
-          mainAxisSize: (mutOn(846) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(860) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 3)],
             Flexible(

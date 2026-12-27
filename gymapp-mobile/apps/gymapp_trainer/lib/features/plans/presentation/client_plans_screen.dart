@@ -12,7 +12,7 @@ import 'plan_flow.dart';
 
 /// Clients by id from the coach's roster (name and phone for WhatsApp).
 final _rosterByIdProvider = Provider.autoDispose<Map<String, UserModel>>(
-    (ref) => {for (final c in (mutOn(9973) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]))) c.user.id: c.user});
+    (ref) => {for (final c in (mutOn(10016) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]))) c.user.id: c.user});
 
 /// pt.training_plan, part D: every client's plan at a glance — "needs a nudge" first (no workout
 /// for the gym's inactive days), each with a push reminder and a WhatsApp message.
@@ -21,7 +21,7 @@ class ClientPlansScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ClientPlansStrings((mutOn(9974) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    final s = ClientPlansStrings((mutOn(10017) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.clientPlans)),
@@ -49,20 +49,20 @@ class _OverviewList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quiet = overview.quiet;
-    final onTrack = overview.clients.where((c) => (mutOn(9975) ? (c.hasPlan || !c.isInactive) : (c.hasPlan && (mutOn(9976) ? (c.isInactive) : (!c.isInactive))))).toList();
-    final noPlan = overview.clients.where((c) => (mutOn(9977) ? (c.hasPlan) : (!c.hasPlan))).toList();
+    final onTrack = overview.clients.where((c) => (mutOn(10018) ? (c.hasPlan || !c.isInactive) : (c.hasPlan && (mutOn(10019) ? (c.isInactive) : (!c.isInactive))))).toList();
+    final noPlan = overview.clients.where((c) => (mutOn(10020) ? (c.hasPlan) : (!c.hasPlan))).toList();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         SectionHeader(title: s.needsNudge, subtitle: s.quietRule(overview), icon: Icons.notifications_active_outlined),
-        if ((mutOn(9978) ? (!(quiet.isEmpty)) : mutOn(9979) ? (quiet.isNotEmpty) : (quiet.isEmpty))) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.allOnTrack)),
+        if ((mutOn(10021) ? (!(quiet.isEmpty)) : mutOn(10022) ? (quiet.isNotEmpty) : (quiet.isEmpty))) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s.allOnTrack)),
         for (final c in quiet) ClientPlanTile(client: c, s: s),
-        if ((mutOn(9980) ? (!(onTrack.isNotEmpty)) : mutOn(9981) ? (onTrack.isEmpty) : (onTrack.isNotEmpty))) ...[
+        if ((mutOn(10023) ? (!(onTrack.isNotEmpty)) : mutOn(10024) ? (onTrack.isEmpty) : (onTrack.isNotEmpty))) ...[
           const SizedBox(height: 16),
           SectionHeader(title: s.onTrack, icon: Icons.trending_up_rounded),
           for (final c in onTrack) ClientPlanTile(client: c, s: s),
         ],
-        if ((mutOn(9982) ? (!(noPlan.isNotEmpty)) : mutOn(9983) ? (noPlan.isEmpty) : (noPlan.isNotEmpty))) ...[
+        if ((mutOn(10025) ? (!(noPlan.isNotEmpty)) : mutOn(10026) ? (noPlan.isEmpty) : (noPlan.isNotEmpty))) ...[
           const SizedBox(height: 16),
           SectionHeader(title: s.noPlanYet, icon: Icons.assignment_outlined),
           for (final c in noPlan) ClientPlanTile(client: c, s: s),
@@ -90,7 +90,7 @@ class ClientPlanTile extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(child: _Summary(client: client, name: name, s: s)),
-          if ((mutOn(9984) ? (!(client.hasPlan)) : (client.hasPlan))) _Actions(client: client, user: user, s: s) else _WritePlanButton(client: client, s: s),
+          if ((mutOn(10027) ? (!(client.hasPlan)) : (client.hasPlan))) _Actions(client: client, user: user, s: s) else _WritePlanButton(client: client, s: s),
         ],
       ),
     );
@@ -112,14 +112,14 @@ class _Summary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        if ((mutOn(9985) ? (!(client.hasPlan)) : (client.hasPlan))) ...[
+        if ((mutOn(10028) ? (!(client.hasPlan)) : (client.hasPlan))) ...[
           Text(client.planDisplayName(s.isArabic) ?? '', style: theme.textTheme.bodySmall),
           Text(s.progress(client), style: theme.textTheme.bodySmall),
           Text(
             s.activity(client),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: (mutOn(9986) ? (!(quiet)) : (quiet)) ? AppColors.warning : null,
-              fontWeight: (mutOn(9987) ? (!(quiet)) : (quiet)) ? FontWeight.w700 : null,
+              color: (mutOn(10029) ? (!(quiet)) : (quiet)) ? AppColors.warning : null,
+              fontWeight: (mutOn(10030) ? (!(quiet)) : (quiet)) ? FontWeight.w700 : null,
             ),
           ),
         ] else
@@ -151,8 +151,8 @@ class _WritePlanButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
         key: ValueKey('write-plan-${client.traineeId}'),
         onPressed: () async {
-          if (!mutOn(9988)) { await startPlanForClient(context, ref, client.traineeId); }
-          if (!mutOn(9989)) { ref.invalidate(coachPlanOverviewProvider); }
+          if (!mutOn(10031)) { await startPlanForClient(context, ref, client.traineeId); }
+          if (!mutOn(10032)) { ref.invalidate(coachPlanOverviewProvider); }
         },
         icon: const Icon(Icons.add_task),
         label: Text(s.writePlan),
@@ -167,11 +167,11 @@ class _ActionsState extends ConsumerState<_Actions> {
   @override
   Widget build(BuildContext context) {
     final link = _whatsApp();
-    return Row(mainAxisSize: (mutOn(9990) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
+    return Row(mainAxisSize: (mutOn(10033) ? (MainAxisSize.max) : (MainAxisSize.min)), children: [
       IconButton(
         key: ValueKey('remind-${widget.client.traineeId}'),
         tooltip: s.remind,
-        onPressed: (mutOn(9991) ? (!(_sending)) : (_sending)) ? null : _remind,
+        onPressed: (mutOn(10034) ? (!(_sending)) : (_sending)) ? null : _remind,
         icon: const Icon(Icons.notifications_active_outlined),
       ),
       if (link != null)

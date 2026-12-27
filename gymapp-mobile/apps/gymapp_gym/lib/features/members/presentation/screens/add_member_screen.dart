@@ -38,49 +38,60 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   final _assignment = AssignTrainerDraft();
   bool _loading = false;
 
-  bool get _isArabic => (mutOn(15768) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+  /// Kept from the open page: adding a member goes on after the page is closed, when the
+  /// page's own `ref` and `context` throw.
+  late ProviderContainer _desk;
+  late ScaffoldMessengerState _messenger;
+  late bool _isArabic;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!mutOn(15849)) { _desk = ProviderScope.containerOf(context); }
+    if (!mutOn(15850)) { _messenger = ScaffoldMessenger.of(context); }
+    if (!mutOn(15851)) { _isArabic = (mutOn(15852) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')); }
+  }
 
   @override
   void dispose() {
-    if (!mutOn(15769)) { _firstNameController.dispose(); }
-    if (!mutOn(15770)) { _lastNameController.dispose(); }
-    if (!mutOn(15771)) { _phoneController.dispose(); }
-    if (!mutOn(15772)) { _emailController.dispose(); }
-    if (!mutOn(15773)) { _nationalIdController.dispose(); }
-    if (!mutOn(15774)) { _assignment.dispose(); }
+    if (!mutOn(15853)) { _firstNameController.dispose(); }
+    if (!mutOn(15854)) { _lastNameController.dispose(); }
+    if (!mutOn(15855)) { _phoneController.dispose(); }
+    if (!mutOn(15856)) { _emailController.dispose(); }
+    if (!mutOn(15857)) { _nationalIdController.dispose(); }
+    if (!mutOn(15858)) { _assignment.dispose(); }
     super.dispose();
   }
 
-  void _showError(Object e) {
-    if ((mutOn(15775) ? (mounted) : (!mounted))) return;
-    if (!mutOn(15776)) { ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: _isArabic)))); }
-  }
+  void _showError(Object e) => _tell(staffErrorText(e, isArabic: _isArabic));
+
+  void _tell(String text) => _messenger.showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _submit() async {
-    if ((mutOn(15777) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
-    if (!mutOn(15778)) { setState(() => _loading = (mutOn(15779) ? (false) : (true))); }
+    if ((mutOn(15859) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if (!mutOn(15860)) { setState(() => _loading = (mutOn(15861) ? (false) : (true))); }
     try {
+      final sell = quickAssignSale(ref, _assignment);
       final member = await _createOrLinkMember();
-      if (member != null) if (!mutOn(15781)) { await _assignCoach(member); }
+      if (member != null) if (!mutOn(15863)) { await _assignCoach(member, sell); }
     } catch (e) {
-      if (!mutOn(15782)) { _showError(e); }
+      if (!mutOn(15864)) { _showError(e); }
     } finally {
-      if ((mutOn(15783) ? (!(mounted)) : (mounted))) if (!mutOn(15784)) { setState(() => _loading = (mutOn(15785) ? (true) : (false))); }
+      if ((mutOn(15865) ? (!(mounted)) : (mounted))) if (!mutOn(15866)) { setState(() => _loading = (mutOn(15867) ? (true) : (false))); }
     }
   }
 
   /// Opens Add Trainer; when a coach is created, refreshes the list and selects them.
   Future<void> _addCoach() async {
     final trainerId = await pushAddTrainer(context);
-    if ((mutOn(15786) ? (trainerId == null && !mounted) : (trainerId == null || (mutOn(15788) ? (mounted) : (!mounted))))) return;
-    if (!mutOn(15789)) { ref.invalidate(trainersProvider); }
-    if (!mutOn(15790)) { setState(() => _assignment.trainerId = trainerId); }
+    if ((mutOn(15868) ? (trainerId == null && !mounted) : (trainerId == null || (mutOn(15870) ? (mounted) : (!mounted))))) return;
+    if (!mutOn(15871)) { ref.invalidate(trainersProvider); }
+    if (!mutOn(15872)) { setState(() => _assignment.trainerId = trainerId); }
   }
 
   /// Creates the member (or re-links an existing one). Null when staff cancelled.
   Future<_AddedMember?> _createOrLinkMember() async {
-    final apiClient = ref.read(apiClientProvider);
+    final apiClient = _desk.read(apiClientProvider);
     final phone = _phoneController.text.trim();
     final Map<String, dynamic> created;
     try {
@@ -94,7 +105,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       // Offer to re-link them to this gym instead of creating a duplicate
       // (matches staff web). Other 409s (email taken, number reserved for
       // another role) can't be resolved by a phone lookup: show their message.
-      if (e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists') {
+      // With the page closed there is nobody to ask, so that message is shown too.
+      if (mounted && _phoneIsTaken(e)) {
         return _offerLinkExisting(phone);
       }
       rethrow;
@@ -105,7 +117,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     // the member number. Only link explicitly when it did not.
     if (created['memberNumber'] == null) {
       await apiClient.post<void>(
-        ApiEndpoints.gymMembers(GymId(ref.read(currentGymIdProvider))),
+        ApiEndpoints.gymMembers(GymId(_desk.read(currentGymIdProvider))),
         data: {'userId': userId},
         parser: (_) {},
       );
@@ -123,6 +135,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     );
   }
 
+  static bool _phoneIsTaken(ApiException e) => e.statusCode == 409 && e.errorCode == 'User.Phone.AlreadyExists';
+
   Map<String, dynamic> _newMemberBody(String phone) {
     final nationalId = _nationalIdController.text.trim();
     return {
@@ -130,7 +144,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       'lastName': _lastNameController.text.trim(),
       'phone': phone,
       'email': _emailController.text.trim(),
-      if (nationalId.isNotEmpty) 'nationalId': nationalId,
+      if ((mutOn(15881) ? (!(nationalId.isNotEmpty)) : mutOn(15882) ? (nationalId.isEmpty) : (nationalId.isNotEmpty))) 'nationalId': nationalId,
     };
   }
 
@@ -140,30 +154,41 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
   ///
   /// Either way the desk then sees the member was added, with their login details to
   /// copy or send on WhatsApp.
-  Future<void> _assignCoach(_AddedMember member) async {
+  ///
+  /// With the page closed the sale is still sent; a message says how it ended.
+  Future<void> _assignCoach(_AddedMember member, QuickAssignSale sell) async {
     final memberId = member.id;
-    if (!mutOn(15800)) { refreshAfterPackageChange(ref, memberId); }
+    if (!mutOn(15883)) { refreshDeskNumbers(_desk, memberId); }
     // One guard for the first try and the dialog after it: when the first try was saved
     // although its answer never came, the dialog must not sell the same sessions again.
-    final guard = memberSaleGuard(ref, memberId);
-    var assignedAtOnce = (mutOn(15801) ? (false) : (true));
+    final guard = memberSaleGuard(_desk.read(apiClientProvider), memberId);
+    var assignedAtOnce = (mutOn(15884) ? (false) : (true));
+    var assigned = (mutOn(15885) ? (false) : (true));
     try {
-      if (!mutOn(15802)) { await guard.sell(() => submitQuickAssign(ref, memberId: memberId, draft: _assignment)); }
+      if (!mutOn(15886)) { await guard.sell(() => sell(memberId)); }
     } catch (e) {
-      if (!mutOn(15803)) { assignedAtOnce = (mutOn(15804) ? (true) : (false)); }
-      if (!mutOn(15805)) { _showError(e); }
-      if ((mutOn(15806) ? (mounted) : (!mounted))) return;
-      if (!mutOn(15807)) { await showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard); }
+      if (!mutOn(15887)) { assignedAtOnce = (mutOn(15888) ? (true) : (false)); }
+      if (!mutOn(15889)) { assigned = await _assignAgain(e, memberId, guard); }
     }
-    if ((mutOn(15808) ? (mounted) : (!mounted))) return;
-    if (!mutOn(15809)) { refreshAfterPackageChange(ref, memberId); }
-    if (!mutOn(15810)) { await showMemberAddedDialog(context, member.login); }
-    if ((mutOn(15811) ? (mounted) : (!mounted))) return;
-    if ((mutOn(15812) ? (!(assignedAtOnce)) : (assignedAtOnce))) {
-      if (!mutOn(15813)) { closeScreen(context, fallback: RoutePaths.members); }
+    if (!mutOn(15890)) { refreshDeskNumbers(_desk, memberId); }
+    if ((mutOn(15891) ? (mounted) : (!mounted))) {
+      if (!mutOn(15892)) { _tell(memberAddedText(member.login.name, withSessions: assigned, isArabic: _isArabic)); }
+      return;
+    }
+    if (!mutOn(15893)) { await showMemberAddedDialog(context, member.login); }
+    if ((mutOn(15894) ? (mounted) : (!mounted))) return;
+    if ((mutOn(15895) ? (!(assignedAtOnce)) : (assignedAtOnce))) {
+      if (!mutOn(15896)) { closeScreen(context, fallback: RoutePaths.members); }
     } else {
-      if (!mutOn(15814)) { context.pushReplacement('/members/$memberId'); }
+      if (!mutOn(15897)) { context.pushReplacement('/members/$memberId'); }
     }
+  }
+
+  /// The assign dialog after the first try failed with [error]. True when it sold the sessions.
+  Future<bool> _assignAgain(Object error, String memberId, PackageSaleGuard guard) async {
+    if ((mutOn(15898) ? (mounted) : (!mounted))) return (mutOn(15899) ? (true) : (false));
+    if (!mutOn(15900)) { _showError(error); }
+    return showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
   }
 
   /// Resolves the existing trainee behind a duplicate phone, asks staff to confirm,
@@ -176,17 +201,15 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       queryParameters: {'phone': phone},
       parser: (data) => data as Map<String, dynamic>,
     );
-    if ((mutOn(15815) ? (mounted) : (!mounted))) return null;
+    if ((mutOn(15901) ? (mounted) : (!mounted))) return null;
 
     final name = '${match['firstName'] ?? ''} ${match['lastName'] ?? ''}'.trim();
-    if ((mutOn(15816) ? (match['isAlreadyMemberOfThisGym'] != true) : (match['isAlreadyMemberOfThisGym'] == (mutOn(15817) ? (false) : (true))))) {
-      if (!mutOn(15818)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text((mutOn(15819) ? (!(_isArabic)) : (_isArabic)) ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym'),
-      )); }
+    if ((mutOn(15902) ? (match['isAlreadyMemberOfThisGym'] != true) : (match['isAlreadyMemberOfThisGym'] == (mutOn(15903) ? (false) : (true))))) {
+      if (!mutOn(15904)) { _tell((mutOn(15905) ? (!(_isArabic)) : (_isArabic)) ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym'); }
       return null;
     }
 
-    if ((mutOn(15820) ? (await _confirmLink(name, match['email']) == true) : (await _confirmLink(name, match['email']) != (mutOn(15821) ? (false) : (true))))) return null;
+    if ((mutOn(15906) ? (await _confirmLink(name, match['email']) == true) : (await _confirmLink(name, match['email']) != (mutOn(15907) ? (false) : (true))))) return null;
     // Answers with the member number the gym gave them.
     final linked = await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.identityStaffLinkExisting,
@@ -201,7 +224,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       login: NewMemberLogin(
         name: name,
         memberNumber: linked['memberNumber'] as String?,
-        email: (mutOn(15824) ? (!(email.isEmpty)) : mutOn(15825) ? (email.isNotEmpty) : (email.isEmpty)) ? _emailController.text.trim() : email,
+        email: (mutOn(15910) ? (!(email.isEmpty)) : mutOn(15911) ? (email.isNotEmpty) : (email.isEmpty)) ? _emailController.text.trim() : email,
         phone: phone,
         linkedExisting: true,
       ),
@@ -213,37 +236,41 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text((mutOn(15826) ? (!(isArabic)) : (isArabic)) ? 'عضو موجود' : 'Existing member'),
-        content: Text((mutOn(15827) ? (!(isArabic)) : (isArabic))
+        title: Text((mutOn(15912) ? (!(isArabic)) : (isArabic)) ? 'عضو موجود' : 'Existing member'),
+        content: Text((mutOn(15913) ? (!(isArabic)) : (isArabic))
             ? 'يوجد عضو مسجل بهذا الرقم: $name (${email ?? ''}). إضافته إلى صالتك؟'
             : 'A member with this phone already exists: $name (${email ?? ''}). Add them to your gym?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, (mutOn(15828) ? (true) : (false))),
-            child: Text((mutOn(15829) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+            onPressed: () => Navigator.pop(ctx, (mutOn(15914) ? (true) : (false))),
+            child: Text((mutOn(15915) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, (mutOn(15830) ? (false) : (true))),
-            child: Text((mutOn(15831) ? (!(isArabic)) : (isArabic)) ? 'إضافة' : 'Add'),
+            onPressed: () => Navigator.pop(ctx, (mutOn(15916) ? (false) : (true))),
+            child: Text((mutOn(15917) ? (!(isArabic)) : (isArabic)) ? 'إضافة' : 'Add'),
           ),
         ],
       ),
     );
   }
 
+  /// Back stays shut while a member is being added: leaving hid their login details and
+  /// whether the coach and sessions were assigned.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: (mutOn(15918) ? (_loading) : (!_loading)), child: _page());
+
+  Widget _page() {
     final isArabic = _isArabic;
     final trainersAsync = ref.watch(trainersProvider);
     final trainers = assignableTrainers(trainersAsync.valueOrNull ?? const <UserModel>[]);
-    final canSubmit = (mutOn(15832) ? (trainersAsync.hasValue || trainers.isNotEmpty) : (trainersAsync.hasValue && (mutOn(15833) ? (trainers.isEmpty) : (trainers.isNotEmpty))));
+    final canSubmit = (mutOn(15919) ? (trainersAsync.hasValue || trainers.isNotEmpty) : (trainersAsync.hasValue && (mutOn(15920) ? (trainers.isEmpty) : (trainers.isNotEmpty))));
     final canAddCoach =
-        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.addTrainer) ?? (mutOn(15834) ? (true) : (false));
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.addTrainer) ?? (mutOn(15921) ? (true) : (false));
     // pt.trial_sessions: a walk-in can start on a free trial, same as "Assign Trainer".
     final allowTrial = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptTrialSessions);
 
     return Scaffold(
-      appBar: AppBar(title: Text((mutOn(15835) ? (!(isArabic)) : (isArabic)) ? 'إضافة عضو' : 'Add Member')),
+      appBar: AppBar(title: Text((mutOn(15922) ? (!(isArabic)) : (isArabic)) ? 'إضافة عضو' : 'Add Member')),
       body: TabletBody(child: Column(
         children: [
           Expanded(
@@ -262,7 +289,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
                     allowTrial: allowTrial,
                     onChanged: () => setState(() {}),
                     onRetry: () => ref.invalidate(trainersProvider),
-                    onAddCoach: (mutOn(15836) ? (!(canAddCoach)) : (canAddCoach)) ? _addCoach : null,
+                    onAddCoach: (mutOn(15923) ? (!(canAddCoach)) : (canAddCoach)) ? _addCoach : null,
                   ),
                 ],
               ),
@@ -273,9 +300,9 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
             top: false,
             minimum: const EdgeInsets.all(16),
             child: AppButton(
-              text: (mutOn(15837) ? (!(isArabic)) : (isArabic)) ? 'إضافة العضو' : 'Add Member',
+              text: (mutOn(15924) ? (!(isArabic)) : (isArabic)) ? 'إضافة العضو' : 'Add Member',
               isLoading: _loading,
-              onPressed: (mutOn(15838) ? (!(canSubmit)) : (canSubmit)) ? _submit : null,
+              onPressed: (mutOn(15925) ? (!(canSubmit)) : (canSubmit)) ? _submit : null,
             ),
           ),
         ],
@@ -283,38 +310,38 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     );
   }
 
-  String? _required(String? v) => v == null || (mutOn(15841) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(15842) ? (!(_isArabic)) : (_isArabic)) ? 'مطلوب' : 'Required') : null;
+  String? _required(String? v) => v == null || (mutOn(15928) ? (v.trim().isNotEmpty) : (v.trim().isEmpty)) ? ((mutOn(15929) ? (!(_isArabic)) : (_isArabic)) ? 'مطلوب' : 'Required') : null;
 
   // Required: members sign in to the Member app with their email.
   String? _email(String? v) {
     final missing = _required(v);
     if (missing != null) return missing;
-    if ((mutOn(15844) ? (!(RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()))) : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())))) return null;
-    return (mutOn(15845) ? (!(_isArabic)) : (_isArabic)) ? 'بريد إلكتروني غير صالح' : 'Invalid email address';
+    if ((mutOn(15931) ? (!(RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()))) : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())))) return null;
+    return (mutOn(15932) ? (!(_isArabic)) : (_isArabic)) ? 'بريد إلكتروني غير صالح' : 'Invalid email address';
   }
 
   String? _optionalNationalId(String? v) {
     final t = v?.trim() ?? '';
-    if ((mutOn(15846) ? (t.isEmpty && RegExp(r'^\d{14}$').hasMatch(t)) : ((mutOn(15847) ? (t.isNotEmpty) : (t.isEmpty)) || RegExp(r'^\d{14}$').hasMatch(t)))) return null;
-    return (mutOn(15848) ? (!(_isArabic)) : (_isArabic)) ? 'يجب أن يكون 14 رقمًا' : 'Must be 14 digits';
+    if ((mutOn(15933) ? (t.isEmpty && RegExp(r'^\d{14}$').hasMatch(t)) : ((mutOn(15934) ? (t.isNotEmpty) : (t.isEmpty)) || RegExp(r'^\d{14}$').hasMatch(t)))) return null;
+    return (mutOn(15935) ? (!(_isArabic)) : (_isArabic)) ? 'يجب أن يكون 14 رقمًا' : 'Must be 14 digits';
   }
 
   List<Widget> _memberFields(bool isArabic) => [
         AppTextField(
           controller: _firstNameController,
-          label: (mutOn(15849) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
+          label: (mutOn(15936) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
           validator: _required,
         ),
         const SizedBox(height: 16),
         AppTextField(
           controller: _lastNameController,
-          label: (mutOn(15850) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
+          label: (mutOn(15937) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
           validator: _required,
         ),
         const SizedBox(height: 16),
         AppTextField(
           controller: _phoneController,
-          label: (mutOn(15851) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
+          label: (mutOn(15938) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
           keyboardType: TextInputType.phone,
           textDirection: TextDirection.ltr,
           validator: _required,
@@ -322,7 +349,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         const SizedBox(height: 16),
         AppTextField(
           controller: _emailController,
-          label: (mutOn(15852) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
+          label: (mutOn(15939) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
           keyboardType: TextInputType.emailAddress,
           textDirection: TextDirection.ltr,
           validator: _email,
@@ -330,13 +357,13 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         const SizedBox(height: 16),
         AppTextField(
           controller: _nationalIdController,
-          label: (mutOn(15853) ? (!(isArabic)) : (isArabic)) ? 'الرقم القومي (اختياري)' : 'National ID (optional)',
+          label: (mutOn(15940) ? (!(isArabic)) : (isArabic)) ? 'الرقم القومي (اختياري)' : 'National ID (optional)',
           keyboardType: TextInputType.number,
           validator: _optionalNationalId,
         ),
         const SizedBox(height: 12),
         Text(
-          (mutOn(15854) ? (!(isArabic)) : (isArabic))
+          (mutOn(15941) ? (!(isArabic)) : (isArabic))
               ? 'كلمة المرور الأولى للعضو الجديد: $kStaffCreatedAccountPassword'
               : "A new member's first password: $kStaffCreatedAccountPassword",
           style: Theme.of(context).textTheme.bodySmall,
@@ -375,7 +402,7 @@ class _CoachSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          (mutOn(15855) ? (!(isArabic)) : (isArabic)) ? 'المدرب والحصص' : 'Coach and sessions',
+          (mutOn(15942) ? (!(isArabic)) : (isArabic)) ? 'المدرب والحصص' : 'Coach and sessions',
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
@@ -385,14 +412,14 @@ class _CoachSection extends StatelessWidget {
   }
 
   Widget _body(ThemeData theme) {
-    if ((mutOn(15856) ? (!(trainersAsync.isLoading)) : (trainersAsync.isLoading))) return const Center(child: CircularProgressIndicator());
-    if ((mutOn(15857) ? (!(trainersAsync.hasError)) : (trainersAsync.hasError))) {
+    if ((mutOn(15943) ? (!(trainersAsync.isLoading)) : (trainersAsync.isLoading))) return const Center(child: CircularProgressIndicator());
+    if ((mutOn(15944) ? (!(trainersAsync.hasError)) : (trainersAsync.hasError))) {
       return AppErrorWidget(
-        message: (mutOn(15858) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل المدربين' : 'Could not load coaches',
+        message: (mutOn(15945) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل المدربين' : 'Could not load coaches',
         onRetry: onRetry,
       );
     }
-    if ((mutOn(15859) ? (!(trainers.isEmpty)) : mutOn(15860) ? (trainers.isNotEmpty) : (trainers.isEmpty))) return _noCoaches(theme);
+    if ((mutOn(15946) ? (!(trainers.isEmpty)) : mutOn(15947) ? (trainers.isNotEmpty) : (trainers.isEmpty))) return _noCoaches(theme);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -413,7 +440,7 @@ class _CoachSection extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onAddCoach,
               icon: const Icon(Icons.person_add_alt_1, size: 18),
-              label: Text((mutOn(15862) ? (!(isArabic)) : (isArabic)) ? 'مدرب جديد' : 'New coach'),
+              label: Text((mutOn(15949) ? (!(isArabic)) : (isArabic)) ? 'مدرب جديد' : 'New coach'),
             ),
           ),
       ],
@@ -431,7 +458,7 @@ class _CoachSection extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onAddCoach,
           icon: const Icon(Icons.person_add_alt_1),
-          label: Text((mutOn(15864) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add coach'),
+          label: Text((mutOn(15951) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add coach'),
         ),
       ],
     );

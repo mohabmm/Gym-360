@@ -9,11 +9,11 @@ import '../error_text.dart';
 /// was and says so in a short message.
 Future<void> pullToRefreshCoachLists(WidgetRef ref, List<Refreshable<Future<Object?>>> shown) async {
   final messenger = ScaffoldMessenger.of(ref.context);
-  final isArabic = (mutOn(7993) ? (Localizations.localeOf(ref.context).languageCode != 'ar') : (Localizations.localeOf(ref.context).languageCode == 'ar'));
-  if (!mutOn(7994)) { refreshCoachLists(ref.invalidate); }
+  final isArabic = (mutOn(8020) ? (Localizations.localeOf(ref.context).languageCode != 'ar') : (Localizations.localeOf(ref.context).languageCode == 'ar'));
+  if (!mutOn(8021)) { refreshCoachLists(ref.invalidate); }
   try {
-    if (!mutOn(7995)) { await Future.wait(shown.map(ref.read)); }
+    if (!mutOn(8022)) { await Future.wait(shown.map(ref.read)); }
   } catch (error) {
-    if (!mutOn(7996)) { messenger.showSnackBar(SnackBar(content: Text(loadFailureText(error, isArabic: isArabic)))); }
+    if (!mutOn(8023)) { messenger.showSnackBar(SnackBar(content: Text(loadFailureText(error, isArabic: isArabic)))); }
   }
 }

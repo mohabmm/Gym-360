@@ -13,13 +13,13 @@ class NotificationBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(4655) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(4675) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final countAsync = ref.watch(unreadNotificationCountProvider);
     final count = countAsync.valueOrNull ?? 0;
 
     // Bump the badge live when a push arrives.
-    if (!mutOn(4656)) { ref.listen(incomingNotificationProvider, (_, __) {
-      if (!mutOn(4657)) { ref.invalidate(unreadNotificationCountProvider); }
+    if (!mutOn(4676)) { ref.listen(incomingNotificationProvider, (_, __) {
+      if (!mutOn(4677)) { ref.invalidate(unreadNotificationCountProvider); }
     }); }
 
     return Stack(
@@ -27,10 +27,10 @@ class NotificationBell extends ConsumerWidget {
       children: [
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
-          tooltip: (mutOn(4658) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
+          tooltip: (mutOn(4678) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
           onPressed: () => context.go(route),
         ),
-        if ((mutOn(4659) ? (count >= 0) : mutOn(4660) ? (count <= 0) : (count > 0)))
+        if ((mutOn(4679) ? (count >= 0) : mutOn(4680) ? (count <= 0) : (count > 0)))
           Positioned(
             top: 8,
             right: 6,
@@ -42,7 +42,7 @@ class NotificationBell extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                (mutOn(4661) ? (count >= 99) : mutOn(4662) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
+                (mutOn(4681) ? (count >= 99) : mutOn(4682) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,

@@ -1,4 +1,5 @@
 import 'package:gymapp_core/mut_switch.dart'; import '../models/body_metric_model.dart';
+import '../utils/extensions.dart';
 import 'progress_journey_model.dart';
 import 'progress_metric.dart';
 
@@ -18,7 +19,7 @@ class MetricChange {
     required this.tone,
   });
 
-  double get delta => (mutOn(1919) ? (latest + first) : (latest - first));
+  double get delta => (mutOn(1933) ? (latest + first) : (latest - first));
 
   MetricValue get firstValue => MetricValue(first, unit);
   MetricValue get latestValue => MetricValue(latest, unit);
@@ -34,10 +35,10 @@ class WayToTarget {
 
   const WayToTarget({required this.share, required this.target, required this.left});
 
-  bool get isDone => (mutOn(1920) ? (share > 1) : mutOn(1921) ? (share < 1) : (share >= (mutOn(1922) ? (2) : (1))));
+  bool get isDone => (mutOn(1934) ? (share > 1) : mutOn(1935) ? (share < 1) : (share >= (mutOn(1936) ? (2) : (1))));
 
   /// Whole percents, never 100 before the end.
-  int get percent => (mutOn(1923) ? ((share * 100).ceil()) : (((mutOn(1924) ? (share / 100) : (share * (mutOn(1925) ? (101) : (100))))).floor()));
+  int get percent => (mutOn(1937) ? ((share * 100).ceil()) : (((mutOn(1938) ? (share / 100) : (share * (mutOn(1939) ? (101) : (100))))).floor()));
 }
 
 /// One point on a metric's chart.
@@ -87,19 +88,19 @@ class ProgressJourney {
 
   factory ProgressJourney.from(ProgressJourneyModel model) {
     final sorted = [...model.entries]..sort(_byDate);
-    final coachFirst = (mutOn(1926) ? (sorted.where((e) => measuredBy(e) == MeasuredBy.coach).lastOrNull) : (sorted.where((e) => (mutOn(1927) ? (measuredBy(e) != MeasuredBy.coach) : (measuredBy(e) == MeasuredBy.coach))).firstOrNull));
-    final baseline = (mutOn(1928) ? ((sorted.firstOrNull)) : (coachFirst ?? (mutOn(1929) ? (sorted.lastOrNull) : (sorted.firstOrNull))));
-    return ProgressJourney._(sorted, baseline, (mutOn(1930) ? (coachFirst == null || baseline != null) : (coachFirst == null && baseline != null)), model.goal);
+    final coachFirst = (mutOn(1940) ? (sorted.where((e) => measuredBy(e) == MeasuredBy.coach).lastOrNull) : (sorted.where((e) => (mutOn(1941) ? (measuredBy(e) != MeasuredBy.coach) : (measuredBy(e) == MeasuredBy.coach))).firstOrNull));
+    final baseline = (mutOn(1942) ? ((sorted.firstOrNull)) : (coachFirst ?? (mutOn(1943) ? (sorted.lastOrNull) : (sorted.firstOrNull))));
+    return ProgressJourney._(sorted, baseline, (mutOn(1944) ? (coachFirst == null || baseline != null) : (coachFirst == null && baseline != null)), model.goal);
   }
 
   static int _byDate(BodyMetricEntryModel a, BodyMetricEntryModel b) {
     final byDay = dateOf(a).compareTo(dateOf(b));
-    return (mutOn(1933) ? (byDay == 0) : (byDay != (mutOn(1934) ? (1) : (0)))) ? byDay : a.createdAt.compareTo(b.createdAt);
+    return (mutOn(1947) ? (byDay == 0) : (byDay != (mutOn(1948) ? (1) : (0)))) ? byDay : a.createdAt.compareTo(b.createdAt);
   }
 
-  static DateTime dateOf(BodyMetricEntryModel e) => (mutOn(1935) ? ((e.createdAt)) : (DateTime.tryParse(e.date) ?? e.createdAt));
+  static DateTime dateOf(BodyMetricEntryModel e) => (mutOn(1949) ? ((e.createdAt)) : (DateTime.tryParse(e.date) ?? e.createdAt));
 
-  static MeasuredBy measuredBy(BodyMetricEntryModel e) => switch ((mutOn(1936) ? (e.source.toUpperCase()) : (e.source.toLowerCase()))) {
+  static MeasuredBy measuredBy(BodyMetricEntryModel e) => switch ((mutOn(1950) ? (e.source.toUpperCase()) : (e.source.toLowerCase()))) {
         'trainermeasured' => MeasuredBy.coach,
         'inbodyscan' => MeasuredBy.inBody,
         _ => MeasuredBy.member,
@@ -112,12 +113,12 @@ class ProgressJourney {
   /// member logs the next ones. Mirrors the server rule (Progress.CoachMeasurement.Forbidden).
   bool coachMayMeasure(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
-    return (mutOn(1938) ? (entries.any((e) {
+    return (mutOn(1952) ? (entries.any((e) {
       final d = dateOf(e);
       return !DateTime(d.year, d.month, d.day).isBefore(today);
     })) : (entries.every((e) {
       final d = dateOf(e);
-      return (mutOn(1939) ? (DateTime(d.year, d.month, d.day).isBefore(today)) : (!(mutOn(1940) ? (DateTime(d.year, d.month, d.day).isAfter(today)) : (DateTime(d.year, d.month, d.day).isBefore(today)))));
+      return (mutOn(1953) ? (DateTime(d.year, d.month, d.day).isBefore(today)) : (!(mutOn(1954) ? (DateTime(d.year, d.month, d.day).isAfter(today)) : (DateTime(d.year, d.month, d.day).isBefore(today)))));
     })));
   }
 
@@ -125,28 +126,27 @@ class ProgressJourney {
   List<BodyMetricEntryModel> get fromDayOne {
     final start = baseline;
     if (start == null) return const [];
-    return entries.skipWhile((e) => (mutOn(1942) ? (identical(e, start)) : (!identical(e, start)))).toList();
+    return entries.skipWhile((e) => (mutOn(1956) ? (identical(e, start)) : (!identical(e, start)))).toList();
   }
 
   /// True while day one is the only check-in.
-  bool get hasOnlyBaseline => (mutOn(1943) ? (fromDayOne.length != 1) : (fromDayOne.length == (mutOn(1944) ? (2) : (1))));
+  bool get hasOnlyBaseline => (mutOn(1957) ? (fromDayOne.length != 1) : (fromDayOne.length == (mutOn(1958) ? (2) : (1))));
 
-  BodyMetricEntryModel? get latest => (mutOn(1945) ? (entries.firstOrNull) : (entries.lastOrNull));
+  BodyMetricEntryModel? get latest => (mutOn(1959) ? (entries.firstOrNull) : (entries.lastOrNull));
 
   DateTime? get startDate => baseline == null ? null : dateOf(baseline!);
 
   int daysSinceStart(DateTime now) {
     final start = startDate;
-    if (start == null) return (mutOn(1948) ? (1) : (0));
-    final today = DateTime(now.year, now.month, now.day);
-    return today.difference(DateTime(start.year, start.month, start.day)).inDays.clamp((mutOn(1949) ? (1) : (0)), (mutOn(1950) ? (2) : (1)) << (mutOn(1951) ? (31) : (30)));
+    if (start == null) return (mutOn(1962) ? (1) : (0));
+    return now.calendarDaysSince(start).clamp((mutOn(1963) ? (1) : (0)), (mutOn(1964) ? (2) : (1)) << (mutOn(1965) ? (31) : (30)));
   }
 
   /// Day one → latest for [metric]; null without at least two readings from day one on.
   MetricChange? change(ProgressMetric metric) {
     final readings = fromDayOne.where((e) => metric.valueOf(e) != null).toList();
-    if ((mutOn(1953) ? (readings.length <= 2) : mutOn(1954) ? (readings.length >= 2) : (readings.length < (mutOn(1955) ? (3) : (2))))) return null;
-    return _changeBetween(metric, (mutOn(1956) ? (readings.last) : (readings.first)), (mutOn(1957) ? (readings.first) : (readings.last)));
+    if ((mutOn(1967) ? (readings.length <= 2) : mutOn(1968) ? (readings.length >= 2) : (readings.length < (mutOn(1969) ? (3) : (2))))) return null;
+    return _changeBetween(metric, (mutOn(1970) ? (readings.last) : (readings.first)), (mutOn(1971) ? (readings.first) : (readings.last)));
   }
 
   MetricChange _changeBetween(ProgressMetric metric, BodyMetricEntryModel from, BodyMetricEntryModel to) {
@@ -157,12 +157,12 @@ class ProgressJourney {
       first: first,
       latest: last,
       unit: metric.unitFor(to),
-      tone: metric.toneFor((mutOn(1958) ? (last + first) : (last - first)), goalType),
+      tone: metric.toneFor((mutOn(1972) ? (last + first) : (last - first)), goalType),
     );
   }
 
   /// What to say first: the weight, or the first metric that was measured again.
-  MetricChange? get headline => (mutOn(1959) ? (changes.lastOrNull) : (changes.firstOrNull));
+  MetricChange? get headline => (mutOn(1973) ? (changes.lastOrNull) : (changes.firstOrNull));
 
   /// Every metric's change since day one, in display order.
   List<MetricChange> get changes => [
@@ -172,36 +172,36 @@ class ProgressJourney {
 
   /// The changes that move towards the goal, biggest relative one first.
   List<MetricChange> get wins {
-    double share(MetricChange c) => (mutOn(1960) ? (c.first != 0) : (c.first == (mutOn(1962) ? (1) : (0)))) ? (mutOn(1963) ? (1) : (0)) : ((mutOn(1964) ? (c.delta * c.first) : (c.delta / c.first))).abs();
-    return changes.where((c) => (mutOn(1966) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))).toList()..sort((a, b) => share(b).compareTo(share(a)));
+    double share(MetricChange c) => (mutOn(1974) ? (c.first != 0) : (c.first == (mutOn(1976) ? (1) : (0)))) ? (mutOn(1977) ? (1) : (0)) : ((mutOn(1978) ? (c.delta * c.first) : (c.delta / c.first))).abs();
+    return changes.where((c) => (mutOn(1980) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))).toList()..sort((a, b) => share(b).compareTo(share(a)));
   }
 
   /// Every metric with at least one reading from day one on, in display order.
   List<ProgressMetric> get trackedMetrics =>
-      ProgressMetric.values.where((m) => (mutOn(1967) ? (fromDayOne.every((e) => m.valueOf(e) != null)) : (fromDayOne.any((e) => m.valueOf(e) != null)))).toList();
+      ProgressMetric.values.where((m) => (mutOn(1981) ? (fromDayOne.every((e) => m.valueOf(e) != null)) : (fromDayOne.any((e) => m.valueOf(e) != null)))).toList();
 
   /// Chip groups that have data.
   List<MetricGroup> get trackedGroups {
     final tracked = trackedMetrics.toSet();
-    return MetricGroup.values.where((g) => (mutOn(1969) ? (g.metrics.every(tracked.contains)) : (g.metrics.any(tracked.contains)))).toList();
+    return MetricGroup.values.where((g) => (mutOn(1983) ? (g.metrics.every(tracked.contains)) : (g.metrics.any(tracked.contains)))).toList();
   }
 
   /// Chart points for [metric] from day one on.
   List<MetricPoint> series(ProgressMetric metric) => [
         for (final e in fromDayOne)
           if (metric.valueOf(e) case final v?)
-            MetricPoint(date: dateOf(e), value: v, coachMeasured: (mutOn(1970) ? (measuredBy(e) != MeasuredBy.coach) : (measuredBy(e) == MeasuredBy.coach))),
+            MetricPoint(date: dateOf(e), value: v, coachMeasured: (mutOn(1984) ? (measuredBy(e) != MeasuredBy.coach) : (measuredBy(e) == MeasuredBy.coach))),
       ];
 
   /// Share (0–1) of the way from the day-one weight to the target weight; null without a target.
   double? get targetProgress {
-    final target = goal?.targetWeight;
+    final target = goal?.realTarget;
     final start = _startWeight;
     if (target == null || start == null) return null;
     final distance = start - target;
-    if ((mutOn(1975) ? (distance.abs() <= ProgressMetric.noChange) : mutOn(1976) ? (distance.abs() >= ProgressMetric.noChange) : (distance.abs() < ProgressMetric.noChange))) return null;
+    if ((mutOn(1989) ? (distance.abs() <= ProgressMetric.noChange) : mutOn(1990) ? (distance.abs() >= ProgressMetric.noChange) : (distance.abs() < ProgressMetric.noChange))) return null;
     final now = change(ProgressMetric.weight)?.latest ?? start;
-    return ((start - now) / distance).clamp((mutOn(1980) ? (1.0) : (0.0)), (mutOn(1981) ? (2.0) : (1.0)));
+    return ((start - now) / distance).clamp((mutOn(1994) ? (1.0) : (0.0)), (mutOn(1995) ? (2.0) : (1.0)));
   }
 
   /// The same way in kilos, to say it in words; null without a target.
@@ -209,13 +209,13 @@ class ProgressJourney {
     final share = targetProgress;
     if (share == null) return null;
     // A share means there is a target and a weight to measure it from.
-    final target = goal!.targetWeight!;
-    final left = ((mutOn(1983) ? (currentWeight! + target) : (currentWeight! - target))).abs();
+    final target = goal!.realTarget!;
+    final left = ((mutOn(1997) ? (currentWeight! + target) : (currentWeight! - target))).abs();
     return WayToTarget(share: share, target: MetricValue(target, MetricValue.kg), left: MetricValue(left, MetricValue.kg));
   }
 
   /// The most recent weight (kg): the latest reading, or day one while it is the only one.
-  double? get currentWeight => (mutOn(1984) ? ((_startWeight)) : (change(ProgressMetric.weight)?.latest ?? _startWeight));
+  double? get currentWeight => (mutOn(1998) ? ((_startWeight)) : (change(ProgressMetric.weight)?.latest ?? _startWeight));
 
   /// Day-one weight (from the weight change, or the baseline entry while it is the only reading).
   double? get _startWeight {
@@ -230,8 +230,8 @@ class ProgressJourney {
     final items = <CheckIn>[];
     for (var i = 0; i < entries.length; i++) {
       final entry = entries[i];
-      final previous = (mutOn(1988) ? (i != 0) : (i == (mutOn(1989) ? (1) : (0)))) ? null : entries[(mutOn(1990) ? (i + 1) : (i - (mutOn(1991) ? (2) : (1))))];
-      if (!mutOn(1992)) { items.add(CheckIn(
+      final previous = (mutOn(2002) ? (i != 0) : (i == (mutOn(2003) ? (1) : (0)))) ? null : entries[(mutOn(2004) ? (i + 1) : (i - (mutOn(2005) ? (2) : (1))))];
+      if (!mutOn(2006)) { items.add(CheckIn(
         entry: entry,
         date: dateOf(entry),
         changes: previous == null ? const [] : _changesSince(previous, entry),
@@ -246,7 +246,7 @@ class ProgressJourney {
   List<CheckInReading> readingsOf(BodyMetricEntryModel entry) {
     final index = entries.indexWhere((e) => identical(e, entry));
     final start = baseline;
-    final afterDayOne = (mutOn(1994) ? (start != null || index > entries.indexWhere((e) => identical(e, start))) : (start != null && (mutOn(1996) ? (index >= entries.indexWhere((e) => identical(e, start))) : mutOn(1997) ? (index <= entries.indexWhere((e) => identical(e, start))) : (index > entries.indexWhere((e) => identical(e, start))))));
+    final afterDayOne = (mutOn(2008) ? (start != null || index > entries.indexWhere((e) => identical(e, start))) : (start != null && (mutOn(2010) ? (index >= entries.indexWhere((e) => identical(e, start))) : mutOn(2011) ? (index <= entries.indexWhere((e) => identical(e, start))) : (index > entries.indexWhere((e) => identical(e, start))))));
     return [
       for (final m in ProgressMetric.values)
         if (m.valueOf(entry) case final value?)
@@ -254,7 +254,7 @@ class ProgressJourney {
             metric: m,
             value: MetricValue(value, m.unitFor(entry)),
             sincePrevious: _changeFrom(m, _lastWith(m, before: index), entry),
-            sinceDayOne: (mutOn(1998) ? (!(afterDayOne)) : (afterDayOne)) ? _changeFrom(m, start, entry) : null,
+            sinceDayOne: (mutOn(2012) ? (!(afterDayOne)) : (afterDayOne)) ? _changeFrom(m, start, entry) : null,
           ),
     ];
   }

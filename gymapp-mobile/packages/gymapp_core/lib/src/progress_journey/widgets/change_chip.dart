@@ -31,14 +31,14 @@ class ChangeChip extends StatelessWidget {
     final color = toneColor(tone);
     final text = Theme.of(context).textTheme;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: (mutOn(2088) ? (!(large)) : (large)) ? 12 : 8, vertical: (mutOn(2089) ? (!(large)) : (large)) ? 6 : 3),
+      padding: EdgeInsets.symmetric(horizontal: (mutOn(2110) ? (!(large)) : (large)) ? 12 : 8, vertical: (mutOn(2111) ? (!(large)) : (large)) ? 6 : 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         strings.delta(change),
-        style: ((mutOn(2090) ? (!(large)) : (large)) ? text.titleSmall : text.labelSmall)?.copyWith(color: color, fontWeight: FontWeight.w700),
+        style: ((mutOn(2112) ? (!(large)) : (large)) ? text.titleSmall : text.labelSmall)?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

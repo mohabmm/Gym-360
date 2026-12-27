@@ -27,9 +27,9 @@ class InBodyScanRequest {
       );
 
   Map<String, dynamic> toJson() => {
-        'date': '${date.year.toString().padLeft((mutOn(5729) ? (5) : (4)), '0')}-'
-            '${date.month.toString().padLeft((mutOn(5730) ? (3) : (2)), '0')}-'
-            '${date.day.toString().padLeft((mutOn(5731) ? (3) : (2)), '0')}',
+        'date': '${date.year.toString().padLeft((mutOn(5753) ? (5) : (4)), '0')}-'
+            '${date.month.toString().padLeft((mutOn(5754) ? (3) : (2)), '0')}-'
+            '${date.day.toString().padLeft((mutOn(5755) ? (3) : (2)), '0')}',
         if (weightKg != null) 'weightKg': weightKg,
         if (heightCm != null) 'heightCm': heightCm,
         if (bodyFatPercentage != null) 'bodyFatPercentage': bodyFatPercentage,

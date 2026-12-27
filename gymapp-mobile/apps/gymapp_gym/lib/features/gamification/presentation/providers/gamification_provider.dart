@@ -10,14 +10,14 @@ Map<String, dynamic> _normalizeTrainerLeaderboardEntry(
     Map<String, dynamic> json, int index) {
   return {
     ...json,
-    'rank': (mutOn(15656) ? (index - 1) : (index + (mutOn(15657) ? (2) : (1)))),
-    'trainerName': (mutOn(15658) ? (('Trainer')) : ((json['trainerName'] as String?) ?? 'Trainer')),
+    'rank': (mutOn(15737) ? (index - 1) : (index + (mutOn(15738) ? (2) : (1)))),
+    'trainerName': (mutOn(15739) ? (('Trainer')) : ((json['trainerName'] as String?) ?? 'Trainer')),
     'trainerPhotoUrl': json['trainerPhotoUrl'] as String?,
-    'averageRating': (mutOn(15659) ? ((0.0)) : ((json['averageRating'] as num?)?.toDouble() ?? (mutOn(15660) ? (1.0) : (0.0)))),
-    'sessionsThisMonth': (mutOn(15661) ? ((0)) : ((mutOn(15662) ? (((json['sessionCount'] as num?)?.toInt())) : ((json['sessionsThisMonth'] as num?)?.toInt() ??
-        (json['sessionCount'] as num?)?.toInt())) ?? (mutOn(15663) ? (1) : (0)))),
-    'isCoachOfMonth': (mutOn(15664) ? ((false)) : ((mutOn(15665) ? ((json['isCoachOfTheMonth'] as bool?)) : (json['isCoachOfMonth'] as bool? ??
-        json['isCoachOfTheMonth'] as bool?)) ?? (mutOn(15666) ? (true) : (false)))),
+    'averageRating': (mutOn(15740) ? ((0.0)) : ((json['averageRating'] as num?)?.toDouble() ?? (mutOn(15741) ? (1.0) : (0.0)))),
+    'sessionsThisMonth': (mutOn(15742) ? ((0)) : ((mutOn(15743) ? (((json['sessionCount'] as num?)?.toInt())) : ((json['sessionsThisMonth'] as num?)?.toInt() ??
+        (json['sessionCount'] as num?)?.toInt())) ?? (mutOn(15744) ? (1) : (0)))),
+    'isCoachOfMonth': (mutOn(15745) ? ((false)) : ((mutOn(15746) ? ((json['isCoachOfTheMonth'] as bool?)) : (json['isCoachOfMonth'] as bool? ??
+        json['isCoachOfTheMonth'] as bool?)) ?? (mutOn(15747) ? (true) : (false)))),
   };
 }
 
@@ -25,7 +25,7 @@ final trainerLeaderboardProvider =
     FutureProvider.autoDispose<List<TrainerLeaderboardEntryModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if ((mutOn(15667) ? (!(gymId.isEmpty)) : mutOn(15668) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
+  if ((mutOn(15748) ? (!(gymId.isEmpty)) : mutOn(15749) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   return apiClient.get<List<TrainerLeaderboardEntryModel>>(
     ApiEndpoints.trainerLeaderboard,
     queryParameters: {'gymId': gymId},
@@ -47,7 +47,7 @@ final memberLeaderboardProvider =
     FutureProvider.autoDispose<List<LeaderboardEntryModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if ((mutOn(15669) ? (!(gymId.isEmpty)) : mutOn(15670) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
+  if ((mutOn(15750) ? (!(gymId.isEmpty)) : mutOn(15751) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   final type = ref.watch(selectedMemberLeaderboardTypeProvider);
   final leaderboard = await apiClient.get<LeaderboardModel>(
     ApiEndpoints.leaderboardByType(LeaderboardType(type)),
@@ -74,7 +74,7 @@ final testimonialsProvider =
     FutureProvider.autoDispose<List<PendingTestimonialModel>>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(currentGymIdProvider);
-  if ((mutOn(15671) ? (!(gymId.isEmpty)) : mutOn(15672) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
+  if ((mutOn(15752) ? (!(gymId.isEmpty)) : mutOn(15753) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return const [];
   return apiClient.get<List<PendingTestimonialModel>>(
     ApiEndpoints.testimonialsPending,
     queryParameters: {'gymId': gymId},

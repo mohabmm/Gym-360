@@ -46,8 +46,8 @@ class MeasurementSaveBar extends StatelessWidget {
             const SizedBox(width: 12),
             FilledButton.icon(
               key: const ValueKey('save-measurements'),
-              onPressed: (mutOn(1895) ? (saving && reason != null) : (saving || reason != null)) ? null : onSave,
-              icon: (mutOn(1897) ? (!(saving)) : (saving))
+              onPressed: (mutOn(1909) ? (saving && reason != null) : (saving || reason != null)) ? null : onSave,
+              icon: (mutOn(1911) ? (!(saving)) : (saving))
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check),
               label: Text(strings.saveCount(filled)),

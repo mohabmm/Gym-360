@@ -25,7 +25,7 @@ class CoachNotificationPrefs {
 
   factory CoachNotificationPrefs.fromJson(Map<String, dynamic> json) => CoachNotificationPrefs(
         {
-          for (final p in ((mutOn(13243) ? ((const [])) : (json['preferences'] as List? ?? const []))))
+          for (final p in ((mutOn(13324) ? ((const [])) : (json['preferences'] as List? ?? const []))))
             '${(p as Map)['notificationType']}': Map<String, dynamic>.from(p),
         },
         quietHoursStart: json['quietHoursStart'],
@@ -33,13 +33,13 @@ class CoachNotificationPrefs {
       );
 
   /// On unless the coach switched it off (the server's own default).
-  bool isOn(CoachNotification kind) => (mutOn(13244) ? (_byType[kind.serverType]?['pushEnabled'] == false) : (_byType[kind.serverType]?['pushEnabled'] != (mutOn(13245) ? (true) : (false))));
+  bool isOn(CoachNotification kind) => (mutOn(13325) ? (_byType[kind.serverType]?['pushEnabled'] == false) : (_byType[kind.serverType]?['pushEnabled'] != (mutOn(13326) ? (true) : (false))));
 
   Map<String, dynamic> _entry(CoachNotification kind, bool on) => {
         'notificationType': kind.serverType,
         'pushEnabled': on,
         // The in-app list is not what this switch is about: left as the server has it.
-        'inAppEnabled': (mutOn(13246) ? (_byType[kind.serverType]?['inAppEnabled'] == false) : (_byType[kind.serverType]?['inAppEnabled'] != (mutOn(13247) ? (true) : (false)))),
+        'inAppEnabled': (mutOn(13327) ? (_byType[kind.serverType]?['inAppEnabled'] == false) : (_byType[kind.serverType]?['inAppEnabled'] != (mutOn(13328) ? (true) : (false)))),
       };
 
   CoachNotificationPrefs _with(CoachNotification kind, bool on) => CoachNotificationPrefs(
@@ -65,17 +65,17 @@ class CoachNotificationPrefsNotifier extends AutoDisposeAsyncNotifier<CoachNotif
   /// Shows the switch moved at once and saves it; puts it back and rethrows when saving fails.
   Future<void> set(CoachNotification kind, bool on) async {
     final before = await future;
-    if (!mutOn(13250)) { state = AsyncData(before._with(kind, on)); }
+    if (!mutOn(13331)) { state = AsyncData(before._with(kind, on)); }
     try {
-      if (!mutOn(13251)) { await ref.read(apiClientProvider).putVoid(ApiEndpoints.notificationPreferences, data: {
+      if (!mutOn(13332)) { await ref.read(apiClientProvider).putVoid(ApiEndpoints.notificationPreferences, data: {
         if (_gymId != null) 'gymId': _gymId,
         'preferences': [before._entry(kind, on)],
         'quietHoursStart': before.quietHoursStart,
         'quietHoursEnd': before.quietHoursEnd,
       }); }
     } catch (_) {
-      if (!mutOn(13253)) { state = AsyncData(before); }
-      if (!mutOn(13254)) { rethrow; }
+      if (!mutOn(13334)) { state = AsyncData(before); }
+      if (!mutOn(13335)) { rethrow; }
     }
   }
 }

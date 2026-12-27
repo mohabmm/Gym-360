@@ -43,7 +43,7 @@ class ClientDietTab extends ConsumerWidget {
     final plan = diet.plan;
     if (plan == null) return [_NoDiet(s: s, onGive: give)];
     return [
-      if ((mutOn(9008) ? (!(diet.lastWeek.isNotEmpty)) : mutOn(9009) ? (diet.lastWeek.isEmpty) : (diet.lastWeek.isNotEmpty))) ...[
+      if ((mutOn(9051) ? (!(diet.lastWeek.isNotEmpty)) : mutOn(9052) ? (diet.lastWeek.isEmpty) : (diet.lastWeek.isNotEmpty))) ...[
         DietWeekCard(week: DietWeek(diet.lastWeek), s: s),
         const SizedBox(height: 12),
       ],

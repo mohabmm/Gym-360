@@ -57,7 +57,7 @@ class TelemetryService {
     Dio? dio,
   })  : _appName = appName,
         _storage = storage,
-        _dio = (mutOn(2698) ? ((Dio(BaseOptions(
+        _dio = (mutOn(2713) ? ((Dio(BaseOptions(
               baseUrl: baseUrl,
               // Deliberately short: telemetry must never delay or block the app.
               connectTimeout: const Duration(seconds: 5),
@@ -113,29 +113,29 @@ class TelemetryService {
   /// timer, and re-sends anything queued from a previous session. Safe to call
   /// more than once. Never throws — telemetry must not break app startup.
   Future<void> init() async {
-    if ((mutOn(2699) ? (_initialized && !enabled) : (_initialized || (mutOn(2700) ? (enabled) : (!enabled))))) return;
-    if (!mutOn(2701)) { _initialized = (mutOn(2702) ? (false) : (true)); }
+    if ((mutOn(2714) ? (_initialized && !enabled) : (_initialized || (mutOn(2715) ? (enabled) : (!enabled))))) return;
+    if (!mutOn(2716)) { _initialized = (mutOn(2717) ? (false) : (true)); }
     try {
       final info = await PackageInfo.fromPlatform();
-      if (!mutOn(2703)) { _appVersion = '${info.version}+${info.buildNumber}'; }
+      if (!mutOn(2718)) { _appVersion = '${info.version}+${info.buildNumber}'; }
     } catch (_) {/* keep nulls */}
     try {
       final deviceInfo = DeviceInfoPlugin();
-      if ((mutOn(2704) ? (!(Platform.isAndroid)) : (Platform.isAndroid))) {
+      if ((mutOn(2719) ? (!(Platform.isAndroid)) : (Platform.isAndroid))) {
         final a = await deviceInfo.androidInfo;
-        if (!mutOn(2705)) { _osName = 'android'; }
-        if (!mutOn(2706)) { _osVersion = a.version.release; }
-        if (!mutOn(2707)) { _deviceModel = '${a.manufacturer} ${a.model}'; }
-      } else if ((mutOn(2708) ? (!(Platform.isIOS)) : (Platform.isIOS))) {
+        if (!mutOn(2720)) { _osName = 'android'; }
+        if (!mutOn(2721)) { _osVersion = a.version.release; }
+        if (!mutOn(2722)) { _deviceModel = '${a.manufacturer} ${a.model}'; }
+      } else if ((mutOn(2723) ? (!(Platform.isIOS)) : (Platform.isIOS))) {
         final i = await deviceInfo.iosInfo;
-        if (!mutOn(2709)) { _osName = 'ios'; }
-        if (!mutOn(2710)) { _osVersion = i.systemVersion; }
-        if (!mutOn(2711)) { _deviceModel = i.utsname.machine; }
+        if (!mutOn(2724)) { _osName = 'ios'; }
+        if (!mutOn(2725)) { _osVersion = i.systemVersion; }
+        if (!mutOn(2726)) { _deviceModel = i.utsname.machine; }
       }
     } catch (_) {/* keep nulls */}
 
-    if (!mutOn(2712)) { _timer = Timer.periodic(flushInterval, (_) => unawaited(flush())); }
-    if (!mutOn(2713)) { unawaited(_reflushPersisted()); }
+    if (!mutOn(2727)) { _timer = Timer.periodic(flushInterval, (_) => unawaited(flush())); }
+    if (!mutOn(2728)) { unawaited(_reflushPersisted()); }
   }
 
   /// Logs a structured message. Heavy lifting (context, redaction, enqueue) is
@@ -147,13 +147,13 @@ class TelemetryService {
     StackTrace? stackTrace,
     Map<String, dynamic>? attributes,
   }) {
-    if ((mutOn(2714) ? (enabled) : (!enabled))) return;
+    if ((mutOn(2729) ? (enabled) : (!enabled))) return;
     // Release-mode volume control: drop low-severity records.
-    if ((mutOn(2715) ? (kReleaseMode || level.rank < minReleaseLevel.rank) : (kReleaseMode && (mutOn(2716) ? (level.rank <= minReleaseLevel.rank) : mutOn(2717) ? (level.rank >= minReleaseLevel.rank) : (level.rank < minReleaseLevel.rank))))) return;
+    if ((mutOn(2730) ? (kReleaseMode || level.rank < minReleaseLevel.rank) : (kReleaseMode && (mutOn(2731) ? (level.rank <= minReleaseLevel.rank) : mutOn(2732) ? (level.rank >= minReleaseLevel.rank) : (level.rank < minReleaseLevel.rank))))) return;
 
     final record = <String, dynamic>{
       'level': level.wire,
-      'message': _truncate(message, (mutOn(2718) ? (4001) : (4000))),
+      'message': _truncate(message, (mutOn(2733) ? (4001) : (4000))),
       'app': _appName,
       'appVersion': _appVersion,
       'os': _osName,
@@ -162,11 +162,11 @@ class TelemetryService {
       'route': _currentRoute,
       'clientTs': DateTime.now().toUtc().toIso8601String(),
       if (error != null) 'errorType': error.runtimeType.toString(),
-      if (stackTrace != null) 'stackTrace': _truncate(stackTrace.toString(), (mutOn(2721) ? (16001) : (16000))),
-      if (attributes != null && (mutOn(2724) ? (attributes.isEmpty) : (attributes.isNotEmpty)))
+      if (stackTrace != null) 'stackTrace': _truncate(stackTrace.toString(), (mutOn(2736) ? (16001) : (16000))),
+      if (attributes != null && (mutOn(2739) ? (attributes.isEmpty) : (attributes.isNotEmpty)))
         'attributes': _redactAttributes(attributes),
     };
-    if (!mutOn(2725)) { _enqueue(record); }
+    if (!mutOn(2740)) { _enqueue(record); }
   }
 
   /// Records an uncaught Dart error (from FlutterError.onError,
@@ -203,7 +203,7 @@ class TelemetryService {
   }) {
     log(
       level,
-      (mutOn(2727) ? (('API ${statusCode ?? '?'} $method ${_scrubPath(path)}')) : (message ?? 'API ${(mutOn(2728) ? (('?')) : (statusCode ?? '?'))} $method ${_scrubPath(path)}')),
+      (mutOn(2742) ? (('API ${statusCode ?? '?'} $method ${_scrubPath(path)}')) : (message ?? 'API ${(mutOn(2743) ? (('?')) : (statusCode ?? '?'))} $method ${_scrubPath(path)}')),
       attributes: {
         'http.method': method,
         'http.path': _scrubPath(path),
@@ -215,43 +215,43 @@ class TelemetryService {
   }
 
   void _enqueue(Map<String, dynamic> record) {
-    if ((mutOn(2732) ? (_buffer.length > maxQueue) : mutOn(2733) ? (_buffer.length < maxQueue) : (_buffer.length >= maxQueue))) {
+    if ((mutOn(2747) ? (_buffer.length > maxQueue) : mutOn(2748) ? (_buffer.length < maxQueue) : (_buffer.length >= maxQueue))) {
       // Crash-loop guard: drop oldest, count it, report the count later.
-      if (!mutOn(2734)) { _buffer.removeAt((mutOn(2735) ? (1) : (0))); }
-      if (!mutOn(2736)) { _dropped++; }
+      if (!mutOn(2749)) { _buffer.removeAt((mutOn(2750) ? (1) : (0))); }
+      if (!mutOn(2751)) { _dropped++; }
     }
-    if (!mutOn(2737)) { _buffer.add(record); }
-    if ((mutOn(2738) ? (_buffer.length > batchSize) : mutOn(2739) ? (_buffer.length < batchSize) : (_buffer.length >= batchSize))) if (!mutOn(2740)) { unawaited(flush()); }
+    if (!mutOn(2752)) { _buffer.add(record); }
+    if ((mutOn(2753) ? (_buffer.length > batchSize) : mutOn(2754) ? (_buffer.length < batchSize) : (_buffer.length >= batchSize))) if (!mutOn(2755)) { unawaited(flush()); }
   }
 
   /// Sends all buffered + persisted records. Never throws. On network failure
   /// the batch is persisted for the next attempt.
   Future<void> flush() async {
-    if ((mutOn(2741) ? (!enabled && _flushing) : ((mutOn(2742) ? (enabled) : (!enabled)) || _flushing))) return;
-    if ((mutOn(2743) ? (_buffer.isEmpty || _dropped == 0) : ((mutOn(2744) ? (_buffer.isNotEmpty) : (_buffer.isEmpty)) && (mutOn(2745) ? (_dropped != 0) : (_dropped == (mutOn(2746) ? (1) : (0))))))) return;
-    if (!mutOn(2747)) { _flushing = (mutOn(2748) ? (false) : (true)); }
+    if ((mutOn(2756) ? (!enabled && _flushing) : ((mutOn(2757) ? (enabled) : (!enabled)) || _flushing))) return;
+    if ((mutOn(2758) ? (_buffer.isEmpty || _dropped == 0) : ((mutOn(2759) ? (_buffer.isNotEmpty) : (_buffer.isEmpty)) && (mutOn(2760) ? (_dropped != 0) : (_dropped == (mutOn(2761) ? (1) : (0))))))) return;
+    if (!mutOn(2762)) { _flushing = (mutOn(2763) ? (false) : (true)); }
     try {
       final batch = List<Map<String, dynamic>>.from(_buffer);
-      if (!mutOn(2749)) { _buffer.clear(); }
-      if ((mutOn(2750) ? (_dropped >= 0) : mutOn(2751) ? (_dropped <= 0) : (_dropped > (mutOn(2752) ? (1) : (0))))) {
-        if (!mutOn(2753)) { batch.add(_metaDroppedRecord(_dropped)); }
-        if (!mutOn(2754)) { _dropped = (mutOn(2755) ? (1) : (0)); }
+      if (!mutOn(2764)) { _buffer.clear(); }
+      if ((mutOn(2765) ? (_dropped >= 0) : mutOn(2766) ? (_dropped <= 0) : (_dropped > (mutOn(2767) ? (1) : (0))))) {
+        if (!mutOn(2768)) { batch.add(_metaDroppedRecord(_dropped)); }
+        if (!mutOn(2769)) { _dropped = (mutOn(2770) ? (1) : (0)); }
       }
       final ok = await _post(batch);
-      if ((mutOn(2756) ? (ok) : (!ok))) {
-        if (!mutOn(2757)) { await _persist(batch); }
+      if ((mutOn(2771) ? (ok) : (!ok))) {
+        if (!mutOn(2772)) { await _persist(batch); }
       } else {
-        if (!mutOn(2758)) { await _reflushPersisted(); }
+        if (!mutOn(2773)) { await _reflushPersisted(); }
       }
     } catch (_) {
       // swallow — telemetry failure must never surface to the user
     } finally {
-      if (!mutOn(2759)) { _flushing = (mutOn(2760) ? (true) : (false)); }
+      if (!mutOn(2774)) { _flushing = (mutOn(2775) ? (true) : (false)); }
     }
   }
 
   Future<bool> _post(List<Map<String, dynamic>> records) async {
-    if ((mutOn(2761) ? (!(records.isEmpty)) : mutOn(2762) ? (records.isNotEmpty) : (records.isEmpty))) return (mutOn(2763) ? (false) : (true));
+    if ((mutOn(2776) ? (!(records.isEmpty)) : mutOn(2777) ? (records.isNotEmpty) : (records.isEmpty))) return (mutOn(2778) ? (false) : (true));
     try {
       // Best-effort auth context. The backend re-derives user/gym from the JWT
       // and ignores client-supplied ids, so this is only a fallback hint.
@@ -262,17 +262,17 @@ class TelemetryService {
         options: Options(
           headers: token != null ? {'Authorization': 'Bearer $token'} : null,
           // Don't let a 4xx/5xx throw — we decide retry based on the code.
-          validateStatus: (_) => (mutOn(2765) ? (false) : (true)),
+          validateStatus: (_) => (mutOn(2780) ? (false) : (true)),
         ),
       );
-      final status = (mutOn(2766) ? ((0)) : (resp.statusCode ?? (mutOn(2767) ? (1) : (0))));
+      final status = (mutOn(2781) ? ((0)) : (resp.statusCode ?? (mutOn(2782) ? (1) : (0))));
       // 2xx = delivered. 4xx (except 429) = our fault, retrying won't help:
       // drop so a malformed batch can't wedge the queue forever.
-      if ((mutOn(2768) ? (status >= 200 || status < 300) : ((mutOn(2769) ? (status > 200) : mutOn(2770) ? (status < 200) : (status >= (mutOn(2771) ? (201) : (200)))) && (mutOn(2772) ? (status <= 300) : mutOn(2773) ? (status >= 300) : (status < (mutOn(2774) ? (301) : (300))))))) return (mutOn(2775) ? (false) : (true));
-      if ((mutOn(2776) ? (status >= 400 && status < 500 || status != 429) : ((mutOn(2777) ? (status >= 400 || status < 500) : ((mutOn(2778) ? (status > 400) : mutOn(2779) ? (status < 400) : (status >= (mutOn(2780) ? (401) : (400)))) && (mutOn(2781) ? (status <= 500) : mutOn(2782) ? (status >= 500) : (status < (mutOn(2783) ? (501) : (500)))))) && (mutOn(2784) ? (status == 429) : (status != (mutOn(2785) ? (430) : (429))))))) return (mutOn(2786) ? (false) : (true));
-      return (mutOn(2787) ? (true) : (false)); // 5xx / 429 / network → retry later
+      if ((mutOn(2783) ? (status >= 200 || status < 300) : ((mutOn(2784) ? (status > 200) : mutOn(2785) ? (status < 200) : (status >= (mutOn(2786) ? (201) : (200)))) && (mutOn(2787) ? (status <= 300) : mutOn(2788) ? (status >= 300) : (status < (mutOn(2789) ? (301) : (300))))))) return (mutOn(2790) ? (false) : (true));
+      if ((mutOn(2791) ? (status >= 400 && status < 500 || status != 429) : ((mutOn(2792) ? (status >= 400 || status < 500) : ((mutOn(2793) ? (status > 400) : mutOn(2794) ? (status < 400) : (status >= (mutOn(2795) ? (401) : (400)))) && (mutOn(2796) ? (status <= 500) : mutOn(2797) ? (status >= 500) : (status < (mutOn(2798) ? (501) : (500)))))) && (mutOn(2799) ? (status == 429) : (status != (mutOn(2800) ? (430) : (429))))))) return (mutOn(2801) ? (false) : (true));
+      return (mutOn(2802) ? (true) : (false)); // 5xx / 429 / network → retry later
     } catch (_) {
-      return (mutOn(2788) ? (true) : (false));
+      return (mutOn(2803) ? (true) : (false));
     }
   }
 
@@ -280,7 +280,7 @@ class TelemetryService {
 
   Future<Box?> _openBox() async {
     try {
-      if ((mutOn(2789) ? (!(Hive.isBoxOpen(StorageKeys.telemetryQueueBox))) : (Hive.isBoxOpen(StorageKeys.telemetryQueueBox)))) {
+      if ((mutOn(2804) ? (!(Hive.isBoxOpen(StorageKeys.telemetryQueueBox))) : (Hive.isBoxOpen(StorageKeys.telemetryQueueBox)))) {
         return Hive.box(StorageKeys.telemetryQueueBox);
       }
       return await Hive.openBox(StorageKeys.telemetryQueueBox);
@@ -294,12 +294,12 @@ class TelemetryService {
     if (box == null) return;
     try {
       final existing = _readPersisted(box);
-      if (!mutOn(2791)) { existing.addAll(records); }
+      if (!mutOn(2806)) { existing.addAll(records); }
       // Cap persisted size too — newest win.
-      final capped = (mutOn(2792) ? (existing.length >= maxQueue) : mutOn(2793) ? (existing.length <= maxQueue) : (existing.length > maxQueue))
-          ? existing.sublist((mutOn(2794) ? (existing.length + maxQueue) : (existing.length - maxQueue)))
+      final capped = (mutOn(2807) ? (existing.length >= maxQueue) : mutOn(2808) ? (existing.length <= maxQueue) : (existing.length > maxQueue))
+          ? existing.sublist((mutOn(2809) ? (existing.length + maxQueue) : (existing.length - maxQueue)))
           : existing;
-      if (!mutOn(2795)) { await box.put(_queueKey, jsonEncode(capped)); }
+      if (!mutOn(2810)) { await box.put(_queueKey, jsonEncode(capped)); }
     } catch (_) {/* best effort */}
   }
 
@@ -323,7 +323,7 @@ class TelemetryService {
 
   List<Map<String, dynamic>> _readPersisted(Box box) {
     final raw = box.get(_queueKey);
-    if ((mutOn(2802) ? (raw is! String && raw.isEmpty) : (raw is! String || (mutOn(2803) ? (raw.isNotEmpty) : (raw.isEmpty))))) return [];
+    if ((mutOn(2817) ? (raw is! String && raw.isEmpty) : (raw is! String || (mutOn(2818) ? (raw.isNotEmpty) : (raw.isEmpty))))) return [];
     final decoded = jsonDecode(raw);
     if (decoded is! List) return [];
     return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
@@ -349,7 +349,7 @@ class TelemetryService {
   /// Strips query string (may carry tokens/ids) and keeps only the path.
   String _scrubPath(String path) {
     final q = path.indexOf('?');
-    return (mutOn(2805) ? (q > 0) : mutOn(2806) ? (q < 0) : (q >= (mutOn(2807) ? (1) : (0)))) ? path.substring((mutOn(2808) ? (1) : (0)), q) : path;
+    return (mutOn(2820) ? (q > 0) : mutOn(2821) ? (q < 0) : (q >= (mutOn(2822) ? (1) : (0)))) ? path.substring((mutOn(2823) ? (1) : (0)), q) : path;
   }
 
   static const Set<String> _blockedAttrKeys = {
@@ -371,26 +371,26 @@ class TelemetryService {
 
   Map<String, dynamic> _redactAttributes(Map<String, dynamic> attrs) {
     final out = <String, dynamic>{};
-    if (!mutOn(2809)) { attrs.forEach((k, v) {
-      if ((mutOn(2810) ? (!(_blockedAttrKeys.contains(k.toLowerCase()))) : (_blockedAttrKeys.contains((mutOn(2811) ? (k.toUpperCase()) : (k.toLowerCase())))))) {
-        if (!mutOn(2812)) { out[k] = '[redacted]'; }
+    if (!mutOn(2824)) { attrs.forEach((k, v) {
+      if ((mutOn(2825) ? (!(_blockedAttrKeys.contains(k.toLowerCase()))) : (_blockedAttrKeys.contains((mutOn(2826) ? (k.toUpperCase()) : (k.toLowerCase())))))) {
+        if (!mutOn(2827)) { out[k] = '[redacted]'; }
       } else if (v is String) {
-        if (!mutOn(2814)) { out[k] = _truncate(v, (mutOn(2815) ? (1001) : (1000))); }
-      } else if ((mutOn(2816) ? (v is num && v is bool) : (v is num || v is bool))) {
-        if (!mutOn(2817)) { out[k] = v; }
+        if (!mutOn(2829)) { out[k] = _truncate(v, (mutOn(2830) ? (1001) : (1000))); }
+      } else if ((mutOn(2831) ? (v is num && v is bool) : (v is num || v is bool))) {
+        if (!mutOn(2832)) { out[k] = v; }
       } else {
-        if (!mutOn(2818)) { out[k] = _truncate(v.toString(), (mutOn(2819) ? (1001) : (1000))); }
+        if (!mutOn(2833)) { out[k] = _truncate(v.toString(), (mutOn(2834) ? (1001) : (1000))); }
       }
     }); }
     return out;
   }
 
   String _truncate(String s, int max) =>
-      (mutOn(2820) ? (s.length < max) : mutOn(2821) ? (s.length > max) : (s.length <= max)) ? s : '${s.substring((mutOn(2822) ? (1) : (0)), max)}…';
+      (mutOn(2835) ? (s.length < max) : mutOn(2836) ? (s.length > max) : (s.length <= max)) ? s : '${s.substring((mutOn(2837) ? (1) : (0)), max)}…';
 
   /// Flush remaining records and stop the timer. Call on app dispose if needed.
   Future<void> dispose() async {
-    if (!mutOn(2823)) { _timer?.cancel(); }
-    if (!mutOn(2824)) { await flush(); }
+    if (!mutOn(2838)) { _timer?.cancel(); }
+    if (!mutOn(2839)) { await flush(); }
   }
 }

@@ -118,8 +118,8 @@ abstract class RoutePaths {
 /// half-filled form (Add Member, Record Payment, …).
 class _FlagsRefresh extends ChangeNotifier {
   _FlagsRefresh(Ref ref) {
-    if (!mutOn(14084)) { ref.listen<FeatureFlags>(featureFlagsProvider, (previous, next) {
-      if ((mutOn(14085) ? (mapEquals(previous?.values, next.values)) : (!mapEquals(previous?.values, next.values)))) if (!mutOn(14086)) { notifyListeners(); }
+    if (!mutOn(14165)) { ref.listen<FeatureFlags>(featureFlagsProvider, (previous, next) {
+      if ((mutOn(14166) ? (mapEquals(previous?.values, next.values)) : (!mapEquals(previous?.values, next.values)))) if (!mutOn(14167)) { notifyListeners(); }
     }); }
   }
 }
@@ -127,33 +127,33 @@ class _FlagsRefresh extends ChangeNotifier {
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
   final flagsRefresh = _FlagsRefresh(ref);
-  if (!mutOn(14087)) { ref.onDispose(flagsRefresh.dispose); }
+  if (!mutOn(14168)) { ref.onDispose(flagsRefresh.dispose); }
 
   return GoRouter(
     initialLocation: RoutePaths.dashboard,
-    debugLogDiagnostics: (mutOn(14088) ? (false) : (true)),
+    debugLogDiagnostics: (mutOn(14169) ? (false) : (true)),
     observers: [TelemetryNavigatorObserver(ref.read(telemetryServiceProvider))],
     refreshListenable: flagsRefresh,
     redirect: (context, state) {
       // Read at redirect time: the flags as they are now, not as they were when the router was built.
       final flags = ref.read(featureFlagsProvider);
       final auth = authState.valueOrNull;
-      final isLoggedIn = (mutOn(14089) ? (auth?.status != AuthStatus.authenticated) : (auth?.status == AuthStatus.authenticated));
-      final isLoginPage = (mutOn(14090) ? (state.matchedLocation != RoutePaths.login) : (state.matchedLocation == RoutePaths.login));
-      final isKioskPage = (mutOn(14091) ? (state.matchedLocation != RoutePaths.kiosk) : (state.matchedLocation == RoutePaths.kiosk));
+      final isLoggedIn = (mutOn(14170) ? (auth?.status != AuthStatus.authenticated) : (auth?.status == AuthStatus.authenticated));
+      final isLoginPage = (mutOn(14171) ? (state.matchedLocation != RoutePaths.login) : (state.matchedLocation == RoutePaths.login));
+      final isKioskPage = (mutOn(14172) ? (state.matchedLocation != RoutePaths.kiosk) : (state.matchedLocation == RoutePaths.kiosk));
 
       // Disabled features and pages this staff role may not use: back to the dashboard
       // (covers typed addresses and links too).
       String? guarded() {
         final location = state.uri.toString();
-        return (mutOn(14092) ? ((roleRedirect(location, auth?.staffRole))) : (staffRouteGuard.redirect(location, flags) ?? roleRedirect(location, auth?.staffRole)));
+        return (mutOn(14173) ? ((roleRedirect(location, auth?.staffRole))) : (staffRouteGuard.redirect(location, flags) ?? roleRedirect(location, auth?.staffRole)));
       }
 
       // Allow kiosk if authenticated (and attendance is on for this gym)
-      if ((mutOn(14093) ? (isKioskPage || isLoggedIn) : (isKioskPage && isLoggedIn))) return guarded();
+      if ((mutOn(14174) ? (isKioskPage || isLoggedIn) : (isKioskPage && isLoggedIn))) return guarded();
 
-      if ((mutOn(14094) ? (!isLoggedIn || !isLoginPage) : ((mutOn(14095) ? (isLoggedIn) : (!isLoggedIn)) && (mutOn(14096) ? (isLoginPage) : (!isLoginPage))))) return RoutePaths.login;
-      if ((mutOn(14097) ? (isLoggedIn || isLoginPage) : (isLoggedIn && isLoginPage))) return RoutePaths.dashboard;
+      if ((mutOn(14175) ? (!isLoggedIn || !isLoginPage) : ((mutOn(14176) ? (isLoggedIn) : (!isLoggedIn)) && (mutOn(14177) ? (isLoginPage) : (!isLoginPage))))) return RoutePaths.login;
+      if ((mutOn(14178) ? (isLoggedIn || isLoginPage) : (isLoggedIn && isLoginPage))) return RoutePaths.dashboard;
       return guarded();
     },
     routes: [
@@ -447,10 +447,10 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   Widget build(BuildContext context) {
     final isSuspended = ref.watch(gymSuspendedProvider);
-    final isArabic = (mutOn(14098) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(14179) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final flags = ref.watch(featureFlagsProvider);
     final tabs =
-        _allTabs.where((t) => (mutOn(14099) ? (t.$2 == null && flags.isEnabled(t.$2!)) : (t.$2 == null || flags.isEnabled(t.$2!)))).toList();
+        _allTabs.where((t) => (mutOn(14180) ? (t.$2 == null && flags.isEnabled(t.$2!)) : (t.$2 == null || flags.isEnabled(t.$2!)))).toList();
     final mainRoutes = [for (final t in tabs) t.$1];
 
     // Update index based on current route. Match each tab to its route
@@ -460,32 +460,32 @@ class _MainShellState extends ConsumerState<MainShell> {
     // own GoRouterState does not reflect, so read the top-most leaf instead.
     final configuration =
         GoRouter.of(context).routerDelegate.currentConfiguration;
-    final currentLocation = (mutOn(14101) ? (!(configuration.isEmpty)) : mutOn(14102) ? (configuration.isNotEmpty) : (configuration.isEmpty))
+    final currentLocation = (mutOn(14182) ? (!(configuration.isEmpty)) : mutOn(14183) ? (configuration.isNotEmpty) : (configuration.isEmpty))
         ? GoRouterState.of(context).matchedLocation
         : configuration.last.matchedLocation;
     int matchedIndex = mainRoutes.length; // default: More
     for (int i = 0; i < mainRoutes.length; i++) {
       final route = mainRoutes[i];
-      final isDashboard = (mutOn(14104) ? (route != RoutePaths.dashboard) : (route == RoutePaths.dashboard));
-      if ((mutOn(14105) ? (!(isDashboard)) : (isDashboard))) {
-        if ((mutOn(14106) ? (currentLocation != route) : (currentLocation == route))) {
-          if (!mutOn(14107)) { matchedIndex = i; }
+      final isDashboard = (mutOn(14185) ? (route != RoutePaths.dashboard) : (route == RoutePaths.dashboard));
+      if ((mutOn(14186) ? (!(isDashboard)) : (isDashboard))) {
+        if ((mutOn(14187) ? (currentLocation != route) : (currentLocation == route))) {
+          if (!mutOn(14188)) { matchedIndex = i; }
           break;
         }
-      } else if ((mutOn(14108) ? (currentLocation == route &&
-          currentLocation.startsWith('$route/')) : ((mutOn(14109) ? (currentLocation != route) : (currentLocation == route)) ||
-          (mutOn(14110) ? (currentLocation.endsWith('$route/')) : (currentLocation.startsWith('$route/')))))) {
-        if (!mutOn(14111)) { matchedIndex = i; }
+      } else if ((mutOn(14189) ? (currentLocation == route &&
+          currentLocation.startsWith('$route/')) : ((mutOn(14190) ? (currentLocation != route) : (currentLocation == route)) ||
+          (mutOn(14191) ? (currentLocation.endsWith('$route/')) : (currentLocation.startsWith('$route/')))))) {
+        if (!mutOn(14192)) { matchedIndex = i; }
         break;
       }
     }
-    if (!mutOn(14112)) { _currentIndex = matchedIndex; }
+    if (!mutOn(14193)) { _currentIndex = matchedIndex; }
 
     Widget body = widget.child;
 
     // Wrap with suspension banner for staff (read-only mode, not full block)
-    if ((mutOn(14113) ? (!(isSuspended)) : (isSuspended))) {
-      if (!mutOn(14114)) { body = GymSuspensionOverlay(
+    if ((mutOn(14194) ? (!(isSuspended)) : (isSuspended))) {
+      if (!mutOn(14195)) { body = GymSuspensionOverlay(
         isStaffApp: true,
         child: body,
       ); }
@@ -496,24 +496,24 @@ class _MainShellState extends ConsumerState<MainShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
-          if ((mutOn(14115) ? (index <= mainRoutes.length) : mutOn(14116) ? (index >= mainRoutes.length) : (index < mainRoutes.length))) {
-            if (!mutOn(14117)) { context.go(mainRoutes[index]); }
+          if ((mutOn(14196) ? (index <= mainRoutes.length) : mutOn(14197) ? (index >= mainRoutes.length) : (index < mainRoutes.length))) {
+            if (!mutOn(14198)) { context.go(mainRoutes[index]); }
           } else {
-            if (!mutOn(14118)) { _showMoreMenu(context, isArabic); }
+            if (!mutOn(14199)) { _showMoreMenu(context, isArabic); }
           }
-          if (!mutOn(14119)) { setState(() => _currentIndex = index); }
+          if (!mutOn(14200)) { setState(() => _currentIndex = index); }
         },
         destinations: [
           for (final t in tabs)
             NavigationDestination(
               icon: Icon(t.$3),
               selectedIcon: Icon(t.$4),
-              label: (mutOn(14120) ? (!(isArabic)) : (isArabic)) ? t.$5 : t.$6,
+              label: (mutOn(14201) ? (!(isArabic)) : (isArabic)) ? t.$5 : t.$6,
             ),
           NavigationDestination(
             icon: const Icon(Icons.more_horiz),
             selectedIcon: const Icon(Icons.more_horiz),
-            label: (mutOn(14121) ? (!(isArabic)) : (isArabic)) ? 'المزيد' : 'More',
+            label: (mutOn(14202) ? (!(isArabic)) : (isArabic)) ? 'المزيد' : 'More',
           ),
         ],
       ),
@@ -526,7 +526,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     bool on(String key) => flags.isEnabled(key);
     final isOwnerOrManager = StaffPermissions.hasPermission(role, StaffPermission.viewAnalytics);
 
-    if (!mutOn(14122)) { showModalBottomSheet(
+    if (!mutOn(14203)) { showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       // A handle to drag, and never under the status bar or the notch.
@@ -535,230 +535,230 @@ class _MainShellState extends ConsumerState<MainShell> {
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: (mutOn(14123) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(14204) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
-              if ((mutOn(14124) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14205) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewExercises) ||
                   on(FeatureFlagKeys.trainingWorkouts)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewExercises) &&
                   on(FeatureFlagKeys.trainingWorkouts))))
                 _MoreMenuItem(
                   icon: Icons.sports_gymnastics,
-                  label: (mutOn(14125) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Exercises',
+                  label: (mutOn(14206) ? (!(isArabic)) : (isArabic)) ? 'التمارين' : 'Exercises',
                   onTap: () {
-                    if (!mutOn(14126)) { Navigator.pop(context); }
-                    if (!mutOn(14127)) { context.push(RoutePaths.exercises); }
+                    if (!mutOn(14207)) { Navigator.pop(context); }
+                    if (!mutOn(14208)) { context.push(RoutePaths.exercises); }
                   },
                 ),
-              if ((mutOn(14128) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14209) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewRevenue) ||
                   on(FeatureFlagKeys.gymFinance)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewRevenue) &&
                   on(FeatureFlagKeys.gymFinance))))
                 _MoreMenuItem(
                   icon: Icons.monetization_on_outlined,
-                  label: (mutOn(14129) ? (!(isArabic)) : (isArabic)) ? 'لوحة الإيرادات' : 'Revenue Dashboard',
+                  label: (mutOn(14210) ? (!(isArabic)) : (isArabic)) ? 'لوحة الإيرادات' : 'Revenue Dashboard',
                   onTap: () {
-                    if (!mutOn(14130)) { Navigator.pop(context); }
-                    if (!mutOn(14131)) { context.push(RoutePaths.revenueDashboard); }
+                    if (!mutOn(14211)) { Navigator.pop(context); }
+                    if (!mutOn(14212)) { context.push(RoutePaths.revenueDashboard); }
                   },
                 ),
-              if ((mutOn(14132) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14213) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.recordPayment) ||
                   on(FeatureFlagKeys.gymFinance)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.recordPayment) &&
                   on(FeatureFlagKeys.gymFinance))))
                 _MoreMenuItem(
                   icon: Icons.attach_money,
-                  label: (mutOn(14133) ? (!(isArabic)) : (isArabic)) ? 'تسجيل دفع' : 'Record Payment',
+                  label: (mutOn(14214) ? (!(isArabic)) : (isArabic)) ? 'تسجيل دفع' : 'Record Payment',
                   onTap: () {
-                    if (!mutOn(14134)) { Navigator.pop(context); }
-                    if (!mutOn(14135)) { context.push(RoutePaths.recordPayment); }
+                    if (!mutOn(14215)) { Navigator.pop(context); }
+                    if (!mutOn(14216)) { context.push(RoutePaths.recordPayment); }
                   },
                 ),
-              if ((mutOn(14136) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14217) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewPayments) ||
                   on(FeatureFlagKeys.ptPackages)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewPayments) &&
                   on(FeatureFlagKeys.ptPackages))))
                 _MoreMenuItem(
                   icon: Icons.card_membership_outlined,
-                  label: (mutOn(14137) ? (!(isArabic)) : (isArabic)) ? 'الباقات النشطة' : 'Active Packages',
+                  label: (mutOn(14218) ? (!(isArabic)) : (isArabic)) ? 'الباقات النشطة' : 'Active Packages',
                   onTap: () {
-                    if (!mutOn(14138)) { Navigator.pop(context); }
-                    if (!mutOn(14139)) { context.push(RoutePaths.activePackages); }
+                    if (!mutOn(14219)) { Navigator.pop(context); }
+                    if (!mutOn(14220)) { context.push(RoutePaths.activePackages); }
                   },
                 ),
-              if ((mutOn(14140) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14221) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.assignPackage) ||
                   on(FeatureFlagKeys.ptPackages)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.assignPackage) &&
                   on(FeatureFlagKeys.ptPackages))))
                 _MoreMenuItem(
                   icon: Icons.assignment_outlined,
-                  label: (mutOn(14141) ? (!(isArabic)) : (isArabic)) ? 'تعيين باقة' : 'Assign Package',
+                  label: (mutOn(14222) ? (!(isArabic)) : (isArabic)) ? 'تعيين باقة' : 'Assign Package',
                   onTap: () {
-                    if (!mutOn(14142)) { Navigator.pop(context); }
-                    if (!mutOn(14143)) { context.push(RoutePaths.assignPackage); }
+                    if (!mutOn(14223)) { Navigator.pop(context); }
+                    if (!mutOn(14224)) { context.push(RoutePaths.assignPackage); }
                   },
                 ),
-              if ((mutOn(14144) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14225) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.managePackageTemplates) ||
                   on(FeatureFlagKeys.ptPackages)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.managePackageTemplates) &&
                   on(FeatureFlagKeys.ptPackages))))
                 _MoreMenuItem(
                   icon: Icons.layers_outlined,
-                  label: (mutOn(14145) ? (!(isArabic)) : (isArabic)) ? 'قوالب الباقات' : 'Package Templates',
+                  label: (mutOn(14226) ? (!(isArabic)) : (isArabic)) ? 'قوالب الباقات' : 'Package Templates',
                   onTap: () {
-                    if (!mutOn(14146)) { Navigator.pop(context); }
-                    if (!mutOn(14147)) { context.push(RoutePaths.packageTemplates); }
+                    if (!mutOn(14227)) { Navigator.pop(context); }
+                    if (!mutOn(14228)) { context.push(RoutePaths.packageTemplates); }
                   },
                 ),
-              if ((mutOn(14148) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14229) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewAnnouncements) ||
                   on(FeatureFlagKeys.communicationAnnouncements)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewAnnouncements) &&
                   on(FeatureFlagKeys.communicationAnnouncements))))
                 _MoreMenuItem(
                   icon: Icons.campaign_outlined,
-                  label: (mutOn(14149) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements',
+                  label: (mutOn(14230) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements',
                   onTap: () {
-                    if (!mutOn(14150)) { Navigator.pop(context); }
-                    if (!mutOn(14151)) { context.push(RoutePaths.announcements); }
+                    if (!mutOn(14231)) { Navigator.pop(context); }
+                    if (!mutOn(14232)) { context.push(RoutePaths.announcements); }
                   },
                 ),
-              if ((mutOn(14152) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14233) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewCheckInLog) ||
                   on(FeatureFlagKeys.gymAttendance)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewCheckInLog) &&
                   on(FeatureFlagKeys.gymAttendance))))
                 _MoreMenuItem(
                   icon: Icons.qr_code_scanner,
-                  label: (mutOn(14153) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check-in',
+                  label: (mutOn(14234) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check-in',
                   onTap: () {
-                    if (!mutOn(14154)) { Navigator.pop(context); }
-                    if (!mutOn(14155)) { context.push(RoutePaths.checkInLog); }
+                    if (!mutOn(14235)) { Navigator.pop(context); }
+                    if (!mutOn(14236)) { context.push(RoutePaths.checkInLog); }
                   },
                 ),
-              if ((mutOn(14156) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14237) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewLeaderboards) ||
                   on(FeatureFlagKeys.coachLeaderboard)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewLeaderboards) &&
                   on(FeatureFlagKeys.coachLeaderboard))))
                 _MoreMenuItem(
                   icon: Icons.leaderboard_outlined,
-                  label: (mutOn(14157) ? (!(isArabic)) : (isArabic)) ? 'لوحة المدربين' : 'Coach Leaderboard',
+                  label: (mutOn(14238) ? (!(isArabic)) : (isArabic)) ? 'لوحة المدربين' : 'Coach Leaderboard',
                   onTap: () {
-                    if (!mutOn(14158)) { Navigator.pop(context); }
-                    if (!mutOn(14159)) { context.push(RoutePaths.coachLeaderboard); }
+                    if (!mutOn(14239)) { Navigator.pop(context); }
+                    if (!mutOn(14240)) { context.push(RoutePaths.coachLeaderboard); }
                   },
                 ),
-              if ((mutOn(14160) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14241) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.viewLeaderboards) ||
                   on(FeatureFlagKeys.gamificationMemberLeaderboard)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.viewLeaderboards) &&
                   on(FeatureFlagKeys.gamificationMemberLeaderboard))))
                 _MoreMenuItem(
                   icon: Icons.emoji_events_outlined,
-                  label: (mutOn(14161) ? (!(isArabic)) : (isArabic)) ? 'ترتيب الأعضاء' : 'Member Leaderboard',
+                  label: (mutOn(14242) ? (!(isArabic)) : (isArabic)) ? 'ترتيب الأعضاء' : 'Member Leaderboard',
                   onTap: () {
-                    if (!mutOn(14162)) { Navigator.pop(context); }
-                    if (!mutOn(14163)) { context.push(RoutePaths.memberLeaderboard); }
+                    if (!mutOn(14243)) { Navigator.pop(context); }
+                    if (!mutOn(14244)) { context.push(RoutePaths.memberLeaderboard); }
                   },
                 ),
-              if ((mutOn(14164) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14245) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.moderateTestimonials) ||
                   on(FeatureFlagKeys.coachTestimonials)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.moderateTestimonials) &&
                   on(FeatureFlagKeys.coachTestimonials))))
                 _MoreMenuItem(
                   icon: Icons.reviews_outlined,
-                  label: (mutOn(14165) ? (!(isArabic)) : (isArabic))
+                  label: (mutOn(14246) ? (!(isArabic)) : (isArabic))
                       ? 'مراجعة آراء العملاء'
                       : 'Moderate Testimonials',
                   onTap: () {
-                    if (!mutOn(14166)) { Navigator.pop(context); }
-                    if (!mutOn(14167)) { context.push(RoutePaths.moderateTestimonials); }
+                    if (!mutOn(14247)) { Navigator.pop(context); }
+                    if (!mutOn(14248)) { context.push(RoutePaths.moderateTestimonials); }
                   },
                 ),
-              if ((mutOn(14168) ? (StaffPermissions.hasPermission(
+              if ((mutOn(14249) ? (StaffPermissions.hasPermission(
                       role, StaffPermission.moderateTestimonials) ||
                   on(FeatureFlagKeys.ptSuccessStories)) : (StaffPermissions.hasPermission(
                       role, StaffPermission.moderateTestimonials) &&
                   on(FeatureFlagKeys.ptSuccessStories))))
                 _MoreMenuItem(
                   icon: Icons.auto_awesome_outlined,
-                  label: (mutOn(14169) ? (!(isArabic)) : (isArabic)) ? 'قصص النجاح' : 'Success stories',
+                  label: (mutOn(14250) ? (!(isArabic)) : (isArabic)) ? 'قصص النجاح' : 'Success stories',
                   onTap: () {
-                    if (!mutOn(14170)) { Navigator.pop(context); }
-                    if (!mutOn(14171)) { context.push(RoutePaths.moderateStories); }
+                    if (!mutOn(14251)) { Navigator.pop(context); }
+                    if (!mutOn(14252)) { context.push(RoutePaths.moderateStories); }
                   },
                 ),
-              if ((mutOn(14172) ? (!(on(FeatureFlagKeys.ptTrialEndAlerts))) : (on(FeatureFlagKeys.ptTrialEndAlerts))))
+              if ((mutOn(14253) ? (!(on(FeatureFlagKeys.ptTrialEndAlerts))) : (on(FeatureFlagKeys.ptTrialEndAlerts))))
                 _MoreMenuItem(
                   icon: Icons.hourglass_bottom,
-                  label: (mutOn(14173) ? (!(isArabic)) : (isArabic))
+                  label: (mutOn(14254) ? (!(isArabic)) : (isArabic))
                       ? 'أنهوا التجربة ولم يشتركوا'
                       : 'Finished trials',
                   onTap: () {
-                    if (!mutOn(14174)) { Navigator.pop(context); }
-                    if (!mutOn(14175)) { context.push(RoutePaths.ptTrials); }
+                    if (!mutOn(14255)) { Navigator.pop(context); }
+                    if (!mutOn(14256)) { context.push(RoutePaths.ptTrials); }
                   },
                 ),
-              if ((mutOn(14176) ? (!(on(FeatureFlagKeys.ptPackageInterest))) : (on(FeatureFlagKeys.ptPackageInterest))))
+              if ((mutOn(14257) ? (!(on(FeatureFlagKeys.ptPackageInterest))) : (on(FeatureFlagKeys.ptPackageInterest))))
                 _MoreMenuItem(
                   icon: Icons.thumb_up_alt_outlined,
-                  label: (mutOn(14177) ? (!(isArabic)) : (isArabic)) ? 'مهتمون بالباقات' : 'Interested in a package',
+                  label: (mutOn(14258) ? (!(isArabic)) : (isArabic)) ? 'مهتمون بالباقات' : 'Interested in a package',
                   onTap: () {
-                    if (!mutOn(14178)) { Navigator.pop(context); }
-                    if (!mutOn(14179)) { context.push(RoutePaths.ptInterests); }
+                    if (!mutOn(14259)) { Navigator.pop(context); }
+                    if (!mutOn(14260)) { context.push(RoutePaths.ptInterests); }
                   },
                 ),
-              if ((mutOn(14180) ? (on(FeatureFlagKeys.ptTrainingPlan) || on(FeatureFlagKeys.memFirstMonthChallenge)) : (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.memFirstMonthChallenge))))
+              if ((mutOn(14261) ? (on(FeatureFlagKeys.ptTrainingPlan) || on(FeatureFlagKeys.memFirstMonthChallenge)) : (on(FeatureFlagKeys.ptTrainingPlan) && on(FeatureFlagKeys.memFirstMonthChallenge))))
                 _MoreMenuItem(
                   icon: Icons.emoji_events_outlined,
-                  label: (mutOn(14181) ? (!(isArabic)) : (isArabic)) ? 'مكافآت الشهر الأول' : 'First-month rewards',
+                  label: (mutOn(14262) ? (!(isArabic)) : (isArabic)) ? 'مكافآت الشهر الأول' : 'First-month rewards',
                   onTap: () {
-                    if (!mutOn(14182)) { Navigator.pop(context); }
-                    if (!mutOn(14183)) { context.push(RoutePaths.ptChallenge); }
+                    if (!mutOn(14263)) { Navigator.pop(context); }
+                    if (!mutOn(14264)) { context.push(RoutePaths.ptChallenge); }
                   },
                 ),
-              if ((mutOn(14184) ? (!(on(FeatureFlagKeys.ptDualSessionLogging))) : (on(FeatureFlagKeys.ptDualSessionLogging))))
+              if ((mutOn(14265) ? (!(on(FeatureFlagKeys.ptDualSessionLogging))) : (on(FeatureFlagKeys.ptDualSessionLogging))))
                 _MoreMenuItem(
                   icon: Icons.fact_check_outlined,
-                  label: (mutOn(14185) ? (!(isArabic)) : (isArabic)) ? 'حصص للمراجعة' : 'Sessions to review',
+                  label: (mutOn(14266) ? (!(isArabic)) : (isArabic)) ? 'حصص للمراجعة' : 'Sessions to review',
                   onTap: () {
-                    if (!mutOn(14186)) { Navigator.pop(context); }
-                    if (!mutOn(14187)) { context.push(RoutePaths.ptReview); }
+                    if (!mutOn(14267)) { Navigator.pop(context); }
+                    if (!mutOn(14268)) { context.push(RoutePaths.ptReview); }
                   },
                 ),
-              if ((mutOn(14188) ? (isOwnerOrManager || on(FeatureFlagKeys.ptOwnerDashboard)) : (isOwnerOrManager && on(FeatureFlagKeys.ptOwnerDashboard))))
+              if ((mutOn(14269) ? (isOwnerOrManager || on(FeatureFlagKeys.ptOwnerDashboard)) : (isOwnerOrManager && on(FeatureFlagKeys.ptOwnerDashboard))))
                 _MoreMenuItem(
                   icon: Icons.insights_outlined,
-                  label: (mutOn(14189) ? (!(isArabic)) : (isArabic)) ? 'لوحة التدريب الشخصي' : 'PT dashboard',
+                  label: (mutOn(14270) ? (!(isArabic)) : (isArabic)) ? 'لوحة التدريب الشخصي' : 'PT dashboard',
                   onTap: () {
-                    if (!mutOn(14190)) { Navigator.pop(context); }
-                    if (!mutOn(14191)) { context.push(RoutePaths.ptDashboard); }
+                    if (!mutOn(14271)) { Navigator.pop(context); }
+                    if (!mutOn(14272)) { context.push(RoutePaths.ptDashboard); }
                   },
                 ),
-              if ((mutOn(14192) ? (!(StaffPermissions.hasPermission(
+              if ((mutOn(14273) ? (!(StaffPermissions.hasPermission(
                   role, StaffPermission.viewStaff))) : (StaffPermissions.hasPermission(
                   role, StaffPermission.viewStaff))))
                 _MoreMenuItem(
                   icon: Icons.admin_panel_settings_outlined,
-                  label: (mutOn(14193) ? (!(isArabic)) : (isArabic)) ? 'الموظفين' : 'Staff',
+                  label: (mutOn(14274) ? (!(isArabic)) : (isArabic)) ? 'الموظفين' : 'Staff',
                   onTap: () {
-                    if (!mutOn(14194)) { Navigator.pop(context); }
-                    if (!mutOn(14195)) { context.push(RoutePaths.staff); }
+                    if (!mutOn(14275)) { Navigator.pop(context); }
+                    if (!mutOn(14276)) { context.push(RoutePaths.staff); }
                   },
                 ),
               _MoreMenuItem(
                 icon: Icons.settings_outlined,
-                label: (mutOn(14196) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
+                label: (mutOn(14277) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
                 onTap: () {
-                  if (!mutOn(14197)) { Navigator.pop(context); }
-                  if (!mutOn(14198)) { context.push(RoutePaths.gymProfile); }
+                  if (!mutOn(14278)) { Navigator.pop(context); }
+                  if (!mutOn(14279)) { context.push(RoutePaths.gymProfile); }
                 },
               ),
             ],

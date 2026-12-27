@@ -27,13 +27,13 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
   void initState() {
     super.initState();
     // The box starts from the search in force, so the box and the list always agree.
-    if (!mutOn(16011)) { _searchController.text = ref.read(memberFilterProvider).search ?? ''; }
+    if (!mutOn(16098)) { _searchController.text = ref.read(memberFilterProvider).search ?? ''; }
   }
 
   @override
   void dispose() {
-    if (!mutOn(16012)) { _debouncer.dispose(); }
-    if (!mutOn(16013)) { _searchController.dispose(); }
+    if (!mutOn(16099)) { _debouncer.dispose(); }
+    if (!mutOn(16100)) { _searchController.dispose(); }
     super.dispose();
   }
 
@@ -41,23 +41,23 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
   /// when typing began, so a status chip tapped in between is kept.
   void _search(String value) => _debouncer.run(() {
         final current = ref.read(memberFilterProvider.notifier);
-        if (!mutOn(16014)) { current.state = current.state.copyWith(search: value, page: 1); }
+        if (!mutOn(16101)) { current.state = current.state.copyWith(search: value, page: 1); }
       });
 
   @override
   Widget build(BuildContext context) {
     final members = ref.watch(membersProvider);
     final filter = ref.watch(memberFilterProvider);
-    final isArabic = (mutOn(16015) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(16102) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider).valueOrNull;
-    final canAdd = authState?.hasPermission(StaffPermission.addMember) ?? (mutOn(16016) ? (true) : (false));
+    final canAdd = authState?.hasPermission(StaffPermission.addMember) ?? (mutOn(16103) ? (true) : (false));
     final running = ref.watch(runningPackagesProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(16017) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء' : 'Members'),
+        title: Text((mutOn(16104) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء' : 'Members'),
       ),
-      floatingActionButton: (mutOn(16018) ? (!(canAdd)) : (canAdd))
+      floatingActionButton: (mutOn(16105) ? (!(canAdd)) : (canAdd))
           ? FloatingActionButton(
               onPressed: () => context.push(RoutePaths.addMember),
               child: const Icon(Icons.person_add),
@@ -70,7 +70,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
             padding: const EdgeInsets.all(16),
             child: AppTextField(
               controller: _searchController,
-              hint: (mutOn(16019) ? (!(isArabic)) : (isArabic))
+              hint: (mutOn(16106) ? (!(isArabic)) : (isArabic))
                   ? 'بحث بالاسم أو الهاتف أو البريد'
                   : 'Search by name, phone, or email',
               prefixIcon: const Icon(Icons.search),
@@ -85,39 +85,39 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
             child: Row(
               children: [
                 _FilterChip(
-                  label: (mutOn(16020) ? (!(isArabic)) : (isArabic)) ? 'الكل' : 'All',
+                  label: (mutOn(16107) ? (!(isArabic)) : (isArabic)) ? 'الكل' : 'All',
                   selected: filter.status == null,
                   onSelected: (_) {
-                    if (!mutOn(16022)) { ref.read(memberFilterProvider.notifier).state =
+                    if (!mutOn(16109)) { ref.read(memberFilterProvider.notifier).state =
                         filter.withStatus(null); }
                   },
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: (mutOn(16023) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active',
-                  selected: (mutOn(16024) ? (filter.status != AppConstants.memberActive) : (filter.status == AppConstants.memberActive)),
+                  label: (mutOn(16110) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active',
+                  selected: (mutOn(16111) ? (filter.status != AppConstants.memberActive) : (filter.status == AppConstants.memberActive)),
                   onSelected: (_) {
-                    if (!mutOn(16025)) { ref.read(memberFilterProvider.notifier).state =
+                    if (!mutOn(16112)) { ref.read(memberFilterProvider.notifier).state =
                         filter.copyWith(
                             status: AppConstants.memberActive, page: 1); }
                   },
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: (mutOn(16026) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen',
-                  selected: (mutOn(16027) ? (filter.status != AppConstants.memberFrozen) : (filter.status == AppConstants.memberFrozen)),
+                  label: (mutOn(16113) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen',
+                  selected: (mutOn(16114) ? (filter.status != AppConstants.memberFrozen) : (filter.status == AppConstants.memberFrozen)),
                   onSelected: (_) {
-                    if (!mutOn(16028)) { ref.read(memberFilterProvider.notifier).state =
+                    if (!mutOn(16115)) { ref.read(memberFilterProvider.notifier).state =
                         filter.copyWith(
                             status: AppConstants.memberFrozen, page: 1); }
                   },
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
-                  label: (mutOn(16029) ? (!(isArabic)) : (isArabic)) ? 'منتهي' : 'Expired',
-                  selected: (mutOn(16030) ? (filter.status != AppConstants.memberExpired) : (filter.status == AppConstants.memberExpired)),
+                  label: (mutOn(16116) ? (!(isArabic)) : (isArabic)) ? 'منتهي' : 'Expired',
+                  selected: (mutOn(16117) ? (filter.status != AppConstants.memberExpired) : (filter.status == AppConstants.memberExpired)),
                   onSelected: (_) {
-                    if (!mutOn(16031)) { ref.read(memberFilterProvider.notifier).state =
+                    if (!mutOn(16118)) { ref.read(memberFilterProvider.notifier).state =
                         filter.copyWith(
                             status: AppConstants.memberExpired, page: 1); }
                   },
@@ -132,45 +132,45 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
             child: members.when(
               skipLoadingOnReload: true,
               data: (result) {
-                if ((mutOn(16032) ? (!(result.items.isEmpty)) : mutOn(16033) ? (result.items.isNotEmpty) : (result.items.isEmpty))) {
-                  final isFiltered = (mutOn(16034) ? (filter.status != null &&
+                if ((mutOn(16119) ? (!(result.items.isEmpty)) : mutOn(16120) ? (result.items.isNotEmpty) : (result.items.isEmpty))) {
+                  final isFiltered = (mutOn(16121) ? (filter.status != null &&
                       (filter.search?.trim().isNotEmpty ?? false)) : (filter.status != null ||
-                      ((mutOn(16036) ? (filter.search?.trim().isEmpty) : (filter.search?.trim().isNotEmpty)) ?? (mutOn(16037) ? (true) : (false)))));
-                  if ((mutOn(16038) ? (!(isFiltered)) : (isFiltered))) {
+                      ((mutOn(16123) ? (filter.search?.trim().isEmpty) : (filter.search?.trim().isNotEmpty)) ?? (mutOn(16124) ? (true) : (false)))));
+                  if ((mutOn(16125) ? (!(isFiltered)) : (isFiltered))) {
                     return EmptyState(
                       icon: Icons.search_off,
-                      title: (mutOn(16039) ? (!(isArabic)) : (isArabic)) ? 'لا توجد نتائج' : 'No results',
-                      subtitle: (mutOn(16040) ? (!(isArabic)) : (isArabic))
+                      title: (mutOn(16126) ? (!(isArabic)) : (isArabic)) ? 'لا توجد نتائج' : 'No results',
+                      subtitle: (mutOn(16127) ? (!(isArabic)) : (isArabic))
                           ? 'لا يوجد أعضاء مطابقون للبحث أو التصفية الحالية'
                           : 'No members match the current search or filter',
                     );
                   }
                   return EmptyState(
                     icon: Icons.people_outline,
-                    title: (mutOn(16041) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد أعضاء' : 'No members found',
-                    subtitle: (mutOn(16042) ? (!(isArabic)) : (isArabic))
+                    title: (mutOn(16128) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد أعضاء' : 'No members found',
+                    subtitle: (mutOn(16129) ? (!(isArabic)) : (isArabic))
                         ? 'أضف أعضاء جدد للبدء'
                         : 'Add new members to get started',
-                    actionLabel: (mutOn(16043) ? (!(canAdd)) : (canAdd))
-                        ? ((mutOn(16044) ? (!(isArabic)) : (isArabic)) ? 'إضافة عضو' : 'Add Member')
+                    actionLabel: (mutOn(16130) ? (!(canAdd)) : (canAdd))
+                        ? ((mutOn(16131) ? (!(isArabic)) : (isArabic)) ? 'إضافة عضو' : 'Add Member')
                         : null,
                     onAction:
-                        (mutOn(16045) ? (!(canAdd)) : (canAdd)) ? () => context.push(RoutePaths.addMember) : null,
+                        (mutOn(16132) ? (!(canAdd)) : (canAdd)) ? () => context.push(RoutePaths.addMember) : null,
                   );
                 }
 
                 return RefreshIndicator(
                   onRefresh: () {
-                    if (!mutOn(16046)) { refreshAfterPackageChange(ref); }
+                    if (!mutOn(16133)) { refreshAfterPackageChange(ref); }
                     return ref.read(membersProvider.future);
                   },
                   child: ListView.builder(
                     // Room under the last row so the add button never covers it.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     itemCount: result.items.length +
-                        ((mutOn(16047) ? (!(result.meta.hasNextPage)) : (result.meta.hasNextPage)) ? 1 : 0),
+                        ((mutOn(16134) ? (!(result.meta.hasNextPage)) : (result.meta.hasNextPage)) ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if ((mutOn(16048) ? (index != result.items.length) : (index == result.items.length))) {
+                      if ((mutOn(16135) ? (index != result.items.length) : (index == result.items.length))) {
                         return _LoadMoreButton(
                           isArabic: isArabic,
                           isLoading: members.isLoading,
@@ -193,7 +193,7 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => AppErrorWidget(
-                message: (mutOn(16049) ? (!(isArabic)) : (isArabic))
+                message: (mutOn(16136) ? (!(isArabic)) : (isArabic))
                     ? 'خطأ في تحميل الأعضاء'
                     : 'Error loading members',
                 onRetry: () => ref.invalidate(membersProvider),
@@ -245,7 +245,7 @@ class _MemberCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final plan = (mutOn(16050) ? (member.gymMemberships?.lastOrNull) : (member.gymMemberships?.firstOrNull))?.membershipType;
+    final plan = (mutOn(16137) ? (member.gymMemberships?.lastOrNull) : (member.gymMemberships?.firstOrNull))?.membershipType;
     final (statusText, statusColor) = memberStatusLabel(member.status, isArabic: isArabic);
     final running = package;
 
@@ -306,16 +306,16 @@ class _MemberCard extends StatelessWidget {
 /// PT gyms: one gym-wide list of running packages tells every member row how many sessions are
 /// left. Empty when the gym does not sell session packages, or while the list is loading or failed.
 final runningPackagesProvider = Provider.autoDispose<Map<String, SessionPackageModel>>((ref) {
-  if ((mutOn(16055) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))))) return const {};
-  return runningPackageByMember((mutOn(16056) ? ((const [])) : (ref.watch(activePackagesProvider).valueOrNull ?? const [])));
+  if ((mutOn(16142) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))))) return const {};
+  return runningPackageByMember((mutOn(16143) ? ((const [])) : (ref.watch(activePackagesProvider).valueOrNull ?? const [])));
 });
 
 /// The member's status as the desk reads it, with its color.
-(String, Color) memberStatusLabel(String? status, {required bool isArabic}) => switch ((mutOn(16057) ? ((status ?? AppConstants.memberActive).toUpperCase()) : (((mutOn(16058) ? ((AppConstants.memberActive)) : (status ?? AppConstants.memberActive))).toLowerCase()))) {
-      AppConstants.memberActive => ((mutOn(16059) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active', AppColors.success),
-      AppConstants.memberFrozen => ((mutOn(16060) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen', AppColors.info),
-      AppConstants.memberExpired => ((mutOn(16061) ? (!(isArabic)) : (isArabic)) ? 'منتهي' : 'Expired', AppColors.error),
-      _ => ((mutOn(16062) ? (!(isArabic)) : (isArabic)) ? 'معلق' : 'Pending', AppColors.grey500),
+(String, Color) memberStatusLabel(String? status, {required bool isArabic}) => switch ((mutOn(16144) ? ((status ?? AppConstants.memberActive).toUpperCase()) : (((mutOn(16145) ? ((AppConstants.memberActive)) : (status ?? AppConstants.memberActive))).toLowerCase()))) {
+      AppConstants.memberActive => ((mutOn(16146) ? (!(isArabic)) : (isArabic)) ? 'نشط' : 'Active', AppColors.success),
+      AppConstants.memberFrozen => ((mutOn(16147) ? (!(isArabic)) : (isArabic)) ? 'مجمد' : 'Frozen', AppColors.info),
+      AppConstants.memberExpired => ((mutOn(16148) ? (!(isArabic)) : (isArabic)) ? 'منتهي' : 'Expired', AppColors.error),
+      _ => ((mutOn(16149) ? (!(isArabic)) : (isArabic)) ? 'معلق' : 'Pending', AppColors.grey500),
     };
 
 class _LoadMoreButton extends StatelessWidget {
@@ -334,11 +334,11 @@ class _LoadMoreButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Center(
-        child: (mutOn(16063) ? (!(isLoading)) : (isLoading))
+        child: (mutOn(16150) ? (!(isLoading)) : (isLoading))
             ? const CircularProgressIndicator()
             : OutlinedButton(
                 onPressed: onPressed,
-                child: Text((mutOn(16064) ? (!(isArabic)) : (isArabic)) ? 'عرض المزيد' : 'Load more'),
+                child: Text((mutOn(16151) ? (!(isArabic)) : (isArabic)) ? 'عرض المزيد' : 'Load more'),
               ),
       ),
     );

@@ -151,14 +151,14 @@ class ApiClient {
   }
 
   void _logUnexpected(Object error, StackTrace? stackTrace) {
-    if (!mutOn(1194)) { developer.log(
+    if (!mutOn(1208)) { developer.log(
       'Unexpected error in an API call: $error',
       name: 'ApiClient',
       error: error,
       stackTrace: stackTrace,
-      level: (mutOn(1195) ? (1001) : (1000)), // SEVERE
+      level: (mutOn(1209) ? (1001) : (1000)), // SEVERE
     ); }
-    if (!mutOn(1196)) { _telemetry?.recordError(
+    if (!mutOn(1210)) { _telemetry?.recordError(
       error,
       stackTrace,
       context: 'Unexpected error in an API call',

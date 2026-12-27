@@ -26,7 +26,7 @@ class EmptyState extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisSize: (mutOn(3706) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(3717) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             customIcon ??
                 Icon(
@@ -56,7 +56,7 @@ class EmptyState extends StatelessWidget {
                     ),
               ),
             ],
-            if ((mutOn(3708) ? (actionLabel != null || onAction != null) : (actionLabel != null && onAction != null))) ...[
+            if ((mutOn(3719) ? (actionLabel != null || onAction != null) : (actionLabel != null && onAction != null))) ...[
               const SizedBox(height: 24),
               AppButton(
                 text: actionLabel!,

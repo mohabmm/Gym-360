@@ -10,7 +10,7 @@ import '../../../../core/router.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 
-bool _isArabic(BuildContext context) => (mutOn(7212) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+bool _isArabic(BuildContext context) => (mutOn(7240) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
 /// pt.trial_recap — the coach's latest post-trial plan, or null until one is sent.
 final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
@@ -29,14 +29,14 @@ final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
 /// The trainee's finished trial while they never had a paid package; null otherwise (a member
 /// who bought a package and finished it gets the renewal wording, not "trial ended").
 final finishedTrialProvider = Provider<SessionPackageModel?>((ref) {
-  final all = (mutOn(7213) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  final all = (mutOn(7241) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
   return PackageBalance.of(all).finishedTrial;
 });
 
 /// True once the member is past the trial: a paid package ever, or one running now.
 final trialStageOverProvider = Provider<bool>((ref) {
-  final all = (mutOn(7214) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
-  final active = (mutOn(7215) ? ((const <SessionPackageModel>[])) : (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  final all = (mutOn(7242) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
+  final active = (mutOn(7243) ? ((const <SessionPackageModel>[])) : (ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[]));
   return PackageBalance.of([...active, ...all]).trialStageOver;
 });
 
@@ -49,9 +49,9 @@ class TrialConversionCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final flags = ref.watch(featureFlagsProvider);
     final finished = ref.watch(finishedTrialProvider);
-    final recap = (mutOn(7216) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) : (flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) ? ref.watch(myTrialRecapProvider).valueOrNull : null;
+    final recap = (mutOn(7244) ? (!(flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) : (flags.isEnabled(FeatureFlagKeys.ptTrialRecap))) ? ref.watch(myTrialRecapProvider).valueOrNull : null;
 
-    if (recap != null && (mutOn(7219) ? (ref.watch(trialStageOverProvider)) : (!ref.watch(trialStageOverProvider)))) return TrialPlanCard(recap: recap);
+    if (recap != null && (mutOn(7247) ? (ref.watch(trialStageOverProvider)) : (!ref.watch(trialStageOverProvider)))) return TrialPlanCard(recap: recap);
     if (finished != null) return _KeepTrainingCard(trial: finished);
     return const SizedBox.shrink();
   }
@@ -66,7 +66,7 @@ class TrialPlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
-    final coach = (mutOn(7221) ? (!(recap.trainerName.isEmpty)) : mutOn(7222) ? (recap.trainerName.isNotEmpty) : (recap.trainerName.isEmpty)) ? ((mutOn(7223) ? (!(isArabic)) : (isArabic)) ? 'مدربك' : 'your coach') : recap.trainerName;
+    final coach = (mutOn(7249) ? (!(recap.trainerName.isEmpty)) : mutOn(7250) ? (recap.trainerName.isNotEmpty) : (recap.trainerName.isEmpty)) ? ((mutOn(7251) ? (!(isArabic)) : (isArabic)) ? 'مدربك' : 'your coach') : recap.trainerName;
 
     return AppCard(
       child: Column(
@@ -76,7 +76,7 @@ class TrialPlanCard extends StatelessWidget {
             Icon(Icons.assignment_turned_in_outlined, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text((mutOn(7224) ? (!(isArabic)) : (isArabic)) ? 'خطتك من $coach' : 'Your plan from $coach',
+              child: Text((mutOn(7252) ? (!(isArabic)) : (isArabic)) ? 'خطتك من $coach' : 'Your plan from $coach',
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ]),
@@ -87,7 +87,7 @@ class TrialPlanCard extends StatelessWidget {
           const SizedBox(height: 12),
           InterestButton(
             packageId: recap.packageId,
-            label: (mutOn(7225) ? (!(isArabic)) : (isArabic)) ? 'مهتم بالباقة' : "I'm interested",
+            label: (mutOn(7253) ? (!(isArabic)) : (isArabic)) ? 'مهتم بالباقة' : "I'm interested",
           ),
           const _SeePackagesLink(),
         ],
@@ -106,7 +106,7 @@ class _SeePackagesLink extends StatelessWidget {
         child: TextButton(
           key: const Key('see_packages_link'),
           onPressed: () => context.push(AppRoutes.trialComplete),
-          child: Text((mutOn(7226) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'شوف الباقات والأسعار' : 'See packages & prices'),
+          child: Text((mutOn(7254) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'شوف الباقات والأسعار' : 'See packages & prices'),
         ),
       );
 }
@@ -123,7 +123,7 @@ class _RecommendedChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
       child: Text(
-        (mutOn(7227) ? (!(isArabic)) : (isArabic)) ? 'الباقة المقترحة: ${sessionsAr(sessions)}' : 'Recommended: ${(mutOn(7228) ? (sessions != 1) : (sessions == 1)) ? '1 session' : '$sessions sessions'}',
+        (mutOn(7255) ? (!(isArabic)) : (isArabic)) ? 'الباقة المقترحة: ${sessionsAr(sessions)}' : 'Recommended: ${(mutOn(7256) ? (sessions != 1) : (sessions == 1)) ? '1 session' : '$sessions sessions'}',
         style: TextStyle(color: color, fontWeight: FontWeight.w700),
       ),
     );
@@ -138,19 +138,19 @@ class _KeepTrainingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
-    final coach = trial.trainerName ?? ((mutOn(7229) ? (!(isArabic)) : (isArabic)) ? 'مدربك' : 'your coach');
+    final coach = trial.trainerName ?? ((mutOn(7257) ? (!(isArabic)) : (isArabic)) ? 'مدربك' : 'your coach');
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text((mutOn(7230) ? (!(isArabic)) : (isArabic)) ? 'انتهت حصصك التجريبية 🎉' : 'Your free sessions are done 🎉',
+          Text((mutOn(7258) ? (!(isArabic)) : (isArabic)) ? 'انتهت حصصك التجريبية 🎉' : 'Your free sessions are done 🎉',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text((mutOn(7231) ? (!(isArabic)) : (isArabic)) ? 'استمر مع $coach وحافظ على ما حققته.' : 'Keep going with $coach and keep your progress.',
+          Text((mutOn(7259) ? (!(isArabic)) : (isArabic)) ? 'استمر مع $coach وحافظ على ما حققته.' : 'Keep going with $coach and keep your progress.',
               style: theme.textTheme.bodyMedium),
           const SizedBox(height: 12),
-          InterestButton(packageId: trial.id, label: (mutOn(7232) ? (!(isArabic)) : (isArabic)) ? 'مهتم بالاستمرار' : "I'm interested"),
+          InterestButton(packageId: trial.id, label: (mutOn(7260) ? (!(isArabic)) : (isArabic)) ? 'مهتم بالاستمرار' : "I'm interested"),
           const _SeePackagesLink(),
         ],
       ),
@@ -162,7 +162,7 @@ class _KeepTrainingCard extends StatelessWidget {
 /// button reads it, so after one tap all of them show "request sent" (also after a restart),
 /// until the desk sells the package or closes the lead.
 final myPackageInterestProvider = FutureProvider<MyPackageInterest>((ref) async {
-  if ((mutOn(7233) ? (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) return MyPackageInterest.none;
+  if ((mutOn(7261) ? (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) return MyPackageInterest.none;
   try {
     return await ref.watch(apiClientProvider).get<MyPackageInterest>(
           ApiEndpoints.packageInterestMine,
@@ -216,33 +216,33 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      if (!mutOn(7234)) { await ref.read(apiClientProvider).post<PackageInterestReceipt>(
+      if (!mutOn(7262)) { await ref.read(apiClientProvider).post<PackageInterestReceipt>(
             ApiEndpoints.packageInterest,
             data: {'sourcePackageId': widget.packageId, if (templateId != null) 'templateId': templateId},
             parser: (data) => PackageInterestReceipt.fromJson(data as Map<String, dynamic>),
           ); }
-      if (!mutOn(7236)) { ref.invalidate(myPackageInterestProvider); }
-      if (!mutOn(7237)) { messenger.showSnackBar(SnackBar(
-        content: Text((mutOn(7238) ? (!(change)) : (change))
-            ? ((mutOn(7239) ? (!(isArabic)) : (isArabic)) ? 'تم تغيير الباقة' : 'Package updated')
-            : ((mutOn(7240) ? (!(isArabic)) : (isArabic)) ? 'تم! سيتواصل معك الاستقبال قريبًا' : 'Done! The desk will contact you soon')),
+      if (!mutOn(7264)) { ref.invalidate(myPackageInterestProvider); }
+      if (!mutOn(7265)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(7266) ? (!(change)) : (change))
+            ? ((mutOn(7267) ? (!(isArabic)) : (isArabic)) ? 'تم تغيير الباقة' : 'Package updated')
+            : ((mutOn(7268) ? (!(isArabic)) : (isArabic)) ? 'تم! سيتواصل معك الاستقبال قريبًا' : 'Done! The desk will contact you soon')),
       )); }
     } on FeatureDisabledException {
       // Flags refresh hides the button.
     } catch (_) {
-      if (!mutOn(7241)) { messenger.showSnackBar(SnackBar(
-        content: Text((mutOn(7242) ? (!(isArabic)) : (isArabic)) ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
+      if (!mutOn(7269)) { messenger.showSnackBar(SnackBar(
+        content: Text((mutOn(7270) ? (!(isArabic)) : (isArabic)) ? 'تعذّر الإرسال، حاول مرة أخرى' : 'Could not send, please try again'),
       )); }
     }
   }
 
   /// Runs [work] with the button showing a spinner (network only, never while a sheet is open).
   Future<T> _whileBusy<T>(Future<T> Function() work) async {
-    if (!mutOn(7243)) { setState(() => _busy = (mutOn(7244) ? (false) : (true))); }
+    if (!mutOn(7271)) { setState(() => _busy = (mutOn(7272) ? (false) : (true))); }
     try {
       return await work();
     } finally {
-      if ((mutOn(7245) ? (!(mounted)) : (mounted))) if (!mutOn(7246)) { setState(() => _busy = (mutOn(7247) ? (true) : (false))); }
+      if ((mutOn(7273) ? (!(mounted)) : (mounted))) if (!mutOn(7274)) { setState(() => _busy = (mutOn(7275) ? (true) : (false))); }
     }
   }
 
@@ -250,48 +250,48 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
     var templateId = widget.templateId;
     if (templateId == null) {
       final offered = await _whileBusy(_offered);
-      if ((mutOn(7249) ? (mounted) : (!mounted))) return;
-      if ((mutOn(7250) ? (!(offered.isNotEmpty)) : mutOn(7251) ? (offered.isEmpty) : (offered.isNotEmpty))) {
+      if ((mutOn(7277) ? (mounted) : (!mounted))) return;
+      if ((mutOn(7278) ? (!(offered.isNotEmpty)) : mutOn(7279) ? (offered.isEmpty) : (offered.isNotEmpty))) {
         final picked = await _ask(offered);
-        if (picked == null || (mutOn(7254) ? (mounted) : (!mounted))) return;
-        if (!mutOn(7255)) { templateId = picked.id; }
+        if (picked == null || (mutOn(7282) ? (mounted) : (!mounted))) return;
+        if (!mutOn(7283)) { templateId = picked.id; }
       }
     }
-    if (!mutOn(7256)) { await _whileBusy(() => _post(templateId, change: false)); }
+    if (!mutOn(7284)) { await _whileBusy(() => _post(templateId, change: false)); }
   }
 
   Future<void> _change(MyPackageInterest mine) async {
     final offered = await _whileBusy(_offered);
-    if ((mutOn(7257) ? (!mounted && offered.isEmpty) : ((mutOn(7258) ? (mounted) : (!mounted)) || (mutOn(7259) ? (offered.isNotEmpty) : (offered.isEmpty))))) return;
+    if ((mutOn(7285) ? (!mounted && offered.isEmpty) : ((mutOn(7286) ? (mounted) : (!mounted)) || (mutOn(7287) ? (offered.isNotEmpty) : (offered.isEmpty))))) return;
     final picked = await _ask(offered, current: matchingTemplate(offered, mine)?.id);
-    if (picked == null || (mutOn(7262) ? (mounted) : (!mounted))) return;
-    if (!mutOn(7263)) { await _whileBusy(() => _post(picked.id, change: true)); }
+    if (picked == null || (mutOn(7290) ? (mounted) : (!mounted))) return;
+    if (!mutOn(7291)) { await _whileBusy(() => _post(picked.id, change: true)); }
   }
 
   @override
   Widget build(BuildContext context) {
-    if ((mutOn(7264) ? (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) {
+    if ((mutOn(7292) ? (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) : (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)))) {
       return const SizedBox.shrink();
     }
     final mine = ref.watch(myPackageInterestProvider);
     final pending = mine.valueOrNull;
-    if (pending?.pending == (mutOn(7266) ? (false) : (true))) {
+    if (pending?.pending == (mutOn(7294) ? (false) : (true))) {
       final canChange = (ref.watch(gymPackageTemplatesProvider).valueOrNull ?? const []).any((t) => t.isActive);
       return RequestSentNote(
         sentAt: pending!.createdAt,
         packageName: pending.requestedPackageName,
         sessions: pending.requestedSessions,
-        onChange: (mutOn(7268) ? (canChange || !_busy) : (canChange && (mutOn(7269) ? (_busy) : (!_busy)))) ? () => _change(pending) : null,
+        onChange: (mutOn(7296) ? (canChange || !_busy) : (canChange && (mutOn(7297) ? (_busy) : (!_busy)))) ? () => _change(pending) : null,
       );
     }
 
     // Wait for the status before offering the button, so it never flashes and disappears.
-    final busy = (mutOn(7270) ? (_busy && (mine.isLoading && !mine.hasValue)) : (_busy || ((mutOn(7271) ? (mine.isLoading || !mine.hasValue) : (mine.isLoading && (mutOn(7272) ? (mine.hasValue) : (!mine.hasValue)))))));
+    final busy = (mutOn(7298) ? (_busy && (mine.isLoading && !mine.hasValue)) : (_busy || ((mutOn(7299) ? (mine.isLoading || !mine.hasValue) : (mine.isLoading && (mutOn(7300) ? (mine.hasValue) : (!mine.hasValue)))))));
     return SizedBox(
       width: double.infinity,
       child: FilledButton.icon(
-        onPressed: (mutOn(7273) ? (!(busy)) : (busy)) ? null : _send,
-        icon: (mutOn(7274) ? (!(busy)) : (busy))
+        onPressed: (mutOn(7301) ? (!(busy)) : (busy)) ? null : _send,
+        icon: (mutOn(7302) ? (!(busy)) : (busy))
             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.thumb_up_alt_outlined),
         label: Text(widget.label),
@@ -314,10 +314,10 @@ class RequestSentNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final theme = Theme.of(context);
-    final when = sentAt == null ? '' : ' · ${DateFormat('d MMM', (mutOn(7276) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(sentAt!)}';
-    final asked = (mutOn(7277) ? (packageName?.trim().isNotEmpty != true) : ((mutOn(7278) ? (packageName?.trim().isEmpty) : (packageName?.trim().isNotEmpty)) == (mutOn(7279) ? (false) : (true))))
+    final when = sentAt == null ? '' : ' · ${DateFormat('d MMM', (mutOn(7304) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(sentAt!)}';
+    final asked = (mutOn(7305) ? (packageName?.trim().isNotEmpty != true) : ((mutOn(7306) ? (packageName?.trim().isEmpty) : (packageName?.trim().isNotEmpty)) == (mutOn(7307) ? (false) : (true))))
         ? packageDisplayName(packageName!.trim(), isArabic)
-        : (sessions != null ? ((mutOn(7281) ? (!(isArabic)) : (isArabic)) ? sessionsAr(sessions!) : '$sessions sessions') : null);
+        : (sessions != null ? ((mutOn(7309) ? (!(isArabic)) : (isArabic)) ? sessionsAr(sessions!) : '$sessions sessions') : null);
     return Container(
       key: const Key('interest_request_sent'),
       width: double.infinity,
@@ -331,13 +331,13 @@ class RequestSentNote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${(mutOn(7282) ? (!(isArabic)) : (isArabic)) ? 'تم إرسال طلبك' : 'Request sent'}$when',
+            Text('${(mutOn(7310) ? (!(isArabic)) : (isArabic)) ? 'تم إرسال طلبك' : 'Request sent'}$when',
                 style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
             if (asked != null)
-              Text((mutOn(7284) ? (!(isArabic)) : (isArabic)) ? 'الباقة: $asked' : 'Package: $asked',
+              Text((mutOn(7312) ? (!(isArabic)) : (isArabic)) ? 'الباقة: $asked' : 'Package: $asked',
                   key: const Key('interest_requested_package'),
                   style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            Text((mutOn(7285) ? (!(isArabic)) : (isArabic)) ? 'سيتواصل معك الاستقبال لإتمام الباقة' : 'The desk will contact you to set up your package',
+            Text((mutOn(7313) ? (!(isArabic)) : (isArabic)) ? 'سيتواصل معك الاستقبال لإتمام الباقة' : 'The desk will contact you to set up your package',
                 style: theme.textTheme.bodySmall),
           ]),
         ),
@@ -345,7 +345,7 @@ class RequestSentNote extends StatelessWidget {
           TextButton(
             key: const Key('interest_change_package'),
             onPressed: onChange,
-            child: Text(asked == null ? ((mutOn(7288) ? (!(isArabic)) : (isArabic)) ? 'اختار باقة' : 'Pick a package') : ((mutOn(7289) ? (!(isArabic)) : (isArabic)) ? 'غيّر' : 'Change')),
+            child: Text(asked == null ? ((mutOn(7316) ? (!(isArabic)) : (isArabic)) ? 'اختار باقة' : 'Pick a package') : ((mutOn(7317) ? (!(isArabic)) : (isArabic)) ? 'غيّر' : 'Change')),
           ),
       ]),
     );
@@ -359,7 +359,7 @@ final gymPackageTemplatesProvider = FutureProvider.autoDispose<List<SessionPacka
     ApiEndpoints.packageTemplates,
     queryParameters: {if (gymId != null) 'gymId': gymId},
     parser: (data) {
-      final list = data is Map ? ((mutOn(7292) ? ((const [])) : (data['items'] as List? ?? const []))) : data as List;
+      final list = data is Map ? ((mutOn(7320) ? ((const [])) : (data['items'] as List? ?? const []))) : data as List;
       return list.map((e) => SessionPackageTemplateModel.fromJson(Map<String, dynamic>.from(e as Map))).toList();
     },
   );
@@ -372,12 +372,12 @@ List<SessionPackageTemplateModel> activeTemplates(List<SessionPackageTemplateMod
 /// The offered package a pending request names (by name, else by session count); null if none.
 SessionPackageTemplateModel? matchingTemplate(List<SessionPackageTemplateModel> offered, MyPackageInterest mine) {
   final name = mine.requestedPackageName?.trim();
-  if (name != null && (mutOn(7295) ? (name.isEmpty) : (name.isNotEmpty))) {
-    final byName = (mutOn(7296) ? (offered.where((t) => t.name.trim() == name).lastOrNull) : (offered.where((t) => (mutOn(7297) ? (t.name.trim() != name) : (t.name.trim() == name))).firstOrNull));
+  if (name != null && (mutOn(7323) ? (name.isEmpty) : (name.isNotEmpty))) {
+    final byName = (mutOn(7324) ? (offered.where((t) => t.name.trim() == name).lastOrNull) : (offered.where((t) => (mutOn(7325) ? (t.name.trim() != name) : (t.name.trim() == name))).firstOrNull));
     if (byName != null) return byName;
   }
   final n = mine.requestedSessions;
-  return n == null ? null : (mutOn(7300) ? (offered.where((t) => t.sessionCount == n).lastOrNull) : (offered.where((t) => (mutOn(7301) ? (t.sessionCount != n) : (t.sessionCount == n))).firstOrNull));
+  return n == null ? null : (mutOn(7328) ? (offered.where((t) => t.sessionCount == n).lastOrNull) : (offered.where((t) => (mutOn(7329) ? (t.sessionCount != n) : (t.sessionCount == n))).firstOrNull));
 }
 
 /// "Which package are you interested in?": the gym's packages as a single choice.
@@ -398,20 +398,20 @@ class _PackagePickerSheetState extends State<PackagePickerSheet> {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final text = Theme.of(context).textTheme;
-    final picked = (mutOn(7302) ? (widget.templates.where((t) => t.id == _selected).lastOrNull) : (widget.templates.where((t) => (mutOn(7303) ? (t.id != _selected) : (t.id == _selected))).firstOrNull));
+    final picked = (mutOn(7330) ? (widget.templates.where((t) => t.id == _selected).lastOrNull) : (widget.templates.where((t) => (mutOn(7331) ? (t.id != _selected) : (t.id == _selected))).firstOrNull));
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
-        child: Column(mainAxisSize: (mutOn(7304) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: Column(mainAxisSize: (mutOn(7332) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text((mutOn(7305) ? (!(isArabic)) : (isArabic)) ? 'مهتم بأنهي باقة؟' : 'Which package are you interested in?',
+            child: Text((mutOn(7333) ? (!(isArabic)) : (isArabic)) ? 'مهتم بأنهي باقة؟' : 'Which package are you interested in?',
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
-                (mutOn(7306) ? (!(isArabic)) : (isArabic))
+                (mutOn(7334) ? (!(isArabic)) : (isArabic))
                     ? 'باقات الجيم المتاحة. الاستقبال هيتواصل معاك والدفع في الجيم.'
                     : "This gym's packages. The desk will contact you; you pay at the gym.",
                 style: text.bodySmall),
@@ -425,7 +425,7 @@ class _PackagePickerSheetState extends State<PackagePickerSheet> {
                   GymPackageOption(
                     keyPrefix: 'interest_package_',
                     template: t,
-                    selected: (mutOn(7307) ? (t.id != _selected) : (t.id == _selected)),
+                    selected: (mutOn(7335) ? (t.id != _selected) : (t.id == _selected)),
                     onTap: () => setState(() => _selected = t.id),
                   ),
               ],
@@ -437,8 +437,8 @@ class _PackagePickerSheetState extends State<PackagePickerSheet> {
               key: const Key('interest_send_package'),
               onPressed: picked == null ? null : () => Navigator.of(context).pop(picked),
               child: Text(picked == null
-                  ? ((mutOn(7310) ? (!(isArabic)) : (isArabic)) ? 'اختار باقة' : 'Pick a package')
-                  : ((mutOn(7311) ? (!(isArabic)) : (isArabic)) ? 'ابعت: ${packageDisplayName(picked.name, (mutOn(7312) ? (false) : (true)))}' : 'Send: ${picked.name}')),
+                  ? ((mutOn(7338) ? (!(isArabic)) : (isArabic)) ? 'اختار باقة' : 'Pick a package')
+                  : ((mutOn(7339) ? (!(isArabic)) : (isArabic)) ? 'ابعت: ${packageDisplayName(picked.name, (mutOn(7340) ? (false) : (true)))}' : 'Send: ${picked.name}')),
             ),
           ),
         ]),
@@ -468,14 +468,14 @@ class GymPackageOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final text = Theme.of(context).textTheme;
-    final perSession = (mutOn(7313) ? (template.sessionCount >= 0) : mutOn(7314) ? (template.sessionCount <= 0) : (template.sessionCount > 0)) ? template.totalPrice / template.sessionCount : 0.0;
+    final perSession = (mutOn(7341) ? (template.sessionCount >= 0) : mutOn(7342) ? (template.sessionCount <= 0) : (template.sessionCount > 0)) ? template.totalPrice / template.sessionCount : 0.0;
     final days = template.validityDays;
     final detail = [
-      (mutOn(7315) ? (!(isArabic)) : (isArabic)) ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions',
-      (mutOn(7316) ? (!(isArabic)) : (isArabic))
+      (mutOn(7343) ? (!(isArabic)) : (isArabic)) ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions',
+      (mutOn(7344) ? (!(isArabic)) : (isArabic))
           ? '${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
           : '${NumberFormatter.formatCurrency(Egp(perSession))} / session',
-      if (days != null && (mutOn(7319) ? (days >= 0) : mutOn(7320) ? (days <= 0) : (days > 0))) (mutOn(7321) ? (!(isArabic)) : (isArabic)) ? 'صالحة ${ArabicNoun.days.of(days)}' : 'valid ${(mutOn(7322) ? (days != 1) : (days == 1)) ? '1 day' : '$days days'}',
+      if (days != null && (mutOn(7347) ? (days >= 0) : mutOn(7348) ? (days <= 0) : (days > 0))) (mutOn(7349) ? (!(isArabic)) : (isArabic)) ? 'صالحة ${ArabicNoun.days.of(days)}' : 'valid ${(mutOn(7350) ? (days != 1) : (days == 1)) ? '1 day' : '$days days'}',
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -487,12 +487,12 @@ class GymPackageOption extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: (mutOn(7323) ? (!(selected)) : (selected)) ? AppColors.primary : AppColors.grey300, width: (mutOn(7324) ? (!(selected)) : (selected)) ? 2 : 1),
-            color: (mutOn(7325) ? (!(selected)) : (selected)) ? AppColors.primary.withValues(alpha: 0.05) : null,
+            border: Border.all(color: (mutOn(7351) ? (!(selected)) : (selected)) ? AppColors.primary : AppColors.grey300, width: (mutOn(7352) ? (!(selected)) : (selected)) ? 2 : 1),
+            color: (mutOn(7353) ? (!(selected)) : (selected)) ? AppColors.primary.withValues(alpha: 0.05) : null,
           ),
           child: Row(children: [
-            Icon((mutOn(7326) ? (!(selected)) : (selected)) ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: (mutOn(7327) ? (!(selected)) : (selected)) ? AppColors.primary : AppColors.grey500),
+            Icon((mutOn(7354) ? (!(selected)) : (selected)) ? Icons.radio_button_checked : Icons.radio_button_off,
+                color: (mutOn(7355) ? (!(selected)) : (selected)) ? AppColors.primary : AppColors.grey500),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -501,13 +501,13 @@ class GymPackageOption extends StatelessWidget {
                     child: Text(packageDisplayName(template.name, _isArabic(context)),
                         style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                   ),
-                  if ((mutOn(7328) ? (!(coachPick)) : (coachPick))) ...[
+                  if ((mutOn(7356) ? (!(coachPick)) : (coachPick))) ...[
                     const SizedBox(width: 6),
                     Container(
                       key: const Key('trial_coach_pick'),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: AppColors.accentGold, borderRadius: BorderRadius.circular(999)),
-                      child: Text((mutOn(7329) ? (!(isArabic)) : (isArabic)) ? 'اختيار المدرب' : "Coach's pick",
+                      child: Text((mutOn(7357) ? (!(isArabic)) : (isArabic)) ? 'اختيار المدرب' : "Coach's pick",
                           style: text.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
                     ),
                   ],

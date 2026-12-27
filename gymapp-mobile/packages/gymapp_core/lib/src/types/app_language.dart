@@ -13,14 +13,14 @@ enum AppLanguage {
   /// ISO 639-1 language code, as used by `intl` and [Locale].
   final String code;
 
-  bool get isArabic => (mutOn(3137) ? (this != AppLanguage.arabic) : (this == AppLanguage.arabic));
+  bool get isArabic => (mutOn(3147) ? (this != AppLanguage.arabic) : (this == AppLanguage.arabic));
 
   /// Separator for joining a list of labels ("الصدر، الترايسبس").
-  String get listSeparator => (mutOn(3138) ? (!(isArabic)) : (isArabic)) ? '، ' : ', ';
+  String get listSeparator => (mutOn(3148) ? (!(isArabic)) : (isArabic)) ? '، ' : ', ';
 
   /// Arabic for an `ar` locale, English for anything else.
   static AppLanguage fromLocale(Locale locale) =>
-      (mutOn(3139) ? (locale.languageCode != AppLanguage.arabic.code) : (locale.languageCode == AppLanguage.arabic.code))
+      (mutOn(3149) ? (locale.languageCode != AppLanguage.arabic.code) : (locale.languageCode == AppLanguage.arabic.code))
           ? AppLanguage.arabic
           : AppLanguage.english;
 

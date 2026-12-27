@@ -137,13 +137,13 @@ class _DayLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = DateFormat('EEEE d MMMM', (mutOn(15185) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(day);
+    final date = DateFormat('EEEE d MMMM', (mutOn(15266) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(day);
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: 4, end: 4, bottom: 8),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Text(
-          (mutOn(15186) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم · $date' : "Today's check-ins · $date",
+          (mutOn(15267) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم · $date' : "Today's check-ins · $date",
           key: const ValueKey('check-in-log-day'),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),

@@ -28,13 +28,13 @@ class ReviewRowNotes extends StatelessWidget {
   String get _origin {
     final reported = row.reported;
     if (reported != null) return strings.heard(reported.heard.trim());
-    return (mutOn(12883) ? (!(row.isSaved)) : (row.isSaved)) ? strings.alreadySaved : strings.addedByCoach;
+    return (mutOn(12970) ? (!(row.isSaved)) : (row.isSaved)) ? strings.alreadySaved : strings.addedByCoach;
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final arabicName = (mutOn(12884) ? (!(row.isOpen)) : (row.isOpen)) ? row.arabicName : null;
+    final arabicName = (mutOn(12971) ? (!(row.isOpen)) : (row.isOpen)) ? row.arabicName : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6, top: 4),
       child: Column(
@@ -43,9 +43,9 @@ class ReviewRowNotes extends StatelessWidget {
           if (strings.isArabic && arabicName != null)
             Text(arabicName, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           Text(_origin, style: text.bodySmall),
-          if ((mutOn(12887) ? (!(row.nameNeedsLook)) : (row.nameNeedsLook))) _nameNote(context),
+          if ((mutOn(12974) ? (!(row.nameNeedsLook)) : (row.nameNeedsLook))) _nameNote(context),
           if (_numbersNote case final note?) ReviewWarning(note),
-          if ((mutOn(12888) ? (!(isRepeated)) : (isRepeated))) ReviewWarning(strings.repeated),
+          if ((mutOn(12975) ? (!(isRepeated)) : (isRepeated))) ReviewWarning(strings.repeated),
         ],
       ),
     );
@@ -54,24 +54,24 @@ class ReviewRowNotes extends StatelessWidget {
   String? get _numbersNote {
     final reported = row.reported;
     if (reported == null) return null;
-    if ((mutOn(12890) ? (!(row.draft.setsMissing.isNotEmpty)) : mutOn(12891) ? (row.draft.setsMissing.isEmpty) : (row.draft.setsMissing.isNotEmpty))) return strings.missingNumbers;
-    return (mutOn(12892) ? (!(reported.numbersNeedCheck)) : (reported.numbersNeedCheck)) ? strings.checkNumbers : null;
+    if ((mutOn(12977) ? (!(row.draft.setsMissing.isNotEmpty)) : mutOn(12978) ? (row.draft.setsMissing.isEmpty) : (row.draft.setsMissing.isNotEmpty))) return strings.missingNumbers;
+    return (mutOn(12979) ? (!(reported.numbersNeedCheck)) : (reported.numbersNeedCheck)) ? strings.checkNumbers : null;
   }
 
   Widget _nameNote(BuildContext context) {
     final reported = row.reported!;
-    final isUnknown = (mutOn(12893) ? (reported.certainty != NameMatch.none) : (reported.certainty == NameMatch.none));
+    final isUnknown = (mutOn(12980) ? (reported.certainty != NameMatch.none) : (reported.certainty == NameMatch.none));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if ((mutOn(12894) ? (isUnknown && reported.alternatives.isNotEmpty) : (isUnknown || (mutOn(12895) ? (reported.alternatives.isEmpty) : (reported.alternatives.isNotEmpty)))))
-          ReviewWarning((mutOn(12896) ? (!(isUnknown)) : (isUnknown)) ? strings.unknownName : strings.likelyName, isStrong: isUnknown),
+        if ((mutOn(12981) ? (isUnknown && reported.alternatives.isNotEmpty) : (isUnknown || (mutOn(12982) ? (reported.alternatives.isEmpty) : (reported.alternatives.isNotEmpty)))))
+          ReviewWarning((mutOn(12983) ? (!(isUnknown)) : (isUnknown)) ? strings.unknownName : strings.likelyName, isStrong: isUnknown),
         Wrap(
           spacing: 6,
           children: [
             for (final other in reported.alternatives)
               ActionChip(label: Text(other.display(strings.isArabic)), onPressed: () => onPick(other)),
-            if ((mutOn(12897) ? (!(canPick)) : (canPick)))
+            if ((mutOn(12984) ? (!(canPick)) : (canPick)))
               ActionChip(
                 key: const Key('review_pick_from_library'),
                 avatar: const Icon(Icons.search, size: 16),
@@ -105,7 +105,7 @@ class ReviewSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final arabicName = (mutOn(12898) ? (!(strings.isArabic)) : (strings.isArabic)) ? row.arabicName : null;
+    final arabicName = (mutOn(12985) ? (!(strings.isArabic)) : (strings.isArabic)) ? row.arabicName : null;
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -145,8 +145,8 @@ class ReviewWarning extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon((mutOn(12900) ? (!(isStrong)) : (isStrong)) ? Icons.error_outline : Icons.help_outline,
-                size: 18, color: (mutOn(12901) ? (!(isStrong)) : (isStrong)) ? Theme.of(context).colorScheme.error : AppColors.warning),
+            Icon((mutOn(12987) ? (!(isStrong)) : (isStrong)) ? Icons.error_outline : Icons.help_outline,
+                size: 18, color: (mutOn(12988) ? (!(isStrong)) : (isStrong)) ? Theme.of(context).colorScheme.error : AppColors.warning),
             const SizedBox(width: 6),
             Expanded(child: Text(message, style: Theme.of(context).textTheme.bodySmall)),
           ],
@@ -186,9 +186,9 @@ class SavedExercisesChoice extends StatelessWidget {
                 ButtonSegment(value: false, label: Text(strings.replaceSaved)),
               ],
               selected: {keep},
-              onSelectionChanged: (s) => onChanged((mutOn(12902) ? (s.last) : (s.first))),
+              onSelectionChanged: (s) => onChanged((mutOn(12989) ? (s.last) : (s.first))),
             ),
-            if ((mutOn(12903) ? (keep) : (!keep))) ReviewWarning(strings.replaceWarning, isStrong: true),
+            if ((mutOn(12990) ? (keep) : (!keep))) ReviewWarning(strings.replaceWarning, isStrong: true),
           ],
         ),
       );
@@ -239,12 +239,12 @@ Future<LibraryName?> pickLibraryExercise(
 }) =>
     showModalBottomSheet<LibraryName>(
       context: context,
-      isScrollControlled: (mutOn(12904) ? (false) : (true)),
-      showDragHandle: (mutOn(12905) ? (false) : (true)),
+      isScrollControlled: (mutOn(12991) ? (false) : (true)),
+      showDragHandle: (mutOn(12992) ? (false) : (true)),
       builder: (_) => FractionallySizedBox(
-        heightFactor: (mutOn(12906) ? (1.85) : (0.85)),
+        heightFactor: (mutOn(12993) ? (1.85) : (0.85)),
         child: Directionality(
-          textDirection: (mutOn(12907) ? (!(strings.isArabic)) : (strings.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
+          textDirection: (mutOn(12994) ? (!(strings.isArabic)) : (strings.isArabic)) ? TextDirection.rtl : TextDirection.ltr,
           child: _LibrarySheet(library: library, strings: strings),
         ),
       ),
@@ -264,7 +264,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   String _query = '';
 
   bool _matches(LibraryName e) =>
-      (mutOn(12909) ? (e.name.toUpperCase()) : (e.name.toLowerCase())).contains(_query) || (e.nameAr?.toLowerCase().contains(_query) ?? (mutOn(12911) ? (true) : (false)));
+      (mutOn(12996) ? (e.name.toUpperCase()) : (e.name.toLowerCase())).contains(_query) || (e.nameAr?.toLowerCase().contains(_query) ?? (mutOn(12998) ? (true) : (false)));
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +277,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
           child: TextField(
             autofocus: true,
             decoration: InputDecoration(prefixIcon: const Icon(Icons.search), labelText: widget.strings.search),
-            onChanged: (v) => setState(() => _query = (mutOn(12912) ? (v.trim().toUpperCase()) : (v.trim().toLowerCase()))),
+            onChanged: (v) => setState(() => _query = (mutOn(12999) ? (v.trim().toUpperCase()) : (v.trim().toLowerCase()))),
           ),
         ),
         Expanded(
@@ -285,7 +285,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
             itemCount: found.length,
             itemBuilder: (_, i) => ListTile(
               title: Text(found[i].display(isArabic)),
-              subtitle: (mutOn(12913) ? (isArabic || found[i].nameAr != null) : (isArabic && found[i].nameAr != null)) ? Text(found[i].name) : null,
+              subtitle: (mutOn(13000) ? (isArabic || found[i].nameAr != null) : (isArabic && found[i].nameAr != null)) ? Text(found[i].name) : null,
               onTap: () => Navigator.pop(context, found[i]),
             ),
           ),

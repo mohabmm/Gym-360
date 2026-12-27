@@ -21,57 +21,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(13255)) { _firstNameController.dispose(); }
-    if (!mutOn(13256)) { _lastNameController.dispose(); }
-    if (!mutOn(13257)) { _phoneController.dispose(); }
+    if (!mutOn(13336)) { _firstNameController.dispose(); }
+    if (!mutOn(13337)) { _lastNameController.dispose(); }
+    if (!mutOn(13338)) { _phoneController.dispose(); }
     super.dispose();
   }
 
   void _initFromUser(UserModel user) {
-    if ((mutOn(13258) ? (!(_initialized)) : (_initialized))) return;
-    if (!mutOn(13259)) { _initialized = (mutOn(13260) ? (false) : (true)); }
-    if (!mutOn(13261)) { _firstNameController.text = user.firstName; }
-    if (!mutOn(13262)) { _lastNameController.text = user.lastName; }
-    if (!mutOn(13263)) { _phoneController.text = user.phone ?? ''; }
+    if ((mutOn(13339) ? (!(_initialized)) : (_initialized))) return;
+    if (!mutOn(13340)) { _initialized = (mutOn(13341) ? (false) : (true)); }
+    if (!mutOn(13342)) { _firstNameController.text = user.firstName; }
+    if (!mutOn(13343)) { _lastNameController.text = user.lastName; }
+    if (!mutOn(13344)) { _phoneController.text = user.phone ?? ''; }
   }
 
   Future<void> _save() async {
-    final isArabic = (mutOn(13264) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(13345) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     // First/last name are the trainer's display name everywhere; the form
     // previously let them be saved blank (no client or server validation).
-    if ((mutOn(13265) ? (_firstNameController.text.trim().isEmpty &&
-        _lastNameController.text.trim().isEmpty) : ((mutOn(13266) ? (_firstNameController.text.trim().isNotEmpty) : (_firstNameController.text.trim().isEmpty)) ||
-        (mutOn(13267) ? (_lastNameController.text.trim().isNotEmpty) : (_lastNameController.text.trim().isEmpty))))) {
-      if (!mutOn(13268)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text((mutOn(13269) ? (!(isArabic)) : (isArabic))
+    if ((mutOn(13346) ? (_firstNameController.text.trim().isEmpty &&
+        _lastNameController.text.trim().isEmpty) : ((mutOn(13347) ? (_firstNameController.text.trim().isNotEmpty) : (_firstNameController.text.trim().isEmpty)) ||
+        (mutOn(13348) ? (_lastNameController.text.trim().isNotEmpty) : (_lastNameController.text.trim().isEmpty))))) {
+      if (!mutOn(13349)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text((mutOn(13350) ? (!(isArabic)) : (isArabic))
             ? 'الاسم الأول واسم العائلة مطلوبان'
             : 'First and last name are required'),
       )); }
       return;
     }
-    if (!mutOn(13270)) { setState(() => _isSaving = (mutOn(13271) ? (false) : (true))); }
+    if (!mutOn(13351)) { setState(() => _isSaving = (mutOn(13352) ? (false) : (true))); }
     try {
       final userId = ref.read(authProvider).user?.id;
       if (userId == null) {
-        if (!mutOn(13273)) { throw Exception('No authenticated user'); }
+        if (!mutOn(13354)) { throw Exception('No authenticated user'); }
       }
       final apiClient = ref.read(apiClientProvider);
-      if (!mutOn(13274)) { await apiClient.putVoid(
+      if (!mutOn(13355)) { await apiClient.putVoid(
         ApiEndpoints.profile,
         data: {
           'userId': userId,
           'firstName': _firstNameController.text.trim(),
           'lastName': _lastNameController.text.trim(),
-          'phone': (mutOn(13275) ? (!(_phoneController.text.trim().isEmpty)) : mutOn(13276) ? (_phoneController.text.trim().isNotEmpty) : (_phoneController.text.trim().isEmpty))
+          'phone': (mutOn(13356) ? (!(_phoneController.text.trim().isEmpty)) : mutOn(13357) ? (_phoneController.text.trim().isNotEmpty) : (_phoneController.text.trim().isEmpty))
               ? null
               : _phoneController.text.trim(),
         },
       ); }
-      if (!mutOn(13277)) { await ref.read(authProvider.notifier).refreshProfile(); }
-      if ((mutOn(13278) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(13279)) { ScaffoldMessenger.of(context).showSnackBar(
+      if (!mutOn(13358)) { await ref.read(authProvider.notifier).refreshProfile(); }
+      if ((mutOn(13359) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(13360)) { ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text((mutOn(13280) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
+            content: Text((mutOn(13361) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
                 ? 'تم حفظ التغييرات'
                 : 'Changes saved'),
             backgroundColor: AppColors.success,
@@ -79,30 +79,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ); }
       }
     } catch (e) {
-      if ((mutOn(13281) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(13282)) { ScaffoldMessenger.of(context)
+      if ((mutOn(13362) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(13363)) { ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(failureOf(context, e)))); }
       }
     } finally {
-      if ((mutOn(13283) ? (!(mounted)) : (mounted))) if (!mutOn(13284)) { setState(() => _isSaving = (mutOn(13285) ? (true) : (false))); }
+      if ((mutOn(13364) ? (!(mounted)) : (mounted))) if (!mutOn(13365)) { setState(() => _isSaving = (mutOn(13366) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(13286) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(13367) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final auth = ref.watch(authProvider);
     final user = auth.user;
 
-    if (user != null) if (!mutOn(13288)) { _initFromUser(user); }
+    if (user != null) if (!mutOn(13369)) { _initFromUser(user); }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(13289) ? (!(isArabic)) : (isArabic)) ? 'الملف الشخصي' : 'Profile'),
+        title: Text((mutOn(13370) ? (!(isArabic)) : (isArabic)) ? 'الملف الشخصي' : 'Profile'),
         actions: [
-          if ((mutOn(13290) ? (!(_isSaving)) : (_isSaving)))
+          if ((mutOn(13371) ? (!(_isSaving)) : (_isSaving)))
             const Padding(
               padding: EdgeInsets.all(16),
               child: SizedBox(
@@ -113,7 +113,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           else
             TextButton(
               onPressed: _save,
-              child: Text((mutOn(13291) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
+              child: Text((mutOn(13372) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
             ),
         ],
       ),
@@ -137,14 +137,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             children: [
               Expanded(
                 child: AppTextField(
-                  label: (mutOn(13293) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
+                  label: (mutOn(13374) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
                   controller: _firstNameController,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: AppTextField(
-                  label: (mutOn(13294) ? (!(isArabic)) : (isArabic)) ? 'اسم العائلة' : 'Last Name',
+                  label: (mutOn(13375) ? (!(isArabic)) : (isArabic)) ? 'اسم العائلة' : 'Last Name',
                   controller: _lastNameController,
                 ),
               ),
@@ -152,7 +152,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const SizedBox(height: 12),
           AppTextField(
-            label: (mutOn(13295) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
+            label: (mutOn(13376) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             // A number reads left to right; without this the plus lands at the end in Arabic.
@@ -167,17 +167,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (mutOn(13297) ? (!(isArabic)) : (isArabic)) ? 'معلومات الحساب' : 'Account Info',
+                      (mutOn(13378) ? (!(isArabic)) : (isArabic)) ? 'معلومات الحساب' : 'Account Info',
                       style: theme.textTheme.titleSmall
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
                     _InfoRow(
-                      label: (mutOn(13298) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
+                      label: (mutOn(13379) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
                       value: user.email,
                     ),
                     _InfoRow(
-                      label: (mutOn(13299) ? (!(isArabic)) : (isArabic)) ? 'الدور' : 'Role',
+                      label: (mutOn(13380) ? (!(isArabic)) : (isArabic)) ? 'الدور' : 'Role',
                       value: _localizedRole(user.role, isArabic),
                     ),
                   ],
@@ -188,8 +188,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           const SizedBox(height: 24),
           AppButton(
-            text: (mutOn(13300) ? (!(isArabic)) : (isArabic)) ? 'حفظ التغييرات' : 'Save Changes',
-            onPressed: (mutOn(13301) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
+            text: (mutOn(13381) ? (!(isArabic)) : (isArabic)) ? 'حفظ التغييرات' : 'Save Changes',
+            onPressed: (mutOn(13382) ? (!(_isSaving)) : (_isSaving)) ? null : _save,
             isLoading: _isSaving,
           ),
         ],
@@ -199,21 +199,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 String _localizedRole(String role, bool isArabic) {
-  switch ((mutOn(13302) ? (role.toUpperCase()) : (role.toLowerCase()))) {
+  switch ((mutOn(13383) ? (role.toUpperCase()) : (role.toLowerCase()))) {
     case 'trainer':
-      return (mutOn(13303) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Trainer';
+      return (mutOn(13384) ? (!(isArabic)) : (isArabic)) ? 'مدرب' : 'Trainer';
     case 'trainee':
     case 'member':
-      return (mutOn(13304) ? (!(isArabic)) : (isArabic)) ? 'متدرب' : 'Trainee';
+      return (mutOn(13385) ? (!(isArabic)) : (isArabic)) ? 'متدرب' : 'Trainee';
     case 'staff':
     case 'receptionist':
-      return (mutOn(13305) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Staff';
+      return (mutOn(13386) ? (!(isArabic)) : (isArabic)) ? 'موظف استقبال' : 'Staff';
     case 'owner':
     case 'gym_owner':
-      return (mutOn(13306) ? (!(isArabic)) : (isArabic)) ? 'مالك صالة' : 'Gym Owner';
+      return (mutOn(13387) ? (!(isArabic)) : (isArabic)) ? 'مالك صالة' : 'Gym Owner';
     case 'admin':
     case 'super_admin':
-      return (mutOn(13307) ? (!(isArabic)) : (isArabic)) ? 'مدير النظام' : 'Admin';
+      return (mutOn(13388) ? (!(isArabic)) : (isArabic)) ? 'مدير النظام' : 'Admin';
     default:
       return role;
   }

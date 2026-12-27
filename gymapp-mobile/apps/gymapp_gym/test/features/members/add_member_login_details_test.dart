@@ -25,7 +25,14 @@ class _FakeApi implements ApiClient {
 
   /// The coach-and-sessions sale is saved but its answer never comes back.
   final bool assignAnswerLost;
-  _FakeApi({this.phoneTaken = false, this.assignAnswerLost = false});
+
+  /// That sale reaches the member's packages only after the desk was told it failed.
+  final bool savedLate;
+  int _packageReads = 0;
+  _FakeApi({this.phoneTaken = false, this.assignAnswerLost = false, this.savedLate = false});
+
+  /// Missing from the two reads around the first try when saved late, there from the third.
+  bool get _saleListed => _salesSent > 0 && (!savedLate || _packageReads > 2);
 
   int get _salesSent => calls.where((c) => c.path == ApiEndpoints.quickAssignPackage).length;
 
@@ -62,8 +69,9 @@ class _FakeApi implements ApiClient {
   }) async {
     // The member's packages, read around the sale; anything else is the phone lookup.
     if (path == ApiEndpoints.sessionPackages) {
+      _packageReads++;
       return parser([
-        if (_salesSent > 0) {'id': 'pkg-1'},
+        if (_saleListed) {'id': 'pkg-1'},
       ]);
     }
     return parser(<String, dynamic>{
@@ -110,14 +118,13 @@ const _coach = UserModel(id: 't-1', email: 'c@gym.eg', firstName: 'Bassem', last
 
 Future<_FakeApi> _pump(
   WidgetTester tester, {
-  bool phoneTaken = false,
-  bool assignAnswerLost = false,
+  _FakeApi? server,
   String locale = 'ar',
 }) async {
   tester.view.physicalSize = const Size(1080, 3200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final api = _FakeApi(phoneTaken: phoneTaken, assignAnswerLost: assignAnswerLost);
+  final api = server ?? _FakeApi();
   final flags = FeatureFlags.ptDefaults();
   final router = GoRouter(initialLocation: '/add', routes: [
     GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('members list'))),
@@ -189,13 +196,32 @@ void main() {
   });
 
   testWidgets('sessions that were saved although the answer never came are not sold a second time', (tester) async {
-    final api = await _pump(tester, assignAnswerLost: true, locale: 'en');
+    final api = await _pump(tester, server: _FakeApi(assignAnswerLost: true), locale: 'en');
 
     await _fillAndSubmit(tester);
 
     expect(find.text('Assign Trainer'), findsNothing, reason: 'the member has the sessions: no second assign dialog');
     expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
     expect(api._salesSent, 1);
+  });
+
+  // The dialog after a failed first try did not know about that try, and sold a second time.
+  testWidgets('sessions saved late are not sold again from the dialog that follows the failure', (tester) async {
+    final api = await _pump(tester, server: _FakeApi(assignAnswerLost: true, savedLate: true), locale: 'en');
+    await _fillAndSubmit(tester);
+    final dialog = find.byType(AlertDialog);
+    expect(dialog, findsOneWidget, reason: 'as far as the desk knows nothing was saved');
+
+    await tester.tap(find.descendant(of: dialog, matching: find.byKey(const ValueKey('assign-trainer'))));
+    await _settle(tester);
+    await tester.tap(find.text('Bassem Coach').last);
+    await _settle(tester);
+    await tester.enterText(find.descendant(of: dialog, matching: find.byKey(const ValueKey('assign-sessions'))), '2');
+    await tester.tap(find.byKey(const ValueKey('assign-confirm')));
+    await _settle(tester);
+
+    expect(api._salesSent, 1);
+    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
   });
 
   group('the desk sees the member was added, with login details', () {
@@ -218,7 +244,7 @@ void main() {
     });
 
     testWidgets('an existing account linked to the gym keeps its old password', (tester) async {
-      await _pump(tester, phoneTaken: true, locale: 'en');
+      await _pump(tester, server: _FakeApi(phoneTaken: true), locale: 'en');
       await _fillAndSubmit(tester);
       await tester.tap(find.text('Add')); // confirm linking the existing member
       await _settle(tester);

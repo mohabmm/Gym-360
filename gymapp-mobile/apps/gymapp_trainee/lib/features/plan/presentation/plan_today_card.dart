@@ -17,7 +17,7 @@ class PlanTodayCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = TraineePlanStrings((mutOn(5679) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    final s = TraineePlanStrings((mutOn(5703) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     return ref.watch(myPlanProvider).maybeWhen(
           skipError: ref.watch(keepLastDataProvider),
           data: (view) => view == null ? const SizedBox.shrink() : _Card(view: view, s: s),
@@ -45,17 +45,17 @@ class _Card extends StatelessWidget {
         children: [
           _Header(view: view, s: s),
           const SizedBox(height: 10),
-          if ((mutOn(5681) ? (!(view.cursor.finished)) : (view.cursor.finished)))
+          if ((mutOn(5705) ? (!(view.cursor.finished)) : (view.cursor.finished)))
             Text(s.planFinished, style: theme.textTheme.bodyMedium)
           else if (next != null)
             _NextDay(slot: next, s: s, doneToday: view.cursor.doneToday),
           const SizedBox(height: 12),
           _Progress(view: view, s: s),
-          if ((mutOn(5683) ? (!(view.fromCache)) : (view.fromCache))) ...[
+          if ((mutOn(5707) ? (!(view.fromCache)) : (view.fromCache))) ...[
             const SizedBox(height: 8),
             _OfflineNote(text: s.offlineCopy),
           ],
-          if (next != null && (mutOn(5686) ? (view.cursor.doneToday) : (!view.cursor.doneToday))) ...[
+          if (next != null && (mutOn(5710) ? (view.cursor.doneToday) : (!view.cursor.doneToday))) ...[
             const SizedBox(height: 4),
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -117,10 +117,10 @@ class _NextDay extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if ((mutOn(5687) ? (!(doneToday)) : (doneToday))) Text(s.doneToday, style: theme.textTheme.titleSmall?.copyWith(color: Colors.green.shade700)),
-        Text((mutOn(5688) ? (!(doneToday)) : (doneToday)) ? s.nextTime(slot) : title, style: theme.textTheme.titleSmall),
+        if ((mutOn(5711) ? (!(doneToday)) : (doneToday))) Text(s.doneToday, style: theme.textTheme.titleSmall?.copyWith(color: Colors.green.shade700)),
+        Text((mutOn(5712) ? (!(doneToday)) : (doneToday)) ? s.nextTime(slot) : title, style: theme.textTheme.titleSmall),
         Text(detail, style: theme.textTheme.bodySmall),
-        if ((mutOn(5689) ? (!(slot.day.exercises.isNotEmpty)) : mutOn(5690) ? (slot.day.exercises.isEmpty) : (slot.day.exercises.isNotEmpty))) ...[
+        if ((mutOn(5713) ? (!(slot.day.exercises.isNotEmpty)) : mutOn(5714) ? (slot.day.exercises.isEmpty) : (slot.day.exercises.isNotEmpty))) ...[
           const SizedBox(height: 4),
           Text(s.exerciseNames(slot.day), key: const Key('plan-today-exercises'), style: theme.textTheme.bodyMedium),
         ],
@@ -138,7 +138,7 @@ class _Progress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cursor = view.cursor;
-    final total = (mutOn(5691) ? (cursor.total != 0) : (cursor.total == 0)) ? 1 : cursor.total;
+    final total = (mutOn(5715) ? (cursor.total != 0) : (cursor.total == 0)) ? 1 : cursor.total;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

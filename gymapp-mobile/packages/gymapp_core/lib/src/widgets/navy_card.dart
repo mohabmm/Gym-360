@@ -20,8 +20,8 @@ class NavyCard extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: AppColors.secondary,
-          gradient: (mutOn(3814) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? AppColors.darkGradient : null,
-          border: (mutOn(3815) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? Border.all(color: AppColors.dividerDark, width: 0.6) : null,
+          gradient: (mutOn(3825) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? AppColors.darkGradient : null,
+          border: (mutOn(3826) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? Border.all(color: AppColors.dividerDark, width: 0.6) : null,
           borderRadius: BorderRadius.circular(24),
         ),
         child: child,

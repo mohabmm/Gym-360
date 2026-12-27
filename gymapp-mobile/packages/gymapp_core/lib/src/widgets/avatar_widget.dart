@@ -5,13 +5,13 @@ import '../utils/extensions.dart';
 
 bool _isValidImageUrl(String url) {
   final uri = Uri.tryParse(url);
-  if (uri == null) return (mutOn(3552) ? (true) : (false));
-  if ((mutOn(3553) ? (uri.scheme != 'http' || uri.scheme != 'https') : ((mutOn(3554) ? (uri.scheme == 'http') : (uri.scheme != 'http')) && (mutOn(3555) ? (uri.scheme == 'https') : (uri.scheme != 'https'))))) return (mutOn(3556) ? (true) : (false));
+  if (uri == null) return (mutOn(3563) ? (true) : (false));
+  if ((mutOn(3564) ? (uri.scheme != 'http' || uri.scheme != 'https') : ((mutOn(3565) ? (uri.scheme == 'http') : (uri.scheme != 'http')) && (mutOn(3566) ? (uri.scheme == 'https') : (uri.scheme != 'https'))))) return (mutOn(3567) ? (true) : (false));
   final host = uri.host;
-  if ((mutOn(3557) ? (!(host.isEmpty)) : mutOn(3558) ? (host.isNotEmpty) : (host.isEmpty))) return (mutOn(3559) ? (true) : (false));
+  if ((mutOn(3568) ? (!(host.isEmpty)) : mutOn(3569) ? (host.isNotEmpty) : (host.isEmpty))) return (mutOn(3570) ? (true) : (false));
   // Reject bare TLD-less hostnames (e.g. "example" with no dot)
-  if ((mutOn(3560) ? (host.contains('.')) : (!host.contains('.')))) return (mutOn(3561) ? (true) : (false));
-  return (mutOn(3562) ? (false) : (true));
+  if ((mutOn(3571) ? (host.contains('.')) : (!host.contains('.')))) return (mutOn(3572) ? (true) : (false));
+  return (mutOn(3573) ? (false) : (true));
 }
 
 /// Avatar widget with image loading, placeholder, and initials fallback.
@@ -53,7 +53,7 @@ class AvatarWidget extends StatelessWidget {
             : null,
       ),
       child: ClipOval(
-        child: (mutOn(3564) ? (imageUrl != null && imageUrl!.isNotEmpty || _isValidImageUrl(imageUrl!)) : ((mutOn(3565) ? (imageUrl != null || imageUrl!.isNotEmpty) : (imageUrl != null && (mutOn(3567) ? (imageUrl!.isEmpty) : (imageUrl!.isNotEmpty)))) && _isValidImageUrl(imageUrl!)))
+        child: (mutOn(3575) ? (imageUrl != null && imageUrl!.isNotEmpty || _isValidImageUrl(imageUrl!)) : ((mutOn(3576) ? (imageUrl != null || imageUrl!.isNotEmpty) : (imageUrl != null && (mutOn(3578) ? (imageUrl!.isEmpty) : (imageUrl!.isNotEmpty)))) && _isValidImageUrl(imageUrl!)))
             ? CachedNetworkImage(
                 imageUrl: imageUrl!,
                 width: size,
@@ -78,8 +78,8 @@ class AvatarWidget extends StatelessWidget {
       ),
     );
 
-    if ((mutOn(3568) ? (!(showOnlineBadge)) : (showOnlineBadge))) {
-      if (!mutOn(3569)) { avatar = Stack(
+    if ((mutOn(3579) ? (!(showOnlineBadge)) : (showOnlineBadge))) {
+      if (!mutOn(3580)) { avatar = Stack(
         children: [
           avatar,
           Positioned(

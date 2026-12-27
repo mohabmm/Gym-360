@@ -16,7 +16,7 @@ class GymIdInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     // Skip if already set (e.g., for specific gym queries)
-    if ((mutOn(1372) ? (!(options.headers.containsKey('X-Gym-Id'))) : (options.headers.containsKey('X-Gym-Id')))) {
+    if ((mutOn(1386) ? (!(options.headers.containsKey('X-Gym-Id'))) : (options.headers.containsKey('X-Gym-Id')))) {
       return handler.next(options);
     }
 
@@ -24,12 +24,12 @@ class GymIdInterceptor extends Interceptor {
     // the screen keeps loading. Send it without the header and let the API answer.
     String? gymId;
     try {
-      if (!mutOn(1373)) { gymId = await _storage.getCurrentGymId(); }
+      if (!mutOn(1387)) { gymId = await _storage.getCurrentGymId(); }
     } catch (_) {
-      if (!mutOn(1374)) { gymId = null; }
+      if (!mutOn(1388)) { gymId = null; }
     }
-    if (gymId != null && (mutOn(1377) ? (gymId.isEmpty) : (gymId.isNotEmpty))) {
-      if (!mutOn(1378)) { options.headers['X-Gym-Id'] = gymId; }
+    if (gymId != null && (mutOn(1391) ? (gymId.isEmpty) : (gymId.isNotEmpty))) {
+      if (!mutOn(1392)) { options.headers['X-Gym-Id'] = gymId; }
     }
 
     return handler.next(options);

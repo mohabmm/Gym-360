@@ -4,12 +4,12 @@ import 'package:gymapp_core/gymapp_core.dart';
 /// What a failed action says to the member: plain words in their language, never the text of
 /// the exception. A slow or unreachable server gets the shared connection wording.
 String friendlyError(Object error, {required bool isArabic}) =>
-    (mutOn(3966) ? (((isArabic ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again in a bit.'))) : ((mutOn(3967) ? ((ConnectionErrorText.fromText(error.toString(), isArabic: isArabic))) : (ConnectionErrorText.of(error, isArabic: isArabic) ??
+    (mutOn(3977) ? (((isArabic ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again in a bit.'))) : ((mutOn(3978) ? ((ConnectionErrorText.fromText(error.toString(), isArabic: isArabic))) : (ConnectionErrorText.of(error, isArabic: isArabic) ??
     ConnectionErrorText.fromText(error.toString(), isArabic: isArabic))) ??
-    ((mutOn(3968) ? (!(isArabic)) : (isArabic)) ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again in a bit.')));
+    ((mutOn(3979) ? (!(isArabic)) : (isArabic)) ? 'حصلت مشكلة. جرّب تاني بعد شوية.' : 'Something went wrong. Please try again in a bit.')));
 
 /// Shows [friendlyError] for [error] in a snackbar, in the screen's language.
 void showFriendlyError(BuildContext context, Object error) {
-  final isArabic = (mutOn(3969) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
-  if (!mutOn(3970)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error, isArabic: isArabic)))); }
+  final isArabic = (mutOn(3980) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+  if (!mutOn(3981)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(error, isArabic: isArabic)))); }
 }

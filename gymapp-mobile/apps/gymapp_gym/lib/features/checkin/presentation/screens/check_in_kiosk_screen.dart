@@ -39,26 +39,26 @@ class _KioskData {
 /// Returns true if the exception represents a no-connectivity failure.
 bool _isConnectivityError(Object e) {
   if (e is ApiException) {
-    return (mutOn(14941) ? (e.errorCode == 'NETWORK_ERROR' ||
+    return (mutOn(15022) ? (e.errorCode == 'NETWORK_ERROR' ||
         e.errorCode == 'TIMEOUT' &&
-        e.statusCode == null) : ((mutOn(14942) ? (e.errorCode == 'NETWORK_ERROR' &&
-        e.errorCode == 'TIMEOUT') : ((mutOn(14943) ? (e.errorCode != 'NETWORK_ERROR') : (e.errorCode == 'NETWORK_ERROR')) ||
-        (mutOn(14944) ? (e.errorCode != 'TIMEOUT') : (e.errorCode == 'TIMEOUT')))) ||
+        e.statusCode == null) : ((mutOn(15023) ? (e.errorCode == 'NETWORK_ERROR' &&
+        e.errorCode == 'TIMEOUT') : ((mutOn(15024) ? (e.errorCode != 'NETWORK_ERROR') : (e.errorCode == 'NETWORK_ERROR')) ||
+        (mutOn(15025) ? (e.errorCode != 'TIMEOUT') : (e.errorCode == 'TIMEOUT')))) ||
         e.statusCode == null));
   }
   if (e is DioException) {
-    return (mutOn(14947) ? (e.type == DioExceptionType.connectionError ||
+    return (mutOn(15028) ? (e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout &&
-        e.type == DioExceptionType.receiveTimeout) : ((mutOn(14948) ? (e.type == DioExceptionType.connectionError ||
+        e.type == DioExceptionType.receiveTimeout) : ((mutOn(15029) ? (e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout &&
-        e.type == DioExceptionType.sendTimeout) : ((mutOn(14949) ? (e.type == DioExceptionType.connectionError &&
-        e.type == DioExceptionType.connectionTimeout) : ((mutOn(14950) ? (e.type != DioExceptionType.connectionError) : (e.type == DioExceptionType.connectionError)) ||
-        (mutOn(14951) ? (e.type != DioExceptionType.connectionTimeout) : (e.type == DioExceptionType.connectionTimeout)))) ||
-        (mutOn(14952) ? (e.type != DioExceptionType.sendTimeout) : (e.type == DioExceptionType.sendTimeout)))) ||
-        (mutOn(14953) ? (e.type != DioExceptionType.receiveTimeout) : (e.type == DioExceptionType.receiveTimeout))));
+        e.type == DioExceptionType.sendTimeout) : ((mutOn(15030) ? (e.type == DioExceptionType.connectionError &&
+        e.type == DioExceptionType.connectionTimeout) : ((mutOn(15031) ? (e.type != DioExceptionType.connectionError) : (e.type == DioExceptionType.connectionError)) ||
+        (mutOn(15032) ? (e.type != DioExceptionType.connectionTimeout) : (e.type == DioExceptionType.connectionTimeout)))) ||
+        (mutOn(15033) ? (e.type != DioExceptionType.sendTimeout) : (e.type == DioExceptionType.sendTimeout)))) ||
+        (mutOn(15034) ? (e.type != DioExceptionType.receiveTimeout) : (e.type == DioExceptionType.receiveTimeout))));
   }
-  return (mutOn(14954) ? (true) : (false));
+  return (mutOn(15035) ? (true) : (false));
 }
 
 // ---------------------------------------------------------------------------
@@ -96,48 +96,48 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   @override
   void initState() {
     super.initState();
-    if (!mutOn(14955)) { _enterKioskMode(); }
-    if (!mutOn(14956)) { _loadKioskPinState(); }
+    if (!mutOn(15036)) { _enterKioskMode(); }
+    if (!mutOn(15037)) { _loadKioskPinState(); }
 
-    if (!mutOn(14957)) { _successAnimController = AnimationController(
+    if (!mutOn(15038)) { _successAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
     ); }
-    if (!mutOn(14958)) { _errorAnimController = AnimationController(
+    if (!mutOn(15039)) { _errorAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
     ); }
-    if (!mutOn(14959)) { _scaleAnim = Tween<double>(begin: 0.5, end: 1.0).animate(
+    if (!mutOn(15040)) { _scaleAnim = Tween<double>(begin: 0.5, end: 1.0).animate(
       CurvedAnimation(parent: _successAnimController, curve: Curves.elasticOut),
     ); }
-    if (!mutOn(14960)) { _errorScaleAnim = Tween<double>(begin: 0.5, end: 1.0).animate(
+    if (!mutOn(15041)) { _errorScaleAnim = Tween<double>(begin: 0.5, end: 1.0).animate(
       CurvedAnimation(parent: _errorAnimController, curve: Curves.elasticOut),
     ); }
 
-    if (!mutOn(14961)) { _initOfflineQueue(); }
+    if (!mutOn(15042)) { _initOfflineQueue(); }
   }
 
   Future<void> _initOfflineQueue() async {
-    if (!mutOn(14962)) { _offlineQueue = OfflineQueueService(); }
-    if (!mutOn(14963)) { await _offlineQueue.initialize(); }
-    if (!mutOn(14964)) { await _connectivityService.initialize(); }
+    if (!mutOn(15043)) { _offlineQueue = OfflineQueueService(); }
+    if (!mutOn(15044)) { await _offlineQueue.initialize(); }
+    if (!mutOn(15045)) { await _connectivityService.initialize(); }
 
     // Sync queued check-ins whenever connectivity is restored.
-    if (!mutOn(14965)) { _connectivitySub = _connectivityService.onConnectivityChanged.listen(
+    if (!mutOn(15046)) { _connectivitySub = _connectivityService.onConnectivityChanged.listen(
       (isConnected) {
-        if ((mutOn(14966) ? (!(isConnected)) : (isConnected))) if (!mutOn(14967)) { _syncOfflineCheckIns(); }
+        if ((mutOn(15047) ? (!(isConnected)) : (isConnected))) if (!mutOn(15048)) { _syncOfflineCheckIns(); }
       },
     ); }
   }
 
   @override
   void dispose() {
-    if (!mutOn(14968)) { _exitKioskMode(); }
-    if (!mutOn(14969)) { _resetTimer?.cancel(); }
-    if (!mutOn(14970)) { _successAnimController.dispose(); }
-    if (!mutOn(14971)) { _errorAnimController.dispose(); }
-    if (!mutOn(14972)) { _connectivitySub?.cancel(); }
-    if (!mutOn(14973)) { _connectivityService.dispose(); }
+    if (!mutOn(15049)) { _exitKioskMode(); }
+    if (!mutOn(15050)) { _resetTimer?.cancel(); }
+    if (!mutOn(15051)) { _successAnimController.dispose(); }
+    if (!mutOn(15052)) { _errorAnimController.dispose(); }
+    if (!mutOn(15053)) { _connectivitySub?.cancel(); }
+    if (!mutOn(15054)) { _connectivityService.dispose(); }
     super.dispose();
   }
 
@@ -162,9 +162,9 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // QR Check-in
   // ---------------------------------------------------------------------------
   Future<void> _onQrDetected(String qrData) async {
-    if ((mutOn(14974) ? (_qrProcessing && _kioskData.state != _KioskState.idle) : (_qrProcessing || (mutOn(14975) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))))) return;
-    if (!mutOn(14976)) { _qrProcessing = (mutOn(14977) ? (false) : (true)); }
-    if (!mutOn(14978)) { setState(() => _kioskData = _KioskData(state: _KioskState.loading)); }
+    if ((mutOn(15055) ? (_qrProcessing && _kioskData.state != _KioskState.idle) : (_qrProcessing || (mutOn(15056) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))))) return;
+    if (!mutOn(15057)) { _qrProcessing = (mutOn(15058) ? (false) : (true)); }
+    if (!mutOn(15059)) { setState(() => _kioskData = _KioskData(state: _KioskState.loading)); }
 
     final gymId =
         ref.read(currentGymIdProvider);
@@ -182,20 +182,20 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         parser: (data) =>
             CheckInResultModel.fromJson(data as Map<String, dynamic>),
       );
-      if (!mutOn(14980)) { _handleResult(result); }
+      if (!mutOn(15061)) { _handleResult(result); }
     } catch (e) {
-      if ((mutOn(14981) ? (!(_isConnectivityError(e))) : (_isConnectivityError(e)))) {
-        if (!mutOn(14982)) { await _queueCheckIn(
+      if ((mutOn(15062) ? (!(_isConnectivityError(e))) : (_isConnectivityError(e)))) {
+        if (!mutOn(15063)) { await _queueCheckIn(
           gymId: gymId,
           identifier: qrData,
           identifierType: 'qr',
         ); }
-        if (!mutOn(14983)) { _handleOfflineSuccess(); }
+        if (!mutOn(15064)) { _handleOfflineSuccess(); }
       } else {
-        if (!mutOn(14984)) { _handleError(e is ApiException ? e.message : e.toString()); }
+        if (!mutOn(15065)) { _handleError(e is ApiException ? e.message : e.toString()); }
       }
     } finally {
-      if (!mutOn(14986)) { _qrProcessing = (mutOn(14987) ? (true) : (false)); }
+      if (!mutOn(15067)) { _qrProcessing = (mutOn(15068) ? (true) : (false)); }
     }
   }
 
@@ -203,8 +203,8 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // Numpad Check-in
   // ---------------------------------------------------------------------------
   Future<void> _onNumpadSubmit(String number) async {
-    if ((mutOn(14988) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))) return;
-    if (!mutOn(14989)) { setState(() => _kioskData = _KioskData(state: _KioskState.loading)); }
+    if ((mutOn(15069) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))) return;
+    if (!mutOn(15070)) { setState(() => _kioskData = _KioskData(state: _KioskState.loading)); }
 
     final gymId =
         ref.read(currentGymIdProvider);
@@ -222,17 +222,17 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         parser: (data) =>
             CheckInResultModel.fromJson(data as Map<String, dynamic>),
       );
-      if (!mutOn(14991)) { _handleResult(result); }
+      if (!mutOn(15072)) { _handleResult(result); }
     } catch (e) {
-      if ((mutOn(14992) ? (!(_isConnectivityError(e))) : (_isConnectivityError(e)))) {
-        if (!mutOn(14993)) { await _queueCheckIn(
+      if ((mutOn(15073) ? (!(_isConnectivityError(e))) : (_isConnectivityError(e)))) {
+        if (!mutOn(15074)) { await _queueCheckIn(
           gymId: gymId,
           identifier: number,
           identifierType: 'number',
         ); }
-        if (!mutOn(14994)) { _handleOfflineSuccess(); }
+        if (!mutOn(15075)) { _handleOfflineSuccess(); }
       } else {
-        if (!mutOn(14995)) { _handleError(e is ApiException ? e.message : e.toString()); }
+        if (!mutOn(15076)) { _handleError(e is ApiException ? e.message : e.toString()); }
       }
     }
   }
@@ -251,88 +251,88 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
       method: 'POST',
       path: ApiEndpoints.checkIn(GymId(gymId)),
       body: {
-        'method': (mutOn(14997) ? (identifierType != 'qr') : (identifierType == 'qr')) ? 'QR' : 'MemberNumber',
-        if ((mutOn(14998) ? (identifierType != 'qr') : (identifierType == 'qr'))) 'qrToken': identifier,
-        if ((mutOn(14999) ? (identifierType == 'qr') : (identifierType != 'qr'))) 'memberNumber': identifier,
+        'method': (mutOn(15078) ? (identifierType != 'qr') : (identifierType == 'qr')) ? 'QR' : 'MemberNumber',
+        if ((mutOn(15079) ? (identifierType != 'qr') : (identifierType == 'qr'))) 'qrToken': identifier,
+        if ((mutOn(15080) ? (identifierType == 'qr') : (identifierType != 'qr'))) 'memberNumber': identifier,
         if (staffId != null) 'staffId': staffId,
       },
       timestamp: DateTime.now(),
       resourceType: 'check_in',
       resourceId: gymId,
     );
-    if (!mutOn(15001)) { await _offlineQueue.enqueue(op); }
+    if (!mutOn(15082)) { await _offlineQueue.enqueue(op); }
   }
 
   void _handleOfflineSuccess() {
-    if ((mutOn(15002) ? (mounted) : (!mounted))) return;
-    if (!mutOn(15003)) { setState(() => _kioskData = _KioskData(
+    if ((mutOn(15083) ? (mounted) : (!mounted))) return;
+    if (!mutOn(15084)) { setState(() => _kioskData = _KioskData(
           state: _KioskState.success,
           isOffline: true,
         )); }
-    if (!mutOn(15004)) { _successAnimController.forward(from: 0); }
-    if (!mutOn(15005)) { _scheduleReset(const Duration(seconds: 5)); }
+    if (!mutOn(15085)) { _successAnimController.forward(from: 0); }
+    if (!mutOn(15086)) { _scheduleReset(const Duration(seconds: 5)); }
   }
 
   Future<void> _syncOfflineCheckIns() async {
     final pending = _offlineQueue
         .getPendingOperations()
-        .where((op) => (mutOn(15006) ? (op.resourceType != 'check_in') : (op.resourceType == 'check_in')))
+        .where((op) => (mutOn(15087) ? (op.resourceType != 'check_in') : (op.resourceType == 'check_in')))
         .toList();
 
-    if ((mutOn(15007) ? (!(pending.isEmpty)) : mutOn(15008) ? (pending.isNotEmpty) : (pending.isEmpty))) return;
+    if ((mutOn(15088) ? (!(pending.isEmpty)) : mutOn(15089) ? (pending.isNotEmpty) : (pending.isEmpty))) return;
 
     final apiClient = ref.read(apiClientProvider);
 
     for (final op in pending) {
       try {
-        if (!mutOn(15009)) { await apiClient.post<CheckInResultModel>(
+        if (!mutOn(15090)) { await apiClient.post<CheckInResultModel>(
           op.path,
           data: op.body,
           parser: (data) =>
               CheckInResultModel.fromJson(data as Map<String, dynamic>),
         ); }
-        if (!mutOn(15010)) { await _offlineQueue.removeOperation(op.id); }
+        if (!mutOn(15091)) { await _offlineQueue.removeOperation(op.id); }
       } catch (_) {
         // Leave in queue for next connectivity restore.
       }
     }
 
-    if ((mutOn(15011) ? (!(mounted)) : (mounted))) {
-      if (!mutOn(15012)) { ref.invalidate(checkInLogProvider); }
+    if ((mutOn(15092) ? (!(mounted)) : (mounted))) {
+      if (!mutOn(15093)) { ref.invalidate(checkInLogProvider); }
     }
   }
 
   void _handleResult(CheckInResultModel result) {
-    if ((mutOn(15013) ? (mounted) : (!mounted))) return;
-    if ((mutOn(15014) ? (!(result.success)) : (result.success))) {
-      if (!mutOn(15015)) { setState(() => _kioskData = _KioskData(
+    if ((mutOn(15094) ? (mounted) : (!mounted))) return;
+    if ((mutOn(15095) ? (!(result.success)) : (result.success))) {
+      if (!mutOn(15096)) { setState(() => _kioskData = _KioskData(
             state: _KioskState.success,
             memberName: result.memberName,
             memberPhotoUrl: result.memberPhotoUrl,
           )); }
-      if (!mutOn(15016)) { _successAnimController.forward(from: 0); }
-      if (!mutOn(15017)) { ref.invalidate(checkInLogProvider); }
-      if (!mutOn(15018)) { _scheduleReset(const Duration(seconds: 5)); }
+      if (!mutOn(15097)) { _successAnimController.forward(from: 0); }
+      if (!mutOn(15098)) { ref.invalidate(checkInLogProvider); }
+      if (!mutOn(15099)) { _scheduleReset(const Duration(seconds: 5)); }
     } else {
-      if (!mutOn(15019)) { _handleError(result.errorMessage ?? 'Unknown error'); }
+      if (!mutOn(15100)) { _handleError(result.errorMessage ?? 'Unknown error'); }
     }
   }
 
   void _handleError(String message) {
-    if ((mutOn(15020) ? (mounted) : (!mounted))) return;
-    if (!mutOn(15021)) { setState(() => _kioskData = _KioskData(
+    if ((mutOn(15101) ? (mounted) : (!mounted))) return;
+    if (!mutOn(15102)) { setState(() => _kioskData = _KioskData(
           state: _KioskState.failure,
           errorMessage: message,
         )); }
-    if (!mutOn(15022)) { _errorAnimController.forward(from: 0); }
-    if (!mutOn(15023)) { _scheduleReset(const Duration(seconds: 3)); }
+    if (!mutOn(15103)) { _errorAnimController.forward(from: 0); }
+    if (!mutOn(15104)) { _scheduleReset(const Duration(seconds: 3)); }
   }
 
   void _scheduleReset(Duration delay) {
-    if (!mutOn(15024)) { _resetTimer?.cancel(); }
-    if (!mutOn(15025)) { _resetTimer = Timer(delay, () {
-      if ((mutOn(15026) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(15027)) { setState(() => _kioskData = _KioskData.idle); }
+    if (!mutOn(15105)) { _resetTimer?.cancel(); }
+    if (!mutOn(15106)) { _resetTimer = Timer(delay, () {
+      if ((mutOn(15107) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15108)) { setState(() => _kioskData = _KioskData.idle); }
       }
     }); }
   }
@@ -358,25 +358,25 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ),
       );
       final data = (response.data['data'] ?? response.data) as Map<String, dynamic>;
-      final isSet = data['isSet'] as bool? ?? (mutOn(15028) ? (true) : (false));
+      final isSet = data['isSet'] as bool? ?? (mutOn(15109) ? (true) : (false));
       final hash = data['hash'] as String?;
       if (isSet && hash != null) {
-        if (!mutOn(15031)) { await storage.write(cacheKey, hash); }
+        if (!mutOn(15112)) { await storage.write(cacheKey, hash); }
       } else {
-        if (!mutOn(15032)) { await storage.deleteKey(cacheKey); }
+        if (!mutOn(15113)) { await storage.deleteKey(cacheKey); }
       }
-      if ((mutOn(15033) ? (mounted) : (!mounted))) return;
-      if (!mutOn(15034)) { setState(() {
-        if (!mutOn(15035)) { _kioskPinIsSet = isSet; }
-        if (!mutOn(15036)) { _kioskPinHash = hash; }
+      if ((mutOn(15114) ? (mounted) : (!mounted))) return;
+      if (!mutOn(15115)) { setState(() {
+        if (!mutOn(15116)) { _kioskPinIsSet = isSet; }
+        if (!mutOn(15117)) { _kioskPinHash = hash; }
       }); }
     } catch (_) {
       // Offline / timeout / error: fall back to cached hash.
       final cached = await storage.read(cacheKey);
-      if ((mutOn(15037) ? (mounted) : (!mounted))) return;
+      if ((mutOn(15118) ? (mounted) : (!mounted))) return;
       setState(() {
         _kioskPinIsSet = cached != null;
-        if (!mutOn(15041)) { _kioskPinHash = cached; }
+        if (!mutOn(15122)) { _kioskPinHash = cached; }
       });
     }
   }
@@ -396,40 +396,40 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
         ),
       );
       final data = (response.data['data'] ?? response.data) as Map<String, dynamic>;
-      return data['verified'] as bool? ?? (mutOn(15042) ? (true) : (false));
+      return data['verified'] as bool? ?? (mutOn(15123) ? (true) : (false));
     } catch (e) {
       // Only fall back for connectivity / timeout errors. Anything else
       // (400/401/403 etc.) means the server answered — don't bypass it.
-      if ((mutOn(15043) ? (!_isConnectivityError(e) && _kioskPinHash == null) : ((mutOn(15044) ? (_isConnectivityError(e)) : (!_isConnectivityError(e))) || _kioskPinHash == null))) if (!mutOn(15046)) { rethrow; }
+      if ((mutOn(15124) ? (!_isConnectivityError(e) && _kioskPinHash == null) : ((mutOn(15125) ? (_isConnectivityError(e)) : (!_isConnectivityError(e))) || _kioskPinHash == null))) if (!mutOn(15127)) { rethrow; }
       return BCrypt.checkpw(pin, _kioskPinHash!);
     }
   }
 
   Future<void> _showExitPinDialog() async {
-    final isArabic = (mutOn(15047) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15128) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     // No PIN configured ⇒ exit without prompting.
-    if ((mutOn(15048) ? (_kioskPinIsSet) : (!_kioskPinIsSet))) {
-      if (!mutOn(15049)) { _exitKioskMode(); }
-      if ((mutOn(15050) ? (!(mounted)) : (mounted))) if (!mutOn(15051)) { context.go(RoutePaths.dashboard); }
+    if ((mutOn(15129) ? (_kioskPinIsSet) : (!_kioskPinIsSet))) {
+      if (!mutOn(15130)) { _exitKioskMode(); }
+      if ((mutOn(15131) ? (!(mounted)) : (mounted))) if (!mutOn(15132)) { context.go(RoutePaths.dashboard); }
       return;
     }
 
     final pinController = TextEditingController();
     String? error;
-    bool verifying = (mutOn(15052) ? (true) : (false));
+    bool verifying = (mutOn(15133) ? (true) : (false));
 
-    if (!mutOn(15053)) { await showDialog<void>(
+    if (!mutOn(15134)) { await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text((mutOn(15054) ? (!(isArabic)) : (isArabic)) ? 'تأكيد الخروج' : 'Exit Kiosk'),
+          title: Text((mutOn(15135) ? (!(isArabic)) : (isArabic)) ? 'تأكيد الخروج' : 'Exit Kiosk'),
           content: Column(
-            mainAxisSize: (mutOn(15055) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(15136) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Text(
-                (mutOn(15056) ? (!(isArabic)) : (isArabic))
+                (mutOn(15137) ? (!(isArabic)) : (isArabic))
                     ? 'أدخل رقم PIN للخروج من وضع الكيوسك'
                     : 'Enter PIN to exit kiosk mode',
               ),
@@ -439,7 +439,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
                 obscureText: true,
                 keyboardType: TextInputType.number,
                 maxLength: 8,
-                enabled: (mutOn(15057) ? (verifying) : (!verifying)),
+                enabled: (mutOn(15138) ? (verifying) : (!verifying)),
                 decoration: InputDecoration(
                   hintText: '••••',
                   errorText: error,
@@ -451,46 +451,46 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
           actions: [
             TextButton(
               onPressed:
-                  (mutOn(15058) ? (!(verifying)) : (verifying)) ? null : () => Navigator.of(ctx).pop(),
-              child: Text((mutOn(15059) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+                  (mutOn(15139) ? (!(verifying)) : (verifying)) ? null : () => Navigator.of(ctx).pop(),
+              child: Text((mutOn(15140) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
             ),
             TextButton(
-              onPressed: (mutOn(15060) ? (!(verifying)) : (verifying))
+              onPressed: (mutOn(15141) ? (!(verifying)) : (verifying))
                   ? null
                   : () async {
-                      if (!mutOn(15061)) { setState(() {
-                        if (!mutOn(15062)) { verifying = (mutOn(15063) ? (false) : (true)); }
-                        if (!mutOn(15064)) { error = null; }
+                      if (!mutOn(15142)) { setState(() {
+                        if (!mutOn(15143)) { verifying = (mutOn(15144) ? (false) : (true)); }
+                        if (!mutOn(15145)) { error = null; }
                       }); }
                       try {
                         final ok = await _verifyPin(pinController.text);
-                        if ((mutOn(15065) ? (!(ok)) : (ok))) {
-                          if ((mutOn(15066) ? (ctx.mounted) : (!ctx.mounted))) return;
-                          if (!mutOn(15067)) { Navigator.of(ctx).pop(); }
-                          if (!mutOn(15068)) { _exitKioskMode(); }
-                          if ((mutOn(15069) ? (!(mounted)) : (mounted))) if (!mutOn(15070)) { context.go(RoutePaths.dashboard); }
+                        if ((mutOn(15146) ? (!(ok)) : (ok))) {
+                          if ((mutOn(15147) ? (ctx.mounted) : (!ctx.mounted))) return;
+                          if (!mutOn(15148)) { Navigator.of(ctx).pop(); }
+                          if (!mutOn(15149)) { _exitKioskMode(); }
+                          if ((mutOn(15150) ? (!(mounted)) : (mounted))) if (!mutOn(15151)) { context.go(RoutePaths.dashboard); }
                           return;
                         }
-                        if (!mutOn(15071)) { setState(() {
-                          if (!mutOn(15072)) { verifying = (mutOn(15073) ? (true) : (false)); }
-                          if (!mutOn(15074)) { error = (mutOn(15075) ? (!(isArabic)) : (isArabic)) ? 'PIN غير صحيح' : 'Incorrect PIN'; }
+                        if (!mutOn(15152)) { setState(() {
+                          if (!mutOn(15153)) { verifying = (mutOn(15154) ? (true) : (false)); }
+                          if (!mutOn(15155)) { error = (mutOn(15156) ? (!(isArabic)) : (isArabic)) ? 'PIN غير صحيح' : 'Incorrect PIN'; }
                         }); }
                       } catch (_) {
-                        if (!mutOn(15076)) { setState(() {
-                          if (!mutOn(15077)) { verifying = (mutOn(15078) ? (true) : (false)); }
-                          if (!mutOn(15079)) { error = (mutOn(15080) ? (!(isArabic)) : (isArabic))
+                        if (!mutOn(15157)) { setState(() {
+                          if (!mutOn(15158)) { verifying = (mutOn(15159) ? (true) : (false)); }
+                          if (!mutOn(15160)) { error = (mutOn(15161) ? (!(isArabic)) : (isArabic))
                               ? 'تعذر التحقق. لا يوجد اتصال.'
                               : 'Verification failed. Check your connection.'; }
                         }); }
                       }
                     },
-              child: (mutOn(15081) ? (!(verifying)) : (verifying))
+              child: (mutOn(15162) ? (!(verifying)) : (verifying))
                   ? const SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text((mutOn(15082) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Exit'),
+                  : Text((mutOn(15163) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Exit'),
             ),
           ],
         ),
@@ -503,10 +503,10 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
   // ---------------------------------------------------------------------------
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(15083) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15164) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     // Overlay when in loading/success/failure state
-    if ((mutOn(15084) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))) {
+    if ((mutOn(15165) ? (_kioskData.state == _KioskState.idle) : (_kioskData.state != _KioskState.idle))) {
       return PopScope(
         canPop: false,
         child: _KioskResultOverlay(
@@ -521,7 +521,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if ((mutOn(15085) ? (didPop) : (!didPop))) if (!mutOn(15086)) { _showExitPinDialog(); }
+        if ((mutOn(15166) ? (didPop) : (!didPop))) if (!mutOn(15167)) { _showExitPinDialog(); }
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0D0D),
@@ -545,7 +545,7 @@ class _CheckInKioskScreenState extends ConsumerState<CheckInKioskScreen>
 
                 // Content
                 Expanded(
-                  child: (mutOn(15087) ? (_tabIndex != 0) : (_tabIndex == 0))
+                  child: (mutOn(15168) ? (_tabIndex != 0) : (_tabIndex == 0))
                       ? _QrScanTab(onQrDetected: _onQrDetected)
                       : _NumpadTab(onSubmit: _onNumpadSubmit, isArabic: isArabic),
                 ),
@@ -578,7 +578,7 @@ class _KioskHeader extends StatelessWidget {
           const Icon(Icons.fitness_center, color: Colors.white, size: 28),
           const SizedBox(width: 12),
           Text(
-            (mutOn(15088) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check-In',
+            (mutOn(15169) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check-In',
             style: const TextStyle(
               color: Colors.white,
               fontSize: 20,
@@ -595,12 +595,12 @@ class _KioskHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
-                mainAxisSize: (mutOn(15089) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                mainAxisSize: (mutOn(15170) ? (MainAxisSize.max) : (MainAxisSize.min)),
                 children: [
                   const Icon(Icons.exit_to_app, color: Colors.white54, size: 16),
                   const SizedBox(width: 4),
                   Text(
-                    (mutOn(15090) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Exit',
+                    (mutOn(15171) ? (!(isArabic)) : (isArabic)) ? 'خروج' : 'Exit',
                     style: const TextStyle(color: Colors.white54, fontSize: 13),
                   ),
                 ],
@@ -635,14 +635,14 @@ class _KioskTabBar extends StatelessWidget {
         children: [
           _Tab(
             icon: Icons.qr_code_scanner,
-            label: (mutOn(15091) ? (!(isArabic)) : (isArabic)) ? 'QR Code' : 'QR Scan',
-            selected: (mutOn(15092) ? (selectedIndex != 0) : (selectedIndex == 0)),
+            label: (mutOn(15172) ? (!(isArabic)) : (isArabic)) ? 'QR Code' : 'QR Scan',
+            selected: (mutOn(15173) ? (selectedIndex != 0) : (selectedIndex == 0)),
             onTap: () => onTabChanged(0),
           ),
           _Tab(
             icon: Icons.dialpad,
-            label: (mutOn(15093) ? (!(isArabic)) : (isArabic)) ? 'رقم العضو' : 'Member Number',
-            selected: (mutOn(15094) ? (selectedIndex != 1) : (selectedIndex == 1)),
+            label: (mutOn(15174) ? (!(isArabic)) : (isArabic)) ? 'رقم العضو' : 'Member Number',
+            selected: (mutOn(15175) ? (selectedIndex != 1) : (selectedIndex == 1)),
             onTap: () => onTabChanged(1),
           ),
         ],
@@ -674,7 +674,7 @@ class _Tab extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: (mutOn(15095) ? (!(selected)) : (selected))
+                color: (mutOn(15176) ? (!(selected)) : (selected))
                     ? const Color(0xFFC41E3A)
                     : Colors.transparent,
                 width: 3,
@@ -685,13 +685,13 @@ class _Tab extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  color: (mutOn(15096) ? (!(selected)) : (selected)) ? Colors.white : Colors.white38, size: 20),
+                  color: (mutOn(15177) ? (!(selected)) : (selected)) ? Colors.white : Colors.white38, size: 20),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  color: (mutOn(15097) ? (!(selected)) : (selected)) ? Colors.white : Colors.white38,
-                  fontWeight: (mutOn(15098) ? (!(selected)) : (selected)) ? FontWeight.w600 : FontWeight.w400,
+                  color: (mutOn(15178) ? (!(selected)) : (selected)) ? Colors.white : Colors.white38,
+                  fontWeight: (mutOn(15179) ? (!(selected)) : (selected)) ? FontWeight.w600 : FontWeight.w400,
                   fontSize: 14,
                 ),
               ),
@@ -720,7 +720,7 @@ class _QrScanTabState extends State<_QrScanTab> {
 
   @override
   void dispose() {
-    if (!mutOn(15099)) { _controller.dispose(); }
+    if (!mutOn(15180)) { _controller.dispose(); }
     super.dispose();
   }
 
@@ -731,9 +731,9 @@ class _QrScanTabState extends State<_QrScanTab> {
         MobileScanner(
           controller: _controller,
           onDetect: (capture) {
-            final barcode = (mutOn(15100) ? (capture.barcodes.lastOrNull) : (capture.barcodes.firstOrNull));
+            final barcode = (mutOn(15181) ? (capture.barcodes.lastOrNull) : (capture.barcodes.firstOrNull));
             if (barcode?.rawValue != null) {
-              if (!mutOn(15102)) { widget.onQrDetected(barcode!.rawValue!); }
+              if (!mutOn(15183)) { widget.onQrDetected(barcode!.rawValue!); }
             }
           },
         ),
@@ -757,7 +757,7 @@ class _QrScanTabState extends State<_QrScanTab> {
           right: 0,
           child: Center(
             child: Text(
-              (mutOn(15103) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
+              (mutOn(15184) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
                   ? 'وجه كود QR نحو الكاميرا'
                   : 'Point QR code at camera',
               style: const TextStyle(
@@ -790,16 +790,16 @@ class _ScanningLineState extends State<_ScanningLine>
   @override
   void initState() {
     super.initState();
-    if (!mutOn(15104)) { _controller = AnimationController(
+    if (!mutOn(15185)) { _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true); }
-    if (!mutOn(15105)) { _animation = Tween<double>(begin: -100, end: 100).animate(_controller); }
+    if (!mutOn(15186)) { _animation = Tween<double>(begin: -100, end: 100).animate(_controller); }
   }
 
   @override
   void dispose() {
-    if (!mutOn(15106)) { _controller.dispose(); }
+    if (!mutOn(15187)) { _controller.dispose(); }
     super.dispose();
   }
 
@@ -849,17 +849,17 @@ class _NumpadTabState extends State<_NumpadTab> {
   String _input = '';
 
   void _onKey(String key) {
-    if ((mutOn(15107) ? (_input.length > 8) : mutOn(15108) ? (_input.length < 8) : (_input.length >= 8))) return;
-    if (!mutOn(15109)) { setState(() => _input += key); }
+    if ((mutOn(15188) ? (_input.length > 8) : mutOn(15189) ? (_input.length < 8) : (_input.length >= 8))) return;
+    if (!mutOn(15190)) { setState(() => _input += key); }
   }
 
   void _onDelete() {
-    if ((mutOn(15111) ? (!(_input.isEmpty)) : mutOn(15112) ? (_input.isNotEmpty) : (_input.isEmpty))) return;
-    if (!mutOn(15113)) { setState(() => _input = _input.substring(0, _input.length - 1)); }
+    if ((mutOn(15192) ? (!(_input.isEmpty)) : mutOn(15193) ? (_input.isNotEmpty) : (_input.isEmpty))) return;
+    if (!mutOn(15194)) { setState(() => _input = _input.substring(0, _input.length - 1)); }
   }
 
   void _onClear() {
-    if (!mutOn(15114)) { setState(() => _input = ''); }
+    if (!mutOn(15195)) { setState(() => _input = ''); }
   }
 
   @override
@@ -887,11 +887,11 @@ class _NumpadTabState extends State<_NumpadTab> {
             children: [
               Expanded(
                 child: Text(
-                  (mutOn(15115) ? (!(_input.isEmpty)) : mutOn(15116) ? (_input.isNotEmpty) : (_input.isEmpty))
-                      ? ((mutOn(15117) ? (!(isArabic)) : (isArabic)) ? 'أدخل رقم العضو' : 'Enter member number')
+                  (mutOn(15196) ? (!(_input.isEmpty)) : mutOn(15197) ? (_input.isNotEmpty) : (_input.isEmpty))
+                      ? ((mutOn(15198) ? (!(isArabic)) : (isArabic)) ? 'أدخل رقم العضو' : 'Enter member number')
                       : _input,
                   style: TextStyle(
-                    color: (mutOn(15118) ? (!(_input.isEmpty)) : mutOn(15119) ? (_input.isNotEmpty) : (_input.isEmpty)) ? Colors.white38 : Colors.white,
+                    color: (mutOn(15199) ? (!(_input.isEmpty)) : mutOn(15200) ? (_input.isNotEmpty) : (_input.isEmpty)) ? Colors.white38 : Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 4,
@@ -899,7 +899,7 @@ class _NumpadTabState extends State<_NumpadTab> {
                   textAlign: TextAlign.center,
                 ),
               ),
-              if ((mutOn(15120) ? (!(_input.isNotEmpty)) : mutOn(15121) ? (_input.isEmpty) : (_input.isNotEmpty)))
+              if ((mutOn(15201) ? (!(_input.isNotEmpty)) : mutOn(15202) ? (_input.isEmpty) : (_input.isNotEmpty)))
                 GestureDetector(
                   onTap: _onDelete,
                   child: const Icon(Icons.backspace_outlined,
@@ -930,7 +930,7 @@ class _NumpadTabState extends State<_NumpadTab> {
                   children: [
                     Expanded(
                       child: _NumpadKey(
-                        label: (mutOn(15122) ? (!(isArabic)) : (isArabic)) ? 'مسح' : 'Clear',
+                        label: (mutOn(15203) ? (!(isArabic)) : (isArabic)) ? 'مسح' : 'Clear',
                         isAction: true,
                         onTap: _onClear,
                         color: Colors.white24,
@@ -946,16 +946,16 @@ class _NumpadTabState extends State<_NumpadTab> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _NumpadKey(
-                        label: (mutOn(15123) ? (!(isArabic)) : (isArabic)) ? 'تسجيل' : 'Check\nIn',
+                        label: (mutOn(15204) ? (!(isArabic)) : (isArabic)) ? 'تسجيل' : 'Check\nIn',
                         isAction: true,
-                        color: (mutOn(15124) ? (!(_input.isNotEmpty)) : mutOn(15125) ? (_input.isEmpty) : (_input.isNotEmpty))
+                        color: (mutOn(15205) ? (!(_input.isNotEmpty)) : mutOn(15206) ? (_input.isEmpty) : (_input.isNotEmpty))
                             ? const Color(0xFFC41E3A)
                             : Colors.white24,
-                        onTap: (mutOn(15126) ? (!(_input.isNotEmpty)) : mutOn(15127) ? (_input.isEmpty) : (_input.isNotEmpty))
+                        onTap: (mutOn(15207) ? (!(_input.isNotEmpty)) : mutOn(15208) ? (_input.isEmpty) : (_input.isNotEmpty))
                             ? () {
                                 final number = _input;
-                                if (!mutOn(15128)) { setState(() => _input = ''); }
-                                if (!mutOn(15129)) { widget.onSubmit(number); }
+                                if (!mutOn(15209)) { setState(() => _input = ''); }
+                                if (!mutOn(15210)) { widget.onSubmit(number); }
                               }
                             : null,
                       ),
@@ -978,7 +978,7 @@ class _NumpadTabState extends State<_NumpadTab> {
       children: keys
           .map((k) => [
                 Expanded(child: _NumpadKey(label: k, onTap: () => _onKey(k))),
-                if ((mutOn(15130) ? (k == keys.last) : (k != (mutOn(15131) ? (keys.first) : (keys.last))))) const SizedBox(width: 12),
+                if ((mutOn(15211) ? (k == keys.last) : (k != (mutOn(15212) ? (keys.first) : (keys.last))))) const SizedBox(width: 12),
               ])
           .expand((e) => e)
           .toList(),
@@ -1019,7 +1019,7 @@ class _NumpadKey extends StatelessWidget {
             label,
             style: TextStyle(
               color: onTap != null ? Colors.white : Colors.white38,
-              fontSize: (mutOn(15134) ? (!(isAction)) : (isAction)) ? 14 : 24,
+              fontSize: (mutOn(15215) ? (!(isAction)) : (isAction)) ? 14 : 24,
               fontWeight: FontWeight.w600,
             ),
             textAlign: TextAlign.center,
@@ -1049,7 +1049,7 @@ class _KioskResultOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if ((mutOn(15135) ? (kioskData.state != _KioskState.loading) : (kioskData.state == _KioskState.loading))) {
+    if ((mutOn(15216) ? (kioskData.state != _KioskState.loading) : (kioskData.state == _KioskState.loading))) {
       return const Scaffold(
         backgroundColor: Color(0xFF0D0D0D),
         body: Center(
@@ -1058,16 +1058,16 @@ class _KioskResultOverlay extends StatelessWidget {
       );
     }
 
-    final isSuccess = (mutOn(15136) ? (kioskData.state != _KioskState.success) : (kioskData.state == _KioskState.success));
-    final bgColor = (mutOn(15137) ? (!(isSuccess)) : (isSuccess))
+    final isSuccess = (mutOn(15217) ? (kioskData.state != _KioskState.success) : (kioskData.state == _KioskState.success));
+    final bgColor = (mutOn(15218) ? (!(isSuccess)) : (isSuccess))
         ? const Color(0xFF0A2E1A)
         : const Color(0xFF2E0A0A);
-    final icon = (mutOn(15138) ? (!(isSuccess)) : (isSuccess)) ? Icons.check_circle : Icons.cancel;
-    final iconColor = (mutOn(15139) ? (!(isSuccess)) : (isSuccess)) ? AppColors.success : AppColors.error;
-    final title = (mutOn(15140) ? (!(isSuccess)) : (isSuccess))
-        ? ((mutOn(15141) ? (!(isArabic)) : (isArabic)) ? 'أهلًا وسهلا' : 'Welcome!')
-        : ((mutOn(15142) ? (!(isArabic)) : (isArabic)) ? 'تعذر تسجيل الحضور' : 'Check-in Failed');
-    final anim = (mutOn(15143) ? (!(isSuccess)) : (isSuccess)) ? successAnim : errorAnim;
+    final icon = (mutOn(15219) ? (!(isSuccess)) : (isSuccess)) ? Icons.check_circle : Icons.cancel;
+    final iconColor = (mutOn(15220) ? (!(isSuccess)) : (isSuccess)) ? AppColors.success : AppColors.error;
+    final title = (mutOn(15221) ? (!(isSuccess)) : (isSuccess))
+        ? ((mutOn(15222) ? (!(isArabic)) : (isArabic)) ? 'أهلًا وسهلا' : 'Welcome!')
+        : ((mutOn(15223) ? (!(isArabic)) : (isArabic)) ? 'تعذر تسجيل الحضور' : 'Check-in Failed');
+    final anim = (mutOn(15224) ? (!(isSuccess)) : (isSuccess)) ? successAnim : errorAnim;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -1075,7 +1075,7 @@ class _KioskResultOverlay extends StatelessWidget {
         child: Column(
           children: [
             // Amber offline banner shown only for offline-queued check-ins
-            if ((mutOn(15144) ? (isSuccess || kioskData.isOffline) : (isSuccess && kioskData.isOffline)))
+            if ((mutOn(15225) ? (isSuccess || kioskData.isOffline) : (isSuccess && kioskData.isOffline)))
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -1091,7 +1091,7 @@ class _KioskResultOverlay extends StatelessWidget {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        (mutOn(15145) ? (!(isArabic)) : (isArabic))
+                        (mutOn(15226) ? (!(isArabic)) : (isArabic))
                             ? 'تم حفظ الحضور بدون انترنت — سيتم المزامنة عند الاتصال'
                             : 'Check-in saved offline — will sync when connected',
                         style: const TextStyle(
@@ -1111,7 +1111,7 @@ class _KioskResultOverlay extends StatelessWidget {
                 child: ScaleTransition(
                   scale: anim,
                   child: Column(
-                    mainAxisSize: (mutOn(15146) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                    mainAxisSize: (mutOn(15227) ? (MainAxisSize.max) : (MainAxisSize.min)),
                     children: [
                       Icon(icon, size: 100, color: iconColor),
                       const SizedBox(height: 24),
@@ -1143,7 +1143,7 @@ class _KioskResultOverlay extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if ((mutOn(15149) ? (!isSuccess || kioskData.errorMessage != null) : ((mutOn(15150) ? (isSuccess) : (!isSuccess)) && kioskData.errorMessage != null))) ...[
+                      if ((mutOn(15230) ? (!isSuccess || kioskData.errorMessage != null) : ((mutOn(15231) ? (isSuccess) : (!isSuccess)) && kioskData.errorMessage != null))) ...[
                         const SizedBox(height: 12),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -1159,11 +1159,11 @@ class _KioskResultOverlay extends StatelessWidget {
                       ],
                       const SizedBox(height: 32),
                       Text(
-                        (mutOn(15152) ? (!(isArabic)) : (isArabic))
-                            ? ((mutOn(15153) ? (!(isSuccess)) : (isSuccess))
+                        (mutOn(15233) ? (!(isArabic)) : (isArabic))
+                            ? ((mutOn(15234) ? (!(isSuccess)) : (isSuccess))
                                 ? 'سيتم الاعادة خلال 5 ثواني...'
                                 : 'سيتم الاعادة خلال 3 ثواني...')
-                            : ((mutOn(15154) ? (!(isSuccess)) : (isSuccess))
+                            : ((mutOn(15235) ? (!(isSuccess)) : (isSuccess))
                                 ? 'Resetting in 5 seconds...'
                                 : 'Resetting in 3 seconds...'),
                         style: const TextStyle(
@@ -1190,18 +1190,18 @@ class _KioskResultOverlay extends StatelessWidget {
 /// Frozen comes first: the API says "The member's membership is frozen and cannot check in.",
 /// which also holds the word "membership" and used to be shown as "Membership expired".
 String kioskErrorText(String error, bool isArabic) {
-  final text = (mutOn(15155) ? (error.toUpperCase()) : (error.toLowerCase()));
-  if ((mutOn(15156) ? (!(text.contains('frozen'))) : (text.contains('frozen')))) {
-    return (mutOn(15157) ? (!(isArabic)) : (isArabic)) ? 'العضوية متجمدة، كلّم الاستقبال' : 'Membership is frozen. Please see the front desk.';
+  final text = (mutOn(15236) ? (error.toUpperCase()) : (error.toLowerCase()));
+  if ((mutOn(15237) ? (!(text.contains('frozen'))) : (text.contains('frozen')))) {
+    return (mutOn(15238) ? (!(isArabic)) : (isArabic)) ? 'العضوية متجمدة، كلّم الاستقبال' : 'Membership is frozen. Please see the front desk.';
   }
-  if ((mutOn(15158) ? (text.contains('not_member') && text.contains('not a member')) : (text.contains('not_member') || text.contains('not a member')))) {
-    return (mutOn(15159) ? (!(isArabic)) : (isArabic)) ? 'هذا الشخص ليس عضوا في الصالة' : 'This person is not a gym member';
+  if ((mutOn(15239) ? (text.contains('not_member') && text.contains('not a member')) : (text.contains('not_member') || text.contains('not a member')))) {
+    return (mutOn(15240) ? (!(isArabic)) : (isArabic)) ? 'هذا الشخص ليس عضوا في الصالة' : 'This person is not a gym member';
   }
-  if ((mutOn(15160) ? (text.contains('already') && text.contains('duplicate')) : (text.contains('already') || text.contains('duplicate')))) {
-    return (mutOn(15161) ? (!(isArabic)) : (isArabic)) ? 'تم تسجيل الحضور مسبقا اليوم' : 'Already checked in today';
+  if ((mutOn(15241) ? (text.contains('already') && text.contains('duplicate')) : (text.contains('already') || text.contains('duplicate')))) {
+    return (mutOn(15242) ? (!(isArabic)) : (isArabic)) ? 'تم تسجيل الحضور مسبقا اليوم' : 'Already checked in today';
   }
-  if ((mutOn(15162) ? (text.contains('expired') && text.contains('membership')) : (text.contains('expired') || text.contains('membership')))) {
-    return (mutOn(15163) ? (!(isArabic)) : (isArabic)) ? 'العضوية منتهية' : 'Membership expired';
+  if ((mutOn(15243) ? (text.contains('expired') && text.contains('membership')) : (text.contains('expired') || text.contains('membership')))) {
+    return (mutOn(15244) ? (!(isArabic)) : (isArabic)) ? 'العضوية منتهية' : 'Membership expired';
   }
-  return (mutOn(15164) ? (!(isArabic)) : (isArabic)) ? 'رقم غير صحيح أو حدث خطأ' : error;
+  return (mutOn(15245) ? (!(isArabic)) : (isArabic)) ? 'رقم غير صحيح أو حدث خطأ' : error;
 }

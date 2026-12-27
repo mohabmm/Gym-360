@@ -8,7 +8,7 @@ import 'trainer_plan_strings.dart';
 class ClientPlansStrings extends TrainerPlanStrings {
   const ClientPlansStrings(super.isArabic);
 
-  String _t(String ar, String en) => (mutOn(10003) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(10046) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get clientPlans => _t('خطط عملائي', "My clients' plans");
   String get clientPlansSubtitle => _t('مين ماشي ومين محتاج متابعة', "Who's on track and who needs a nudge");
@@ -25,13 +25,13 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   String needsNudgeCount(CoachPlanOverview overview) {
     final n = overview.quiet.length;
-    return _t((mutOn(10004) ? (n != 1) : (n == (mutOn(10005) ? (2) : (1)))) ? 'عميل محتاج متابعة' : '${clientsAr(n)} محتاجين متابعة', (mutOn(10006) ? (n != 1) : (n == (mutOn(10007) ? (2) : (1)))) ? '1 client needs a nudge' : '$n clients need a nudge');
+    return _t((mutOn(10047) ? (n != 1) : (n == (mutOn(10048) ? (2) : (1)))) ? 'عميل محتاج متابعة' : '${clientsAr(n)} محتاجين متابعة', (mutOn(10049) ? (n != 1) : (n == (mutOn(10050) ? (2) : (1)))) ? '1 client needs a nudge' : '$n clients need a nudge');
   }
 
   /// Home card: "2 clients without a plan".
   String noPlanCount(CoachPlanOverview overview) {
     final n = overview.withoutPlan.length;
-    return _t('${clientsAr(n)} من غير خطة', (mutOn(10008) ? (n != 1) : (n == (mutOn(10009) ? (2) : (1)))) ? '1 client without a plan' : '$n clients without a plan');
+    return _t('${clientsAr(n)} من غير خطة', (mutOn(10051) ? (n != 1) : (n == (mutOn(10052) ? (2) : (1)))) ? '1 client without a plan' : '$n clients without a plan');
   }
 
   String get noPlanCardSubtitle =>
@@ -46,7 +46,7 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   String name(UserModel? user) {
     final full = user == null ? '' : '${user.firstName} ${user.lastName}'.trim();
-    return (mutOn(10011) ? (!(full.isEmpty)) : mutOn(10012) ? (full.isNotEmpty) : (full.isEmpty)) ? client : full;
+    return (mutOn(10054) ? (!(full.isEmpty)) : mutOn(10055) ? (full.isNotEmpty) : (full.isEmpty)) ? client : full;
   }
 
   String get client => _t('عميل', 'Client');
@@ -58,17 +58,17 @@ class ClientPlansStrings extends TrainerPlanStrings {
 
   /// "No workout for 6 days", "Last workout 2 days ago", "Worked out today", "Plan hasn't started".
   String activity(CoachClientPlan c) {
-    if ((mutOn(10013) ? (!(c.notStarted)) : (c.notStarted))) return _t('الخطة لسه ما بدأتش', "Plan hasn't started");
+    if ((mutOn(10056) ? (!(c.notStarted)) : (c.notStarted))) return _t('الخطة لسه ما بدأتش', "Plan hasn't started");
     final days = c.daysSince!;
-    if ((mutOn(10014) ? (!(c.isInactive)) : (c.isInactive))) return _t('من غير تمرين من ${daysAr(days)}', 'No workout for $days days');
-    if ((mutOn(10015) ? (days != 0) : (days == (mutOn(10016) ? (1) : (0))))) return _t('اتمرّن النهارده', 'Worked out today');
-    return _t((mutOn(10017) ? (days != 1) : (days == (mutOn(10018) ? (2) : (1)))) ? 'آخر تمرين امبارح' : 'آخر تمرين من ${daysAr(days)}', (mutOn(10019) ? (days != 1) : (days == (mutOn(10020) ? (2) : (1)))) ? 'Last workout yesterday' : 'Last workout $days days ago');
+    if ((mutOn(10057) ? (!(c.isInactive)) : (c.isInactive))) return _t('من غير تمرين من ${daysAr(days)}', 'No workout for $days days');
+    if ((mutOn(10058) ? (days != 0) : (days == (mutOn(10059) ? (1) : (0))))) return _t('اتمرّن النهارده', 'Worked out today');
+    return _t((mutOn(10060) ? (days != 1) : (days == (mutOn(10061) ? (2) : (1)))) ? 'آخر تمرين امبارح' : 'آخر تمرين من ${daysAr(days)}', (mutOn(10062) ? (days != 1) : (days == (mutOn(10063) ? (2) : (1)))) ? 'Last workout yesterday' : 'Last workout $days days ago');
   }
 
   /// The WhatsApp message the coach starts from (they can edit it before sending).
   String whatsAppText(UserModel? user, CoachClientPlan c) {
-    final first = (mutOn(10021) ? (('')) : (user?.firstName ?? ''));
-    final days = (mutOn(10022) ? (!(c.isInactive)) : (c.isInactive)) ? c.daysSince : null;
+    final first = (mutOn(10064) ? (('')) : (user?.firstName ?? ''));
+    final days = (mutOn(10065) ? (!(c.isInactive)) : (c.isInactive)) ? c.daysSince : null;
     final next = c.nextDay(isArabic);
     final when = days == null ? '' : _t(' بقالك ${daysAr(days)} من غير تمرين،', " it's been $days days since your last workout,");
     final nextText = next == null ? '' : _t(' تمرينك الجاي: $next.', ' your next workout: $next.');

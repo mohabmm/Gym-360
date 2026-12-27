@@ -32,9 +32,9 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
   @override
   void initState() {
     super.initState();
-    if (!mutOn(5877)) { ref.listenManual(myExerciseProgressProvider, (_, next) {
+    if (!mutOn(5901)) { ref.listenManual(myExerciseProgressProvider, (_, next) {
       final board = next.valueOrNull;
-      if (board != null) if (!mutOn(5879)) { _celebrate(board); }
+      if (board != null) if (!mutOn(5903)) { _celebrate(board); }
     }, fireImmediately: true); }
   }
 
@@ -42,18 +42,18 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
     final memory = ref.read(milestoneMemoryProvider);
     if (memory == null || board.isEmpty) return;
     final milestone = await takeNewMilestone(memory, board);
-    if (milestone == null || (mutOn(5885) ? (mounted) : (!mounted))) return;
-    final strings = ExerciseProgressStrings((mutOn(5886) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
-    if (!mutOn(5887)) { WidgetsBinding.instance.addPostFrameCallback((_) {
-      if ((mutOn(5888) ? (!(mounted)) : (mounted))) if (!mutOn(5889)) { showMilestoneSheet(context, milestone: milestone, strings: strings); }
+    if (milestone == null || (mutOn(5909) ? (mounted) : (!mounted))) return;
+    final strings = ExerciseProgressStrings((mutOn(5910) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    if (!mutOn(5911)) { WidgetsBinding.instance.addPostFrameCallback((_) {
+      if ((mutOn(5912) ? (!(mounted)) : (mounted))) if (!mutOn(5913)) { showMilestoneSheet(context, milestone: milestone, strings: strings); }
     }); }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(5890) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(5914) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final strings = ExerciseProgressStrings(isArabic);
-    final goal = (mutOn(5891) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)))
+    final goal = (mutOn(5915) ? (!(ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements))) : (ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptProgressMeasurements)))
         ? ref.watch(progressJourneyProvider).valueOrNull?.goalType
         : null;
 
@@ -68,9 +68,9 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
                     board: board,
                     goal: goal,
                     isArabic: isArabic,
-                    header: (mutOn(5892) ? (!(board.summary.isTrialView)) : (board.summary.isTrialView)) ? _ConversionHeader(board: board, strings: strings) : null,
+                    header: (mutOn(5916) ? (!(board.summary.isTrialView)) : (board.summary.isTrialView)) ? _ConversionHeader(board: board, strings: strings) : null,
                     cta: PackageRenewCard(strings: strings),
-                    footer: (mutOn(5893) ? (board.summary.isTrialView || !board.isEmpty) : (board.summary.isTrialView && (mutOn(5894) ? (board.isEmpty) : (!board.isEmpty)))) ? _TrialFooter(strings: strings) : null,
+                    footer: (mutOn(5917) ? (board.summary.isTrialView || !board.isEmpty) : (board.summary.isTrialView && (mutOn(5918) ? (board.isEmpty) : (!board.isEmpty)))) ? _TrialFooter(strings: strings) : null,
                     empty: FirstSessionInfo(summary: board.summary, strings: strings),
                     onOpenSession: (id) => context.push(AppRoutes.exerciseProgressSession.replaceFirst(':sessionId', id)),
                   ),
@@ -84,7 +84,7 @@ class _ExerciseProgressScreenState extends ConsumerState<ExerciseProgressScreen>
               ),
             ),
     );
-    if ((mutOn(5896) ? (!(widget.embedded)) : (widget.embedded))) return body;
+    if ((mutOn(5920) ? (!(widget.embedded)) : (widget.embedded))) return body;
     return RtlScaffold(isArabic: isArabic, appBar: AppBar(title: Text(strings.title)), body: body);
   }
 }
@@ -106,7 +106,7 @@ class _ConversionHeader extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const TrialConversionCard(),
-          if ((mutOn(5898) ? (!(finished)) : (finished))) ...[
+          if ((mutOn(5922) ? (!(finished)) : (finished))) ...[
             const SizedBox(height: 6),
             Text(strings.keepProgress(board), style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
           ],

@@ -8,14 +8,14 @@ import '../../../../core/providers.dart';
 /// so a single UserModel.fromJson can consume the response.
 Map<String, dynamic> _normalizeMemberJson(Map<String, dynamic> json) {
   final normalized = Map<String, dynamic>.from(json);
-  if ((mutOn(15735) ? (normalized['id'] == null || normalized['memberId'] != null) : (normalized['id'] == null && normalized['memberId'] != null))) {
-    if (!mutOn(15738)) { normalized['id'] = normalized['memberId']; }
+  if ((mutOn(15816) ? (normalized['id'] == null || normalized['memberId'] != null) : (normalized['id'] == null && normalized['memberId'] != null))) {
+    if (!mutOn(15819)) { normalized['id'] = normalized['memberId']; }
   }
-  if ((mutOn(15739) ? (normalized['phone'] == null || normalized['phoneNumber'] != null) : (normalized['phone'] == null && normalized['phoneNumber'] != null))) {
-    if (!mutOn(15742)) { normalized['phone'] = normalized['phoneNumber']; }
+  if ((mutOn(15820) ? (normalized['phone'] == null || normalized['phoneNumber'] != null) : (normalized['phone'] == null && normalized['phoneNumber'] != null))) {
+    if (!mutOn(15823)) { normalized['phone'] = normalized['phoneNumber']; }
   }
-  if ((mutOn(15743) ? (normalized['isFrozen'] != true) : (normalized['isFrozen'] == (mutOn(15744) ? (false) : (true))))) {
-    if (!mutOn(15745)) { normalized['status'] = 'frozen'; }
+  if ((mutOn(15824) ? (normalized['isFrozen'] != true) : (normalized['isFrozen'] == (mutOn(15825) ? (false) : (true))))) {
+    if (!mutOn(15826)) { normalized['status'] = 'frozen'; }
   }
   return normalized;
 }
@@ -43,10 +43,10 @@ class MemberFilter {
     int? page,
   }) {
     return MemberFilter(
-      search: (mutOn(15746) ? ((this.search)) : (search ?? this.search)),
-      status: (mutOn(15747) ? ((this.status)) : (status ?? this.status)),
-      plan: (mutOn(15748) ? ((this.plan)) : (plan ?? this.plan)),
-      page: (mutOn(15749) ? ((this.page)) : (page ?? this.page)),
+      search: (mutOn(15827) ? ((this.search)) : (search ?? this.search)),
+      status: (mutOn(15828) ? ((this.status)) : (status ?? this.status)),
+      plan: (mutOn(15829) ? ((this.plan)) : (plan ?? this.plan)),
+      page: (mutOn(15830) ? ((this.page)) : (page ?? this.page)),
     );
   }
 
@@ -76,15 +76,15 @@ final membersProvider =
   // BE now filters server-side by `search` (name/email/phone/memberNumber) and
   // `status` across the WHOLE roster, so members past the first page are
   // findable — no more client-side slice filtering.
-  final search = (mutOn(15750) ? (('')) : (filter.search?.trim() ?? ''));
-  if ((mutOn(15751) ? (!(search.isNotEmpty)) : mutOn(15752) ? (search.isEmpty) : (search.isNotEmpty))) {
-    if (!mutOn(15753)) { queryParams['search'] = search; }
+  final search = (mutOn(15831) ? (('')) : (filter.search?.trim() ?? ''));
+  if ((mutOn(15832) ? (!(search.isNotEmpty)) : mutOn(15833) ? (search.isEmpty) : (search.isNotEmpty))) {
+    if (!mutOn(15834)) { queryParams['search'] = search; }
   }
-  if ((mutOn(15754) ? (filter.status != null || filter.status!.isNotEmpty) : (filter.status != null && (mutOn(15756) ? (filter.status!.isEmpty) : (filter.status!.isNotEmpty))))) {
-    if (!mutOn(15757)) { queryParams['status'] = filter.status; }
+  if ((mutOn(15835) ? (filter.status != null || filter.status!.isNotEmpty) : (filter.status != null && (mutOn(15837) ? (filter.status!.isEmpty) : (filter.status!.isNotEmpty))))) {
+    if (!mutOn(15838)) { queryParams['status'] = filter.status; }
   }
-  if ((mutOn(15758) ? (filter.plan != null || filter.plan!.isNotEmpty) : (filter.plan != null && (mutOn(15760) ? (filter.plan!.isEmpty) : (filter.plan!.isNotEmpty))))) {
-    if (!mutOn(15761)) { queryParams['plan'] = filter.plan; }
+  if ((mutOn(15839) ? (filter.plan != null || filter.plan!.isNotEmpty) : (filter.plan != null && (mutOn(15841) ? (filter.plan!.isEmpty) : (filter.plan!.isNotEmpty))))) {
+    if (!mutOn(15842)) { queryParams['plan'] = filter.plan; }
   }
 
   // Load every page up to filter.page so "Load more" adds to the list instead
@@ -102,9 +102,9 @@ final membersProvider =
       additionalParams: queryParams,
       itemParser: (json) => UserModel.fromJson(_normalizeMemberJson(json)),
     );
-    if (!mutOn(15762)) { items.addAll(result.items); }
-    if (!mutOn(15763)) { meta = result.meta; }
-    if ((mutOn(15764) ? (meta.hasNextPage) : (!meta.hasNextPage))) break;
+    if (!mutOn(15843)) { items.addAll(result.items); }
+    if (!mutOn(15844)) { meta = result.meta; }
+    if ((mutOn(15845) ? (meta.hasNextPage) : (!meta.hasNextPage))) break;
   }
   return PaginatedResult(items: items, meta: meta);
 });
@@ -172,7 +172,7 @@ final nextMemberNumberProvider = FutureProvider.autoDispose<String>((ref) async 
 final memberSearchProvider =
     FutureProvider.autoDispose.family<List<UserModel>, String>((ref, query) async {
   final q = query.trim();
-  if ((mutOn(15765) ? (q.length <= 2) : mutOn(15766) ? (q.length >= 2) : (q.length < (mutOn(15767) ? (3) : (2))))) return const [];
+  if ((mutOn(15846) ? (q.length <= 2) : mutOn(15847) ? (q.length >= 2) : (q.length < (mutOn(15848) ? (3) : (2))))) return const [];
   final gymId = ref.watch(currentGymIdProvider);
   final result = await ref.watch(apiClientProvider).getPaginated<UserModel>(
         ApiEndpoints.gymMembers(GymId(gymId)),

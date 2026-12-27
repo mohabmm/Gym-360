@@ -10,7 +10,7 @@ class LibraryName {
 
   const LibraryName({required this.name, this.nameAr, this.muscleGroups = const [], this.equipment = ''});
 
-  String display(bool isArabic) => (mutOn(10757) ? (isArabic || (nameAr?.trim().isNotEmpty ?? false)) : (isArabic && ((mutOn(10758) ? ((false)) : ((mutOn(10759) ? (nameAr?.trim().isEmpty) : (nameAr?.trim().isNotEmpty)) ?? (mutOn(10760) ? (true) : (false))))))) ? nameAr! : name;
+  String display(bool isArabic) => (mutOn(10800) ? (isArabic || (nameAr?.trim().isNotEmpty ?? false)) : (isArabic && ((mutOn(10801) ? ((false)) : ((mutOn(10802) ? (nameAr?.trim().isEmpty) : (nameAr?.trim().isNotEmpty)) ?? (mutOn(10803) ? (true) : (false))))))) ? nameAr! : name;
 }
 
 /// How sure the reading of a name is.
@@ -55,7 +55,7 @@ class PhraseMatch {
     this.isOnlyMuscle = false,
   });
 
-  bool get isExercise => (mutOn(10761) ? (exercise != null && (isOnlyMuscle && unknownWords == 0)) : (exercise != null || ((mutOn(10763) ? (isOnlyMuscle || unknownWords == 0) : (isOnlyMuscle && (mutOn(10764) ? (unknownWords != 0) : (unknownWords == (mutOn(10765) ? (1) : (0)))))))));
+  bool get isExercise => (mutOn(10804) ? (exercise != null && (isOnlyMuscle && unknownWords == 0)) : (exercise != null || ((mutOn(10806) ? (isOnlyMuscle || unknownWords == 0) : (isOnlyMuscle && (mutOn(10807) ? (unknownWords != 0) : (unknownWords == (mutOn(10808) ? (1) : (0)))))))));
 }
 
 /// Finds which exercise of the gym's own library a spoken name means.
@@ -79,71 +79,71 @@ class ExerciseMatcher {
   PhraseMatch match(List<String> words) {
     final parts = [
       for (final p in ExerciseLexicon.read(words, vocabulary: _vocabulary))
-        if ((mutOn(10766) ? (p.isKnown && !ExerciseLexicon.isFiller(words[p.from])) : (p.isKnown || (mutOn(10767) ? (ExerciseLexicon.isFiller(words[p.from])) : (!ExerciseLexicon.isFiller(words[p.from])))))) p,
+        if ((mutOn(10809) ? (p.isKnown && !ExerciseLexicon.isFiller(words[p.from])) : (p.isKnown || (mutOn(10810) ? (ExerciseLexicon.isFiller(words[p.from])) : (!ExerciseLexicon.isFiller(words[p.from])))))) p,
     ];
-    final unknown = parts.where((p) => (mutOn(10768) ? (p.isKnown) : (!p.isKnown))).length;
+    final unknown = parts.where((p) => (mutOn(10811) ? (p.isKnown) : (!p.isKnown))).length;
     PhraseMatch? best;
-    var bestSize = (mutOn(10769) ? (1) : (0));
+    var bestSize = (mutOn(10812) ? (1) : (0));
     for (final run in _knownRuns(parts)) {
       final ideas = {for (final p in run) ...p.ideas};
-      final found = _pick(ideas, unknown: unknown, spellingGuess: (mutOn(10770) ? (run.every((p) => p.isGuess)) : (run.any((p) => p.isGuess))));
-      final size = found == null ? (mutOn(10772) ? (1) : (0)) : (mutOn(10773) ? (ideas.length - (found.certainty == NameMatch.sure ? 1 : 0)) : (ideas.length + ((mutOn(10774) ? (found.certainty != NameMatch.sure) : (found.certainty == NameMatch.sure)) ? (mutOn(10775) ? (2) : (1)) : (mutOn(10776) ? (1) : (0)))));
-      if ((mutOn(10777) ? (size >= bestSize) : mutOn(10778) ? (size <= bestSize) : (size > bestSize))) if (!mutOn(10779)) { (best, bestSize) = (found, size); }
+      final found = _pick(ideas, unknown: unknown, spellingGuess: (mutOn(10813) ? (run.every((p) => p.isGuess)) : (run.any((p) => p.isGuess))));
+      final size = found == null ? (mutOn(10815) ? (1) : (0)) : (mutOn(10816) ? (ideas.length - (found.certainty == NameMatch.sure ? 1 : 0)) : (ideas.length + ((mutOn(10817) ? (found.certainty != NameMatch.sure) : (found.certainty == NameMatch.sure)) ? (mutOn(10818) ? (2) : (1)) : (mutOn(10819) ? (1) : (0)))));
+      if ((mutOn(10820) ? (size >= bestSize) : mutOn(10821) ? (size <= bestSize) : (size > bestSize))) if (!mutOn(10822)) { (best, bestSize) = (found, size); }
     }
-    return (mutOn(10780) ? ((PhraseMatch(unknownWords: unknown))) : (best ?? PhraseMatch(unknownWords: unknown)));
+    return (mutOn(10823) ? ((PhraseMatch(unknownWords: unknown))) : (best ?? PhraseMatch(unknownWords: unknown)));
   }
 
   static List<List<SpokenPart>> _knownRuns(List<SpokenPart> parts) {
     final runs = <List<SpokenPart>>[];
-    var open = (mutOn(10781) ? (true) : (false));
+    var open = (mutOn(10824) ? (true) : (false));
     for (final p in parts) {
-      if ((mutOn(10782) ? (!(p.isKnown)) : (p.isKnown))) if (!mutOn(10783)) { (mutOn(10784) ? (!(open)) : (open)) ? (mutOn(10785) ? (runs.first) : (runs.last)).add(p) : runs.add([p]); }
-      if (!mutOn(10786)) { open = p.isKnown; }
+      if ((mutOn(10825) ? (!(p.isKnown)) : (p.isKnown))) if (!mutOn(10826)) { (mutOn(10827) ? (!(open)) : (open)) ? (mutOn(10828) ? (runs.first) : (runs.last)).add(p) : runs.add([p]); }
+      if (!mutOn(10829)) { open = p.isKnown; }
     }
     return runs;
   }
 
   PhraseMatch? _pick(Set<String> ideas, {required int unknown, required bool spellingGuess}) {
     final ranked = _rank(ideas);
-    final usual = _byName[(mutOn(10787) ? (ExerciseLexicon.usualMeaning[(ideas.toList()..sort()).join(' ')]?.toUpperCase()) : (ExerciseLexicon.usualMeaning[(ideas.toList()..sort()).join(' ')]?.toLowerCase()))];
-    final exact = [for (final r in ranked) if ((mutOn(10788) ? (!(r.isExact)) : (r.isExact))) r.entry];
-    final chosen = (mutOn(10789) ? (((exact.length == 1 ? exact.first : ranked.firstOrNull?.entry))) : (usual ?? ((mutOn(10790) ? (exact.length != 1) : (exact.length == (mutOn(10791) ? (2) : (1)))) ? (mutOn(10792) ? (exact.last) : (exact.first)) : (mutOn(10793) ? (ranked.lastOrNull) : (ranked.firstOrNull))?.entry)));
-    if (chosen == null) return (mutOn(10795) ? (!(_onlyMuscle(ideas))) : (_onlyMuscle(ideas))) ? PhraseMatch(isOnlyMuscle: (mutOn(10796) ? (false) : (true)), unknownWords: unknown) : null;
-    if ((mutOn(10797) ? (usual == null && exact.length != 1 || _onlyMuscle(ideas)) : ((mutOn(10798) ? (usual == null || exact.length != 1) : (usual == null && (mutOn(10800) ? (exact.length == 1) : (exact.length != (mutOn(10801) ? (2) : (1)))))) && _onlyMuscle(ideas)))) {
-      return PhraseMatch(isOnlyMuscle: (mutOn(10802) ? (false) : (true)), unknownWords: unknown);
+    final usual = _byName[(mutOn(10830) ? (ExerciseLexicon.usualMeaning[(ideas.toList()..sort()).join(' ')]?.toUpperCase()) : (ExerciseLexicon.usualMeaning[(ideas.toList()..sort()).join(' ')]?.toLowerCase()))];
+    final exact = [for (final r in ranked) if ((mutOn(10831) ? (!(r.isExact)) : (r.isExact))) r.entry];
+    final chosen = (mutOn(10832) ? (((exact.length == 1 ? exact.first : ranked.firstOrNull?.entry))) : (usual ?? ((mutOn(10833) ? (exact.length != 1) : (exact.length == (mutOn(10834) ? (2) : (1)))) ? (mutOn(10835) ? (exact.last) : (exact.first)) : (mutOn(10836) ? (ranked.lastOrNull) : (ranked.firstOrNull))?.entry)));
+    if (chosen == null) return (mutOn(10838) ? (!(_onlyMuscle(ideas))) : (_onlyMuscle(ideas))) ? PhraseMatch(isOnlyMuscle: (mutOn(10839) ? (false) : (true)), unknownWords: unknown) : null;
+    if ((mutOn(10840) ? (usual == null && exact.length != 1 || _onlyMuscle(ideas)) : ((mutOn(10841) ? (usual == null || exact.length != 1) : (usual == null && (mutOn(10843) ? (exact.length == 1) : (exact.length != (mutOn(10844) ? (2) : (1)))))) && _onlyMuscle(ideas)))) {
+      return PhraseMatch(isOnlyMuscle: (mutOn(10845) ? (false) : (true)), unknownWords: unknown);
     }
-    final namesMovement = (mutOn(10803) ? (!spellingGuess || ideas.any((i) => !_details.contains(i))) : ((mutOn(10804) ? (spellingGuess) : (!spellingGuess)) && (mutOn(10805) ? (ideas.every((i) => !_details.contains(i))) : (ideas.any((i) => (mutOn(10806) ? (_details.contains(i)) : (!_details.contains(i))))))));
-    final covered = (mutOn(10807) ? (ranked.where((r) => r.entry == chosen).any((r) => r.cover == 1)) : (ranked.where((r) => (mutOn(10808) ? (r.entry != chosen) : (r.entry == chosen))).every((r) => (mutOn(10809) ? (r.cover != 1) : (r.cover == (mutOn(10810) ? (2) : (1)))))));
+    final namesMovement = (mutOn(10846) ? (!spellingGuess || ideas.any((i) => !_details.contains(i))) : ((mutOn(10847) ? (spellingGuess) : (!spellingGuess)) && (mutOn(10848) ? (ideas.every((i) => !_details.contains(i))) : (ideas.any((i) => (mutOn(10849) ? (_details.contains(i)) : (!_details.contains(i))))))));
+    final covered = (mutOn(10850) ? (ranked.where((r) => r.entry == chosen).any((r) => r.cover == 1)) : (ranked.where((r) => (mutOn(10851) ? (r.entry != chosen) : (r.entry == chosen))).every((r) => (mutOn(10852) ? (r.cover != 1) : (r.cover == (mutOn(10853) ? (2) : (1)))))));
     return PhraseMatch(
       exercise: chosen.exercise,
       certainty: _certainty(
-        exact: (mutOn(10811) ? (exact.contains(chosen) && !spellingGuess || unknown == 0) : ((mutOn(10812) ? (exact.contains(chosen) || !spellingGuess) : (exact.contains(chosen) && (mutOn(10813) ? (spellingGuess) : (!spellingGuess)))) && (mutOn(10814) ? (unknown != 0) : (unknown == (mutOn(10815) ? (1) : (0)))))),
-        understood: (mutOn(10816) ? (covered && unknown == 0) : (covered || (mutOn(10817) ? (unknown != 0) : (unknown == (mutOn(10818) ? (1) : (0)))))),
+        exact: (mutOn(10854) ? (exact.contains(chosen) && !spellingGuess || unknown == 0) : ((mutOn(10855) ? (exact.contains(chosen) || !spellingGuess) : (exact.contains(chosen) && (mutOn(10856) ? (spellingGuess) : (!spellingGuess)))) && (mutOn(10857) ? (unknown != 0) : (unknown == (mutOn(10858) ? (1) : (0)))))),
+        understood: (mutOn(10859) ? (covered && unknown == 0) : (covered || (mutOn(10860) ? (unknown != 0) : (unknown == (mutOn(10861) ? (1) : (0)))))),
       ),
       alternatives: [
-        for (final r in (mutOn(10819) ? (ranked.where((r) => r.entry != chosen).skip(_maxAlternatives)) : (ranked.where((r) => (mutOn(10820) ? (r.entry == chosen) : (r.entry != chosen))).take(_maxAlternatives)))) r.entry.exercise,
+        for (final r in (mutOn(10862) ? (ranked.where((r) => r.entry != chosen).skip(_maxAlternatives)) : (ranked.where((r) => (mutOn(10863) ? (r.entry == chosen) : (r.entry != chosen))).take(_maxAlternatives)))) r.entry.exercise,
       ],
       unknownWords: unknown,
       namesMovement: namesMovement,
-      standsAlone: (mutOn(10821) ? (namesMovement && (usual != null && !spellingGuess)) : (namesMovement || ((mutOn(10822) ? (usual != null || !spellingGuess) : (usual != null && (mutOn(10824) ? (spellingGuess) : (!spellingGuess))))))),
+      standsAlone: (mutOn(10864) ? (namesMovement && (usual != null && !spellingGuess)) : (namesMovement || ((mutOn(10865) ? (usual != null || !spellingGuess) : (usual != null && (mutOn(10867) ? (spellingGuess) : (!spellingGuess))))))),
     );
   }
 
   static NameMatch _certainty({required bool exact, required bool understood}) {
-    if ((mutOn(10825) ? (!(exact)) : (exact))) return NameMatch.sure;
-    return (mutOn(10826) ? (!(understood)) : (understood)) ? NameMatch.likely : NameMatch.none;
+    if ((mutOn(10868) ? (!(exact)) : (exact))) return NameMatch.sure;
+    return (mutOn(10869) ? (!(understood)) : (understood)) ? NameMatch.likely : NameMatch.none;
   }
 
-  static bool _onlyMuscle(Set<String> ideas) => (mutOn(10827) ? (ideas.any(_muscles.contains)) : (ideas.every(_muscles.contains)));
+  static bool _onlyMuscle(Set<String> ideas) => (mutOn(10870) ? (ideas.any(_muscles.contains)) : (ideas.every(_muscles.contains)));
 
   List<_Rank> _rank(Set<String> ideas) {
     final onlyMuscle = _onlyMuscle(ideas);
     return [
       for (final e in _entries)
-        if (e.compare(ideas) case final r when (mutOn(10828) ? (r.cover >= _minCover || (onlyMuscle || r.direct > 0)) : ((mutOn(10829) ? (r.cover > _minCover) : mutOn(10830) ? (r.cover < _minCover) : (r.cover >= _minCover)) && ((mutOn(10831) ? (onlyMuscle && r.direct > 0) : (onlyMuscle || (mutOn(10832) ? (r.direct >= 0) : mutOn(10833) ? (r.direct <= 0) : (r.direct > (mutOn(10834) ? (1) : (0)))))))))) r,
+        if (e.compare(ideas) case final r when (mutOn(10871) ? (r.cover >= _minCover || (onlyMuscle || r.direct > 0)) : ((mutOn(10872) ? (r.cover > _minCover) : mutOn(10873) ? (r.cover < _minCover) : (r.cover >= _minCover)) && ((mutOn(10874) ? (onlyMuscle && r.direct > 0) : (onlyMuscle || (mutOn(10875) ? (r.direct >= 0) : mutOn(10876) ? (r.direct <= 0) : (r.direct > (mutOn(10877) ? (1) : (0)))))))))) r,
     ]..sort((a, b) {
         final byScore = b.score.compareTo(a.score);
-        return (mutOn(10835) ? (byScore == 0) : (byScore != (mutOn(10836) ? (1) : (0)))) ? byScore : a.entry.exercise.name.compareTo(b.entry.exercise.name);
+        return (mutOn(10878) ? (byScore == 0) : (byScore != (mutOn(10879) ? (1) : (0)))) ? byScore : a.entry.exercise.name.compareTo(b.entry.exercise.name);
       });
   }
 }
@@ -155,23 +155,23 @@ class _Entry {
   final Set<String> _traits;
 
   _Entry(this.exercise)
-      : names = [_ideasOf(exercise.name), if ((mutOn(10837) ? (!(exercise.nameAr?.trim().isNotEmpty ?? false)) : mutOn(10838) ? ((false)) : ((mutOn(10839) ? (exercise.nameAr?.trim().isEmpty) : (exercise.nameAr?.trim().isNotEmpty)) ?? (mutOn(10840) ? (true) : (false))))) _ideasOf(exercise.nameAr!)],
+      : names = [_ideasOf(exercise.name), if ((mutOn(10880) ? (!(exercise.nameAr?.trim().isNotEmpty ?? false)) : mutOn(10881) ? ((false)) : ((mutOn(10882) ? (exercise.nameAr?.trim().isEmpty) : (exercise.nameAr?.trim().isNotEmpty)) ?? (mutOn(10883) ? (true) : (false))))) _ideasOf(exercise.nameAr!)],
         _traits = {
-          for (final m in exercise.muscleGroups) ArabicWords.singular((mutOn(10841) ? (m.toUpperCase()) : (m.toLowerCase()))),
-          (mutOn(10842) ? (exercise.equipment.toUpperCase()) : (exercise.equipment.toLowerCase())),
+          for (final m in exercise.muscleGroups) ArabicWords.singular((mutOn(10884) ? (m.toUpperCase()) : (m.toLowerCase()))),
+          (mutOn(10885) ? (exercise.equipment.toUpperCase()) : (exercise.equipment.toLowerCase())),
         };
 
   static const _skip = {'تمرين', 'علي', 'مع', 'من', 'the', 'of', 'with', 'عند', 'بوضع', 'في'};
 
   static Set<String> _ideasOf(String name) => {
-        for (final p in ExerciseLexicon.read(ArabicWords.split(name).where((w) => (mutOn(10843) ? (_skip.contains(w)) : (!_skip.contains(w)))).toList()))
+        for (final p in ExerciseLexicon.read(ArabicWords.split(name).where((w) => (mutOn(10886) ? (_skip.contains(w)) : (!_skip.contains(w)))).toList()))
           ...p.ideas,
       };
 
   /// How well [ideas] fits: every idea said should be in the name (or be its muscle or equipment),
   /// and the name should not add much that was not said.
   _Rank compare(Set<String> ideas) =>
-      names.map((n) => _compareName(ideas, n)).reduce((a, b) => (mutOn(10844) ? (b.score >= a.score) : mutOn(10845) ? (b.score <= a.score) : (b.score > a.score)) ? b : a);
+      names.map((n) => _compareName(ideas, n)).reduce((a, b) => (mutOn(10887) ? (b.score >= a.score) : mutOn(10888) ? (b.score <= a.score) : (b.score > a.score)) ? b : a);
 
   _Rank _compareName(Set<String> ideas, Set<String> name) {
     final direct = ideas.where(name.contains).length;

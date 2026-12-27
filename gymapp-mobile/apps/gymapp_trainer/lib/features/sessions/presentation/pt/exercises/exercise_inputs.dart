@@ -11,7 +11,7 @@ class RepsInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text);
-    if ((mutOn(12043) ? (RegExp(r'^\d{0,3}$').hasMatch(text)) : (!RegExp(r'^\d{0,3}$').hasMatch(text)))) return oldValue;
+    if ((mutOn(12118) ? (RegExp(r'^\d{0,3}$').hasMatch(text)) : (!RegExp(r'^\d{0,3}$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -27,9 +27,9 @@ class PlanRepsInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text).replaceAll(RegExp('[–—−]'), '-');
-    if ((mutOn(12044) ? (RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)) : (!RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)))) return oldValue;
-    final offset = newValue.selection.baseOffset.clamp((mutOn(12045) ? (1) : (0)), text.length);
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: (mutOn(12046) ? (offset <= 0) : mutOn(12047) ? (offset >= 0) : (offset < (mutOn(12048) ? (1) : (0)))) ? text.length : offset));
+    if ((mutOn(12119) ? (RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)) : (!RegExp('^[0-9,-]{0,$maxLength}\$').hasMatch(text)))) return oldValue;
+    final offset = newValue.selection.baseOffset.clamp((mutOn(12120) ? (1) : (0)), text.length);
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: (mutOn(12121) ? (offset <= 0) : mutOn(12122) ? (offset >= 0) : (offset < (mutOn(12123) ? (1) : (0)))) ? text.length : offset));
   }
 }
 
@@ -40,7 +40,7 @@ class WeightInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = normalizeNumber(newValue.text);
-    if ((mutOn(12049) ? (RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)))) return oldValue;
+    if ((mutOn(12124) ? (RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -105,8 +105,8 @@ class WeightField extends StatelessWidget {
   String get _label {
     if (label != null) return label!;
     final n = semanticSet;
-    if (n == null) return (mutOn(12052) ? (!(isArabic)) : (isArabic)) ? 'الوزن (كجم)' : 'Weight (kg)';
-    return (mutOn(12053) ? (!(isArabic)) : (isArabic)) ? 'كجم م$n' : 'Set $n kg';
+    if (n == null) return (mutOn(12127) ? (!(isArabic)) : (isArabic)) ? 'الوزن (كجم)' : 'Weight (kg)';
+    return (mutOn(12128) ? (!(isArabic)) : (isArabic)) ? 'كجم م$n' : 'Set $n kg';
   }
 
   @override
@@ -119,7 +119,7 @@ class WeightField extends StatelessWidget {
         onChanged: (v) => onChanged(double.tryParse(v)),
       );
 
-  static String _plain(double v) => (mutOn(12055) ? (v != v.truncateToDouble()) : (v == v.truncateToDouble())) ? v.toStringAsFixed(0) : v.toString();
+  static String _plain(double v) => (mutOn(12130) ? (v != v.truncateToDouble()) : (v == v.truncateToDouble())) ? v.toStringAsFixed(0) : v.toString();
 }
 
 /// "Sets  [−] 3 [+]" — the count is always readable and one tap adds the set the member just did.
@@ -144,22 +144,22 @@ class SetsStepper extends StatelessWidget {
     this.label,
   });
 
-  String _t(String ar, String en) => (mutOn(12056) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(12131) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   void _step(int delta) {
     final current = value;
     if (current == null) return onChanged(startAt);
     final next = current + delta;
-    if ((mutOn(12058) ? (next <= 1) : mutOn(12059) ? (next >= 1) : (next < 1))) return onChanged((mutOn(12060) ? (!(nullable)) : (nullable)) ? null : 1);
-    if (!mutOn(12061)) { onChanged(next.clamp(1, ExerciseRowDraft.maxSets)); }
+    if ((mutOn(12133) ? (next <= 1) : mutOn(12134) ? (next >= 1) : (next < 1))) return onChanged((mutOn(12135) ? (!(nullable)) : (nullable)) ? null : 1);
+    if (!mutOn(12136)) { onChanged(next.clamp(1, ExerciseRowDraft.maxSets)); }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final current = value;
-    final canRemove = current != null && ((mutOn(12064) ? (current > 1 && nullable) : ((mutOn(12065) ? (current >= 1) : mutOn(12066) ? (current <= 1) : (current > 1)) || nullable)));
-    final canAdd = current == null || (mutOn(12069) ? (current <= ExerciseRowDraft.maxSets) : mutOn(12070) ? (current >= ExerciseRowDraft.maxSets) : (current < ExerciseRowDraft.maxSets));
+    final canRemove = current != null && ((mutOn(12139) ? (current > 1 && nullable) : ((mutOn(12140) ? (current >= 1) : mutOn(12141) ? (current <= 1) : (current > 1)) || nullable)));
+    final canAdd = current == null || (mutOn(12144) ? (current <= ExerciseRowDraft.maxSets) : mutOn(12145) ? (current >= ExerciseRowDraft.maxSets) : (current < ExerciseRowDraft.maxSets));
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: theme.colorScheme.outline),
@@ -173,7 +173,7 @@ class SetsStepper extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             tooltip: label == null ? _t('مجموعة أقل', 'One set less') : _t('أقل', 'Less'),
             icon: const Icon(Icons.remove_circle_outline),
-            onPressed: (mutOn(12072) ? (!(canRemove)) : (canRemove)) ? () => _step(-1) : null,
+            onPressed: (mutOn(12147) ? (!(canRemove)) : (canRemove)) ? () => _step(-1) : null,
           ),
           SizedBox(
             width: 28,
@@ -183,7 +183,7 @@ class SetsStepper extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             tooltip: label == null ? _t('مجموعة أخرى', 'One more set') : _t('أكثر', 'More'),
             icon: const Icon(Icons.add_circle_outline),
-            onPressed: (mutOn(12074) ? (!(canAdd)) : (canAdd)) ? () => _step(1) : null,
+            onPressed: (mutOn(12149) ? (!(canAdd)) : (canAdd)) ? () => _step(1) : null,
           ),
         ],
       ),
@@ -198,7 +198,7 @@ class TimeInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = ExerciseRowDraft.westernDigits(newValue.text);
-    if ((mutOn(12075) ? (RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)))) return oldValue;
+    if ((mutOn(12150) ? (RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)) : (!RegExp(r'^\d{0,3}(:\d{0,2})?$').hasMatch(text)))) return oldValue;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
@@ -219,16 +219,16 @@ class MeasureToggle extends StatelessWidget {
           ButtonSegment(
             value: ExerciseMeasure.reps,
             icon: const Icon(Icons.repeat, size: 18),
-            label: Text((mutOn(12076) ? (!(isArabic)) : (isArabic)) ? 'عدات' : 'Reps'),
+            label: Text((mutOn(12151) ? (!(isArabic)) : (isArabic)) ? 'عدات' : 'Reps'),
           ),
           ButtonSegment(
             value: ExerciseMeasure.time,
             icon: const Icon(Icons.timer_outlined, size: 18),
-            label: Text((mutOn(12077) ? (!(isArabic)) : (isArabic)) ? 'وقت' : 'Time'),
+            label: Text((mutOn(12152) ? (!(isArabic)) : (isArabic)) ? 'وقت' : 'Time'),
           ),
         ],
         selected: {value},
-        onSelectionChanged: (s) => onChanged((mutOn(12078) ? (s.last) : (s.first))),
+        onSelectionChanged: (s) => onChanged((mutOn(12153) ? (s.last) : (s.first))),
       );
 }
 
@@ -261,7 +261,7 @@ class SetsList extends StatelessWidget {
               set: set,
               measure: measure,
               isArabic: isArabic,
-              showError: (mutOn(12079) ? (showErrors || !set.isDone(measure)) : (showErrors && (mutOn(12080) ? (set.isDone(measure)) : (!set.isDone(measure))))),
+              showError: (mutOn(12154) ? (showErrors || !set.isDone(measure)) : (showErrors && (mutOn(12155) ? (set.isDone(measure)) : (!set.isDone(measure))))),
               onChanged: onChanged,
             ),
         ],
@@ -286,12 +286,12 @@ class _SetLine extends StatelessWidget {
     required this.onChanged,
   });
 
-  String _t(String ar, String en) => (mutOn(12081) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(12156) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   @override
   Widget build(BuildContext context) {
     final n = index + 1;
-    final timed = (mutOn(12082) ? (measure != ExerciseMeasure.time) : (measure == ExerciseMeasure.time));
+    final timed = (mutOn(12157) ? (measure != ExerciseMeasure.time) : (measure == ExerciseMeasure.time));
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -305,18 +305,18 @@ class _SetLine extends StatelessWidget {
                 child: Center(child: Text(_t('م$n', 'S$n'), style: Theme.of(context).textTheme.labelLarge)),
               ),
               Expanded(
-                child: (mutOn(12083) ? (!(timed)) : (timed)) ? _timeField(n) : _repsField(n),
+                child: (mutOn(12158) ? (!(timed)) : (timed)) ? _timeField(n) : _repsField(n),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: WeightField(
                   weight: set.weight,
                   isArabic: isArabic,
-                  label: (mutOn(12084) ? (!(timed)) : (timed)) ? _t('كجم (اختياري)', 'kg (optional)') : null,
+                  label: (mutOn(12159) ? (!(timed)) : (timed)) ? _t('كجم (اختياري)', 'kg (optional)') : null,
                   semanticSet: n,
                   onChanged: (v) {
-                    if (!mutOn(12085)) { set.weight = v; }
-                    if (!mutOn(12086)) { onChanged(); }
+                    if (!mutOn(12160)) { set.weight = v; }
+                    if (!mutOn(12161)) { onChanged(); }
                   },
                 ),
               ),
@@ -336,8 +336,8 @@ class _SetLine extends StatelessWidget {
         initial: set.note,
         inputFormatters: [LengthLimitingTextInputFormatter(SetDraft.maxNoteLength)],
         onChanged: (v) {
-          if (!mutOn(12087)) { set.note = v; }
-          if (!mutOn(12088)) { onChanged(); }
+          if (!mutOn(12162)) { set.note = v; }
+          if (!mutOn(12163)) { onChanged(); }
         },
       );
 
@@ -347,10 +347,10 @@ class _SetLine extends StatelessWidget {
         keyboardType: TextInputType.number,
         inputFormatters: const [RepsInputFormatter()],
         textAlign: TextAlign.center,
-        errorText: (mutOn(12089) ? (!(showError)) : (showError)) ? _t('مطلوب', 'Required') : null,
+        errorText: (mutOn(12164) ? (!(showError)) : (showError)) ? _t('مطلوب', 'Required') : null,
         onChanged: (v) {
-          if (!mutOn(12090)) { set.reps = v; }
-          if (!mutOn(12091)) { onChanged(); }
+          if (!mutOn(12165)) { set.reps = v; }
+          if (!mutOn(12166)) { onChanged(); }
         },
       );
 
@@ -360,14 +360,14 @@ class _SetLine extends StatelessWidget {
         keyboardType: TextInputType.datetime,
         inputFormatters: const [TimeInputFormatter()],
         textAlign: TextAlign.center,
-        errorText: (mutOn(12092) ? (showError) : (!showError))
+        errorText: (mutOn(12167) ? (showError) : (!showError))
             ? null
-            : (mutOn(12093) ? (!(set.time.trim().isEmpty)) : mutOn(12094) ? (set.time.trim().isNotEmpty) : (set.time.trim().isEmpty))
+            : (mutOn(12168) ? (!(set.time.trim().isEmpty)) : mutOn(12169) ? (set.time.trim().isNotEmpty) : (set.time.trim().isEmpty))
                 ? _t('مطلوب', 'Required')
                 : _t('حتى 16:39', 'Up to 16:39'),
         onChanged: (v) {
-          if (!mutOn(12095)) { set.time = v; }
-          if (!mutOn(12096)) { onChanged(); }
+          if (!mutOn(12170)) { set.time = v; }
+          if (!mutOn(12171)) { onChanged(); }
         },
       );
 }

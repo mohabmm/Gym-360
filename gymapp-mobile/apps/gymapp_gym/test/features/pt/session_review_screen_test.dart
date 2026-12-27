@@ -101,6 +101,21 @@ void main() {
 }
 
 void _deciding() {
+  for (final action in _routes.keys) {
+    testWidgets('"$action", then Cancel: nothing is sent and the session stays to review', (tester) async {
+      final desk = _ReviewDesk()..answers(action, 204);
+      await desk.open(tester);
+
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+
+      expect(desk.server.adapter.recorded, isEmpty);
+      expect(_answersEnabled(tester), [true, true]);
+    });
+  }
+
   testWidgets('"Session happened" asks first, calls the dispute/reject route and reloads the list', (tester) async {
     final desk = _ReviewDesk();
     desk.server.adapter.onPost(_happenedRoute, respond: (_) => desk.server.adapter.rawResponse(204, null));

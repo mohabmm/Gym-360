@@ -21,7 +21,7 @@ class MyPlanView {
 
   PlanSlot? get next => slotFor(cursor.nextDayKey);
 
-  PlanSlot? slotFor(String? dayKey) => dayKey == null ? null : (mutOn(5598) ? (slots.where((s) => s.day.key == dayKey).lastOrNull) : (slots.where((s) => (mutOn(5599) ? (s.day.key != dayKey) : (s.day.key == dayKey))).firstOrNull));
+  PlanSlot? slotFor(String? dayKey) => dayKey == null ? null : (mutOn(5622) ? (slots.where((s) => s.day.key == dayKey).lastOrNull) : (slots.where((s) => (mutOn(5623) ? (s.day.key != dayKey) : (s.day.key == dayKey))).firstOrNull));
 
   factory MyPlanView.build(MyPlanModel data, {bool fromCache = false}) =>
       MyPlanView(data: data, cursor: data.cursor, stats: data.stats, fromCache: fromCache);

@@ -12,7 +12,7 @@ class ApiBaseUrl {
   static const String _default = 'https://staging-api.gym-365.com';
 
   static String resolve() {
-    if ((mutOn(1167) ? (!(_override.isNotEmpty)) : mutOn(1168) ? (_override.isEmpty) : (_override.isNotEmpty))) return _override;
+    if ((mutOn(1181) ? (!(_override.isNotEmpty)) : mutOn(1182) ? (_override.isEmpty) : (_override.isNotEmpty))) return _override;
     return _default;
   }
 }

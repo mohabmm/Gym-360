@@ -28,9 +28,9 @@ class IconTile extends StatelessWidget {
     final dark = context.isDarkMode;
     final brand = Theme.of(context).colorScheme.primary;
     return switch (tone) {
-      IconTileTone.brand => (brand.withValues(alpha: (mutOn(3789) ? (!(dark)) : (dark)) ? 0.28 : 0.10), (mutOn(3790) ? (!(dark)) : (dark)) ? AppColors.white : brand),
-      IconTileTone.gold => (AppColors.accentGold.withValues(alpha: (mutOn(3791) ? (!(dark)) : (dark)) ? 0.20 : 0.14), AppColors.accentGold),
-      IconTileTone.good => (AppColors.success.withValues(alpha: (mutOn(3792) ? (!(dark)) : (dark)) ? 0.22 : 0.12), context.goodText),
+      IconTileTone.brand => (brand.withValues(alpha: (mutOn(3800) ? (!(dark)) : (dark)) ? 0.28 : 0.10), (mutOn(3801) ? (!(dark)) : (dark)) ? AppColors.white : brand),
+      IconTileTone.gold => (AppColors.accentGold.withValues(alpha: (mutOn(3802) ? (!(dark)) : (dark)) ? 0.20 : 0.14), AppColors.accentGold),
+      IconTileTone.good => (AppColors.success.withValues(alpha: (mutOn(3803) ? (!(dark)) : (dark)) ? 0.22 : 0.12), context.goodText),
       IconTileTone.quiet => (context.trackFill, context.chipText),
     };
   }

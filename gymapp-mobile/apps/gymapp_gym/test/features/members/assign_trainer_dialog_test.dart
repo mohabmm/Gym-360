@@ -123,6 +123,18 @@ void main() {
     expect(server.salesSent, 1);
   });
 
+  testWidgets('Back does not close the dialog while the sale is on its way', (tester) async {
+    final server = await _openFillAndAssign(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Assign Trainer'), findsOneWidget, reason: 'closed now, the desk could start another sale');
+
+    server.answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Trainer assigned'), findsOneWidget);
+  });
+
   testWidgets('a refused sale keeps the dialog open with the reason, ready for another try', (tester) async {
     final server = await _openFillAndAssign(tester);
 

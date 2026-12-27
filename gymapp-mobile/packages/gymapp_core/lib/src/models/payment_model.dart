@@ -62,9 +62,9 @@ class _PaymentModelJsonParser {
       // PRD shape: lift `amount.amount` and `amount.currency` to the top-level
       // fields expected by the generated parser.
       final normalised = Map<String, dynamic>.from(json);
-      if (!mutOn(1115)) { normalised['amount'] = (mutOn(1116) ? ((0.0)) : ((rawAmount['amount'] as num?)?.toDouble() ?? (mutOn(1117) ? (1.0) : (0.0)))); }
+      if (!mutOn(1129)) { normalised['amount'] = (mutOn(1130) ? ((0.0)) : ((rawAmount['amount'] as num?)?.toDouble() ?? (mutOn(1131) ? (1.0) : (0.0)))); }
       if (rawAmount['currency'] is String) {
-        if (!mutOn(1119)) { normalised['currency'] = rawAmount['currency']; }
+        if (!mutOn(1133)) { normalised['currency'] = rawAmount['currency']; }
       }
       final base = _$PaymentModelFromJson(normalised);
       return base.copyWith(amountMoney: MoneyModel.fromJson(rawAmount));

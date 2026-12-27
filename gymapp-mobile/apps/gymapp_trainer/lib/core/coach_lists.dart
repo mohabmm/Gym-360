@@ -32,9 +32,9 @@ extension LastData<T> on AsyncValue<T> {
     required R Function() loading,
     required R Function(Object error, StackTrace stackTrace) error,
   }) =>
-      when(skipLoadingOnReload: (mutOn(7739) ? (false) : (true)), skipError: (mutOn(7740) ? (false) : (true)), data: data, loading: loading, error: error);
+      when(skipLoadingOnReload: (mutOn(7765) ? (false) : (true)), skipError: (mutOn(7766) ? (false) : (true)), data: data, loading: loading, error: error);
 
   /// `whenData` that keeps the data too: Riverpod's own drops it once a reload has failed.
   AsyncValue<R> lastDataAs<R>(R Function(T data) convert) =>
-      (mutOn(7741) ? (!(hasValue)) : (hasValue)) ? AsyncData(convert(requireValue)) : whenData(convert);
+      (mutOn(7767) ? (!(hasValue)) : (hasValue)) ? AsyncData(convert(requireValue)) : whenData(convert);
 }

@@ -21,18 +21,18 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
   String? _result;
 
   Future<void> _check() async {
-    if ((mutOn(8043) ? (!(_checking)) : (_checking))) return;
-    final strings = _Strings((mutOn(8044) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
-    if (!mutOn(8045)) { setState(() {
-      if (!mutOn(8046)) { _checking = (mutOn(8047) ? (false) : (true)); }
-      if (!mutOn(8048)) { _result = null; }
+    if ((mutOn(8070) ? (!(_checking)) : (_checking))) return;
+    final strings = _Strings((mutOn(8071) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    if (!mutOn(8072)) { setState(() {
+      if (!mutOn(8073)) { _checking = (mutOn(8074) ? (false) : (true)); }
+      if (!mutOn(8075)) { _result = null; }
     }); }
     final result = await _askServer(strings);
     // Approved: the router has already left this screen.
-    if ((mutOn(8049) ? (!(mounted)) : (mounted))) {
-      if (!mutOn(8050)) { setState(() {
-        if (!mutOn(8051)) { _checking = (mutOn(8052) ? (true) : (false)); }
-        if (!mutOn(8053)) { _result = result; }
+    if ((mutOn(8076) ? (!(mounted)) : (mounted))) {
+      if (!mutOn(8077)) { setState(() {
+        if (!mutOn(8078)) { _checking = (mutOn(8079) ? (true) : (false)); }
+        if (!mutOn(8080)) { _result = result; }
       }); }
     }
   }
@@ -41,7 +41,7 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
   Future<String?> _askServer(_Strings strings) async {
     try {
       final approved = await ref.read(authProvider.notifier).recheckApproval();
-      return (mutOn(8054) ? (!(approved)) : (approved)) ? null : strings.stillWaiting;
+      return (mutOn(8081) ? (!(approved)) : (approved)) ? null : strings.stillWaiting;
     } catch (e) {
       return ConnectionErrorText.of(e, isArabic: strings.isArabic) ?? strings.checkFailed;
     }
@@ -49,7 +49,7 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = _Strings((mutOn(8055) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    final strings = _Strings((mutOn(8082) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final user = ref.watch(authProvider).user;
 
     return Scaffold(
@@ -76,7 +76,7 @@ class _PendingApprovalScreenState extends ConsumerState<PendingApprovalScreen> {
                         key: const ValueKey('check-approval'),
                         text: strings.checkAgain,
                         isLoading: _checking,
-                        onPressed: (mutOn(8058) ? (!(_checking)) : (_checking)) ? null : _check,
+                        onPressed: (mutOn(8085) ? (!(_checking)) : (_checking)) ? null : _check,
                       ),
                       const SizedBox(height: 12),
                       AppButton.text(
@@ -100,16 +100,16 @@ class _Strings {
   final bool isArabic;
   const _Strings(this.isArabic);
 
-  String get title => (mutOn(8059) ? (!(isArabic)) : (isArabic)) ? 'حسابك مستني موافقة الجيم' : 'Waiting for your gym';
-  String get body => (mutOn(8060) ? (!(isArabic)) : (isArabic))
+  String get title => (mutOn(8086) ? (!(isArabic)) : (isArabic)) ? 'حسابك مستني موافقة الجيم' : 'Waiting for your gym';
+  String get body => (mutOn(8087) ? (!(isArabic)) : (isArabic))
       ? 'حسابك اتسجّل. أول ما الجيم يضيفك كمدرب عنده هتدخل وتلاقي عملاءك. لو اتأخرت كلّم إدارة الجيم.'
       : 'Your account is ready. As soon as your gym adds you as a coach you will come in and find your clients. If it takes long, ask the gym management.';
-  String get pullHint => (mutOn(8061) ? (!(isArabic)) : (isArabic)) ? 'اسحب لتحت عشان تتأكد تاني' : 'Pull down to check again';
-  String get checkAgain => (mutOn(8062) ? (!(isArabic)) : (isArabic)) ? 'اتأكد تاني' : 'Check again';
-  String get signOut => (mutOn(8063) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign out';
+  String get pullHint => (mutOn(8088) ? (!(isArabic)) : (isArabic)) ? 'اسحب لتحت عشان تتأكد تاني' : 'Pull down to check again';
+  String get checkAgain => (mutOn(8089) ? (!(isArabic)) : (isArabic)) ? 'اتأكد تاني' : 'Check again';
+  String get signOut => (mutOn(8090) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الخروج' : 'Sign out';
   String get stillWaiting =>
-      (mutOn(8064) ? (!(isArabic)) : (isArabic)) ? 'لسه الجيم ما ضافكش. جرّب كمان شوية.' : 'Your gym has not added you yet. Try again in a while.';
-  String get checkFailed => (mutOn(8065) ? (!(isArabic)) : (isArabic)) ? 'ما قدرناش نتأكد دلوقتي. جرّب تاني.' : 'Could not check right now. Try again.';
+      (mutOn(8091) ? (!(isArabic)) : (isArabic)) ? 'لسه الجيم ما ضافكش. جرّب كمان شوية.' : 'Your gym has not added you yet. Try again in a while.';
+  String get checkFailed => (mutOn(8092) ? (!(isArabic)) : (isArabic)) ? 'ما قدرناش نتأكد دلوقتي. جرّب تاني.' : 'Could not check right now. Try again.';
 }
 
 class _Explanation extends StatelessWidget {

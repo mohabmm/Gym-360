@@ -27,14 +27,14 @@ class _ConsentDialogState extends State<ConsentDialog> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(3690)) { _dataProcessing = widget.initialDataProcessing; }
-    if (!mutOn(3691)) { _marketing = widget.initialMarketing; }
+    if (!mutOn(3701)) { _dataProcessing = widget.initialDataProcessing; }
+    if (!mutOn(3702)) { _marketing = widget.initialMarketing; }
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic =
-        (mutOn(3692) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(3703) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Dialog(
@@ -42,16 +42,16 @@ class _ConsentDialogState extends State<ConsentDialog> {
         padding: const EdgeInsets.all(24),
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: (mutOn(3693) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(3704) ? (MainAxisSize.max) : (MainAxisSize.min)),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                (mutOn(3694) ? (!(isArabic)) : (isArabic)) ? 'الموافقة على معالجة البيانات' : 'Data Consent',
+                (mutOn(3705) ? (!(isArabic)) : (isArabic)) ? 'الموافقة على معالجة البيانات' : 'Data Consent',
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
               Text(
-                (mutOn(3695) ? (!(isArabic)) : (isArabic))
+                (mutOn(3706) ? (!(isArabic)) : (isArabic))
                     ? 'وفقا لقانون حماية البيانات الشخصية المصري (PDPL)، نحتاج موافقتك على معالجة بياناتك.'
                     : 'In accordance with the Egyptian Personal Data Protection Law (PDPL), we need your consent to process your data.',
                 style: theme.textTheme.bodyMedium,
@@ -61,15 +61,15 @@ class _ConsentDialogState extends State<ConsentDialog> {
               CheckboxListTile(
                 value: _dataProcessing,
                 onChanged: (v) =>
-                    setState(() => _dataProcessing = v ?? (mutOn(3696) ? (true) : (false))),
+                    setState(() => _dataProcessing = v ?? (mutOn(3707) ? (true) : (false))),
                 title: Text(
-                  (mutOn(3697) ? (!(isArabic)) : (isArabic))
+                  (mutOn(3708) ? (!(isArabic)) : (isArabic))
                       ? 'أوافق على معالجة بياناتي الشخصية *'
                       : 'I consent to personal data processing *',
                   style: theme.textTheme.titleSmall,
                 ),
                 subtitle: Text(
-                  (mutOn(3698) ? (!(isArabic)) : (isArabic))
+                  (mutOn(3709) ? (!(isArabic)) : (isArabic))
                       ? 'مطلوب لاستخدام التطبيق. يتضمن بيانات الملف الشخصي، سجل التمارين، وبيانات التقدم.'
                       : 'Required to use the app. Includes profile data, workout history, and progress data.',
                   style: theme.textTheme.bodySmall,
@@ -81,15 +81,15 @@ class _ConsentDialogState extends State<ConsentDialog> {
               // Marketing consent (optional)
               CheckboxListTile(
                 value: _marketing,
-                onChanged: (v) => setState(() => _marketing = v ?? (mutOn(3699) ? (true) : (false))),
+                onChanged: (v) => setState(() => _marketing = v ?? (mutOn(3710) ? (true) : (false))),
                 title: Text(
-                  (mutOn(3700) ? (!(isArabic)) : (isArabic))
+                  (mutOn(3711) ? (!(isArabic)) : (isArabic))
                       ? 'أوافق على تلقي رسائل تسويقية'
                       : 'I consent to marketing communications',
                   style: theme.textTheme.titleSmall,
                 ),
                 subtitle: Text(
-                  (mutOn(3701) ? (!(isArabic)) : (isArabic))
+                  (mutOn(3712) ? (!(isArabic)) : (isArabic))
                       ? 'اختياري. يمكنك إلغاء الاشتراك في أي وقت من الإعدادات.'
                       : 'Optional. You can unsubscribe at any time from Settings.',
                   style: theme.textTheme.bodySmall,
@@ -99,7 +99,7 @@ class _ConsentDialogState extends State<ConsentDialog> {
               ),
               const SizedBox(height: 24),
               Text(
-                (mutOn(3702) ? (!(isArabic)) : (isArabic))
+                (mutOn(3713) ? (!(isArabic)) : (isArabic))
                     ? 'يمكنك تحميل بياناتك أو حذف حسابك في أي وقت من الإعدادات.'
                     : 'You can download your data or delete your account at any time from Settings.',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -108,14 +108,14 @@ class _ConsentDialogState extends State<ConsentDialog> {
               ),
               const SizedBox(height: 24),
               AppButton(
-                text: (mutOn(3703) ? (!(isArabic)) : (isArabic)) ? 'موافق ومتابعة' : 'Accept & Continue',
-                onPressed: (mutOn(3704) ? (!(_dataProcessing)) : (_dataProcessing))
+                text: (mutOn(3714) ? (!(isArabic)) : (isArabic)) ? 'موافق ومتابعة' : 'Accept & Continue',
+                onPressed: (mutOn(3715) ? (!(_dataProcessing)) : (_dataProcessing))
                     ? () => widget.onAccept?.call(_dataProcessing, _marketing)
                     : null,
               ),
               const SizedBox(height: 8),
               AppButton.text(
-                text: (mutOn(3705) ? (!(isArabic)) : (isArabic)) ? 'رفض' : 'Decline',
+                text: (mutOn(3716) ? (!(isArabic)) : (isArabic)) ? 'رفض' : 'Decline',
                 onPressed: widget.onDecline,
               ),
             ],

@@ -1,6 +1,6 @@
 import 'package:gymapp_core/mut_switch.dart'; /// Formats a date as `yyyy-MM-dd` (the BE `DateOnly` wire format).
 String _isoDate(DateTime d) =>
-    '${d.year.toString().padLeft((mutOn(6597) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(6598) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(6599) ? (3) : (2)), '0')}';
+    '${d.year.toString().padLeft((mutOn(6624) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(6625) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(6626) ? (3) : (2)), '0')}';
 
 /// Filters for `GET /scheduling/sessions` (paginated). Without [from] / [to] the server only
 /// looks one month back and one month ahead.
@@ -28,8 +28,8 @@ class SessionListQuery {
       SessionListQuery(
         gymId: gymId,
         memberId: memberId,
-        from: DateTime(today.year, (mutOn(6600) ? (today.month + 6) : (today.month - (mutOn(6601) ? (7) : (6)))), today.day),
-        to: DateTime(today.year, (mutOn(6602) ? (today.month - 2) : (today.month + (mutOn(6603) ? (3) : (2)))), today.day),
+        from: DateTime(today.year, (mutOn(6627) ? (today.month + 6) : (today.month - (mutOn(6628) ? (7) : (6)))), today.day),
+        to: DateTime(today.year, (mutOn(6629) ? (today.month - 2) : (today.month + (mutOn(6630) ? (3) : (2)))), today.day),
         pageSize: maxPageSize,
       );
 

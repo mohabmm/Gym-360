@@ -24,7 +24,7 @@ class DietDayHero extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 12,
           children: [
-            NavyNumber(key: const Key('diet-day-energy'), '${(mutOn(9075) ? (energy.calories.floor()) : (energy.calories.round()))}', s.ofTarget(draft.targetCalories)),
+            NavyNumber(key: const Key('diet-day-energy'), '${(mutOn(9119) ? (energy.calories.floor()) : (energy.calories.round()))}', s.ofTarget(draft.targetCalories)),
             left == null ? _setTarget() : _left(context, left),
           ],
         ),
@@ -32,7 +32,7 @@ class DietDayHero extends StatelessWidget {
           const SizedBox(height: 8),
           NavyBar(energy.calories / draft.targetCalories!),
         ],
-        if (_notes(energy) case final notes when (mutOn(9078) ? (notes.isEmpty) : (notes.isNotEmpty))) ...[
+        if (_notes(energy) case final notes when (mutOn(9122) ? (notes.isEmpty) : (notes.isNotEmpty))) ...[
           const SizedBox(height: 8),
           Text(notes, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: NavyCard.quiet)),
         ],
@@ -41,15 +41,15 @@ class DietDayHero extends StatelessWidget {
   }
 
   String _notes(DietEnergy energy) => [
-        if ((mutOn(9079) ? (energy.protein > 1) : mutOn(9080) ? (energy.protein < 1) : (energy.protein >= 1))) '${s.protein} ${s.grams(energy.protein)}',
-        if ((mutOn(9081) ? (!(draft.hasTypedOn(day))) : (draft.hasTypedOn(day)))) s.typedNotCounted,
+        if ((mutOn(9123) ? (energy.protein > 1) : mutOn(9124) ? (energy.protein < 1) : (energy.protein >= 1))) '${s.protein} ${s.grams(energy.protein)}',
+        if ((mutOn(9125) ? (!(draft.hasTypedOn(day))) : (draft.hasTypedOn(day)))) s.typedNotCounted,
       ].join(' · ');
 
   Widget _left(BuildContext context, int left) => Text(
         s.left(left),
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
-              color: (mutOn(9082) ? (left <= 0) : mutOn(9083) ? (left >= 0) : (left < 0)) ? AppColors.accentGold : NavyCard.mint,
+              color: (mutOn(9126) ? (left <= 0) : mutOn(9127) ? (left >= 0) : (left < 0)) ? AppColors.accentGold : NavyCard.mint,
             ),
       );
 

@@ -13,7 +13,7 @@ AccessTokenFactory currentAccessTokenFactory({
   return () async {
     try {
       final stored = await read();
-      if (stored != null && (mutOn(2619) ? (stored.isEmpty) : (stored.isNotEmpty))) return stored;
+      if (stored != null && (mutOn(2634) ? (stored.isEmpty) : (stored.isNotEmpty))) return stored;
     } catch (_) {
       // Unreadable store: the token the session started with is the best there is.
     }

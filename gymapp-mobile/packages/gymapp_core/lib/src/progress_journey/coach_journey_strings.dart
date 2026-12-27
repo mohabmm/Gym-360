@@ -8,16 +8,16 @@ import 'progress_metric.dart';
 class CoachJourneyStrings extends ProgressJourneyStrings {
   const CoachJourneyStrings(super.isArabic);
 
-  String _t(String ar, String en) => (mutOn(1594) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(1608) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   @override
   String changeHeadline(MetricChange c) {
-    final steady = (mutOn(1595) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(1596) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange));
-    if ((mutOn(1597) ? (c.metric == ProgressMetric.weight) : (c.metric != ProgressMetric.weight))) return super.changeHeadline(c);
-    if ((mutOn(1598) ? (!(steady)) : (steady))) return _t('وزنه ثابت', 'Weight is steady');
+    final steady = (mutOn(1609) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(1610) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange));
+    if ((mutOn(1611) ? (c.metric == ProgressMetric.weight) : (c.metric != ProgressMetric.weight))) return super.changeHeadline(c);
+    if ((mutOn(1612) ? (!(steady)) : (steady))) return _t('وزنه ثابت', 'Weight is steady');
     final amount = value(MetricValue(c.delta.abs(), c.unit));
-    final way = (mutOn(1599) ? (c.delta <= 0) : mutOn(1600) ? (c.delta >= 0) : (c.delta < (mutOn(1601) ? (1) : (0)))) ? _t('نزل', 'Down') : _t('زاد', 'Up');
-    return (mutOn(1602) ? (c.tone == ChangeTone.good && !isArabic) : ((mutOn(1603) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good)) || (mutOn(1604) ? (isArabic) : (!isArabic)))) ? '$way $amount' : 'وزنه $way $amount';
+    final way = (mutOn(1613) ? (c.delta <= 0) : mutOn(1614) ? (c.delta >= 0) : (c.delta < (mutOn(1615) ? (1) : (0)))) ? _t('نزل', 'Down') : _t('زاد', 'Up');
+    return (mutOn(1616) ? (c.tone == ChangeTone.good && !isArabic) : ((mutOn(1617) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good)) || (mutOn(1618) ? (isArabic) : (!isArabic)))) ? '$way $amount' : 'وزنه $way $amount';
   }
 
   @override
@@ -28,7 +28,7 @@ class CoachJourneyStrings extends ProgressJourneyStrings {
       };
 
   @override
-  String wayDone(WayToTarget way) => (mutOn(1605) ? (!(way.isDone)) : (way.isDone)) ? _t('وصل لهدفه', 'Goal reached') : super.wayDone(way);
+  String wayDone(WayToTarget way) => (mutOn(1619) ? (!(way.isDone)) : (way.isDone)) ? _t('وصل لهدفه', 'Goal reached') : super.wayDone(way);
 
   @override
   String get selfReportedBaseline => _t('البداية من قياس سجّله العميل بنفسه', 'Starting point is self-reported');

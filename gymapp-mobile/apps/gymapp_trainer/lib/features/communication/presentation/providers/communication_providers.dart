@@ -9,19 +9,19 @@ import '../../../../core/providers.dart';
 /// Connects once per authenticated session; screens listen to its streams.
 final chatRealtimeProvider = Provider<ChatRealtime?>((ref) {
   final auth = ref.watch(authProvider);
-  if ((mutOn(8517) ? (auth.status == AuthStatus.authenticated) : (auth.status != AuthStatus.authenticated))) return null;
+  if ((mutOn(8550) ? (auth.status == AuthStatus.authenticated) : (auth.status != AuthStatus.authenticated))) return null;
 
   final realtime = ChatRealtime();
   final api = ref.read(apiClientProvider);
   final storage = ref.read(secureStorageProvider);
 
-  if (!mutOn(8518)) { () async {
+  if (!mutOn(8551)) { () async {
     final token = await storage.getAccessToken();
     if (token == null) return;
-    if (!mutOn(8520)) { await realtime.connect(api, token); }
+    if (!mutOn(8553)) { await realtime.connect(api, token); }
   }(); }
 
-  if (!mutOn(8521)) { ref.onDispose(realtime.dispose); }
+  if (!mutOn(8554)) { ref.onDispose(realtime.dispose); }
   return realtime;
 });
 
@@ -43,7 +43,7 @@ final chatMessagesReadProvider =
 
 List<dynamic> _asList(dynamic data) {
   if (data is List) return data;
-  if ((mutOn(8525) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
+  if ((mutOn(8558) ? (data is Map<String, dynamic> || data['items'] is List) : (data is Map<String, dynamic> && data['items'] is List))) {
     return data['items'] as List<dynamic>;
   }
   return const [];
@@ -56,14 +56,14 @@ final conversationsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final userId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if ((mutOn(8526) ? (userId == null && gymId == null) : (userId == null || gymId == null))) return <ConversationModel>[];
+  if ((mutOn(8559) ? (userId == null && gymId == null) : (userId == null || gymId == null))) return <ConversationModel>[];
 
   // userId + gymId are derived server-side from JWT claims + X-Gym-Id header.
   return apiClient.get<List<ConversationModel>>(
     ApiEndpoints.conversations,
     queryParameters: {
-      'page': (mutOn(8529) ? (2) : (1)),
-      'pageSize': (mutOn(8530) ? (51) : (50)),
+      'page': (mutOn(8562) ? (2) : (1)),
+      'pageSize': (mutOn(8563) ? (51) : (50)),
     },
     parser: (data) {
       final list = _asList(data)
@@ -71,9 +71,9 @@ final conversationsProvider =
           .toList();
       // Most-recent conversation first. Fall back to updatedAt when a
       // conversation has no messages yet (lastMessageAt == null).
-      if (!mutOn(8531)) { list.sort((a, b) {
-        final ad = (mutOn(8532) ? ((a.updatedAt)) : (a.lastMessageAt ?? a.updatedAt));
-        final bd = (mutOn(8533) ? ((b.updatedAt)) : (b.lastMessageAt ?? b.updatedAt));
+      if (!mutOn(8564)) { list.sort((a, b) {
+        final ad = (mutOn(8565) ? ((a.updatedAt)) : (a.lastMessageAt ?? a.updatedAt));
+        final bd = (mutOn(8566) ? ((b.updatedAt)) : (b.lastMessageAt ?? b.updatedAt));
         return bd.compareTo(ad);
       }); }
       return list;
@@ -90,12 +90,12 @@ final conversationTitleProvider =
   final conversationsAsync = ref.watch(conversationsProvider);
   return conversationsAsync.maybeWhen(
     data: (conversations) {
-      final match = conversations.where((c) => (mutOn(8534) ? (c.id != conversationId) : (c.id == conversationId)));
-      if ((mutOn(8535) ? (!(match.isEmpty)) : mutOn(8536) ? (match.isNotEmpty) : (match.isEmpty))) return null;
-      final others = (mutOn(8537) ? (match.last) : (match.first)).participants
-          .where((p) => (mutOn(8538) ? (p.userId == currentUserId) : (p.userId != currentUserId)))
+      final match = conversations.where((c) => (mutOn(8567) ? (c.id != conversationId) : (c.id == conversationId)));
+      if ((mutOn(8568) ? (!(match.isEmpty)) : mutOn(8569) ? (match.isNotEmpty) : (match.isEmpty))) return null;
+      final others = (mutOn(8570) ? (match.last) : (match.first)).participants
+          .where((p) => (mutOn(8571) ? (p.userId == currentUserId) : (p.userId != currentUserId)))
           .toList();
-      if ((mutOn(8539) ? (!(others.isEmpty)) : mutOn(8540) ? (others.isNotEmpty) : (others.isEmpty))) return null;
+      if ((mutOn(8572) ? (!(others.isEmpty)) : mutOn(8573) ? (others.isNotEmpty) : (others.isEmpty))) return null;
       return others.map((p) => p.name).join(', ');
     },
     orElse: () => null,
@@ -114,8 +114,8 @@ final conversationMessagesProvider =
   return apiClient.get<List<MessageModel>>(
     ApiEndpoints.messages(ConversationId(conversationId)),
     queryParameters: {
-      'page': (mutOn(8542) ? (2) : (1)),
-      'pageSize': (mutOn(8543) ? (101) : (100)),
+      'page': (mutOn(8575) ? (2) : (1)),
+      'pageSize': (mutOn(8576) ? (101) : (100)),
     },
     parser: (data) {
       final list = _asList(data)
@@ -123,7 +123,7 @@ final conversationMessagesProvider =
           .toList();
       // Oldest first so the thread reads top→bottom and the newest message
       // sits at the bottom (where the view auto-scrolls).
-      if (!mutOn(8544)) { list.sort((a, b) => a.sentAt.compareTo(b.sentAt)); }
+      if (!mutOn(8577)) { list.sort((a, b) => a.sentAt.compareTo(b.sentAt)); }
       return list;
     },
   );
@@ -151,7 +151,7 @@ final notificationsProvider =
 
   return apiClient.get<List<NotificationModel>>(
     ApiEndpoints.notifications,
-    queryParameters: {'page': (mutOn(8546) ? (2) : (1)), 'pageSize': (mutOn(8547) ? (51) : (50))},
+    queryParameters: {'page': (mutOn(8579) ? (2) : (1)), 'pageSize': (mutOn(8580) ? (51) : (50))},
     parser: (data) => _asList(data)
         .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -163,7 +163,7 @@ final unreadNotificationCountProvider =
     FutureProvider.autoDispose<int>((ref) async {
   final apiClient = ref.watch(apiClientProvider);
   final userId = ref.watch(authProvider).user?.id;
-  if (userId == null) return (mutOn(8549) ? (1) : (0));
+  if (userId == null) return (mutOn(8582) ? (1) : (0));
 
   return apiClient.get<int>(
     ApiEndpoints.notificationsUnreadCount,
@@ -175,7 +175,7 @@ final unreadNotificationCountProvider =
         }
         if (data['count'] is int) return data['count'] as int;
       }
-      return (mutOn(8554) ? (1) : (0));
+      return (mutOn(8587) ? (1) : (0));
     },
   );
 });
@@ -184,22 +184,22 @@ final unreadNotificationCountProvider =
 Future<void> markTrainerNotificationRead(WidgetRef ref, String id) async {
   final apiClient = ref.read(apiClientProvider);
   try {
-    if (!mutOn(8555)) { await apiClient.putVoid(ApiEndpoints.notificationMarkRead(NotificationId(id))); }
+    if (!mutOn(8588)) { await apiClient.putVoid(ApiEndpoints.notificationMarkRead(NotificationId(id))); }
   } catch (_) {
     // Non-critical.
   }
-  if (!mutOn(8556)) { ref.invalidate(notificationsProvider); }
-  if (!mutOn(8557)) { ref.invalidate(unreadNotificationCountProvider); }
+  if (!mutOn(8589)) { ref.invalidate(notificationsProvider); }
+  if (!mutOn(8590)) { ref.invalidate(unreadNotificationCountProvider); }
 }
 
 /// Mark all notifications read (caller from JWT), then refresh list+badge.
 Future<void> markAllTrainerNotificationsRead(WidgetRef ref) async {
   final apiClient = ref.read(apiClientProvider);
   try {
-    if (!mutOn(8558)) { await apiClient.putVoid(ApiEndpoints.notificationsReadAll); }
+    if (!mutOn(8591)) { await apiClient.putVoid(ApiEndpoints.notificationsReadAll); }
   } catch (_) {
     // Non-critical.
   }
-  if (!mutOn(8559)) { ref.invalidate(notificationsProvider); }
-  if (!mutOn(8560)) { ref.invalidate(unreadNotificationCountProvider); }
+  if (!mutOn(8592)) { ref.invalidate(notificationsProvider); }
+  if (!mutOn(8593)) { ref.invalidate(unreadNotificationCountProvider); }
 }

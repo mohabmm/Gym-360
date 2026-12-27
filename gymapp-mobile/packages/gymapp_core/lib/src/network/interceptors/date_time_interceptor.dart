@@ -17,10 +17,10 @@ class DateTimeInterceptor extends Interceptor {
     // Only JSON bodies carry timestamps. A file download (voice report, photo) arrives as
     // bytes, and walking it as a list turned it into List<dynamic>, so getBytes failed with
     // a parse error on every platform.
-    if ((mutOn(1295) ? (response.requestOptions.responseType != ResponseType.json) : (response.requestOptions.responseType == ResponseType.json))) {
-      if (!mutOn(1296)) { response.data = toLocalTimes(response.data); }
+    if ((mutOn(1309) ? (response.requestOptions.responseType != ResponseType.json) : (response.requestOptions.responseType == ResponseType.json))) {
+      if (!mutOn(1310)) { response.data = toLocalTimes(response.data); }
     }
-    if (!mutOn(1297)) { handler.next(response); }
+    if (!mutOn(1311)) { handler.next(response); }
   }
 
   /// Walks maps and lists and converts zoned timestamps to local time.
@@ -38,7 +38,7 @@ class DateTimeInterceptor extends Interceptor {
   }
 
   static String _convert(String value) {
-    if ((mutOn(1301) ? (value.length < 16 && !_zoned.hasMatch(value)) : ((mutOn(1302) ? (value.length <= 16) : mutOn(1303) ? (value.length >= 16) : (value.length < (mutOn(1304) ? (17) : (16)))) || (mutOn(1305) ? (_zoned.hasMatch(value)) : (!_zoned.hasMatch(value)))))) return value;
+    if ((mutOn(1315) ? (value.length < 16 && !_zoned.hasMatch(value)) : ((mutOn(1316) ? (value.length <= 16) : mutOn(1317) ? (value.length >= 16) : (value.length < (mutOn(1318) ? (17) : (16)))) || (mutOn(1319) ? (_zoned.hasMatch(value)) : (!_zoned.hasMatch(value)))))) return value;
     final parsed = DateTime.tryParse(value);
     return parsed == null ? value : parsed.toLocal().toIso8601String();
   }

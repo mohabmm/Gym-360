@@ -52,13 +52,13 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = (mutOn(3894) ? (theme.brightness != Brightness.dark) : (theme.brightness == Brightness.dark));
+    final isDark = (mutOn(3905) ? (theme.brightness != Brightness.dark) : (theme.brightness == Brightness.dark));
     final effectiveIconColor = iconColor ?? theme.colorScheme.primary;
     final effectiveBgColor =
         backgroundColor ?? effectiveIconColor.withOpacity(0.12);
     final radius = BorderRadius.circular(AppConstants.borderRadiusLarge);
 
-    if ((mutOn(3895) ? (!(gradient)) : (gradient))) {
+    if ((mutOn(3906) ? (!(gradient)) : (gradient))) {
       return InkWell(
         onTap: onTap,
         borderRadius: radius,
@@ -71,7 +71,7 @@ class StatCard extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: (mutOn(3896) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(3907) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Row(
                 children: [
@@ -113,7 +113,7 @@ class StatCard extends StatelessWidget {
       );
     }
 
-    if ((mutOn(3898) ? (!(compact)) : (compact))) {
+    if ((mutOn(3909) ? (!(compact)) : (compact))) {
       return InkWell(
         onTap: onTap,
         borderRadius: radius,
@@ -124,13 +124,13 @@ class StatCard extends StatelessWidget {
             borderRadius: radius,
             border: Border.all(
               color:
-                  (mutOn(3899) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
+                  (mutOn(3910) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
               width: 0.6,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: (mutOn(3900) ? (MainAxisSize.max) : (MainAxisSize.min)),
+            mainAxisSize: (mutOn(3911) ? (MainAxisSize.max) : (MainAxisSize.min)),
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -177,14 +177,14 @@ class StatCard extends StatelessWidget {
           color: theme.cardColor,
           borderRadius: radius,
           border: Border.all(
-            color: (mutOn(3902) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
+            color: (mutOn(3913) ? (!(isDark)) : (isDark)) ? AppColors.dividerDark : AppColors.dividerLight,
             width: 0.6,
           ),
           boxShadow: AppColors.cardShadow(isDark: isDark),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: (mutOn(3903) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(3914) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             // Narrow layouts (e.g. three stat cards side-by-side on a phone)
             // don't have room for icon + trend badge on the same row. Flexible
@@ -247,11 +247,11 @@ class _TrendBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (mutOn(3905) ? (!(isUp)) : (isUp)) ? AppColors.success : AppColors.error;
-    final bg = (mutOn(3906) ? (!(onDark)) : (onDark))
+    final color = (mutOn(3916) ? (!(isUp)) : (isUp)) ? AppColors.success : AppColors.error;
+    final bg = (mutOn(3917) ? (!(onDark)) : (onDark))
         ? Colors.white.withOpacity(0.2)
         : color.withOpacity(0.12);
-    final fg = (mutOn(3907) ? (!(onDark)) : (onDark)) ? Colors.white : color;
+    final fg = (mutOn(3918) ? (!(onDark)) : (onDark)) ? Colors.white : color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -259,10 +259,10 @@ class _TrendBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
-        mainAxisSize: (mutOn(3908) ? (MainAxisSize.max) : (MainAxisSize.min)),
+        mainAxisSize: (mutOn(3919) ? (MainAxisSize.max) : (MainAxisSize.min)),
         children: [
           Icon(
-            (mutOn(3909) ? (!(isUp)) : (isUp)) ? Icons.trending_up : Icons.trending_down,
+            (mutOn(3920) ? (!(isUp)) : (isUp)) ? Icons.trending_up : Icons.trending_down,
             size: 14,
             color: fg,
           ),

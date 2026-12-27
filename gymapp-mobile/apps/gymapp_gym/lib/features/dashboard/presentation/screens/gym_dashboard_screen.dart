@@ -26,26 +26,26 @@ class _GymDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // PT gyms (analytics off): the desk home replaces the analytics dashboard,
     // so none of the analytics endpoints are called.
-    if ((mutOn(15525) ? (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)) ||
-        ref.watch(currentGymIdProvider).isNotEmpty) : ((mutOn(15526) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)))) &&
-        (mutOn(15527) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty))))) {
+    if ((mutOn(15606) ? (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)) ||
+        ref.watch(currentGymIdProvider).isNotEmpty) : ((mutOn(15607) ? (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics))) : (!ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.analytics)))) &&
+        (mutOn(15608) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty))))) {
       return const PtDeskHome();
     }
     final dashboard = ref.watch(dashboardProvider);
     final gym = ref.watch(activeGymProvider);
-    final isArabic = (mutOn(15528) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15609) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final pagePad = context.responsivePagePadding;
 
-    final gymName = gym.valueOrNull?.name ?? ((mutOn(15529) ? (!(isArabic)) : (isArabic)) ? 'الصالة' : 'Gym');
-    final hasGym = (mutOn(15530) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty));
+    final gymName = gym.valueOrNull?.name ?? ((mutOn(15610) ? (!(isArabic)) : (isArabic)) ? 'الصالة' : 'Gym');
+    final hasGym = (mutOn(15611) ? (ref.watch(currentGymIdProvider).isEmpty) : (ref.watch(currentGymIdProvider).isNotEmpty));
     final canViewRevenue = ref
             .watch(authProvider)
             .valueOrNull
             ?.hasPermission(StaffPermission.viewRevenue) ??
-        (mutOn(15531) ? (true) : (false));
+        (mutOn(15612) ? (true) : (false));
 
-    if ((mutOn(15532) ? (hasGym) : (!hasGym))) {
+    if ((mutOn(15613) ? (hasGym) : (!hasGym))) {
       // Zeros here would read as "an empty gym"; say what is actually wrong
       // and point at Settings, where sign-out lives.
       return RtlScaffold(
@@ -53,13 +53,13 @@ class _GymDashboard extends ConsumerWidget {
         appBar: AppBar(title: Text(gymName)),
         body: EmptyState(
           icon: Icons.store_mall_directory_outlined,
-          title: (mutOn(15533) ? (!(isArabic)) : (isArabic))
+          title: (mutOn(15614) ? (!(isArabic)) : (isArabic))
               ? 'هذا الحساب غير مرتبط بصالة'
               : 'This account is not linked to a gym',
-          subtitle: (mutOn(15534) ? (!(isArabic)) : (isArabic))
+          subtitle: (mutOn(15615) ? (!(isArabic)) : (isArabic))
               ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
-          actionLabel: (mutOn(15535) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
+          actionLabel: (mutOn(15616) ? (!(isArabic)) : (isArabic)) ? 'الإعدادات' : 'Settings',
           onAction: () => context.push(RoutePaths.gymProfile),
         ),
       );
@@ -72,15 +72,15 @@ class _GymDashboard extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.tablet_android),
-            tooltip: (mutOn(15536) ? (!(isArabic)) : (isArabic)) ? 'وضع الكيوسك' : 'Kiosk Mode',
+            tooltip: (mutOn(15617) ? (!(isArabic)) : (isArabic)) ? 'وضع الكيوسك' : 'Kiosk Mode',
             onPressed: () => context.go(RoutePaths.kiosk),
           ),
-          if ((mutOn(15537) ? (!(ref.watch(isFeatureEnabledProvider(
+          if ((mutOn(15618) ? (!(ref.watch(isFeatureEnabledProvider(
               FeatureFlagKeys.communicationAnnouncements)))) : (ref.watch(isFeatureEnabledProvider(
               FeatureFlagKeys.communicationAnnouncements)))))
             IconButton(
               icon: const Icon(Icons.notifications_outlined),
-              tooltip: (mutOn(15538) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements',
+              tooltip: (mutOn(15619) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements',
               onPressed: () => context.push(RoutePaths.announcements),
             ),
         ],
@@ -118,7 +118,7 @@ class _GymDashboard extends ConsumerWidget {
               const SizedBox(height: 20),
 
               // Top Classes
-              if ((mutOn(15539) ? (!(ref.watch(
+              if ((mutOn(15620) ? (!(ref.watch(
                   isFeatureEnabledProvider(FeatureFlagKeys.classes)))) : (ref.watch(
                   isFeatureEnabledProvider(FeatureFlagKeys.classes))))) ...[
                 _TopClassesList(classes: data.topClasses, isArabic: isArabic),
@@ -133,7 +133,7 @@ class _GymDashboard extends ConsumerWidget {
               const SizedBox(height: 20),
 
               // Coach of the Month (gated)
-              if ((mutOn(15540) ? (!(ref.watch(
+              if ((mutOn(15621) ? (!(ref.watch(
                   isFeatureEnabledProvider(FeatureFlagKeys.coachLeaderboard)))) : (ref.watch(
                   isFeatureEnabledProvider(FeatureFlagKeys.coachLeaderboard)))))
                 FeatureGate(
@@ -159,7 +159,7 @@ class _GymDashboard extends ConsumerWidget {
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => AppErrorWidget(
-          message: (mutOn(15542) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل البيانات' : 'Error loading data',
+          message: (mutOn(15623) ? (!(isArabic)) : (isArabic)) ? 'خطأ في تحميل البيانات' : 'Error loading data',
           onRetry: () => ref.invalidate(dashboardProvider),
         ),
       ),
@@ -187,9 +187,9 @@ class _KpiRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        if ((mutOn(15543) ? (!(showRevenue)) : (showRevenue))) ...[
+        if ((mutOn(15624) ? (!(showRevenue)) : (showRevenue))) ...[
           StatCard.gradient(
-            label: (mutOn(15544) ? (!(isArabic)) : (isArabic)) ? 'ايراد الشهر' : 'Revenue this month',
+            label: (mutOn(15625) ? (!(isArabic)) : (isArabic)) ? 'ايراد الشهر' : 'Revenue this month',
             value: NumberFormatter.formatCurrency(Egp(data.revenueThisMonth)),
             icon: Icons.trending_up_rounded,
             trend: data.revenueTrend,
@@ -201,7 +201,7 @@ class _KpiRow extends StatelessWidget {
           children: [
             Expanded(
               child: StatCard(
-                label: (mutOn(15545) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء النشطين' : 'Active Members',
+                label: (mutOn(15626) ? (!(isArabic)) : (isArabic)) ? 'الأعضاء النشطين' : 'Active Members',
                 value: NumberFormatter.formatCompact(data.activeMembers),
                 icon: Icons.people_alt_rounded,
                 iconColor: AppColors.info,
@@ -212,7 +212,7 @@ class _KpiRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: StatCard(
-                label: (mutOn(15546) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم' : 'Check-ins today',
+                label: (mutOn(15627) ? (!(isArabic)) : (isArabic)) ? 'حضور اليوم' : 'Check-ins today',
                 value: data.todayCheckIns.toString(),
                 icon: Icons.login_rounded,
                 iconColor: AppColors.warning,
@@ -238,14 +238,14 @@ class _RevenueChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if ((mutOn(15547) ? (!(data.isEmpty)) : mutOn(15548) ? (data.isNotEmpty) : (data.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(15628) ? (!(data.isEmpty)) : mutOn(15629) ? (data.isNotEmpty) : (data.isEmpty))) return const SizedBox.shrink();
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            (mutOn(15549) ? (!(isArabic)) : (isArabic)) ? 'الإيرادات' : 'Revenue',
+            (mutOn(15630) ? (!(isArabic)) : (isArabic)) ? 'الإيرادات' : 'Revenue',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -272,7 +272,7 @@ class _RevenueChart extends StatelessWidget {
                       reservedSize: 22,
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
-                        if ((mutOn(15550) ? (index >= 0 || index < data.length) : ((mutOn(15551) ? (index > 0) : mutOn(15552) ? (index < 0) : (index >= 0)) && (mutOn(15553) ? (index <= data.length) : mutOn(15554) ? (index >= data.length) : (index < data.length))))) {
+                        if ((mutOn(15631) ? (index >= 0 || index < data.length) : ((mutOn(15632) ? (index > 0) : mutOn(15633) ? (index < 0) : (index >= 0)) && (mutOn(15634) ? (index <= data.length) : mutOn(15635) ? (index >= data.length) : (index < data.length))))) {
                           return Text(
                             data[index].label,
                             style: theme.textTheme.labelSmall,
@@ -327,19 +327,19 @@ class _PeakHoursHeatmap extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if ((mutOn(15555) ? (!(data.isEmpty)) : mutOn(15556) ? (data.isNotEmpty) : (data.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(15636) ? (!(data.isEmpty)) : mutOn(15637) ? (data.isNotEmpty) : (data.isEmpty))) return const SizedBox.shrink();
 
     final maxCount =
-        data.map((e) => e.count).reduce((a, b) => (mutOn(15557) ? (a >= b) : mutOn(15558) ? (a <= b) : (a > b)) ? a : b).clamp(1, 9999);
+        data.map((e) => e.count).reduce((a, b) => (mutOn(15638) ? (a >= b) : mutOn(15639) ? (a <= b) : (a > b)) ? a : b).clamp(1, 9999);
 
-    final dayLabels = (mutOn(15559) ? (!(isArabic)) : (isArabic))
+    final dayLabels = (mutOn(15640) ? (!(isArabic)) : (isArabic))
         ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س']
         : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     // Group data by day and hour
     final Map<String, int> heatmapData = {};
     for (final entry in data) {
-      if (!mutOn(15560)) { heatmapData['${entry.dayOfWeek}_${entry.hour}'] = entry.count; }
+      if (!mutOn(15641)) { heatmapData['${entry.dayOfWeek}_${entry.hour}'] = entry.count; }
     }
 
     return AppCard(
@@ -347,7 +347,7 @@ class _PeakHoursHeatmap extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            (mutOn(15561) ? (!(isArabic)) : (isArabic)) ? 'أوقات الذروة' : 'Peak Hours',
+            (mutOn(15642) ? (!(isArabic)) : (isArabic)) ? 'أوقات الذروة' : 'Peak Hours',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -362,7 +362,7 @@ class _PeakHoursHeatmap extends StatelessWidget {
                 children: [
                   // Day labels
                   Column(
-                    mainAxisSize: (mutOn(15562) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                    mainAxisSize: (mutOn(15643) ? (MainAxisSize.max) : (MainAxisSize.min)),
                     children: [
                       const SizedBox(height: 20),
                       ...List.generate(7, (day) {
@@ -446,20 +446,20 @@ class _TopClassesList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if ((mutOn(15563) ? (!(classes.isEmpty)) : mutOn(15564) ? (classes.isNotEmpty) : (classes.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(15644) ? (!(classes.isEmpty)) : mutOn(15645) ? (classes.isNotEmpty) : (classes.isEmpty))) return const SizedBox.shrink();
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            (mutOn(15565) ? (!(isArabic)) : (isArabic)) ? 'أفضل الحصص' : 'Top Classes',
+            (mutOn(15646) ? (!(isArabic)) : (isArabic)) ? 'أفضل الحصص' : 'Top Classes',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 12),
-          ...(mutOn(15566) ? (classes.skip(5)) : (classes.take(5))).map((c) => Padding(
+          ...(mutOn(15647) ? (classes.skip(5)) : (classes.take(5))).map((c) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
@@ -522,7 +522,7 @@ class _AtRiskMembersList extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if ((mutOn(15567) ? (!(members.isEmpty)) : mutOn(15568) ? (members.isNotEmpty) : (members.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(15648) ? (!(members.isEmpty)) : mutOn(15649) ? (members.isNotEmpty) : (members.isEmpty))) return const SizedBox.shrink();
 
     return AppCard(
       child: Column(
@@ -534,7 +534,7 @@ class _AtRiskMembersList extends StatelessWidget {
                   color: AppColors.warning, size: 20),
               const SizedBox(width: 8),
               Text(
-                (mutOn(15569) ? (!(isArabic)) : (isArabic)) ? 'أعضاء معرضون للخطر' : 'At-Risk Members',
+                (mutOn(15650) ? (!(isArabic)) : (isArabic)) ? 'أعضاء معرضون للخطر' : 'At-Risk Members',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -543,13 +543,13 @@ class _AtRiskMembersList extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            (mutOn(15570) ? (!(isArabic)) : (isArabic))
+            (mutOn(15651) ? (!(isArabic)) : (isArabic))
                 ? 'لم يزوروا منذ أكثر من 10 أيام'
                 : 'Haven\'t visited in 10+ days',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
-          ...(mutOn(15571) ? (members.skip(5)) : (members.take(5))).map((m) => Padding(
+          ...(mutOn(15652) ? (members.skip(5)) : (members.take(5))).map((m) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
@@ -579,7 +579,7 @@ class _AtRiskMembersList extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        '${m.daysSinceLastVisit} ${(mutOn(15573) ? (!(isArabic)) : (isArabic)) ? 'يوم' : 'days'}',
+                        '${m.daysSinceLastVisit} ${(mutOn(15654) ? (!(isArabic)) : (isArabic)) ? 'يوم' : 'days'}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: AppColors.error,
                           fontWeight: FontWeight.w600,
@@ -643,7 +643,7 @@ class _CoachOfMonthCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  (mutOn(15574) ? (!(isArabic)) : (isArabic)) ? 'مدرب الشهر' : 'Coach of the Month',
+                  (mutOn(15655) ? (!(isArabic)) : (isArabic)) ? 'مدرب الشهر' : 'Coach of the Month',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: AppColors.gold,
                     fontWeight: FontWeight.w700,
@@ -672,7 +672,7 @@ class _CoachOfMonthCard extends StatelessWidget {
                         size: 14, color: theme.colorScheme.primary),
                     const SizedBox(width: 4),
                     Text(
-                      '${coach.sessionsCompleted} ${(mutOn(15575) ? (!(isArabic)) : (isArabic)) ? 'حصة' : 'sessions'}',
+                      '${coach.sessionsCompleted} ${(mutOn(15656) ? (!(isArabic)) : (isArabic)) ? 'حصة' : 'sessions'}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -702,20 +702,20 @@ class _RecentActivityFeed extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if ((mutOn(15576) ? (!(activities.isEmpty)) : mutOn(15577) ? (activities.isNotEmpty) : (activities.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(15657) ? (!(activities.isEmpty)) : mutOn(15658) ? (activities.isNotEmpty) : (activities.isEmpty))) return const SizedBox.shrink();
 
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            (mutOn(15578) ? (!(isArabic)) : (isArabic)) ? 'النشاط الأخير' : 'Recent Activity',
+            (mutOn(15659) ? (!(isArabic)) : (isArabic)) ? 'النشاط الأخير' : 'Recent Activity',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 12),
-          ...(mutOn(15579) ? (activities.skip(10)) : (activities.take(10))).map((a) => Padding(
+          ...(mutOn(15660) ? (activities.skip(10)) : (activities.take(10))).map((a) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -731,7 +731,7 @@ class _RecentActivityFeed extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             DateFormatter.formatRelative(a.timestamp,
-                                locale: (mutOn(15580) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en'),
+                                locale: (mutOn(15661) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en'),
                             style: theme.textTheme.bodySmall,
                           ),
                         ],

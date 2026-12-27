@@ -21,7 +21,7 @@ class BeforeAfterTile extends StatelessWidget {
     final primary = Theme.of(context).colorScheme.primary;
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(mainAxisSize: (mutOn(2830) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Column(mainAxisSize: (mutOn(2845) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // Never taller than 360: on a wide tablet card the photos stay on screen.
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 360),
@@ -44,7 +44,7 @@ class BeforeAfterTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: primary)),
               ),
-              if ((mutOn(2831) ? (!(story.isSameCoach)) : (story.isSameCoach)))
+              if ((mutOn(2846) ? (!(story.isSameCoach)) : (story.isSameCoach)))
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: primary.withValues(alpha: 0.1),
@@ -57,7 +57,7 @@ class BeforeAfterTile extends StatelessWidget {
                 ),
             ]),
             Text(
-              [story.displayName ?? strings.anonymousMember, strings.goal(story.goal)].where((s) => (mutOn(2832) ? (s.isEmpty) : (s.isNotEmpty))).join(' · '),
+              [story.displayName ?? strings.anonymousMember, strings.goal(story.goal)].where((s) => (mutOn(2847) ? (s.isEmpty) : (s.isNotEmpty))).join(' · '),
               style: text.bodySmall,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

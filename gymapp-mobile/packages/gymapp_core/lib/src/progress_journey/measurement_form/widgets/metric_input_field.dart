@@ -45,8 +45,8 @@ class MetricInputField extends StatelessWidget {
           decoration: InputDecoration(
             labelText: label ?? strings.journey.metric(metric),
             suffixText: _unit,
-            errorText: (mutOn(1913) ? (!(check.outOfRange)) : (check.outOfRange)) ? strings.range(metric) : null,
-            helperText: (mutOn(1914) ? (!(check.bigChange)) : (check.bigChange)) ? strings.bigChange : null,
+            errorText: (mutOn(1927) ? (!(check.outOfRange)) : (check.outOfRange)) ? strings.range(metric) : null,
+            helperText: (mutOn(1928) ? (!(check.bigChange)) : (check.bigChange)) ? strings.bigChange : null,
             helperMaxLines: 2,
             helperStyle: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600),
             isDense: true,

@@ -19,7 +19,7 @@ class MemberVoiceNoteSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptVoiceSessionLog);
-    if ((mutOn(6244) ? (!on && sessionId.isEmpty) : ((mutOn(6245) ? (on) : (!on)) || (mutOn(6246) ? (sessionId.isNotEmpty) : (sessionId.isEmpty))))) return const SizedBox.shrink();
+    if ((mutOn(6269) ? (!on && sessionId.isEmpty) : ((mutOn(6270) ? (on) : (!on)) || (mutOn(6271) ? (sessionId.isNotEmpty) : (sessionId.isEmpty))))) return const SizedBox.shrink();
     final note = ref.watch(sessionVoiceNoteProvider(sessionId)).valueOrNull;
     if (note == null) return const SizedBox.shrink();
     final api = SessionVoiceNoteApi(ref.watch(apiClientProvider));

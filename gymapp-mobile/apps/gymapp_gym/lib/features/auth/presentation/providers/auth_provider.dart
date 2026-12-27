@@ -30,7 +30,7 @@ final staffInfoProvider =
       );
       final userId = ref.read(authProvider).valueOrNull?.user?.id;
       if (userId == null) return null;
-      return (mutOn(14275) ? (staffList.where((s) => s.userId == userId).lastOrNull) : (staffList.where((s) => (mutOn(14276) ? (s.userId != userId) : (s.userId == userId))).firstOrNull));
+      return (mutOn(14356) ? (staffList.where((s) => s.userId == userId).lastOrNull) : (staffList.where((s) => (mutOn(14357) ? (s.userId != userId) : (s.userId == userId))).firstOrNull));
     } catch (_) {
       return null;
     }

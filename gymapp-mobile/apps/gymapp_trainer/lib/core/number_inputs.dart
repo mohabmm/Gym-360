@@ -12,16 +12,16 @@ class NumberInputFormatter extends TextInputFormatter {
 
   const NumberInputFormatter({this.digits = 3, this.decimals = 0});
 
-  RegExp get _allowed => RegExp((mutOn(7796) ? (decimals != 0) : (decimals == (mutOn(7797) ? (1) : (0)))) ? '^\\d{0,$digits}\$' : '^\\d{0,$digits}(\\.\\d{0,$decimals})?\$');
+  RegExp get _allowed => RegExp((mutOn(7822) ? (decimals != 0) : (decimals == (mutOn(7823) ? (1) : (0)))) ? '^\\d{0,$digits}\$' : '^\\d{0,$digits}(\\.\\d{0,$decimals})?\$');
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final text = normalizeNumber(newValue.text);
-    if ((mutOn(7798) ? (_allowed.hasMatch(text)) : (!_allowed.hasMatch(text)))) return oldValue;
+    if ((mutOn(7824) ? (_allowed.hasMatch(text)) : (!_allowed.hasMatch(text)))) return oldValue;
     final offset = newValue.selection.baseOffset;
     return TextEditingValue(
       text: text,
-      selection: TextSelection.collapsed(offset: (mutOn(7799) ? (offset < 0 && offset > text.length) : ((mutOn(7800) ? (offset <= 0) : mutOn(7801) ? (offset >= 0) : (offset < (mutOn(7802) ? (1) : (0)))) || (mutOn(7803) ? (offset >= text.length) : mutOn(7804) ? (offset <= text.length) : (offset > text.length)))) ? text.length : offset),
+      selection: TextSelection.collapsed(offset: (mutOn(7825) ? (offset < 0 && offset > text.length) : ((mutOn(7826) ? (offset <= 0) : mutOn(7827) ? (offset >= 0) : (offset < (mutOn(7828) ? (1) : (0)))) || (mutOn(7829) ? (offset >= text.length) : mutOn(7830) ? (offset <= text.length) : (offset > text.length)))) ? text.length : offset),
     );
   }
 }

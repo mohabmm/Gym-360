@@ -32,9 +32,9 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(15386)) { _nameController.dispose(); }
-    if (!mutOn(15387)) { _descController.dispose(); }
-    if (!mutOn(15388)) { _capacityController.dispose(); }
+    if (!mutOn(15467)) { _nameController.dispose(); }
+    if (!mutOn(15468)) { _descController.dispose(); }
+    if (!mutOn(15469)) { _capacityController.dispose(); }
     super.dispose();
   }
 
@@ -43,53 +43,53 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
   Future<void> _pickTime(bool isStart) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: (mutOn(15389) ? (!(isStart)) : (isStart)) ? _start : _end,
+      initialTime: (mutOn(15470) ? (!(isStart)) : (isStart)) ? _start : _end,
     );
-    if (picked == null || (mutOn(15392) ? (mounted) : (!mounted))) return;
-    if ((mutOn(15393) ? (!(isStart)) : (isStart))) {
-      if (!mutOn(15394)) { setState(() {
-        if (!mutOn(15395)) { _start = picked; }
-        if ((mutOn(15396) ? (_minutes(_end) < _minutes(_start)) : mutOn(15397) ? (_minutes(_end) > _minutes(_start)) : (_minutes(_end) <= _minutes(_start)))) {
+    if (picked == null || (mutOn(15473) ? (mounted) : (!mounted))) return;
+    if ((mutOn(15474) ? (!(isStart)) : (isStart))) {
+      if (!mutOn(15475)) { setState(() {
+        if (!mutOn(15476)) { _start = picked; }
+        if ((mutOn(15477) ? (_minutes(_end) < _minutes(_start)) : mutOn(15478) ? (_minutes(_end) > _minutes(_start)) : (_minutes(_end) <= _minutes(_start)))) {
           final m = (_minutes(_start) + 60).clamp(0, 23 * 60 + 59);
-          if (!mutOn(15398)) { _end = TimeOfDay(hour: m ~/ 60, minute: m % 60); }
+          if (!mutOn(15479)) { _end = TimeOfDay(hour: m ~/ 60, minute: m % 60); }
         }
       }); }
     } else {
       // Guard: the end time must be strictly after the start time.
       if (_minutes(picked) <= _minutes(_start)) {
         final isArabic =
-            (mutOn(15401) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
-        if (!mutOn(15402)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text((mutOn(15403) ? (!(isArabic)) : (isArabic))
+            (mutOn(15482) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        if (!mutOn(15483)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((mutOn(15484) ? (!(isArabic)) : (isArabic))
               ? 'يجب أن يكون وقت الانتهاء بعد وقت البدء'
               : 'End time must be after start time'),
         )); }
         return;
       }
-      if (!mutOn(15404)) { setState(() => _end = picked); }
+      if (!mutOn(15485)) { setState(() => _end = picked); }
     }
   }
 
   Future<void> _submit() async {
-    if ((mutOn(15405) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
-    if (!mutOn(15406)) { setState(() => _loading = (mutOn(15407) ? (false) : (true))); }
+    if ((mutOn(15486) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if (!mutOn(15487)) { setState(() => _loading = (mutOn(15488) ? (false) : (true))); }
     try {
       final gymId = ref.read(currentGymIdProvider);
-      if ((mutOn(15408) ? (!(gymId.isEmpty)) : mutOn(15409) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
-        if (!mutOn(15410)) { throw Exception('No active gym selected'); }
+      if ((mutOn(15489) ? (!(gymId.isEmpty)) : mutOn(15490) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
+        if (!mutOn(15491)) { throw Exception('No active gym selected'); }
       }
       if (_selectedTrainerId == null) {
-        if (!mutOn(15412)) { throw Exception(
-          (mutOn(15413) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
+        if (!mutOn(15493)) { throw Exception(
+          (mutOn(15494) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
               ? 'يرجى اختيار المدرب'
               : 'Please select a trainer',
         ); }
       }
       final trainerIdText = _selectedTrainerId!;
       final duration = _minutes(_end) - _minutes(_start);
-      if ((mutOn(15414) ? (duration < 0) : mutOn(15415) ? (duration > 0) : (duration <= 0))) {
-        if (!mutOn(15416)) { throw Exception(
-          (mutOn(15417) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
+      if ((mutOn(15495) ? (duration < 0) : mutOn(15496) ? (duration > 0) : (duration <= 0))) {
+        if (!mutOn(15497)) { throw Exception(
+          (mutOn(15498) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
               ? 'يجب أن يكون وقت الانتهاء بعد وقت البدء'
               : 'End time must be after start time',
         ); }
@@ -108,36 +108,36 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
             'dayOfWeek': _dayOfWeek,
             'startTime': startStr,
             'durationMinutes': duration,
-            'isRecurring': (mutOn(15419) ? (false) : (true)),
+            'isRecurring': (mutOn(15500) ? (false) : (true)),
           },
           'capacity': int.tryParse(_capacityController.text) ?? 20,
-          'waitlistEnabled': (mutOn(15420) ? (true) : (false)),
+          'waitlistEnabled': (mutOn(15501) ? (true) : (false)),
         },
         parser: (_) {},
       );
-      if ((mutOn(15421) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(15422)) { ref.invalidate(classesProvider); }
-        if (!mutOn(15423)) { closeScreen(context, fallback: RoutePaths.classes); }
+      if ((mutOn(15502) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15503)) { ref.invalidate(classesProvider); }
+        if (!mutOn(15504)) { closeScreen(context, fallback: RoutePaths.classes); }
       }
     } catch (e) {
-      if ((mutOn(15424) ? (!(mounted)) : (mounted))) {
-        if (!mutOn(15425)) { ScaffoldMessenger.of(context)
+      if ((mutOn(15505) ? (!(mounted)) : (mounted))) {
+        if (!mutOn(15506)) { ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     } finally {
-      if ((mutOn(15426) ? (!(mounted)) : (mounted))) if (!mutOn(15427)) { setState(() => _loading = (mutOn(15428) ? (true) : (false))); }
+      if ((mutOn(15507) ? (!(mounted)) : (mounted))) if (!mutOn(15508)) { setState(() => _loading = (mutOn(15509) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(15429) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15510) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final trainers = ref.watch(trainersProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(15430) ? (!(isArabic)) : (isArabic)) ? 'حصة جديدة' : 'New Class'),
+        title: Text((mutOn(15511) ? (!(isArabic)) : (isArabic)) ? 'حصة جديدة' : 'New Class'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -149,19 +149,19 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                 children: [
                   AppTextField(
                     controller: _nameController,
-                    label: (mutOn(15431) ? (!(isArabic)) : (isArabic)) ? 'اسم الحصة' : 'Class Name',
-                    hint: (mutOn(15432) ? (!(isArabic)) : (isArabic)) ? 'مثال: يوجا للمبتدئين' : 'e.g. Beginner Yoga',
+                    label: (mutOn(15512) ? (!(isArabic)) : (isArabic)) ? 'اسم الحصة' : 'Class Name',
+                    hint: (mutOn(15513) ? (!(isArabic)) : (isArabic)) ? 'مثال: يوجا للمبتدئين' : 'e.g. Beginner Yoga',
                     validator: (v) =>
-                        v == null || (mutOn(15435) ? (v.isNotEmpty) : (v.isEmpty)) ? ((mutOn(15436) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
+                        v == null || (mutOn(15516) ? (v.isNotEmpty) : (v.isEmpty)) ? ((mutOn(15517) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   trainers.when(
                     data: (items) => DropdownButtonFormField<String>(
                       value: _selectedTrainerId,
                       decoration: InputDecoration(
-                        labelText: (mutOn(15437) ? (!(isArabic)) : (isArabic)) ? 'المدرب' : 'Instructor',
+                        labelText: (mutOn(15518) ? (!(isArabic)) : (isArabic)) ? 'المدرب' : 'Instructor',
                       ),
-                      hint: Text((mutOn(15438) ? (!(isArabic)) : (isArabic)) ? 'اختر المدرب' : 'Choose trainer'),
+                      hint: Text((mutOn(15519) ? (!(isArabic)) : (isArabic)) ? 'اختر المدرب' : 'Choose trainer'),
                       items: assignableTrainers(items)
                           .map((t) => DropdownMenuItem(
                                 value: t.id,
@@ -169,24 +169,24 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                               ))
                           .toList(),
                       validator: (v) =>
-                          v == null ? ((mutOn(15440) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
+                          v == null ? ((mutOn(15521) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required') : null,
                       onChanged: (v) => setState(() => _selectedTrainerId = v),
                     ),
                     loading: () => const LinearProgressIndicator(),
                     error: (_, __) =>
-                        Text((mutOn(15441) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل المدربين' : 'Failed to load trainers'),
+                        Text((mutOn(15522) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل المدربين' : 'Failed to load trainers'),
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _capacityController,
-                    label: (mutOn(15442) ? (!(isArabic)) : (isArabic)) ? 'السعة' : 'Capacity',
+                    label: (mutOn(15523) ? (!(isArabic)) : (isArabic)) ? 'السعة' : 'Capacity',
                     keyboardType: TextInputType.number,
                     validator: (v) {
-                      if (v == null || (mutOn(15445) ? (v.isNotEmpty) : (v.isEmpty))) return (mutOn(15446) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
+                      if (v == null || (mutOn(15526) ? (v.isNotEmpty) : (v.isEmpty))) return (mutOn(15527) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
                       final n = int.tryParse(v);
-                      if (n == null) return (mutOn(15448) ? (!(isArabic)) : (isArabic)) ? 'رقم غير صالح' : 'Invalid number';
-                      if ((mutOn(15449) ? (n <= 1) : mutOn(15450) ? (n >= 1) : (n < 1))) {
-                        return (mutOn(15451) ? (!(isArabic)) : (isArabic))
+                      if (n == null) return (mutOn(15529) ? (!(isArabic)) : (isArabic)) ? 'رقم غير صالح' : 'Invalid number';
+                      if ((mutOn(15530) ? (n <= 1) : mutOn(15531) ? (n >= 1) : (n < 1))) {
+                        return (mutOn(15532) ? (!(isArabic)) : (isArabic))
                             ? 'يجب أن تكون السعة 1 على الأقل'
                             : 'Capacity must be at least 1';
                       }
@@ -196,7 +196,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _descController,
-                    label: (mutOn(15452) ? (!(isArabic)) : (isArabic)) ? 'الوصف (اختياري)' : 'Description (optional)',
+                    label: (mutOn(15533) ? (!(isArabic)) : (isArabic)) ? 'الوصف (اختياري)' : 'Description (optional)',
                     maxLines: 3,
                   ),
                   const SizedBox(height: 16),
@@ -204,32 +204,32 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
                     key: const Key('class_day'),
                     value: _dayOfWeek,
                     decoration: InputDecoration(
-                      labelText: (mutOn(15453) ? (!(isArabic)) : (isArabic)) ? 'اليوم (يتكرر كل أسبوع)' : 'Day (repeats weekly)',
+                      labelText: (mutOn(15534) ? (!(isArabic)) : (isArabic)) ? 'اليوم (يتكرر كل أسبوع)' : 'Day (repeats weekly)',
                     ),
                     items: [
                       for (final d in _weekOrder)
                         DropdownMenuItem(
                           value: d,
-                          child: Text((mutOn(15454) ? (!(isArabic)) : (isArabic)) ? _dayNamesAr[d] : _dayNamesEn[d]),
+                          child: Text((mutOn(15535) ? (!(isArabic)) : (isArabic)) ? _dayNamesAr[d] : _dayNamesEn[d]),
                         ),
                     ],
                     onChanged: (v) {
-                      if (v != null) if (!mutOn(15456)) { setState(() => _dayOfWeek = v); }
+                      if (v != null) if (!mutOn(15537)) { setState(() => _dayOfWeek = v); }
                     },
                   ),
                   const SizedBox(height: 8),
                   _TimeRow(
                     key: const Key('class_start'),
-                    label: (mutOn(15457) ? (!(isArabic)) : (isArabic)) ? 'وقت البدء' : 'Start Time',
+                    label: (mutOn(15538) ? (!(isArabic)) : (isArabic)) ? 'وقت البدء' : 'Start Time',
                     value: _start.format(context),
-                    onTap: () => _pickTime((mutOn(15458) ? (false) : (true))),
+                    onTap: () => _pickTime((mutOn(15539) ? (false) : (true))),
                   ),
                   const Divider(),
                   _TimeRow(
                     key: const Key('class_end'),
-                    label: (mutOn(15459) ? (!(isArabic)) : (isArabic)) ? 'وقت الانتهاء' : 'End Time',
+                    label: (mutOn(15540) ? (!(isArabic)) : (isArabic)) ? 'وقت الانتهاء' : 'End Time',
                     value: _end.format(context),
-                    onTap: () => _pickTime((mutOn(15460) ? (true) : (false))),
+                    onTap: () => _pickTime((mutOn(15541) ? (true) : (false))),
                   ),
                 ],
               ),
@@ -238,7 +238,7 @@ class _CreateClassScreenState extends ConsumerState<CreateClassScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: (mutOn(15461) ? (!(isArabic)) : (isArabic)) ? 'إضافة الحصة' : 'Add Class',
+              text: (mutOn(15542) ? (!(isArabic)) : (isArabic)) ? 'إضافة الحصة' : 'Add Class',
               isLoading: _loading,
               onPressed: _submit,
             ),

@@ -58,13 +58,13 @@ class CoachVoiceNoteCard extends StatelessWidget {
                 Text(s.textTitle, style: text.labelSmall?.copyWith(color: AppColors.grey500, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
-                  (mutOn(3432) ? (!(note.hasText)) : (note.hasText))
+                  (mutOn(3443) ? (!(note.hasText)) : (note.hasText))
                       ? note.transcript!.trim()
-                      : (mutOn(3433) ? (note.status != VoiceTranscriptStatus.pending) : (note.status == VoiceTranscriptStatus.pending))
+                      : (mutOn(3444) ? (note.status != VoiceTranscriptStatus.pending) : (note.status == VoiceTranscriptStatus.pending))
                           ? s.textPending
                           : s.textMissing,
                   key: const Key('coach_voice_note_text'),
-                  style: (mutOn(3434) ? (!(note.hasText)) : (note.hasText))
+                  style: (mutOn(3445) ? (!(note.hasText)) : (note.hasText))
                       ? text.bodyMedium?.copyWith(color: AppColors.grey900, height: 1.5)
                       : text.bodySmall?.copyWith(color: AppColors.grey600),
                 ),

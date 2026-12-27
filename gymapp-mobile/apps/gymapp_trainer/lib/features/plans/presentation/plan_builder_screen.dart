@@ -39,31 +39,31 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
   int _week = 0;
   bool _saving = false;
 
-  bool get _isArabic => (mutOn(10041) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+  bool get _isArabic => (mutOn(10084) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   PlanBuilderMode get _mode => widget.args.mode;
 
-  List<DayDraft> get _days => _draft.weeks[(mutOn(10042) ? (!(_draft.sameEveryWeek)) : (_draft.sameEveryWeek)) ? 0 : _week.clamp(0, _draft.weeks.length - 1)];
+  List<DayDraft> get _days => _draft.weeks[(mutOn(10085) ? (!(_draft.sameEveryWeek)) : (_draft.sameEveryWeek)) ? 0 : _week.clamp(0, _draft.weeks.length - 1)];
 
   void _changed() => setState(() {});
 
   Future<void> _save(TrainerPlanStrings s) async {
-    if (!mutOn(10043)) { _draft.nameUnnamedDays(isArabic: s.isArabic); }
-    if ((mutOn(10044) ? (_draft.isValid) : (!_draft.isValid))) {
-      if (!mutOn(10045)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.incomplete))); }
+    if (!mutOn(10086)) { _draft.nameUnnamedDays(isArabic: s.isArabic); }
+    if ((mutOn(10087) ? (_draft.isValid) : (!_draft.isValid))) {
+      if (!mutOn(10088)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.incomplete))); }
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
-    if (!mutOn(10046)) { setState(() => _saving = (mutOn(10047) ? (false) : (true))); }
+    if (!mutOn(10089)) { setState(() => _saving = (mutOn(10090) ? (false) : (true))); }
     try {
-      if (!mutOn(10048)) { await _submit(); }
-      if (!mutOn(10049)) { messenger.showSnackBar(SnackBar(content: Text((mutOn(10050) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)) ? s.assigned : s.saved))); }
-      if (!mutOn(10051)) { router.pop((mutOn(10052) ? (false) : (true))); }
+      if (!mutOn(10091)) { await _submit(); }
+      if (!mutOn(10092)) { messenger.showSnackBar(SnackBar(content: Text((mutOn(10093) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)) ? s.assigned : s.saved))); }
+      if (!mutOn(10094)) { router.pop((mutOn(10095) ? (false) : (true))); }
     } on ApiException catch (e) {
-      if (!mutOn(10053)) { messenger.showSnackBar(SnackBar(content: Text(_errorText(s, e)))); }
+      if (!mutOn(10096)) { messenger.showSnackBar(SnackBar(content: Text(_errorText(s, e)))); }
     } finally {
-      if ((mutOn(10054) ? (!(mounted)) : (mounted))) if (!mutOn(10055)) { setState(() => _saving = (mutOn(10056) ? (true) : (false))); }
+      if ((mutOn(10097) ? (!(mounted)) : (mounted))) if (!mutOn(10098)) { setState(() => _saving = (mutOn(10099) ? (true) : (false))); }
     }
   }
 
@@ -80,13 +80,13 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
 
   static String _errorText(TrainerPlanStrings s, ApiException e) => switch (e.statusCode) {
         409 => s.conflict,
-        403 when (mutOn(10057) ? (e.errorCode != starterOnlyErrorCode) : (e.errorCode == starterOnlyErrorCode)) => s.starterOnlyError,
-        403 when (mutOn(10058) ? (e.errorCode != weekOnlyErrorCode) : (e.errorCode == weekOnlyErrorCode)) => s.weekOnlyError,
-        403 when (mutOn(10059) ? (e.errorCode != monthOnlyErrorCode) : (e.errorCode == monthOnlyErrorCode)) => s.monthOnlyError,
-        403 when (mutOn(10060) ? (e.errorCode != threeDayOnlyErrorCode) : (e.errorCode == threeDayOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.threeDayPlan),
-        403 when (mutOn(10061) ? (e.errorCode != weekPlanOnlyErrorCode) : (e.errorCode == weekPlanOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.weekPlan),
-        403 when (mutOn(10062) ? (e.errorCode != fourWeekOnlyErrorCode) : (e.errorCode == fourWeekOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.fourWeekPlan),
-        403 when (mutOn(10063) ? (e.errorCode != lengthNotEnabledErrorCode) : (e.errorCode == lengthNotEnabledErrorCode)) => s.lengthNotEnabledError,
+        403 when (mutOn(10100) ? (e.errorCode != starterOnlyErrorCode) : (e.errorCode == starterOnlyErrorCode)) => s.starterOnlyError,
+        403 when (mutOn(10101) ? (e.errorCode != weekOnlyErrorCode) : (e.errorCode == weekOnlyErrorCode)) => s.weekOnlyError,
+        403 when (mutOn(10102) ? (e.errorCode != monthOnlyErrorCode) : (e.errorCode == monthOnlyErrorCode)) => s.monthOnlyError,
+        403 when (mutOn(10103) ? (e.errorCode != threeDayOnlyErrorCode) : (e.errorCode == threeDayOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.threeDayPlan),
+        403 when (mutOn(10104) ? (e.errorCode != weekPlanOnlyErrorCode) : (e.errorCode == weekPlanOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.weekPlan),
+        403 when (mutOn(10105) ? (e.errorCode != fourWeekOnlyErrorCode) : (e.errorCode == fourWeekOnlyErrorCode)) => s.lengthOnlyError(PlanLimit.fourWeekPlan),
+        403 when (mutOn(10106) ? (e.errorCode != lengthNotEnabledErrorCode) : (e.errorCode == lengthNotEnabledErrorCode)) => s.lengthNotEnabledError,
         403 => s.notYourClient,
         _ => s.saveFailed,
       };
@@ -122,7 +122,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
       firstDate: today.subtract(const Duration(days: 7)),
       lastDate: today.add(const Duration(days: 60)),
     );
-    if (picked != null) if (!mutOn(10065)) { setState(() => _startDate = picked); }
+    if (picked != null) if (!mutOn(10108)) { setState(() => _startDate = picked); }
   }
 
   @override
@@ -131,7 +131,7 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
     final days = _days;
     return RtlScaffold(
       isArabic: _isArabic,
-      appBar: AppBar(title: Text((mutOn(10066) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)) ? s.givePlan : s.plan)),
+      appBar: AppBar(title: Text((mutOn(10109) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)) ? s.givePlan : s.plan)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -146,11 +146,11 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
               strings: s,
               onChanged: _changed,
               onDuplicate: () {
-                if ((mutOn(10067) ? (days.length <= _draft.maxDays) : mutOn(10068) ? (days.length >= _draft.maxDays) : (days.length < _draft.maxDays))) if (!mutOn(10069)) { setState(() => days.insert(i + 1, days[i].copy())); }
+                if ((mutOn(10110) ? (days.length <= _draft.maxDays) : mutOn(10111) ? (days.length >= _draft.maxDays) : (days.length < _draft.maxDays))) if (!mutOn(10112)) { setState(() => days.insert(i + 1, days[i].copy())); }
               },
               onDelete: () => setState(() => days.removeAt(i)),
             ),
-          if ((mutOn(10070) ? (days.length <= _draft.maxDays) : mutOn(10071) ? (days.length >= _draft.maxDays) : (days.length < _draft.maxDays)))
+          if ((mutOn(10113) ? (days.length <= _draft.maxDays) : mutOn(10114) ? (days.length >= _draft.maxDays) : (days.length < _draft.maxDays)))
             OutlinedButton.icon(
               onPressed: () => setState(() => days.add(DayDraft())),
               icon: const Icon(Icons.add),
@@ -163,16 +163,16 @@ class _PlanBuilderScreenState extends ConsumerState<PlanBuilderScreen> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(mainAxisSize: (mutOn(10072) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if ((mutOn(10073) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)))
+            child: Column(mainAxisSize: (mutOn(10115) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if ((mutOn(10116) ? (_mode != PlanBuilderMode.assign) : (_mode == PlanBuilderMode.assign)))
                 TextButton.icon(
                   onPressed: _pickStartDate,
                   icon: const Icon(Icons.event, size: 18),
                   label: Text('${s.startDate}: ${MaterialLocalizations.of(context).formatMediumDate(_startDate)}'),
                 ),
               FilledButton(
-                onPressed: (mutOn(10074) ? (!(_saving)) : (_saving)) ? null : () => _save(s),
-                child: (mutOn(10075) ? (!(_saving)) : (_saving))
+                onPressed: (mutOn(10117) ? (!(_saving)) : (_saving)) ? null : () => _save(s),
+                child: (mutOn(10118) ? (!(_saving)) : (_saving))
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : Text(_buttonLabel(s)),
               ),

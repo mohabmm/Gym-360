@@ -7,6 +7,7 @@ import '../../../core/router.dart';
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
 import 'plan_builder_screen.dart';
+import 'plan_flow.dart';
 import 'ready_programs_section.dart';
 import 'start_plan_sheet.dart';
 import 'trainer_plan_strings.dart';
@@ -17,13 +18,13 @@ class PlanTemplatesScreen extends ConsumerWidget {
   const PlanTemplatesScreen({super.key});
 
   Future<void> _open(BuildContext context, WidgetRef ref, TrainerPlanStrings s, PlanTemplateSummaryModel t) async {
-    if ((mutOn(10140) ? (t.canEdit) : (!t.canEdit))) {
-      if (!mutOn(10141)) { await _offerCopy(context, ref, s, t); }
+    if ((mutOn(10183) ? (t.canEdit) : (!t.canEdit))) {
+      if (!mutOn(10184)) { await _offerCopy(context, ref, s, t); }
       return;
     }
     final detail = await ref.read(planTemplateProvider(t.id).future);
-    if ((mutOn(10142) ? (context.mounted) : (!context.mounted))) return;
-    if (!mutOn(10143)) { await context.push(AppRoutes.planBuilder,
+    if ((mutOn(10185) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10186)) { await context.push(AppRoutes.planBuilder,
         extra: PlanBuilderArgs(
           mode: PlanBuilderMode.editTemplate,
           templateId: t.id,
@@ -34,8 +35,8 @@ class PlanTemplatesScreen extends ConsumerWidget {
   /// A ready program opens as a new template of the coach's own, to save as is or change first.
   Future<void> _openProgram(BuildContext context, WidgetRef ref, PlanProgramSummaryModel p) async {
     final detail = await ref.read(planProgramProvider(p.key).future);
-    if ((mutOn(10144) ? (context.mounted) : (!context.mounted))) return;
-    if (!mutOn(10145)) { await context.push(AppRoutes.planBuilder,
+    if ((mutOn(10187) ? (context.mounted) : (!context.mounted))) return;
+    if (!mutOn(10188)) { await context.push(AppRoutes.planBuilder,
         extra: PlanBuilderArgs(mode: PlanBuilderMode.newTemplate, draft: PlanDraft.fromProgram(detail))); }
   }
 
@@ -46,18 +47,18 @@ class PlanTemplatesScreen extends ConsumerWidget {
         title: Text(t.displayName(s.isArabic)),
         content: Text(s.gymTemplateReadOnly),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, (mutOn(10146) ? (true) : (false))), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
-          FilledButton(onPressed: () => Navigator.pop(context, (mutOn(10147) ? (false) : (true))), child: Text(s.makeMyCopy)),
+          TextButton(onPressed: () => Navigator.pop(context, (mutOn(10189) ? (true) : (false))), child: Text(MaterialLocalizations.of(context).cancelButtonLabel)),
+          FilledButton(onPressed: () => Navigator.pop(context, (mutOn(10190) ? (false) : (true))), child: Text(s.makeMyCopy)),
         ],
       ),
     );
-    if ((mutOn(10148) ? (copy != true && !context.mounted) : ((mutOn(10149) ? (copy == true) : (copy != (mutOn(10150) ? (false) : (true)))) || (mutOn(10151) ? (context.mounted) : (!context.mounted))))) return;
-    if (!mutOn(10152)) { await ref.read(planApiProvider).duplicateTemplate(t.id, s.templateCopyName(t.name)); }
+    if ((mutOn(10191) ? (copy != true && !context.mounted) : ((mutOn(10192) ? (copy == true) : (copy != (mutOn(10193) ? (false) : (true)))) || (mutOn(10194) ? (context.mounted) : (!context.mounted))))) return;
+    if (!mutOn(10195)) { await ref.read(planApiProvider).duplicateTemplate(t.id, s.templateCopyName(t.name)); }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(10153) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(10196) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     return RtlScaffold(
@@ -81,9 +82,9 @@ class PlanTemplatesScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
-              for (final t in list) PlanTemplateTile(template: t, strings: s, onTap: () => _open(context, ref, s, t)),
+              for (final t in list) PlanTemplateTile(template: t, strings: s, onTap: () => openPlanOrSay(context, () => _open(context, ref, s, t))),
               const SizedBox(height: 16),
-              ReadyProgramsSection(strings: s, onTap: (p) => _openProgram(context, ref, p)),
+              ReadyProgramsSection(strings: s, onTap: (p) => openPlanOrSay(context, () => _openProgram(context, ref, p))),
             ],
           ),
         ),

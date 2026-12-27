@@ -12,19 +12,19 @@ class GymSectionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sectionsAsync = ref.watch(gymSectionsProvider);
-    final isArabic = (mutOn(16642) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(16731) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     // Q31: Sections are enum (Mens/Womens/Mixed), gym-configured
     final sectionOptions = [
-      {'value': 'mens', 'label': (mutOn(16643) ? (!(isArabic)) : (isArabic)) ? 'رجال' : "Men's"},
-      {'value': 'womens', 'label': (mutOn(16644) ? (!(isArabic)) : (isArabic)) ? 'نساء' : "Women's"},
-      {'value': 'mixed', 'label': (mutOn(16645) ? (!(isArabic)) : (isArabic)) ? 'مختلط' : 'Mixed'},
+      {'value': 'mens', 'label': (mutOn(16732) ? (!(isArabic)) : (isArabic)) ? 'رجال' : "Men's"},
+      {'value': 'womens', 'label': (mutOn(16733) ? (!(isArabic)) : (isArabic)) ? 'نساء' : "Women's"},
+      {'value': 'mixed', 'label': (mutOn(16734) ? (!(isArabic)) : (isArabic)) ? 'مختلط' : 'Mixed'},
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(16646) ? (!(isArabic)) : (isArabic)) ? 'اقسام الصالة' : 'Gym Sections'),
+        title: Text((mutOn(16735) ? (!(isArabic)) : (isArabic)) ? 'اقسام الصالة' : 'Gym Sections'),
       ),
       body: TabletBody(child: sectionsAsync.when(
         data: (sections) {
@@ -34,7 +34,7 @@ class GymSectionsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                (mutOn(16647) ? (!(isArabic)) : (isArabic))
+                (mutOn(16736) ? (!(isArabic)) : (isArabic))
                     ? 'اختر اقسام الصالة المتاحة'
                     : 'Select available gym sections',
                 style: theme.textTheme.bodyMedium,
@@ -57,21 +57,21 @@ class GymSectionsScreen extends ConsumerWidget {
                       // PUT replaces the whole enabled set, so send every
                       // section that should stay on after this toggle.
                       final next = {...activeSections};
-                      if ((mutOn(16648) ? (!(enabled)) : (enabled))) {
-                        if (!mutOn(16649)) { next.add(opt['value']!); }
+                      if ((mutOn(16737) ? (!(enabled)) : (enabled))) {
+                        if (!mutOn(16738)) { next.add(opt['value']!); }
                       } else {
-                        if (!mutOn(16650)) { next.remove(opt['value']); }
+                        if (!mutOn(16739)) { next.remove(opt['value']); }
                       }
                       final messenger = ScaffoldMessenger.of(context);
                       try {
-                        if (!mutOn(16651)) { await ref.read(apiClientProvider).putVoid(
+                        if (!mutOn(16740)) { await ref.read(apiClientProvider).putVoid(
                           ApiEndpoints.gymSections(
                               GymId(ref.read(currentGymIdProvider))),
                           data: {'sections': next.toList()},
                         ); }
-                        if (!mutOn(16652)) { ref.invalidate(gymSectionsProvider); }
+                        if (!mutOn(16741)) { ref.invalidate(gymSectionsProvider); }
                       } catch (e) {
-                        if (!mutOn(16653)) { messenger.showSnackBar(SnackBar(
+                        if (!mutOn(16742)) { messenger.showSnackBar(SnackBar(
                           content:
                               Text(staffErrorText(e, isArabic: isArabic)),
                         )); }
@@ -85,7 +85,7 @@ class GymSectionsScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(16654) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading sections',
+          message: (mutOn(16743) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading sections',
           onRetry: () => ref.invalidate(gymSectionsProvider),
         ),
       )),

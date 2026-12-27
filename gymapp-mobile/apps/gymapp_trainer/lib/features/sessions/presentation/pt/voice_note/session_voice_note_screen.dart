@@ -48,96 +48,96 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
 
   @override
   void dispose() {
-    if (!mutOn(12963)) { _ticker?.cancel(); }
-    if (!mutOn(12964)) { _poll?.cancel(); }
-    if (!mutOn(12965)) { _recorder.dispose(); }
+    if (!mutOn(13045)) { _ticker?.cancel(); }
+    if (!mutOn(13046)) { _poll?.cancel(); }
+    if (!mutOn(13047)) { _recorder.dispose(); }
     super.dispose();
   }
 
   Future<void> _start(VoiceNoteStrings s) async {
-    if (!mutOn(12966)) { setState(() => _error = null); }
-    if ((mutOn(12967) ? (await _recorder.hasPermission()) : (!await _recorder.hasPermission()))) {
-      if (!mutOn(12968)) { setState(() => _error = s.micDenied); }
+    if (!mutOn(13048)) { setState(() => _error = null); }
+    if ((mutOn(13049) ? (await _recorder.hasPermission()) : (!await _recorder.hasPermission()))) {
+      if (!mutOn(13050)) { setState(() => _error = s.micDenied); }
       return;
     }
-    if (!mutOn(12969)) { _encoder = await _pickEncoder(); }
-    if (!mutOn(12970)) { await _recorder.start(
+    if (!mutOn(13051)) { _encoder = await _pickEncoder(); }
+    if (!mutOn(13052)) { await _recorder.start(
       RecordConfig(encoder: _encoder, sampleRate: 44100, bitRate: 64000, numChannels: 1),
       path: await _recordingPath(),
     ); }
-    if (!mutOn(12971)) { _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if ((mutOn(12972) ? (mounted) : (!mounted))) return;
-      if (!mutOn(12973)) { setState(() => _seconds++); }
-      if ((mutOn(12974) ? (_seconds > _maxSeconds) : mutOn(12975) ? (_seconds < _maxSeconds) : (_seconds >= _maxSeconds))) if (!mutOn(12976)) { _stopAndSend(s); }
+    if (!mutOn(13053)) { _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if ((mutOn(13054) ? (mounted) : (!mounted))) return;
+      if (!mutOn(13055)) { setState(() => _seconds++); }
+      if ((mutOn(13056) ? (_seconds > _maxSeconds) : mutOn(13057) ? (_seconds < _maxSeconds) : (_seconds >= _maxSeconds))) if (!mutOn(13058)) { _stopAndSend(s); }
     }); }
-    if (!mutOn(12977)) { setState(() {
-      if (!mutOn(12978)) { _recording = (mutOn(12979) ? (false) : (true)); }
-      if (!mutOn(12980)) { _seconds = 0; }
+    if (!mutOn(13059)) { setState(() {
+      if (!mutOn(13060)) { _recording = (mutOn(13061) ? (false) : (true)); }
+      if (!mutOn(13062)) { _seconds = 0; }
     }); }
   }
 
   Future<void> _cancel() async {
-    if (!mutOn(12981)) { _ticker?.cancel(); }
+    if (!mutOn(13063)) { _ticker?.cancel(); }
     final path = await _recorder.stop();
-    if (path != null) if (!mutOn(12983)) { _discard(path); }
-    if ((mutOn(12984) ? (!(mounted)) : (mounted))) if (!mutOn(12985)) { setState(() => _recording = (mutOn(12986) ? (true) : (false))); }
+    if (path != null) if (!mutOn(13065)) { _discard(path); }
+    if ((mutOn(13066) ? (!(mounted)) : (mounted))) if (!mutOn(13067)) { setState(() => _recording = (mutOn(13068) ? (true) : (false))); }
   }
 
   /// AAC (M4A) everywhere it records, which is every phone and Safari; browsers without it
   /// (Chrome, Firefox) record Opus in WebM. The server accepts both.
   Future<AudioEncoder> _pickEncoder() async {
-    if ((mutOn(12987) ? (!kIsWeb && await _recorder.isEncoderSupported(AudioEncoder.aacLc)) : ((mutOn(12988) ? (kIsWeb) : (!kIsWeb)) || await _recorder.isEncoderSupported(AudioEncoder.aacLc)))) return AudioEncoder.aacLc;
+    if ((mutOn(13069) ? (!kIsWeb && await _recorder.isEncoderSupported(AudioEncoder.aacLc)) : ((mutOn(13070) ? (kIsWeb) : (!kIsWeb)) || await _recorder.isEncoderSupported(AudioEncoder.aacLc)))) return AudioEncoder.aacLc;
     return AudioEncoder.opus;
   }
 
   /// A temp file on a phone. The browser keeps the recording in memory and ignores the path.
   Future<String> _recordingPath() async {
     final name = 'voice-note-${DateTime.now().millisecondsSinceEpoch}.m4a';
-    if ((mutOn(12989) ? (!(kIsWeb)) : (kIsWeb))) return name;
+    if ((mutOn(13071) ? (!(kIsWeb)) : (kIsWeb))) return name;
     final dir = await getTemporaryDirectory();
     return '${dir.path}/$name';
   }
 
   Future<void> _upload(String path) async {
-    if ((mutOn(12990) ? (kIsWeb) : (!kIsWeb))) {
-      if (!mutOn(12991)) { await _api.upload(_id, filePath: path, durationSeconds: _seconds); }
+    if ((mutOn(13072) ? (kIsWeb) : (!kIsWeb))) {
+      if (!mutOn(13073)) { await _api.upload(_id, filePath: path, durationSeconds: _seconds); }
       return;
     }
-    final ext = (mutOn(12992) ? (_encoder != AudioEncoder.opus) : (_encoder == AudioEncoder.opus)) ? 'webm' : 'm4a';
+    final ext = (mutOn(13074) ? (_encoder != AudioEncoder.opus) : (_encoder == AudioEncoder.opus)) ? 'webm' : 'm4a';
     final bytes = await XFile(path).readAsBytes();
-    if (!mutOn(12993)) { await _api.uploadBytes(_id, bytes: bytes, fileName: 'voice-note.$ext', durationSeconds: _seconds); }
+    if (!mutOn(13075)) { await _api.uploadBytes(_id, bytes: bytes, fileName: 'voice-note.$ext', durationSeconds: _seconds); }
   }
 
   /// Phones leave a temp file behind; the browser frees its in-memory recording itself.
   void _discard(String path) {
-    if ((mutOn(12994) ? (!(kIsWeb)) : (kIsWeb))) return;
-    if (!mutOn(12995)) { unawaited(File(path).delete().catchError((_) => File(path))); }
+    if ((mutOn(13076) ? (!(kIsWeb)) : (kIsWeb))) return;
+    if (!mutOn(13077)) { unawaited(File(path).delete().catchError((_) => File(path))); }
   }
 
   Future<void> _stopAndSend(VoiceNoteStrings s) async {
-    if ((mutOn(12996) ? (_recording) : (!_recording))) return;
-    if (!mutOn(12997)) { _ticker?.cancel(); }
+    if ((mutOn(13078) ? (_recording) : (!_recording))) return;
+    if (!mutOn(13079)) { _ticker?.cancel(); }
     final path = await _recorder.stop();
-    if (!mutOn(12998)) { setState(() {
-      if (!mutOn(12999)) { _recording = (mutOn(13000) ? (true) : (false)); }
-      if (!mutOn(13001)) { _busy = (mutOn(13002) ? (false) : (true)); }
+    if (!mutOn(13080)) { setState(() {
+      if (!mutOn(13081)) { _recording = (mutOn(13082) ? (true) : (false)); }
+      if (!mutOn(13083)) { _busy = (mutOn(13084) ? (false) : (true)); }
     }); }
     if (path == null) {
-      if (!mutOn(13004)) { setState(() {
-        if (!mutOn(13005)) { _busy = (mutOn(13006) ? (true) : (false)); }
-        if (!mutOn(13007)) { _error = s.sendFailed; }
+      if (!mutOn(13086)) { setState(() {
+        if (!mutOn(13087)) { _busy = (mutOn(13088) ? (true) : (false)); }
+        if (!mutOn(13089)) { _error = s.sendFailed; }
       }); }
       return;
     }
     try {
-      if (!mutOn(13008)) { await _upload(path); }
-      if (!mutOn(13009)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
-      if ((mutOn(13010) ? (!(mounted)) : (mounted))) if (!mutOn(13011)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent))); }
+      if (!mutOn(13090)) { await _upload(path); }
+      if (!mutOn(13091)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
+      if ((mutOn(13092) ? (!(mounted)) : (mounted))) if (!mutOn(13093)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.sent))); }
     } catch (_) {
-      if ((mutOn(13012) ? (!(mounted)) : (mounted))) if (!mutOn(13013)) { setState(() => _error = s.sendFailed); }
+      if ((mutOn(13094) ? (!(mounted)) : (mounted))) if (!mutOn(13095)) { setState(() => _error = s.sendFailed); }
     } finally {
-      if (!mutOn(13014)) { _discard(path); }
-      if ((mutOn(13015) ? (!(mounted)) : (mounted))) if (!mutOn(13016)) { setState(() => _busy = (mutOn(13017) ? (true) : (false))); }
+      if (!mutOn(13096)) { _discard(path); }
+      if ((mutOn(13097) ? (!(mounted)) : (mounted))) if (!mutOn(13098)) { setState(() => _busy = (mutOn(13099) ? (true) : (false))); }
     }
   }
 
@@ -148,37 +148,37 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
       context,
       initialText: n.transcript ?? '',
       onSave: (text) async {
-        if (!mutOn(13018)) { await _api.updateTranscript(_id, text); }
-        if (!mutOn(13019)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
+        if (!mutOn(13100)) { await _api.updateTranscript(_id, text); }
+        if (!mutOn(13101)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
       },
     );
-    if ((mutOn(13020) ? (saved || mounted) : (saved && mounted))) {
-      if (!mutOn(13021)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.saved))); }
+    if ((mutOn(13102) ? (saved || mounted) : (saved && mounted))) {
+      if (!mutOn(13103)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.saved))); }
     }
   }
 
   Future<void> _retry(VoiceNoteStrings s) async {
-    if (!mutOn(13022)) { setState(() => _busy = (mutOn(13023) ? (false) : (true))); }
+    if (!mutOn(13104)) { setState(() => _busy = (mutOn(13105) ? (false) : (true))); }
     try {
-      if (!mutOn(13024)) { await _api.retryTranscript(_id); }
-      if (!mutOn(13025)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
+      if (!mutOn(13106)) { await _api.retryTranscript(_id); }
+      if (!mutOn(13107)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
     } catch (_) {
-      if ((mutOn(13026) ? (!(mounted)) : (mounted))) if (!mutOn(13027)) { setState(() => _error = s.failedNote); }
+      if ((mutOn(13108) ? (!(mounted)) : (mounted))) if (!mutOn(13109)) { setState(() => _error = s.failedNote); }
     } finally {
-      if ((mutOn(13028) ? (!(mounted)) : (mounted))) if (!mutOn(13029)) { setState(() => _busy = (mutOn(13030) ? (true) : (false))); }
+      if ((mutOn(13110) ? (!(mounted)) : (mounted))) if (!mutOn(13111)) { setState(() => _busy = (mutOn(13112) ? (true) : (false))); }
     }
   }
 
   /// The server turns the recording into text in the background, which can take a few
   /// minutes on a self-hosted model, so refresh while the text is still on its way.
   void _syncPolling(SessionVoiceNote? note) {
-    final waiting = (mutOn(13031) ? (note?.status != VoiceTranscriptStatus.pending) : (note?.status == VoiceTranscriptStatus.pending));
-    if ((mutOn(13032) ? (waiting) : (!waiting))) {
-      if (!mutOn(13033)) { _poll?.cancel(); }
-      if (!mutOn(13034)) { _poll = null; }
+    final waiting = (mutOn(13113) ? (note?.status != VoiceTranscriptStatus.pending) : (note?.status == VoiceTranscriptStatus.pending));
+    if ((mutOn(13114) ? (waiting) : (!waiting))) {
+      if (!mutOn(13115)) { _poll?.cancel(); }
+      if (!mutOn(13116)) { _poll = null; }
     } else {
-      if (!mutOn(13035)) { _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
-        if ((mutOn(13036) ? (!(mounted)) : (mounted))) if (!mutOn(13037)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
+      if (!mutOn(13117)) { _poll ??= Timer.periodic(const Duration(seconds: 5), (_) {
+        if ((mutOn(13118) ? (!(mounted)) : (mounted))) if (!mutOn(13119)) { ref.invalidate(coachSessionVoiceNoteProvider(widget.sessionId)); }
       }); }
     }
   }
@@ -188,7 +188,7 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
     final s = VoiceNoteStrings.of(context);
     final theme = Theme.of(context);
     final note = ref.watch(coachSessionVoiceNoteProvider(widget.sessionId));
-    if ((mutOn(13038) ? (!(note.hasValue)) : (note.hasValue))) if (!mutOn(13039)) { _syncPolling(note.value); }
+    if ((mutOn(13120) ? (!(note.hasValue)) : (note.hasValue))) if (!mutOn(13121)) { _syncPolling(note.value); }
     return RtlScaffold(
       isArabic: s.isArabic,
       appBar: AppBar(title: Text(s.recordTitle)),
@@ -248,21 +248,21 @@ class _SessionVoiceNoteScreenState extends ConsumerState<SessionVoiceNoteScreen>
             padding: const EdgeInsets.only(top: 8),
             child: Text(hint, style: Theme.of(context).textTheme.bodySmall),
           ),
-        if ((mutOn(13044) ? (n.hasText && n.status == VoiceTranscriptStatus.done || _canLogExercises) : ((mutOn(13045) ? (n.hasText || n.status == VoiceTranscriptStatus.done) : (n.hasText && (mutOn(13046) ? (n.status != VoiceTranscriptStatus.done) : (n.status == VoiceTranscriptStatus.done)))) && _canLogExercises))) _ToExercises(strings: s, sessionId: widget.sessionId),
+        if ((mutOn(13126) ? (n.hasText && n.status == VoiceTranscriptStatus.done || _canLogExercises) : ((mutOn(13127) ? (n.hasText || n.status == VoiceTranscriptStatus.done) : (n.hasText && (mutOn(13128) ? (n.status != VoiceTranscriptStatus.done) : (n.status == VoiceTranscriptStatus.done)))) && _canLogExercises))) _ToExercises(strings: s, sessionId: widget.sessionId),
         Wrap(
           spacing: 8,
           children: [
             TextButton.icon(
               key: const Key('voice_note_edit_text'),
-              onPressed: (mutOn(13047) ? (!(_busy)) : (_busy)) ? null : () => _editText(s, n),
+              onPressed: (mutOn(13129) ? (!(_busy)) : (_busy)) ? null : () => _editText(s, n),
               icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text((mutOn(13048) ? (!(n.hasText)) : (n.hasText)) ? s.editText : s.typeText),
+              label: Text((mutOn(13130) ? (!(n.hasText)) : (n.hasText)) ? s.editText : s.typeText),
             ),
             // Also after the key is added later: old recordings can be turned into text then.
-            if ((mutOn(13049) ? (n.status == VoiceTranscriptStatus.failed && n.status == VoiceTranscriptStatus.notConfigured) : ((mutOn(13050) ? (n.status != VoiceTranscriptStatus.failed) : (n.status == VoiceTranscriptStatus.failed)) || (mutOn(13051) ? (n.status != VoiceTranscriptStatus.notConfigured) : (n.status == VoiceTranscriptStatus.notConfigured)))))
+            if ((mutOn(13131) ? (n.status == VoiceTranscriptStatus.failed && n.status == VoiceTranscriptStatus.notConfigured) : ((mutOn(13132) ? (n.status != VoiceTranscriptStatus.failed) : (n.status == VoiceTranscriptStatus.failed)) || (mutOn(13133) ? (n.status != VoiceTranscriptStatus.notConfigured) : (n.status == VoiceTranscriptStatus.notConfigured)))))
               TextButton.icon(
                 key: const Key('voice_note_transcribe_again'),
-                onPressed: (mutOn(13052) ? (!(_busy)) : (_busy)) ? null : () => _retry(s),
+                onPressed: (mutOn(13134) ? (!(_busy)) : (_busy)) ? null : () => _retry(s),
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text(s.transcribeAgain),
               ),
@@ -323,7 +323,7 @@ class _Recorder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if ((mutOn(13053) ? (!(busy)) : (busy))) {
+    if ((mutOn(13135) ? (!(busy)) : (busy))) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -333,7 +333,7 @@ class _Recorder extends StatelessWidget {
         ],
       );
     }
-    if ((mutOn(13054) ? (!(recording)) : (recording))) {
+    if ((mutOn(13136) ? (!(recording)) : (recording))) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -362,7 +362,7 @@ class _Recorder extends StatelessWidget {
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
       onPressed: onStart,
       icon: const Icon(Icons.mic),
-      label: Text((mutOn(13055) ? (!(hasNote)) : (hasNote)) ? strings.recordAgain : strings.start),
+      label: Text((mutOn(13137) ? (!(hasNote)) : (hasNote)) ? strings.recordAgain : strings.start),
     );
   }
 }

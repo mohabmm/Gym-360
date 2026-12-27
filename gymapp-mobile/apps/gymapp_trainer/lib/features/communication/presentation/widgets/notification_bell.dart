@@ -13,11 +13,11 @@ class NotificationBell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(8744) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(8777) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final count = ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
 
-    if (!mutOn(8745)) { ref.listen(incomingNotificationProvider, (_, __) {
-      if (!mutOn(8746)) { ref.invalidate(unreadNotificationCountProvider); }
+    if (!mutOn(8778)) { ref.listen(incomingNotificationProvider, (_, __) {
+      if (!mutOn(8779)) { ref.invalidate(unreadNotificationCountProvider); }
     }); }
 
     return Stack(
@@ -25,10 +25,10 @@ class NotificationBell extends ConsumerWidget {
       children: [
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
-          tooltip: (mutOn(8747) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
+          tooltip: (mutOn(8780) ? (!(isArabic)) : (isArabic)) ? 'الإشعارات' : 'Notifications',
           onPressed: () => context.push(route),
         ),
-        if ((mutOn(8748) ? (count >= 0) : mutOn(8749) ? (count <= 0) : (count > 0)))
+        if ((mutOn(8781) ? (count >= 0) : mutOn(8782) ? (count <= 0) : (count > 0)))
           Positioned(
             top: 8,
             right: 6,
@@ -40,7 +40,7 @@ class NotificationBell extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(9),
               ),
               child: Text(
-                (mutOn(8750) ? (count >= 99) : mutOn(8751) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
+                (mutOn(8783) ? (count >= 99) : mutOn(8784) ? (count <= 99) : (count > 99)) ? '99+' : '$count',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,

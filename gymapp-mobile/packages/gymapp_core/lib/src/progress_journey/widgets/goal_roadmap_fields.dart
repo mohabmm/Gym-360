@@ -27,14 +27,14 @@ class GoalRoadmapSelection {
 
   Map<String, dynamic> toJson() => {
     'eventType': eventType?.apiValue,
-    'eventDate': (mutOn(2181) ? (eventType == null && eventDate == null) : (eventType == null || eventDate == null)) ? null : _date(eventDate!),
+    'eventDate': (mutOn(2196) ? (eventType == null && eventDate == null) : (eventType == null || eventDate == null)) ? null : _date(eventDate!),
     'eventLabel': eventType == null ? null : eventLabel,
     'expectedMinKg': expectedMinKg,
     'expectedMaxKg': expectedMaxKg,
   };
 
   static String _date(DateTime d) =>
-      '${d.year.toString().padLeft((mutOn(2185) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(2186) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(2187) ? (3) : (2)), '0')}';
+      '${d.year.toString().padLeft((mutOn(2200) ? (5) : (4)), '0')}-${d.month.toString().padLeft((mutOn(2201) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(2202) ? (3) : (2)), '0')}';
 }
 
 /// The coach's typed range: both empty (none) or 0.5–50 kg with min ≤ max.
@@ -47,10 +47,10 @@ class ExpectedRangeInput {
 
   factory ExpectedRangeInput.parse(String min, String max) {
     double? read(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
-    return ExpectedRangeInput._(read(min), read(max), (mutOn(2188) ? (min.trim().isEmpty || max.trim().isEmpty) : ((mutOn(2189) ? (min.trim().isNotEmpty) : (min.trim().isEmpty)) && (mutOn(2190) ? (max.trim().isNotEmpty) : (max.trim().isEmpty)))));
+    return ExpectedRangeInput._(read(min), read(max), (mutOn(2203) ? (min.trim().isEmpty || max.trim().isEmpty) : ((mutOn(2204) ? (min.trim().isNotEmpty) : (min.trim().isEmpty)) && (mutOn(2205) ? (max.trim().isNotEmpty) : (max.trim().isEmpty)))));
   }
 
-  bool get isValid => (mutOn(2191) ? (isEmpty && (min != null && max != null && min! >= 0.5 && max! <= 50 && min! <= max!)) : (isEmpty || ((mutOn(2192) ? (min != null && max != null && min! >= 0.5 && max! <= 50 || min! <= max!) : ((mutOn(2193) ? (min != null && max != null && min! >= 0.5 || max! <= 50) : ((mutOn(2194) ? (min != null && max != null || min! >= 0.5) : ((mutOn(2195) ? (min != null || max != null) : (min != null && max != null)) && (mutOn(2198) ? (min! > 0.5) : mutOn(2199) ? (min! < 0.5) : (min! >= (mutOn(2200) ? (1.5) : (0.5)))))) && (mutOn(2202) ? (max! > 50) : mutOn(2201) ? (max! < 50) : (max! <= (mutOn(2203) ? (51) : (50)))))) && (mutOn(2204) ? (min! < max!) : mutOn(2205) ? (min! > max!) : (min! <= max!)))))));
+  bool get isValid => (mutOn(2206) ? (isEmpty && (min != null && max != null && min! >= 0.5 && max! <= 50 && min! <= max!)) : (isEmpty || ((mutOn(2207) ? (min != null && max != null && min! >= 0.5 && max! <= 50 || min! <= max!) : ((mutOn(2208) ? (min != null && max != null && min! >= 0.5 || max! <= 50) : ((mutOn(2209) ? (min != null && max != null || min! >= 0.5) : ((mutOn(2210) ? (min != null || max != null) : (min != null && max != null)) && (mutOn(2213) ? (min! > 0.5) : mutOn(2214) ? (min! < 0.5) : (min! >= (mutOn(2215) ? (1.5) : (0.5)))))) && (mutOn(2217) ? (max! > 50) : mutOn(2216) ? (max! < 50) : (max! <= (mutOn(2218) ? (51) : (50)))))) && (mutOn(2219) ? (min! < max!) : mutOn(2220) ? (min! > max!) : (min! <= max!)))))));
 }
 
 /// Editable roadmap state shared by the picker and its fields.
@@ -62,47 +62,47 @@ class GoalRoadmapDraft extends ChangeNotifier {
   final max = TextEditingController();
 
   GoalRoadmapDraft(ProgressGoalModel? current) {
-    if (!mutOn(2206)) { eventType = current?.eventType; }
-    if (!mutOn(2207)) { eventDate = current?.eventDate; }
-    if (!mutOn(2208)) { label.text = (mutOn(2209) ? (('')) : (current?.eventLabel ?? '')); }
-    if (!mutOn(2210)) { min.text = _kg(current?.expectedMinKg); }
-    if (!mutOn(2211)) { max.text = _kg(current?.expectedMaxKg); }
+    if (!mutOn(2221)) { eventType = current?.eventType; }
+    if (!mutOn(2222)) { eventDate = current?.eventDate; }
+    if (!mutOn(2223)) { label.text = (mutOn(2224) ? (('')) : (current?.eventLabel ?? '')); }
+    if (!mutOn(2225)) { min.text = _kg(current?.expectedMinKg); }
+    if (!mutOn(2226)) { max.text = _kg(current?.expectedMaxKg); }
   }
 
   void pick(GoalEventType? type) {
-    if (!mutOn(2212)) { eventType = type; }
-    if (!mutOn(2213)) { notifyListeners(); }
+    if (!mutOn(2227)) { eventType = type; }
+    if (!mutOn(2228)) { notifyListeners(); }
   }
 
   void date(DateTime value) {
-    if (!mutOn(2214)) { eventDate = value; }
-    if (!mutOn(2215)) { notifyListeners(); }
+    if (!mutOn(2229)) { eventDate = value; }
+    if (!mutOn(2230)) { notifyListeners(); }
   }
 
   /// Null when invalid: an event without a date, or a bad range.
   GoalRoadmapSelection? build({required bool coach}) {
-    if ((mutOn(2216) ? (eventType != null || eventDate == null) : (eventType != null && eventDate == null))) return null;
+    if ((mutOn(2231) ? (eventType != null || eventDate == null) : (eventType != null && eventDate == null))) return null;
     final range = ExpectedRangeInput.parse(min.text, max.text);
-    if ((mutOn(2219) ? (coach || !range.isValid) : (coach && (mutOn(2220) ? (range.isValid) : (!range.isValid))))) return null;
+    if ((mutOn(2234) ? (coach || !range.isValid) : (coach && (mutOn(2235) ? (range.isValid) : (!range.isValid))))) return null;
     final text = label.text.trim();
     return GoalRoadmapSelection(
       eventType: eventType,
       eventDate: eventDate,
-      eventLabel: (mutOn(2221) ? (!(text.isEmpty)) : mutOn(2222) ? (text.isNotEmpty) : (text.isEmpty)) ? null : text,
-      expectedMinKg: (mutOn(2223) ? (!(coach)) : (coach)) ? (mutOn(2224) ? (range.max) : (range.min)) : null,
-      expectedMaxKg: (mutOn(2225) ? (!(coach)) : (coach)) ? (mutOn(2226) ? (range.min) : (range.max)) : null,
+      eventLabel: (mutOn(2236) ? (!(text.isEmpty)) : mutOn(2237) ? (text.isNotEmpty) : (text.isEmpty)) ? null : text,
+      expectedMinKg: (mutOn(2238) ? (!(coach)) : (coach)) ? (mutOn(2239) ? (range.max) : (range.min)) : null,
+      expectedMaxKg: (mutOn(2240) ? (!(coach)) : (coach)) ? (mutOn(2241) ? (range.min) : (range.max)) : null,
     );
   }
 
   @override
   void dispose() {
-    if (!mutOn(2227)) { label.dispose(); }
-    if (!mutOn(2228)) { min.dispose(); }
-    if (!mutOn(2229)) { max.dispose(); }
+    if (!mutOn(2242)) { label.dispose(); }
+    if (!mutOn(2243)) { min.dispose(); }
+    if (!mutOn(2244)) { max.dispose(); }
     super.dispose();
   }
 
-  static String _kg(double? kg) => kg == null ? '' : ((mutOn(2231) ? (kg != kg.roundToDouble()) : (kg == kg.roundToDouble())) ? kg.toStringAsFixed((mutOn(2232) ? (1) : (0))) : '$kg');
+  static String _kg(double? kg) => kg == null ? '' : ((mutOn(2246) ? (kg != kg.roundToDouble()) : (kg == kg.roundToDouble())) ? kg.toStringAsFixed((mutOn(2247) ? (1) : (0))) : '$kg');
 }
 
 /// Event chips, date button, optional label and (coach) the expected range.
@@ -138,7 +138,7 @@ class GoalRoadmapFields extends StatelessWidget {
               decoration: InputDecoration(labelText: strings.eventLabel, border: const OutlineInputBorder()),
             ),
           ],
-          if ((mutOn(2234) ? (!(coach)) : (coach))) _RangeFields(draft: draft, strings: strings),
+          if ((mutOn(2249) ? (!(coach)) : (coach))) _RangeFields(draft: draft, strings: strings),
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -166,7 +166,7 @@ class _EventChips extends StatelessWidget {
         ChoiceChip(
           key: Key('goal_event_${type.apiValue}'),
           label: Text(strings.event(type)),
-          selected: (mutOn(2237) ? (draft.eventType != type) : (draft.eventType == type)),
+          selected: (mutOn(2252) ? (draft.eventType != type) : (draft.eventType == type)),
           onSelected: (_) => draft.pick(type),
         ),
     ],
@@ -195,7 +195,7 @@ class _DateButton extends StatelessWidget {
           firstDate: now.add(const Duration(days: 1)),
           lastDate: now.add(const Duration(days: 730)),
         );
-        if (picked != null) if (!mutOn(2240)) { draft.date(picked); }
+        if (picked != null) if (!mutOn(2255)) { draft.date(picked); }
       },
     );
   }
@@ -226,7 +226,7 @@ class _RangeFields extends StatelessWidget {
               Expanded(
                 child: TextField(
                   key: const Key('goal_expected_min'),
-                  controller: (mutOn(2241) ? (draft.max) : (draft.min)),
+                  controller: (mutOn(2256) ? (draft.max) : (draft.min)),
                   keyboardType: kb,
                   decoration: deco(strings.expectedMin),
                 ),
@@ -235,7 +235,7 @@ class _RangeFields extends StatelessWidget {
               Expanded(
                 child: TextField(
                   key: const Key('goal_expected_max'),
-                  controller: (mutOn(2242) ? (draft.min) : (draft.max)),
+                  controller: (mutOn(2257) ? (draft.min) : (draft.max)),
                   keyboardType: kb,
                   decoration: deco(strings.expectedMax),
                 ),

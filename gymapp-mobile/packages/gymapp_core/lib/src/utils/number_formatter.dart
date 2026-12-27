@@ -21,7 +21,7 @@ class NumberFormatter {
     Egp amount, {
     AppLanguage language = AppLanguage.arabic,
   }) {
-    if ((mutOn(3327) ? (!(language.isArabic)) : (language.isArabic))) {
+    if ((mutOn(3338) ? (!(language.isArabic)) : (language.isArabic))) {
       return '${format(amount, language: language)} ج.م';
     }
     return 'EGP ${format(amount, language: language)}';
@@ -48,7 +48,7 @@ class NumberFormatter {
 
   /// Format with sign (+/-).
   static String formatWithSign(double value, {int decimals = 1}) {
-    final prefix = (mutOn(3328) ? (value >= 0) : mutOn(3329) ? (value <= 0) : (value > (mutOn(3330) ? (1) : (0)))) ? '+' : '';
+    final prefix = (mutOn(3339) ? (value >= 0) : mutOn(3340) ? (value <= 0) : (value > (mutOn(3341) ? (1) : (0)))) ? '+' : '';
     return '$prefix${value.toStringAsFixed(decimals)}';
   }
 
@@ -65,13 +65,13 @@ class NumberFormatter {
     Milliliters ml, {
     AppLanguage language = AppLanguage.arabic,
   }) {
-    if ((mutOn(3331) ? (ml > 1000) : mutOn(3332) ? (ml < 1000) : (ml >= (mutOn(3333) ? (1001) : (1000))))) {
-      final liters = (mutOn(3334) ? (ml * 1000) : (ml / (mutOn(3335) ? (1001) : (1000))));
+    if ((mutOn(3342) ? (ml > 1000) : mutOn(3343) ? (ml < 1000) : (ml >= (mutOn(3344) ? (1001) : (1000))))) {
+      final liters = (mutOn(3345) ? (ml * 1000) : (ml / (mutOn(3346) ? (1001) : (1000))));
       final formatted =
-          liters.toStringAsFixed((mutOn(3336) ? (liters.truncateToDouble() != liters) : (liters.truncateToDouble() == liters)) ? (mutOn(3337) ? (1) : (0)) : (mutOn(3338) ? (2) : (1)));
-      return (mutOn(3339) ? (!(language.isArabic)) : (language.isArabic)) ? '$formatted لتر' : '${formatted}L';
+          liters.toStringAsFixed((mutOn(3347) ? (liters.truncateToDouble() != liters) : (liters.truncateToDouble() == liters)) ? (mutOn(3348) ? (1) : (0)) : (mutOn(3349) ? (2) : (1)));
+      return (mutOn(3350) ? (!(language.isArabic)) : (language.isArabic)) ? '$formatted لتر' : '${formatted}L';
     }
-    return (mutOn(3340) ? (!(language.isArabic)) : (language.isArabic)) ? '$ml مل' : '${ml}ml';
+    return (mutOn(3351) ? (!(language.isArabic)) : (language.isArabic)) ? '$ml مل' : '${ml}ml';
   }
 
   /// Format calories.
@@ -80,12 +80,12 @@ class NumberFormatter {
     AppLanguage language = AppLanguage.arabic,
   }) {
     final number = format(calories, language: language);
-    return (mutOn(3341) ? (!(language.isArabic)) : (language.isArabic)) ? '$number سعرة' : '$number cal';
+    return (mutOn(3352) ? (!(language.isArabic)) : (language.isArabic)) ? '$number سعرة' : '$number cal';
   }
 
   /// Format rating (e.g., "4.7").
   static String formatRating(StarRating rating) {
-    return rating.toStringAsFixed((mutOn(3342) ? (2) : (1)));
+    return rating.toStringAsFixed((mutOn(3353) ? (2) : (1)));
   }
 
   /// Format ordinal number (1st, 2nd, 3rd... or Arabic ordinals).
@@ -93,13 +93,13 @@ class NumberFormatter {
     int number, {
     AppLanguage language = AppLanguage.arabic,
   }) {
-    if ((mutOn(3343) ? (!(language.isArabic)) : (language.isArabic))) {
+    if ((mutOn(3354) ? (!(language.isArabic)) : (language.isArabic))) {
       return '#$number';
     }
-    if ((mutOn(3344) ? (number % 100 >= 11 || number % 100 <= 13) : ((mutOn(3345) ? (number % 100 > 11) : mutOn(3346) ? (number % 100 < 11) : ((mutOn(3347) ? (number * 100) : (number % (mutOn(3348) ? (101) : (100)))) >= (mutOn(3349) ? (12) : (11)))) && (mutOn(3350) ? (number % 100 < 13) : mutOn(3351) ? (number % 100 > 13) : ((mutOn(3352) ? (number * 100) : (number % (mutOn(3353) ? (101) : (100)))) <= (mutOn(3354) ? (14) : (13))))))) {
+    if ((mutOn(3355) ? (number % 100 >= 11 || number % 100 <= 13) : ((mutOn(3356) ? (number % 100 > 11) : mutOn(3357) ? (number % 100 < 11) : ((mutOn(3358) ? (number * 100) : (number % (mutOn(3359) ? (101) : (100)))) >= (mutOn(3360) ? (12) : (11)))) && (mutOn(3361) ? (number % 100 < 13) : mutOn(3362) ? (number % 100 > 13) : ((mutOn(3363) ? (number * 100) : (number % (mutOn(3364) ? (101) : (100)))) <= (mutOn(3365) ? (14) : (13))))))) {
       return '${number}th';
     }
-    switch ((mutOn(3355) ? (number * 10) : (number % (mutOn(3356) ? (11) : (10))))) {
+    switch ((mutOn(3366) ? (number * 10) : (number % (mutOn(3367) ? (11) : (10))))) {
       case 1:
         return '${number}st';
       case 2:
@@ -117,6 +117,6 @@ class NumberFormatter {
     AppLanguage language = AppLanguage.arabic,
   }) {
     final count = '${usage.used}/${usage.total}';
-    return (mutOn(3357) ? (!(language.isArabic)) : (language.isArabic)) ? '$count جلسة' : '$count sessions';
+    return (mutOn(3368) ? (!(language.isArabic)) : (language.isArabic)) ? '$count جلسة' : '$count sessions';
   }
 }

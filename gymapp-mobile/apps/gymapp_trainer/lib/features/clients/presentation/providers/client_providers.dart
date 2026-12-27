@@ -37,6 +37,10 @@ class ClientDetailData {
   final int runningPackages;
   final List<ClientNote> notes;
 
+  /// The sessions, or the notes, could not be loaded: an empty list then means nothing.
+  final bool sessionsFailed;
+  final bool notesFailed;
+
   const ClientDetailData({
     required this.user,
     this.sessions = const [],
@@ -46,6 +50,8 @@ class ClientDetailData {
     this.activePackage,
     this.runningPackages = 1,
     this.notes = const [],
+    this.sessionsFailed = false,
+    this.notesFailed = false,
   });
 }
 
@@ -65,7 +71,7 @@ class ClientNote {
         content: json['content'] as String,
         // Defensive: a null/malformed timestamp on one note must not crash the
         // whole notes list. Fall back to now rather than throwing.
-        createdAt: (mutOn(8164) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(8165) ? (('')) : (json['createdAt']?.toString() ?? ''))) ??
+        createdAt: (mutOn(8191) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(8192) ? (('')) : (json['createdAt']?.toString() ?? ''))) ??
             DateTime.now())),
       );
 }
@@ -75,7 +81,7 @@ class ClientNote {
 /// client name instead of a generic "Client" placeholder.
 final clientNameByIdProvider = Provider.autoDispose<Map<String, String>>((ref) {
   // The last names stay while the roster reloads, and when a reload fails.
-  final clients = (mutOn(8166) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]));
+  final clients = (mutOn(8193) ? ((const <ClientSummary>[])) : (ref.watch(clientRosterProvider).valueOrNull ?? const <ClientSummary>[]));
   return {
     for (final c in clients) c.user.id: '${c.user.firstName} ${c.user.lastName}'.trim(),
   };
@@ -154,9 +160,12 @@ final clientDetailProvider =
 
     // Every session with this client, not only the server's default month.
     List<SessionModel> sessions = <SessionModel>[];
+    var sessionsFailed = false;
     try {
       sessions = await ClientSessionsLoader(apiClient, gymId: gymId).load(clientId, today: ref.read(clockProvider)());
-    } catch (_) {}
+    } catch (_) {
+      sessionsFailed = true;
+    }
 
     // Fetch workout assignments for this client.
     List<WorkoutAssignmentModel> workouts = <WorkoutAssignmentModel>[];
@@ -208,6 +217,7 @@ final clientDetailProvider =
 
     // Fetch member notes
     List<ClientNote> notes = <ClientNote>[];
+    var notesFailed = false;
     if (flags.isEnabled(FeatureFlagKeys.gymMemberRecords)) {
       try {
         notes = await apiClient.get<List<ClientNote>>(
@@ -221,7 +231,9 @@ final clientDetailProvider =
             return <ClientNote>[];
           },
         );
-      } catch (_) {}
+      } catch (_) {
+        notesFailed = true;
+      }
     }
 
     return ClientDetailData(
@@ -231,6 +243,8 @@ final clientDetailProvider =
       activePackage: running?.package,
       runningPackages: running?.count ?? 1,
       notes: notes,
+      sessionsFailed: sessionsFailed,
+      notesFailed: notesFailed,
     );
   },
 );
@@ -240,7 +254,7 @@ final clientDetailProvider =
 final clientJourneyProvider = FutureProvider.autoDispose.family<ProgressJourney, String>((ref, clientId) async {
   final gymId = ref.watch(activeGymIdProvider);
   if (gymId == null) {
-    if (!mutOn(8200)) { throw ApiException(message: 'No active gym selected.', errorCode: 'NO_ACTIVE_GYM'); }
+    if (!mutOn(8233)) { throw ApiException(message: 'No active gym selected.', errorCode: 'NO_ACTIVE_GYM'); }
   }
   final model = await ref.watch(apiClientProvider).get<ProgressJourneyModel>(
         ApiEndpoints.clientProgressJourney(ClientId(clientId)),
@@ -254,19 +268,19 @@ final clientJourneyProvider = FutureProvider.autoDispose.family<ProgressJourney,
 Future<void> setClientGoal(WidgetRef ref, String clientId, GoalSelection selection) async {
   final gymId = ref.read(activeGymIdProvider);
   if (gymId == null) return;
-  if (!mutOn(8202)) { await ref.read(apiClientProvider).put<Object?>(
+  if (!mutOn(8235)) { await ref.read(apiClientProvider).put<Object?>(
         ApiEndpoints.clientProgressGoal(ClientId(clientId)),
         queryParameters: {'gymId': gymId},
         data: selection.toJson(),
         parser: (data) => data,
       ); }
-  if (!mutOn(8203)) { ref.invalidate(clientJourneyProvider(clientId)); }
+  if (!mutOn(8236)) { ref.invalidate(clientJourneyProvider(clientId)); }
 }
 
 /// The coach may record this client's measurements: first check-in only (and that day); later
 /// ones come from the member. True while the journey loads — the server enforces the rule.
 final coachMayMeasureProvider = Provider.autoDispose.family<bool, String>((ref, clientId) =>
-    (mutOn(8204) ? ((true)) : (ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? (mutOn(8205) ? (false) : (true)))));
+    (mutOn(8237) ? ((true)) : (ref.watch(clientJourneyProvider(clientId)).valueOrNull?.coachMayMeasure(DateTime.now()) ?? (mutOn(8238) ? (false) : (true)))));
 
 /// What the signed-in coach is running with the client, with a session recorded a moment ago
 /// already counted (the server takes it off the package a few seconds after it saves the session).

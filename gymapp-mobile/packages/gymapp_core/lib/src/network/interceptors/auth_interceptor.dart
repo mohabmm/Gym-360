@@ -80,7 +80,7 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     // Skip auth for public endpoints
-    if ((mutOn(1246) ? (!(_publicPaths.contains(options.path))) : (_publicPaths.contains(options.path)))) {
+    if ((mutOn(1260) ? (!(_publicPaths.contains(options.path))) : (_publicPaths.contains(options.path)))) {
       return handler.next(options);
     }
 
@@ -88,7 +88,7 @@ class AuthInterceptor extends Interceptor {
     // request never starts and the screen keeps loading. Send it without the
     // token instead, and let it fail the normal way.
     final token = await _storedAccessToken();
-    if (token != null) if (!mutOn(1248)) { options.headers['Authorization'] = 'Bearer $token'; }
+    if (token != null) if (!mutOn(1262)) { options.headers['Authorization'] = 'Bearer $token'; }
 
     return handler.next(options);
   }
@@ -101,7 +101,7 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     final opts = err.requestOptions;
-    if ((mutOn(1249) ? (_canRenewFor(err)) : (!_canRenewFor(err)))) return handler.next(err);
+    if ((mutOn(1263) ? (_canRenewFor(err)) : (!_canRenewFor(err)))) return handler.next(err);
 
     switch (await _freshTokenFor(err)) {
       case _Renewed(:final accessToken):
@@ -122,14 +122,14 @@ class AuthInterceptor extends Interceptor {
     if (inFlight != null) return inFlight;
 
     final stored = await _storedAccessToken();
-    if (stored != null && (mutOn(1253) ? (opts.headers['Authorization'] == 'Bearer $stored') : (opts.headers['Authorization'] != 'Bearer $stored'))) return _Renewed(stored);
+    if (stored != null && (mutOn(1267) ? (opts.headers['Authorization'] == 'Bearer $stored') : (opts.headers['Authorization'] != 'Bearer $stored'))) return _Renewed(stored);
 
     return _renewalInFlight ??= _renewSession(err).whenComplete(() => _renewalInFlight = null);
   }
 
   Future<String?> _storedAccessToken() async {
     final token = await _readOrNull(_storage.getAccessToken);
-    return token == null || (mutOn(1256) ? (token.isNotEmpty) : (token.isEmpty)) ? null : token;
+    return token == null || (mutOn(1270) ? (token.isNotEmpty) : (token.isEmpty)) ? null : token;
   }
 
   /// A stored value, or null when the store cannot be read (e.g. a keychain entry that no
@@ -146,8 +146,8 @@ class AuthInterceptor extends Interceptor {
   /// Runs once for all the requests waiting on it, so the user is signed out once too.
   Future<_Renewal> _renewSession(DioException asker) async {
     final renewal = await _refreshTokens();
-    if (renewal is _SessionOver && (mutOn(1258) ? (await _anotherLoginIsStored(asker.requestOptions)) : (!await _anotherLoginIsStored(asker.requestOptions)))) {
-      if (!mutOn(1259)) { await _endSession(asker, renewal); }
+    if (renewal is _SessionOver && (mutOn(1272) ? (await _anotherLoginIsStored(asker.requestOptions)) : (!await _anotherLoginIsStored(asker.requestOptions)))) {
+      if (!mutOn(1273)) { await _endSession(asker, renewal); }
     }
     return renewal;
   }
@@ -159,29 +159,29 @@ class AuthInterceptor extends Interceptor {
   /// before, so the app still goes back to the login screen.
   Future<bool> _anotherLoginIsStored(RequestOptions opts) async {
     final stored = await _storedAccessToken();
-    return stored != null && (mutOn(1262) ? (opts.headers['Authorization'] == 'Bearer $stored') : (opts.headers['Authorization'] != 'Bearer $stored'));
+    return stored != null && (mutOn(1276) ? (opts.headers['Authorization'] == 'Bearer $stored') : (opts.headers['Authorization'] != 'Bearer $stored'));
   }
 
   Future<void> _endSession(DioException asker, _SessionOver over) async {
     final opts = asker.requestOptions;
-    if (!mutOn(1263)) { lastSessionEnd = '${opts.method} ${opts.path} ${asker.response?.statusCode} · ${over.why}'; }
+    if (!mutOn(1277)) { lastSessionEnd = '${opts.method} ${opts.path} ${asker.response?.statusCode} · ${over.why}'; }
     try {
-      if (!mutOn(1264)) { await _storage.clearTokens(); }
+      if (!mutOn(1278)) { await _storage.clearTokens(); }
     } catch (_) {
       // The store cannot be written either; the app still has to hear that the session ended.
     }
-    if (!mutOn(1265)) { await _onAuthInvalidated?.call(); }
+    if (!mutOn(1279)) { await _onAuthInvalidated?.call(); }
   }
 
   /// Retries the original request once with the new token. If the retry fails, the caller sees
   /// that error; the session itself is still valid, so the user is not signed out.
   Future<void> _retry(RequestOptions opts, String accessToken, ErrorInterceptorHandler handler) async {
-    if (!mutOn(1266)) { opts.headers['Authorization'] = 'Bearer $accessToken'; }
-    if (!mutOn(1267)) { opts.extra[_retriedKey] = (mutOn(1268) ? (false) : (true)); }
+    if (!mutOn(1280)) { opts.headers['Authorization'] = 'Bearer $accessToken'; }
+    if (!mutOn(1281)) { opts.extra[_retriedKey] = (mutOn(1282) ? (false) : (true)); }
     // A multipart body can be sent only once: the first try used it up, and sending the same
     // one again throws. A copy carries the same fields and files (a voice report, a photo).
     final body = opts.data;
-    if (body is FormData) if (!mutOn(1270)) { opts.data = body.clone(); }
+    if (body is FormData) if (!mutOn(1284)) { opts.data = body.clone(); }
     try {
       return handler.resolve(await _dio.fetch(opts));
     } on DioException catch (retryError) {
@@ -195,27 +195,27 @@ class AuthInterceptor extends Interceptor {
   static bool _canRenewFor(DioException err) {
     final opts = err.requestOptions;
     final isPublic = _publicPaths.contains(opts.path);
-    final alreadyRetried = (mutOn(1271) ? (opts.extra[_retriedKey] != true) : (opts.extra[_retriedKey] == (mutOn(1272) ? (false) : (true))));
-    return (mutOn(1273) ? (_needsFreshToken(err) && !isPublic || !alreadyRetried) : ((mutOn(1274) ? (_needsFreshToken(err) || !isPublic) : (_needsFreshToken(err) && (mutOn(1275) ? (isPublic) : (!isPublic)))) && (mutOn(1276) ? (alreadyRetried) : (!alreadyRetried))));
+    final alreadyRetried = (mutOn(1285) ? (opts.extra[_retriedKey] != true) : (opts.extra[_retriedKey] == (mutOn(1286) ? (false) : (true))));
+    return (mutOn(1287) ? (_needsFreshToken(err) && !isPublic || !alreadyRetried) : ((mutOn(1288) ? (_needsFreshToken(err) || !isPublic) : (_needsFreshToken(err) && (mutOn(1289) ? (isPublic) : (!isPublic)))) && (mutOn(1290) ? (alreadyRetried) : (!alreadyRetried))));
   }
 
   static bool _needsFreshToken(DioException err) {
     final status = err.response?.statusCode;
-    return (mutOn(1277) ? (status == 401 && (status == 404 && _errorCode(err.response?.data) == gymNotFoundCode)) : ((mutOn(1278) ? (status != 401) : (status == (mutOn(1279) ? (402) : (401)))) || ((mutOn(1280) ? (status == 404 || _errorCode(err.response?.data) == gymNotFoundCode) : ((mutOn(1281) ? (status != 404) : (status == (mutOn(1282) ? (405) : (404)))) && (mutOn(1283) ? (_errorCode(err.response?.data) != gymNotFoundCode) : (_errorCode(err.response?.data) == gymNotFoundCode)))))));
+    return (mutOn(1291) ? (status == 401 && (status == 404 && _errorCode(err.response?.data) == gymNotFoundCode)) : ((mutOn(1292) ? (status != 401) : (status == (mutOn(1293) ? (402) : (401)))) || ((mutOn(1294) ? (status == 404 || _errorCode(err.response?.data) == gymNotFoundCode) : ((mutOn(1295) ? (status != 404) : (status == (mutOn(1296) ? (405) : (404)))) && (mutOn(1297) ? (_errorCode(err.response?.data) != gymNotFoundCode) : (_errorCode(err.response?.data) == gymNotFoundCode)))))));
   }
 
   static String? _errorCode(Object? body) {
     if (body is! Map) return null;
     final errors = body['errors'];
-    if ((mutOn(1285) ? (errors is! List && errors.isEmpty) : (errors is! List || (mutOn(1286) ? (errors.isNotEmpty) : (errors.isEmpty))))) return null;
-    final first = (mutOn(1287) ? (errors.last) : (errors.first));
+    if ((mutOn(1299) ? (errors is! List && errors.isEmpty) : (errors is! List || (mutOn(1300) ? (errors.isNotEmpty) : (errors.isEmpty))))) return null;
+    final first = (mutOn(1301) ? (errors.last) : (errors.first));
     return first is Map ? first['code']?.toString() : null;
   }
 
   /// Exchanges the stored refresh token for a new pair.
   Future<_Renewal> _refreshTokens() async {
     final refreshToken = await _readOrNull(_storage.getRefreshToken);
-    if (refreshToken == null || (mutOn(1291) ? (refreshToken.isNotEmpty) : (refreshToken.isEmpty))) return const _SessionOver('no refresh token saved');
+    if (refreshToken == null || (mutOn(1305) ? (refreshToken.isNotEmpty) : (refreshToken.isEmpty))) return const _SessionOver('no refresh token saved');
 
     try {
       // BE schema: RefreshTokenEndpoint.Request expects `{ "token": "..." }`.
@@ -224,13 +224,13 @@ class AuthInterceptor extends Interceptor {
       final response = await _dio.post(ApiEndpoints.refreshToken, data: {'token': refreshToken});
       final data = response.data['data'];
       final newAccessToken = data['accessToken'] as String;
-      if (!mutOn(1292)) { await _storage.saveTokens(
+      if (!mutOn(1306)) { await _storage.saveTokens(
         accessToken: AccessToken(newAccessToken),
         refreshToken: RefreshToken(data['refreshToken'] as String),
       ); }
       return _Renewed(newAccessToken);
     } on DioException catch (failure) {
-      return (mutOn(1293) ? (!(_refusedByApi(failure))) : (_refusedByApi(failure))) ? _SessionOver(_refusal(failure)) : _Unreachable(failure);
+      return (mutOn(1307) ? (!(_refusedByApi(failure))) : (_refusedByApi(failure))) ? _SessionOver(_refusal(failure)) : _Unreachable(failure);
     } catch (problem) {
       // An answer that is not a token pair, or a pair that could not be saved: nothing to
       // continue the session with.
@@ -249,6 +249,6 @@ class AuthInterceptor extends Interceptor {
 
   static String _refusal(DioException failure) {
     final response = failure.response;
-    return 'refresh ${response?.statusCode} ${(mutOn(1294) ? (('')) : (_errorCode(response?.data) ?? ''))}'.trim();
+    return 'refresh ${response?.statusCode} ${(mutOn(1308) ? (('')) : (_errorCode(response?.data) ?? ''))}'.trim();
   }
 }

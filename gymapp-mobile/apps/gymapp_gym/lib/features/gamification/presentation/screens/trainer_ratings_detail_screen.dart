@@ -12,19 +12,19 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ratings = ref.watch(trainerRatingsDetailProvider(trainerId));
-    final isArabic = (mutOn(15721) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15802) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(15722) ? (!(isArabic)) : (isArabic)) ? 'تقييمات المدرب' : 'Trainer Ratings'),
+        title: Text((mutOn(15803) ? (!(isArabic)) : (isArabic)) ? 'تقييمات المدرب' : 'Trainer Ratings'),
       ),
       body: TabletBody(child: ratings.when(
         data: (items) {
-          if ((mutOn(15723) ? (!(items.isEmpty)) : mutOn(15724) ? (items.isNotEmpty) : (items.isEmpty))) {
+          if ((mutOn(15804) ? (!(items.isEmpty)) : mutOn(15805) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.star_border,
-              title: (mutOn(15725) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تقييمات' : 'No ratings yet',
+              title: (mutOn(15806) ? (!(isArabic)) : (isArabic)) ? 'لا توجد تقييمات' : 'No ratings yet',
             );
           }
 
@@ -58,7 +58,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
                             ],
                           ),
                           Text(
-                            (mutOn(15726) ? (!(isArabic)) : (isArabic)) ? 'متوسط التقييم' : 'Average Rating',
+                            (mutOn(15807) ? (!(isArabic)) : (isArabic)) ? 'متوسط التقييم' : 'Average Rating',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
@@ -72,7 +72,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            (mutOn(15727) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'Reviews',
+                            (mutOn(15808) ? (!(isArabic)) : (isArabic)) ? 'تقييم' : 'Reviews',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],
@@ -93,7 +93,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
                               ...List.generate(
                                 5,
                                 (i) => Icon(
-                                  (mutOn(15728) ? (i <= r.stars) : mutOn(15729) ? (i >= r.stars) : (i < r.stars)) ? Icons.star : Icons.star_border,
+                                  (mutOn(15809) ? (i <= r.stars) : mutOn(15810) ? (i >= r.stars) : (i < r.stars)) ? Icons.star : Icons.star_border,
                                   color: AppColors.star,
                                   size: 16,
                                 ),
@@ -106,7 +106,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
                                 ),
                             ],
                           ),
-                          if ((mutOn(15731) ? (r.comment != null || r.comment!.isNotEmpty) : (r.comment != null && (mutOn(15733) ? (r.comment!.isEmpty) : (r.comment!.isNotEmpty))))) ...[
+                          if ((mutOn(15812) ? (r.comment != null || r.comment!.isNotEmpty) : (r.comment != null && (mutOn(15814) ? (r.comment!.isEmpty) : (r.comment!.isNotEmpty))))) ...[
                             const SizedBox(height: 8),
                             Text(r.comment!, style: theme.textTheme.bodyMedium),
                           ],
@@ -119,7 +119,7 @@ class TrainerRatingsDetailScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(15734) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading ratings',
+          message: (mutOn(15815) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading ratings',
           onRetry: () => ref.invalidate(trainerRatingsDetailProvider(trainerId)),
         ),
       )),

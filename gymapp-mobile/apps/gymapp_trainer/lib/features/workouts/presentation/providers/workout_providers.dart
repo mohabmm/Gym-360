@@ -9,7 +9,7 @@ final trainerWorkoutsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if ((mutOn(13388) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <WorkoutModel>[];
+  if ((mutOn(13469) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <WorkoutModel>[];
   return apiClient.get<List<WorkoutModel>>(
     ApiEndpoints.workouts,
     queryParameters: {'trainerId': trainerId, 'gymId': gymId},
@@ -117,7 +117,7 @@ final trainerProgramsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final trainerId = ref.watch(authProvider).user?.id;
   final gymId = ref.watch(activeGymIdProvider);
-  if ((mutOn(13409) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <ProgramModel>[];
+  if ((mutOn(13490) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) return <ProgramModel>[];
   return apiClient.get<List<ProgramModel>>(
     ApiEndpoints.programs,
     queryParameters: {'trainerId': trainerId, 'gymId': gymId},

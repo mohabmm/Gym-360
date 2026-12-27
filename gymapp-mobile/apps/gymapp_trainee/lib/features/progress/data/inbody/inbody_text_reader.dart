@@ -31,7 +31,7 @@ class MlKitInBodyTextReader implements InBodyTextReader {
       ];
       return _parser.parse(lines);
     } finally {
-      if (!mutOn(5825)) { await recognizer.close(); }
+      if (!mutOn(5849)) { await recognizer.close(); }
     }
   }
 }

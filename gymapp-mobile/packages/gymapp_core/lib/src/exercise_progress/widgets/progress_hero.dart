@@ -39,7 +39,7 @@ class ProgressHero extends StatelessWidget {
           _MonthBar(recap: recap, strings: strings, onPrevious: onPrevious, onNext: onNext),
           const SizedBox(height: 14),
           _tiles(),
-          if ((mutOn(854) ? (recap.cars >= 0) : mutOn(855) ? (recap.cars <= 0) : (recap.cars > 0))) ...[
+          if ((mutOn(868) ? (recap.cars >= 0) : mutOn(869) ? (recap.cars <= 0) : (recap.cars > 0))) ...[
             const SizedBox(height: 12),
             _CarsLine(text: strings.carsLine(recap.cars, audience)),
           ],
@@ -64,9 +64,9 @@ class ProgressHero extends StatelessWidget {
         icon: Icons.local_fire_department,
         value: '${streak.current}',
         unit: strings.weeks(streak.current),
-        note: (mutOn(857) ? (streak.best >= 0) : mutOn(858) ? (streak.best <= 0) : (streak.best > 0)) ? strings.bestStreak(streak.best) : null,
+        note: (mutOn(871) ? (streak.best >= 0) : mutOn(872) ? (streak.best <= 0) : (streak.best > 0)) ? strings.bestStreak(streak.best) : null,
       ),
-      if (minutes != null && (mutOn(861) ? (recap.sessions >= 0) : mutOn(862) ? (recap.sessions <= 0) : (recap.sessions > 0)))
+      if (minutes != null && (mutOn(875) ? (recap.sessions >= 0) : mutOn(876) ? (recap.sessions <= 0) : (recap.sessions > 0)))
         _Tile(label: strings.timeTraining, value: strings.hoursMinutes(minutes), note: strings.averagePerSession(minutes, recap.sessions))
       else
         _Tile(label: strings.newRecords, value: '${recap.personalBests}', icon: Icons.emoji_events),
@@ -80,7 +80,7 @@ class ProgressHero extends StatelessWidget {
     );
   }
 
-  static Color _noteColor(int change) => (mutOn(863) ? (change >= 0) : mutOn(864) ? (change <= 0) : (change > 0)) ? _up : _muted;
+  static Color _noteColor(int change) => (mutOn(877) ? (change >= 0) : mutOn(878) ? (change <= 0) : (change > 0)) ? _up : _muted;
 }
 
 class _MonthBar extends StatelessWidget {

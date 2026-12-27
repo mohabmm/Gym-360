@@ -22,7 +22,7 @@ void main() {
         id: 'trial-2', memberId: 'm2', memberName: 'Omar Said', totalSessions: 2, status: 'Exhausted', isTrial: true),
   ];
 
-  Future<void> pump(WidgetTester tester, {required bool sendFails}) async {
+  Future<void> pump(WidgetTester tester, {required bool sendFails, int? pick}) async {
     t.adapter.onPost(ApiEndpoints.trialRecap('trial-1'),
         respond: (_) => sendFails ? t.adapter.error(500, code: 'SERVER_ERROR', message: 'boom') : t.adapter.noContent());
     tester.view.physicalSize = const Size(1200, 2400);
@@ -45,6 +45,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('أرسل الخطة').first);
     await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'إرسال للعميل')).onPressed, isNull,
+        reason: 'a plan without a word from the coach is not sent');
+    if (pick != null) await tester.tap(find.widgetWithText(ChoiceChip, sessionsAr(pick)));
     await tester.enterText(find.byType(TextField), 'بداية قوية، ٣ مرات في الأسبوع');
     await tester.pump();
     await tester.tap(find.text('إرسال للعميل'));
@@ -57,11 +60,21 @@ void main() {
     expect(find.byKey(const ValueKey('plan-sent-trial-1')), findsOneWidget);
     expect(find.text('اتبعتت ✓'), findsOneWidget);
     expect(find.text('أرسل الخطة'), findsOneWidget, reason: "Omar's plan was not sent");
+    expect(find.text('تم إرسال الخطة للعميل'), findsOneWidget);
+  });
+
+  testWidgets('the note and the package the coach recommends reach the desk, once', (tester) async {
+    await pump(tester, sendFails: false, pick: 20);
+
+    expect(t.onlyRequest.bodyAsMap, {'note': 'بداية قوية، ٣ مرات في الأسبوع', 'recommendedSessions': 20});
   });
 
   testWidgets('a failed send does not mark the row as sent', (tester) async {
     await pump(tester, sendFails: true);
 
     expect(find.text('اتبعتت ✓'), findsNothing);
+    expect(find.text('تعذّر الإرسال، حاول مرة أخرى'), findsOneWidget);
+    expect(find.text('بداية قوية، ٣ مرات في الأسبوع'), findsOneWidget, reason: 'the note is still there to send again');
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'إرسال للعميل')).onPressed, isNotNull);
   });
 }

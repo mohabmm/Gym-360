@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/coach_lists.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/plain_text.dart';
 import '../../../../core/widgets/pull_to_refresh_lists.dart';
 import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
@@ -23,17 +24,17 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(8394)) { _searchController.dispose(); }
+    if (!mutOn(8430)) { _searchController.dispose(); }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(8395) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(8431) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final clientsAsync = ref.watch(clientRosterProvider);
     // pt.packages: remaining sessions and trial badge per client.
     final packagesByMember =
-        (mutOn(8396) ? (!(ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages)))) : (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))))
+        (mutOn(8432) ? (!(ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages)))) : (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.ptPackages))))
             ? {
                 for (final p
                     in ref.watch(activeClientsProvider).valueOrNull ??
@@ -44,7 +45,7 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8397) ? (!(isArabic)) : (isArabic)) ? 'العملاء' : 'Clients'),
+        title: Text((mutOn(8433) ? (!(isArabic)) : (isArabic)) ? 'العملاء' : 'Clients'),
       ),
       body: TabletBody(child: Column(
         children: [
@@ -53,11 +54,11 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
             padding: const EdgeInsets.all(16),
             child: AppSearchField(
               controller: _searchController,
-              hint: (mutOn(8398) ? (!(isArabic)) : (isArabic)) ? 'ابحث عن عميل...' : 'Search clients...',
+              hint: (mutOn(8434) ? (!(isArabic)) : (isArabic)) ? 'ابحث عن عميل...' : 'Search clients...',
               onChanged: (value) => setState(() => _searchQuery = value),
               onClear: () => setState(() {
-                if (!mutOn(8399)) { _searchQuery = ''; }
-                if (!mutOn(8400)) { _searchController.clear(); }
+                if (!mutOn(8435)) { _searchQuery = ''; }
+                if (!mutOn(8436)) { _searchController.clear(); }
               }),
             ),
           ),
@@ -69,24 +70,21 @@ class _ClientRosterScreenState extends ConsumerState<ClientRosterScreen> {
               onRefresh: () => pullToRefreshCoachLists(ref, [clientRosterProvider.future]),
               child: clientsAsync.whenLastData(
                 data: (clients) {
-                  final filtered = (mutOn(8401) ? (!(_searchQuery.isEmpty)) : mutOn(8402) ? (_searchQuery.isNotEmpty) : (_searchQuery.isEmpty))
-                      ? clients
-                      : clients.where((c) {
-                          final name = (mutOn(8403) ? ('${c.user.firstName} ${c.user.lastName}'
-                              .toUpperCase()) : ('${c.user.firstName} ${c.user.lastName}'
-                              .toLowerCase()));
-                          return name.contains((mutOn(8404) ? (_searchQuery.toUpperCase()) : (_searchQuery.toLowerCase())));
-                        }).toList();
+                  final wanted = plainText(_searchQuery);
+                  final filtered = [
+                    for (final c in clients)
+                      if ((mutOn(8437) ? (!(plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted))) : (plainText('${c.user.firstName} ${c.user.lastName}').contains(wanted)))) c,
+                  ];
 
-                  if ((mutOn(8405) ? (!(filtered.isEmpty)) : mutOn(8406) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
+                  if ((mutOn(8438) ? (!(filtered.isEmpty)) : mutOn(8439) ? (filtered.isNotEmpty) : (filtered.isEmpty))) {
                     return EmptyState(
                       icon: Icons.people_outline,
-                      title: (mutOn(8407) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عملاء' : 'No clients found',
-                      subtitle: (mutOn(8408) ? (!(_searchQuery.isNotEmpty)) : mutOn(8409) ? (_searchQuery.isEmpty) : (_searchQuery.isNotEmpty))
-                          ? ((mutOn(8410) ? (!(isArabic)) : (isArabic))
+                      title: (mutOn(8440) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عملاء' : 'No clients found',
+                      subtitle: (mutOn(8441) ? (!(_searchQuery.isNotEmpty)) : mutOn(8442) ? (_searchQuery.isEmpty) : (_searchQuery.isNotEmpty))
+                          ? ((mutOn(8443) ? (!(isArabic)) : (isArabic))
                               ? 'جرّب بحثًا مختلفًا'
                               : 'Try a different search')
-                          : ((mutOn(8411) ? (!(isArabic)) : (isArabic))
+                          : ((mutOn(8444) ? (!(isArabic)) : (isArabic))
                               ? 'سيظهر عملاؤك هنا'
                               : 'Your clients will appear here'),
                     );

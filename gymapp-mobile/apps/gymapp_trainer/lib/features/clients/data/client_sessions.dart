@@ -19,11 +19,11 @@ class ClientSessionsLoader {
   static const maxPages = 20;
 
   Future<List<SessionModel>> load(String clientId, {required DateTime today}) async {
-    final first = await _page(clientId, (mutOn(8129) ? (2) : (1)), today);
+    final first = await _page(clientId, (mutOn(8156) ? (2) : (1)), today);
     final sessions = [...first.sessions];
-    final oldestKept = (mutOn(8130) ? (first.totalPages >= maxPages) : mutOn(8131) ? (first.totalPages <= maxPages) : (first.totalPages > maxPages)) ? (mutOn(8132) ? (first.totalPages - maxPages - 2) : ((mutOn(8133) ? (first.totalPages + maxPages) : (first.totalPages - maxPages)) + (mutOn(8134) ? (3) : (2)))) : (mutOn(8135) ? (3) : (2));
+    final oldestKept = (mutOn(8157) ? (first.totalPages >= maxPages) : mutOn(8158) ? (first.totalPages <= maxPages) : (first.totalPages > maxPages)) ? (mutOn(8159) ? (first.totalPages - maxPages - 2) : ((mutOn(8160) ? (first.totalPages + maxPages) : (first.totalPages - maxPages)) + (mutOn(8161) ? (3) : (2)))) : (mutOn(8162) ? (3) : (2));
     for (var page = oldestKept; page <= first.totalPages; page++) {
-      if (!mutOn(8136)) { sessions.addAll((await _page(clientId, page, today)).sessions); }
+      if (!mutOn(8163)) { sessions.addAll((await _page(clientId, page, today)).sessions); }
     }
     return sessions..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
   }
@@ -33,8 +33,8 @@ class ClientSessionsLoader {
         queryParameters: {
           'gymId': gymId,
           'memberId': clientId,
-          'from': _day(DateTime((mutOn(8137) ? (today.year + yearsBack) : (today.year - yearsBack)), today.month, today.day)),
-          'to': _day(DateTime((mutOn(8138) ? (today.year - yearsAhead) : (today.year + yearsAhead)), today.month, today.day)),
+          'from': _day(DateTime((mutOn(8164) ? (today.year + yearsBack) : (today.year - yearsBack)), today.month, today.day)),
+          'to': _day(DateTime((mutOn(8165) ? (today.year - yearsAhead) : (today.year + yearsAhead)), today.month, today.day)),
           'page': page,
           'pageSize': pageSize,
         },
@@ -42,7 +42,7 @@ class ClientSessionsLoader {
       );
 
   static String _day(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft((mutOn(8139) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(8140) ? (3) : (2)), '0')}';
+      '${d.year}-${d.month.toString().padLeft((mutOn(8166) ? (3) : (2)), '0')}-${d.day.toString().padLeft((mutOn(8167) ? (3) : (2)), '0')}';
 }
 
 class _SessionsPage {
@@ -58,7 +58,7 @@ class _SessionsPage {
     if (items is! List) return const _SessionsPage([]);
     return _SessionsPage(
       [for (final item in items) SessionModel.fromJson(item as Map<String, dynamic>)],
-      totalPages: (mutOn(8144) ? ((1)) : ((paged['totalPages'] as num?)?.toInt() ?? (mutOn(8145) ? (2) : (1)))),
+      totalPages: (mutOn(8171) ? ((1)) : ((paged['totalPages'] as num?)?.toInt() ?? (mutOn(8172) ? (2) : (1)))),
     );
   }
 }

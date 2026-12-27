@@ -8,17 +8,17 @@ class DietStrings {
 
   const DietStrings(this.isArabic);
 
-  String _t(String ar, String en) => (mutOn(1559) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(1573) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
-  String kcal(num n) => _t('${(mutOn(1560) ? (n.floor()) : (n.round()))} سعرة', '${(mutOn(1561) ? (n.floor()) : (n.round()))} kcal');
-  String grams(num n) => _t('${(mutOn(1562) ? (n.floor()) : (n.round()))} جم', '${(mutOn(1563) ? (n.floor()) : (n.round()))} g');
+  String kcal(num n) => _t('${(mutOn(1574) ? (n.floor()) : (n.round()))} سعرة', '${(mutOn(1575) ? (n.floor()) : (n.round()))} kcal');
+  String grams(num n) => _t('${(mutOn(1576) ? (n.floor()) : (n.round()))} جم', '${(mutOn(1577) ? (n.floor()) : (n.round()))} g');
   String get protein => _t('بروتين', 'Protein');
   String get carbs => _t('كارب', 'Carbs');
   String get fat => _t('دهون', 'Fat');
   String get alternative => _t('بديل', 'Swap');
   String get dailyTarget => _t('هدفك اليومي', 'Daily target');
 
-  String mealType(String type) => switch ((mutOn(1564) ? (type.toUpperCase()) : (type.toLowerCase()))) {
+  String mealType(String type) => switch ((mutOn(1578) ? (type.toUpperCase()) : (type.toLowerCase()))) {
         'breakfast' => _t('فطار', 'Breakfast'),
         'lunch' => _t('غدا', 'Lunch'),
         'dinner' => _t('عشا', 'Dinner'),
@@ -26,13 +26,13 @@ class DietStrings {
       };
 
   /// "فول مدمس 150 جم", or the coach's own words when they typed the line.
-  String food(DietFoodModel f) => (mutOn(1565) ? (!(f.isTyped)) : (f.isTyped)) ? f.name : '${f.displayName(isArabic)} ${amount(f)}';
+  String food(DietFoodModel f) => (mutOn(1579) ? (!(f.isTyped)) : (f.isTyped)) ? f.name : '${f.displayName(isArabic)} ${amount(f)}';
 
   /// "فطار", or the plan's own word for the meal when it has another one ("السحور", "بعد التراويح").
   String slot(DietMealModel m) {
     final type = mealType(m.mealType);
     final named = m.slotName(isArabic);
-    return (mutOn(1566) ? (named.isEmpty && named == 'ال$type') : ((mutOn(1567) ? (named.isNotEmpty) : (named.isEmpty)) || (mutOn(1568) ? (named != 'ال$type') : (named == 'ال$type')))) ? type : named;
+    return (mutOn(1580) ? (named.isEmpty && named == 'ال$type') : ((mutOn(1581) ? (named.isNotEmpty) : (named.isEmpty)) || (mutOn(1582) ? (named != 'ال$type') : (named == 'ال$type')))) ? type : named;
   }
 
   /// "150 جم", "250 مل", "½ رغيف", "× 2" (other pieces: eggs, fruit); nothing for a typed line.
@@ -40,14 +40,14 @@ class DietStrings {
         '' => '',
         'g' => _t('${_n(food.quantity)} جم', '${_n(food.quantity)} g'),
         'ml' => _t('${_n(food.quantity)} مل', '${_n(food.quantity)} ml'),
-        _ when (mutOn(1569) ? (isArabic || food.name.contains('(loaf)')) : (isArabic && food.name.contains('(loaf)'))) => _loaves(food.quantity),
+        _ when (mutOn(1583) ? (isArabic || food.name.contains('(loaf)')) : (isArabic && food.name.contains('(loaf)'))) => _loaves(food.quantity),
         _ => '× ${_n(food.quantity)}',
       };
 
   static const _loaf = ArabicNoun(one: 'رغيف', two: 'رغيفين', few: 'أرغفة', many: 'رغيف');
 
   /// Whole loaves follow the count ("3 أرغفة"); parts of one do not ("1½ رغيف").
-  String _loaves(double n) => (mutOn(1570) ? (n != n.truncate()) : (n == n.truncate())) ? _loaf.of(n.truncate()) : '${_n(n)} رغيف';
+  String _loaves(double n) => (mutOn(1584) ? (n != n.truncate()) : (n == n.truncate())) ? _loaf.of(n.truncate()) : '${_n(n)} رغيف';
 
   String goal(DietGoal goal) => switch (goal) {
         DietGoal.fatLoss => _t('خسارة دهون', 'Fat loss'),
@@ -62,22 +62,22 @@ class DietStrings {
         DietActivity.high => _t('تمرين ٦–٧ أيام / شغل مجهد', 'Trains 6–7 days / physical job'),
       };
 
-  String sex(DietSex s) => (mutOn(1571) ? (s != DietSex.male) : (s == DietSex.male)) ? _t('ذكر', 'Male') : _t('أنثى', 'Female');
+  String sex(DietSex s) => (mutOn(1585) ? (s != DietSex.male) : (s == DietSex.male)) ? _t('ذكر', 'Male') : _t('أنثى', 'Female');
 
-  String weekday(int index) => (mutOn(1572) ? (!(isArabic)) : (isArabic))
-      ? ArabicDays.full[index.clamp((mutOn(1573) ? (1) : (0)), (mutOn(1574) ? (7) : (6)))]
-      : const ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][index.clamp((mutOn(1575) ? (1) : (0)), (mutOn(1576) ? (7) : (6)))];
+  String weekday(int index) => (mutOn(1586) ? (!(isArabic)) : (isArabic))
+      ? ArabicDays.full[index.clamp((mutOn(1587) ? (1) : (0)), (mutOn(1588) ? (7) : (6)))]
+      : const ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][index.clamp((mutOn(1589) ? (1) : (0)), (mutOn(1590) ? (7) : (6)))];
 
   /// The day under its circle.
-  String weekdayShort(int index) => (mutOn(1577) ? (!(isArabic)) : (isArabic))
-      ? ArabicDays.short[index.clamp((mutOn(1578) ? (1) : (0)), (mutOn(1579) ? (7) : (6)))]
-      : weekday(index).substring((mutOn(1580) ? (1) : (0)), (mutOn(1581) ? (4) : (3)));
+  String weekdayShort(int index) => (mutOn(1591) ? (!(isArabic)) : (isArabic))
+      ? ArabicDays.short[index.clamp((mutOn(1592) ? (1) : (0)), (mutOn(1593) ? (7) : (6)))]
+      : weekday(index).substring((mutOn(1594) ? (1) : (0)), (mutOn(1595) ? (4) : (3)));
 
   static String _n(double v) {
     const fractions = {'0.25': '¼', '0.50': '½', '0.75': '¾'};
     final whole = v.truncate();
-    final part = fractions[((mutOn(1582) ? (v + whole) : (v - whole))).toStringAsFixed((mutOn(1583) ? (3) : (2)))];
-    if (part == null) return (mutOn(1585) ? (v != whole) : (v == whole)) ? '$whole' : v.toStringAsFixed((mutOn(1586) ? (2) : (1)));
-    return (mutOn(1587) ? (whole != 0) : (whole == (mutOn(1588) ? (1) : (0)))) ? part : '$whole$part';
+    final part = fractions[((mutOn(1596) ? (v + whole) : (v - whole))).toStringAsFixed((mutOn(1597) ? (3) : (2)))];
+    if (part == null) return (mutOn(1599) ? (v != whole) : (v == whole)) ? '$whole' : v.toStringAsFixed((mutOn(1600) ? (2) : (1)));
+    return (mutOn(1601) ? (whole != 0) : (whole == (mutOn(1602) ? (1) : (0)))) ? part : '$whole$part';
   }
 }

@@ -11,13 +11,13 @@ class ProgressJourneyStrings {
 
   const ProgressJourneyStrings(this.isArabic);
 
-  String _t(String ar, String en) => (mutOn(2030) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(2052) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String daysAgo(Duration elapsed) => switch (elapsed.inDays) {
         0 => _t('اليوم', 'Today'),
         1 => _t('منذ يوم', '1 day ago'),
         2 => _t('منذ يومين', '2 days ago'),
-        final days when (mutOn(2031) ? (days < 10) : mutOn(2032) ? (days > 10) : (days <= (mutOn(2033) ? (11) : (10)))) => _t('منذ $days أيام', '$days days ago'),
+        final days when (mutOn(2053) ? (days < 10) : mutOn(2054) ? (days > 10) : (days <= (mutOn(2055) ? (11) : (10)))) => _t('منذ $days أيام', '$days days ago'),
         final days => _t('منذ $days يومًا', '$days days ago'),
       };
 
@@ -26,18 +26,18 @@ class ProgressJourneyStrings {
   /// "نزلت 2 كجم", or plain words with no praise when the weight went the other way ("وزنك زاد 1 كجم").
   String changeHeadline(MetricChange c) {
     final amount = value(MetricValue(c.delta.abs(), c.unit));
-    final down = (mutOn(2034) ? (c.delta <= 0) : mutOn(2035) ? (c.delta >= 0) : (c.delta < (mutOn(2036) ? (1) : (0))));
-    if ((mutOn(2037) ? (c.metric == ProgressMetric.weight) : (c.metric != ProgressMetric.weight))) return '${metric(c.metric)} ${delta(c.deltaValue)}';
-    if ((mutOn(2038) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(2039) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange))) return _t('وزنك ثابت', 'Your weight is steady');
-    if ((mutOn(2040) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))) return (mutOn(2041) ? (!(down)) : (down)) ? _t('نزلت $amount', 'Down $amount') : _t('زدت $amount', 'Up $amount');
-    return (mutOn(2042) ? (!(down)) : (down)) ? _t('وزنك نزل $amount', 'Your weight went down $amount') : _t('وزنك زاد $amount', 'Your weight went up $amount');
+    final down = (mutOn(2056) ? (c.delta <= 0) : mutOn(2057) ? (c.delta >= 0) : (c.delta < (mutOn(2058) ? (1) : (0))));
+    if ((mutOn(2059) ? (c.metric == ProgressMetric.weight) : (c.metric != ProgressMetric.weight))) return '${metric(c.metric)} ${delta(c.deltaValue)}';
+    if ((mutOn(2060) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(2061) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange))) return _t('وزنك ثابت', 'Your weight is steady');
+    if ((mutOn(2062) ? (c.tone != ChangeTone.good) : (c.tone == ChangeTone.good))) return (mutOn(2063) ? (!(down)) : (down)) ? _t('نزلت $amount', 'Down $amount') : _t('زدت $amount', 'Up $amount');
+    return (mutOn(2064) ? (!(down)) : (down)) ? _t('وزنك نزل $amount', 'Your weight went down $amount') : _t('وزنك زاد $amount', 'Your weight went up $amount');
   }
 
   /// "من 92 لـ 90 كجم · بدأت من 34 يوم".
   String fromToSince(MetricChange c, Duration elapsed) {
     final to = value(c.latestValue);
-    final steady = (mutOn(2043) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(2044) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange));
-    return [(mutOn(2045) ? (!(steady)) : (steady)) ? to : _t('من ${c.first.compact} لـ $to', 'From ${c.first.compact} to $to'), startedAgo(elapsed)].join(' · ');
+    final steady = (mutOn(2065) ? (c.delta.abs() <= ProgressMetric.noChange) : mutOn(2066) ? (c.delta.abs() >= ProgressMetric.noChange) : (c.delta.abs() < ProgressMetric.noChange));
+    return [(mutOn(2067) ? (!(steady)) : (steady)) ? to : _t('من ${c.first.compact} لـ $to', 'From ${c.first.compact} to $to'), startedAgo(elapsed)].join(' · ');
   }
 
   String startedAgo(Duration elapsed) => switch (elapsed.inDays) {
@@ -48,8 +48,8 @@ class ProgressJourneyStrings {
 
   /// How far along the way the member is; before the first step, what is left of it.
   String wayDone(WayToTarget way) {
-    if ((mutOn(2048) ? (!(way.isDone)) : (way.isDone))) return _t('وصلت لهدفك', 'You reached your goal');
-    if ((mutOn(2049) ? (way.percent != 0) : (way.percent == (mutOn(2050) ? (1) : (0))))) return _t('فاضل ${value(way.left)}', '${value(way.left)} to go');
+    if ((mutOn(2070) ? (!(way.isDone)) : (way.isDone))) return _t('وصلت لهدفك', 'You reached your goal');
+    if ((mutOn(2071) ? (way.percent != 0) : (way.percent == (mutOn(2072) ? (1) : (0))))) return _t('فاضل ${value(way.left)}', '${value(way.left)} to go');
     return _t('قطعت ${way.percent}٪ من الطريق', '${way.percent}% of the way');
   }
 
@@ -60,18 +60,16 @@ class ProgressJourneyStrings {
   String get target => _t('هدفك', 'Your goal');
 
   /// "من اليوم الأول · 34 يوم".
-  String sinceDayOne(Duration elapsed) => (mutOn(2051) ? (elapsed.inDays <= 2) : mutOn(2052) ? (elapsed.inDays >= 2) : (elapsed.inDays < (mutOn(2053) ? (3) : (2))))
+  String sinceDayOne(Duration elapsed) => (mutOn(2073) ? (elapsed.inDays <= 2) : mutOn(2074) ? (elapsed.inDays >= 2) : (elapsed.inDays < (mutOn(2075) ? (3) : (2))))
       ? startedAgo(elapsed)
       : _t('من اليوم الأول · ${ArabicNoun.days.of(elapsed.inDays)}', 'Since day one · ${elapsed.inDays} days');
   /// The chart for a screen reader: "الوزن من 92 لـ 90 كجم في 3 قياسات".
   String chartLabel(ProgressMetric m, List<MetricPoint> points) {
-    final to = value(MetricValue((mutOn(2054) ? (points.first) : (points.last)).value, m.unitFor(null)));
-    final from = (mutOn(2055) ? (points.last) : (points.first)).value.compact;
-    return _t('${metric(m)} من $from لـ $to في ${_checkIns.of(points.length)}',
+    final to = value(MetricValue((mutOn(2076) ? (points.first) : (points.last)).value, m.unitFor(null)));
+    final from = (mutOn(2077) ? (points.last) : (points.first)).value.compact;
+    return _t('${metric(m)} من $from لـ $to في ${ArabicNoun.checkIns.of(points.length)}',
         '${metric(m)} from $from to $to in ${points.length} check-ins');
   }
-
-  static const _checkIns = ArabicNoun(one: 'قياس واحد', two: 'قياسين', few: 'قياسات', many: 'قياس');
 
   String get restOfBody => _t('باقي جسمك', 'The rest of your body');
 
@@ -120,7 +118,7 @@ class ProgressJourneyStrings {
   String get checkInDue => _t('ميعاد قياسك جه', 'Time for your check-in');
   String get checkInDueBody =>
       _t('قياس كل أسبوعين بيوريك تقدمك بجد', 'Measuring every 2 weeks shows your real progress');
-  String nextCheckInIn(int days) => (mutOn(2058) ? (days != 1) : (days == (mutOn(2059) ? (2) : (1))))
+  String nextCheckInIn(int days) => (mutOn(2080) ? (days != 1) : (days == (mutOn(2081) ? (2) : (1))))
       ? _t('القياس الجاي بكرة', 'Next check-in tomorrow')
       : _t('القياس الجاي بعد ${ArabicNoun.days.of(days)}', 'Next check-in in $days days');
   String lastCheckIn(DateTime d) => _t('آخر قياس ${shortDate(d)}', 'Last one ${shortDate(d)}');
@@ -166,7 +164,7 @@ class ProgressJourneyStrings {
         MetricGroup.arms => _t('الذراعان', 'Arms'),
         MetricGroup.thighs => _t('الفخذان', 'Thighs'),
         MetricGroup.calves => _t('السمانة', 'Calves'),
-        _ => metric((mutOn(2060) ? (g.metrics.last) : (g.metrics.first))),
+        _ => metric((mutOn(2082) ? (g.metrics.last) : (g.metrics.first))),
       };
 
   String unitOf(MetricValue v) => switch (v.unit) {
@@ -178,15 +176,15 @@ class ProgressJourneyStrings {
       };
 
   /// "95.5 kg" / "24%".
-  String value(MetricValue v) => (mutOn(2061) ? (v.unit != '%') : (v.unit == '%')) ? '${v.amount.compact}%' : '${v.amount.compact} ${unitOf(v)}';
+  String value(MetricValue v) => (mutOn(2083) ? (v.unit != '%') : (v.unit == '%')) ? '${v.amount.compact}%' : '${v.amount.compact} ${unitOf(v)}';
 
   /// "↓ 4.2 kg" / "↑ 1 cm" / "No change".
   String delta(MetricValue change) {
-    if ((mutOn(2062) ? (change.amount.abs() <= ProgressMetric.noChange) : mutOn(2063) ? (change.amount.abs() >= ProgressMetric.noChange) : (change.amount.abs() < ProgressMetric.noChange))) return noChange;
-    final arrow = (mutOn(2064) ? (change.amount <= 0) : mutOn(2065) ? (change.amount >= 0) : (change.amount < (mutOn(2066) ? (1) : (0)))) ? '↓' : '↑';
+    if ((mutOn(2084) ? (change.amount.abs() <= ProgressMetric.noChange) : mutOn(2085) ? (change.amount.abs() >= ProgressMetric.noChange) : (change.amount.abs() < ProgressMetric.noChange))) return noChange;
+    final arrow = (mutOn(2086) ? (change.amount <= 0) : mutOn(2087) ? (change.amount >= 0) : (change.amount < (mutOn(2088) ? (1) : (0)))) ? '↓' : '↑';
     return '$arrow ${value(MetricValue(change.amount.abs(), change.unit))}';
   }
 
-  String date(DateTime d) => DateFormat('d MMM yyyy', (mutOn(2067) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
-  String shortDate(DateTime d) => DateFormat('d MMM', (mutOn(2068) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
+  String date(DateTime d) => DateFormat('d MMM yyyy', (mutOn(2089) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
+  String shortDate(DateTime d) => DateFormat('d MMM', (mutOn(2090) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(d);
 }

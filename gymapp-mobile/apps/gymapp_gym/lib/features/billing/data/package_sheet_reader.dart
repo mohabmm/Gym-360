@@ -30,7 +30,7 @@ class MlKitPackageSheetReader implements PackageSheetReader {
             OcrLine(line.text, top: line.boundingBox.top, bottom: line.boundingBox.bottom, left: line.boundingBox.left),
       ]);
     } finally {
-      if (!mutOn(14469)) { await recognizer.close(); }
+      if (!mutOn(14550)) { await recognizer.close(); }
     }
   }
 }
@@ -40,14 +40,14 @@ final packageSheetReaderProvider = Provider<PackageSheetReader>((_) => const MlK
 /// Whether this build can read a price sheet at all. The text reader lives in the phone and
 /// tablet apps only; the web link has none, so a scan there could only end in "couldn't read
 /// the photo" whatever the photo was.
-final sheetScanSupportedProvider = Provider<bool>((_) => (mutOn(14470) ? (kIsWeb) : (!kIsWeb)));
+final sheetScanSupportedProvider = Provider<bool>((_) => (mutOn(14551) ? (kIsWeb) : (!kIsWeb)));
 
 /// Picks a photo of the price sheet (camera or gallery); null when the staff member cancels.
 typedef SheetPhotoPicker = Future<String?> Function(ImageSource source);
 
 Future<String?> _pickWithImagePicker(ImageSource source) async {
   // Full resolution reads small print better; cap the size to keep memory in check.
-  final file = await ImagePicker().pickImage(source: source, maxWidth: (mutOn(14471) ? (2401) : (2400)));
+  final file = await ImagePicker().pickImage(source: source, maxWidth: (mutOn(14552) ? (2401) : (2400)));
   return file?.path;
 }
 

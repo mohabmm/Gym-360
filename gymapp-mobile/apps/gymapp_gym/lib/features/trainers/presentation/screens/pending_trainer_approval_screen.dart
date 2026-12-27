@@ -13,21 +13,21 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingTrainersProvider);
-    final isArabic = (mutOn(17102) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(17191) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final canApprove =
-        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.approveTrainer) ?? (mutOn(17103) ? (true) : (false));
+        ref.watch(authProvider).valueOrNull?.hasPermission(StaffPermission.approveTrainer) ?? (mutOn(17192) ? (true) : (false));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(17104) ? (!(isArabic)) : (isArabic)) ? 'طلبات انضمام المدربين' : 'Pending Trainer Requests'),
+        title: Text((mutOn(17193) ? (!(isArabic)) : (isArabic)) ? 'طلبات انضمام المدربين' : 'Pending Trainer Requests'),
       ),
       body: TabletBody(child: pending.when(
         data: (items) {
-          if ((mutOn(17105) ? (!(items.isEmpty)) : mutOn(17106) ? (items.isNotEmpty) : (items.isEmpty))) {
+          if ((mutOn(17194) ? (!(items.isEmpty)) : mutOn(17195) ? (items.isNotEmpty) : (items.isEmpty))) {
             return EmptyState(
               icon: Icons.check_circle_outline,
-              title: (mutOn(17107) ? (!(isArabic)) : (isArabic)) ? 'لا توجد طلبات' : 'No pending requests',
-              subtitle: (mutOn(17108) ? (!(isArabic)) : (isArabic)) ? 'جميع الطلبات تمت معالجتها' : 'All requests have been processed',
+              title: (mutOn(17196) ? (!(isArabic)) : (isArabic)) ? 'لا توجد طلبات' : 'No pending requests',
+              subtitle: (mutOn(17197) ? (!(isArabic)) : (isArabic)) ? 'جميع الطلبات تمت معالجتها' : 'All requests have been processed',
             );
           }
           return RefreshIndicator(
@@ -61,18 +61,18 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      if ((mutOn(17110) ? (!(canApprove)) : (canApprove)))
+                      if ((mutOn(17199) ? (!(canApprove)) : (canApprove)))
                         Row(
-                          mainAxisSize: (mutOn(17111) ? (MainAxisSize.max) : (MainAxisSize.min)),
+                          mainAxisSize: (mutOn(17200) ? (MainAxisSize.max) : (MainAxisSize.min)),
                           children: [
                             IconButton(
                               icon: const Icon(Icons.check_circle, color: AppColors.success),
-                              tooltip: (mutOn(17112) ? (!(isArabic)) : (isArabic)) ? 'قبول' : 'Approve',
+                              tooltip: (mutOn(17201) ? (!(isArabic)) : (isArabic)) ? 'قبول' : 'Approve',
                               onPressed: () => _approve(context, ref, t.id, isArabic),
                             ),
                             IconButton(
                               icon: const Icon(Icons.cancel, color: AppColors.error),
-                              tooltip: (mutOn(17113) ? (!(isArabic)) : (isArabic)) ? 'رفض' : 'Reject',
+                              tooltip: (mutOn(17202) ? (!(isArabic)) : (isArabic)) ? 'رفض' : 'Reject',
                               onPressed: () => _reject(context, ref, t.id, isArabic),
                             ),
                           ],
@@ -86,7 +86,7 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(17114) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading requests',
+          message: (mutOn(17203) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading requests',
           onRetry: () => ref.invalidate(pendingTrainersProvider),
         ),
       )),
@@ -99,15 +99,15 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
       final apiClient = ref.read(apiClientProvider);
       // migrated to currentGymIdProvider
       final gymId = ref.read(currentGymIdProvider);
-      if (!mutOn(17115)) { await apiClient.post<void>(
+      if (!mutOn(17204)) { await apiClient.post<void>(
         '${ApiEndpoints.gymTrainers(GymId(gymId))}/$trainerId/approve',
         parser: (_) {},
       ); }
-      if (!mutOn(17116)) { ref.invalidate(pendingTrainersProvider); }
-      if (!mutOn(17117)) { ref.invalidate(trainersProvider); }
+      if (!mutOn(17205)) { ref.invalidate(pendingTrainersProvider); }
+      if (!mutOn(17206)) { ref.invalidate(trainersProvider); }
     } catch (e) {
-      if ((mutOn(17118) ? (!(context.mounted)) : (context.mounted))) {
-        if (!mutOn(17119)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
+      if ((mutOn(17207) ? (!(context.mounted)) : (context.mounted))) {
+        if (!mutOn(17208)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     }
   }
@@ -118,14 +118,14 @@ class PendingTrainerApprovalScreen extends ConsumerWidget {
       final apiClient = ref.read(apiClientProvider);
       // migrated to currentGymIdProvider
       final gymId = ref.read(currentGymIdProvider);
-      if (!mutOn(17120)) { await apiClient.post<void>(
+      if (!mutOn(17209)) { await apiClient.post<void>(
         '${ApiEndpoints.gymTrainers(GymId(gymId))}/$trainerId/reject',
         parser: (_) {},
       ); }
-      if (!mutOn(17121)) { ref.invalidate(pendingTrainersProvider); }
+      if (!mutOn(17210)) { ref.invalidate(pendingTrainersProvider); }
     } catch (e) {
-      if ((mutOn(17122) ? (!(context.mounted)) : (context.mounted))) {
-        if (!mutOn(17123)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
+      if ((mutOn(17211) ? (!(context.mounted)) : (context.mounted))) {
+        if (!mutOn(17212)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
       }
     }
   }

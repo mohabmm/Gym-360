@@ -24,20 +24,20 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(4692)) { _commentController.dispose(); }
+    if (!mutOn(4712)) { _commentController.dispose(); }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(4693) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(4713) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final authState = ref.watch(authProvider);
     final trainerId = authState.valueOrNull?.user?.gymMemberships
         ?.firstOrNull?.assignedTrainerId;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(4695) ? (!(isArabic)) : (isArabic)) ? 'تقييم المدرب' : 'Rate Trainer'),
+        title: Text((mutOn(4715) ? (!(isArabic)) : (isArabic)) ? 'تقييم المدرب' : 'Rate Trainer'),
       ),
       body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
@@ -46,7 +46,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
           children: [
             const SizedBox(height: 16),
             Text(
-              (mutOn(4696) ? (!(isArabic)) : (isArabic))
+              (mutOn(4716) ? (!(isArabic)) : (isArabic))
                   ? 'كيف كانت تجربتك مع المدرب؟'
                   : 'How was your experience with the trainer?',
               style: Theme.of(context).textTheme.titleMedium,
@@ -64,7 +64,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Icon(
-                      (mutOn(4697) ? (index <= _stars) : mutOn(4698) ? (index >= _stars) : (index < _stars)) ? Icons.star : Icons.star_border,
+                      (mutOn(4717) ? (index <= _stars) : mutOn(4718) ? (index >= _stars) : (index < _stars)) ? Icons.star : Icons.star_border,
                       color: Colors.amber,
                       size: 44,
                     ),
@@ -85,12 +85,12 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
             const SizedBox(height: 24),
 
             AppTextField(
-              label: (mutOn(4699) ? (!(isArabic)) : (isArabic))
+              label: (mutOn(4719) ? (!(isArabic)) : (isArabic))
                   ? 'تعليق (اختياري)'
                   : 'Comment (optional)',
               controller: _commentController,
               maxLines: 4,
-              hint: (mutOn(4700) ? (!(isArabic)) : (isArabic))
+              hint: (mutOn(4720) ? (!(isArabic)) : (isArabic))
                   ? 'شارك تجربتك مع الآخرين'
                   : 'Share your experience',
             ),
@@ -103,13 +103,13 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
                 onPressed: (_isSaving || trainerId == null)
                     ? null
                     : () => _submit(trainerId),
-                child: (mutOn(4703) ? (!(_isSaving)) : (_isSaving))
+                child: (mutOn(4723) ? (!(_isSaving)) : (_isSaving))
                     ? const SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white))
-                    : Text((mutOn(4704) ? (!(isArabic)) : (isArabic)) ? 'إرسال التقييم' : 'Submit Rating'),
+                    : Text((mutOn(4724) ? (!(isArabic)) : (isArabic)) ? 'إرسال التقييم' : 'Submit Rating'),
               ),
             ),
           ],
@@ -119,7 +119,7 @@ class _RateTrainerScreenState extends ConsumerState<RateTrainerScreen> {
   }
 
   String _starLabel(int stars, bool isArabic) {
-    final labels = (mutOn(4705) ? (!(isArabic)) : (isArabic))
+    final labels = (mutOn(4725) ? (!(isArabic)) : (isArabic))
         ? ['رديء', 'مقبول', 'جيد', 'جيد جداً', 'ممتاز']
         : ['Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
     return labels[stars - 1];

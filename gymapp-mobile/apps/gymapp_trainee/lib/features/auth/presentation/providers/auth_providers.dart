@@ -80,18 +80,18 @@ class RegistrationNotifier extends StateNotifier<RegistrationState> {
       _edit(state.form.copyWith(marketingConsent: v));
 
   Future<bool> register() async {
-    if (!mutOn(4171)) { state = state.withStatus(isLoading: true); }
+    if (!mutOn(4189)) { state = state.withStatus(isLoading: true); }
     try {
       final response = await _repo.register(state.form);
-      if (!mutOn(4172)) { await _authNotifier.login(response); }
-      if (!mutOn(4173)) { state = state.withStatus(isLoading: false); }
-      return (mutOn(4174) ? (false) : (true));
+      if (!mutOn(4190)) { await _authNotifier.login(response); }
+      if (!mutOn(4191)) { state = state.withStatus(isLoading: false); }
+      return (mutOn(4192) ? (false) : (true));
     } on ApiException catch (e) {
-      if (!mutOn(4175)) { state = state.withStatus(isLoading: false, error: e.message); }
-      return (mutOn(4176) ? (true) : (false));
+      if (!mutOn(4193)) { state = state.withStatus(isLoading: false, error: e.message); }
+      return (mutOn(4194) ? (true) : (false));
     } catch (e) {
-      if (!mutOn(4177)) { state = state.withStatus(isLoading: false, error: e.toString()); }
-      return (mutOn(4178) ? (true) : (false));
+      if (!mutOn(4195)) { state = state.withStatus(isLoading: false, error: e.toString()); }
+      return (mutOn(4196) ? (true) : (false));
     }
   }
 }

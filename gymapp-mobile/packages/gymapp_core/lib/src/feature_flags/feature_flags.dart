@@ -28,15 +28,15 @@ class FeatureFlags {
 
   /// Fail-safe fallback: pt_module, never "all on".
   factory FeatureFlags.ptDefaults() => FeatureFlags(
-        values: {for (final k in FeatureFlagKeys.ptModuleDefaults) k: (mutOn(1016) ? (false) : (true))},
+        values: {for (final k in FeatureFlagKeys.ptModuleDefaults) k: (mutOn(1030) ? (false) : (true))},
         preset: 'pt_module',
         origin: FeatureFlagsOrigin.defaults,
       );
 
   /// Unknown keys are OFF.
-  bool isEnabled(String key) => (mutOn(1017) ? ((false)) : (values[key] ?? (mutOn(1018) ? (true) : (false))));
+  bool isEnabled(String key) => (mutOn(1031) ? ((false)) : (values[key] ?? (mutOn(1032) ? (true) : (false))));
 
-  bool allEnabled(Iterable<String> keys) => (mutOn(1019) ? (keys.any(isEnabled)) : (keys.every(isEnabled)));
+  bool allEnabled(Iterable<String> keys) => (mutOn(1033) ? (keys.any(isEnabled)) : (keys.every(isEnabled)));
 
   FeatureFlags withOrigin(FeatureFlagsOrigin next) =>
       FeatureFlags(values: values, preset: preset, origin: next, fetchedAt: fetchedAt);
@@ -46,30 +46,30 @@ class FeatureFlags {
     final raw = json['flags'];
     final values = <String, bool>{};
     if (raw is Map) {
-      if (!mutOn(1021)) { raw.forEach((key, value) {
-        if ((mutOn(1022) ? (key is String || value is bool) : (key is String && value is bool))) if (!mutOn(1023)) { values[key] = value; }
+      if (!mutOn(1035)) { raw.forEach((key, value) {
+        if ((mutOn(1036) ? (key is String || value is bool) : (key is String && value is bool))) if (!mutOn(1037)) { values[key] = value; }
       }); }
     }
     return FeatureFlags(
       values: values,
-      preset: (mutOn(1024) ? (('pt_module')) : (json['preset'] as String? ?? 'pt_module')),
+      preset: (mutOn(1038) ? (('pt_module')) : (json['preset'] as String? ?? 'pt_module')),
       origin: origin,
-      fetchedAt: (mutOn(1025) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(1026) ? (('')) : (json['fetchedAt'] as String? ?? ''))) ?? DateTime.now())),
+      fetchedAt: (mutOn(1039) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(1040) ? (('')) : (json['fetchedAt'] as String? ?? ''))) ?? DateTime.now())),
     );
   }
 
   Map<String, dynamic> toJson() => {
         'flags': values,
         'preset': preset,
-        'fetchedAt': ((mutOn(1027) ? ((DateTime.now())) : (fetchedAt ?? DateTime.now()))).toIso8601String(),
+        'fetchedAt': ((mutOn(1041) ? ((DateTime.now())) : (fetchedAt ?? DateTime.now()))).toIso8601String(),
       };
 
   @override
   bool operator ==(Object other) =>
       other is FeatureFlags &&
-      (mutOn(1031) ? (other.preset != preset) : (other.preset == preset)) &&
+      (mutOn(1045) ? (other.preset != preset) : (other.preset == preset)) &&
       other.values.length == values.length &&
-      other.values.entries.every((e) => (mutOn(1034) ? (values[e.key] != e.value) : (values[e.key] == e.value)));
+      other.values.entries.every((e) => (mutOn(1048) ? (values[e.key] != e.value) : (values[e.key] == e.value)));
 
   @override
   int get hashCode => Object.hash(preset, Object.hashAllUnordered(values.entries.map((e) => '${e.key}=${e.value}')));

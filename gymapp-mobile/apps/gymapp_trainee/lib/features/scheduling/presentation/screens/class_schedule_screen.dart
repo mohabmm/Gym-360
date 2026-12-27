@@ -13,10 +13,10 @@ class ClassScheduleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(6829) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6856) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(6830) ? (!(isArabic)) : (isArabic)) ? 'الحصص الجماعية' : 'Class Schedule'),
+        title: Text((mutOn(6857) ? (!(isArabic)) : (isArabic)) ? 'الحصص الجماعية' : 'Class Schedule'),
       ),
       body: TabletBody(child: const ClassScheduleView()),
     );
@@ -30,7 +30,7 @@ class ClassScheduleView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(6831) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6858) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final classesAsync = ref.watch(gymClassesProvider);
     final selectedDate = ref.watch(selectedClassDateProvider);
 
@@ -49,18 +49,18 @@ class ClassScheduleView extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: GestureDetector(
                   onTap: () {
-                    if (!mutOn(6832)) { ref.read(selectedClassDateProvider.notifier).state = date; }
+                    if (!mutOn(6859)) { ref.read(selectedClassDateProvider.notifier).state = date; }
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     width: 56,
                     decoration: BoxDecoration(
-                      color: (mutOn(6833) ? (!(isSelected)) : (isSelected))
+                      color: (mutOn(6860) ? (!(isSelected)) : (isSelected))
                           ? Theme.of(context).colorScheme.primary
                           : Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: (mutOn(6834) ? (!(isSelected)) : (isSelected))
+                        color: (mutOn(6861) ? (!(isSelected)) : (isSelected))
                             ? Theme.of(context).colorScheme.primary
                             : Theme.of(context).colorScheme.outline,
                       ),
@@ -69,10 +69,10 @@ class ClassScheduleView extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          DateFormat('EEE', (mutOn(6835) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(date),
+                          DateFormat('EEE', (mutOn(6862) ? (!(isArabic)) : (isArabic)) ? 'ar' : 'en').format(date),
                           style: TextStyle(
                             fontSize: 11,
-                            color: (mutOn(6836) ? (!(isSelected)) : (isSelected))
+                            color: (mutOn(6863) ? (!(isSelected)) : (isSelected))
                                 ? Colors.white
                                 : Theme.of(context).textTheme.bodySmall?.color,
                           ),
@@ -81,7 +81,7 @@ class ClassScheduleView extends ConsumerWidget {
                           '${date.day}',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: (mutOn(6837) ? (!(isSelected)) : (isSelected)) ? Colors.white : null,
+                            color: (mutOn(6864) ? (!(isSelected)) : (isSelected)) ? Colors.white : null,
                           ),
                         ),
                       ],
@@ -100,14 +100,14 @@ class ClassScheduleView extends ConsumerWidget {
                 final sorted = [...classes]..sort((a, b) =>
                     (a.schedule?.startTime ?? '')
                         .compareTo(b.schedule?.startTime ?? ''));
-                if ((mutOn(6838) ? (!(sorted.isEmpty)) : mutOn(6839) ? (sorted.isNotEmpty) : (sorted.isEmpty))) {
+                if ((mutOn(6865) ? (!(sorted.isEmpty)) : mutOn(6866) ? (sorted.isNotEmpty) : (sorted.isEmpty))) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       const SizedBox(height: 80),
                       EmptyState(
                         icon: Icons.event_busy,
-                        title: (mutOn(6840) ? (!(isArabic)) : (isArabic))
+                        title: (mutOn(6867) ? (!(isArabic)) : (isArabic))
                             ? 'لا توجد حصص متاحة'
                             : 'No classes available',
                       ),
@@ -125,7 +125,7 @@ class ClassScheduleView extends ConsumerWidget {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => AppErrorWidget(
-                message: (mutOn(6841) ? (!(isArabic)) : (isArabic))
+                message: (mutOn(6868) ? (!(isArabic)) : (isArabic))
                     ? 'تعذر تحميل الحصص. يرجى المحاولة مرة أخرى.'
                     : 'Could not load classes. Please try again.',
                 onRetry: () => ref.invalidate(gymClassesProvider),
@@ -139,7 +139,7 @@ class ClassScheduleView extends ConsumerWidget {
 }
 
 bool _isSameDay(DateTime a, DateTime b) =>
-    (mutOn(6842) ? (a.year == b.year && a.month == b.month || a.day == b.day) : ((mutOn(6843) ? (a.year == b.year || a.month == b.month) : ((mutOn(6844) ? (a.year != b.year) : (a.year == b.year)) && (mutOn(6845) ? (a.month != b.month) : (a.month == b.month)))) && (mutOn(6846) ? (a.day != b.day) : (a.day == b.day))));
+    (mutOn(6869) ? (a.year == b.year && a.month == b.month || a.day == b.day) : ((mutOn(6870) ? (a.year == b.year || a.month == b.month) : ((mutOn(6871) ? (a.year != b.year) : (a.year == b.year)) && (mutOn(6872) ? (a.month != b.month) : (a.month == b.month)))) && (mutOn(6873) ? (a.day != b.day) : (a.day == b.day))));
 
 class _ClassTile extends ConsumerStatefulWidget {
   final GymClassModel gymClass;
@@ -158,9 +158,9 @@ class _ClassTileState extends ConsumerState<_ClassTile> {
   Widget build(BuildContext context) {
     final cls = widget.gymClass;
     final isArabic = widget.isArabic;
-    final name = (mutOn(6847) ? (isArabic || cls.nameAr != null) : (isArabic && cls.nameAr != null)) ? cls.nameAr! : cls.name;
+    final name = (mutOn(6874) ? (isArabic || cls.nameAr != null) : (isArabic && cls.nameAr != null)) ? cls.nameAr! : cls.name;
     final spotsLeft = cls.capacity - cls.bookedCount;
-    final isFull = (mutOn(6849) ? (spotsLeft < 0) : mutOn(6850) ? (spotsLeft > 0) : (spotsLeft <= 0));
+    final isFull = (mutOn(6876) ? (spotsLeft < 0) : mutOn(6877) ? (spotsLeft > 0) : (spotsLeft <= 0));
 
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -180,7 +180,7 @@ class _ClassTileState extends ConsumerState<_ClassTile> {
                         ),
                   ),
                   Text(
-                    '${cls.schedule?.durationMinutes ?? 0} ${(mutOn(6851) ? (!(isArabic)) : (isArabic)) ? "دقيقة" : "min"}',
+                    '${cls.schedule?.durationMinutes ?? 0} ${(mutOn(6878) ? (!(isArabic)) : (isArabic)) ? "دقيقة" : "min"}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -196,29 +196,29 @@ class _ClassTileState extends ConsumerState<_ClassTile> {
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 4),
                   Text(
-                    (mutOn(6852) ? (!(isFull)) : (isFull))
-                        ? ((mutOn(6853) ? (!(isArabic)) : (isArabic)) ? 'مكتملة' : 'Full')
-                        : '${(mutOn(6854) ? (!(isArabic)) : (isArabic)) ? 'متبقي' : '$spotsLeft spots left'} ${(mutOn(6855) ? (!(isArabic)) : (isArabic)) ? spotsLeft.toString() : ''}',
+                    (mutOn(6879) ? (!(isFull)) : (isFull))
+                        ? ((mutOn(6880) ? (!(isArabic)) : (isArabic)) ? 'مكتملة' : 'Full')
+                        : '${(mutOn(6881) ? (!(isArabic)) : (isArabic)) ? 'متبقي' : '$spotsLeft spots left'} ${(mutOn(6882) ? (!(isArabic)) : (isArabic)) ? spotsLeft.toString() : ''}',
                     style: TextStyle(
                       fontSize: 12,
-                      color: (mutOn(6856) ? (!(isFull)) : (isFull)) ? Colors.red : Colors.green,
+                      color: (mutOn(6883) ? (!(isFull)) : (isFull)) ? Colors.red : Colors.green,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
               ),
             ),
-            if ((mutOn(6857) ? (cls.status.toLowerCase() == 'active' &&
-                cls.status.toLowerCase() == 'published') : ((mutOn(6858) ? (cls.status.toLowerCase() != 'active') : ((mutOn(6859) ? (cls.status.toUpperCase()) : (cls.status.toLowerCase())) == 'active')) ||
-                (mutOn(6860) ? (cls.status.toLowerCase() != 'published') : ((mutOn(6861) ? (cls.status.toUpperCase()) : (cls.status.toLowerCase())) == 'published')))))
+            if ((mutOn(6884) ? (cls.status.toLowerCase() == 'active' &&
+                cls.status.toLowerCase() == 'published') : ((mutOn(6885) ? (cls.status.toLowerCase() != 'active') : ((mutOn(6886) ? (cls.status.toUpperCase()) : (cls.status.toLowerCase())) == 'active')) ||
+                (mutOn(6887) ? (cls.status.toLowerCase() != 'published') : ((mutOn(6888) ? (cls.status.toUpperCase()) : (cls.status.toLowerCase())) == 'published')))))
               FilledButton.tonal(
-                onPressed: (mutOn(6862) ? (_isLoading && isFull) : (_isLoading || isFull)) ? null : _bookClass,
-                child: (mutOn(6863) ? (!(_isLoading)) : (_isLoading))
+                onPressed: (mutOn(6889) ? (_isLoading && isFull) : (_isLoading || isFull)) ? null : _bookClass,
+                child: (mutOn(6890) ? (!(_isLoading)) : (_isLoading))
                     ? const SizedBox(
                         height: 16,
                         width: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text((mutOn(6864) ? (!(isArabic)) : (isArabic)) ? 'احجز' : 'Book'),
+                    : Text((mutOn(6891) ? (!(isArabic)) : (isArabic)) ? 'احجز' : 'Book'),
               ),
           ],
         ),
@@ -262,8 +262,8 @@ class _ClassTileState extends ConsumerState<_ClassTile> {
 /// BE ships `ClassScheduleDto.startTime` as "HH:mm:ss" (TimeOnly). Trim to
 /// "HH:mm" for display; return an em-dash if missing rather than crashing.
 String _formatScheduleTime(String? timeStr) {
-  if (timeStr == null || (mutOn(6883) ? (timeStr.isNotEmpty) : (timeStr.isEmpty))) return '—';
+  if (timeStr == null || (mutOn(6910) ? (timeStr.isNotEmpty) : (timeStr.isEmpty))) return '—';
   final parts = timeStr.split(':');
-  if ((mutOn(6884) ? (parts.length <= 2) : mutOn(6885) ? (parts.length >= 2) : (parts.length < (mutOn(6886) ? (3) : (2))))) return timeStr;
+  if ((mutOn(6911) ? (parts.length <= 2) : mutOn(6912) ? (parts.length >= 2) : (parts.length < (mutOn(6913) ? (3) : (2))))) return timeStr;
   return '${parts[0]}:${parts[1]}';
 }

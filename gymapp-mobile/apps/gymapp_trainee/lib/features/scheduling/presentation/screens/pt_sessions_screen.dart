@@ -18,8 +18,8 @@ import '../../../../core/reloads.dart';
 final sessionsBookProvider = Provider.autoDispose<SessionsBook>((ref) {
   final boardOn = ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptExerciseProgress);
   return SessionsBook(
-    board: (mutOn(6887) ? (!(boardOn)) : (boardOn)) ? ref.watch(myExerciseProgressProvider).valueOrNull : null,
-    packages: (mutOn(6888) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[])),
+    board: (mutOn(6914) ? (!(boardOn)) : (boardOn)) ? ref.watch(myExerciseProgressProvider).valueOrNull : null,
+    packages: (mutOn(6915) ? ((const <SessionPackageModel>[])) : (ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[])),
     fallbackCoach: ref.watch(myCoachNameProvider),
   );
 });
@@ -31,18 +31,18 @@ class PtSessionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(6889) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6916) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final sessionsAsync = ref.watch(mySessionsAllProvider);
     final pagePad = context.responsivePagePadding;
 
     return Scaffold(
-      appBar: AppBar(title: Text((mutOn(6890) ? (!(isArabic)) : (isArabic)) ? 'حصصي' : 'My sessions')),
+      appBar: AppBar(title: Text((mutOn(6917) ? (!(isArabic)) : (isArabic)) ? 'حصصي' : 'My sessions')),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () {
-          if (!mutOn(6891)) { ref.invalidate(activePackagesProvider); }
-          if (!mutOn(6892)) { ref.invalidate(allPackagesProvider); }
-          if (!mutOn(6893)) { ref.invalidate(myPackageInterestProvider); }
-          if (!mutOn(6894)) { ref.invalidate(myExerciseProgressProvider); }
+          if (!mutOn(6918)) { ref.invalidate(activePackagesProvider); }
+          if (!mutOn(6919)) { ref.invalidate(allPackagesProvider); }
+          if (!mutOn(6920)) { ref.invalidate(myPackageInterestProvider); }
+          if (!mutOn(6921)) { ref.invalidate(myExerciseProgressProvider); }
           return reloadOrSay(context, [ref.refresh(mySessionsAllProvider.future)]);
         },
         child: ListView(
@@ -58,7 +58,7 @@ class PtSessionsScreen extends ConsumerWidget {
               loading: () => const [_HistoryLoading()],
               error: (_, __) => [
                 AppErrorWidget(
-                  message: (mutOn(6895) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل الحصص.' : 'Could not load sessions.',
+                  message: (mutOn(6922) ? (!(isArabic)) : (isArabic)) ? 'تعذر تحميل الحصص.' : 'Could not load sessions.',
                   onRetry: () => ref.invalidate(mySessionsAllProvider),
                 ),
               ],
@@ -87,14 +87,14 @@ class _HistoryState extends ConsumerState<_History> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(6896) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(6923) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final strings = SessionCardStrings(isArabic);
     final logged = SessionsBook.logged(widget.sessions);
-    if ((mutOn(6897) ? (!(logged.isEmpty)) : mutOn(6898) ? (logged.isNotEmpty) : (logged.isEmpty))) {
+    if ((mutOn(6924) ? (!(logged.isEmpty)) : mutOn(6925) ? (logged.isNotEmpty) : (logged.isEmpty))) {
       return EmptyState(
         icon: Icons.event_available_outlined,
-        title: (mutOn(6899) ? (!(isArabic)) : (isArabic)) ? 'لا توجد حصص بعد' : 'No sessions yet',
-        subtitle: (mutOn(6900) ? (!(isArabic)) : (isArabic)) ? 'سيظهر هنا كل ما يسجله مدربك من حصص.' : 'Every session your coach logs shows up here.',
+        title: (mutOn(6926) ? (!(isArabic)) : (isArabic)) ? 'لا توجد حصص بعد' : 'No sessions yet',
+        subtitle: (mutOn(6927) ? (!(isArabic)) : (isArabic)) ? 'سيظهر هنا كل ما يسجله مدربك من حصص.' : 'Every session your coach logs shows up here.',
       );
     }
     final book = ref.watch(sessionsBookProvider);
@@ -103,22 +103,22 @@ class _HistoryState extends ConsumerState<_History> {
       children: [
         _HistoryTitle(title: strings.listTitle, count: strings.count(SessionsBook.attended(widget.sessions))),
         const SizedBox(height: 10),
-        for (final s in (mutOn(6901) ? (logged.skip(_shown)) : (logged.take(_shown))))
+        for (final s in (mutOn(6928) ? (logged.skip(_shown)) : (logged.take(_shown))))
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: SessionHistoryCard(
               glance: book.glance(s),
               // A confirmed session is the normal case: only the other states get a chip.
-              status: (mutOn(6902) ? (s.memberConfirmation != 'Confirmed') : (s.memberConfirmation == 'Confirmed')) ? '' : confirmationLabel(s.memberConfirmation, isArabic),
+              status: (mutOn(6929) ? (s.memberConfirmation != 'Confirmed') : (s.memberConfirmation == 'Confirmed')) ? '' : confirmationLabel(s.memberConfirmation, isArabic),
               onTap: () => context.push('/schedule/sessions/${s.id}'),
             ),
           ),
-        if ((mutOn(6903) ? (logged.length >= _shown) : mutOn(6904) ? (logged.length <= _shown) : (logged.length > _shown)))
+        if ((mutOn(6930) ? (logged.length >= _shown) : mutOn(6931) ? (logged.length <= _shown) : (logged.length > _shown)))
           TextButton.icon(
             key: const Key('sessions_show_older'),
-            onPressed: () => setState(() => (mutOn(6905) ? (_shown -= _step) : (_shown += _step))),
+            onPressed: () => setState(() => (mutOn(6932) ? (_shown -= _step) : (_shown += _step))),
             icon: const Icon(Icons.expand_more_rounded),
-            label: Text((mutOn(6906) ? (!(isArabic)) : (isArabic)) ? 'اعرض حصص أقدم' : 'Show older sessions'),
+            label: Text((mutOn(6933) ? (!(isArabic)) : (isArabic)) ? 'اعرض حصص أقدم' : 'Show older sessions'),
           ),
       ],
     );

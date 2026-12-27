@@ -12,12 +12,12 @@ class BrandingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final branding = ref.watch(gymBrandingProvider);
-    final isArabic = (mutOn(16565) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(16654) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(16566) ? (!(isArabic)) : (isArabic)) ? 'العلامة التجارية' : 'Branding'),
+        title: Text((mutOn(16655) ? (!(isArabic)) : (isArabic)) ? 'العلامة التجارية' : 'Branding'),
       ),
       body: TabletBody(child: branding.when(
         data: (b) {
@@ -29,7 +29,7 @@ class BrandingScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (mutOn(16567) ? (!(isArabic)) : (isArabic)) ? 'الشعار الحالي' : 'Current Logo',
+                      (mutOn(16656) ? (!(isArabic)) : (isArabic)) ? 'الشعار الحالي' : 'Current Logo',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -69,18 +69,18 @@ class BrandingScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        (mutOn(16570) ? (!(isArabic)) : (isArabic)) ? 'الالوان' : 'Colors',
+                        (mutOn(16659) ? (!(isArabic)) : (isArabic)) ? 'الالوان' : 'Colors',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 12),
                       _ColorRow(
-                        label: (mutOn(16571) ? (!(isArabic)) : (isArabic)) ? 'اللون الاساسي' : 'Primary Color',
+                        label: (mutOn(16660) ? (!(isArabic)) : (isArabic)) ? 'اللون الاساسي' : 'Primary Color',
                         colorHex: b.primaryColor,
                       ),
                       _ColorRow(
-                        label: (mutOn(16572) ? (!(isArabic)) : (isArabic)) ? 'اللون الثانوي' : 'Secondary Color',
+                        label: (mutOn(16661) ? (!(isArabic)) : (isArabic)) ? 'اللون الثانوي' : 'Secondary Color',
                         colorHex: b.secondaryColor,
                       ),
                     ],
@@ -89,7 +89,7 @@ class BrandingScreen extends ConsumerWidget {
               ],
               const SizedBox(height: 16),
               AppButton(
-                text: (mutOn(16573) ? (!(isArabic)) : (isArabic)) ? 'تحديث الشعار' : 'Update Logo',
+                text: (mutOn(16662) ? (!(isArabic)) : (isArabic)) ? 'تحديث الشعار' : 'Update Logo',
                 isOutlined: true,
                 onPressed: () => _updateLogo(context, ref, isArabic),
               ),
@@ -98,7 +98,7 @@ class BrandingScreen extends ConsumerWidget {
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AppErrorWidget(
-          message: (mutOn(16574) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading branding',
+          message: (mutOn(16663) ? (!(isArabic)) : (isArabic)) ? 'خطأ في التحميل' : 'Error loading branding',
           onRetry: () => ref.invalidate(gymBrandingProvider),
         ),
       )),
@@ -112,36 +112,36 @@ Future<void> _updateLogo(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text((mutOn(16575) ? (!(isArabic)) : (isArabic)) ? 'رابط الشعار' : 'Logo URL'),
+      title: Text((mutOn(16664) ? (!(isArabic)) : (isArabic)) ? 'رابط الشعار' : 'Logo URL'),
       content: TextField(
         controller: urlController,
         decoration: InputDecoration(
-          hintText: (mutOn(16576) ? (!(isArabic)) : (isArabic)) ? 'https://...' : 'https://...',
-          labelText: (mutOn(16577) ? (!(isArabic)) : (isArabic)) ? 'رابط الصورة' : 'Image URL',
+          hintText: (mutOn(16665) ? (!(isArabic)) : (isArabic)) ? 'https://...' : 'https://...',
+          labelText: (mutOn(16666) ? (!(isArabic)) : (isArabic)) ? 'رابط الصورة' : 'Image URL',
         ),
         keyboardType: TextInputType.url,
-        autofocus: (mutOn(16578) ? (false) : (true)),
+        autofocus: (mutOn(16667) ? (false) : (true)),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop((mutOn(16579) ? (true) : (false))),
-          child: Text((mutOn(16580) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
+          onPressed: () => Navigator.of(ctx).pop((mutOn(16668) ? (true) : (false))),
+          child: Text((mutOn(16669) ? (!(isArabic)) : (isArabic)) ? 'إلغاء' : 'Cancel'),
         ),
         TextButton(
-          onPressed: () => Navigator.of(ctx).pop((mutOn(16581) ? (false) : (true))),
-          child: Text((mutOn(16582) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
+          onPressed: () => Navigator.of(ctx).pop((mutOn(16670) ? (false) : (true))),
+          child: Text((mutOn(16671) ? (!(isArabic)) : (isArabic)) ? 'حفظ' : 'Save'),
         ),
       ],
     ),
   );
-  if ((mutOn(16583) ? (confirmed == true) : (confirmed != (mutOn(16584) ? (false) : (true))))) return;
+  if ((mutOn(16672) ? (confirmed == true) : (confirmed != (mutOn(16673) ? (false) : (true))))) return;
   final url = urlController.text.trim();
-  if ((mutOn(16585) ? (!(url.isEmpty)) : mutOn(16586) ? (url.isNotEmpty) : (url.isEmpty))) return;
+  if ((mutOn(16674) ? (!(url.isEmpty)) : mutOn(16675) ? (url.isNotEmpty) : (url.isEmpty))) return;
 
   final messenger = ScaffoldMessenger.of(context);
   try {
     final gymId = ref.read(currentGymIdProvider);
-    if ((mutOn(16587) ? (!(gymId.isEmpty)) : mutOn(16588) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return;
+    if ((mutOn(16676) ? (!(gymId.isEmpty)) : mutOn(16677) ? (gymId.isNotEmpty) : (gymId.isEmpty))) return;
     final apiClient = ref.read(apiClientProvider);
     // The backend replaces the whole branding record, so sending only the logo
     // wiped the colours and cover photo. Read the current values first.
@@ -150,7 +150,7 @@ Future<void> _updateLogo(
       parser: (data) =>
           GymBrandingModel.fromJson(Map<String, dynamic>.from(data as Map)),
     );
-    if (!mutOn(16589)) { await apiClient.put<void>(
+    if (!mutOn(16678)) { await apiClient.put<void>(
       ApiEndpoints.gymBranding(GymId(gymId)),
       data: {
         'logoUrl': url,
@@ -162,13 +162,13 @@ Future<void> _updateLogo(
     ); }
     // gymBrandingProvider serves the cached copy when there is one, so drop it
     // or the screen keeps showing the old logo.
-    if (!mutOn(16590)) { await Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding); }
-    if (!mutOn(16591)) { ref.invalidate(gymBrandingProvider); }
-    if (!mutOn(16592)) { messenger.showSnackBar(
-      SnackBar(content: Text((mutOn(16593) ? (!(isArabic)) : (isArabic)) ? 'تم تحديث الشعار' : 'Logo updated')),
+    if (!mutOn(16679)) { await Hive.box(StorageKeys.gymBox).delete(StorageKeys.gymBranding); }
+    if (!mutOn(16680)) { ref.invalidate(gymBrandingProvider); }
+    if (!mutOn(16681)) { messenger.showSnackBar(
+      SnackBar(content: Text((mutOn(16682) ? (!(isArabic)) : (isArabic)) ? 'تم تحديث الشعار' : 'Logo updated')),
     ); }
   } catch (e) {
-    if (!mutOn(16594)) { messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
+    if (!mutOn(16683)) { messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e)))); }
   }
 }
 

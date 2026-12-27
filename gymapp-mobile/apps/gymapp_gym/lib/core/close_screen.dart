@@ -8,9 +8,9 @@ import 'package:go_router/go_router.dart';
 /// the page the screen belongs under.
 void closeScreen(BuildContext context, {required String fallback, Object? result}) {
   final navigator = Navigator.of(context);
-  if ((mutOn(13812) ? (!(navigator.canPop())) : (navigator.canPop()))) {
-    if (!mutOn(13813)) { navigator.pop(result); }
+  if ((mutOn(13893) ? (!(navigator.canPop())) : (navigator.canPop()))) {
+    if (!mutOn(13894)) { navigator.pop(result); }
     return;
   }
-  if (!mutOn(13814)) { GoRouter.maybeOf(context)?.go(fallback); }
+  if (!mutOn(13895)) { GoRouter.maybeOf(context)?.go(fallback); }
 }

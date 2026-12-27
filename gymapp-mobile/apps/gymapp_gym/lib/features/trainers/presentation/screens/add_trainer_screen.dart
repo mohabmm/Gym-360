@@ -48,7 +48,7 @@ Future<CreatedTrainer> createTrainerForGym(ApiClient apiClient,
     parser: (data) => data as Map<String, dynamic>,
   );
   final userId = created['userId'] as String;
-  if (!mutOn(17052)) { await apiClient.post<void>(
+  if (!mutOn(17141)) { await apiClient.post<void>(
     ApiEndpoints.gymTrainers(GymId(gymId)),
     data: {'trainerId': userId},
     parser: (_) {},
@@ -74,20 +74,20 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   final _emailController = TextEditingController();
   bool _loading = false;
 
-  bool get _isArabic => (mutOn(17053) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+  bool get _isArabic => (mutOn(17142) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
   @override
   void dispose() {
-    if (!mutOn(17054)) { _firstNameController.dispose(); }
-    if (!mutOn(17055)) { _lastNameController.dispose(); }
-    if (!mutOn(17056)) { _phoneController.dispose(); }
-    if (!mutOn(17057)) { _emailController.dispose(); }
+    if (!mutOn(17143)) { _firstNameController.dispose(); }
+    if (!mutOn(17144)) { _lastNameController.dispose(); }
+    if (!mutOn(17145)) { _phoneController.dispose(); }
+    if (!mutOn(17146)) { _emailController.dispose(); }
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if ((mutOn(17058) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
-    if (!mutOn(17059)) { setState(() => _loading = (mutOn(17060) ? (false) : (true))); }
+    if ((mutOn(17147) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if (!mutOn(17148)) { setState(() => _loading = (mutOn(17149) ? (false) : (true))); }
     final phone = _phoneController.text.trim();
     final email = _emailController.text.trim();
     try {
@@ -101,25 +101,25 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
           email: email,
         ),
       );
-      if (!mutOn(17061)) { ref.invalidate(trainersProvider); }
-      if ((mutOn(17062) ? (mounted) : (!mounted))) return;
-      if (!mutOn(17063)) { await _showLoginDetails(email, created.initialPassword); }
+      if (!mutOn(17150)) { ref.invalidate(trainersProvider); }
+      if ((mutOn(17151) ? (mounted) : (!mounted))) return;
+      if (!mutOn(17152)) { await _showLoginDetails(email, created.initialPassword); }
       // Hand the id back so a caller (e.g. Add Member) can select the new coach.
-      if ((mutOn(17064) ? (!(mounted)) : (mounted))) if (!mutOn(17065)) { closeScreen(context, fallback: RoutePaths.trainers, result: created.userId); }
+      if ((mutOn(17153) ? (!(mounted)) : (mounted))) if (!mutOn(17154)) { closeScreen(context, fallback: RoutePaths.trainers, result: created.userId); }
     } catch (e) {
-      if ((mutOn(17066) ? (!(mounted)) : (mounted))) if (!mutOn(17067)) { _showError(e); }
+      if ((mutOn(17155) ? (!(mounted)) : (mounted))) if (!mutOn(17156)) { _showError(e); }
     } finally {
-      if ((mutOn(17068) ? (!(mounted)) : (mounted))) if (!mutOn(17069)) { setState(() => _loading = (mutOn(17070) ? (true) : (false))); }
+      if ((mutOn(17157) ? (!(mounted)) : (mounted))) if (!mutOn(17158)) { setState(() => _loading = (mutOn(17159) ? (true) : (false))); }
     }
   }
 
   void _showError(Object error) {
     final alreadyAdded =
-        error is ApiException && (mutOn(17072) ? (error.message.trim() != trainerAlreadyAddedMessage) : (error.message.trim() == trainerAlreadyAddedMessage));
-    final text = (mutOn(17073) ? (alreadyAdded || _isArabic) : (alreadyAdded && _isArabic))
+        error is ApiException && (mutOn(17161) ? (error.message.trim() != trainerAlreadyAddedMessage) : (error.message.trim() == trainerAlreadyAddedMessage));
+    final text = (mutOn(17162) ? (alreadyAdded || _isArabic) : (alreadyAdded && _isArabic))
         ? 'هذا المدرب مضاف بالفعل إلى الصالة.'
         : staffErrorText(error, isArabic: _isArabic);
-    if (!mutOn(17074)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text))); }
+    if (!mutOn(17163)) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text))); }
   }
 
   Future<void> _showLoginDetails(String email, String? initialPassword) {
@@ -128,12 +128,12 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text((mutOn(17075) ? (!(isArabic)) : (isArabic)) ? 'تمت إضافة المدرب' : 'Trainer added'),
+        title: Text((mutOn(17164) ? (!(isArabic)) : (isArabic)) ? 'تمت إضافة المدرب' : 'Trainer added'),
         content: _LoginDetails(email: email, initialPassword: initialPassword, isArabic: isArabic),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text((mutOn(17076) ? (!(isArabic)) : (isArabic)) ? 'تم' : 'Done'),
+            child: Text((mutOn(17165) ? (!(isArabic)) : (isArabic)) ? 'تم' : 'Done'),
           ),
         ],
       ),
@@ -141,13 +141,13 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   }
 
   String? _required(String? v) =>
-      (v == null || (mutOn(17079) ? (v.trim().isNotEmpty) : (v.trim().isEmpty))) ? ((mutOn(17080) ? (!(_isArabic)) : (_isArabic)) ? 'مطلوب' : 'Required') : null;
+      (v == null || (mutOn(17168) ? (v.trim().isNotEmpty) : (v.trim().isEmpty))) ? ((mutOn(17169) ? (!(_isArabic)) : (_isArabic)) ? 'مطلوب' : 'Required') : null;
 
   String? _phone(String? v) {
     final missing = _required(v);
     if (missing != null) return missing;
-    return (mutOn(17082) ? (v!.trim().length <= 7) : mutOn(17083) ? (v!.trim().length >= 7) : (v!.trim().length < 7))
-        ? ((mutOn(17084) ? (!(_isArabic)) : (_isArabic)) ? 'رقم الهاتف قصير جدا' : 'Phone number is too short')
+    return (mutOn(17171) ? (v!.trim().length <= 7) : mutOn(17172) ? (v!.trim().length >= 7) : (v!.trim().length < 7))
+        ? ((mutOn(17173) ? (!(_isArabic)) : (_isArabic)) ? 'رقم الهاتف قصير جدا' : 'Phone number is too short')
         : null;
   }
 
@@ -155,16 +155,16 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
   String? _email(String? v) {
     final missing = _required(v);
     if (missing != null) return missing;
-    return (mutOn(17086) ? (!(RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()))) : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())))
+    return (mutOn(17175) ? (!(RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim()))) : (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v!.trim())))
         ? null
-        : ((mutOn(17087) ? (!(_isArabic)) : (_isArabic)) ? 'بريد إلكتروني غير صالح' : 'Invalid email address');
+        : ((mutOn(17176) ? (!(_isArabic)) : (_isArabic)) ? 'بريد إلكتروني غير صالح' : 'Invalid email address');
   }
 
   @override
   Widget build(BuildContext context) {
     final isArabic = _isArabic;
     return Scaffold(
-      appBar: AppBar(title: Text((mutOn(17088) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer')),
+      appBar: AppBar(title: Text((mutOn(17177) ? (!(isArabic)) : (isArabic)) ? 'إضافة مدرب' : 'Add Trainer')),
       body: TabletBody(child: Column(
         children: [
           Expanded(
@@ -175,19 +175,19 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                 children: [
                   AppTextField(
                     controller: _firstNameController,
-                    label: (mutOn(17089) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
+                    label: (mutOn(17178) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
                     validator: _required,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _lastNameController,
-                    label: (mutOn(17090) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
+                    label: (mutOn(17179) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
                     validator: _required,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _phoneController,
-                    label: (mutOn(17091) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
+                    label: (mutOn(17180) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف' : 'Phone Number',
                     keyboardType: TextInputType.phone,
                     textDirection: TextDirection.ltr,
                     validator: _phone,
@@ -195,14 +195,14 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
                   const SizedBox(height: 16),
                   AppTextField(
                     controller: _emailController,
-                    label: (mutOn(17092) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
+                    label: (mutOn(17181) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني (للدخول)' : 'Email (used to sign in)',
                     keyboardType: TextInputType.emailAddress,
                     textDirection: TextDirection.ltr,
                     validator: _email,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    (mutOn(17093) ? (!(isArabic)) : (isArabic))
+                    (mutOn(17182) ? (!(isArabic)) : (isArabic))
                         ? 'كلمة المرور الأولى للمدرب الجديد: $kStaffCreatedAccountPassword'
                         : "A new trainer's first password: $kStaffCreatedAccountPassword",
                     style: Theme.of(context).textTheme.bodySmall,
@@ -214,7 +214,7 @@ class _AddTrainerScreenState extends ConsumerState<AddTrainerScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: AppButton(
-              text: (mutOn(17094) ? (!(isArabic)) : (isArabic)) ? 'إضافة المدرب' : 'Add Trainer',
+              text: (mutOn(17183) ? (!(isArabic)) : (isArabic)) ? 'إضافة المدرب' : 'Add Trainer',
               isLoading: _loading,
               onPressed: _submit,
             ),
@@ -237,19 +237,19 @@ class _LoginDetails extends StatelessWidget {
   Widget build(BuildContext context) {
     final password = initialPassword;
     return Column(
-      mainAxisSize: (mutOn(17095) ? (MainAxisSize.max) : (MainAxisSize.min)),
+      mainAxisSize: (mutOn(17184) ? (MainAxisSize.max) : (MainAxisSize.min)),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(password == null
-            ? ((mutOn(17097) ? (!(isArabic)) : (isArabic))
+            ? ((mutOn(17186) ? (!(isArabic)) : (isArabic))
                 ? 'هذا المدرب لديه حساب بالفعل. يسجل الدخول في تطبيق المدرب بكلمة المرور الحالية الخاصة به:'
                 : 'This trainer already has an account. They sign in to the Trainer app with their current password:')
-            : ((mutOn(17098) ? (!(isArabic)) : (isArabic))
+            : ((mutOn(17187) ? (!(isArabic)) : (isArabic))
                 ? 'يسجل المدرب الدخول في تطبيق المدرب بهذه البيانات، ثم يغير كلمة المرور:'
                 : 'The trainer signs in to the Trainer app with these details, then changes the password:')),
         const SizedBox(height: 12),
-        _LoginLine(label: (mutOn(17099) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email', value: email),
-        if (password != null) _LoginLine(label: (mutOn(17101) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password', value: password),
+        _LoginLine(label: (mutOn(17188) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email', value: email),
+        if (password != null) _LoginLine(label: (mutOn(17190) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password', value: password),
       ],
     );
   }

@@ -1,5 +1,7 @@
 import 'package:gymapp_core/mut_switch.dart'; import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/plain_text.dart';
+
 /// Finding a food while the coach types, whatever way they spell it.
 class DietFoodFinder {
   final List<DietFoodOption> foods;
@@ -15,20 +17,20 @@ class DietFoodFinder {
 
   /// What coaches usually put in this meal, to add with one tap.
   List<DietFoodOption> usualFor(String mealType) => [
-        for (final name in (mutOn(9419) ? ((const <String>[])) : (_usual[mealType] ?? const <String>[])))
+        for (final name in (mutOn(9463) ? ((const <String>[])) : (_usual[mealType] ?? const <String>[])))
           for (final food in foods)
-            if ((mutOn(9420) ? (food.nameAr != name) : (food.nameAr == name))) food,
+            if ((mutOn(9464) ? (food.nameAr != name) : (food.nameAr == name))) food,
       ];
 
   /// Foods whose name has every word of [query], the ones starting with it first.
   List<DietFoodOption> search(String query) {
     final words = _words(query);
-    if ((mutOn(9421) ? (!(words.isEmpty)) : mutOn(9422) ? (words.isNotEmpty) : (words.isEmpty))) return const [];
+    if ((mutOn(9465) ? (!(words.isEmpty)) : mutOn(9466) ? (words.isNotEmpty) : (words.isEmpty))) return const [];
     final found = [
       for (final f in foods)
-        if ((mutOn(9423) ? (!(words.every((w) => _has(f, w)))) : mutOn(9424) ? (words.any((w) => _has(f, w))) : (words.every((w) => _has(f, w))))) f,
+        if ((mutOn(9467) ? (!(words.every((w) => _has(f, w)))) : mutOn(9468) ? (words.any((w) => _has(f, w))) : (words.every((w) => _has(f, w))))) f,
     ];
-    int rank(DietFoodOption f) => (mutOn(9425) ? (_plain(f.nameAr).startsWith(words.first) && _plain(f.nameEn).startsWith(words.first)) : ((mutOn(9426) ? (_plain(f.nameAr).endsWith(words.first)) : (_plain(f.nameAr).startsWith((mutOn(9427) ? (words.last) : (words.first))))) || (mutOn(9428) ? (_plain(f.nameEn).endsWith(words.first)) : (_plain(f.nameEn).startsWith((mutOn(9429) ? (words.last) : (words.first))))))) ? (mutOn(9430) ? (1) : (0)) : (mutOn(9431) ? (2) : (1));
+    int rank(DietFoodOption f) => (mutOn(9469) ? (plainText(f.nameAr).startsWith(words.first) && plainText(f.nameEn).startsWith(words.first)) : ((mutOn(9470) ? (plainText(f.nameAr).endsWith(words.first)) : (plainText(f.nameAr).startsWith((mutOn(9471) ? (words.last) : (words.first))))) || (mutOn(9472) ? (plainText(f.nameEn).endsWith(words.first)) : (plainText(f.nameEn).startsWith((mutOn(9473) ? (words.last) : (words.first))))))) ? (mutOn(9474) ? (1) : (0)) : (mutOn(9475) ? (2) : (1));
     return found..sort((a, b) => rank(a).compareTo(rank(b)));
   }
 
@@ -37,8 +39,8 @@ class DietFoodFinder {
   DietFoodModel? read(String text) {
     final typed = _words(text).join(' ');
     final found = search(text);
-    final named = found.where((f) => (mutOn(9432) ? (_plain(f.nameAr) == typed && _plain(f.nameEn) == typed) : ((mutOn(9433) ? (_plain(f.nameAr) != typed) : (_plain(f.nameAr) == typed)) || (mutOn(9434) ? (_plain(f.nameEn) != typed) : (_plain(f.nameEn) == typed)))));
-    if ((mutOn(9435) ? (!(named.isNotEmpty)) : mutOn(9436) ? (named.isEmpty) : (named.isNotEmpty))) return (mutOn(9437) ? (named.last) : (named.first)).portion;
+    final named = found.where((f) => (mutOn(9476) ? (plainText(f.nameAr) == typed && plainText(f.nameEn) == typed) : ((mutOn(9477) ? (plainText(f.nameAr) != typed) : (plainText(f.nameAr) == typed)) || (mutOn(9478) ? (plainText(f.nameEn) != typed) : (plainText(f.nameEn) == typed)))));
+    if ((mutOn(9479) ? (!(named.isNotEmpty)) : mutOn(9480) ? (named.isEmpty) : (named.isNotEmpty))) return (mutOn(9481) ? (named.last) : (named.first)).portion;
     return switch (found) {
       [] => DietFoodModel.typed(text.trim()),
       [final only] => only.portion,
@@ -47,41 +49,27 @@ class DietFoodFinder {
   }
 
   /// How much + adds to [food]: its own step for pieces, a spoon or a serving for the rest.
-  double stepUp(DietFoodModel food) => _step(food, small: (mutOn(9438) ? (food.quantity <= 100) : mutOn(9439) ? (food.quantity >= 100) : (food.quantity < (mutOn(9440) ? (101) : (100)))));
+  double stepUp(DietFoodModel food) => _step(food, small: (mutOn(9482) ? (food.quantity <= 100) : mutOn(9483) ? (food.quantity >= 100) : (food.quantity < (mutOn(9484) ? (101) : (100)))));
 
   /// How much − takes away: what + would have added to get here.
-  double stepDown(DietFoodModel food) => _step(food, small: (mutOn(9441) ? (food.quantity < 100) : mutOn(9442) ? (food.quantity > 100) : (food.quantity <= (mutOn(9443) ? (101) : (100)))));
+  double stepDown(DietFoodModel food) => _step(food, small: (mutOn(9485) ? (food.quantity < 100) : mutOn(9486) ? (food.quantity > 100) : (food.quantity <= (mutOn(9487) ? (101) : (100)))));
 
   double _step(DietFoodModel food, {required bool small}) => switch (food.unit) {
-        'pc' => (mutOn(9444) ? ((1)) : ((mutOn(9445) ? ([for (final f in foods) if (food.name.startsWith('${f.nameAr} (')) f.step].lastOrNull) : ([for (final f in foods) if ((mutOn(9446) ? (!(food.name.startsWith('${f.nameAr} ('))) : mutOn(9447) ? (food.name.endsWith('${f.nameAr} (')) : (food.name.startsWith('${f.nameAr} (')))) f.step].firstOrNull)) ?? (mutOn(9448) ? (2) : (1)))),
-        'ml' => (mutOn(9449) ? (51) : (50)),
-        _ => (mutOn(9450) ? (!(small)) : (small)) ? (mutOn(9451) ? (11) : (10)) : (mutOn(9452) ? (51) : (50)),
+        'pc' => (mutOn(9488) ? ((1)) : ((mutOn(9489) ? ([for (final f in foods) if (food.name.startsWith('${f.nameAr} (')) f.step].lastOrNull) : ([for (final f in foods) if ((mutOn(9490) ? (!(food.name.startsWith('${f.nameAr} ('))) : mutOn(9491) ? (food.name.endsWith('${f.nameAr} (')) : (food.name.startsWith('${f.nameAr} (')))) f.step].firstOrNull)) ?? (mutOn(9492) ? (2) : (1)))),
+        'ml' => (mutOn(9493) ? (51) : (50)),
+        _ => (mutOn(9494) ? (!(small)) : (small)) ? (mutOn(9495) ? (11) : (10)) : (mutOn(9496) ? (51) : (50)),
       };
 
   /// "موزة" finds "موز": one piece is asked for with a ة the list does not have.
   static bool _has(DietFoodOption food, String word) {
-    final name = '${_plain(food.nameAr)} ${_plain(food.nameEn)}';
-    return (mutOn(9453) ? (name.contains(word) && (word.length > 3 && word.endsWith('ه') && name.contains(word.substring(0, word.length - 1)))) : (name.contains(word) || ((mutOn(9454) ? (word.length > 3 && word.endsWith('ه') || name.contains(word.substring(0, word.length - 1))) : ((mutOn(9455) ? (word.length > 3 || word.endsWith('ه')) : ((mutOn(9456) ? (word.length >= 3) : mutOn(9457) ? (word.length <= 3) : (word.length > (mutOn(9458) ? (4) : (3)))) && (mutOn(9459) ? (word.startsWith('ه')) : (word.endsWith('ه'))))) && name.contains(word.substring((mutOn(9460) ? (1) : (0)), (mutOn(9461) ? (word.length + 1) : (word.length - (mutOn(9462) ? (2) : (1)))))))))));
+    final name = '${plainText(food.nameAr)} ${plainText(food.nameEn)}';
+    return (mutOn(9497) ? (name.contains(word) && (word.length > 3 && word.endsWith('ه') && name.contains(word.substring(0, word.length - 1)))) : (name.contains(word) || ((mutOn(9498) ? (word.length > 3 && word.endsWith('ه') || name.contains(word.substring(0, word.length - 1))) : ((mutOn(9499) ? (word.length > 3 || word.endsWith('ه')) : ((mutOn(9500) ? (word.length >= 3) : mutOn(9501) ? (word.length <= 3) : (word.length > (mutOn(9502) ? (4) : (3)))) && (mutOn(9503) ? (word.startsWith('ه')) : (word.endsWith('ه'))))) && name.contains(word.substring((mutOn(9504) ? (1) : (0)), (mutOn(9505) ? (word.length + 1) : (word.length - (mutOn(9506) ? (2) : (1)))))))))));
   }
 
   static List<String> _words(String text) => [
-        for (final w in _plain(text).split(RegExp(r'\s+')))
-          if ((mutOn(9463) ? (!(w.isNotEmpty)) : mutOn(9464) ? (w.isEmpty) : (w.isNotEmpty))) (mutOn(9465) ? ((w)) : (_otherWords[w] ?? w)),
+        for (final w in plainText(text).split(RegExp(r'\s+')))
+          if ((mutOn(9507) ? (!(w.isNotEmpty)) : mutOn(9508) ? (w.isEmpty) : (w.isNotEmpty))) (mutOn(9509) ? ((w)) : (_otherWords[w] ?? w)),
       ];
 
   static const _otherWords = {'ارز': 'رز', 'دجاج': 'فراخ', 'تمر': 'بلح', 'خبز': 'عيش', 'حليب': 'لبن', 'بطاط': 'بطاطس'};
-
-  /// One spelling for أ/إ/آ, ة/ه and ى/ي, no tashkeel, lower case.
-  static String _plain(String text) => (mutOn(9466) ? (text
-      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
-      .replaceAll(RegExp('[أإآ]'), 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll('ى', 'ي')
-      .toUpperCase()) : (text
-      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
-      .replaceAll(RegExp('[أإآ]'), 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll('ى', 'ي')
-      .toLowerCase()))
-      .trim();
 }

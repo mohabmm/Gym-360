@@ -33,9 +33,9 @@ Future<StartChoice?> showStartPlanSheet(BuildContext context,
         {PlanLimit limit = PlanLimit.none, List<PlanLimit> lengths = const []}) =>
     showModalBottomSheet<StartChoice>(
       context: context,
-      isScrollControlled: (mutOn(10163) ? (false) : (true)),
-      showDragHandle: (mutOn(10164) ? (false) : (true)),
-      builder: (_) => FractionallySizedBox(heightFactor: (mutOn(10165) ? (1.85) : (0.85)), child: _StartPlanSheet(limit: limit, lengths: lengths)),
+      isScrollControlled: (mutOn(10206) ? (false) : (true)),
+      showDragHandle: (mutOn(10207) ? (false) : (true)),
+      builder: (_) => FractionallySizedBox(heightFactor: (mutOn(10208) ? (1.85) : (0.85)), child: _StartPlanSheet(limit: limit, lengths: lengths)),
     );
 
 class _StartPlanSheet extends ConsumerStatefulWidget {
@@ -53,24 +53,24 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
       ? widget.limit
       : (widget.lengths.isEmpty ? widget.limit : widget.lengths.first);
 
-  PlanLimit? get _chosen => (mutOn(10166) ? (!(widget.lengths.isEmpty)) : mutOn(10167) ? (widget.lengths.isNotEmpty) : (widget.lengths.isEmpty)) ? null : _length;
+  PlanLimit? get _chosen => (mutOn(10209) ? (!(widget.lengths.isEmpty)) : mutOn(10210) ? (widget.lengths.isNotEmpty) : (widget.lengths.isEmpty)) ? null : _length;
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(10168) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(10211) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TrainerPlanStrings(isArabic);
     final templates = ref.watch(planTemplatesProvider);
     final limit = _chosen ?? widget.limit;
-    final starter = (mutOn(10169) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
+    final starter = (mutOn(10212) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter));
     final limited = limit.isStarterFlow;
     return Directionality(
-      textDirection: (mutOn(10170) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: (mutOn(10213) ? (!(isArabic)) : (isArabic)) ? TextDirection.rtl : TextDirection.ltr,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text((mutOn(10171) ? (!(limited)) : (limited)) ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
-          if ((mutOn(10172) ? (!(limited)) : (limited))) Text(s.limitHint(limit)),
-          if ((mutOn(10173) ? (widget.lengths.length >= 1) : mutOn(10174) ? (widget.lengths.length <= 1) : (widget.lengths.length > 1))) ...[
+          Text((mutOn(10214) ? (!(limited)) : (limited)) ? s.limitTitle(limit) : s.newPlan, style: Theme.of(context).textTheme.titleLarge),
+          if ((mutOn(10215) ? (!(limited)) : (limited))) Text(s.limitHint(limit)),
+          if ((mutOn(10216) ? (widget.lengths.length >= 1) : mutOn(10217) ? (widget.lengths.length <= 1) : (widget.lengths.length > 1))) ...[
             const SizedBox(height: 12),
             Text(s.planLengthLabel, style: Theme.of(context).textTheme.labelLarge),
             Wrap(spacing: 8, children: [
@@ -78,7 +78,7 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
                 ChoiceChip(
                   key: ValueKey('plan-length-${l.apiLength}'),
                   label: Text(s.lengthName(l)),
-                  selected: (mutOn(10175) ? (_length != l) : (_length == l)),
+                  selected: (mutOn(10218) ? (_length != l) : (_length == l)),
                   onSelected: (_) => setState(() => _length = l),
                 ),
             ]),
@@ -88,22 +88,22 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
             child: ListTile(
               key: const ValueKey('start-blank'),
               leading: const Icon(Icons.edit_note),
-              title: Text((mutOn(10176) ? (!(limited)) : (limited)) ? s.limitBlank(limit) : s.startBlank),
-              subtitle: Text((mutOn(10177) ? (limited && limit.isLength) : (limited || limit.isLength)) ? s.limitRules(limit) : s.startBlankHint),
+              title: Text((mutOn(10219) ? (!(limited)) : (limited)) ? s.limitBlank(limit) : s.startBlank),
+              subtitle: Text((mutOn(10220) ? (limited && limit.isLength) : (limited || limit.isLength)) ? s.limitRules(limit) : s.startBlankHint),
               onTap: () => Navigator.pop(context, StartChoice.blank(length: _chosen)),
             ),
           ),
           const SizedBox(height: 16),
-          if ((mutOn(10178) ? (!(starter)) : (starter))) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
+          if ((mutOn(10221) ? (!(starter)) : (starter))) Text(s.starterFromProgramHint, style: Theme.of(context).textTheme.bodySmall),
           ReadyProgramsSection(strings: s, onTap: (p) => Navigator.pop(context, StartChoice.program(p, length: _chosen))),
           const SizedBox(height: 16),
           Text(s.fromTemplate, style: Theme.of(context).textTheme.titleMedium),
-          if ((mutOn(10179) ? (!(starter)) : (starter))) _ProgramsLocked(strings: s) else templates.when(
+          if ((mutOn(10222) ? (!(starter)) : (starter))) _ProgramsLocked(strings: s) else templates.when(
             loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+            error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planTemplatesProvider)),
             data: (list) => Column(children: [
               ..._section(context, s, s.gymTemplates, list.where((t) => t.isGymTemplate)),
-              ..._section(context, s, s.myTemplates, list.where((t) => (mutOn(10180) ? (t.isGymTemplate) : (!t.isGymTemplate)))),
+              ..._section(context, s, s.myTemplates, list.where((t) => (mutOn(10223) ? (t.isGymTemplate) : (!t.isGymTemplate)))),
             ]),
           ),
         ],
@@ -112,7 +112,7 @@ class _StartPlanSheetState extends ConsumerState<_StartPlanSheet> {
   }
 
   List<Widget> _section(BuildContext context, TrainerPlanStrings s, String title, Iterable<PlanTemplateSummaryModel> items) {
-    if ((mutOn(10181) ? (!(items.isEmpty)) : mutOn(10182) ? (items.isNotEmpty) : (items.isEmpty))) return const [];
+    if ((mutOn(10224) ? (!(items.isEmpty)) : mutOn(10225) ? (items.isNotEmpty) : (items.isEmpty))) return const [];
     return [
       Padding(
         padding: const EdgeInsetsDirectional.only(top: 12, bottom: 4),
@@ -154,10 +154,10 @@ class PlanTemplateTile extends StatelessWidget {
     final s = strings;
     return Card(
       child: ListTile(
-        leading: Icon((mutOn(10183) ? (!(template.isGymTemplate)) : (template.isGymTemplate)) ? Icons.storefront_outlined : Icons.person_outline),
+        leading: Icon((mutOn(10226) ? (!(template.isGymTemplate)) : (template.isGymTemplate)) ? Icons.storefront_outlined : Icons.person_outline),
         title: Text(template.displayName(s.isArabic)),
         subtitle: Text('${s.goal(template.goal, template.goalText)} · ${s.daysPerWeek(template.daysPerWeek)} · ${s.weeks(template.durationWeeks)}'),
-        trailing: (mutOn(10184) ? (!(template.isSample)) : (template.isSample)) ? Chip(label: Text(s.sample), visualDensity: VisualDensity.compact) : null,
+        trailing: (mutOn(10227) ? (!(template.isSample)) : (template.isSample)) ? Chip(label: Text(s.sample), visualDensity: VisualDensity.compact) : null,
         onTap: onTap,
       ),
     );

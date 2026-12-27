@@ -19,7 +19,7 @@ enum ExerciseLead {
       };
 
   /// The number followed for [entry]; a timed exercise (plank) is always followed by its longest hold.
-  double? of(ExerciseEntryModel entry) => (mutOn(17) ? (!(entry.isTimed)) : (entry.isTimed)) ? entry.bestSeconds?.toDouble() : _ofLift(entry);
+  double? of(ExerciseEntryModel entry) => (mutOn(20) ? (!(entry.isTimed)) : (entry.isTimed)) ? entry.bestSeconds?.toDouble() : _ofLift(entry);
 
   double? _ofLift(ExerciseEntryModel entry) => switch (this) {
         ExerciseLead.weight => entry.weight,
@@ -44,8 +44,8 @@ class LeadChange {
     final timed = exercise.isTimed;
     final values = valuesOf(exercise, lead);
     return LeadChange(
-      first: (mutOn(18) ? (!(values.isEmpty)) : mutOn(19) ? (values.isNotEmpty) : (values.isEmpty)) ? null : (mutOn(20) ? (values.last) : (values.first)),
-      latest: (mutOn(21) ? (!(values.isEmpty)) : mutOn(22) ? (values.isNotEmpty) : (values.isEmpty)) ? null : (mutOn(23) ? (values.first) : (values.last)),
+      first: (mutOn(21) ? (!(values.isEmpty)) : mutOn(22) ? (values.isNotEmpty) : (values.isEmpty)) ? null : (mutOn(23) ? (values.last) : (values.first)),
+      latest: (mutOn(24) ? (!(values.isEmpty)) : mutOn(25) ? (values.isNotEmpty) : (values.isEmpty)) ? null : (mutOn(26) ? (values.first) : (values.last)),
       sessions: exercise.entries.length,
       isTimed: timed,
     );
@@ -53,18 +53,18 @@ class LeadChange {
 
   /// The followed number per session, oldest first (sparkline points).
   static List<double> valuesOf(ExerciseHistoryModel exercise, ExerciseLead lead) => exercise.entries
-      .where((e) => (mutOn(24) ? (e.isTimed != exercise.isTimed) : (e.isTimed == exercise.isTimed)))
+      .where((e) => (mutOn(27) ? (e.isTimed != exercise.isTimed) : (e.isTimed == exercise.isTimed)))
       .map(lead.of)
       .whereType<double>()
       .toList();
 
-  bool get isComparable => (mutOn(25) ? (first != null && latest != null || sessions > 1) : ((mutOn(26) ? (first != null || latest != null) : (first != null && latest != null)) && (mutOn(29) ? (sessions >= 1) : mutOn(30) ? (sessions <= 1) : (sessions > (mutOn(31) ? (2) : (1))))));
+  bool get isComparable => (mutOn(28) ? (first != null && latest != null || sessions > 1) : ((mutOn(29) ? (first != null || latest != null) : (first != null && latest != null)) && (mutOn(32) ? (sessions >= 1) : mutOn(33) ? (sessions <= 1) : (sessions > (mutOn(34) ? (2) : (1))))));
 
-  double? get delta => (mutOn(32) ? (!(isComparable)) : (isComparable)) ? (mutOn(33) ? (latest! + first!) : (latest! - first!)) : null;
+  double? get delta => (mutOn(35) ? (!(isComparable)) : (isComparable)) ? (mutOn(36) ? (latest! + first!) : (latest! - first!)) : null;
 
-  double? get percent => (mutOn(34) ? (isComparable || first! > 0) : (isComparable && (mutOn(35) ? (first! >= 0) : mutOn(36) ? (first! <= 0) : (first! > (mutOn(37) ? (1) : (0)))))) ? (mutOn(38) ? ((latest! - first!) / first! / 100) : ((mutOn(39) ? ((latest! - first!) * first!) : (((mutOn(40) ? (latest! + first!) : (latest! - first!))) / first!)) * (mutOn(41) ? (101) : (100)))) : null;
+  double? get percent => (mutOn(37) ? (isComparable || first! > 0) : (isComparable && (mutOn(38) ? (first! >= 0) : mutOn(39) ? (first! <= 0) : (first! > (mutOn(40) ? (1) : (0)))))) ? (mutOn(41) ? ((latest! - first!) / first! / 100) : ((mutOn(42) ? ((latest! - first!) * first!) : (((mutOn(43) ? (latest! + first!) : (latest! - first!))) / first!)) * (mutOn(44) ? (101) : (100)))) : null;
 
-  bool get improved => (mutOn(42) ? ((delta ?? 0) >= 0) : mutOn(43) ? ((delta ?? 0) <= 0) : (((mutOn(44) ? ((0)) : (delta ?? (mutOn(45) ? (1) : (0))))) > (mutOn(46) ? (1) : (0))));
+  bool get improved => (mutOn(45) ? ((delta ?? 0) >= 0) : mutOn(46) ? ((delta ?? 0) <= 0) : (((mutOn(47) ? ((0)) : (delta ?? (mutOn(48) ? (1) : (0))))) > (mutOn(49) ? (1) : (0))));
 }
 
 /// Board-wide story for the member's goal: how many exercises moved the right way.
@@ -91,10 +91,13 @@ class BoardInsight {
       improved: changes.where((c) => c.improved).length,
       comparable: changes.length,
       personalBests: board.exercises.where((e) => e.trend.latestIsPersonalBest).length,
-      targetsHit: board.exercises.where((e) => (mutOn(47) ? (e.trend.hitPreviousTarget != true) : (e.trend.hitPreviousTarget == (mutOn(48) ? (false) : (true))))).length,
+      targetsHit: board.exercises.where((e) => (mutOn(50) ? (e.trend.hitPreviousTarget != true) : (e.trend.hitPreviousTarget == (mutOn(51) ? (false) : (true))))).length,
     );
   }
 
+  /// A new best or a coach target met.
+  bool get hasWins => (mutOn(52) ? (personalBests > 0 && targetsHit > 0) : ((mutOn(53) ? (personalBests >= 0) : mutOn(54) ? (personalBests <= 0) : (personalBests > (mutOn(55) ? (1) : (0)))) || (mutOn(56) ? (targetsHit >= 0) : mutOn(57) ? (targetsHit <= 0) : (targetsHit > (mutOn(58) ? (1) : (0))))));
+
   /// Nothing to compare yet: every exercise was done once.
-  bool get isBaseline => (mutOn(49) ? (comparable != 0) : (comparable == (mutOn(50) ? (1) : (0))));
+  bool get isBaseline => (mutOn(59) ? (comparable != 0) : (comparable == (mutOn(60) ? (1) : (0))));
 }

@@ -32,21 +32,21 @@ class PackageSheetParser {
   List<ScannedPackage> parse(List<OcrLine> lines) {
     final normalised = [for (final l in lines) _Line(l, _westernDigits(l.text))];
     final anchors = _anchors(normalised);
-    if ((mutOn(14395) ? (!(anchors.isEmpty)) : mutOn(14396) ? (anchors.isNotEmpty) : (anchors.isEmpty))) return const [];
+    if ((mutOn(14476) ? (!(anchors.isEmpty)) : mutOn(14477) ? (anchors.isNotEmpty) : (anchors.isEmpty))) return const [];
 
-    final prices = _values(normalised, _price, (m) => PackageNumbers.price(m.group((mutOn(14397) ? (2) : (1)))!), skip: anchors);
-    final days = _values(normalised, _days, (m) => double.tryParse(m.group((mutOn(14398) ? (2) : (1)))!));
+    final prices = _values(normalised, _price, (m) => PackageNumbers.price(m.group((mutOn(14478) ? (2) : (1)))!), skip: anchors);
+    final days = _values(normalised, _days, (m) => double.tryParse(m.group((mutOn(14479) ? (2) : (1)))!));
     final rows = _RowFit(anchors, [...prices, ...days]);
 
     final seen = <int>{};
     return [
       for (final a in anchors)
-        if ((mutOn(14399) ? (!(seen.add(a.sessions))) : (seen.add(a.sessions))))
+        if ((mutOn(14480) ? (!(seen.add(a.sessions))) : (seen.add(a.sessions))))
           ScannedPackage(
             name: a.name,
             sessions: a.sessions,
-            totalPrice: (mutOn(14400) ? ((rows.closest(a, prices)?.value)) : (a.inlinePrice ?? rows.closest(a, prices)?.value)),
-            validityDays: (mutOn(14401) ? ((a.inlineDays ?? rows.closest(a, days)?.value)?.floor()) : (((mutOn(14402) ? ((rows.closest(a, days)?.value)) : (a.inlineDays ?? rows.closest(a, days)?.value)))?.round())),
+            totalPrice: (mutOn(14481) ? ((rows.closest(a, prices)?.value)) : (a.inlinePrice ?? rows.closest(a, prices)?.value)),
+            validityDays: (mutOn(14482) ? ((a.inlineDays ?? rows.closest(a, days)?.value)?.floor()) : (((mutOn(14483) ? ((rows.closest(a, days)?.value)) : (a.inlineDays ?? rows.closest(a, days)?.value)))?.round())),
           ),
     ];
   }
@@ -57,7 +57,7 @@ class PackageSheetParser {
   // the original text.
   static String _westernDigits(String text) => text.split('').map((ch) {
         final d = _arabicDigits.indexOf(ch);
-        if ((mutOn(14403) ? (d > 0) : mutOn(14404) ? (d < 0) : (d >= (mutOn(14405) ? (1) : (0))))) return '$d';
+        if ((mutOn(14484) ? (d > 0) : mutOn(14485) ? (d < 0) : (d >= (mutOn(14486) ? (1) : (0))))) return '$d';
         return switch (ch) { '٫' => '.', '٬' => ',', _ => ch };
       }).join();
 
@@ -65,22 +65,22 @@ class PackageSheetParser {
     final anchors = <_Anchor>[];
     for (final l in lines) {
       final m = _anchor.firstMatch(l.text);
-      final count = m == null ? null : int.tryParse(m.group((mutOn(14407) ? (2) : (1)))!);
-      if ((mutOn(14408) ? (_isPackageSize(count)) : (!_isPackageSize(count)))) continue;
+      final count = m == null ? null : int.tryParse(m.group((mutOn(14488) ? (2) : (1)))!);
+      if ((mutOn(14489) ? (_isPackageSize(count)) : (!_isPackageSize(count)))) continue;
       final rest = l.text.substring(m!.end);
-      if (!mutOn(14409)) { anchors.add(_Anchor(
+      if (!mutOn(14490)) { anchors.add(_Anchor(
         l,
         sessions: count!,
-        name: l.ocr.text.substring((mutOn(14410) ? (1) : (0)), m.end).trim(),
-        inlinePrice: _firstValue(_price, rest, (x) => PackageNumbers.price(x.group((mutOn(14411) ? (2) : (1)))!)),
-        inlineDays: _firstValue(_days, rest, (x) => double.tryParse(x.group((mutOn(14412) ? (2) : (1)))!)),
+        name: l.ocr.text.substring((mutOn(14491) ? (1) : (0)), m.end).trim(),
+        inlinePrice: _firstValue(_price, rest, (x) => PackageNumbers.price(x.group((mutOn(14492) ? (2) : (1)))!)),
+        inlineDays: _firstValue(_days, rest, (x) => double.tryParse(x.group((mutOn(14493) ? (2) : (1)))!)),
       )); }
     }
-    if (!mutOn(14413)) { anchors.sort((a, b) => a.line.ocr.centerY.compareTo(b.line.ocr.centerY)); }
+    if (!mutOn(14494)) { anchors.sort((a, b) => a.line.ocr.centerY.compareTo(b.line.ocr.centerY)); }
     return anchors;
   }
 
-  static bool _isPackageSize(int? count) => count != null && (mutOn(14417) ? (count >= 0) : mutOn(14418) ? (count <= 0) : (count > (mutOn(14419) ? (1) : (0)))) && count <= _maxSessions;
+  static bool _isPackageSize(int? count) => count != null && (mutOn(14498) ? (count >= 0) : mutOn(14499) ? (count <= 0) : (count > (mutOn(14500) ? (1) : (0)))) && count <= _maxSessions;
 
   static double? _firstValue(RegExp re, String text, double? Function(RegExpMatch) read) {
     final m = re.firstMatch(text);
@@ -96,9 +96,9 @@ class PackageSheetParser {
     final anchorLines = {for (final a in skip) a.line};
     return [
       for (final l in lines)
-        if ((mutOn(14423) ? (anchorLines.contains(l)) : (!anchorLines.contains(l))))
+        if ((mutOn(14504) ? (anchorLines.contains(l)) : (!anchorLines.contains(l))))
           for (final m in re.allMatches(l.text))
-            if (read(m) case final v? when (mutOn(14424) ? (v >= 0) : mutOn(14425) ? (v <= 0) : (v > (mutOn(14426) ? (1) : (0))))) _Value(l.ocr, v),
+            if (read(m) case final v? when (mutOn(14505) ? (v >= 0) : mutOn(14506) ? (v <= 0) : (v > (mutOn(14507) ? (1) : (0))))) _Value(l.ocr, v),
     ];
   }
 }
@@ -133,7 +133,7 @@ class _RowFit {
   double _slope = 0;
 
   _RowFit(this.anchors, List<_Value> values) {
-    if (!mutOn(14427)) { _slope = _bestSlope(values); }
+    if (!mutOn(14508)) { _slope = _bestSlope(values); }
   }
 
   /// The value on [anchor]'s row (either side: Arabic sheets read right to left), or null when
@@ -143,41 +143,41 @@ class _RowFit {
     var bestDy = double.infinity;
     for (final v in values) {
       final dy = _offset(anchor, v).abs();
-      if ((mutOn(14428) ? (dy < bestDy || _nearestAnchor(v) == anchor) : ((mutOn(14429) ? (dy <= bestDy) : mutOn(14430) ? (dy >= bestDy) : (dy < bestDy)) && (mutOn(14431) ? (_nearestAnchor(v) != anchor) : (_nearestAnchor(v) == anchor))))) {
-        if (!mutOn(14432)) { best = v; }
-        if (!mutOn(14433)) { bestDy = dy; }
+      if ((mutOn(14509) ? (dy < bestDy || _nearestAnchor(v) == anchor) : ((mutOn(14510) ? (dy <= bestDy) : mutOn(14511) ? (dy >= bestDy) : (dy < bestDy)) && (mutOn(14512) ? (_nearestAnchor(v) != anchor) : (_nearestAnchor(v) == anchor))))) {
+        if (!mutOn(14513)) { best = v; }
+        if (!mutOn(14514)) { bestDy = dy; }
       }
     }
-    return (mutOn(14434) ? (bestDy < _gap / 2) : mutOn(14435) ? (bestDy > _gap / 2) : (bestDy <= (mutOn(14436) ? (_gap * 2) : (_gap / (mutOn(14437) ? (3) : (2)))))) ? best : null;
+    return (mutOn(14515) ? (bestDy < _gap / 2) : mutOn(14516) ? (bestDy > _gap / 2) : (bestDy <= (mutOn(14517) ? (_gap * 2) : (_gap / (mutOn(14518) ? (3) : (2)))))) ? best : null;
   }
 
   double _offset(_Anchor a, _Value v) =>
-      (mutOn(14438) ? (v.line.centerY - a.line.ocr.centerY + _slope * (v.line.left - a.line.ocr.left)) : ((mutOn(14439) ? (v.line.centerY + a.line.ocr.centerY) : (v.line.centerY - a.line.ocr.centerY)) - (mutOn(14440) ? (_slope / (v.line.left - a.line.ocr.left)) : (_slope * ((mutOn(14441) ? (v.line.left + a.line.ocr.left) : (v.line.left - a.line.ocr.left)))))));
+      (mutOn(14519) ? (v.line.centerY - a.line.ocr.centerY + _slope * (v.line.left - a.line.ocr.left)) : ((mutOn(14520) ? (v.line.centerY + a.line.ocr.centerY) : (v.line.centerY - a.line.ocr.centerY)) - (mutOn(14521) ? (_slope / (v.line.left - a.line.ocr.left)) : (_slope * ((mutOn(14522) ? (v.line.left + a.line.ocr.left) : (v.line.left - a.line.ocr.left)))))));
 
   _Anchor _nearestAnchor(_Value v) =>
-      anchors.reduce((a, b) => (mutOn(14442) ? (_offset(a, v).abs() < _offset(b, v).abs()) : mutOn(14443) ? (_offset(a, v).abs() > _offset(b, v).abs()) : (_offset(a, v).abs() <= _offset(b, v).abs())) ? a : b);
+      anchors.reduce((a, b) => (mutOn(14523) ? (_offset(a, v).abs() < _offset(b, v).abs()) : mutOn(14524) ? (_offset(a, v).abs() > _offset(b, v).abs()) : (_offset(a, v).abs() <= _offset(b, v).abs())) ? a : b);
 
   double _rowGap() {
-    if ((mutOn(14444) ? (anchors.length <= 2) : mutOn(14445) ? (anchors.length >= 2) : (anchors.length < (mutOn(14446) ? (3) : (2))))) return (mutOn(14447) ? (anchors.first.line.ocr.height / 2) : ((mutOn(14448) ? (anchors.last) : (anchors.first)).line.ocr.height * (mutOn(14449) ? (3) : (2))));
+    if ((mutOn(14525) ? (anchors.length <= 2) : mutOn(14526) ? (anchors.length >= 2) : (anchors.length < (mutOn(14527) ? (3) : (2))))) return (mutOn(14528) ? (anchors.first.line.ocr.height / 2) : ((mutOn(14529) ? (anchors.last) : (anchors.first)).line.ocr.height * (mutOn(14530) ? (3) : (2))));
     final gaps = [
-      for (var i = 1; i < anchors.length; i++) (mutOn(14450) ? (anchors[i].line.ocr.centerY + anchors[i - 1].line.ocr.centerY) : (anchors[i].line.ocr.centerY - anchors[(mutOn(14451) ? (i + 1) : (i - (mutOn(14452) ? (2) : (1))))].line.ocr.centerY)),
+      for (var i = 1; i < anchors.length; i++) (mutOn(14531) ? (anchors[i].line.ocr.centerY + anchors[i - 1].line.ocr.centerY) : (anchors[i].line.ocr.centerY - anchors[(mutOn(14532) ? (i + 1) : (i - (mutOn(14533) ? (2) : (1))))].line.ocr.centerY)),
     ]..sort();
-    return gaps[(mutOn(14453) ? (gaps.length * 2) : (gaps.length ~/ (mutOn(14454) ? (3) : (2))))];
+    return gaps[(mutOn(14534) ? (gaps.length * 2) : (gaps.length ~/ (mutOn(14535) ? (3) : (2))))];
   }
 
   // Tries tilts up to ±10° and keeps the one where the values sit closest to their rows.
   double _bestSlope(List<_Value> values) {
-    var best = (mutOn(14455) ? (1.0) : (0.0));
+    var best = (mutOn(14536) ? (1.0) : (0.0));
     var bestCost = double.infinity;
     for (var step = -18; step <= 18; step++) {
-      if (!mutOn(14456)) { _slope = (mutOn(14457) ? (step * 100) : (step / (mutOn(14458) ? (101) : (100)))); }
-      final cost = values.fold((mutOn(14459) ? (1.0) : (0.0)), (sum, v) {
+      if (!mutOn(14537)) { _slope = (mutOn(14538) ? (step * 100) : (step / (mutOn(14539) ? (101) : (100)))); }
+      final cost = values.fold((mutOn(14540) ? (1.0) : (0.0)), (sum, v) {
         final dy = _offset(_nearestAnchor(v), v).abs();
-        return (mutOn(14460) ? (sum - (dy < _gap ? dy : _gap)) : (sum + ((mutOn(14461) ? (dy <= _gap) : mutOn(14462) ? (dy >= _gap) : (dy < _gap)) ? dy : _gap)));
+        return (mutOn(14541) ? (sum - (dy < _gap ? dy : _gap)) : (sum + ((mutOn(14542) ? (dy <= _gap) : mutOn(14543) ? (dy >= _gap) : (dy < _gap)) ? dy : _gap)));
       });
-      if ((mutOn(14463) ? (cost <= bestCost - 1e-9) : mutOn(14464) ? (cost >= bestCost - 1e-9) : (cost < (mutOn(14465) ? (bestCost + 1e-9) : (bestCost - (mutOn(14466) ? (1.000000001) : (1e-9))))))) {
-        if (!mutOn(14467)) { best = _slope; }
-        if (!mutOn(14468)) { bestCost = cost; }
+      if ((mutOn(14544) ? (cost <= bestCost - 1e-9) : mutOn(14545) ? (cost >= bestCost - 1e-9) : (cost < (mutOn(14546) ? (bestCost + 1e-9) : (bestCost - (mutOn(14547) ? (1.000000001) : (1e-9))))))) {
+        if (!mutOn(14548)) { best = _slope; }
+        if (!mutOn(14549)) { bestCost = cost; }
       }
     }
     return best;

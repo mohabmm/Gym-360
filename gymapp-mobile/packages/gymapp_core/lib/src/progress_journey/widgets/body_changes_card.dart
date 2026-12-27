@@ -38,7 +38,7 @@ class BodyChangesCard extends StatelessWidget {
             textAlign: TextAlign.end,
             style: text.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: (mutOn(2087) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? context.goodText : context.mutedText,
+              color: (mutOn(2109) ? (change.tone != ChangeTone.good) : (change.tone == ChangeTone.good)) ? context.goodText : context.mutedText,
             ),
           ),
         ),

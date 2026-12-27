@@ -26,31 +26,31 @@ class _RecurringSessionScreenState
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(10614) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(10657) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
     final clientsAsync = ref.watch(clientRosterProvider);
 
-    final dayNames = (mutOn(10615) ? (!(isArabic)) : (isArabic))
+    final dayNames = (mutOn(10658) ? (!(isArabic)) : (isArabic))
         ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
         : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     return Scaffold(
       appBar: AppBar(
         title:
-            Text((mutOn(10616) ? (!(isArabic)) : (isArabic)) ? 'جلسات متكررة' : 'Recurring Sessions'),
+            Text((mutOn(10659) ? (!(isArabic)) : (isArabic)) ? 'جلسات متكررة' : 'Recurring Sessions'),
       ),
       body: TabletBody(child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            (mutOn(10617) ? (!(isArabic)) : (isArabic)) ? 'اختر العميل' : 'Select Client',
+            (mutOn(10660) ? (!(isArabic)) : (isArabic)) ? 'اختر العميل' : 'Select Client',
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
           clientsAsync.whenLastData(
             data: (clients) => DropdownButtonFormField<String>(
               value: _selectedClientId,
-              hint: Text((mutOn(10618) ? (!(isArabic)) : (isArabic)) ? 'اختر عميلا' : 'Select a client'),
+              hint: Text((mutOn(10661) ? (!(isArabic)) : (isArabic)) ? 'اختر عميلا' : 'Select a client'),
               items: clients
                   .map((c) => DropdownMenuItem(
                         value: c.user.id,
@@ -68,7 +68,7 @@ class _RecurringSessionScreenState
           const SizedBox(height: 16),
 
           Text(
-            (mutOn(10619) ? (!(isArabic)) : (isArabic)) ? 'يوم الأسبوع' : 'Day of Week',
+            (mutOn(10662) ? (!(isArabic)) : (isArabic)) ? 'يوم الأسبوع' : 'Day of Week',
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
@@ -90,7 +90,7 @@ class _RecurringSessionScreenState
 
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text((mutOn(10620) ? (!(isArabic)) : (isArabic)) ? 'الوقت' : 'Time',
+            title: Text((mutOn(10663) ? (!(isArabic)) : (isArabic)) ? 'الوقت' : 'Time',
                 style: theme.textTheme.titleSmall),
             subtitle: Text(_selectedTime.format(context)),
             trailing: const Icon(Icons.access_time),
@@ -99,7 +99,7 @@ class _RecurringSessionScreenState
                 context: context,
                 initialTime: _selectedTime,
               );
-              if (t != null) if (!mutOn(10622)) { setState(() => _selectedTime = t); }
+              if (t != null) if (!mutOn(10665)) { setState(() => _selectedTime = t); }
             },
           ),
           const Divider(),
@@ -107,14 +107,14 @@ class _RecurringSessionScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text((mutOn(10623) ? (!(isArabic)) : (isArabic)) ? 'المدة (دقائق)' : 'Duration (min)',
+              Text((mutOn(10666) ? (!(isArabic)) : (isArabic)) ? 'المدة (دقائق)' : 'Duration (min)',
                   style: theme.textTheme.titleSmall),
               Row(children: [
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: (mutOn(10624) ? (_durationMinutes >= 30) : mutOn(10625) ? (_durationMinutes <= 30) : (_durationMinutes > 30))
+                  onPressed: (mutOn(10667) ? (_durationMinutes >= 30) : mutOn(10668) ? (_durationMinutes <= 30) : (_durationMinutes > 30))
                       ? () =>
-                          setState(() => (mutOn(10626) ? (_durationMinutes += 15) : (_durationMinutes -= 15)))
+                          setState(() => (mutOn(10669) ? (_durationMinutes += 15) : (_durationMinutes -= 15)))
                       : null,
                 ),
                 Text('$_durationMinutes',
@@ -122,7 +122,7 @@ class _RecurringSessionScreenState
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
                   onPressed: () =>
-                      setState(() => (mutOn(10627) ? (_durationMinutes -= 15) : (_durationMinutes += 15))),
+                      setState(() => (mutOn(10670) ? (_durationMinutes -= 15) : (_durationMinutes += 15))),
                 ),
               ]),
             ],
@@ -132,12 +132,12 @@ class _RecurringSessionScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text((mutOn(10628) ? (!(isArabic)) : (isArabic)) ? 'عدد الجلسات' : 'Session Count',
+              Text((mutOn(10671) ? (!(isArabic)) : (isArabic)) ? 'عدد الجلسات' : 'Session Count',
                   style: theme.textTheme.titleSmall),
               Row(children: [
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: (mutOn(10629) ? (_recurrenceCount >= 1) : mutOn(10630) ? (_recurrenceCount <= 1) : (_recurrenceCount > 1))
+                  onPressed: (mutOn(10672) ? (_recurrenceCount >= 1) : mutOn(10673) ? (_recurrenceCount <= 1) : (_recurrenceCount > 1))
                       ? () =>
                           setState(() => _recurrenceCount--)
                       : null,
@@ -148,7 +148,7 @@ class _RecurringSessionScreenState
                   icon: const Icon(Icons.add_circle_outline),
                   // BE caps WeeksAhead at 12 (rejects more with a 400); keep
                   // the stepper in range so the trainer never hits that error.
-                  onPressed: (mutOn(10631) ? (_recurrenceCount <= 12) : mutOn(10632) ? (_recurrenceCount >= 12) : (_recurrenceCount < 12))
+                  onPressed: (mutOn(10674) ? (_recurrenceCount <= 12) : mutOn(10675) ? (_recurrenceCount >= 12) : (_recurrenceCount < 12))
                       ? () => setState(() => _recurrenceCount++)
                       : null,
                 ),
@@ -158,9 +158,9 @@ class _RecurringSessionScreenState
 
           const SizedBox(height: 32),
           AppButton(
-            text: (mutOn(10633) ? (!(isArabic)) : (isArabic)) ? 'إنشاء الجلسات' : 'Create Sessions',
+            text: (mutOn(10676) ? (!(isArabic)) : (isArabic)) ? 'إنشاء الجلسات' : 'Create Sessions',
             onPressed:
-                ((mutOn(10634) ? (_isSaving && _selectedClientId == null) : (_isSaving || _selectedClientId == null))) ? null : _save,
+                ((mutOn(10677) ? (_isSaving && _selectedClientId == null) : (_isSaving || _selectedClientId == null))) ? null : _save,
             isLoading: _isSaving,
           ),
         ],
@@ -172,35 +172,35 @@ class _RecurringSessionScreenState
     final clientId = _selectedClientId;
     // A second tap before the button is redrawn as busy must not book the sessions twice.
     if (_isSaving || clientId == null) return;
-    final isArabic = (mutOn(10638) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(10681) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final messenger = ScaffoldMessenger.of(context);
-    if (!mutOn(10639)) { setState(() => _isSaving = (mutOn(10640) ? (false) : (true))); }
+    if (!mutOn(10682)) { setState(() => _isSaving = (mutOn(10683) ? (false) : (true))); }
     try {
-      if (!mutOn(10641)) { await _book(clientId); }
+      if (!mutOn(10684)) { await _book(clientId); }
       // The new sessions show on the schedule, on Home and on the client's page at once.
-      if (!mutOn(10642)) { refreshCoachLists(ref.invalidate); }
-      if (!mutOn(10643)) { ref.invalidate(clientDetailProvider(clientId)); }
-      if (!mutOn(10644)) { messenger.showSnackBar(SnackBar(content: Text(_bookedText(isArabic)))); }
-      if ((mutOn(10645) ? (!(mounted)) : (mounted))) if (!mutOn(10646)) { Navigator.of(context).pop(); }
+      if (!mutOn(10685)) { refreshCoachLists(ref.invalidate); }
+      if (!mutOn(10686)) { ref.invalidate(clientDetailProvider(clientId)); }
+      if (!mutOn(10687)) { messenger.showSnackBar(SnackBar(content: Text(_bookedText(isArabic)))); }
+      if ((mutOn(10688) ? (!(mounted)) : (mounted))) if (!mutOn(10689)) { Navigator.of(context).pop(); }
     } catch (e) {
-      if (!mutOn(10647)) { messenger.showSnackBar(SnackBar(
+      if (!mutOn(10690)) { messenger.showSnackBar(SnackBar(
         content: Text(failureText(e,
             isArabic: isArabic, ar: 'ما قدرناش نحجز الحصص. جرّب تاني.', en: 'Could not book the sessions. Try again.')),
       )); }
     } finally {
-      if ((mutOn(10648) ? (!(mounted)) : (mounted))) if (!mutOn(10649)) { setState(() => _isSaving = (mutOn(10650) ? (true) : (false))); }
+      if ((mutOn(10691) ? (!(mounted)) : (mounted))) if (!mutOn(10692)) { setState(() => _isSaving = (mutOn(10693) ? (true) : (false))); }
     }
   }
 
-  String _bookedText(bool isArabic) => (mutOn(10651) ? (!(isArabic)) : (isArabic))
+  String _bookedText(bool isArabic) => (mutOn(10694) ? (!(isArabic)) : (isArabic))
       ? 'تم حجز ${sessionsAr(_recurrenceCount)}'
-      : 'Booked $_recurrenceCount ${(mutOn(10652) ? (_recurrenceCount != 1) : (_recurrenceCount == 1)) ? 'session' : 'sessions'}';
+      : 'Booked $_recurrenceCount ${(mutOn(10695) ? (_recurrenceCount != 1) : (_recurrenceCount == 1)) ? 'session' : 'sessions'}';
 
   Future<void> _book(String clientId) {
     final trainerId = ref.read(authProvider).user?.id;
     final gymId = ref.read(activeGymIdProvider);
-    if ((mutOn(10653) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
-      if (!mutOn(10656)) { throw StateError('No authenticated trainer or active gym'); }
+    if ((mutOn(10696) ? (trainerId == null && gymId == null) : (trainerId == null || gymId == null))) {
+      if (!mutOn(10699)) { throw StateError('No authenticated trainer or active gym'); }
     }
     String two(int n) => n.toString().padLeft(2, '0');
     return ref.read(apiClientProvider).postVoid(

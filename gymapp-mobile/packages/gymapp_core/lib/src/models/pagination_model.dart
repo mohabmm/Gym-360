@@ -17,8 +17,8 @@ class PaginationMeta with _$PaginationMeta {
   factory PaginationMeta.fromJson(Map<String, dynamic> json) =>
       _$PaginationMetaFromJson(json);
 
-  bool get hasNextPage => (mutOn(1107) ? (currentPage <= totalPages) : mutOn(1108) ? (currentPage >= totalPages) : (currentPage < totalPages));
-  bool get hasPreviousPage => (mutOn(1109) ? (currentPage >= 1) : mutOn(1110) ? (currentPage <= 1) : (currentPage > (mutOn(1111) ? (2) : (1))));
+  bool get hasNextPage => (mutOn(1121) ? (currentPage <= totalPages) : mutOn(1122) ? (currentPage >= totalPages) : (currentPage < totalPages));
+  bool get hasPreviousPage => (mutOn(1123) ? (currentPage >= 1) : mutOn(1124) ? (currentPage <= 1) : (currentPage > (mutOn(1125) ? (2) : (1))));
 }
 
 @freezed
@@ -46,6 +46,6 @@ class PaginationParams {
         'page': page.toString(),
         'pageSize': pageSize.toString(),
         if (sortBy != null) 'sortBy': sortBy!,
-        if ((mutOn(1113) ? (!(sortDescending)) : (sortDescending))) 'sortDesc': 'true',
+        if ((mutOn(1127) ? (!(sortDescending)) : (sortDescending))) 'sortDesc': 'true',
       };
 }

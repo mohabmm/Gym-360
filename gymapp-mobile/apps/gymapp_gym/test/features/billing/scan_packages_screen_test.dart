@@ -33,6 +33,9 @@ const _firstGymSheet = [
 const _existingTen = SessionPackageTemplateModel(
   id: 'tpl-10', gymId: 'gym-1', name: '10 sessions', sessionCount: 10, totalPrice: 1500, currency: 'EGP');
 
+/// The one package name the fake server says no to.
+const _refused = 'Refused 30';
+
 Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
   WidgetTester tester, {
   List<ScannedPackage> rows = _firstGymSheet,
@@ -40,7 +43,10 @@ Future<(TestApiClient, _FakeReader, List<ImageSource>)> _pump(
   bool onWebLink = false,
 }) async {
   final t = buildTestApiClient();
-  t.adapter.onPost(ApiEndpoints.packageTemplates, respond: (_) => t.adapter.created('tpl-new'));
+  t.adapter.onPost(
+    ApiEndpoints.packageTemplates,
+    respond: (r) => r.bodyAsMap!['name'] == _refused ? t.adapter.error(500) : t.adapter.created('tpl-new'),
+  );
   final reader = _FakeReader(rows);
   final sources = <ImageSource>[];
   tester.view.physicalSize = const Size(1200, 2400);
@@ -125,6 +131,26 @@ void main() {
     expect(posts.every((b) => b['gymId'] == 'gym-1'), isTrue);
     expect(find.text('2 packages added'), findsOneWidget);
     expect(find.byKey(const Key('scan_save')), findsNothing, reason: 'back on Package Templates');
+  });
+
+  group('what can go wrong', _whatCanGoWrongTests);
+}
+
+void _whatCanGoWrongTests() {
+  testWidgets('one package refused: the desk is told which, and trying again does not add the saved one twice', (tester) async {
+    final (t, _, _) = await _pump(tester);
+    await tester.enterText(_field('scan_name_2'), _refused);
+    await tester.enterText(_field('scan_price_2'), '3600');
+    await tester.tap(find.byKey(const Key('scan_save')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1 added, failed:\n$_refused'), findsOneWidget);
+    expect([for (final i in [1, 2]) tester.widget<Checkbox>(find.byKey(Key('scan_include_$i'))).value], [false, true]);
+
+    await tester.tap(find.byKey(const Key('scan_save')));
+    await tester.pumpAndSettle();
+    final sent = t.adapter.recorded.where((r) => r.method == 'POST').map((r) => (r.body as Map)['name']);
+    expect(sent, ['20 Sessions', _refused, _refused]);
   });
 
   testWidgets('a ticked row with no price is not sent; staff are told to fill it in', (tester) async {

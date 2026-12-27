@@ -42,7 +42,7 @@ class DietPlanCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
-          if ((mutOn(9546) ? (!(target.isNotEmpty)) : mutOn(9547) ? (target.isEmpty) : (target.isNotEmpty))) Text(target, style: text.bodySmall),
+          if ((mutOn(9589) ? (!(target.isNotEmpty)) : mutOn(9590) ? (target.isEmpty) : (target.isNotEmpty))) Text(target, style: text.bodySmall),
         ]),
       ),
       _edit(context),
@@ -61,7 +61,7 @@ class DietPlanCard extends StatelessWidget {
     const key = Key('client-diet-edit');
     const icon = Icon(Icons.edit_rounded, size: 18);
     final room = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1);
-    if ((mutOn(9548) ? (room <= 340) : mutOn(9549) ? (room >= 340) : (room < 340))) return IconButton(key: key, tooltip: s.editDiet, color: context.linkText, onPressed: onEdit, icon: icon);
+    if ((mutOn(9591) ? (room <= 340) : mutOn(9592) ? (room >= 340) : (room < 340))) return IconButton(key: key, tooltip: s.editDiet, color: context.linkText, onPressed: onEdit, icon: icon);
     return TextButton.icon(
       key: key,
       style: TextButton.styleFrom(foregroundColor: context.linkText, padding: const EdgeInsets.symmetric(horizontal: 8)),
@@ -105,14 +105,14 @@ class _TodayMeals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = (mutOn(9550) ? (plan.days.where((d) => d.weekdayIndex == DateTime.now().weekday % 7).lastOrNull) : (plan.days.where((d) => (mutOn(9551) ? (d.weekdayIndex != DateTime.now().weekday % 7) : (d.weekdayIndex == DateTime.now().weekday % 7))).firstOrNull));
+    final today = (mutOn(9593) ? (plan.days.where((d) => d.weekdayIndex == DateTime.now().weekday % 7).lastOrNull) : (plan.days.where((d) => (mutOn(9594) ? (d.weekdayIndex != DateTime.now().weekday % 7) : (d.weekdayIndex == DateTime.now().weekday % 7))).firstOrNull));
     final text = Theme.of(context).textTheme;
     return _Fold(
       key: const Key('client-diet-today'),
       title: s.todayMeals,
       open: true,
       children: [
-        if (today == null || (mutOn(9554) ? (today.meals.isNotEmpty) : (today.meals.isEmpty))) Text(s.noMealsToday, style: text.bodySmall),
+        if (today == null || (mutOn(9597) ? (today.meals.isNotEmpty) : (today.meals.isEmpty))) Text(s.noMealsToday, style: text.bodySmall),
         for (final meal in today?.meals ?? const <DietMealModel>[])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -120,7 +120,7 @@ class _TodayMeals extends StatelessWidget {
               Flexible(flex: 2, fit: FlexFit.tight, child: Text(s.slot(meal), style: text.bodySmall)),
               Flexible(flex: 7, fit: FlexFit.tight, child: Text(meal.plateName(s.isArabic), style: text.bodyMedium)),
               const SizedBox(width: 8),
-              if ((mutOn(9555) ? (meal.calories >= 0) : mutOn(9556) ? (meal.calories <= 0) : (meal.calories > 0))) Text('${(mutOn(9557) ? (meal.calories.floor()) : (meal.calories.round()))}', style: text.titleMedium),
+              if ((mutOn(9598) ? (meal.calories >= 0) : mutOn(9599) ? (meal.calories <= 0) : (meal.calories > 0))) Text('${(mutOn(9600) ? (meal.calories.floor()) : (meal.calories.round()))}', style: text.titleMedium),
             ]),
           ),
       ],
@@ -137,7 +137,7 @@ class _WholePlan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if ((mutOn(9558) ? (!(draft.meals.isEmpty)) : mutOn(9559) ? (draft.meals.isNotEmpty) : (draft.meals.isEmpty))) return const SizedBox.shrink();
+    if ((mutOn(9601) ? (!(draft.meals.isEmpty)) : mutOn(9602) ? (draft.meals.isNotEmpty) : (draft.meals.isEmpty))) return const SizedBox.shrink();
     return _Fold(
       key: const Key('client-diet-meals'),
       title: s.planMeals,

@@ -10,7 +10,7 @@ import '../../theme/surface_tones.dart';
 Future<void> showMilestoneSheet(BuildContext context, {required Milestone milestone, required ExerciseProgressStrings strings}) =>
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: (mutOn(839) ? (false) : (true)),
+      showDragHandle: (mutOn(853) ? (false) : (true)),
       builder: (_) => MilestoneSheet(milestone: milestone, strings: strings),
     );
 
@@ -27,7 +27,7 @@ class MilestoneSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
-          mainAxisSize: (mutOn(840) ? (MainAxisSize.max) : (MainAxisSize.min)),
+          mainAxisSize: (mutOn(854) ? (MainAxisSize.max) : (MainAxisSize.min)),
           children: [
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.4, end: 1),
@@ -37,7 +37,7 @@ class MilestoneSheet extends StatelessWidget {
               child: CircleAvatar(
                 radius: 44,
                 backgroundColor: AppColors.accentGold,
-                child: Icon((mutOn(841) ? (!(milestone.isSessions)) : (milestone.isSessions)) ? Icons.workspace_premium : Icons.fitness_center, size: 44, color: AppColors.secondary),
+                child: Icon((mutOn(855) ? (!(milestone.isSessions)) : (milestone.isSessions)) ? Icons.workspace_premium : Icons.fitness_center, size: 44, color: AppColors.secondary),
               ),
             ),
             const SizedBox(height: 16),

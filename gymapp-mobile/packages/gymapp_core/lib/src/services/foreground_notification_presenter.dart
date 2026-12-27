@@ -30,29 +30,29 @@ class ForegroundNotificationPresenter {
   bool _ready = false;
 
   ForegroundNotificationPresenter({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = (mutOn(2601) ? ((FlutterLocalNotificationsPlugin())) : (plugin ?? FlutterLocalNotificationsPlugin()));
+      : _plugin = (mutOn(2616) ? ((FlutterLocalNotificationsPlugin())) : (plugin ?? FlutterLocalNotificationsPlugin()));
 
-  bool get _isAndroid => (mutOn(2602) ? (defaultTargetPlatform != TargetPlatform.android) : (defaultTargetPlatform == TargetPlatform.android));
+  bool get _isAndroid => (mutOn(2617) ? (defaultTargetPlatform != TargetPlatform.android) : (defaultTargetPlatform == TargetPlatform.android));
 
   /// Creates the Android channel and wires taps on the banner back to
   /// [onTap] with the original FCM data map.
   Future<void> initialize({
     required void Function(Map<String, dynamic> data) onTap,
   }) async {
-    if ((mutOn(2603) ? (!_isAndroid && _ready) : ((mutOn(2604) ? (_isAndroid) : (!_isAndroid)) || _ready))) return;
+    if ((mutOn(2618) ? (!_isAndroid && _ready) : ((mutOn(2619) ? (_isAndroid) : (!_isAndroid)) || _ready))) return;
     try {
-      if (!mutOn(2605)) { await _plugin.initialize(
+      if (!mutOn(2620)) { await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
         onDidReceiveNotificationResponse: (response) =>
             onTap(decodePayload(response.payload)),
       ); }
-      if (!mutOn(2606)) { await _plugin
+      if (!mutOn(2621)) { await _plugin
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()
           ?.createNotificationChannel(_channel); }
-      if (!mutOn(2607)) { _ready = (mutOn(2608) ? (false) : (true)); }
+      if (!mutOn(2622)) { _ready = (mutOn(2623) ? (false) : (true)); }
     } catch (e) {
       debugPrint('[ForegroundNotificationPresenter] init failed: $e');
     }
@@ -62,8 +62,8 @@ class ForegroundNotificationPresenter {
   /// Data-only (silent) pushes such as config_refresh are ignored.
   Future<void> show(RemoteMessage message) async {
     final notification = message.notification;
-    if ((mutOn(2610) ? (_ready) : (!_ready)) || notification == null) return;
-    if (!mutOn(2612)) { await _plugin.show(
+    if ((mutOn(2625) ? (_ready) : (!_ready)) || notification == null) return;
+    if (!mutOn(2627)) { await _plugin.show(
       id: notification.hashCode,
       title: notification.title,
       body: notification.body,
@@ -83,7 +83,7 @@ class ForegroundNotificationPresenter {
   /// Decodes the JSON payload stored on a local notification back to the
   /// FCM data map. Malformed or missing payloads decode to an empty map.
   static Map<String, dynamic> decodePayload(String? payload) {
-    if (payload == null || (mutOn(2615) ? (payload.isNotEmpty) : (payload.isEmpty))) return const {};
+    if (payload == null || (mutOn(2630) ? (payload.isNotEmpty) : (payload.isEmpty))) return const {};
     try {
       final decoded = jsonDecode(payload);
       return decoded is Map<String, dynamic> ? decoded : const {};

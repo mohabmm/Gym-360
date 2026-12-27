@@ -36,12 +36,12 @@ class NutritionRemoteDataSource {
   /// `DELETE /nutrition/food-log/meals/{mealId}/items/{index}`.
   Future<void> deleteFoodEntry(String entryId) async {
     final sep = entryId.lastIndexOf(':');
-    if ((mutOn(5250) ? (sep <= 0 && sep == entryId.length - 1) : ((mutOn(5251) ? (sep < 0) : mutOn(5252) ? (sep > 0) : (sep <= (mutOn(5253) ? (1) : (0)))) || (mutOn(5254) ? (sep != entryId.length - 1) : (sep == (mutOn(5255) ? (entryId.length + 1) : (entryId.length - (mutOn(5256) ? (2) : (1))))))))) {
-      if (!mutOn(5257)) { throw ArgumentError('Invalid food entry id: "$entryId"'); }
+    if ((mutOn(5265) ? (sep <= 0 && sep == entryId.length - 1) : ((mutOn(5266) ? (sep < 0) : mutOn(5267) ? (sep > 0) : (sep <= (mutOn(5268) ? (1) : (0)))) || (mutOn(5269) ? (sep != entryId.length - 1) : (sep == (mutOn(5270) ? (entryId.length + 1) : (entryId.length - (mutOn(5271) ? (2) : (1))))))))) {
+      if (!mutOn(5272)) { throw ArgumentError('Invalid food entry id: "$entryId"'); }
     }
-    final mealId = entryId.substring((mutOn(5258) ? (1) : (0)), sep);
-    final index = entryId.substring((mutOn(5259) ? (sep - 1) : (sep + (mutOn(5260) ? (2) : (1)))));
-    if (!mutOn(5261)) { await _apiClient.delete('${ApiEndpoints.foodLog}/meals/$mealId/items/$index'); }
+    final mealId = entryId.substring((mutOn(5273) ? (1) : (0)), sep);
+    final index = entryId.substring((mutOn(5274) ? (sep - 1) : (sep + (mutOn(5275) ? (2) : (1)))));
+    if (!mutOn(5276)) { await _apiClient.delete('${ApiEndpoints.foodLog}/meals/$mealId/items/$index'); }
   }
 
   Future<WaterLogModel> getWaterLog(DailyLogQuery query) async {
@@ -84,7 +84,7 @@ class NutritionRemoteDataSource {
 /// A bare list, or the `items` of a paged `{ items: [...] }` payload.
 List<dynamic> _itemsOf(dynamic data) {
   if (data is List) return data;
-  if ((mutOn(5263) ? (data is Map || data['items'] is List) : (data is Map && data['items'] is List))) return data['items'] as List;
+  if ((mutOn(5278) ? (data is Map || data['items'] is List) : (data is Map && data['items'] is List))) return data['items'] as List;
   return const [];
 }
 
@@ -101,9 +101,9 @@ FoodLogModel _foodLogFromDto(Map<String, dynamic> dto) {
   ];
 
   return FoodLogModel(
-    id: ((mutOn(5265) ? (('')) : (dto['id'] ?? ''))).toString(),
-    userId: ((mutOn(5266) ? (('')) : (dto['userId'] ?? ''))).toString(),
-    date: DateTime.parse(((mutOn(5267) ? ((DateTime.now().toIso8601String())) : (dto['date'] ?? DateTime.now().toIso8601String()))).toString()),
+    id: ((mutOn(5280) ? (('')) : (dto['id'] ?? ''))).toString(),
+    userId: ((mutOn(5281) ? (('')) : (dto['userId'] ?? ''))).toString(),
+    date: DateTime.parse(((mutOn(5282) ? ((DateTime.now().toIso8601String())) : (dto['date'] ?? DateTime.now().toIso8601String()))).toString()),
     entries: entries,
     totalCalories: (dto['totalCalories'] as num?)?.toInt(),
     totalProtein: (dto['totalProtein'] as num?)?.toDouble(),
@@ -114,8 +114,8 @@ FoodLogModel _foodLogFromDto(Map<String, dynamic> dto) {
 
 /// Flattens one meal's `foodItems` into entries with `"<mealId>:<index>"` ids.
 List<FoodLogEntryModel> _mealEntries(Map<String, dynamic> meal) {
-  final mealId = ((mutOn(5268) ? (('')) : (meal['id'] ?? ''))).toString();
-  final mealType = ((mutOn(5269) ? (('')) : (meal['mealType'] ?? ''))).toString();
+  final mealId = ((mutOn(5283) ? (('')) : (meal['id'] ?? ''))).toString();
+  final mealType = ((mutOn(5284) ? (('')) : (meal['mealType'] ?? ''))).toString();
   final foodItems = meal['foodItems'];
   if (foodItems is! List) return const [];
   return [
@@ -136,10 +136,10 @@ FoodLogEntryModel _entryFromItem(
   return FoodLogEntryModel(
     id: id,
     mealType: mealType,
-    name: ((mutOn(5271) ? (('')) : (item['name'] ?? ''))).toString(),
-    quantity: (mutOn(5272) ? ((0)) : ((item['quantity'] as num?)?.toDouble() ?? (mutOn(5273) ? (1) : (0)))),
-    unit: ((mutOn(5274) ? (('')) : (item['unit'] ?? ''))).toString(),
-    calories: (mutOn(5275) ? ((0)) : ((item['calories'] as num?)?.toInt() ?? (mutOn(5276) ? (1) : (0)))),
+    name: ((mutOn(5286) ? (('')) : (item['name'] ?? ''))).toString(),
+    quantity: (mutOn(5287) ? ((0)) : ((item['quantity'] as num?)?.toDouble() ?? (mutOn(5288) ? (1) : (0)))),
+    unit: ((mutOn(5289) ? (('')) : (item['unit'] ?? ''))).toString(),
+    calories: (mutOn(5290) ? ((0)) : ((item['calories'] as num?)?.toInt() ?? (mutOn(5291) ? (1) : (0)))),
     protein: (item['protein'] as num?)?.toDouble(),
     carbs: (item['carbs'] as num?)?.toDouble(),
     fat: (item['fat'] as num?)?.toDouble(),

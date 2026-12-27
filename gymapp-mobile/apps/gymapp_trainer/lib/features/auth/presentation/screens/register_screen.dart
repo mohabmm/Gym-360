@@ -28,35 +28,35 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(8066)) { _firstNameController.dispose(); }
-    if (!mutOn(8067)) { _lastNameController.dispose(); }
-    if (!mutOn(8068)) { _emailController.dispose(); }
-    if (!mutOn(8069)) { _phoneController.dispose(); }
-    if (!mutOn(8070)) { _passwordController.dispose(); }
-    if (!mutOn(8071)) { _confirmPasswordController.dispose(); }
+    if (!mutOn(8093)) { _firstNameController.dispose(); }
+    if (!mutOn(8094)) { _lastNameController.dispose(); }
+    if (!mutOn(8095)) { _emailController.dispose(); }
+    if (!mutOn(8096)) { _phoneController.dispose(); }
+    if (!mutOn(8097)) { _passwordController.dispose(); }
+    if (!mutOn(8098)) { _confirmPasswordController.dispose(); }
     super.dispose();
   }
 
   Future<void> _register() async {
-    if ((mutOn(8072) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
-    if ((mutOn(8073) ? (_dataProcessingConsent) : (!_dataProcessingConsent))) {
-      if (!mutOn(8074)) { setState(() {
-        if (!mutOn(8075)) { _errorMessage = (mutOn(8076) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
+    if ((mutOn(8099) ? (_formKey.currentState!.validate()) : (!_formKey.currentState!.validate()))) return;
+    if ((mutOn(8100) ? (_dataProcessingConsent) : (!_dataProcessingConsent))) {
+      if (!mutOn(8101)) { setState(() {
+        if (!mutOn(8102)) { _errorMessage = (mutOn(8103) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'))
             ? 'يجب الموافقة على سياسة معالجة البيانات'
             : 'You must accept the data processing policy'; }
       }); }
       return;
     }
 
-    if (!mutOn(8077)) { setState(() {
-      if (!mutOn(8078)) { _isLoading = (mutOn(8079) ? (false) : (true)); }
-      if (!mutOn(8080)) { _errorMessage = null; }
+    if (!mutOn(8104)) { setState(() {
+      if (!mutOn(8105)) { _isLoading = (mutOn(8106) ? (false) : (true)); }
+      if (!mutOn(8107)) { _errorMessage = null; }
     }); }
 
     final phone = _phoneController.text.trim();
 
     try {
-      if (!mutOn(8081)) { await ref.read(authProvider.notifier).register(
+      if (!mutOn(8108)) { await ref.read(authProvider.notifier).register(
             RegisterRequest(
               email: _emailController.text.trim(),
               password: _passwordController.text,
@@ -71,9 +71,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     } catch (e) {
       // Never the raw exception or an English server line on an Arabic screen.
       final reasonAr = e is ApiException ? _reasonsAr[e.errorCode] : null;
-      if ((mutOn(8083) ? (!(mounted)) : (mounted))) if (!mutOn(8084)) { setState(() => _errorMessage = failureOf(context, e, ar: reasonAr ?? _failedAr, en: _failedEn)); }
+      if ((mutOn(8110) ? (!(mounted)) : (mounted))) if (!mutOn(8111)) { setState(() => _errorMessage = failureOf(context, e, ar: reasonAr ?? _failedAr, en: _failedEn)); }
     } finally {
-      if ((mutOn(8085) ? (!(mounted)) : (mounted))) if (!mutOn(8086)) { setState(() => _isLoading = (mutOn(8087) ? (true) : (false))); }
+      if ((mutOn(8112) ? (!(mounted)) : (mounted))) if (!mutOn(8113)) { setState(() => _isLoading = (mutOn(8114) ? (true) : (false))); }
     }
   }
 
@@ -92,11 +92,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isArabic =
-        (mutOn(8088) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(8115) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8089) ? (!(isArabic)) : (isArabic)) ? 'تسجيل مدرب جديد' : 'Trainer Registration'),
+        title: Text((mutOn(8116) ? (!(isArabic)) : (isArabic)) ? 'تسجيل مدرب جديد' : 'Trainer Registration'),
       ),
       body: TabletBody(child: SafeArea(
         child: SingleChildScrollView(
@@ -107,7 +107,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  (mutOn(8090) ? (!(isArabic)) : (isArabic))
+                  (mutOn(8117) ? (!(isArabic)) : (isArabic))
                       ? 'سجل كمدرب شخصي. حسابك سيكون معلقا حتى يوافق مالك الصالة.'
                       : 'Register as a personal trainer. Your account will be pending until the gym owner approves it.',
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -136,22 +136,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     Expanded(
                       child: AppTextField(
-                        label: (mutOn(8092) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
+                        label: (mutOn(8119) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأول' : 'First Name',
                         controller: _firstNameController,
                         textInputAction: TextInputAction.next,
-                        validator: (v) => v == null || (mutOn(8095) ? (v.isNotEmpty) : (v.isEmpty))
-                            ? ((mutOn(8096) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required')
+                        validator: (v) => v == null || (mutOn(8122) ? (v.isNotEmpty) : (v.isEmpty))
+                            ? ((mutOn(8123) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required')
                             : null,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: AppTextField(
-                        label: (mutOn(8097) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
+                        label: (mutOn(8124) ? (!(isArabic)) : (isArabic)) ? 'الاسم الأخير' : 'Last Name',
                         controller: _lastNameController,
                         textInputAction: TextInputAction.next,
-                        validator: (v) => v == null || (mutOn(8100) ? (v.isNotEmpty) : (v.isEmpty))
-                            ? ((mutOn(8101) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required')
+                        validator: (v) => v == null || (mutOn(8127) ? (v.isNotEmpty) : (v.isEmpty))
+                            ? ((mutOn(8128) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required')
                             : null,
                       ),
                     ),
@@ -160,17 +160,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppTextField(
-                  label: (mutOn(8102) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
+                  label: (mutOn(8129) ? (!(isArabic)) : (isArabic)) ? 'البريد الإلكتروني' : 'Email',
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   prefixIcon: const Icon(Icons.email_outlined),
                   validator: (value) {
-                    if (value == null || (mutOn(8105) ? (value.isNotEmpty) : (value.isEmpty))) {
-                      return (mutOn(8106) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
+                    if (value == null || (mutOn(8132) ? (value.isNotEmpty) : (value.isEmpty))) {
+                      return (mutOn(8133) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
                     }
                     if (Validators.email(value) != null) {
-                      return (mutOn(8108) ? (!(isArabic)) : (isArabic))
+                      return (mutOn(8135) ? (!(isArabic)) : (isArabic))
                           ? 'بريد إلكتروني غير صالح'
                           : 'Invalid email';
                     }
@@ -180,7 +180,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppTextField(
-                  label: (mutOn(8109) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف (اختياري)' : 'Phone (optional)',
+                  label: (mutOn(8136) ? (!(isArabic)) : (isArabic)) ? 'رقم الهاتف (اختياري)' : 'Phone (optional)',
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
@@ -189,15 +189,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppPasswordField(
-                  label: (mutOn(8110) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password',
+                  label: (mutOn(8137) ? (!(isArabic)) : (isArabic)) ? 'كلمة المرور' : 'Password',
                   controller: _passwordController,
                   textInputAction: TextInputAction.next,
                   validator: (value) {
-                    if (value == null || (mutOn(8113) ? (value.isNotEmpty) : (value.isEmpty))) {
-                      return (mutOn(8114) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
+                    if (value == null || (mutOn(8140) ? (value.isNotEmpty) : (value.isEmpty))) {
+                      return (mutOn(8141) ? (!(isArabic)) : (isArabic)) ? 'مطلوب' : 'Required';
                     }
                     if (value.length < 8) {
-                      return (mutOn(8117) ? (!(isArabic)) : (isArabic))
+                      return (mutOn(8144) ? (!(isArabic)) : (isArabic))
                           ? '8 احرف على الاقل'
                           : 'At least 8 characters';
                     }
@@ -207,12 +207,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 16),
 
                 AppPasswordField(
-                  label: (mutOn(8118) ? (!(isArabic)) : (isArabic)) ? 'تأكيد كلمة المرور' : 'Confirm Password',
+                  label: (mutOn(8145) ? (!(isArabic)) : (isArabic)) ? 'تأكيد كلمة المرور' : 'Confirm Password',
                   controller: _confirmPasswordController,
                   textInputAction: TextInputAction.done,
                   validator: (value) {
-                    if ((mutOn(8119) ? (value == _passwordController.text) : (value != _passwordController.text))) {
-                      return (mutOn(8120) ? (!(isArabic)) : (isArabic))
+                    if ((mutOn(8146) ? (value == _passwordController.text) : (value != _passwordController.text))) {
+                      return (mutOn(8147) ? (!(isArabic)) : (isArabic))
                           ? 'كلمات المرور غير متطابقة'
                           : 'Passwords do not match';
                     }
@@ -225,9 +225,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 CheckboxListTile(
                   value: _dataProcessingConsent,
                   onChanged: (v) =>
-                      setState(() => _dataProcessingConsent = v ?? (mutOn(8121) ? (true) : (false))),
+                      setState(() => _dataProcessingConsent = v ?? (mutOn(8148) ? (true) : (false))),
                   title: Text(
-                    (mutOn(8122) ? (!(isArabic)) : (isArabic))
+                    (mutOn(8149) ? (!(isArabic)) : (isArabic))
                         ? 'اوافق على سياسة معالجة البيانات الشخصية'
                         : 'I agree to the Personal Data Processing Policy',
                     style: theme.textTheme.bodySmall,
@@ -239,9 +239,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 CheckboxListTile(
                   value: _marketingConsent,
                   onChanged: (v) =>
-                      setState(() => _marketingConsent = v ?? (mutOn(8123) ? (true) : (false))),
+                      setState(() => _marketingConsent = v ?? (mutOn(8150) ? (true) : (false))),
                   title: Text(
-                    (mutOn(8124) ? (!(isArabic)) : (isArabic))
+                    (mutOn(8151) ? (!(isArabic)) : (isArabic))
                         ? 'اوافق على تلقي رسائل تسويقية (اختياري)'
                         : 'I agree to receive marketing communications (optional)',
                     style: theme.textTheme.bodySmall,
@@ -253,8 +253,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 24),
 
                 AppButton(
-                  text: (mutOn(8125) ? (!(isArabic)) : (isArabic)) ? 'تسجيل' : 'Register',
-                  onPressed: (mutOn(8126) ? (!(_isLoading)) : (_isLoading)) ? null : _register,
+                  text: (mutOn(8152) ? (!(isArabic)) : (isArabic)) ? 'تسجيل' : 'Register',
+                  onPressed: (mutOn(8153) ? (!(_isLoading)) : (_isLoading)) ? null : _register,
                   isLoading: _isLoading,
                 ),
                 const SizedBox(height: 16),
@@ -265,12 +265,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      (mutOn(8127) ? (!(isArabic)) : (isArabic)) ? 'لديك حساب بالفعل؟' : 'Already have an account?',
+                      (mutOn(8154) ? (!(isArabic)) : (isArabic)) ? 'لديك حساب بالفعل؟' : 'Already have an account?',
                       style: theme.textTheme.bodyMedium,
                     ),
                     TextButton(
                       onPressed: () => context.pop(),
-                      child: Text((mutOn(8128) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الدخول' : 'Sign In'),
+                      child: Text((mutOn(8155) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الدخول' : 'Sign In'),
                     ),
                   ],
                 ),

@@ -73,15 +73,15 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
   @override
   void initState() {
     super.initState();
-    if (!mutOn(1857)) { _form.useJourney(widget.journey); }
-    if (!mutOn(1858)) { _form.fillFromDay(widget.journey, _date); }
+    if (!mutOn(1871)) { _form.useJourney(widget.journey); }
+    if (!mutOn(1872)) { _form.fillFromDay(widget.journey, _date); }
   }
 
   @override
   void didUpdateWidget(MeasurementEntryPage old) {
     super.didUpdateWidget(old);
-    if ((mutOn(1859) ? (identical(old.journey, widget.journey)) : (!identical(old.journey, widget.journey)))) {
-      if (!mutOn(1860)) { _form
+    if ((mutOn(1873) ? (identical(old.journey, widget.journey)) : (!identical(old.journey, widget.journey)))) {
+      if (!mutOn(1874)) { _form
         ..useJourney(widget.journey)
         ..fillFromDay(widget.journey, _date); }
     }
@@ -89,13 +89,13 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
 
   @override
   void dispose() {
-    if (!mutOn(1861)) { _form.dispose(); }
+    if (!mutOn(1875)) { _form.dispose(); }
     super.dispose();
   }
 
   String? get _blockedReason {
-    if ((mutOn(1862) ? (!(_form.hasErrors)) : (_form.hasErrors))) return _strings.fixErrors;
-    if ((mutOn(1863) ? (_form.filledCount != 0) : (_form.filledCount == 0))) return _strings.enterOne;
+    if ((mutOn(1876) ? (!(_form.hasErrors)) : (_form.hasErrors))) return _strings.fixErrors;
+    if ((mutOn(1877) ? (_form.filledCount != 0) : (_form.filledCount == 0))) return _strings.enterOne;
     return null;
   }
 
@@ -103,20 +103,20 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final changes = _form.changes;
-    if (!mutOn(1864)) { setState(() => _saving = (mutOn(1865) ? (false) : (true))); }
+    if (!mutOn(1878)) { setState(() => _saving = (mutOn(1879) ? (false) : (true))); }
     final error = await widget.onSubmit(MeasurementSubmission(date: _date, reading: _form.reading()));
-    if ((mutOn(1866) ? (mounted) : (!mounted))) return;
-    if (!mutOn(1867)) { setState(() => _saving = (mutOn(1868) ? (true) : (false))); }
+    if ((mutOn(1880) ? (mounted) : (!mounted))) return;
+    if (!mutOn(1881)) { setState(() => _saving = (mutOn(1882) ? (true) : (false))); }
     if (error != null) {
-      if (!mutOn(1870)) { messenger.showSnackBar(SnackBar(content: Text(error))); }
+      if (!mutOn(1884)) { messenger.showSnackBar(SnackBar(content: Text(error))); }
       return;
     }
-    if ((mutOn(1871) ? (!(widget.celebrate)) : (widget.celebrate))) {
-      if (!mutOn(1872)) { await showCheckInSavedSheet(context, strings: _strings, changes: changes); }
+    if ((mutOn(1885) ? (!(widget.celebrate)) : (widget.celebrate))) {
+      if (!mutOn(1886)) { await showCheckInSavedSheet(context, strings: _strings, changes: changes); }
     } else {
-      if (!mutOn(1873)) { messenger.showSnackBar(SnackBar(content: Text(_strings.savedSummary(changes)))); }
+      if (!mutOn(1887)) { messenger.showSnackBar(SnackBar(content: Text(_strings.savedSummary(changes)))); }
     }
-    if (!mutOn(1874)) { navigator.pop(); }
+    if (!mutOn(1888)) { navigator.pop(); }
   }
 
   Future<void> _confirmLeave() async {
@@ -127,12 +127,12 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         title: Text(s.discardTitle),
         content: Text(s.discardBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1875) ? (true) : (false))), child: Text(s.keepEditing)),
-          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1876) ? (false) : (true))), child: Text(s.discard)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1889) ? (true) : (false))), child: Text(s.keepEditing)),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, (mutOn(1890) ? (false) : (true))), child: Text(s.discard)),
         ],
       ),
     );
-    if ((mutOn(1877) ? (discard == true || mounted) : ((mutOn(1878) ? (discard != true) : (discard == (mutOn(1879) ? (false) : (true)))) && mounted))) if (!mutOn(1880)) { Navigator.of(context).pop(); }
+    if ((mutOn(1891) ? (discard == true || mounted) : ((mutOn(1892) ? (discard != true) : (discard == (mutOn(1893) ? (false) : (true)))) && mounted))) if (!mutOn(1894)) { Navigator.of(context).pop(); }
   }
 
   @override
@@ -141,9 +141,9 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
     return ListenableBuilder(
       listenable: _form,
       builder: (context, _) => PopScope(
-        canPop: (mutOn(1881) ? (!_form.isDirty && _saving) : ((mutOn(1882) ? (_form.isDirty) : (!_form.isDirty)) || _saving)),
+        canPop: (mutOn(1895) ? (!_form.isDirty && _saving) : ((mutOn(1896) ? (_form.isDirty) : (!_form.isDirty)) || _saving)),
         onPopInvokedWithResult: (didPop, _) {
-          if ((mutOn(1883) ? (didPop) : (!didPop))) if (!mutOn(1884)) { _confirmLeave(); }
+          if ((mutOn(1897) ? (didPop) : (!didPop))) if (!mutOn(1898)) { _confirmLeave(); }
         },
         child: Scaffold(
           appBar: AppBar(title: Text(widget.title)),
@@ -177,15 +177,15 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
         now: _now,
         alreadyRecorded: _alreadyRecorded,
         onDate: (d) => setState(() {
-          if (!mutOn(1886)) { _date = d; }
-          if (!mutOn(1887)) { _form.fillFromDay(widget.journey, d); }
+          if (!mutOn(1900)) { _date = d; }
+          if (!mutOn(1901)) { _form.fillFromDay(widget.journey, d); }
         }),
       ),
       gap,
       if (widget.leading != null) ...[widget.leading!, gap],
       // Stays in place (disabled when nothing is left to copy) so the fields never jump while typing.
-      if ((mutOn(1889) ? (!(_form.hasLastReadings)) : (_form.hasLastReadings))) ...[
-        CopyLastButton(strings: s, onCopy: (mutOn(1890) ? (!(_form.canCopyLast)) : (_form.canCopyLast)) ? _form.copyLast : null),
+      if ((mutOn(1903) ? (!(_form.hasLastReadings)) : (_form.hasLastReadings))) ...[
+        CopyLastButton(strings: s, onCopy: (mutOn(1904) ? (!(_form.canCopyLast)) : (_form.canCopyLast)) ? _form.copyLast : null),
         gap,
       ],
       BodySection(form: _form, strings: s),
@@ -195,12 +195,12 @@ class _MeasurementEntryPageState extends State<MeasurementEntryPage> {
       TextField(
         controller: _form.notes,
         maxLength: 500,
-        maxLines: (mutOn(1891) ? (!(widget.forCoach)) : (widget.forCoach)) ? 3 : 2,
-        decoration: (mutOn(1892) ? (!(widget.forCoach)) : (widget.forCoach))
+        maxLines: (mutOn(1905) ? (!(widget.forCoach)) : (widget.forCoach)) ? 3 : 2,
+        decoration: (mutOn(1906) ? (!(widget.forCoach)) : (widget.forCoach))
             ? InputDecoration(labelText: s.coachNote, helperText: s.coachNoteHint)
             : InputDecoration(labelText: s.notes, hintText: s.notesHint),
       ),
-      if ((mutOn(1893) ? (!(widget.forCoach)) : (widget.forCoach))) QuickNoteChips(notes: s.quickNotes, onPick: _form.addNote),
+      if ((mutOn(1907) ? (!(widget.forCoach)) : (widget.forCoach))) QuickNoteChips(notes: s.quickNotes, onPick: _form.addNote),
     ];
   }
 }

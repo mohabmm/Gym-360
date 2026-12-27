@@ -2,6 +2,7 @@ import 'package:gymapp_core/mut_switch.dart'; import 'package:flutter/material.d
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/error_text.dart';
 import '../../../core/number_inputs.dart';
 import 'diet_api.dart';
 import 'diet_draft.dart';
@@ -42,13 +43,13 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   String? _dietKey;
   bool _busy = false;
 
-  DietEditorStrings get _s => DietEditorStrings((mutOn(9014) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+  DietEditorStrings get _s => DietEditorStrings((mutOn(9057) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
 
   @override
   void dispose() {
-    if (!mutOn(9015)) { _age.dispose(); }
-    if (!mutOn(9016)) { _height.dispose(); }
-    if (!mutOn(9017)) { _weight.dispose(); }
+    if (!mutOn(9058)) { _age.dispose(); }
+    if (!mutOn(9059)) { _height.dispose(); }
+    if (!mutOn(9060)) { _weight.dispose(); }
     super.dispose();
   }
 
@@ -66,7 +67,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     await _run(() async {
       final target = await ref.read(dietApiProvider).calculate(body);
       setState(() {
-        if (!mutOn(9026)) { _target = target; }
+        if (!mutOn(9069)) { _target = target; }
         _dietKey = null;
       });
     });
@@ -78,10 +79,10 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     if (target == null || key == null) return;
     final s = _s;
     final navigator = Navigator.of(context);
-    if (!mutOn(9031)) { await _run(() async {
-      if (!mutOn(9032)) { await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target); }
-      if (!mutOn(9033)) { _snack(s.given); }
-      if (!mutOn(9034)) { navigator.pop((mutOn(9035) ? (false) : (true))); }
+    if (!mutOn(9074)) { await _run(() async {
+      if (!mutOn(9075)) { await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target); }
+      if (!mutOn(9076)) { _snack(s.given); }
+      if (!mutOn(9077)) { navigator.pop((mutOn(9078) ? (false) : (true))); }
     }); }
   }
 
@@ -91,30 +92,30 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final key = _dietKey;
     if (target == null || key == null) return;
     final navigator = Navigator.of(context);
-    if (!mutOn(9039)) { await _run(() async {
+    if (!mutOn(9082)) { await _run(() async {
       final ready = await ref.read(readyDietPreviewProvider((key: key, calories: target.calories)).future);
-      if ((mutOn(9040) ? (mounted) : (!mounted))) return;
-      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) if (!mutOn(9042)) { navigator.pop((mutOn(9043) ? (false) : (true))); }
+      if ((mutOn(9083) ? (mounted) : (!mounted))) return;
+      if (await openDietEditor(context, widget.clientId, DietDraft.fromReady(ready, target))) if (!mutOn(9085)) { navigator.pop((mutOn(9086) ? (false) : (true))); }
     }); }
   }
 
   Future<void> _run(Future<void> Function() action) async {
-    if (!mutOn(9044)) { setState(() => _busy = (mutOn(9045) ? (false) : (true))); }
+    if (!mutOn(9087)) { setState(() => _busy = (mutOn(9088) ? (false) : (true))); }
     try {
-      if (!mutOn(9046)) { await action(); }
+      if (!mutOn(9089)) { await action(); }
     } on ApiException catch (e) {
-      if (!mutOn(9047)) { _snack((mutOn(9048) ? (e.statusCode != 403) : (e.statusCode == 403)) ? _s.notYourClient : e.message); }
+      if ((mutOn(9090) ? (!(mounted)) : (mounted))) if (!mutOn(9091)) { _snack((mutOn(9092) ? (e.statusCode != 403) : (e.statusCode == 403)) ? _s.notYourClient : failureOf(context, e)); }
     } finally {
-      if ((mutOn(9049) ? (!(mounted)) : (mounted))) if (!mutOn(9050)) { setState(() => _busy = (mutOn(9051) ? (true) : (false))); }
+      if ((mutOn(9093) ? (!(mounted)) : (mounted))) if (!mutOn(9094)) { setState(() => _busy = (mutOn(9095) ? (true) : (false))); }
     }
   }
 
   void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   void _changed(VoidCallback change) => setState(() {
-        if (!mutOn(9052)) { change(); }
-        if (!mutOn(9053)) { _target = null; }
-        if (!mutOn(9054)) { _dietKey = null; }
+        if (!mutOn(9096)) { change(); }
+        if (!mutOn(9097)) { _target = null; }
+        if (!mutOn(9098)) { _dietKey = null; }
       });
 
   @override
@@ -144,7 +145,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('diet-calculate'),
-            onPressed: (mutOn(9055) ? (!(_busy)) : (_busy)) ? null : _calculate,
+            onPressed: (mutOn(9099) ? (!(_busy)) : (_busy)) ? null : _calculate,
             icon: const Icon(Icons.calculate_outlined),
             label: Text(s.calculate),
           ),
@@ -164,16 +165,16 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Column(mainAxisSize: (mutOn(9061) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  child: Column(mainAxisSize: (mutOn(9105) ? (MainAxisSize.max) : (MainAxisSize.min)), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     TextButton.icon(
                       key: const Key('diet-edit-first'),
-                      onPressed: (mutOn(9062) ? (!(_busy)) : (_busy)) ? null : _editFirst,
+                      onPressed: (mutOn(9106) ? (!(_busy)) : (_busy)) ? null : _editFirst,
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       label: Text(s.editFirst),
                     ),
                     FilledButton(
                       key: const Key('diet-give'),
-                      onPressed: (mutOn(9063) ? (!(_busy)) : (_busy)) ? null : _give,
+                      onPressed: (mutOn(9107) ? (!(_busy)) : (_busy)) ? null : _give,
                       child: Text(s.give(target.calories)),
                     ),
                   ]),
@@ -229,7 +230,7 @@ class _BodyForm extends StatelessWidget {
           const SizedBox(height: 10),
           Text(label),
           Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final v in values) ChoiceChip(label: Text(text(v)), selected: (mutOn(9064) ? (v != selected) : (v == selected)), onSelected: (_) => onPick(v)),
+            for (final v in values) ChoiceChip(label: Text(text(v)), selected: (mutOn(9108) ? (v != selected) : (v == selected)), onSelected: (_) => onPick(v)),
           ]),
         ],
       );
@@ -293,10 +294,10 @@ class _DietPicker extends ConsumerWidget {
               data: (diets) => [
                 for (final d in diets)
                   Card(
-                    color: (mutOn(9065) ? (d.key != selected) : (d.key == selected)) ? Theme.of(context).colorScheme.primaryContainer : null,
+                    color: (mutOn(9109) ? (d.key != selected) : (d.key == selected)) ? Theme.of(context).colorScheme.primaryContainer : null,
                     child: ListTile(
                       key: Key('diet-${d.key}'),
-                      leading: Icon((mutOn(9066) ? (d.key != selected) : (d.key == selected)) ? Icons.check_circle : Icons.restaurant_menu),
+                      leading: Icon((mutOn(9110) ? (d.key != selected) : (d.key == selected)) ? Icons.check_circle : Icons.restaurant_menu),
                       title: Text(d.displayName(s.isArabic)),
                       subtitle: Text('${d.displayDescription(s.isArabic)}\n${d.goal == null ? s.dietGoalAny : s.goal(d.goal!)}'),
                       isThreeLine: true,
@@ -317,15 +318,15 @@ class _DayPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preview = ref.watch(readyDietPreviewProvider((key: dietKey, calories: calories)));
-    return preview.maybeWhen(
+    final day = readyDietPreviewProvider((key: dietKey, calories: calories));
+    return ref.watch(day).when(
       data: (p) {
-        if ((mutOn(9068) ? (!(p.days.isEmpty)) : mutOn(9069) ? (p.days.isNotEmpty) : (p.days.isEmpty))) return const SizedBox.shrink();
-        final day = (mutOn(9070) ? (p.days.last) : (p.days.first));
+        if ((mutOn(9112) ? (!(p.days.isEmpty)) : mutOn(9113) ? (p.days.isNotEmpty) : (p.days.isEmpty))) return const SizedBox.shrink();
+        final first = (mutOn(9114) ? (p.days.last) : (p.days.first));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 12),
-          Text('${s.preview} · ${s.kcal(day.calories)}', style: Theme.of(context).textTheme.titleSmall),
-          for (final meal in day.meals)
+          Text('${s.preview} · ${s.kcal(first.calories)}', style: Theme.of(context).textTheme.titleSmall),
+          for (final meal in first.meals)
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
@@ -334,7 +335,8 @@ class _DayPreview extends ConsumerWidget {
             ),
         ]);
       },
-      orElse: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
+      loading: () => const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
+      error: (_, __) => DietLoadFailed(s: s, onRetry: () => ref.invalidate(day)),
     );
   }
 }

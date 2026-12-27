@@ -26,7 +26,7 @@ final memberGymIdProvider =
 /// home and packages screens for the whole visit.
 MembershipRepository _repositoryForGym(Ref ref) {
   if (ref.watch(memberGymIdProvider) == null) {
-    if (!mutOn(5119)) { throw const ApiException(message: 'Your gym is not known yet', errorCode: 'NO_GYM'); }
+    if (!mutOn(5133)) { throw const ApiException(message: 'Your gym is not known yet', errorCode: 'NO_GYM'); }
   }
   return ref.watch(membershipRepositoryProvider);
 }

@@ -37,9 +37,9 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
       ),
       programs.when(
         loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-        error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+        error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planProgramsProvider)),
         data: (list) => Column(children: [
-          for (final p in list.where((p) => (mutOn(10158) ? (_category == null && p.category == _category) : (_category == null || (mutOn(10160) ? (p.category != _category) : (p.category == _category))))))
+          for (final p in list.where((p) => (mutOn(10201) ? (_category == null && p.category == _category) : (_category == null || (mutOn(10203) ? (p.category != _category) : (p.category == _category))))))
             ReadyProgramTile(program: p, strings: s, onTap: () => widget.onTap(p)),
         ]),
       ),
@@ -48,7 +48,7 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
 
   Widget _chip(String label, ProgramCategory? value) => Padding(
         padding: const EdgeInsetsDirectional.only(end: 6),
-        child: ChoiceChip(label: Text(label), selected: (mutOn(10161) ? (_category != value) : (_category == value)), onSelected: (_) => setState(() => _category = value)),
+        child: ChoiceChip(label: Text(label), selected: (mutOn(10204) ? (_category != value) : (_category == value)), onSelected: (_) => setState(() => _category = value)),
       );
 }
 
@@ -71,10 +71,28 @@ class ReadyProgramTile extends StatelessWidget {
         subtitle: Text([
           p.displayDescription(s.isArabic),
           '${s.level(p.isBeginner)} · ${s.goal(p.goal)} · ${s.daysPerWeek(p.daysPerWeek)} · ${s.weeks(p.durationWeeks)}',
-        ].where((line) => (mutOn(10162) ? (line.isEmpty) : (line.isNotEmpty))).join('\n')),
+        ].where((line) => (mutOn(10205) ? (line.isEmpty) : (line.isNotEmpty))).join('\n')),
         isThreeLine: true,
         onTap: onTap,
       ),
     );
   }
+}
+
+/// A list of ready programs or templates that could not be loaded, with a retry.
+class PlansLoadFailed extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const PlansLoadFailed({super.key, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: AppErrorWidget(
+          compact: true,
+          message: "Couldn't load the plans",
+          messageAr: 'ما قدرناش نجيب الخطط',
+          onRetry: onRetry,
+        ),
+      );
 }

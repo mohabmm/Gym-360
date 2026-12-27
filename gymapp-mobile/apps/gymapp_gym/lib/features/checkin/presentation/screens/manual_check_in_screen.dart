@@ -21,22 +21,22 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
 
   @override
   void dispose() {
-    if (!mutOn(15187)) { _memberNumberController.dispose(); }
+    if (!mutOn(15268)) { _memberNumberController.dispose(); }
     super.dispose();
   }
 
   Future<void> _checkIn() async {
     final number = _memberNumberController.text.trim();
-    if ((mutOn(15188) ? (!(number.isEmpty)) : mutOn(15189) ? (number.isNotEmpty) : (number.isEmpty))) return;
-    if (!mutOn(15190)) { setState(() {
-      if (!mutOn(15191)) { _loading = (mutOn(15192) ? (false) : (true)); }
-      if (!mutOn(15193)) { _result = null; }
+    if ((mutOn(15269) ? (!(number.isEmpty)) : mutOn(15270) ? (number.isNotEmpty) : (number.isEmpty))) return;
+    if (!mutOn(15271)) { setState(() {
+      if (!mutOn(15272)) { _loading = (mutOn(15273) ? (false) : (true)); }
+      if (!mutOn(15274)) { _result = null; }
     }); }
     try {
       final authState = ref.read(authProvider).valueOrNull;
       final gymId = ref.read(currentGymIdProvider);
-      if ((mutOn(15194) ? (!(gymId.isEmpty)) : mutOn(15195) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
-        if (!mutOn(15196)) { throw Exception('No active gym selected'); }
+      if ((mutOn(15275) ? (!(gymId.isEmpty)) : mutOn(15276) ? (gymId.isNotEmpty) : (gymId.isEmpty))) {
+        if (!mutOn(15277)) { throw Exception('No active gym selected'); }
       }
       final staffId = authState?.user?.id;
 
@@ -51,29 +51,29 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
         parser: (data) =>
             CheckInResultModel.fromJson(data as Map<String, dynamic>),
       );
-      if (!mutOn(15198)) { ref.invalidate(checkInLogProvider); }
-      if ((mutOn(15199) ? (mounted) : (!mounted))) return;
-      if (!mutOn(15200)) { setState(() => _result = result); }
+      if (!mutOn(15279)) { ref.invalidate(checkInLogProvider); }
+      if ((mutOn(15280) ? (mounted) : (!mounted))) return;
+      if (!mutOn(15281)) { setState(() => _result = result); }
     } catch (e) {
-      if ((mutOn(15201) ? (mounted) : (!mounted))) return;
-      if (!mutOn(15202)) { setState(() => _result = CheckInResultModel(
+      if ((mutOn(15282) ? (mounted) : (!mounted))) return;
+      if (!mutOn(15283)) { setState(() => _result = CheckInResultModel(
             success: false,
             errorCode: 'error',
             errorMessage: staffErrorText(e),
           )); }
     } finally {
-      if ((mutOn(15203) ? (!(mounted)) : (mounted))) if (!mutOn(15204)) { setState(() => _loading = (mutOn(15205) ? (true) : (false))); }
+      if ((mutOn(15284) ? (!(mounted)) : (mounted))) if (!mutOn(15285)) { setState(() => _loading = (mutOn(15286) ? (true) : (false))); }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = (mutOn(15206) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(15287) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(15207) ? (!(isArabic)) : (isArabic)) ? 'تسجيل حضور يدوي' : 'Manual Check-In'),
+        title: Text((mutOn(15288) ? (!(isArabic)) : (isArabic)) ? 'تسجيل حضور يدوي' : 'Manual Check-In'),
       ),
       // Scrolls, so the result card is never cut off above the keyboard on a tablet
       // lying on its side.
@@ -83,14 +83,14 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
           children: [
             AppTextField(
               controller: _memberNumberController,
-              label: (mutOn(15208) ? (!(isArabic)) : (isArabic)) ? 'رقم العضو' : 'Member Number',
+              label: (mutOn(15289) ? (!(isArabic)) : (isArabic)) ? 'رقم العضو' : 'Member Number',
               keyboardType: TextInputType.number,
-              hint: (mutOn(15209) ? (!(isArabic)) : (isArabic)) ? 'أدخل رقم العضو' : 'Enter member number',
+              hint: (mutOn(15290) ? (!(isArabic)) : (isArabic)) ? 'أدخل رقم العضو' : 'Enter member number',
               onChanged: (_) => setState(() => _result = null),
             ),
             const SizedBox(height: 16),
             AppButton(
-              text: (mutOn(15210) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check In',
+              text: (mutOn(15291) ? (!(isArabic)) : (isArabic)) ? 'تسجيل الحضور' : 'Check In',
               isLoading: _loading,
               onPressed: _checkIn,
             ),
@@ -98,7 +98,7 @@ class _ManualCheckInScreenState extends ConsumerState<ManualCheckInScreen> {
             if (_result != null)
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
-                child: (mutOn(15212) ? (!(_result!.success)) : (_result!.success))
+                child: (mutOn(15293) ? (!(_result!.success)) : (_result!.success))
                     ? _SuccessCard(result: _result!, isArabic: isArabic)
                     : _ErrorCard(result: _result!, isArabic: isArabic),
               ),
@@ -124,7 +124,7 @@ class _SuccessCard extends StatelessWidget {
           const Icon(Icons.check_circle, color: AppColors.success, size: 48),
           const SizedBox(height: 8),
           Text(
-            (mutOn(15213) ? (!(isArabic)) : (isArabic)) ? 'تم تسجيل الحضور' : 'Check-in Successful',
+            (mutOn(15294) ? (!(isArabic)) : (isArabic)) ? 'تم تسجيل الحضور' : 'Check-in Successful',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.success,
                   fontWeight: FontWeight.w700,
@@ -155,7 +155,7 @@ class _ErrorCard extends StatelessWidget {
           const Icon(Icons.error, color: AppColors.error, size: 48),
           const SizedBox(height: 8),
           Text(
-            (mutOn(15215) ? (!(isArabic)) : (isArabic)) ? 'فشل تسجيل الحضور' : 'Check-in Failed',
+            (mutOn(15296) ? (!(isArabic)) : (isArabic)) ? 'فشل تسجيل الحضور' : 'Check-in Failed',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.error,
                   fontWeight: FontWeight.w700,

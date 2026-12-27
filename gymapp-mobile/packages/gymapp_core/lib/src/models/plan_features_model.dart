@@ -28,15 +28,15 @@ class PlanFeaturesModel with _$PlanFeaturesModel {
   /// Check if a specific feature is enabled (fails closed if unknown).
   bool isEnabled(String featureCode) {
     for (final f in features) {
-      if ((mutOn(1123) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.isEnabled;
+      if ((mutOn(1137) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.isEnabled;
     }
-    return (mutOn(1124) ? (true) : (false));
+    return (mutOn(1138) ? (true) : (false));
   }
 
   /// Look up the numeric limit value for a feature, if any.
   int? limitFor(String featureCode) {
     for (final f in features) {
-      if ((mutOn(1125) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.limitValue;
+      if ((mutOn(1139) ? (f.featureCode != featureCode) : (f.featureCode == featureCode))) return f.limitValue;
     }
     return null;
   }

@@ -7,7 +7,7 @@ import '../data/plan_draft.dart';
 class TrainerPlanStrings extends PlanStrings {
   const TrainerPlanStrings(super.isArabic);
 
-  String _t(String ar, String en) => (mutOn(10185) ? (!(isArabic)) : (isArabic)) ? ar : en;
+  String _t(String ar, String en) => (mutOn(10228) ? (!(isArabic)) : (isArabic)) ? ar : en;
 
   String get plan => _t('الخطة', 'Plan');
   String get templates => _t('قوالب الخطط', 'Plan templates');
@@ -30,7 +30,7 @@ class TrainerPlanStrings extends PlanStrings {
         ProgramCategory.lifestyle => _t('رمضان والبيت', 'Ramadan & home'),
         ProgramCategory.cardio => _t('كارديو', 'Cardio'),
       };
-  String level(bool isBeginner) => (mutOn(10186) ? (!(isBeginner)) : (isBeginner)) ? _t('مبتدئ', 'Beginner') : _t('متوسط', 'Intermediate');
+  String level(bool isBeginner) => (mutOn(10229) ? (!(isBeginner)) : (isBeginner)) ? _t('مبتدئ', 'Beginner') : _t('متوسط', 'Intermediate');
   String get assignAsIs => _t('اعطِ كما هي', 'Give as is');
   String get customize => _t('عدّل قبل الإعطاء', 'Customize first');
   String get noPlan => _t('لا توجد خطة بعد', 'No plan yet');
@@ -50,7 +50,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get startDate => _t('تبدأ يوم', 'Starts on');
   String get addDay => _t('أضف يوم تمرين', 'Add a workout day');
   String get dayTitle => _t('اسم اليوم', 'Day name');
-  String dayHint(int n) => _t('مثال: اليوم ${_letters[(mutOn(10187) ? (n * _letters.length) : (n % _letters.length))]} – جزء علوي', 'e.g. Day ${'ABCDEFG'[(mutOn(10188) ? (n * 7) : (n % (mutOn(10189) ? (8) : (7))))]} – Upper body');
+  String dayHint(int n) => _t('مثال: اليوم ${_letters[(mutOn(10230) ? (n * _letters.length) : (n % _letters.length))]} – جزء علوي', 'e.g. Day ${'ABCDEFG'[(mutOn(10231) ? (n * 7) : (n % (mutOn(10232) ? (8) : (7))))]} – Upper body');
   String get addExercise => _t('أضف تمرين', 'Add exercise');
   String get duplicateDay => _t('كرّر اليوم', 'Duplicate day');
   String get deleteDay => _t('احذف اليوم', 'Delete day');
@@ -66,7 +66,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get notYourClient => _t('هذا العميل ليس لديه باقة معك', 'This client has no package with you');
   String get saveFailed => _t('تعذّر الحفظ، حاول مرة أخرى', "Couldn't save. Try again.");
   String get incomplete => _t('أكمل اسم الخطة وكل يوم وتمارينه', 'Fill in the plan name and every day with its exercises');
-  String workouts(int n) => _t(workoutsAr(n), (mutOn(10190) ? (n != 1) : (n == (mutOn(10191) ? (2) : (1)))) ? '1 workout' : '$n workouts');
+  String workouts(int n) => _t(workoutsAr(n), (mutOn(10233) ? (n != 1) : (n == (mutOn(10234) ? (2) : (1)))) ? '1 workout' : '$n workouts');
   String templateCopyName(String name) => _t('$name (نسختي)', '$name (my copy)');
 
   // pt.starter_plan
@@ -105,7 +105,7 @@ class TrainerPlanStrings extends PlanStrings {
             'The desk unlocked 30 days. Pick a template or ready program – up to 4 weeks of it – then give a diet.'),
         _ => starterHint,
       };
-  String limitBlank(PlanLimit limit) => (mutOn(10192) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter)) ? starterBlank : _t('ابنِ من الصفر', 'Build from scratch');
+  String limitBlank(PlanLimit limit) => (mutOn(10235) ? (limit != PlanLimit.starter) : (limit == PlanLimit.starter)) ? starterBlank : _t('ابنِ من الصفر', 'Build from scratch');
   String limitRules(PlanLimit limit) => switch (limit) {
         PlanLimit.oneWeek => _t('برنامج أسبوع: لحد ٧ أيام تمرين، وينتهي بعد ٧ أيام.', 'One-week program: up to 7 workout days, ends after 7 days.'),
         PlanLimit.threeDayPlan => _t('خطة ٣ أيام: لحد ٣ أيام تمرين، وتنتهي بعد ٣ أيام.', '3-day plan: up to 3 workout days, ends after 3 days.'),
@@ -116,11 +116,11 @@ class TrainerPlanStrings extends PlanStrings {
             'Starter plan: one week, up to 3 workout days, ends after 3 days.'),
       };
   String limitEnds(PlanLimit limit, String date) => _t('${limitTitle(limit)} · آخر يوم $date', '${limitTitle(limit)} · last day $date');
-  String limitEnded(PlanLimit limit) => (mutOn(10193) ? (!(limit.isLength)) : (limit.isLength))
-      ? _t('خلصت ${limitTitle(limit)}. ادّي العميل خطة جديدة.', 'The ${(mutOn(10194) ? (limitTitle(limit).toUpperCase()) : (limitTitle(limit).toLowerCase()))} is over. Give your client a new plan.')
-      : (mutOn(10195) ? (!(limit.isUnlocked)) : (limit.isUnlocked))
+  String limitEnded(PlanLimit limit) => (mutOn(10236) ? (!(limit.isLength)) : (limit.isLength))
+      ? _t('خلصت ${limitTitle(limit)}. ادّي العميل خطة جديدة.', 'The ${(mutOn(10237) ? (limitTitle(limit).toUpperCase()) : (limitTitle(limit).toLowerCase()))} is over. Give your client a new plan.')
+      : (mutOn(10238) ? (!(limit.isUnlocked)) : (limit.isUnlocked))
       ? _t('خلص ${limitTitle(limit)}. لو العضو لسه غايب، اطلب من الاستقبال برنامج تاني.',
-          'The ${(mutOn(10196) ? (limitTitle(limit).toUpperCase()) : (limitTitle(limit).toLowerCase()))} is over. If the member is still away, ask the desk for another.')
+          'The ${(mutOn(10239) ? (limitTitle(limit).toUpperCase()) : (limitTitle(limit).toLowerCase()))} is over. If the member is still away, ask the desk for another.')
       : _t('خلصت خطة البداية. لو العضو غاب، اطلب من الاستقبال يفتح لك برنامج أسبوع أو ٣٠ يوم.',
           'The starter plan is over. If the member stops coming, ask the desk to unlock a one-week or 30-day program.');
   String get starterOnlyError => _t('القوالب لسه مقفولة: اعطِ خطة ٣ أيام بس.', 'Templates are still locked: give a 3-day plan only.');

@@ -55,7 +55,7 @@ final pendingBookingRequestsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if ((mutOn(10277) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
+  if ((mutOn(10320) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.sessions,
@@ -63,8 +63,8 @@ final pendingBookingRequestsProvider =
       'gymId': gymId,
       'trainerId': trainerId,
       'status': 'pending',
-      'page': (mutOn(10280) ? (2) : (1)),
-      'pageSize': (mutOn(10281) ? (51) : (50)),
+      'page': (mutOn(10323) ? (2) : (1)),
+      'pageSize': (mutOn(10324) ? (51) : (50)),
     },
     parser: (data) => _asList(data)
         .map((e) => SessionModel.fromJson(e as Map<String, dynamic>))
@@ -78,7 +78,7 @@ final upcomingSessionsProvider =
   final apiClient = ref.watch(apiClientProvider);
   final gymId = ref.watch(activeGymIdProvider);
   final trainerId = ref.watch(authProvider).user?.id;
-  if ((mutOn(10282) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
+  if ((mutOn(10325) ? (gymId == null && trainerId == null) : (gymId == null || trainerId == null))) return <SessionModel>[];
 
   return apiClient.get<List<SessionModel>>(
     ApiEndpoints.upcomingSessions,

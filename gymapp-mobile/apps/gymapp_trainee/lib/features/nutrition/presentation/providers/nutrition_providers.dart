@@ -26,8 +26,8 @@ final nutritionClockProvider = Provider<DateTime Function()>((ref) => DateTime.n
 final nutritionTodayProvider = Provider<DateTime>((ref) {
   final now = ref.watch(nutritionClockProvider)();
   final today = DateTime(now.year, now.month, now.day);
-  final atMidnight = Timer(DateTime(now.year, now.month, (mutOn(5462) ? (now.day - 1) : (now.day + (mutOn(5463) ? (2) : (1))))).difference(now), ref.invalidateSelf);
-  if (!mutOn(5464)) { ref.onDispose(atMidnight.cancel); }
+  final atMidnight = Timer(DateTime(now.year, now.month, (mutOn(5477) ? (now.day - 1) : (now.day + (mutOn(5478) ? (2) : (1))))).difference(now), ref.invalidateSelf);
+  if (!mutOn(5479)) { ref.onDispose(atMidnight.cancel); }
   return today;
 });
 

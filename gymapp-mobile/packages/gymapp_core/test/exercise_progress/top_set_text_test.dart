@@ -16,4 +16,18 @@ void main() {
     expect(en.topSetWithUnit(62.5, 10), '62.5 kg × 10');
     expect(ar.topSetWithUnit(85, null), '85 كجم');
   });
+
+  test('a week of sessions names its month once, and both months when it crosses into the next', () {
+    String week(ExerciseProgressStrings s, DateTime from) => s.weekRange(from, DateTime(from.year, from.month, from.day + 6));
+
+    expect([week(ar, DateTime(2026, 11, 7)), week(en, DateTime(2026, 11, 7))], ['7 – 13 نوفمبر', 'Nov 7 – 13']);
+    expect([week(ar, DateTime(2026, 12, 26)), week(en, DateTime(2026, 12, 26))], ['26 ديسمبر – 1 يناير', 'Dec 26 – Jan 1']);
+  });
+
+  test('this month against the last: more, fewer or the same number of sessions', () {
+    String against(int now, int before) =>
+        ar.sessionsVs(MonthlyRecap(month: const ProgressMonth(2027, 1), sessions: now, previousSessions: before));
+
+    expect([against(9, 6), against(5, 6), against(6, 6)], ['▲ 3 عن ديسمبر', '▼ 1 عن ديسمبر', 'نفس ديسمبر']);
+  });
 }

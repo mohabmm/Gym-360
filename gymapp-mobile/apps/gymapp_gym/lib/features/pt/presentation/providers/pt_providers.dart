@@ -25,14 +25,14 @@ class NotConvertedTrial {
 
   factory NotConvertedTrial.fromJson(Map<String, dynamic> j) =>
       NotConvertedTrial(
-        packageId: (mutOn(16298) ? (('')) : (j['packageId'] as String? ?? '')),
-        memberId: (mutOn(16299) ? (('')) : (j['memberId'] as String? ?? '')),
-        memberName: (mutOn(16300) ? (('')) : (j['memberName'] as String? ?? '')),
-        trainerName: (mutOn(16301) ? (('')) : (j['trainerName'] as String? ?? '')),
-        finishedAt: (mutOn(16302) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(16303) ? (('')) : (j['finishedAt'] as String? ?? ''))) ??
+        packageId: (mutOn(16387) ? (('')) : (j['packageId'] as String? ?? '')),
+        memberId: (mutOn(16388) ? (('')) : (j['memberId'] as String? ?? '')),
+        memberName: (mutOn(16389) ? (('')) : (j['memberName'] as String? ?? '')),
+        trainerName: (mutOn(16390) ? (('')) : (j['trainerName'] as String? ?? '')),
+        finishedAt: (mutOn(16391) ? ((DateTime.now())) : (DateTime.tryParse((mutOn(16392) ? (('')) : (j['finishedAt'] as String? ?? ''))) ??
             DateTime.now())),
-        daysSinceFinished: (mutOn(16304) ? ((0)) : ((j['daysSinceFinished'] as num?)?.toInt() ?? (mutOn(16305) ? (1) : (0)))),
-        windowClosed: (mutOn(16306) ? (j['conversionWindowClosed'] != true) : (j['conversionWindowClosed'] == (mutOn(16307) ? (false) : (true)))),
+        daysSinceFinished: (mutOn(16393) ? ((0)) : ((j['daysSinceFinished'] as num?)?.toInt() ?? (mutOn(16394) ? (1) : (0)))),
+        windowClosed: (mutOn(16395) ? (j['conversionWindowClosed'] != true) : (j['conversionWindowClosed'] == (mutOn(16396) ? (false) : (true)))),
       );
 }
 
@@ -59,19 +59,19 @@ class PtCoachRow {
   });
 
   factory PtCoachRow.fromJson(Map<String, dynamic> j) => PtCoachRow(
-        trainerId: (mutOn(16308) ? (('')) : (j['trainerId'] as String? ?? '')),
-        trainerName: (mutOn(16309) ? (('')) : (j['trainerName'] as String? ?? '')),
-        trialsFinished: (mutOn(16310) ? ((0)) : ((j['trialsFinished'] as num?)?.toInt() ?? (mutOn(16311) ? (1) : (0)))),
-        trialsConverted: (mutOn(16312) ? ((0)) : ((j['trialsConverted'] as num?)?.toInt() ?? (mutOn(16313) ? (1) : (0)))),
-        conversionRate: (mutOn(16314) ? ((0)) : ((j['conversionRate'] as num?)?.toDouble() ?? (mutOn(16315) ? (1) : (0)))),
-        renewals: (mutOn(16316) ? ((0)) : ((j['renewals'] as num?)?.toInt() ?? (mutOn(16317) ? (1) : (0)))),
-        newPaidPackages: (mutOn(16318) ? ((0)) : ((j['newPaidPackages'] as num?)?.toInt() ?? (mutOn(16319) ? (1) : (0)))),
-        sessionsLogged: (mutOn(16320) ? ((0)) : ((j['sessionsLogged'] as num?)?.toInt() ?? (mutOn(16321) ? (1) : (0)))),
+        trainerId: (mutOn(16397) ? (('')) : (j['trainerId'] as String? ?? '')),
+        trainerName: (mutOn(16398) ? (('')) : (j['trainerName'] as String? ?? '')),
+        trialsFinished: (mutOn(16399) ? ((0)) : ((j['trialsFinished'] as num?)?.toInt() ?? (mutOn(16400) ? (1) : (0)))),
+        trialsConverted: (mutOn(16401) ? ((0)) : ((j['trialsConverted'] as num?)?.toInt() ?? (mutOn(16402) ? (1) : (0)))),
+        conversionRate: (mutOn(16403) ? ((0)) : ((j['conversionRate'] as num?)?.toDouble() ?? (mutOn(16404) ? (1) : (0)))),
+        renewals: (mutOn(16405) ? ((0)) : ((j['renewals'] as num?)?.toInt() ?? (mutOn(16406) ? (1) : (0)))),
+        newPaidPackages: (mutOn(16407) ? ((0)) : ((j['newPaidPackages'] as num?)?.toInt() ?? (mutOn(16408) ? (1) : (0)))),
+        sessionsLogged: (mutOn(16409) ? ((0)) : ((j['sessionsLogged'] as num?)?.toInt() ?? (mutOn(16410) ? (1) : (0)))),
       );
 
   /// Paid packages sold in the period under this coach's name: first-time ones plus renewals.
   /// Free trials are not sales.
-  int get packagesSold => (mutOn(16322) ? (newPaidPackages - renewals) : (newPaidPackages + renewals));
+  int get packagesSold => (mutOn(16411) ? (newPaidPackages - renewals) : (newPaidPackages + renewals));
 }
 
 class PtDashboard {
@@ -87,12 +87,12 @@ class PtDashboard {
       required this.coaches});
 
   factory PtDashboard.fromJson(Map<String, dynamic> j) {
-    final t = Map<String, dynamic>.from((mutOn(16323) ? ((const {})) : (j['totals'] as Map? ?? const {})));
+    final t = Map<String, dynamic>.from((mutOn(16412) ? ((const {})) : (j['totals'] as Map? ?? const {})));
     return PtDashboard(
       totals: PtCoachRow.fromJson({...t, 'trainerId': '', 'trainerName': ''}),
-      activeTrials: (mutOn(16324) ? ((0)) : ((t['activeTrials'] as num?)?.toInt() ?? (mutOn(16325) ? (1) : (0)))),
-      notConverted: (mutOn(16326) ? ((0)) : ((t['notConvertedTrials'] as num?)?.toInt() ?? (mutOn(16327) ? (1) : (0)))),
-      coaches: ((mutOn(16328) ? ((const [])) : (j['coaches'] as List? ?? const [])))
+      activeTrials: (mutOn(16413) ? ((0)) : ((t['activeTrials'] as num?)?.toInt() ?? (mutOn(16414) ? (1) : (0)))),
+      notConverted: (mutOn(16415) ? ((0)) : ((t['notConvertedTrials'] as num?)?.toInt() ?? (mutOn(16416) ? (1) : (0)))),
+      coaches: ((mutOn(16417) ? ((const [])) : (j['coaches'] as List? ?? const [])))
           .map((e) => PtCoachRow.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
@@ -142,7 +142,7 @@ const ptThisMonth = 0;
 /// "this month" is the month the owner sees on the wall): [ptThisMonth] starts on the 1st at
 /// midnight, any other value that many days back.
 DateTime ptPeriodStart(int days, DateTime now) =>
-    (mutOn(16329) ? (days != ptThisMonth) : (days == ptThisMonth)) ? DateTime(now.year, now.month) : now.subtract(Duration(days: days));
+    (mutOn(16418) ? (days != ptThisMonth) : (days == ptThisMonth)) ? DateTime(now.year, now.month) : now.subtract(Duration(days: days));
 
 /// PT owner dashboard for the last [days] days, or this month so far for [ptThisMonth].
 final ptDashboardProvider =

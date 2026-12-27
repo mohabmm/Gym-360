@@ -43,7 +43,7 @@ class UnansweredSessions extends Notifier<Map<String, UnansweredSession>> {
   }
 
   static bool _hadNoAnswer(ApiException e) =>
-      (mutOn(12764) ? (e.errorCode == ConnectionErrorText.timeoutCode && e.errorCode == ConnectionErrorText.networkCode) : ((mutOn(12765) ? (e.errorCode != ConnectionErrorText.timeoutCode) : (e.errorCode == ConnectionErrorText.timeoutCode)) || (mutOn(12766) ? (e.errorCode != ConnectionErrorText.networkCode) : (e.errorCode == ConnectionErrorText.networkCode))));
+      (mutOn(12851) ? (e.errorCode == ConnectionErrorText.timeoutCode && e.errorCode == ConnectionErrorText.networkCode) : ((mutOn(12852) ? (e.errorCode != ConnectionErrorText.timeoutCode) : (e.errorCode == ConnectionErrorText.timeoutCode)) || (mutOn(12853) ? (e.errorCode != ConnectionErrorText.networkCode) : (e.errorCode == ConnectionErrorText.networkCode))));
 }
 
 final unansweredSessionsProvider =

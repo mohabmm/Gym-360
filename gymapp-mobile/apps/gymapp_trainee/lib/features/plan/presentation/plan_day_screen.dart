@@ -17,7 +17,7 @@ class PlanDayScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(5670) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(5694) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final s = TraineePlanStrings(isArabic);
     return ref.watch(myPlanProvider).when(
           skipError: ref.watch(keepLastDataProvider),
@@ -104,7 +104,7 @@ class _ExerciseCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(exercise.displayName(s.isArabic), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               Text(_subtitle(), style: theme.textTheme.bodySmall),
-              if (exercise.notes?.isNotEmpty ?? (mutOn(5676) ? (true) : (false)))
+              if (exercise.notes?.isNotEmpty ?? (mutOn(5700) ? (true) : (false)))
                 Padding(padding: const EdgeInsets.only(top: 4), child: Text(exercise.notes!, style: theme.textTheme.bodySmall)),
             ]),
           ),

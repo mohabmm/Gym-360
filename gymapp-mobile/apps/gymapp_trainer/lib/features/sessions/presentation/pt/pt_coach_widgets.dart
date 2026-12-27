@@ -21,12 +21,12 @@ import 'record_session/session_recorded_sheet.dart';
 import 'record_session/session_time_draft.dart';
 import 'record_session/unanswered_sessions.dart';
 
-bool _isArabic(BuildContext context) => (mutOn(12575) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+bool _isArabic(BuildContext context) => (mutOn(12660) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
 
-/// The coach's active client packages (trial and paid), most sessions left first.
+/// The coach's active client packages (trial and paid), fewest sessions left first.
 final activeClientPackagesProvider = Provider.autoDispose<AsyncValue<List<SessionPackageModel>>>((ref) {
   return ref.watch(allClientPackagesProvider).lastDataAs((packages) => packages
-      .where((p) => (mutOn(12576) ? (p.status.toLowerCase() != 'active') : ((mutOn(12577) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')))
+      .where((p) => (mutOn(12661) ? (p.status.toLowerCase() != 'active') : ((mutOn(12662) ? (p.status.toUpperCase()) : (p.status.toLowerCase())) == 'active')))
       .toList()
     ..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions)));
 });
@@ -52,19 +52,18 @@ class QuickLogButton extends ConsumerStatefulWidget {
 }
 
 class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
-  SessionPackageModel? get _package => (mutOn(12578) ? (ref
-      .read(activeClientPackagesProvider)
-      .valueOrNull
-      ?.where((p) => p.memberId == widget.memberId && p.remainingSessions > 0)
-      .lastOrNull) : (ref
-      .read(activeClientPackagesProvider)
-      .valueOrNull
-      ?.where((p) => (mutOn(12579) ? (p.memberId == widget.memberId || p.remainingSessions > 0) : ((mutOn(12580) ? (p.memberId != widget.memberId) : (p.memberId == widget.memberId)) && (mutOn(12581) ? (p.remainingSessions >= 0) : mutOn(12582) ? (p.remainingSessions <= 0) : (p.remainingSessions > 0)))))
-      .firstOrNull));
+  /// What the client has left with this coach, every package they can still train on added up: the
+  /// server counts the same way, so "12 left" after recording follows from "13 left" before it.
+  SessionPackageModel? get _package {
+    final active = ref.read(activeClientPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
+    return (mutOn(12663) ? (oneEntryPerClient(
+        [for (final p in active) if (p.memberId == widget.memberId && p.remainingSessions > 0) p]).lastOrNull) : (oneEntryPerClient(
+        [for (final p in active) if ((mutOn(12664) ? (p.memberId == widget.memberId || p.remainingSessions > 0) : ((mutOn(12665) ? (p.memberId != widget.memberId) : (p.memberId == widget.memberId)) && (mutOn(12666) ? (p.remainingSessions >= 0) : mutOn(12667) ? (p.remainingSessions <= 0) : (p.remainingSessions > 0))))) p]).firstOrNull));
+  }
 
   String get _clientName {
     final fromPackage = _package?.memberName ?? '';
-    return (mutOn(12583) ? (!(fromPackage.isNotEmpty)) : mutOn(12584) ? (fromPackage.isEmpty) : (fromPackage.isNotEmpty)) ? fromPackage : (ref.read(clientNameByIdProvider)[widget.memberId] ?? '');
+    return (mutOn(12668) ? (!(fromPackage.isNotEmpty)) : mutOn(12669) ? (fromPackage.isEmpty) : (fromPackage.isNotEmpty)) ? fromPackage : (ref.read(clientNameByIdProvider)[widget.memberId] ?? '');
   }
 
   static Future<RecordedSession> _send(ApiClient api, String memberId, Map<String, dynamic> payload) async {
@@ -104,7 +103,7 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
         strings: strings,
         draft: draft,
         onSubmit: (payload) {
-          if (!mutOn(12585)) { planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?; }
+          if (!mutOn(12670)) { planDayKey = (payload['planDay'] as Map?)?['dayKey'] as String?; }
           return unanswered.send(memberId, draft, () => _send(api, memberId, payload));
         },
         planDays: planDays,
@@ -113,17 +112,17 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
     if (result == null) return;
     // The session counts even if this button is gone: refresh the counts either way. The server
     // updates the package a few seconds later, so the count it just answered with is kept too.
-    if (!mutOn(12587)) { container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining); }
-    if (!mutOn(12588)) { refreshCoachLists(container.invalidate); }
-    if (!mutOn(12589)) { container
+    if (!mutOn(12672)) { container.read(recordedBalancesProvider.notifier).remember(memberId, result.remaining); }
+    if (!mutOn(12673)) { refreshCoachLists(container.invalidate); }
+    if (!mutOn(12674)) { container
       // The client's page: its sessions list and the sessions left on the package.
       ..invalidate(clientDetailProvider(memberId))
       ..invalidate(clientExerciseProgressProvider(memberId))
       ..invalidate(traineePlansProvider(memberId))
       ..invalidate(sessionPlanDaysProvider(memberId)); }
-    if ((mutOn(12590) ? (mounted) : (!mounted))) return;
+    if ((mutOn(12675) ? (mounted) : (!mounted))) return;
     final next = _nextSteps(router, result, planDayKey);
-    if (!mutOn(12591)) { await showModalBottomSheet<void>(
+    if (!mutOn(12676)) { await showModalBottomSheet<void>(
       context: context,
       // Sized to its content: the default sheet stops at 9/16 of the screen, which cut the
       // buttons off on short phones.
@@ -141,39 +140,39 @@ class _QuickLogButtonState extends ConsumerState<QuickLogButton> {
   }
 
   NextSteps _nextSteps(GoRouter router, RecordedSession result, String? planDayKey) {
-    final canExercises = (mutOn(12592) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress)) ||
+    final canExercises = (mutOn(12677) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress)) ||
         result.sessionId.isNotEmpty) : (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptExerciseProgress)) &&
-        (mutOn(12593) ? (result.sessionId.isEmpty) : (result.sessionId.isNotEmpty))));
-    final canMeasure = (mutOn(12594) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements)) ||
+        (mutOn(12678) ? (result.sessionId.isEmpty) : (result.sessionId.isNotEmpty))));
+    final canMeasure = (mutOn(12679) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements)) ||
         ref.read(coachMayMeasureProvider(widget.memberId))) : (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptProgressMeasurements)) &&
         ref.read(coachMayMeasureProvider(widget.memberId))));
-    final canVoice = (mutOn(12595) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptVoiceSessionLog)) ||
+    final canVoice = (mutOn(12680) ? (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptVoiceSessionLog)) ||
         result.sessionId.isNotEmpty) : (ref.read(isFeatureEnabledProvider(FeatureFlagKeys.ptVoiceSessionLog)) &&
-        (mutOn(12596) ? (result.sessionId.isEmpty) : (result.sessionId.isNotEmpty))));
+        (mutOn(12681) ? (result.sessionId.isEmpty) : (result.sessionId.isNotEmpty))));
     return NextSteps(
-      exercises: (mutOn(12597) ? (!(canExercises)) : (canExercises))
+      exercises: (mutOn(12682) ? (!(canExercises)) : (canExercises))
           ? () => router.push(AppRoutes.sessionExercisesFor(result.sessionId, widget.memberId, planDay: planDayKey))
           : null,
-      measurements: (mutOn(12598) ? (!(canMeasure)) : (canMeasure)) ? () => router.push(measurementsRoute(widget.memberId)) : null,
-      voiceNote: (mutOn(12599) ? (!(canVoice)) : (canVoice)) ? () => router.push(AppRoutes.sessionVoiceNoteFor(result.sessionId)) : null,
+      measurements: (mutOn(12683) ? (!(canMeasure)) : (canMeasure)) ? () => router.push(measurementsRoute(widget.memberId)) : null,
+      voiceNote: (mutOn(12684) ? (!(canVoice)) : (canVoice)) ? () => router.push(AppRoutes.sessionVoiceNoteFor(result.sessionId)) : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     // Keep the client's package and name loaded so the sheet opens with them.
-    if (!mutOn(12600)) { ref.watch(activeClientPackagesProvider); }
-    if (!mutOn(12601)) { ref.watch(clientNameByIdProvider); }
-    if (!mutOn(12602)) { ref.watch(sessionPlanDaysProvider(widget.memberId)); }
+    if (!mutOn(12685)) { ref.watch(activeClientPackagesProvider); }
+    if (!mutOn(12686)) { ref.watch(clientNameByIdProvider); }
+    if (!mutOn(12687)) { ref.watch(sessionPlanDaysProvider(widget.memberId)); }
     // No sessions left (package or trial used up): recording would only fail after submit.
     final left = ref.watch(clientSessionsLeftProvider(widget.memberId));
-    final finished = (mutOn(12603) ? (left == ClientSessionsLeft.finishedPaid && left == ClientSessionsLeft.finishedTrial) : ((mutOn(12604) ? (left != ClientSessionsLeft.finishedPaid) : (left == ClientSessionsLeft.finishedPaid)) || (mutOn(12605) ? (left != ClientSessionsLeft.finishedTrial) : (left == ClientSessionsLeft.finishedTrial))));
-    final label = Text((mutOn(12606) ? (!(finished)) : (finished))
-        ? ((mutOn(12607) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'مفيش حصص متبقية' : 'No sessions left')
-        : ((mutOn(12608) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'سجّل حصة' : 'Log session'));
-    final icon = Icon((mutOn(12609) ? (!(finished)) : (finished)) ? Icons.block : Icons.check_circle_outline, size: 18);
-    final onPressed = (mutOn(12610) ? (!(finished)) : (finished)) ? null : _open;
-    return (mutOn(12611) ? (!(widget.compact)) : (widget.compact))
+    final finished = (mutOn(12688) ? (left == ClientSessionsLeft.finishedPaid && left == ClientSessionsLeft.finishedTrial) : ((mutOn(12689) ? (left != ClientSessionsLeft.finishedPaid) : (left == ClientSessionsLeft.finishedPaid)) || (mutOn(12690) ? (left != ClientSessionsLeft.finishedTrial) : (left == ClientSessionsLeft.finishedTrial))));
+    final label = Text((mutOn(12691) ? (!(finished)) : (finished))
+        ? ((mutOn(12692) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'مفيش حصص متبقية' : 'No sessions left')
+        : ((mutOn(12693) ? (!(_isArabic(context))) : (_isArabic(context))) ? 'سجّل حصة' : 'Log session'));
+    final icon = Icon((mutOn(12694) ? (!(finished)) : (finished)) ? Icons.block : Icons.check_circle_outline, size: 18);
+    final onPressed = (mutOn(12695) ? (!(finished)) : (finished)) ? null : _open;
+    return (mutOn(12696) ? (!(widget.compact)) : (widget.compact))
         ? FilledButton.tonalIcon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label)
         : FilledButton.icon(key: const ValueKey('log-session'), onPressed: onPressed, icon: icon, label: label);
   }
@@ -192,11 +191,11 @@ class PtClientsPanel extends ConsumerWidget {
 
     return packagesAsync.whenLastData(
       data: (packages) {
-        if ((mutOn(12612) ? (!(packages.isEmpty)) : mutOn(12613) ? (packages.isNotEmpty) : (packages.isEmpty))) {
+        if ((mutOn(12697) ? (!(packages.isEmpty)) : mutOn(12698) ? (packages.isNotEmpty) : (packages.isEmpty))) {
           return EmptyState(
             icon: Icons.people_outline,
-            title: (mutOn(12614) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عملاء نشطون' : 'No active clients',
-            subtitle: (mutOn(12615) ? (!(isArabic)) : (isArabic)) ? 'يعيّن الاستقبال العملاء لك بباقة أو حصة تجريبية.' : 'The desk assigns clients to you with a package or a trial.',
+            title: (mutOn(12699) ? (!(isArabic)) : (isArabic)) ? 'لا يوجد عملاء نشطون' : 'No active clients',
+            subtitle: (mutOn(12700) ? (!(isArabic)) : (isArabic)) ? 'يعيّن الاستقبال العملاء لك بباقة أو حصة تجريبية.' : 'The desk assigns clients to you with a package or a trial.',
           );
         }
         return Column(
@@ -237,7 +236,7 @@ class TrialBadge extends StatelessWidget {
           color: AppColors.info.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Text((mutOn(12616) ? (!(isArabic)) : (isArabic)) ? 'تجربة' : 'Trial',
+        child: Text((mutOn(12701) ? (!(isArabic)) : (isArabic)) ? 'تجربة' : 'Trial',
             style: const TextStyle(color: AppColors.info, fontSize: 11, fontWeight: FontWeight.w600)),
       );
 }

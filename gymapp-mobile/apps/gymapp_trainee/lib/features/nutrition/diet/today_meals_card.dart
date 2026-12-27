@@ -18,10 +18,10 @@ class TodayMealsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(5412) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(5427) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     return ref.watch(todayMealsProvider).maybeWhen(
           skipError: ref.watch(keepLastDataProvider),
-          data: (today) => today == null || (mutOn(5415) ? (today.meals.isNotEmpty) : (today.meals.isEmpty))
+          data: (today) => today == null || (mutOn(5430) ? (today.meals.isNotEmpty) : (today.meals.isEmpty))
               ? const SizedBox.shrink()
               : _Card(key: ValueKey((today.planId, today.date)), today: today, s: TodayMealsStrings(isArabic)),
           orElse: () => const SizedBox.shrink(),
@@ -58,13 +58,13 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
   void onTakenBack(int index) => setState(() => _opened = index);
 
   TodayMealModel? get _open {
-    final picked = today.meals.where((m) => (mutOn(5417) ? (m.index == _opened || !m.done) : ((mutOn(5418) ? (m.index != _opened) : (m.index == _opened)) && (mutOn(5419) ? (m.done) : (!m.done))))).firstOrNull;
+    final picked = today.meals.where((m) => (mutOn(5432) ? (m.index == _opened || !m.done) : ((mutOn(5433) ? (m.index != _opened) : (m.index == _opened)) && (mutOn(5434) ? (m.done) : (!m.done))))).firstOrNull;
     return picked ?? today.next;
   }
 
-  List<TodayMealModel> get _eaten => [for (final m in today.meals) if ((mutOn(5420) ? (!(m.done)) : (m.done))) m];
+  List<TodayMealModel> get _eaten => [for (final m in today.meals) if ((mutOn(5435) ? (!(m.done)) : (m.done))) m];
 
-  bool get _folds => (mutOn(5421) ? (today.meals.length > _mealsShownWhole || _eaten.length > 1) : ((mutOn(5422) ? (today.meals.length >= _mealsShownWhole) : mutOn(5423) ? (today.meals.length <= _mealsShownWhole) : (today.meals.length > _mealsShownWhole)) && (mutOn(5424) ? (_eaten.length >= 1) : mutOn(5425) ? (_eaten.length <= 1) : (_eaten.length > 1))));
+  bool get _folds => (mutOn(5436) ? (today.meals.length > _mealsShownWhole || _eaten.length > 1) : ((mutOn(5437) ? (today.meals.length >= _mealsShownWhole) : mutOn(5438) ? (today.meals.length <= _mealsShownWhole) : (today.meals.length > _mealsShownWhole)) && (mutOn(5439) ? (_eaten.length >= 1) : mutOn(5440) ? (_eaten.length <= 1) : (_eaten.length > 1))));
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +78,9 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
           const SizedBox(height: 14),
           _DaySegments(done: today.doneCount, meals: today.meals.length),
           const SizedBox(height: 6),
-          if ((mutOn(5426) ? (!(_folds)) : (_folds))) _EatenFold(text: widget.s.eatenCount(today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = (mutOn(5427) ? (_showEaten) : (!_showEaten)))),
+          if ((mutOn(5441) ? (!(_folds)) : (_folds))) _EatenFold(text: widget.s.eatenCount(today), isOpen: _showEaten, onTap: () => setState(() => _showEaten = (mutOn(5442) ? (_showEaten) : (!_showEaten)))),
           for (final meal in _shown()) _meal(meal, waiting: waiting),
-          if ((mutOn(5428) ? (!(today.allDone)) : (today.allDone))) _FullDay(s: widget.s),
+          if ((mutOn(5443) ? (!(today.allDone)) : (today.allDone))) _FullDay(s: widget.s),
         ]),
       ),
     );
@@ -88,12 +88,12 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
 
   /// In the day's order; folded, the eaten ones come first, under the line that opens them.
   List<TodayMealModel> _shown() {
-    if ((mutOn(5429) ? (_folds) : (!_folds))) return today.meals;
-    return [if ((mutOn(5430) ? (!(_showEaten)) : (_showEaten))) ..._eaten, for (final m in today.meals) if ((mutOn(5431) ? (m.done) : (!m.done))) m];
+    if ((mutOn(5444) ? (_folds) : (!_folds))) return today.meals;
+    return [if ((mutOn(5445) ? (!(_showEaten)) : (_showEaten))) ..._eaten, for (final m in today.meals) if ((mutOn(5446) ? (m.done) : (!m.done))) m];
   }
 
   Widget _meal(TodayMealModel meal, {required bool waiting}) {
-    if ((mutOn(5432) ? (!(identical(meal, _open))) : (identical(meal, _open)))) {
+    if ((mutOn(5447) ? (!(identical(meal, _open))) : (identical(meal, _open)))) {
       return NextMealPanel(
         meal: meal,
         s: widget.s,
@@ -102,8 +102,8 @@ class _CardState extends ConsumerState<_Card> with TicksMeals {
         onAte: ate,
       );
     }
-    void tap() => (mutOn(5433) ? (!(meal.done)) : (meal.done)) ? takeBack(meal.index) : setState(() => _opened = meal.index);
-    return MealLine(meal: meal, s: widget.s, onTap: (mutOn(5434) ? (!(waiting)) : (waiting)) ? null : tap);
+    void tap() => (mutOn(5448) ? (!(meal.done)) : (meal.done)) ? takeBack(meal.index) : setState(() => _opened = meal.index);
+    return MealLine(meal: meal, s: widget.s, onTap: (mutOn(5449) ? (!(waiting)) : (waiting)) ? null : tap);
   }
 }
 
@@ -153,13 +153,13 @@ class _DaySegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         for (var i = 0; i < meals; i++) ...[
-          if ((mutOn(5435) ? (i >= 0) : mutOn(5436) ? (i <= 0) : (i > 0))) const SizedBox(width: 4),
+          if ((mutOn(5450) ? (i >= 0) : mutOn(5451) ? (i <= 0) : (i > 0))) const SizedBox(width: 4),
           Expanded(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               height: 8,
               decoration: BoxDecoration(
-                color: (mutOn(5437) ? (i <= done) : mutOn(5438) ? (i >= done) : (i < done)) ? AppColors.success : context.barTrack,
+                color: (mutOn(5452) ? (i <= done) : mutOn(5453) ? (i >= done) : (i < done)) ? AppColors.success : context.barTrack,
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
@@ -191,7 +191,7 @@ class _EatenFold extends StatelessWidget {
               const MealMark(done: true),
               const SizedBox(width: 12),
               Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-              Icon((mutOn(5439) ? (!(isOpen)) : (isOpen)) ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
+              Icon((mutOn(5454) ? (!(isOpen)) : (isOpen)) ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.mutedText),
               const SizedBox(width: 8),
             ]),
           ),
@@ -212,7 +212,7 @@ class _FullDay extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: (mutOn(5440) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? 0.22 : 0.12),
+        color: AppColors.success.withValues(alpha: (mutOn(5455) ? (!(context.isDarkMode)) : (context.isDarkMode)) ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [

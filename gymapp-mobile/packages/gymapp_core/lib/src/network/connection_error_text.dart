@@ -20,13 +20,13 @@ class ConnectionErrorText {
   static const String _offlineEn = 'Could not reach the server. Check your internet connection and try again.';
   static const String _unavailableEn = 'The server has a problem right now. Please try again shortly.';
 
-  static String timeout({required bool isArabic}) => (mutOn(1236) ? (!(isArabic)) : (isArabic)) ? 'السيرفر اتأخر في الرد. جرّب تاني.' : _timeoutEn;
+  static String timeout({required bool isArabic}) => (mutOn(1250) ? (!(isArabic)) : (isArabic)) ? 'السيرفر اتأخر في الرد. جرّب تاني.' : _timeoutEn;
 
   static String offline({required bool isArabic}) =>
-      (mutOn(1237) ? (!(isArabic)) : (isArabic)) ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.' : _offlineEn;
+      (mutOn(1251) ? (!(isArabic)) : (isArabic)) ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.' : _offlineEn;
 
   static String unavailable({required bool isArabic}) =>
-      (mutOn(1238) ? (!(isArabic)) : (isArabic)) ? 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.' : _unavailableEn;
+      (mutOn(1252) ? (!(isArabic)) : (isArabic)) ? 'السيرفر فيه مشكلة دلوقتي. جرّب تاني كمان شوية.' : _unavailableEn;
 
   /// The wording for [error] when it is a timeout, a failed connection or a server that is
   /// down; null for anything else.
@@ -42,10 +42,10 @@ class ConnectionErrorText {
 
   /// Same, for an error that already became text (`e.toString()` or `e.message`).
   static String? fromText(String raw, {required bool isArabic}) {
-    final text = (mutOn(1240) ? (raw.toUpperCase()) : (raw.toLowerCase()));
-    if ((mutOn(1241) ? (!(_timeoutMarkers.any(text.contains))) : mutOn(1242) ? (_timeoutMarkers.every(text.contains)) : (_timeoutMarkers.any(text.contains)))) return timeout(isArabic: isArabic);
-    if ((mutOn(1243) ? (!(_offlineMarkers.any(text.contains))) : mutOn(1244) ? (_offlineMarkers.every(text.contains)) : (_offlineMarkers.any(text.contains)))) return offline(isArabic: isArabic);
-    if ((mutOn(1245) ? (!(text.contains(_unavailableMarker))) : (text.contains(_unavailableMarker)))) return unavailable(isArabic: isArabic);
+    final text = (mutOn(1254) ? (raw.toUpperCase()) : (raw.toLowerCase()));
+    if ((mutOn(1255) ? (!(_timeoutMarkers.any(text.contains))) : mutOn(1256) ? (_timeoutMarkers.every(text.contains)) : (_timeoutMarkers.any(text.contains)))) return timeout(isArabic: isArabic);
+    if ((mutOn(1257) ? (!(_offlineMarkers.any(text.contains))) : mutOn(1258) ? (_offlineMarkers.every(text.contains)) : (_offlineMarkers.any(text.contains)))) return offline(isArabic: isArabic);
+    if ((mutOn(1259) ? (!(text.contains(_unavailableMarker))) : (text.contains(_unavailableMarker)))) return unavailable(isArabic: isArabic);
     return null;
   }
 

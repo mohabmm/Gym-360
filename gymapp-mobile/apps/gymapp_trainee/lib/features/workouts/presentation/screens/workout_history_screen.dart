@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
 
 class WorkoutHistoryScreen extends ConsumerWidget {
@@ -10,25 +11,22 @@ class WorkoutHistoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(7679) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(7707) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final logsAsync = ref.watch(workoutLogsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(7680) ? (!(isArabic)) : (isArabic)) ? 'سجل التمارين' : 'Workout History'),
+        title: Text((mutOn(7708) ? (!(isArabic)) : (isArabic)) ? 'سجل التمارين' : 'Workout History'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(workoutLogsProvider),
         child: logsAsync.when(
           data: (logs) {
-            if ((mutOn(7681) ? (!(logs.isEmpty)) : mutOn(7682) ? (logs.isNotEmpty) : (logs.isEmpty))) {
+            if ((mutOn(7709) ? (!(logs.isEmpty)) : mutOn(7710) ? (logs.isNotEmpty) : (logs.isEmpty))) {
               return EmptyState(
                 icon: Icons.history,
-                // The coach logs every session; the member only sees the result here.
-                title: (mutOn(7683) ? (!(isArabic)) : (isArabic)) ? 'لسه مفيش حصص متسجّلة' : 'No sessions logged yet',
-                subtitle: (mutOn(7684) ? (!(isArabic)) : (isArabic))
-                    ? 'مدربك هو اللي بيسجّل حصصك، ونتايجها هتظهر هنا.'
-                    : 'Your coach logs your sessions. The results show up here.',
+                title: TraineePlanStrings(isArabic).noSessionsYet,
+                subtitle: TraineePlanStrings(isArabic).resultsShowHere,
               );
             }
             return ListView.builder(
@@ -59,7 +57,7 @@ class _WorkoutLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat((mutOn(7685) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
+    final dateStr = DateFormat((mutOn(7711) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd, yyyy')
         .format(log.date ?? log.startedAt);
 
     return AppCard(
@@ -78,7 +76,7 @@ class _WorkoutLogTile extends StatelessWidget {
           ),
         ),
         title: Text(
-          log.workoutName ?? ((mutOn(7686) ? (!(isArabic)) : (isArabic)) ? 'تمرين حر' : 'Ad-hoc workout'),
+          log.workoutName ?? ((mutOn(7712) ? (!(isArabic)) : (isArabic)) ? 'تمرين حر' : 'Ad-hoc workout'),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Column(
@@ -87,7 +85,7 @@ class _WorkoutLogTile extends StatelessWidget {
             Text(dateStr),
             if (log.durationMinutes != null)
               Text(
-                '${log.durationMinutes} ${(mutOn(7688) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
+                '${log.durationMinutes} ${(mutOn(7714) ? (!(isArabic)) : (isArabic)) ? 'دقيقة' : 'min'}',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w500,
@@ -95,9 +93,9 @@ class _WorkoutLogTile extends StatelessWidget {
               ),
           ],
         ),
-        trailing: (mutOn(7689) ? (!(log.sets.isNotEmpty)) : mutOn(7690) ? (log.sets.isEmpty) : (log.sets.isNotEmpty))
+        trailing: (mutOn(7715) ? (!(log.sets.isNotEmpty)) : mutOn(7716) ? (log.sets.isEmpty) : (log.sets.isNotEmpty))
             ? Text(
-                '${log.sets.length} ${(mutOn(7691) ? (!(isArabic)) : (isArabic)) ? 'جولات' : 'sets'}',
+                '${log.sets.length} ${(mutOn(7717) ? (!(isArabic)) : (isArabic)) ? 'جولات' : 'sets'}',
                 style: Theme.of(context).textTheme.bodySmall,
               )
             : null,

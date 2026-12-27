@@ -35,7 +35,7 @@ class MemberSessionRecap extends ConsumerWidget {
       board: board,
       session: session,
       strings: strings,
-      gymName: ref.read(shareGymNameProvider) ?? ((mutOn(6243) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'الجيم' : 'My gym'),
+      gymName: ref.read(shareGymNameProvider) ?? ((mutOn(6268) ? (!(strings.isArabic)) : (strings.isArabic)) ? 'الجيم' : 'My gym'),
       coachName: ref.read(myCoachNameProvider),
     );
   }

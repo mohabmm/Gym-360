@@ -18,20 +18,20 @@ class LocaleInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) {
     // Per-request override wins — leave it alone.
-    if ((mutOn(1379) ? (!(options.headers.containsKey('Accept-Language'))) : (options.headers.containsKey('Accept-Language')))) {
+    if ((mutOn(1393) ? (!(options.headers.containsKey('Accept-Language'))) : (options.headers.containsKey('Accept-Language')))) {
       return handler.next(options);
     }
 
-    if (!mutOn(1380)) { options.headers['Accept-Language'] = _currentLocale(); }
+    if (!mutOn(1394)) { options.headers['Accept-Language'] = _currentLocale(); }
     return handler.next(options);
   }
 
   String _currentLocale() {
     try {
-      if ((mutOn(1381) ? (!(Hive.isBoxOpen(StorageKeys.settingsBox))) : (Hive.isBoxOpen(StorageKeys.settingsBox)))) {
+      if ((mutOn(1395) ? (!(Hive.isBoxOpen(StorageKeys.settingsBox))) : (Hive.isBoxOpen(StorageKeys.settingsBox)))) {
         final box = Hive.box(StorageKeys.settingsBox);
         final saved = box.get(StorageKeys.locale);
-        if ((mutOn(1382) ? (saved is String || saved.isNotEmpty) : (saved is String && (mutOn(1383) ? (saved.isEmpty) : (saved.isNotEmpty))))) return saved;
+        if ((mutOn(1396) ? (saved is String || saved.isNotEmpty) : (saved is String && (mutOn(1397) ? (saved.isEmpty) : (saved.isNotEmpty))))) return saved;
       }
     } catch (_) {
       // Fall through to default.

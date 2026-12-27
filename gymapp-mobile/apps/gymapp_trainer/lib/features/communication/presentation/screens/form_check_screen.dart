@@ -8,12 +8,12 @@ class FormCheckScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isArabic =
-        (mutOn(8704) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+        (mutOn(8737) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(8705) ? (!(isArabic)) : (isArabic)) ? 'تصحيح الحركات' : 'Form Check'),
+        title: Text((mutOn(8738) ? (!(isArabic)) : (isArabic)) ? 'تصحيح الحركات' : 'Form Check'),
       ),
       body: TabletBody(child: Padding(
         padding: const EdgeInsets.all(16),
@@ -33,7 +33,7 @@ class FormCheckScreen extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      (mutOn(8706) ? (!(isArabic)) : (isArabic))
+                      (mutOn(8739) ? (!(isArabic)) : (isArabic))
                           ? 'يمكنك مراجعة فيديوهات العملاء لتصحيح حركاتهم'
                           : 'Review client videos to correct their form',
                       style: theme.textTheme.bodySmall,
@@ -46,10 +46,10 @@ class FormCheckScreen extends ConsumerWidget {
             Expanded(
               child: EmptyState(
                 icon: Icons.video_library_outlined,
-                title: (mutOn(8707) ? (!(isArabic)) : (isArabic))
+                title: (mutOn(8740) ? (!(isArabic)) : (isArabic))
                     ? 'لا توجد فيديوهات معلقة'
                     : 'No pending form checks',
-                subtitle: (mutOn(8708) ? (!(isArabic)) : (isArabic))
+                subtitle: (mutOn(8741) ? (!(isArabic)) : (isArabic))
                     ? 'سيظهر هنا فيديوهات العملاء التي تحتاج مراجعة'
                     : 'Client videos awaiting your review will appear here',
               ),

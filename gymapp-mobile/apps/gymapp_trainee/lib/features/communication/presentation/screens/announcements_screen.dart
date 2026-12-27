@@ -10,22 +10,22 @@ class AnnouncementsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isArabic = (mutOn(4468) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
+    final isArabic = (mutOn(4488) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar'));
     final announcementsAsync = ref.watch(announcementsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((mutOn(4469) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements'),
+        title: Text((mutOn(4489) ? (!(isArabic)) : (isArabic)) ? 'الإعلانات' : 'Announcements'),
       ),
       body: TabletBody(child: RefreshIndicator(
         onRefresh: () async => ref.invalidate(announcementsProvider),
         child: announcementsAsync.when(
           data: (announcements) {
-            if ((mutOn(4470) ? (!(announcements.isEmpty)) : mutOn(4471) ? (announcements.isNotEmpty) : (announcements.isEmpty))) {
+            if ((mutOn(4490) ? (!(announcements.isEmpty)) : mutOn(4491) ? (announcements.isNotEmpty) : (announcements.isEmpty))) {
               return EmptyState(
                 icon: Icons.campaign_outlined,
                 title:
-                    (mutOn(4472) ? (!(isArabic)) : (isArabic)) ? 'لا توجد إعلانات' : 'No announcements',
+                    (mutOn(4492) ? (!(isArabic)) : (isArabic)) ? 'لا توجد إعلانات' : 'No announcements',
               );
             }
             return ListView.builder(
@@ -58,10 +58,10 @@ class _AnnouncementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = (mutOn(4473) ? (isArabic || announcement.titleAr != null) : (isArabic && announcement.titleAr != null))
+    final title = (mutOn(4493) ? (isArabic || announcement.titleAr != null) : (isArabic && announcement.titleAr != null))
         ? announcement.titleAr!
         : announcement.title;
-    final content = (mutOn(4475) ? (isArabic || announcement.contentAr != null) : (isArabic && announcement.contentAr != null))
+    final content = (mutOn(4495) ? (isArabic || announcement.contentAr != null) : (isArabic && announcement.contentAr != null))
         ? announcement.contentAr!
         : announcement.content;
 
@@ -111,7 +111,7 @@ class _AnnouncementCard extends StatelessWidget {
                     const Spacer(),
                     if (announcement.publishedAt != null)
                       Text(
-                        DateFormat((mutOn(4479) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd')
+                        DateFormat((mutOn(4499) ? (!(isArabic)) : (isArabic)) ? 'dd/MM/yyyy' : 'MMM dd')
                             .format(announcement.publishedAt!),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),

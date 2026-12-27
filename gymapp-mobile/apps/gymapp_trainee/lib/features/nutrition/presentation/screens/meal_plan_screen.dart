@@ -16,7 +16,7 @@ class MealPlanScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = MealPlanStrings((mutOn(5475) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
+    final s = MealPlanStrings((mutOn(5490) ? (Localizations.localeOf(context).languageCode != 'ar') : (Localizations.localeOf(context).languageCode == 'ar')));
     final plan = ref.watch(myDietPlanProvider);
     return RtlScaffold(
       isArabic: s.isArabic,
@@ -32,12 +32,12 @@ class MealPlanScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          if (!mutOn(5476)) { ref.invalidate(todayMealsProvider); }
+          if (!mutOn(5491)) { ref.invalidate(todayMealsProvider); }
           return ref.refresh(myDietPlanProvider.future);
         },
         child: plan.when(
           skipError: ref.watch(keepLastDataProvider),
-          data: (plan) => plan == null || (mutOn(5479) ? (plan.days.isNotEmpty) : (plan.days.isEmpty)) ? _noPlan(s) : MealPlanView(plan: plan, s: s),
+          data: (plan) => plan == null || (mutOn(5494) ? (plan.days.isNotEmpty) : (plan.days.isEmpty)) ? _noPlan(s) : MealPlanView(plan: plan, s: s),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(message: s.loadFailed, onRetry: () => ref.invalidate(myDietPlanProvider)),
         ),

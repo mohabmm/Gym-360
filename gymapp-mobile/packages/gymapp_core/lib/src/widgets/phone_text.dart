@@ -13,12 +13,12 @@ class PhoneText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenIsRtl = (mutOn(3873) ? (Directionality.of(context) != TextDirection.rtl) : (Directionality.of(context) == TextDirection.rtl));
+    final screenIsRtl = (mutOn(3884) ? (Directionality.of(context) != TextDirection.rtl) : (Directionality.of(context) == TextDirection.rtl));
     return Text(
       phone,
       style: style,
       textDirection: TextDirection.ltr,
-      textAlign: (mutOn(3874) ? (!(screenIsRtl)) : (screenIsRtl)) ? TextAlign.right : TextAlign.left,
+      textAlign: (mutOn(3885) ? (!(screenIsRtl)) : (screenIsRtl)) ? TextAlign.right : TextAlign.left,
     );
   }
 }
