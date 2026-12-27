@@ -63,6 +63,7 @@ void main() {
   _formTests();
   _sellTests();
   _scanTests();
+  _scannedRowTests();
 }
 
 void _formTests() {
@@ -221,6 +222,9 @@ void _scanTests() {
 
   // "20 يوم" typed over a misread number was dropped without a word: the package was added
   // with no end date.
+}
+
+void _scannedRowTests() {
   testWidgets('days that are not a number of days are not dropped: the row waits to be fixed', (tester) async {
     final app = DeskApp(tester, role: 'owner')..server.accepts(_packages);
     await app.scan(_tenAndTwenty);
