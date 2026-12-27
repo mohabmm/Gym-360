@@ -10,6 +10,8 @@ import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
+import type { LoginDetails } from '@/lib/login-details';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
 
@@ -80,6 +82,7 @@ export default function TrainersPage() {
   const [showAddTrainer, setShowAddTrainer] = useState(false);
   const [newTrainer, setNewTrainer] = useState({ name: '', nameAr: '', email: '', phone: '', specializations: '' });
   const [formError, setFormError] = useState<string | null>(null);
+  const [login, setLogin] = useState<LoginDetails | null>(null);
   const [rejectTarget, setRejectTarget] = useState<{ id: string; name: string } | null>(null);
 
   const activeTrainers = useMemo(
@@ -125,13 +128,10 @@ export default function TrainersPage() {
     createTrainer.mutate(
       { name, email: newTrainer.email.trim(), phone: newTrainer.phone },
       {
-        onSuccess: ({ initialPassword }) => {
-          toast.success(`${name} added.`, {
-            description: initialPassword
-              ? `Login: ${newTrainer.email.trim()} / password ${initialPassword}`
-              : 'Already has an account — signs in with their current password.',
-            duration: 15000,
-          });
+        onSuccess: ({ initialPassword, listError }) => {
+          toast.success(`${name} added.`);
+          if (listError) toast.error(listError);
+          setLogin({ name, email: newTrainer.email.trim(), phone: newTrainer.phone, password: initialPassword, app: 'coach' });
           setNewTrainer({ name: '', nameAr: '', email: '', phone: '', specializations: '' });
           setShowAddTrainer(false);
         },
@@ -250,11 +250,12 @@ export default function TrainersPage() {
             <input value={newTrainer.specializations} onChange={(e) => setNewTrainer({ ...newTrainer, specializations: e.target.value })} placeholder="Strength, Hypertrophy, Boxing" className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
           </label>
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-            <p className="font-semibold">New trainer login password: <span className="font-mono">12345678</span></p>
-            <p className="mt-1">Share with the trainer privately. They should change it on first login. A trainer who already has an account keeps their own password.</p>
+            <p>The trainer gets a password of their own. You see it once, after adding them. A trainer who already has an account keeps their own password.</p>
           </div>
         </div>
       </Modal>
+
+      <LoginDetailsModal title="Trainer added" details={login} onClose={() => setLogin(null)} />
 
       <ConfirmModal
         open={!!rejectTarget}

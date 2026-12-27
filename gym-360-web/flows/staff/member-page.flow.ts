@@ -90,6 +90,37 @@ test('editing saves the new phone; a refusal keeps what was typed', async ({ pag
   expect(await room.bodySent(`PATCH ${GYM}/members/m1`)).toMatchObject({ name: 'Ali Hassan', phone: '01234567890' });
 });
 
+const NEW_PASSWORD = 'POST /identity/users/m1/first-password';
+
+test('a member whose password was lost gets a new one, after a warning', async ({ page, room, enter }) => {
+  await room.answers({ [NEW_PASSWORD]: { userId: 'm1', email: 'ali@x.com', initialPassword: 'new-pass' } });
+  await enter('receptionist', '/members/m1');
+  await button(page, 'New password').click();
+  const window = dialog(page, 'New password for Ali Hassan');
+  await expect(window).toContainText('Their old password stops working');
+  expect(await room.calls(NEW_PASSWORD)).toEqual([]);
+  await button(window, 'Make a password').click();
+  await expect(window).toHaveCount(0);
+  for (const text of ['ali@x.com', 'new-pass']) await expect(page.getByText(text, { exact: true }).last()).toBeVisible();
+  expect(await room.bodySent(NEW_PASSWORD)).toEqual({});
+});
+
+test('a member from an old list with no email is given one first', async ({ page, room, enter }) => {
+  await room.answers({
+    [`GET ${GYM}/members/m1`]: { ...ALI, email: 'imported-101-abc@gymapp.local' },
+    [NEW_PASSWORD]: { userId: 'm1', email: 'ali.new@x.com', initialPassword: 'new-pass' },
+  });
+  await enter('receptionist', '/members/m1');
+  await button(page, 'New password').click();
+  const window = dialog(page, 'New password for Ali Hassan');
+  await button(window, 'Make a password').click();
+  await expect(window).toContainText('A valid email is required');
+  await field(window, 'Email').fill('ali.new@x.com');
+  await button(window, 'Make a password').click();
+  await expect(page.getByText('new-pass', { exact: true })).toBeVisible();
+  expect(await room.bodySent(NEW_PASSWORD)).toEqual({ email: 'ali.new@x.com' });
+});
+
 test('only the owner can remove a member, after a warning', async ({ page, room, enter }) => {
   await room.answers({ [`DELETE ${GYM}/members/m1`]: {} });
   await enter('owner', '/members/m1');

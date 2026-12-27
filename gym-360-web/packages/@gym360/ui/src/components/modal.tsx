@@ -13,6 +13,8 @@ interface ModalProps {
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
   className?: string;
+  /** False when a stray click beside the window must not lose what it shows. */
+  closeOnBackdrop?: boolean;
 }
 
 const sizeClasses: Record<string, string> = {
@@ -32,6 +34,7 @@ export function Modal({
   footer,
   size = 'md',
   className,
+  closeOnBackdrop = true,
 }: ModalProps) {
   if (!open) return null;
 
@@ -40,7 +43,7 @@ export function Modal({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={closeOnBackdrop ? onClose : undefined}
       />
       {/* Dialog */}
       <div

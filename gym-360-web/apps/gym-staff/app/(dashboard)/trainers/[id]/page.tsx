@@ -27,6 +27,7 @@ import {
   TrainerRatingsTab,
   type TrainerTab,
 } from '@/components/trainers/TrainerDetailTabs';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { TrainerEarningsTab } from '@/components/trainers/TrainerEarningsTab';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -149,12 +150,15 @@ export default function TrainerDetailPage() {
           { label: trainer.name },
         ]}
         actions={
-          <button
-            onClick={() => setEditProfileOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Edit className="h-4 w-4" /> Edit Profile
-          </button>
+          <div className="flex items-center gap-2">
+            <GiveFirstPassword person={trainer} app="coach" />
+            <button
+              onClick={() => setEditProfileOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Edit className="h-4 w-4" /> Edit Profile
+            </button>
+          </div>
         }
       />
 

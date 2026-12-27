@@ -17,6 +17,8 @@ import {
 import { useStaffFlags } from '@/lib/feature-flags';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
 import type { MemberListItem } from '@gym360/ui';
+import type { LoginDetails } from '@/lib/login-details';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const PAGE_SIZE = 20;
 
@@ -99,6 +101,7 @@ export default function MembersPage() {
   // Set when staff-create reports a duplicate (409) AND we resolved who the phone
   // belongs to — drives the "Add existing member?" confirm prompt inside the modal.
   const [existingMatch, setExistingMatch] = useState<ExistingMemberLookup | null>(null);
+  const [login, setLogin] = useState<LoginDetails | null>(null);
   const canImport = useStaffFlags().isEnabled(K.GYM_DATA_IMPORT);
 
   const resetForm = () => {
@@ -116,8 +119,9 @@ export default function MembersPage() {
     setFormError(null);
     setExistingMatch(null);
     createMember.mutate(newMember, {
-      onSuccess: () => {
+      onSuccess: ({ initialPassword, memberNumber }) => {
         toast.success(`Member ${newMember.name} added.`);
+        setLogin({ name: newMember.name, email: newMember.email.trim(), phone: newMember.phone, memberNumber, password: initialPassword, app: 'member' });
         resetForm();
         setShowAddMember(false);
       },
@@ -144,7 +148,9 @@ export default function MembersPage() {
       { phone: newMember.phone, section: newMember.section },
       {
         onSuccess: () => {
-          toast.success(`${existingMatch.firstName} ${existingMatch.lastName} added to your gym.`);
+          const name = `${existingMatch.firstName} ${existingMatch.lastName}`;
+          toast.success(`${name} added to your gym.`);
+          setLogin({ name, email: existingMatch.email, phone: existingMatch.phone, password: null, app: 'member' });
           resetForm();
           setShowAddMember(false);
         },
@@ -261,7 +267,7 @@ export default function MembersPage() {
             <span className="text-sm font-medium">National ID</span>
             <input inputMode="numeric" maxLength={14} value={newMember.nationalId} onChange={(e) => setNewMember({ ...newMember, nationalId: e.target.value.replace(/\D/g, '') })} placeholder="14 digits (optional)" className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
           </label>
-          <p className="text-xs text-muted-foreground">New member login password: <span className="font-mono">12345678</span></p>
+          <p className="text-xs text-muted-foreground">The member gets a password of their own. You see it once, after adding them.</p>
           <label className="block">
             <span className="text-sm font-medium">Floor</span>
             <select value={newMember.section} onChange={(e) => setNewMember({ ...newMember, section: e.target.value })} className="mt-1 w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
@@ -272,6 +278,8 @@ export default function MembersPage() {
           </label>
         </div>
       </Modal>
+
+      <LoginDetailsModal title="Member added" details={login} onClose={() => setLogin(null)} />
     </div>
   );
 }

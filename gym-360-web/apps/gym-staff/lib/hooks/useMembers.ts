@@ -135,6 +135,9 @@ function returnedUserId(body: any): unknown {
   return body?.data?.userId ?? body?.data?.id ?? body?.data ?? null;
 }
 
+/** The new member. Their first password is said once: show it, never keep it. */
+export interface CreatedMember { userId: string; initialPassword: string | null; memberNumber: string | null }
+
 export function useCreateMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
@@ -156,10 +159,12 @@ export function useCreateMember() {
         section: data.section,
         ...(data.nationalId ? { nationalId: data.nationalId } : {}),
       });
-      if (!returnedUserId(userRes.data)) {
+      const userId = returnedUserId(userRes.data);
+      if (!userId) {
         throw new Error('Identity service did not return a user id.');
       }
-      return userRes.data;
+      const { initialPassword = null, memberNumber = null } = userRes.data.data;
+      return { userId, initialPassword, memberNumber } as CreatedMember;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
   });
