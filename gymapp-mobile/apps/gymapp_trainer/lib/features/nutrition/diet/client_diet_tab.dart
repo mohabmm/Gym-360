@@ -39,7 +39,7 @@ class ClientDietTab extends ConsumerWidget {
   }
 
   List<Widget> _content(BuildContext context, WidgetRef ref, ClientDietModel diet, ClientDietStrings s) {
-    void give() => startDietForClient(context, ref, clientId);
+    void give() => startDietForClient(context, clientId);
     final plan = diet.plan;
     if (plan == null) return [_NoDiet(s: s, onGive: give)];
     return [

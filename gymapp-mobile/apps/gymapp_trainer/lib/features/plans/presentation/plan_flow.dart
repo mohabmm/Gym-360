@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/error_text.dart';
+import '../../../core/page_flow.dart';
 import '../../../core/router.dart';
 import '../data/plan_access.dart';
 import '../data/plan_api.dart';
@@ -16,8 +16,10 @@ import '../../nutrition/diet/diet_flow.dart';
 /// pt.starter_plan: a 3-day starter plan (blank or a ready program's first days, no template)
 /// until the desk unlocks this client; each unlock allows one week from a template or program.
 /// Otherwise the plan has the length the coach picked (one week by default), cut to fit.
-Future<void> startPlanForClient(BuildContext context, WidgetRef ref, String clientId) =>
-    openPlanOrSay(context, () => _startPlan(context, ref, clientId));
+Future<void> startPlanForClient(BuildContext context, String clientId) {
+  final flow = PageFlow.of(context);
+  return openPlanOrSay(flow.context, () => _startPlan(flow, clientId));
+}
 
 /// Runs [open]; offline or refused, the coach is told (the tap used to do nothing, with no word why).
 Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) async {
@@ -31,18 +33,16 @@ Future<void> openPlanOrSay(BuildContext context, Future<void> Function() open) a
   }
 }
 
-Future<void> _startPlan(BuildContext context, WidgetRef ref, String clientId) async {
-  final access = await ref.read(coachPlanAccessProvider(clientId).future);
-  if (!context.mounted) return;
-  final choice = await showStartPlanSheet(context, limit: access.limit, lengths: access.lengths);
-  if (choice == null || !context.mounted) return;
-  final draft = await _draftFor(ref, choice);
-  if (!context.mounted) return;
+Future<void> _startPlan(PageFlow flow, String clientId) async {
+  final access = await flow.read(coachPlanAccessProvider(clientId).future);
+  if (!flow.mounted) return;
+  final choice = await showStartPlanSheet(flow.context, limit: access.limit, lengths: access.lengths);
+  if (choice == null || !flow.mounted) return;
+  final draft = await _draftFor(flow, choice);
+  if (!flow.mounted) return;
   draft.limitTo(choice.length ?? access.limit);
   await _assign(
-      context,
-      ref,
-      clientId,
+      flow,
       PlanBuilderArgs(
         mode: PlanBuilderMode.assign,
         draft: draft,
@@ -52,19 +52,21 @@ Future<void> _startPlan(BuildContext context, WidgetRef ref, String clientId) as
 }
 
 /// The builder's starting draft for what the coach picked.
-Future<PlanDraft> _draftFor(WidgetRef ref, StartChoice choice) async {
+Future<PlanDraft> _draftFor(PageFlow flow, StartChoice choice) async {
   final program = choice.program;
-  if (program != null) return PlanDraft.fromProgram(await ref.read(planProgramProvider(program.key).future));
+  if (program != null) return PlanDraft.fromProgram(await flow.read(planProgramProvider(program.key).future));
   final template = choice.template;
   if (template == null) return PlanDraft.blank();
-  return PlanDraft.fromTemplate(await ref.read(planTemplateProvider(template.id).future));
+  return PlanDraft.fromTemplate(await flow.read(planTemplateProvider(template.id).future));
 }
 
 /// Opens the builder; once the plan is given, onboarding goes on to the diet (when nutrition is on).
-Future<void> _assign(BuildContext context, WidgetRef ref, String clientId, PlanBuilderArgs args) async {
-  final given = await context.push<bool>(AppRoutes.planBuilder, extra: args);
-  ref.invalidate(coachPlanAccessProvider(clientId));
-  if (given == true && context.mounted) await offerDietAfterPlan(context, ref, clientId);
+/// By then the button that started it may be gone: the client has left "No plan yet".
+Future<void> _assign(PageFlow flow, PlanBuilderArgs args) async {
+  final clientId = args.clientId!;
+  final given = await flow.context.push<bool>(AppRoutes.planBuilder, extra: args);
+  flow.invalidate(coachPlanAccessProvider(clientId));
+  if (given == true && flow.mounted) await offerDietAfterPlan(flow, clientId);
 }
 
 /// Opens the client's active plan in the builder to edit it. A limited plan (starter, unlocked
