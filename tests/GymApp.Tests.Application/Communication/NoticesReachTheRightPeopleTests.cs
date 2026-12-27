@@ -67,6 +67,8 @@ public class NoticesReachTheRightPeopleTests
         ToldInOrder.Should().BeEquivalentTo(new[] { Desk, Coach });
         _received.Should().OnlyContain(n => n.Body.Contains("Ahmed Ali") && n.Type == NotificationType.SessionDisputed);
         _received.Should().OnlyContain(n => n.Data["type"] == "session_disputed", "the tap opens the review list");
+        _received.Single(n => n.UserId == Coach).Body.Should()
+            .NotContain("قائمة المراجعة", "the coach has none").And.Contain("سيراجعها الاستقبال");
     }
 
     [Fact]
