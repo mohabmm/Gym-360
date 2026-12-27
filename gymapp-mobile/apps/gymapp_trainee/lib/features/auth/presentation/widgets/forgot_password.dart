@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../data/models/forgotten_password.dart';
 import '../auth_error_text.dart';
 import '../providers/auth_providers.dart';
 
@@ -11,20 +12,10 @@ String _t(BuildContext context, String ar, String en) => _isArabic(context) ? ar
 /// A forgotten password, in two steps: the server mails a 6-digit code, then the member types it
 /// with the password they want. [email] is what is already written on the sign-in form.
 Future<void> resetForgottenPassword(BuildContext context, WidgetRef ref, {required String email}) async {
-  final messenger = ScaffoldMessenger.of(context);
   final asked = await showDialog<String>(context: context, builder: (_) => _EmailDialog(email: email));
   if (asked == null || asked.isEmpty || !context.mounted) return;
-  try {
-    await ref.read(authRepositoryProvider).forgotPassword(ForgotPasswordRequest(email: asked));
-  } catch (e) {
-    if (!context.mounted) return;
-    messenger.showSnackBar(SnackBar(
-      content: Text(ConnectionErrorText.of(e, isArabic: _isArabic(context)) ??
-          _t(context, 'تعذر إرسال الطلب، حاول مرة أخرى.', 'Could not send the request. Please try again.')),
-    ));
-    return;
-  }
-  if (!context.mounted) return;
+  final isSent = await _sendCode(context, ref, email: asked);
+  if (!isSent || !context.mounted) return;
   final changed = await showDialog<bool>(
     context: context,
     // The member goes to their mail and back: a stray tap must not lose the form.
@@ -32,10 +23,26 @@ Future<void> resetForgottenPassword(BuildContext context, WidgetRef ref, {requir
     builder: (_) => _NewPasswordDialog(email: asked),
   );
   if (changed != true || !context.mounted) return;
-  messenger.showSnackBar(SnackBar(
-    content: Text(_t(context, 'كلمة المرور اتغيّرت. سجّل دخولك بيها.', 'Your password is changed. Sign in with it.')),
-  ));
+  _tell(context, _t(context, 'كلمة المرور اتغيّرت. سجّل دخولك بيها.', 'Your password is changed. Sign in with it.'));
 }
+
+/// True once the server has taken the request; a failure is told on the screen.
+Future<bool> _sendCode(BuildContext context, WidgetRef ref, {required String email}) async {
+  try {
+    await ref.read(authRepositoryProvider).forgotPassword(ForgotPasswordRequest(email: email));
+    return true;
+  } catch (e) {
+    if (context.mounted) _tell(context, _notSentText(context, e));
+    return false;
+  }
+}
+
+String _notSentText(BuildContext context, Object error) =>
+    ConnectionErrorText.of(error, isArabic: _isArabic(context)) ??
+    _t(context, 'تعذر إرسال الطلب، حاول مرة أخرى.', 'Could not send the request. Please try again.');
+
+void _tell(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 class _EmailDialog extends StatefulWidget {
   final String email;
@@ -106,7 +113,9 @@ class _NewPasswordDialogState extends ConsumerState<_NewPasswordDialog> {
       _error = null;
     });
     try {
-      await ref.read(authRepositoryProvider).resetPassword(email: widget.email, code: _typedCode, newPassword: _password.text);
+      await ref.read(authRepositoryProvider).resetPassword(
+            ForgottenPasswordChange(email: widget.email, code: _typedCode, newPassword: _password.text),
+          );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = authErrorText(e, isArabic: _isArabic(context)));

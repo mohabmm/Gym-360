@@ -17,6 +17,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 
 import '../integration/helpers/fake_secure_storage.dart';
 import 'gym_server.dart';
+import 'live_chat.dart';
 
 export 'gym_server.dart';
 
@@ -64,27 +65,6 @@ class PhoneShareSheet extends SharePlatform {
     shared.add(params);
     return const ShareResult('', ShareResultStatus.success);
   }
-}
-
-/// The live line of the chat: the test sends what the coach's side would.
-class LiveChat extends Fake implements ChatRealtime {
-  final _received = StreamController<Map<String, dynamic>>.broadcast();
-  final _read = StreamController<Map<String, dynamic>>.broadcast();
-
-  /// The conversations the app listens to now.
-  final joined = <String>{};
-
-  @override
-  Stream<Map<String, dynamic>> get onMessageReceived => _received.stream;
-  @override
-  Stream<Map<String, dynamic>> get onMessagesRead => _read.stream;
-  @override
-  Future<void> joinConversation(String conversationId) async => joined.add(conversationId);
-  @override
-  Future<void> leaveConversation(String conversationId) async => joined.remove(conversationId);
-
-  void messageIn(String conversationId) => _received.add({'conversationId': conversationId});
-  void readIn(String conversationId) => _read.add({'conversationId': conversationId});
 }
 
 const _boxes = [

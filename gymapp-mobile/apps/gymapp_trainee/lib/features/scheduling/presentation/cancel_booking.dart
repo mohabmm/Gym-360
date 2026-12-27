@@ -11,8 +11,9 @@ import 'providers/scheduling_providers.dart';
 Future<bool> cancelBooking(BuildContext context, WidgetRef ref, String sessionId) async {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   final confirmed = await showDialog<bool>(context: context, builder: (_) => _CancelQuestion(isArabic: isArabic));
+  if (confirmed != true || !context.mounted) return false;
   final memberId = ref.read(authProvider).valueOrNull?.user?.id;
-  if (confirmed != true || !context.mounted || memberId == null) return false;
+  if (memberId == null) return false;
   try {
     await ref
         .read(schedulingRepositoryProvider)

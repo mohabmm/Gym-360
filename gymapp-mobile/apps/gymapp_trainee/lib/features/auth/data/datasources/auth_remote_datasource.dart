@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../models/forgotten_password.dart';
+
 class AuthRemoteDataSource {
   final ApiClient _apiClient;
 
@@ -90,12 +92,11 @@ class AuthRemoteDataSource {
     );
   }
 
-  /// Sets a new password with the 6-digit code [forgotPassword] had mailed. (The shared
-  /// `ResetPasswordRequest` names the code `otp`, which the server does not read.)
-  Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
+  /// Sets a new password with the 6-digit code [forgotPassword] had mailed.
+  Future<void> resetPassword(ForgottenPasswordChange change) async {
     await _apiClient.postVoid(
       ApiEndpoints.resetPassword,
-      data: {'email': email, 'code': code, 'newPassword': newPassword},
+      data: change.toJson(),
     );
   }
 

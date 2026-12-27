@@ -21,13 +21,13 @@ void main() {
 final _messages = ApiEndpoints.messages(const ConversationId('conv-1'));
 final _read = '${ApiEndpoints.conversationById(const ConversationId('conv-1'))}/read';
 
-Map<String, dynamic> _message(String id, String text, {String from = 'trainer-1', int minute = 0, bool isRead = false}) => {
+Map<String, dynamic> _message(String id, String text, {bool mine = false, int minute = 0}) => {
       'id': id,
       'conversationId': 'conv-1',
-      'senderId': from,
+      'senderId': mine ? 'user-1' : 'trainer-1',
       'content': text,
       'mediaType': 'None',
-      'isRead': isRead,
+      'isRead': false,
       'sentAt': '2026-12-20T10:${'$minute'.padLeft(2, '0')}:00Z',
     };
 
@@ -138,12 +138,12 @@ void _liveChatTests() {
   });
 
   memberTest('the member sees when the coach has read what they wrote', (tester, app) async {
-    _omarWrote(app, [_message('1', 'جاية بكرة', from: 'user-1')]);
+    _omarWrote(app, [_message('1', 'جاية بكرة', mine: true)]);
     await app.open(tester);
     await _openChat(tester, app);
     expect((find.byIcon(Icons.check).evaluate().length, find.byIcon(Icons.done_all).evaluate().length), (1, 0));
 
-    _omarWrote(app, [_message('1', 'جاية بكرة', from: 'user-1', isRead: true)]);
+    _omarWrote(app, [{..._message('1', 'جاية بكرة', mine: true), 'isRead': true}]);
     app.liveChat.readIn('conv-2');
     await MemberApp.settle(tester);
     expect(find.byIcon(Icons.done_all), findsNothing);
@@ -231,7 +231,7 @@ void _writingTests() {
     expect(find.byIcon(Icons.access_time), findsOneWidget);
     expect(find.byIcon(Icons.send), findsNothing);
 
-    _omarWrote(app, [_message('2', 'جاية', from: 'user-1', minute: 5), _message('1', 'مستنيك')]);
+    _omarWrote(app, [_message('2', 'جاية', mine: true, minute: 5), _message('1', 'مستنيك')]);
     answer();
     await MemberApp.settle(tester);
     expect(find.text('جاية'), findsOneWidget);
@@ -249,7 +249,7 @@ void _writingTests() {
     expect(find.text('رسالة رقم 40').hitTestable(), findsOneWidget);
     expect(find.text('رسالة رقم 1'), findsNothing);
 
-    final mine = _message('41', 'جاية', from: 'user-1', minute: 50);
+    final mine = _message('41', 'جاية', mine: true, minute: 50);
     _omarWrote(app, [mine, ...talk.reversed]);
     await write(tester, 'جاية');
     await MemberApp.settle(tester);
