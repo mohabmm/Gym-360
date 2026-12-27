@@ -50,7 +50,7 @@ export function LoginDetailsModal({ title, details, onClose }: { title: string; 
             <p className="font-medium text-amber-800">Copy it or send it now: it is not shown again.</p>
           </>
         ) : (
-          <p>Their current password. If they forgot it, give them a new one from their page.</p>
+          <p>Their current password. If they forgot it, use &quot;New password&quot; next to their name.</p>
         )}
         {details.memberNumber && <Line label="Member number" value={details.memberNumber} />}
         <div className="flex flex-wrap gap-2">

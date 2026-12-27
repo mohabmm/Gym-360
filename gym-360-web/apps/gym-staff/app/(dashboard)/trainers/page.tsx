@@ -11,6 +11,7 @@ import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } fr
 import { useGymName } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { LoginDetails } from '@/lib/login-details';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
@@ -209,6 +210,8 @@ export default function TrainersPage() {
                 <p className="text-[10px] text-muted-foreground">Score</p>
               </div>
             </div>
+            {/* The desk has no coach page to give it from. */}
+            {!canManage && <div className="mt-4"><GiveFirstPassword person={trainer} app="coach" /></div>}
           </TrainerCardShell>
         ))}
       </div>

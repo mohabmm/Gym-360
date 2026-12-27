@@ -74,6 +74,14 @@ test('the desk sees coaches but cannot approve them or open their pages', async 
   await expect(button(page, 'Approve')).toHaveCount(0);
 });
 
+test('the desk, with no coach page to open, gives a coach who lost it a new password from their card', async ({ page, room, enter }) => {
+  await room.answers({ 'POST /identity/users/t1/first-password': { userId: 't1', email: 'omar@x.com', initialPassword: 'new-pass' } });
+  await enter('receptionist', '/trainers');
+  await button(page, 'New password').click();
+  await button(dialog(page, 'New password for Omar Fathy'), 'Make a password').click();
+  await expect(page.getByText('new-pass', { exact: true })).toBeVisible();
+});
+
 test.describe('the page of one coach', () => {
   test.beforeEach(({ room }) =>
     room.answers({
