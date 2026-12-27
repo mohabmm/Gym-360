@@ -7,8 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace GymApp.Modules.Identity.Infrastructure.Services;
 
 /// <summary>
-/// Synchronous (not the outbox): Identity is global and its outbox rows would land in a
-/// schema the Hard-mode per-gym outbox processor never drains.
+/// Synchronous (not the outbox): the admin is told it is erased only when it is.
 /// </summary>
 internal sealed class UserDataPurger : IUserDataPurger
 {

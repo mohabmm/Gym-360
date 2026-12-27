@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -13,7 +15,8 @@ import '../../../membership/presentation/providers/membership_providers.dart';
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
 /// pt.trial_recap — the coach's latest post-trial plan, or null until one is sent.
-final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
+final myTrialRecapProvider = FutureProvider.autoDispose<TrialRecapModel?>((ref) async {
+  ref.keepForMember();
   try {
     return await ref.watch(apiClientProvider).get<TrialRecapModel>(
           ApiEndpoints.myTrialRecap,
@@ -28,13 +31,13 @@ final myTrialRecapProvider = FutureProvider<TrialRecapModel?>((ref) async {
 
 /// The trainee's finished trial while they never had a paid package; null otherwise (a member
 /// who bought a package and finished it gets the renewal wording, not "trial ended").
-final finishedTrialProvider = Provider<SessionPackageModel?>((ref) {
+final finishedTrialProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return PackageBalance.of(all).finishedTrial;
 });
 
 /// True once the member is past the trial: a paid package ever, or one running now.
-final trialStageOverProvider = Provider<bool>((ref) {
+final trialStageOverProvider = Provider.autoDispose<bool>((ref) {
   final all = ref.watch(allPackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   return PackageBalance.of([...active, ...all]).trialStageOver;
@@ -161,7 +164,8 @@ class _KeepTrainingCard extends StatelessWidget {
 /// pt.package_interest — the trainee's own pending request. Every "I'm interested" / "Renew"
 /// button reads it, so after one tap all of them show "request sent" (also after a restart),
 /// until the desk sells the package or closes the lead.
-final myPackageInterestProvider = FutureProvider<MyPackageInterest>((ref) async {
+final myPackageInterestProvider = FutureProvider.autoDispose<MyPackageInterest>((ref) async {
+  ref.keepForMember();
   if (!ref.watch(featureFlagsProvider).isEnabled(FeatureFlagKeys.ptPackageInterest)) return MyPackageInterest.none;
   try {
     return await ref.watch(apiClientProvider).get<MyPackageInterest>(
@@ -215,13 +219,14 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
   Future<void> _post(String? templateId, {required bool change}) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
+    final app = appOf(context);
     try {
       await ref.read(apiClientProvider).post<PackageInterestReceipt>(
             ApiEndpoints.packageInterest,
             data: {'sourcePackageId': widget.packageId, if (templateId != null) 'templateId': templateId},
             parser: (data) => PackageInterestReceipt.fromJson(data as Map<String, dynamic>),
           );
-      ref.invalidate(myPackageInterestProvider);
+      app.invalidate(myPackageInterestProvider);
       messenger.showSnackBar(SnackBar(
         content: Text(change
             ? (isArabic ? 'تم تغيير الباقة' : 'Package updated')
@@ -468,13 +473,14 @@ class GymPackageOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final isArabic = _isArabic(context);
     final text = Theme.of(context).textTheme;
+    final language = AppLanguage.of(context);
     final perSession = template.sessionCount > 0 ? template.totalPrice / template.sessionCount : 0.0;
     final days = template.validityDays;
     final detail = [
       isArabic ? sessionsAr(template.sessionCount) : '${template.sessionCount} sessions',
       isArabic
-          ? '${NumberFormatter.formatCurrency(Egp(perSession))} للحصة'
-          : '${NumberFormatter.formatCurrency(Egp(perSession))} / session',
+          ? '${NumberFormatter.formatCurrency(Egp(perSession), language: language)} للحصة'
+          : '${NumberFormatter.formatCurrency(Egp(perSession), language: language)} / session',
       if (days != null && days > 0) isArabic ? 'صالحة ${ArabicNoun.days.of(days)}' : 'valid ${days == 1 ? '1 day' : '$days days'}',
     ].join(' · ');
     return Padding(
@@ -498,7 +504,7 @@ class GymPackageOption extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Flexible(
-                    child: Text(packageDisplayName(template.name, _isArabic(context)),
+                    child: Text(packageDisplayName(template.name, isArabic),
                         style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                   ),
                   if (coachPick) ...[
@@ -515,7 +521,7 @@ class GymPackageOption extends StatelessWidget {
                 Text(detail, style: text.bodySmall),
               ]),
             ),
-            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice)),
+            Text(NumberFormatter.formatCurrency(Egp(template.totalPrice), language: language),
                 style: text.titleSmall?.copyWith(fontWeight: FontWeight.w900, color: AppColors.success)),
           ]),
         ),

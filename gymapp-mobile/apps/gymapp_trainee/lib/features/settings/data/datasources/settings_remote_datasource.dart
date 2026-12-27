@@ -6,32 +6,6 @@ class SettingsRemoteDataSource {
   SettingsRemoteDataSource({required ApiClient apiClient})
       : _apiClient = apiClient;
 
-  /// BE PUT /identity/profile returns 200 with no body.
-  /// We call putVoid then re-fetch the profile to return the updated user.
-  Future<UserModel> updateProfile({
-    required String userId,
-    required UserProfileUpdateRequest request,
-  }) async {
-    final body = <String, dynamic>{
-      if (request.firstName != null) 'firstName': request.firstName,
-      if (request.lastName != null) 'lastName': request.lastName,
-      if (request.phone != null) 'phone': request.phone,
-      if (request.photoUrl != null) 'profilePhotoUrl': request.photoUrl,
-      if (request.dateOfBirth != null)
-        'dateOfBirth': request.dateOfBirth!.toIso8601String().split('T')[0],
-      if (request.gender != null) 'gender': request.gender,
-    };
-    await _apiClient.putVoid(
-      ApiEndpoints.profile,
-      data: body,
-    );
-    // Re-fetch updated profile since BE returns no body
-    return _apiClient.get<UserModel>(
-      ApiEndpoints.profile,
-      parser: (data) => UserModel.fromJson(data as Map<String, dynamic>),
-    );
-  }
-
   /// BE GET /identity/consent returns the caller's saved consent choices.
   Future<List<UserConsentModel>> getConsents() async {
     return _apiClient.get<List<UserConsentModel>>(
@@ -69,16 +43,5 @@ class SettingsRemoteDataSource {
 
   Future<void> deleteAccount() async {
     await _apiClient.delete(ApiEndpoints.deleteAccount);
-  }
-
-  Future<void> changePassword(
-      String currentPassword, String newPassword) async {
-    await _apiClient.postVoid(
-      ApiEndpoints.changePassword,
-      data: {
-        'currentPassword': currentPassword,
-        'newPassword': newPassword,
-      },
-    );
   }
 }

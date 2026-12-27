@@ -126,6 +126,65 @@ void _theSheet() {
     expect(body['durationMinutes'], 60);
   });
 
+  testWidgets('another day and start time, the length and a note are sent as the coach picked them', (tester) async {
+    await _pump(tester);
+
+    await tester.tap(find.byKey(const ValueKey('day-other')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('16'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Mon 16 Nov'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('start-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    final [hour, minute] = find.descendant(of: find.byType(TimePickerDialog), matching: find.byType(TextField)).evaluate().toList();
+    await tester.enterText(find.byWidget(hour.widget), '7');
+    await tester.enterText(find.byWidget(minute.widget), '20');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('duration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('90 min').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' focused on back ');
+    await tester.tap(find.byKey(const ValueKey('record-session')));
+    await tester.pumpAndSettle();
+
+    final body = _sent();
+    expect((body['date'], body['startTime'], body['durationMinutes']), ('2026-11-16', '19:20:00', 90));
+    expect(body['notes'], 'focused on back');
+  });
+
+  testWidgets('closing the day or the time without a pick changes nothing', (tester) async {
+    await _pump(tester);
+    for (final field in ['day-other', 'start-time']) {
+      await tester.tap(find.byKey(ValueKey(field)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byKey(const ValueKey('record-session')));
+    await tester.pumpAndSettle();
+    expect((_sent()['date'], _sent()['startTime'], _sent().containsKey('notes')), ('2026-11-20', '18:30:00', false));
+  });
+
+  testWidgets('a time later today cannot be recorded: it says why before sending', (tester) async {
+    await _pump(tester, now: DateTime(2026, 11, 20, 8));
+    await tester.tap(find.byKey(const ValueKey('start-time')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PM'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("hasn't started yet"), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('record-session'))).onPressed, isNull);
+  });
+
   testWidgets('server refusal keeps the sheet open with the reason', (tester) async {
     await _pump(tester, status: 409, answer: {
       'data': null,

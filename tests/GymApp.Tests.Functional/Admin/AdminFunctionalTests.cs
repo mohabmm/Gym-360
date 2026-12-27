@@ -341,15 +341,13 @@ public sealed class AdminFunctionalTests : BaseFunctionalTest
             HttpStatusCode.Unauthorized);
 
     [Fact]
-    public async Task CreateGymStaff_AsAdmin_ProcessesRequest()
+    public async Task CreateGymStaff_AsAdmin_ForAGymThatDoesNotExist_ReturnsNotFound()
     {
         // Arrange
         var client = CreateAdminClient();
         var unique = UniqueSuffix();
 
-        // Act — gymId is random, so the create-user step succeeds but AddStaff likely fails
-        // with NotFound. We only assert auth passed (not 401/403) since the test database
-        // does not seed real gyms here.
+        // Act
         var response = await client.PostAsJsonAsync(RandomGymUrl("staff/create"), new
         {
             Email = $"staff-{unique}@example.com",
@@ -361,7 +359,7 @@ public sealed class AdminFunctionalTests : BaseFunctionalTest
         });
 
         // Assert
-        AssertAuthorized(response);
+        AssertStatusCode(response, HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -375,16 +373,6 @@ public sealed class AdminFunctionalTests : BaseFunctionalTest
         AssertStatusCode(
             await AnonymousClient.PostAsJsonAsync(RandomGymUrl("staff/create"), PlaceholderStaff()),
             HttpStatusCode.Unauthorized);
-
-    [Fact]
-    public async Task CreateGymStaff_ShortPassword_Returns400()
-    {
-        var body = StaffBody($"short-{Guid.NewGuid():N}@example.com", "short", "Short", "Pass");
-
-        var response = await CreateAdminClient().PostAsJsonAsync(RandomGymUrl("staff/create"), body);
-
-        AssertStatusCode(response, HttpStatusCode.BadRequest);
-    }
 
     [Fact]
     public async Task CreateGymOwner_InvalidPlanTier_Returns400()

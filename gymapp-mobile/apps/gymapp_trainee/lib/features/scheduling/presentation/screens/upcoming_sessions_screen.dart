@@ -6,9 +6,8 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
-import '../../../home/presentation/providers/home_providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
-import '../../data/models/scheduling_requests.dart';
+import '../cancel_booking.dart';
 import '../providers/scheduling_providers.dart';
 import '../session_status_l10n.dart';
 import 'class_schedule_screen.dart';
@@ -382,7 +381,7 @@ class _SessionTile extends ConsumerWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.red,
                       ),
-                      onPressed: () => _confirmCancel(context, ref),
+                      onPressed: () => _cancel(context, ref),
                     ),
                   ),
                 ),
@@ -398,58 +397,12 @@ class _SessionTile extends ConsumerWidget {
     return s == 'scheduled' || s == 'confirmed' || s == 'pending';
   }
 
-  Future<void> _confirmCancel(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isArabic ? 'إلغاء الحجز' : 'Cancel Session'),
-        content: Text(isArabic
-            ? 'هل تريد إلغاء هذه الجلسة؟'
-            : 'Are you sure you want to cancel this session?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(isArabic ? 'تراجع' : 'Keep'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(isArabic ? 'إلغاء الحجز' : 'Cancel'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    try {
-      final userId = ref.read(authProvider).valueOrNull?.user?.id;
-      if (userId == null) throw Exception('Not signed in');
-      final repo = ref.read(schedulingRepositoryProvider);
-      await repo.cancelSession(
-        SessionCancellation(sessionId: session.id, cancelledBy: userId),
-      );
-      ref.invalidate(upcomingSessionsListProvider);
-      ref.invalidate(upcomingSessionsProvider);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic ? 'تم إلغاء الحجز' : 'Session cancelled'),
-        ));
-      }
-    } catch (e) {
-      ref.invalidate(upcomingSessionsListProvider);
-      ref.invalidate(mySessionsAllProvider);
-      if (context.mounted) {
-        final msg = e.toString().contains('InvalidStatusTransition')
-            ? (isArabic
-                ? 'تعذر إلغاء الجلسة بسبب تغير حالتها'
-                : 'Cannot cancel — session status has changed')
-            : (isArabic
-                ? 'تعذر إلغاء الجلسة. يرجى المحاولة مرة أخرى.'
-                : 'Could not cancel the session. Please try again.');
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(msg)));
-      }
-    }
+  Future<void> _cancel(BuildContext context, WidgetRef ref) async {
+    final cancelled = await cancelBooking(context, ref, session.id);
+    if (!cancelled || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isArabic ? 'تم إلغاء الحجز' : 'Session cancelled'),
+    ));
   }
 
   String _statusLabel(String status, bool isArabic) =>

@@ -179,6 +179,15 @@ class _PackageRowState extends ConsumerState<_PackageRow> {
   }
 }
 
+/// Whether [typed] can be a package's validity: nothing (no end date), or 1 to 730 days.
+bool isValidity(String typed) {
+  if (typed.trim().isEmpty) return true;
+  final days = PackageNumbers.sessions(typed);
+  return days != null && days >= 1 && days <= 730;
+}
+
+String validityRule(bool isArabic) => isArabic ? 'مدة الصلاحية من 1 إلى 730 يوم' : 'Valid days must be 1 to 730';
+
 /// " · valid 40 days" on a package row; nothing when the package has no limit.
 String _validity(int? days, bool isArabic) =>
     days == null ? '' : (isArabic ? ' · صالحة ${daysAr(days)}' : ' · valid $days days');
@@ -257,8 +266,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     final name = _name.text.trim();
     final sessionCount = PackageNumbers.sessions(_sessions.text) ?? 0;
     final totalPrice = PackageNumbers.price(_price.text) ?? 0;
-    final validityText = _validity.text.trim();
-    final validityDays = PackageNumbers.sessions(validityText);
+    final validityDays = PackageNumbers.sessions(_validity.text);
     final gymId = ref.read(currentGymIdProvider);
 
     String? error;
@@ -270,8 +278,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
       error = isArabic ? 'عدد الحصص يجب أن يكون أكبر من صفر' : 'Sessions must be greater than 0';
     } else if (totalPrice <= 0) {
       error = isArabic ? 'السعر يجب أن يكون أكبر من صفر' : 'Price must be greater than 0';
-    } else if (validityText.isNotEmpty && (validityDays == null || validityDays < 1 || validityDays > 730)) {
-      error = isArabic ? 'مدة الصلاحية من 1 إلى 730 يوم' : 'Valid days must be 1 to 730';
+    } else if (!isValidity(_validity.text)) {
+      error = validityRule(isArabic);
     }
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
@@ -315,7 +323,8 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
     final sessions = PackageNumbers.sessions(_sessions.text) ?? 0;
     final total = PackageNumbers.price(_price.text) ?? 0;
 
-    return AlertDialog(
+    // Closed by a tap beside it while saving, the form could not say that the save failed.
+    return PopScope(canPop: !_saving, child: AlertDialog(
       title: Text(_isEdit ? (isArabic ? 'تعديل الباقة' : 'Edit Package') : (isArabic ? 'باقة جديدة' : 'New Package')),
       content: SingleChildScrollView(
         child: Column(
@@ -376,6 +385,6 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
           child: Text(_isEdit ? (isArabic ? 'حفظ' : 'Save') : (isArabic ? 'إضافة' : 'Add')),
         ),
       ],
-    );
+    ));
   }
 }

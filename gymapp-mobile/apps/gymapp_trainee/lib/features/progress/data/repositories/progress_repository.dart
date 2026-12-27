@@ -15,9 +15,6 @@ class ProgressRepository {
   }) =>
       _remoteDataSource.getDashboard(userId: userId, gymId: gymId);
 
-  Future<List<BodyMetricEntryModel>> getBodyMetrics(BodyMetricsQuery query) =>
-      _remoteDataSource.getBodyMetrics(query);
-
   /// Returns the metric ID (Guid string).
   Future<String> logBodyMetric(Map<String, dynamic> body) =>
       _remoteDataSource.logBodyMetric(body);

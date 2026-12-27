@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../providers/workout_providers.dart';
+import '../workout_names.dart';
 
 class ProgramBuilderScreen extends ConsumerStatefulWidget {
   /// When set, the screen opens an existing program read-only. The BE has no
@@ -41,6 +42,9 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
     'Friday',
     'Saturday',
   ];
+
+  /// The days as the gym's week runs: Saturday first.
+  static const _week = [6, 0, 1, 2, 3, 4, 5];
 
   @override
   void initState() {
@@ -111,12 +115,15 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
   }
 
   Future<void> _save() async {
-    if (_nameController.text.trim().isEmpty) {
+    // A second tap before the button is redrawn as busy must not make a second program.
+    if (_isSaving) return;
+    final name = nameToSend(_nameController.text, _nameArController.text);
+    if (name.isEmpty) {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic
-            ? 'أدخل اسم البرنامج (انجليزي)'
-            : 'Enter the program name (English)'),
+            ? 'أدخل اسم البرنامج'
+            : 'Enter the program name'),
       ));
       return;
     }
@@ -157,7 +164,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
         data: {
           'trainerId': trainerId,
           'gymId': gymId,
-          'name': _nameController.text.trim(),
+          'name': name,
           if (_nameArController.text.trim().isNotEmpty)
             'nameAr': _nameArController.text.trim(),
           'description': _descriptionController.text.trim().isEmpty
@@ -298,7 +305,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                                     ?.copyWith(fontWeight: FontWeight.w600),
                               ),
                               const SizedBox(height: 8),
-                              ...List.generate(7, (dayIndex) {
+                              ..._week.map((dayIndex) {
                                 final key = '$week-$dayIndex';
                                 final selectedWorkoutId = _weekDayWorkouts[key];
                                 final selectedWorkout = selectedWorkoutId !=
@@ -315,12 +322,11 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                                     style: theme.textTheme.labelMedium,
                                   ),
                                   title: Text(
-                                    selectedWorkout != null
-                                        ? (isArabic &&
-                                                selectedWorkout.nameAr != null
-                                            ? selectedWorkout.nameAr!
-                                            : selectedWorkout.name)
-                                        : (isArabic ? 'يوم راحة' : 'Rest day'),
+                                    // One deleted since is still a day of training.
+                                    selectedWorkoutId == null
+                                        ? (isArabic ? 'يوم راحة' : 'Rest day')
+                                        : selectedWorkout?.shownName(isArabic: isArabic) ??
+                                            (isArabic ? 'تمرين' : 'Workout'),
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: selectedWorkout != null
                                           ? theme.colorScheme.primary
@@ -343,7 +349,10 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
                       ),
                       loading: () =>
                           const Center(child: CircularProgressIndicator()),
-                      error: (e, _) => AppErrorWidget(message: loadFailureText(e, isArabic: isArabic)),
+                      error: (e, _) => AppErrorWidget(
+                        message: loadFailureText(e, isArabic: isArabic),
+                        onRetry: () => ref.invalidate(trainerWorkoutsProvider),
+                      ),
                     ),
 
                     const SizedBox(height: 24),
@@ -384,7 +393,7 @@ class _ProgramBuilderScreenState extends ConsumerState<ProgramBuilderScreen> {
           ),
           ...workouts.map(
             (w) => ListTile(
-              title: Text(isArabic && w.nameAr != null ? w.nameAr! : w.name),
+              title: Text(w.shownName(isArabic: isArabic)),
               leading: const Icon(Icons.fitness_center),
               onTap: () {
                 setState(() => _weekDayWorkouts[key] = w.id);

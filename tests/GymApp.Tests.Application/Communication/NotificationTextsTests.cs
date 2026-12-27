@@ -95,4 +95,10 @@ public class NotificationTextsTests
         dto.Data.Should().ContainKey("sessionId");
         dto.Data.Keys.Should().NotContain(k => k.StartsWith('_'));
     }
+
+    [Theory]
+    [InlineData("DailyWorkout", "You've reached a 7-day workout streak!")]
+    [InlineData("DailyCheckIn", "You've reached a 7-day check-in streak!")]
+    public void A_streak_is_named_in_words_and_not_by_its_name_in_the_code(string streakType, string expected) =>
+        NotificationTexts.StreakMilestone(7, streakType).ToString().Should().Contain(expected);
 }

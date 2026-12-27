@@ -21,6 +21,10 @@ void main() {
     expect(trainerPushRoute(null), isNull);
   });
 
+  test('a new rating opens the ratings', () {
+    expect(trainerPushRoute({'trainerId': 't-1', 'gymId': 'g-1', 'stars': '5'}), '/more/ratings');
+  });
+
   test('any other notification about one client opens that client', () {
     expect(trainerPushRoute({'type': 'package_low', 'memberId': 'm-1'}), '/clients/m-1');
     expect(trainerPushRoute({'type': 'session_disputed', 'memberId': '3f2504e0-4f89-11d3-9a0c-0305e82c3301'}),

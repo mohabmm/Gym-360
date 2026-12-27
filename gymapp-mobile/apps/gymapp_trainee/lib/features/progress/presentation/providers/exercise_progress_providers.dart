@@ -14,7 +14,7 @@ final myExerciseProgressProvider = FutureProvider.autoDispose<ExerciseProgressMo
 
 /// The member's coach, by name, for the recap's coach card and the share card: the trainer on
 /// their packages (newest first as the API returns them), else the membership's assigned trainer.
-final myCoachNameProvider = Provider<String?>((ref) {
+final myCoachNameProvider = Provider.autoDispose<String?>((ref) {
   String? clean(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
   final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
   final fromPackage = packages.map((p) => clean(p.trainerName)).whereType<String>().firstOrNull;

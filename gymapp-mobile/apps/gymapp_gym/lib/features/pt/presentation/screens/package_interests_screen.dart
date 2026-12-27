@@ -85,9 +85,11 @@ class _LeadTile extends ConsumerWidget {
 
   Future<void> _dismiss(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    // The page may be left before the answer; its ref throws then, the container does not.
+    final desk = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(apiClientProvider).postVoid(ApiEndpoints.packageInterestDismiss(lead.id));
-      ref.invalidate(pendingInterestsProvider);
+      desk.invalidate(pendingInterestsProvider);
     } catch (_) {
       messenger.showSnackBar(SnackBar(
         content: Text(isArabic ? 'تعذّر الإغلاق، حاول مرة أخرى' : 'Could not close the lead, please try again'),

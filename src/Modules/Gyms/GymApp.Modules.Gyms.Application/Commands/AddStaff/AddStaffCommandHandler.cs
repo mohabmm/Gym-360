@@ -1,7 +1,6 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Gyms.Domain.Entities;
-using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Domain.Errors;
 using GymApp.Modules.Gyms.Domain.Repositories;
 using GymApp.Modules.Gyms.Application.Abstractions;
@@ -47,15 +46,16 @@ internal sealed class AddStaffCommandHandler : ICommandHandler<AddStaffCommand>
         if (existingRole is not null)
             return Result.Failure(new Error("Gyms.StaffAlreadyExists", "This user already has a staff role at this gym."));
 
-        if (!Enum.TryParse<StaffRoleType>(request.Role, ignoreCase: true, out var roleType) || !Enum.IsDefined(roleType))
-            return Result.Failure(new Error("Gyms.InvalidRole", "The specified staff role is invalid."));
+        var role = StaffRoleName.Read(request.Role);
+        if (role.IsFailure)
+            return role;
 
-        var staffRole = StaffRole.Create(request.GymId, request.UserId, roleType);
+        var staffRole = StaffRole.Create(request.GymId, request.UserId, role.Value);
 
         await _staffRoleRepository.AddAsync(staffRole, cancellationToken);
 
         _integrationEvents.Enqueue(
-            new StaffAddedToGymIntegrationEvent(request.GymId, request.UserId, roleType.ToString()));
+            new StaffAddedToGymIntegrationEvent(request.GymId, request.UserId, role.Value.ToString()));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

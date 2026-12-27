@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/push_routes.dart';
 import '../providers/communication_providers.dart';
+import '../when_text.dart';
 
 /// Trainer notifications inbox. Opened from the bell on the home app bar.
 /// Lists notifications (Ar/En), shows read state, supports mark-one / mark-all
@@ -93,7 +93,7 @@ class _NotificationTile extends ConsumerWidget {
       leading: CircleAvatar(
         backgroundColor:
             theme.colorScheme.primary.withOpacity(unread ? 0.18 : 0.10),
-        child: Icon(_iconFor(notification.type),
+        child: Icon(_icon,
             color: theme.colorScheme.primary, size: 20),
       ),
       title: Text(
@@ -108,7 +108,7 @@ class _NotificationTile extends ConsumerWidget {
           Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
           Text(
-            _formatTime(notification.createdAt),
+            whenText(notification.createdAt, isArabic: isArabic),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
             ),
@@ -130,66 +130,18 @@ class _NotificationTile extends ConsumerWidget {
           await markTrainerNotificationRead(ref, notification.id);
         }
         if (!context.mounted) return;
-        final route = _routeFor(notification);
+        final route = trainerPushRoute(notification.data);
         if (route != null) context.push(route);
       },
     );
   }
 
-  /// Deep-link target per type. Null = no dedicated screen (just marks read).
-  String? _routeFor(NotificationModel n) {
-    switch (n.type) {
-      case NotificationType.newMessage:
-        return '/more/chat';
-      case NotificationType.bookingRequest:
-        return '/schedule/booking-requests';
-      case NotificationType.sessionReminder:
-      case NotificationType.sessionBooked:
-      case NotificationType.sessionCancelled:
-        return '/schedule';
-      case NotificationType.rateTrainer:
-        return '/more/ratings';
-      default:
-        return trainerPushRoute(n.data);
-    }
-  }
-
-  IconData _iconFor(String type) {
-    switch (type) {
-      case NotificationType.newMessage:
-        return Icons.chat_bubble_outline;
-      case NotificationType.announcement:
-        return Icons.campaign_outlined;
-      case NotificationType.bookingRequest:
-      case NotificationType.sessionBooked:
-      case NotificationType.sessionReminder:
-        return Icons.event_available_outlined;
-      case NotificationType.sessionCancelled:
-        return Icons.event_busy_outlined;
-      case NotificationType.rateTrainer:
-        return Icons.star_outline;
-      case NotificationType.paymentRecorded:
-        return Icons.receipt_long_outlined;
-      case 'NewClientAssigned':
-        return Icons.person_add_alt_1_outlined;
-      case 'PlanProgramsUnlocked':
-        return Icons.lock_open_outlined;
-      default:
-        return Icons.notifications_outlined;
-    }
-  }
-
-  String _formatTime(DateTime createdAt) {
-    // API timestamps are UTC without a `Z` suffix; plain toLocal() is a no-op
-    // on them and showed UTC wall-clock time.
-    final local = DateFormatter.apiUtcToLocal(createdAt);
-    final now = DateTime.now();
-    final isToday = now.year == local.year &&
-        now.month == local.month &&
-        now.day == local.day;
-    final locale = isArabic ? 'ar' : 'en';
-    return isToday
-        ? DateFormat('h:mm a', locale).format(local)
-        : DateFormat('MMM d, h:mm a', locale).format(local);
-  }
+  IconData get _icon => switch (notification.type) {
+        'Announcement' => Icons.campaign_outlined,
+        'SessionReminder' => Icons.event_available_outlined,
+        'TrainerFeedback' || 'CoachOfTheMonth' => Icons.star_outline,
+        'NewClientAssigned' => Icons.person_add_alt_1_outlined,
+        'PlanProgramsUnlocked' => Icons.lock_open_outlined,
+        _ => Icons.notifications_outlined,
+      };
 }

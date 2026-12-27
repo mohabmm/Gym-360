@@ -4,6 +4,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
+import '../../data/intake_form.dart';
+import '../providers/client_providers.dart';
 
 class OnboardingFormScreen extends ConsumerStatefulWidget {
   final String clientId;
@@ -28,6 +31,13 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
 
   static const _fitnessLevels = ['beginner', 'intermediate', 'advanced'];
 
+  List<TextEditingController> get _fields =>
+      [_medicalHistoryController, _fitnessGoalsController, _injuriesController, _medicationsController];
+
+  /// What is on the screen, and what was there when it opened: any difference is not saved yet.
+  String get _written => '$_fitnessLevel|${_fields.map((f) => f.text).join('|')}';
+  late String _opened = _written;
+
   @override
   void initState() {
     super.initState();
@@ -49,28 +59,19 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
           errorCode: 'NO_ACTIVE_GYM',
         );
       }
-      final saved =
-          await ref.read(apiClientProvider).get<Map<String, dynamic>?>(
-                ApiEndpoints.gymMemberOnboarding(GymId(gymId), MemberId(widget.clientId)),
-                // `data` is null when no intake form has been saved yet; the
-                // client then hands the parser the bare response envelope.
-                parser: (data) => data is Map && data['memberId'] != null
-                    ? Map<String, dynamic>.from(data)
-                    : null,
-              );
+      final saved = await IntakeForm.load(ref.read(apiClientProvider), gymId: gymId, clientId: widget.clientId);
       if (!mounted) return;
       setState(() {
         if (saved != null) {
-          _medicalHistoryController.text =
-              saved['medicalHistory']?.toString() ?? '';
-          _fitnessGoalsController.text =
-              saved['fitnessGoals']?.toString() ?? '';
-          _injuriesController.text = saved['injuries']?.toString() ?? '';
-          _medicationsController.text = saved['medications']?.toString() ?? '';
-          final level = saved['fitnessLevel']?.toString().toLowerCase();
+          _medicalHistoryController.text = saved.medicalHistory;
+          _fitnessGoalsController.text = saved.goals;
+          _injuriesController.text = saved.injuries;
+          _medicationsController.text = saved.medications;
+          final level = saved.fitnessLevel?.toLowerCase();
           _fitnessLevel = _fitnessLevels.contains(level) ? level : null;
         }
         _isLoading = false;
+        _opened = _written;
       });
     } catch (e) {
       if (!mounted) return;
@@ -112,6 +113,8 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
           'fitnessLevel': _fitnessLevel,
         },
       );
+      // The client's page behind this one shows it at once.
+      ref.invalidate(clientDetailProvider(widget.clientId));
       if (mounted) {
         final isArabic = Localizations.localeOf(context).languageCode == 'ar';
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -133,7 +136,19 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ListenableBuilder(
+      listenable: Listenable.merge(_fields),
+      builder: (context, page) => UnsavedGuard(
+        hasUnsaved: _written != _opened,
+        isArabic: isArabic,
+        body: isArabic ? 'اللي كتبته في النموذج هيضيع.' : 'What you wrote in the form will be lost.',
+        child: page!,
+      ),
+      child: _page(context, isArabic),
+    );
+  }
 
+  Widget _page(BuildContext context, bool isArabic) {
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'نموذج الاستقبال' : 'Intake Form'),

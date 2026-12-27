@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../providers/progress_providers.dart';
 import '../widgets/inbody_card.dart';
@@ -70,9 +71,9 @@ class _BodyTab extends ConsumerWidget {
 
     return RefreshIndicator(
       onRefresh: () async {
-        refreshProgress(ref);
+        refreshProgress(appOf(context));
         if (showPhotos) ref.invalidate(progressPhotosProvider);
-        await ref.read(progressJourneyProvider.future);
+        await reloadOrSay(context, [ref.read(progressJourneyProvider.future)]);
       },
       child: ListView(
         padding: const EdgeInsets.all(16),

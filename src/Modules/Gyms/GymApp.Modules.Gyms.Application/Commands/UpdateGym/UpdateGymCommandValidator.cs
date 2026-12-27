@@ -15,7 +15,8 @@ internal sealed class UpdateGymCommandValidator : AbstractValidator<UpdateGymCom
         RuleFor(x => x.Address!.State).NotNull().MaximumLength(100).When(x => x.Address is not null);
         RuleFor(x => x.Address!.ZipCode).NotNull().MaximumLength(20).When(x => x.Address is not null);
         RuleFor(x => x.Address!.Country).NotEmpty().MaximumLength(100).When(x => x.Address is not null);
-        RuleFor(x => x.Contact!.Email).NotEmpty().EmailAddress().When(x => x.Contact is not null);
+        RuleFor(x => x.Contact!.Email).NotEmpty().EmailAddress().MaximumLength(256).When(x => x.Contact is not null);
+        RuleFor(x => x.Contact!.Website).MaximumLength(500).When(x => x.Contact is not null);
         RuleFor(x => x.Contact!.Phone).NotEmpty().MaximumLength(20).When(x => x.Contact is not null);
     }
 }

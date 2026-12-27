@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
 import '../providers/communication_providers.dart';
+import '../when_text.dart';
 
 class ChatListScreen extends ConsumerWidget {
   const ChatListScreen({super.key});
@@ -91,9 +91,7 @@ class ChatListScreen extends ConsumerWidget {
                     children: [
                       if (conv.lastMessage != null)
                         Text(
-                          DateFormat('hh:mm a', isArabic ? 'ar' : 'en')
-                              .format(DateFormatter.apiUtcToLocal(
-                                  conv.lastMessage!.sentAt)),
+                          whenText(conv.lastMessage!.sentAt, isArabic: isArabic),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       if (hasUnread)

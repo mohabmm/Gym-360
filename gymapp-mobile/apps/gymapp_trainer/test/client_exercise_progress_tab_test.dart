@@ -117,10 +117,10 @@ void main() {
 
     expect(find.text('Session details'), findsOneWidget);
     expect(find.text('“Strong pressing”'), findsOneWidget);
-    expect(find.text('TODAY'), findsNothing); // sets folded until opened
+    expect(find.text('THIS TIME'), findsNothing); // sets folded until opened
     await tester.tap(find.byType(TextButton).first);
     await tester.pumpAndSettle();
-    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('THIS TIME'), findsOneWidget);
   });
 
   testWidgets('Arabic: right-to-left', (tester) async {

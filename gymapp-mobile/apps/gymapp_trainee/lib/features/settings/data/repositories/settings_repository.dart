@@ -8,12 +8,6 @@ class SettingsRepository {
   SettingsRepository({required SettingsRemoteDataSource remoteDataSource})
       : _remoteDataSource = remoteDataSource;
 
-  Future<UserModel> updateProfile({
-    required String userId,
-    required UserProfileUpdateRequest request,
-  }) =>
-      _remoteDataSource.updateProfile(userId: userId, request: request);
-
   Future<List<UserConsentModel>> getConsents() =>
       _remoteDataSource.getConsents();
 
@@ -29,8 +23,4 @@ class SettingsRepository {
       _remoteDataSource.downloadMyData();
 
   Future<void> deleteAccount() => _remoteDataSource.deleteAccount();
-
-  Future<void> changePassword(
-          String currentPassword, String newPassword) =>
-      _remoteDataSource.changePassword(currentPassword, newPassword);
 }
