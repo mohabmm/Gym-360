@@ -29,8 +29,11 @@ class SessionTimeDraft {
   int get minutes => _minutes;
 
   DateTime get today => DateUtils.dateOnly(now);
-  DateTime get yesterday => today.subtract(const Duration(days: 1));
-  DateTime get firstDay => today.subtract(const Duration(days: maxDaysBack));
+  DateTime get yesterday => _daysBack(1);
+  DateTime get firstDay => _daysBack(maxDaysBack);
+
+  /// Calendar days: a day is 23 or 25 hours long when Egypt moves its clocks.
+  DateTime _daysBack(int days) => DateTime(now.year, now.month, now.day - days);
 
   bool get isToday => DateUtils.isSameDay(_day, today);
   bool get isYesterday => DateUtils.isSameDay(_day, yesterday);
