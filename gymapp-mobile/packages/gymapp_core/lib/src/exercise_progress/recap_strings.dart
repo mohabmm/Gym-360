@@ -11,7 +11,6 @@ extension RecapStrings on ExerciseProgressStrings {
   String get thisSessionYouLifted => _r('رفعت في الحصة دي', 'In this session you lifted');
   String get whatYouDid => _r('عملت إيه', 'What you did');
   String get seeMyProgress => _r('شوف تقدمي', 'See my progress');
-  String get lastSessionShort => _r('آخر حصة', 'vs last session');
   String get newRecordBadge => _r('رقم قياسي جديد', 'New record');
   String get liftedInSession => _r('رفعت في الحصة', 'Lifted');
   String get trainedAtLabel => _r('اتمرنت في', 'Trained at');
@@ -49,6 +48,5 @@ extension RecapStrings on ExerciseProgressStrings {
   String trainedAt(String gym, String? coach) => coach == null || coach.trim().isEmpty
       ? _r('اتمرنت في $gym', 'Trained at $gym')
       : _r('اتمرنت في $gym مع كابتن $coach', 'Trained at $gym with Coach $coach');
-  String get shareRecordTitle => _r('رقم قياسي جديد!', 'New personal record!');
   String get shareSessionTitle => _r('حصة قوية!', 'Strong session!');
 }

@@ -74,15 +74,4 @@ void main() {
       expect(date.startOfDay, DateTime(2024, 1, 12));
     });
   });
-
-  group('ListExtensions', () {
-    test('getOrNull', () {
-      final list = [1, 2, 3];
-      expect(list.getOrNull(0), 1);
-      expect(list.getOrNull(2), 3);
-      expect(list.getOrNull(3), isNull);
-      expect(list.getOrNull(5), isNull);
-      expect(list.getOrNull(-1), isNull);
-    });
-  });
 }

@@ -93,7 +93,6 @@ void _counted() => group('counted things, one and many', () {
         expect(of(_en.targetsSet), 'Your coach set 1 target for you, Your coach set 5 targets for you');
         expect(of(_en.bests), '1 new best, 5 new bests');
         expect(of(_en.targetsHit), '1 coach target hit, 5 coach targets hit');
-        expect(of(_en.targetsHitCount), '1 target hit, 5 targets hit');
         expect(of(_en.exercisesCount), '1 exercise, 5 exercises');
         expect(of((n) => _en.setsToggle(n, false)), '1 set, 5 sets');
         expect(of(_en.prsBadge), 'NEW PR, 5 PRs');

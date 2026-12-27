@@ -71,14 +71,6 @@ extension DateTimeExtensions on DateTime {
 
 }
 
-extension ListExtensions<T> on List<T> {
-  /// Safely get element at index or null.
-  T? getOrNull(int index) {
-    if (index < 0 || index >= length) return null;
-    return this[index];
-  }
-}
-
 extension ContextExtensions on BuildContext {
   /// Get the current theme.
   ThemeData get theme => Theme.of(this);
