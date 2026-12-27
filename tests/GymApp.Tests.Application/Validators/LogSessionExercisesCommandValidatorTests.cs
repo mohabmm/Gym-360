@@ -1,4 +1,5 @@
 using GymApp.Modules.Scheduling.Application.Commands.LogSessionExercises;
+using GymApp.Modules.Scheduling.Application.Commands.UpdateSessionExerciseLog;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
 
 namespace GymApp.Tests.Application.Validators;
@@ -45,6 +46,18 @@ public sealed class LogSessionExercisesCommandValidatorTests
     [MemberData(nameof(Items))]
     public void An_exercise(string name, ExerciseLogItem item, string? field) =>
         Problems(Log(item)).Should().Equal(field is null ? [] : [$"Items[0].{field}"], name);
+
+    [Theory]
+    [MemberData(nameof(Items))]
+    public void Correcting_an_exercise_later_has_the_same_rules(string name, ExerciseLogItem item, string? field)
+    {
+        var edit = new UpdateSessionExerciseLogCommand(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), item.ExerciseId, item.ExerciseName, item.ExerciseNameAr, item.OrderIndex,
+            item.Sets, item.Reps, item.Weight, item.Notes, item.Target, item.Measure, item.SetEntries);
+
+        new UpdateSessionExerciseLogCommandValidator().Validate(edit).Errors.Select(e => e.PropertyName).Distinct()
+            .Should().Equal(field is null ? [] : [field], name);
+    }
 
     [Fact]
     public void The_request_names_the_session_and_coach_and_has_exercises()

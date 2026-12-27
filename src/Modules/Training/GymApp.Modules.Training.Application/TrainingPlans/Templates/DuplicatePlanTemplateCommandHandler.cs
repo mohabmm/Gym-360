@@ -30,8 +30,10 @@ internal sealed class DuplicatePlanTemplateCommandHandler : ICommandHandler<Dupl
         if (source is null || !CanCopy(source, request.Actor))
             return Result.Failure<PlanTemplateDto>(TrainingPlanErrors.TemplateNotFound);
 
-        var content = PlanContentFactory.Renamed(source.Content, request.Name ?? $"{source.Name} (2)", request.NameAr ?? source.NameAr);
-        var copy = CreatePlanTemplateCommandHandler.NewTemplate(request.Actor, request.AsGymTemplate, content);
+        var content = PlanContentFactory.Renamed(source.Content, request.Name ?? PlanContentFactory.CopyName(source.Name), request.NameAr ?? source.NameAr);
+        if (content.IsFailure)
+            return Result.Failure<PlanTemplateDto>(content.Error);
+        var copy = CreatePlanTemplateCommandHandler.NewTemplate(request.Actor, request.AsGymTemplate, content.Value);
         await _templates.AddAsync(copy, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(copy.ToDto(canEdit: true));

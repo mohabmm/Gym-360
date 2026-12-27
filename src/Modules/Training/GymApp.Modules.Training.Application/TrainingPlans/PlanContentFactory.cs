@@ -27,8 +27,22 @@ internal static class PlanContentFactory
     }
 
     /// <summary>Same content under another name (save-as-template, duplicate).</summary>
-    public static PlanContent Renamed(PlanContent content, string? name, string? nameAr) =>
-        string.IsNullOrWhiteSpace(name)
-            ? content
-            : content with { Name = name.Trim(), NameAr = string.IsNullOrWhiteSpace(nameAr) ? null : nameAr.Trim() };
+    public static Result<PlanContent> Renamed(PlanContent content, string? name, string? nameAr)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return Result.Success(content);
+        var renamed = content with { Name = name.Trim(), NameAr = string.IsNullOrWhiteSpace(nameAr) ? null : nameAr.Trim() };
+        return Math.Max(renamed.Name.Length, renamed.NameAr?.Length ?? 0) <= PlanDocumentRules.MaxNameLength
+            ? Result.Success(renamed)
+            : Result.Failure<PlanContent>(TrainingPlanErrors.InvalidDocument(
+                $"The plan's name is at most {PlanDocumentRules.MaxNameLength} characters."));
+    }
+
+    /// <summary>"Name (2)", with a long name cut so the copy's name still fits.</summary>
+    public static string CopyName(string name)
+    {
+        const string suffix = " (2)";
+        var room = PlanDocumentRules.MaxNameLength - suffix.Length;
+        return (name.Length > room ? name[..room] : name) + suffix;
+    }
 }
