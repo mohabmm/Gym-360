@@ -5,6 +5,7 @@ import {
   useMySubscription, usePayments, useSessionPackageTemplates, useVoidPayment,
 } from '../hooks/useBilling';
 import { useConversations } from '../hooks/useChat';
+import { useMemberPackages, useQuickAssignTrainer } from '../hooks/useMembers';
 import { useRevenue } from '../hooks/useRevenue';
 import { ApiFailure, DESK, GYM, atTime, fakeNetwork, runMutation, runQuery } from './support';
 
@@ -62,7 +63,16 @@ test('selling a package sends the gym, the coach, the member and the package', a
   expect(sent).toEqual([{
     method: 'POST', url: '/billing/packages/assign', body: { gymId: GYM, trainerId: 't1', memberId: 'm1', templateId: 'tpl1' },
   }]);
-  expect(refreshed).toEqual([['active-packages']]);
+  expect(refreshed).toEqual([['packages']]);
+});
+
+test('a package sold on one page shows on the other: the gym list and the member list are refreshed together', async () => {
+  fakeNetwork(apiClient, {});
+  const [all, hers] = [(await runQuery(useActivePackages)).key, (await runQuery(() => useMemberPackages('m1'))).key];
+  const { refreshed } = await runMutation(useQuickAssignTrainer, { memberId: 'm1', trainerId: 't1', sessionCount: 4 });
+  for (const key of [all, hers]) {
+    expect(refreshed.some((r) => (r as string[]).every((part, i) => key[i] === part)), String(key)).toBe(true);
+  }
 });
 
 test('a sold package shows its name and how many sessions are left out of how many', async () => {
