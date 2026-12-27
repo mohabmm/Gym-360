@@ -161,6 +161,22 @@ public sealed class DietTemplateTests
             .Should().Equal(_saved.Single().Days.Select(d => d.PlannedMeals.Single().FoodItems.Single().Quantity));
     }
 
+    // Seen on the live app: the database keeps the days in no order, so the size sheet showed Friday first.
+    [Fact]
+    public async Task The_week_is_shown_from_Saturday_however_it_was_stored()
+    {
+        var written = Of();
+        var template = Ref(Kept(written with { Days = written.Days.OrderBy(d => d.DayOfWeek.ToString()).ToList() }));
+
+        var opened = (await _templates.Handle(new GetDietTemplateQuery(template), default)).Value.Days;
+        var sized = (await _templates.Handle(new PreviewDietTemplateQuery(template, 1600), default)).Value;
+
+        foreach (var days in new[] { opened, sized })
+            days.Select(d => d.DayOfWeek).Should().Equal(
+                DayOfWeek.Saturday, DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday,
+                DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday);
+    }
+
     // ------------------------------------------------------------------ sharing
 
     [Fact]

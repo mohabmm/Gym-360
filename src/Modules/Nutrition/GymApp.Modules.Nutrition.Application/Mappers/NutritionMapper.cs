@@ -62,8 +62,11 @@ internal static class NutritionMapper
         return new(
             id, trainerId, clientId, name, description, dailyCalorieTarget, macroTargets, isTemplate, createdAt,
             plan.UpdatedAt,
-            plan.Days.Select(ToMealPlanDayDto).ToList());
+            plan.Days.OrderBy(d => PlaceInWeek(d.DayOfWeek)).Select(ToMealPlanDayDto).ToList());
     }
+
+    /// <summary>The week starts on Saturday, as the apps show it; the database keeps the days in no order.</summary>
+    private static int PlaceInWeek(DayOfWeek day) => ((int)day + 1) % 7;
 
     public static MacroTargetsDto ToMacroTargetsDto(Domain.ValueObjects.MacroTargets targets) =>
         new(targets.ProteinGrams, targets.CarbsGrams, targets.FatGrams);
