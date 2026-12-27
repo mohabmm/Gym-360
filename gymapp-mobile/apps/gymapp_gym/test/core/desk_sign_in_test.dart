@@ -97,13 +97,14 @@ void _ownerTests() {
     final app = DeskApp(tester, role: 'owner')
       ..signedIn = false
       ..answersLogin(_ownerLogin([{'gymId': kGymId, 'name': 'جيم التجمع'}]));
-    final api = app.server.api.adapter..replacePost(ApiEndpoints.selectGym, null, refusal: 500);
+    final api = app.server.api.adapter;
+    api.instead(ApiEndpoints.selectGym).postWith((_) => api.error(500, code: 'REFUSED'));
     await app.open();
     await app.signIn(tester);
     expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsOneWidget);
     expect(await app.server.api.storage.getAccessToken(), isNull, reason: 'a login for no gym is not kept');
 
-    api.replacePost(ApiEndpoints.selectGym, {..._login(role: 'owner'), 'accessToken': 'for-the-gym'});
+    api.instead(ApiEndpoints.selectGym).post({..._login(role: 'owner'), 'accessToken': 'for-the-gym'});
     final post = app.hold();
     await app.tap(find.text('تسجيل الدخول'));
     expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsNothing, reason: 'the old answer is gone while it tries');
@@ -162,7 +163,7 @@ void _sessionEndTests() {
     await app.open();
     final api = app.server.api.adapter;
     api.onPost(ApiEndpoints.refreshToken, respond: (_) => api.error(401, code: 'INVALID_REFRESH_TOKEN'));
-    api.refuseGet(ApiEndpoints.gymMembers(kGym), 401, 'UNAUTHORIZED');
+    api.instead(ApiEndpoints.gymMembers(kGym)).refuseGet(401, 'UNAUTHORIZED');
     await app.go(RoutePaths.members);
     return app;
   }
@@ -183,7 +184,7 @@ void _sessionEndTests() {
     final app = await endedBy401(tester);
     app
       ..answersLogin(_login(gymId: other))
-      ..server.answersGet(ApiEndpoints.gymById(const GymId(other)), gymJson(GymWords.arabic, id: other, name: 'جيم المعادي'));
+      ..server.answersGet(ApiEndpoints.gymById(const GymId(other)), {...gymJson(GymWords.arabic), 'id': other, 'name': 'جيم المعادي'});
     await app.signIn(tester);
     await app.go(RoutePaths.gymProfile);
 
@@ -222,7 +223,7 @@ void _gymTests() {
     expect(find.text('كلام مكتوب, القاهرة'), findsOneWidget);
     await first.close();
 
-    final renamed = DeskApp(tester)..server.answersGet(ApiEndpoints.gymById(kGym), gymJson(GymWords.arabic, name: 'جيم النادي'));
+    final renamed = DeskApp(tester)..server.answersGet(ApiEndpoints.gymById(kGym), {...gymJson(GymWords.arabic), 'name': 'جيم النادي'});
     await renamed.open(RoutePaths.gymProfile);
     expect(find.text('جيم النادي'), findsOneWidget);
     await renamed.close();

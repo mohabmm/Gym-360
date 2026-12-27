@@ -50,7 +50,7 @@ void _englishTests() {
       (400, 'Something went wrong.', 'Some details are not right. Check them and try again.'),
       (500, 'NullReferenceException at Gyms', 'The server had a problem. Please try again shortly.'),
     ]) {
-      api.replacePostWith(_announcements, (_) => api.error(status, code: 'X', message: sent));
+      api.instead(_announcements).postWith((_) => api.error(status, code: 'X', message: sent));
       await app.tapText('Send Announcement');
       expect(find.text(read), findsOneWidget, reason: '$status $sent');
       await app.messageGone();
@@ -106,7 +106,7 @@ void _emptyGymTests() {
     final app = DeskApp(tester)
       ..server.answersGet(ApiEndpoints.gymTrainers(kGym), [
         coachJson(GymWords.arabic),
-        {...coachJson(GymWords.arabic, id: 'coach-new', status: 'Pending'), 'firstName': 'طارق'},
+        {...coachJson(GymWords.arabic), 'trainerId': 'coach-new', 'status': 'Pending', 'firstName': 'طارق'},
       ]);
     await app.open(RoutePaths.trainers);
     final cards = find.byType(AppCard);

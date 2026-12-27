@@ -61,7 +61,7 @@ void _savedTests() {
     final app = DeskApp(tester)..server.accepts(_payments);
     app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [
       coachJson(app.words),
-      {...coachJson(app.words, id: 'coach-new', status: 'Pending'), 'firstName': 'طارق'},
+      {...coachJson(app.words), 'trainerId': 'coach-new', 'status': 'Pending', 'firstName': 'طارق'},
     ]);
     await app.openAndPickMember(tester);
     await app.typeAmount(tester, '1200');
@@ -121,7 +121,7 @@ void _failureTests() {
     expect(find.text('تم تسجيل الدفع'), findsNothing);
     expect(app.address, RoutePaths.recordPayment);
 
-    app.server.api.adapter.replacePost(_payments, null);
+    app.server.api.adapter.instead(_payments).post(null);
     await app.messageGone();
     await app.save();
     expect(app.paymentsSent, hasLength(2));
@@ -134,8 +134,8 @@ void _failureTests() {
     final app = DeskApp(tester);
     final api = app.server.api.adapter;
     api.onPost(_payments, respond: (request) {
-      api.replaceGet(_memberPayments, [paymentJson(app.words), paymentJson(app.words, id: 'pay-new')]);
-      api.refuseGet(_memberPayments, 503, 'DOWN');
+      api.instead(_memberPayments).get([paymentJson(app.words), {...paymentJson(app.words), 'id': 'pay-new'}]);
+      api.instead(_memberPayments).refuseGet(503, 'DOWN');
       throw DioException(requestOptions: RequestOptions(path: request.path), type: DioExceptionType.receiveTimeout);
     });
     await app.openAndPickMember(tester);
@@ -146,7 +146,7 @@ void _failureTests() {
 
     await app.messageGone();
     // The network is back: the member's payments can be read again.
-    api.replaceGet(_memberPayments, [paymentJson(app.words), paymentJson(app.words, id: 'pay-new')]);
+    api.instead(_memberPayments).get([paymentJson(app.words), {...paymentJson(app.words), 'id': 'pay-new'}]);
     await app.save();
 
     expect(app.paymentsSent, hasLength(1));

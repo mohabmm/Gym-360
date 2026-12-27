@@ -104,6 +104,7 @@ void main() {
   _numpadTests();
   _offlineTests();
   _lockTests();
+  _lockHoldsTests();
 }
 
 void _qrTests() {
@@ -213,7 +214,7 @@ void _offlineTests() {
     await tester.pump(const Duration(seconds: 5));
     kiosk.app.server.api.adapter.recorded.clear();
 
-    kiosk.app.server.api.adapter.replacePost(_checkIn, _letIn);
+    kiosk.app.server.api.adapter.instead(_checkIn).post(_letIn);
     await kiosk.networkIsBack();
     await kiosk.networkIsBack();
 
@@ -234,9 +235,9 @@ void _offlineTests() {
   });
 }
 
-void _lockTests() {
-  final hash = BCrypt.hashpw('4321', BCrypt.gensalt(logRounds: 4));
+final _hash = BCrypt.hashpw('4321', BCrypt.gensalt(logRounds: 4));
 
+void _lockTests() {
   testWidgets('a kiosk with no PIN closes at once, back to the home page with the phone bars', (tester) async {
     final kiosk = _Kiosk(tester);
     await kiosk.open();
@@ -253,7 +254,7 @@ void _lockTests() {
     for (final typed in ['4321', '٤٣٢١']) {
       final kiosk = _Kiosk(tester);
       _answersPost(kiosk.app, _verify, {'verified': true});
-      await kiosk.open(pin: {'isSet': true, 'hash': hash});
+      await kiosk.open(pin: {'isSet': true, 'hash': _hash});
       await kiosk.leaveWith(typed);
 
       expect(kiosk.app.server.lastSent, {'pin': '4321'}, reason: typed);
@@ -265,7 +266,7 @@ void _lockTests() {
   testWidgets('with no internet the PIN is checked on the tablet itself', (tester) async {
     final kiosk = _Kiosk(tester);
     _isOffline(kiosk.app, _verify);
-    await kiosk.open(pin: {'isSet': true, 'hash': hash});
+    await kiosk.open(pin: {'isSet': true, 'hash': _hash});
     await kiosk.leaveWith('1111');
     expect(find.text('PIN غير صحيح'), findsOneWidget);
     expect(kiosk.app.address, RoutePaths.kiosk);
@@ -278,7 +279,7 @@ void _lockTests() {
 
   testWidgets('a kiosk opened with no internet is still locked with the PIN it last had', (tester) async {
     final online = _Kiosk(tester);
-    await online.open(pin: {'isSet': true, 'hash': hash});
+    await online.open(pin: {'isSet': true, 'hash': _hash});
     await online.app.close();
 
     final offline = _Kiosk(tester);
@@ -297,17 +298,19 @@ void _lockTests() {
 
   testWidgets('a PIN removed on another device no longer locks this tablet, online or off', (tester) async {
     final kiosk = _Kiosk(tester);
-    await kiosk.app.server.api.storage.write(SecureStorageKey.kioskPinHash(kGym), hash);
+    await kiosk.app.server.api.storage.write(SecureStorageKey.kioskPinHash(kGym), _hash);
     await kiosk.open();
 
     expect(await kiosk.app.server.api.storage.read(SecureStorageKey.kioskPinHash(kGym)), isNull);
     await kiosk.app.close();
   });
+}
 
+void _lockHoldsTests() {
   testWidgets('a server that answers with an error does not open the lock, and the person can try again', (tester) async {
     final kiosk = _Kiosk(tester);
     kiosk.app.server.refusesPost(_verify, 500, 'SERVER_ERROR');
-    await kiosk.open(pin: {'isSet': true, 'hash': hash});
+    await kiosk.open(pin: {'isSet': true, 'hash': _hash});
     await kiosk.leaveWith('4321');
 
     expect(find.text('تعذر التحقق. لا يوجد اتصال.'), findsOneWidget);
@@ -320,7 +323,7 @@ void _lockTests() {
 
   testWidgets("the tablet's back button asks for the PIN instead of leaving", (tester) async {
     final kiosk = _Kiosk(tester);
-    await kiosk.open(pin: {'isSet': true, 'hash': hash});
+    await kiosk.open(pin: {'isSet': true, 'hash': _hash});
     await tester.binding.handlePopRoute();
     await kiosk.settled();
 

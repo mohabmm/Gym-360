@@ -88,7 +88,7 @@ void _seasonTests() {
     expect(app.enabled(deleteOf('العيد')), isFalse);
     expect(app.enabled(find.byKey(const Key('seasonal_add'))), isFalse);
 
-    app.server.api.adapter.replaceGet(_seasons, [_season('العيد')]);
+    app.server.api.adapter.instead(_seasons).get([_season('العيد')]);
     put.release();
     await tester.pumpAndSettle();
     expect(find.text('رمضان'), findsNothing);
@@ -189,7 +189,7 @@ void _sectionTests() {
     await app.tapText('مختلط');
     expect(app.server.writes, isEmpty, reason: 'held: only the first is on its way');
 
-    app.server.api.adapter.replaceGet(_sections, [
+    app.server.api.adapter.instead(_sections).get([
       for (final type in ['Mens', 'Womens']) {'id': type, 'sectionType': type, 'isActive': true},
     ]);
     put.release();
@@ -210,7 +210,7 @@ void _switchTests() {
     await app.open(RoutePaths.notificationSettings);
     expect(find.byType(Switch), findsNothing);
 
-    app.server.api.adapter.replaceGet(_notifications, {
+    app.server.api.adapter.instead(_notifications).get({
       'preferences': [
         for (final (type, on) in [('General', false), ('PaymentReceived', true), ('PackageLow', false), ('Announcement', true)])
           {'notificationType': type, 'pushEnabled': on, 'inAppEnabled': on},

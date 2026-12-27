@@ -5,14 +5,16 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
+import 'new_answers.dart';
 import 'recorded_request.dart';
 
+export 'new_answers.dart';
 export 'recorded_request.dart';
 
-typedef _Responder = _MockResponse Function(RecordedRequest request);
+typedef Responder = MockResponse Function(RecordedRequest request);
 
-class _MockResponse {
-  _MockResponse({
+class MockResponse {
+  MockResponse({
     required this.statusCode,
     required this.body,
   }) : headers = const {};
@@ -28,48 +30,31 @@ class _MockResponse {
 /// network I/O is mocked, so tests exercise the full client stack.
 class MockHttpAdapter implements HttpClientAdapter {
   final List<RecordedRequest> recorded = [];
-  final List<_Route> _routes = [];
+  final List<MockRoute> _routes = [];
 
-  void _register(_Route route) => _routes.add(route);
+  void _register(MockRoute route) => _routes.add(route);
 
-  void onGet(String path, {required _Responder respond}) =>
-      _register(_Route(method: 'GET', path: path, respond: respond));
+  void onGet(String path, {required Responder respond}) =>
+      _register(MockRoute(method: 'GET', path: path, respond: respond));
 
-  /// Answers [path] as [respond] says from now on, instead of what it answered so far.
-  void replaceGetWith(String path, _Responder respond) => _routes.insert(0, _Route(method: 'GET', path: path, respond: respond));
+  /// What [path] answers from now on, instead of what it answered so far.
+  NewAnswers instead(String path) => NewAnswers(this, path);
 
-  /// Answers [path] with [payload] from now on, instead of what it answered so far.
-  void replaceGet(String path, dynamic payload) =>
-      _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => ok(payload)));
+  /// Answers with [route] ahead of every other for the same address.
+  void answerFirst(MockRoute route) => _routes.insert(0, route);
 
-  /// Refuses [path] from now on, instead of what it answered so far.
-  void refuseGet(String path, int status, String code) =>
-      _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => error(status, code: code)));
-
-  /// Answers a POST to [path] as [respond] says from now on.
-  void replacePostWith(String path, _Responder respond) => _routes.insert(0, _Route(method: 'POST', path: path, respond: respond));
-
-  /// Accepts a POST to [path] with [payload] from now on, or refuses it with [refusal].
-  void replacePost(String path, dynamic payload, {int? refusal}) => _replaceWrite('POST', path, payload, refusal);
-  void replacePut(String path, dynamic payload, {int? refusal}) => _replaceWrite('PUT', path, payload, refusal);
-
-  void _replaceWrite(String method, String path, dynamic payload, int? refusal) => _routes.insert(
-        0,
-        _Route(method: method, path: path, respond: (_) => refusal == null ? ok(payload) : error(refusal, code: 'REFUSED')),
-      );
-
-  void onPost(String path, {required _Responder respond}) =>
-      _register(_Route(method: 'POST', path: path, respond: respond));
-  void onPut(String path, {required _Responder respond}) =>
-      _register(_Route(method: 'PUT', path: path, respond: respond));
-  void onPatch(String path, {required _Responder respond}) =>
-      _register(_Route(method: 'PATCH', path: path, respond: respond));
-  void onDelete(String path, {required _Responder respond}) =>
-      _register(_Route(method: 'DELETE', path: path, respond: respond));
+  void onPost(String path, {required Responder respond}) =>
+      _register(MockRoute(method: 'POST', path: path, respond: respond));
+  void onPut(String path, {required Responder respond}) =>
+      _register(MockRoute(method: 'PUT', path: path, respond: respond));
+  void onPatch(String path, {required Responder respond}) =>
+      _register(MockRoute(method: 'PATCH', path: path, respond: respond));
+  void onDelete(String path, {required Responder respond}) =>
+      _register(MockRoute(method: 'DELETE', path: path, respond: respond));
 
   /// 200 OK wrapping [payload] in the BE's `{ data, errors, meta }` envelope.
-  _MockResponse ok(dynamic payload, {Map<String, dynamic>? meta, int statusCode = 200}) {
-    return _MockResponse(
+  MockResponse ok(dynamic payload, {Map<String, dynamic>? meta, int statusCode = 200}) {
+    return MockResponse(
       statusCode: statusCode,
       body: {
         'data': payload,
@@ -79,25 +64,25 @@ class MockHttpAdapter implements HttpClientAdapter {
     );
   }
 
-  _MockResponse okRaw(dynamic payload, {int statusCode = 200}) {
-    return _MockResponse(statusCode: statusCode, body: payload);
+  MockResponse okRaw(dynamic payload, {int statusCode = 200}) {
+    return MockResponse(statusCode: statusCode, body: payload);
   }
 
-  _MockResponse created(dynamic payload) => ok(payload, statusCode: 201);
+  MockResponse created(dynamic payload) => ok(payload, statusCode: 201);
 
-  _MockResponse noContent() => _MockResponse(statusCode: 200, body: {});
+  MockResponse noContent() => MockResponse(statusCode: 200, body: {});
 
-  _MockResponse rawResponse(int statusCode, dynamic body) {
-    return _MockResponse(statusCode: statusCode, body: body);
+  MockResponse rawResponse(int statusCode, dynamic body) {
+    return MockResponse(statusCode: statusCode, body: body);
   }
 
-  _MockResponse error(
+  MockResponse error(
     int status, {
     String code = 'ERROR',
     String message = 'Something went wrong.',
     Map<String, dynamic>? extras,
   }) {
-    return _MockResponse(
+    return MockResponse(
       statusCode: status,
       body: {
         'data': null,
@@ -143,10 +128,10 @@ class MockHttpAdapter implements HttpClientAdapter {
 
     final route = _routes.firstWhere(
       (r) => r.method == recordedRequest.method && r.path == recordedRequest.path,
-      orElse: () => _Route(
+      orElse: () => MockRoute(
         method: recordedRequest.method,
         path: recordedRequest.path,
-        respond: (_) => _MockResponse(
+        respond: (_) => MockResponse(
           statusCode: 404,
           body: {
             'data': null,
@@ -202,9 +187,9 @@ class MockHttpAdapter implements HttpClientAdapter {
   }
 }
 
-class _Route {
-  _Route({required this.method, required this.path, required this.respond});
+class MockRoute {
+  MockRoute({required this.method, required this.path, required this.respond});
   final String method;
   final String path;
-  final _Responder respond;
+  final Responder respond;
 }

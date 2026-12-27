@@ -82,7 +82,7 @@ void _cancelTests() {
     app.server.api.adapter.onDelete(_class, respond: (_) => app.server.api.adapter.noContent());
     await app.open(RoutePaths.classes);
     await app.tapText('يوجا');
-    app.server.api.adapter.replaceGet(_classes, <Object>[]);
+    app.server.api.adapter.instead(_classes).get(<Object>[]);
     await app.cancelClass();
     expect(app.address, RoutePaths.classes);
     expect(find.text('لا توجد حصص'), findsOneWidget);

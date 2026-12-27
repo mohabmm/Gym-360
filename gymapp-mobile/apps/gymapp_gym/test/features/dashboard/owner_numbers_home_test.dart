@@ -14,6 +14,7 @@ String? _card(WidgetTester tester, String label) =>
 
 void main() {
   useDeskPhone();
+  _busyHours();
 
   testWidgets("the owner sees the gym's members, today's visits and this month's money, added up by the server", (tester) async {
     final app = DeskApp(tester, role: 'owner', features: _numbersOn);
@@ -53,6 +54,33 @@ void main() {
     }
   });
 
+  testWidgets('numbers that did not load say so, and "try again" brings them', (tester) async {
+    final app = DeskApp(tester, role: 'owner', features: _numbersOn)
+      ..server.refusesGet(ApiEndpoints.gymAnalyticsByGym(kGym), 500, 'SERVER_ERROR');
+    await app.open();
+    expect(find.text('خطأ في تحميل البيانات'), findsOneWidget);
+
+    app.server.api.adapter.instead(ApiEndpoints.gymAnalyticsByGym(kGym)).get({'totalMembers': 3, 'checkInsToday': 1});
+    await app.retry();
+    expect(_card(tester, 'الأعضاء'), '3');
+    await app.close();
+  });
+
+  testWidgets('the kiosk button is there only for a gym that takes attendance', (tester) async {
+    final without = DeskApp(tester, features: _numbersOn.difference({FeatureFlagKeys.gymAttendance}));
+    await without.open();
+    expect(find.byTooltip('وضع الكيوسك'), findsNothing, reason: 'it only led back to this page');
+    await without.close();
+
+    final app = DeskApp(tester, features: _numbersOn);
+    await app.open();
+    await app.tap(find.byTooltip('الإعلانات'));
+    expect(app.address, RoutePaths.announcements);
+    await app.close();
+  });
+}
+
+void _busyHours() {
   testWidgets('the busy hours show with the plan that has them, and a refusal does not take the page down', (tester) async {
     final app = DeskApp(tester, role: 'owner', features: _numbersOn);
     app.server.answersGet(ApiEndpoints.gymPeakHoursByGym(kGym), {
@@ -77,30 +105,5 @@ void main() {
     expect(find.text('أوقات الذروة'), findsNothing);
     expect(_card(tester, 'حضور اليوم'), '57');
     await refused.close();
-  });
-
-  testWidgets('numbers that did not load say so, and "try again" brings them', (tester) async {
-    final app = DeskApp(tester, role: 'owner', features: _numbersOn)
-      ..server.refusesGet(ApiEndpoints.gymAnalyticsByGym(kGym), 500, 'SERVER_ERROR');
-    await app.open();
-    expect(find.text('خطأ في تحميل البيانات'), findsOneWidget);
-
-    app.server.api.adapter.replaceGet(ApiEndpoints.gymAnalyticsByGym(kGym), {'totalMembers': 3, 'checkInsToday': 1});
-    await app.retry();
-    expect(_card(tester, 'الأعضاء'), '3');
-    await app.close();
-  });
-
-  testWidgets('the kiosk button is there only for a gym that takes attendance', (tester) async {
-    final without = DeskApp(tester, features: _numbersOn.difference({FeatureFlagKeys.gymAttendance}));
-    await without.open();
-    expect(find.byTooltip('وضع الكيوسك'), findsNothing, reason: 'it only led back to this page');
-    await without.close();
-
-    final app = DeskApp(tester, features: _numbersOn);
-    await app.open();
-    await app.tap(find.byTooltip('الإعلانات'));
-    expect(app.address, RoutePaths.announcements);
-    await app.close();
   });
 }

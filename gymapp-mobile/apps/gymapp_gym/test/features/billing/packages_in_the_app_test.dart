@@ -83,7 +83,7 @@ void _formTests() {
 
     expect(find.text('حصلت مشكلة في السيرفر. جرّب تاني بعد شوية.'), findsOneWidget);
     expect(find.text('تم إنشاء الباقة'), findsNothing);
-    app.server.api.adapter.replacePost(_packages, 'tpl-new');
+    app.server.api.adapter.instead(_packages).post('tpl-new');
     await app.messageGone();
     await app.save();
     expect(app.names, ['باقة ٢٠', 'باقة ٢٠']);
@@ -133,7 +133,7 @@ void _sellTests() {
     expect(find.text('لا توجد باقات'), findsOneWidget);
     await app.tap(find.byKey(const Key('packages_add')));
     await app.fillPackage(tester);
-    app.server.api.adapter.replaceGet(_packages, [templateJson(app.words)]);
+    app.server.api.adapter.instead(_packages).get([templateJson(app.words)]);
     await app.save();
     await app.back();
 
@@ -145,7 +145,7 @@ void _sellTests() {
     final app = DeskApp(tester)..server.accepts(ApiEndpoints.assignPackage);
     app.server.answersGet(_packages, [
       templateJson(app.words),
-      {...templateJson(app.words, id: 'tpl-8'), 'sessionCount': 8, 'totalPrice': 1300},
+      {...templateJson(app.words), 'id': 'tpl-8', 'sessionCount': 8, 'totalPrice': 1300},
     ]);
     await app.open('${RoutePaths.assignPackage}?memberId=$kMemberId');
     await app.tap(find.byKey(const ValueKey('template-tpl-1')));
@@ -196,7 +196,7 @@ void _scanTests() {
       ..server.answersGet(_packages, <Object>[])
       ..server.accepts(_packages);
     await app.scan(_tenAndTwenty, page: '${RoutePaths.assignPackage}?memberId=$kMemberId', button: const ValueKey('scan-package-sheet'));
-    app.server.api.adapter.replaceGet(_packages, [templateJson(app.words)]);
+    app.server.api.adapter.instead(_packages).get([templateJson(app.words)]);
     await app.addScanned();
 
     expect(app.address, RoutePaths.assignPackage);
@@ -265,7 +265,7 @@ void _scanTests() {
     await app.back();
     expect(find.byKey(const Key('scan_save')), findsOneWidget);
 
-    app.server.api.adapter.replaceGet(_packages, [templateJson(app.words)]);
+    app.server.api.adapter.instead(_packages).get([templateJson(app.words)]);
     post.release();
     await tester.pumpAndSettle();
     expect(app.names, ['10 Sessions', '20 Sessions']);

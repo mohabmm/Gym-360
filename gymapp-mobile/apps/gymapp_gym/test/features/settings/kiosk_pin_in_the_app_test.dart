@@ -14,21 +14,26 @@ Future<void> _type(WidgetTester tester, List<String> pins) async {
   }
 }
 
+Future<DeskApp> _open(WidgetTester tester, {required bool isSet}) async {
+  final app = DeskApp(tester, role: 'owner');
+  app.server.answersGet(_pin, {'isSet': isSet, 'hash': isSet ? 'kept-hash' : null});
+  await app.open(RoutePaths.kioskPin);
+  return app;
+}
+
+Future<void> _remove(DeskApp app, {String answer = 'إزالة'}) async {
+  await app.tap(find.widgetWithText(OutlinedButton, 'إزالة PIN'));
+  if (find.byType(AlertDialog).evaluate().isNotEmpty) await app.tapText(answer);
+}
+
 void main() {
   useDeskPhone();
 
-  Future<DeskApp> open(WidgetTester tester, {required bool isSet}) async {
-    final app = DeskApp(tester, role: 'owner');
-    app.server.answersGet(_pin, {'isSet': isSet, 'hash': isSet ? 'kept-hash' : null});
-    await app.open(RoutePaths.kioskPin);
-    return app;
-  }
-
   testWidgets('a PIN typed on an Arabic keyboard is saved, and the page then asks for it to change it', (tester) async {
-    final app = await open(tester, isSet: false);
+    final app = await _open(tester, isSet: false);
     app.server
       ..acceptsPut(_pin)
-      ..api.adapter.replaceGet(_pin, {'isSet': true, 'hash': 'kept-hash'});
+      ..api.adapter.instead(_pin).get({'isSet': true, 'hash': 'kept-hash'});
     await _type(tester, ['٤٣٢١', '٤٣٢١']);
     await app.tap(find.byType(FilledButton));
 
@@ -45,7 +50,7 @@ void main() {
     (['1', '4321', '4321'], 'أدخل PIN الحالي'),
   ]) {
     testWidgets('PINs $pins are not sent: $message', (tester) async {
-      final app = await open(tester, isSet: true);
+      final app = await _open(tester, isSet: true);
       await _type(tester, pins);
       await app.tap(find.byType(FilledButton));
 
@@ -55,23 +60,18 @@ void main() {
     });
   }
 
-  Future<void> remove(DeskApp app, {String answer = 'إزالة'}) async {
-    await app.tap(find.widgetWithText(OutlinedButton, 'إزالة PIN'));
-    if (find.byType(AlertDialog).evaluate().isNotEmpty) await app.tapText(answer);
-  }
-
   testWidgets('removing the PIN needs the current one and a yes, then nothing locks the kiosk', (tester) async {
-    final app = await open(tester, isSet: true);
+    final app = await _open(tester, isSet: true);
     app.server.api.adapter.onDelete(_pin, respond: (_) => app.server.api.adapter.noContent());
-    await remove(app);
+    await _remove(app);
     expect(find.text('أدخل PIN الحالي للإزالة'), findsOneWidget);
 
     await _type(tester, ['1111']);
-    await remove(app, answer: 'إلغاء');
+    await _remove(app, answer: 'إلغاء');
     expect(app.server.writes, isEmpty);
 
-    app.server.api.adapter.replaceGet(_pin, {'isSet': false, 'hash': null});
-    await remove(app);
+    app.server.api.adapter.instead(_pin).get({'isSet': false, 'hash': null});
+    await _remove(app);
     expect(app.server.writes, ['DELETE $_pin']);
     expect(app.server.lastSent, {'currentPin': '1111'});
     expect(find.text('تمت إزالة PIN'), findsOneWidget);
@@ -86,10 +86,10 @@ void main() {
       (400, 'Gyms.KioskPinCurrentIncorrect', 'PIN الحالي غير صحيح.'),
       (403, 'FORBIDDEN', 'ليس لديك صلاحية لإزالة PIN الكيوسك'),
     ]) {
-      final app = await open(tester, isSet: true);
+      final app = await _open(tester, isSet: true);
       app.server.api.adapter.onDelete(_pin, respond: (_) => app.server.api.adapter.error(status, code: code));
       await _type(tester, ['1111']);
-      await remove(app);
+      await _remove(app);
 
       expect(find.text(message), findsOneWidget, reason: code);
       expect(find.text('تمت إزالة PIN'), findsNothing);

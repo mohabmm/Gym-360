@@ -51,7 +51,7 @@ void _addTests() {
   // WhatsApp button was missing for a phone typed on one.
   testWidgets('a member typed on an Arabic keyboard is added with their coach and sessions, and can be sent the app on WhatsApp', (tester) async {
     final app = DeskApp(tester)..server.accepts(_sell);
-    app.server.api.adapter.replacePost(_create, {'userId': 'new-1', 'memberNumber': '1043', 'initialPassword': '12345678'});
+    app.server.api.adapter.instead(_create).post({'userId': 'new-1', 'memberNumber': '1043', 'initialPassword': '12345678'});
     app.server.answersGet(ApiEndpoints.sessionPackages, <Object>[]);
     await app.open(RoutePaths.members);
     await app.push(RoutePaths.addMember);
@@ -98,7 +98,7 @@ void _addTests() {
 
   testWidgets('the sessions refused after the member was added: the desk picks again and lands on their profile', (tester) async {
     final app = DeskApp(tester)..server.refusesPost(_sell, 403, 'FORBIDDEN');
-    app.server.api.adapter.replacePost(_create, {'userId': kMemberId, 'memberNumber': '1043'});
+    app.server.api.adapter.instead(_create).post({'userId': kMemberId, 'memberNumber': '1043'});
     await app.open(RoutePaths.addMember);
     await app.typeMember(tester);
     await app.pickCoach(tester);
@@ -125,7 +125,7 @@ void _existingTests() {
       'email': 'mona@gym.eg',
       'isAlreadyMemberOfThisGym': alreadyHere,
     });
-    app.server.api.adapter.replacePost(ApiEndpoints.identityStaffLinkExisting, {'memberNumber': '77'});
+    app.server.api.adapter.instead(ApiEndpoints.identityStaffLinkExisting).post({'memberNumber': '77'});
     await app.open(RoutePaths.addMember);
     await app.typeMember(tester);
     await app.pickCoach(tester);
@@ -158,18 +158,18 @@ void _existingTests() {
 void _coachTests() {
   testWidgets('a coach added in the middle of adding a member is picked for them', (tester) async {
     final app = DeskApp(tester);
-    app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [coachJson(app.words, status: 'Pending')]);
+    app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [{...coachJson(app.words), 'status': 'Pending'}]);
     app.server.api.adapter
-      ..replacePost(ApiEndpoints.identityStaffCreateTrainer, {'userId': 'coach-2', 'initialPassword': '12345678'})
-      ..replacePost(ApiEndpoints.gymTrainers(kGym), null);
+      ..instead(ApiEndpoints.identityStaffCreateTrainer).post({'userId': 'coach-2', 'initialPassword': '12345678'})
+      ..instead(ApiEndpoints.gymTrainers(kGym)).post(null);
     await app.open(RoutePaths.addMember);
     expect(app.enabled(find.widgetWithText(AppButton, 'إضافة العضو')), isFalse, reason: 'no coach to give them to');
     await app.tapText('إضافة مدرب');
     for (final (i, text) in ['طارق', 'فهمي', '01011122233', 'tarek@gym.eg'].indexed) {
       await tester.enterText(find.byType(TextFormField).at(i), text);
     }
-    app.server.api.adapter.replaceGet(ApiEndpoints.gymTrainers(kGym), [
-      {...coachJson(app.words, id: 'coach-2'), 'firstName': 'طارق', 'lastName': 'فهمي'},
+    app.server.api.adapter.instead(ApiEndpoints.gymTrainers(kGym)).get([
+      {...coachJson(app.words), 'trainerId': 'coach-2', 'firstName': 'طارق', 'lastName': 'فهمي'},
     ]);
     await app.tapText('إضافة المدرب');
     await app.tapText('تم');
@@ -191,7 +191,7 @@ void _coachTests() {
     expect(find.byKey(const ValueKey('assign-confirm')), findsNothing);
     await app.messageGone();
 
-    app.server.api.adapter.replaceGet(ApiEndpoints.gymTrainers(kGym), [coachJson(app.words, status: 'Rejected')]);
+    app.server.api.adapter.instead(ApiEndpoints.gymTrainers(kGym)).get([{...coachJson(app.words), 'status': 'Rejected'}]);
     await app.go(RoutePaths.members);
     await app.go(_profile);
     await app.tapText('تعيين مدرب');
@@ -232,7 +232,7 @@ void _profileTests() {
     await app.tapText('إلغاء');
     expect(app.server.writes, isEmpty);
 
-    app.server.api.adapter.replaceGet(_member, memberJson(app.words, frozen: true));
+    app.server.api.adapter.instead(_member).get({...memberJson(app.words), 'isFrozen': true});
     await app.tapText('تجميد');
     await app.tap(find.widgetWithText(TextButton, 'تجميد'));
     expect(app.server.writes, ['POST $_freeze']);
@@ -262,7 +262,7 @@ void _profileTests() {
     app.server.api.adapter.onDelete(_member, respond: (_) => app.server.api.adapter.noContent());
     await app.open(RoutePaths.members);
     await app.tapText('منى علي');
-    app.server.api.adapter.replaceGet(_members, <Object>[]);
+    app.server.api.adapter.instead(_members).get(<Object>[]);
     await app.tapText('حذف العضو');
     await app.tap(find.widgetWithText(TextButton, 'حذف'));
 
@@ -282,7 +282,7 @@ void _listTests() {
 
     await app.tap(find.widgetWithText(FilterChip, 'مجمد'));
     expect([app.asked, lit()], [{'page': '1', 'status': 'frozen'}, {'مجمد'}]);
-    app.server.api.adapter.replaceGet(_members, <Object>[]);
+    app.server.api.adapter.instead(_members).get(<Object>[]);
     await tester.enterText(find.byType(TextField).first, ' منى ');
     await tester.pump(const Duration(milliseconds: 500));
     await app.tap(find.widgetWithText(FilterChip, 'نشط'));

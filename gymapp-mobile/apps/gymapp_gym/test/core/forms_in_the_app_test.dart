@@ -110,11 +110,11 @@ extension on DeskApp {
 
   void answers(String method, String path, {int? refusal}) {
     final api = server.api.adapter;
-    final (add, answer) = (
-      method == 'PUT' ? api.replacePut : api.replacePost,
-      const {'userId': 'new-1', 'initialPassword': '12345678'},
-    );
-    add(path, answer, refusal: refusal);
+    final answer = api.instead(path);
+    final write = method == 'PUT' ? answer.putWith : answer.postWith;
+    write((_) => refusal == null
+        ? api.ok(const {'userId': 'new-1', 'initialPassword': '12345678'})
+        : api.error(refusal, code: 'REFUSED'));
   }
 }
 
@@ -206,8 +206,8 @@ void _loginTests() {
     expect(find.text(_serverDown), findsOneWidget);
 
     app.server.api.adapter
-      ..replacePost(form.path, {'userId': 'new-1', 'initialPassword': null})
-      ..replacePost(ApiEndpoints.gymTrainers(kGym), null);
+      ..instead(form.path).post({'userId': 'new-1', 'initialPassword': null})
+      ..instead(ApiEndpoints.gymTrainers(kGym)).post(null);
     await app.messageGone();
     await app.send();
     expect(find.text('12345678'), findsOneWidget);
@@ -219,7 +219,7 @@ void _loginTests() {
     final form = _forms['a new coach']!;
     final app = DeskApp(tester, role: 'owner');
     app.server.api.adapter
-      ..replacePost(form.path, {'userId': 'new-1', 'initialPassword': null})
+      ..instead(form.path).post({'userId': 'new-1', 'initialPassword': null})
       ..onPost(ApiEndpoints.gymTrainers(kGym),
           respond: (_) => app.server.api.adapter.error(409, message: 'The trainer is already added to this gym.'));
     await app.open(form.page);

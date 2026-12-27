@@ -27,11 +27,11 @@ void _revenueTests() {
     expect(find.text('خطأ في تحميل البيانات'), findsOneWidget);
 
     app.server.api.adapter
-      ..replaceGet(ApiEndpoints.payments, {
-        'items': [paymentJson(app.words), {...paymentJson(app.words, id: 'pay-2', status: 'Pending', amount: 90), 'memberName': '', 'purpose': 'Product'}],
+      ..instead(ApiEndpoints.payments).get({
+        'items': [paymentJson(app.words), {...paymentJson(app.words), 'id': 'pay-2', 'status': 'Pending', 'amount': 90, 'memberName': '', 'purpose': 'Product'}],
         'totalCount': 2,
       })
-      ..replaceGet(ApiEndpoints.revenue, {'totalRevenue': 1890});
+      ..instead(ApiEndpoints.revenue).get({'totalRevenue': 1890});
     await app.retry();
 
     expect(find.text('1,890 ج.م'), findsOneWidget);
@@ -45,7 +45,7 @@ void _revenueTests() {
   testWidgets('pulling the page down reads the payments and the total again', (tester) async {
     final app = DeskApp(tester, role: 'owner');
     await app.open(RoutePaths.revenueDashboard);
-    app.server.api.adapter.replaceGet(ApiEndpoints.revenue, {'totalRevenue': 200000});
+    app.server.api.adapter.instead(ApiEndpoints.revenue).get({'totalRevenue': 200000});
     await tester.fling(find.byType(ListView).last, const Offset(0, 900), 2000);
     await tester.pumpAndSettle();
 
@@ -58,8 +58,8 @@ void _packagesTests() {
   testWidgets('running packages name the member even when the list sends only an id, and an unnamed package has no empty line', (tester) async {
     final app = DeskApp(tester);
     app.server.answersGet(ApiEndpoints.sessionPackages, [
-      packageJson(app.words, left: 9),
-      {...packageJson(app.words, id: 'pkg-2', left: 2), 'memberName': null, 'name': ' '},
+      {...packageJson(app.words), 'remainingSessions': 9},
+      {...packageJson(app.words), 'id': 'pkg-2', 'remainingSessions': 2, 'memberName': null, 'name': ' '},
     ]);
     await app.open(RoutePaths.activePackages);
 

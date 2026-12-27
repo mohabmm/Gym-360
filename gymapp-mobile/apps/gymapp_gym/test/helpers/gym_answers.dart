@@ -34,7 +34,9 @@ void gymAnswers(DeskServer server, GymWords words) {
   _extras(server, words);
 }
 
-Json memberJson(GymWords w, {String status = 'Active', bool frozen = false}) => {
+/// The rows of the lists below. A test about another row changes what differs:
+/// `{...memberJson(words), 'isFrozen': true}`.
+Json memberJson(GymWords w) => {
       'memberId': kMemberId,
       'gymId': kGymId,
       'section': null,
@@ -46,30 +48,30 @@ Json memberJson(GymWords w, {String status = 'Active', bool frozen = false}) => 
       'phoneNumber': '+201001234567',
       'profilePhotoUrl': null,
       'role': 'trainee',
-      'status': status,
-      'isFrozen': frozen,
+      'status': 'Active',
+      'isFrozen': false,
       'nationalId': '29801011234567',
     };
 
-Json coachJson(GymWords w, {String id = kCoachId, String status = 'Approved'}) => {
-      'trainerId': id,
+Json coachJson(GymWords w) => {
+      'trainerId': kCoachId,
       'gymId': kGymId,
       'firstName': w.coach,
       'lastName': w.coachLast,
       'email': 'omar@gym.eg',
       'phoneNumber': '+201112223334',
-      'status': status,
+      'status': 'Approved',
     };
 
-Json packageJson(GymWords w, {String id = 'pkg-1', int total = 12, int left = 3}) => {
-      'id': id,
+Json packageJson(GymWords w) => {
+      'id': 'pkg-1',
       'gymId': kGymId,
       'trainerId': kCoachId,
       'memberId': kMemberId,
       'templateId': 'tpl-1',
       'name': w.package,
-      'totalSessions': total,
-      'remainingSessions': left,
+      'totalSessions': 12,
+      'remainingSessions': 3,
       'pricePerSession': 150,
       'totalPrice': 1800,
       'currency': 'EGP',
@@ -82,24 +84,24 @@ Json packageJson(GymWords w, {String id = 'pkg-1', int total = 12, int left = 3}
       'memberName': w.memberName,
     };
 
-Json paymentJson(GymWords w, {String id = 'pay-1', String status = 'Completed', String? paidAt = '2026-12-20T10:00:00Z', num amount = 1800}) => {
-      'id': id,
+Json paymentJson(GymWords w) => {
+      'id': 'pay-1',
       'gymId': kGymId,
       'memberId': kMemberId,
-      'amount': amount,
+      'amount': 1800,
       'currency': 'EGP',
       'paymentMethod': 'Cash',
       'purpose': 'SessionPackage',
-      'status': status,
+      'status': 'Completed',
       'receiptNumber': 'R-1',
       'recordedBy': kDeskId,
-      'paidAt': paidAt,
+      'paidAt': '2026-12-20T10:00:00Z',
       'createdAt': '2026-12-26T09:00:00Z',
       'memberName': w.memberName,
     };
 
-Json templateJson(GymWords w, {String id = 'tpl-1', bool isActive = true}) => {
-      'id': id,
+Json templateJson(GymWords w) => {
+      'id': 'tpl-1',
       'gymId': kGymId,
       'name': w.package,
       'sessionCount': 12,
@@ -107,21 +109,21 @@ Json templateJson(GymWords w, {String id = 'tpl-1', bool isActive = true}) => {
       'totalPrice': 1800,
       'currency': 'EGP',
       'validityDays': 40,
-      'isActive': isActive,
+      'isActive': true,
     };
 
 /// GymResponse, with the contact and the address nested as the API sends them.
-Json gymJson(GymWords w, {String id = kGymId, String? name, List<String> amenities = const []}) => {
-      'id': id,
+Json gymJson(GymWords w) => {
+      'id': kGymId,
       'ownerId': 'owner-1',
-      'name': name ?? w.gym,
+      'name': w.gym,
       'description': null,
       'address': {'street': w.text, 'city': w.place, 'state': w.place, 'zipCode': '11835', 'country': w.place},
       'contact': {'phone': '+20221234567', 'email': 'hello@gym.eg'},
       'gymCode': 'G1',
       'status': 'Active',
       'paymentStatus': 'Paid',
-      'amenities': amenities,
+      'amenities': [w.text],
       'branding': null,
       'createdAt': '2026-01-01T00:00:00Z',
       'updatedAt': '2026-01-01T00:00:00Z',
@@ -142,11 +144,11 @@ void _people(DeskServer server, GymWords w) {
 void _money(DeskServer server, GymWords w) {
   server
     ..answersGet(ApiEndpoints.sessionPackages, [packageJson(w)])
-    ..answersGet(ApiEndpoints.packageTemplates, [templateJson(w), templateJson(w, id: 'tpl-2', isActive: false)])
+    ..answersGet(ApiEndpoints.packageTemplates, [templateJson(w), {...templateJson(w), 'id': 'tpl-2', 'isActive': false}])
     ..answersGet(ApiEndpoints.billingMemberPayments(const MemberId(kMemberId)), [paymentJson(w)])
     ..answersGet(ApiEndpoints.revenue, {'totalRevenue': 182500, 'currency': 'EGP'})
     ..answersGet(ApiEndpoints.payments, {
-      'items': [paymentJson(w), paymentJson(w, id: 'pay-2', status: 'Voided')],
+      'items': [paymentJson(w), {...paymentJson(w), 'id': 'pay-2', 'status': 'Voided'}],
       'page': 1,
       'pageSize': 100,
       'totalCount': 2,
@@ -208,7 +210,7 @@ void _followUps(DeskServer server, GymWords w) {
 
 void _gym(DeskServer server, GymWords w) {
   server
-    ..answersGet(ApiEndpoints.gymById(kGym), gymJson(w, amenities: [w.text]))
+    ..answersGet(ApiEndpoints.gymById(kGym), gymJson(w))
     ..answersGet(ApiEndpoints.gymBranding(kGym), {'logoUrl': null, 'primaryColor': '#C41E3A', 'secondaryColor': '#1A1A1A'})
     ..answersGet(ApiEndpoints.gymSections(kGym), [
       {'id': 'sec-1', 'sectionType': 'Mixed', 'name': w.text, 'isActive': true},

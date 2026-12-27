@@ -158,7 +158,7 @@ void _switchedOffTests() {
     await app.open(RoutePaths.recordPayment);
     expect(app.address, RoutePaths.recordPayment);
 
-    app.server.api.adapter.replaceGet(ApiEndpoints.featureFlagsMe, {
+    app.server.api.adapter.instead(ApiEndpoints.featureFlagsMe).get({
       'preset': 'business',
       'flags': {for (final feature in _ptGym) feature: true},
     });

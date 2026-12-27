@@ -88,7 +88,7 @@ void main() {
 
 void _accept(DeskApp app, _Answer answer) {
   final api = app.server.api.adapter;
-  answer.method == 'PUT' ? api.replacePut(answer.path, null) : api.replacePost(answer.path, null);
+  answer.method == 'PUT' ? api.instead(answer.path).put(null) : api.instead(answer.path).post(null);
 }
 
 void _refused(String what, _Answer answer) {
@@ -133,7 +133,7 @@ void _rewardTests() {
     final app = _desk(tester);
     final api = app.server.api.adapter;
     var delivered = false;
-    api.replaceGetWith(_awards, (request) => api.ok([
+    api.instead(_awards).getWith((request) => api.ok([
           if (request.q('delivered') == '$delivered') _award(delivered: delivered),
         ]));
     api.onPut(ApiEndpoints.challengeAwardDelivered('award-1'), respond: (request) {
@@ -155,7 +155,7 @@ void _rewardTests() {
 void _coachRequestTests() {
   testWidgets('a refused answer to a coach request says why and keeps the request', (tester) async {
     final app = DeskApp(tester, role: 'owner');
-    app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [coachJson(app.words, status: 'Pending')]);
+    app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [{...coachJson(app.words), 'status': 'Pending'}]);
     for (final answer in ['approve', 'reject']) {
       app.server.refusesPost('${ApiEndpoints.gymTrainers(kGym)}/$kCoachId/$answer', 403, 'FORBIDDEN');
     }
@@ -173,12 +173,12 @@ void _coachRequestTests() {
     final app = DeskApp(tester, role: 'owner');
     final trainers = ApiEndpoints.gymTrainers(kGym);
     app.server
-      ..answersGet(trainers, [coachJson(app.words, status: 'Pending')])
+      ..answersGet(trainers, [{...coachJson(app.words), 'status': 'Pending'}])
       ..accepts('$trainers/$kCoachId/approve');
     await app.open(RoutePaths.trainers);
     expect(find.text('لسه ما اتقبلش'), findsOneWidget);
     await app.push(RoutePaths.pendingTrainers);
-    app.server.api.adapter.replaceGet(trainers, [coachJson(app.words)]);
+    app.server.api.adapter.instead(trainers).get([coachJson(app.words)]);
     await app.tap(find.byTooltip('قبول'));
     expect(find.text('لا توجد طلبات'), findsOneWidget);
     await app.back();
@@ -201,7 +201,7 @@ void _exerciseTests() {
     expect(app.server.writes, isEmpty, reason: 'spaces are not a name');
 
     await tester.enterText(find.byType(TextField).first, 'سكوات بالكرة');
-    app.server.api.adapter.replaceGet(ApiEndpoints.customExercises, {
+    app.server.api.adapter.instead(ApiEndpoints.customExercises).get({
       'items': [
         {'id': 'e-9', 'name': 'سكوات بالكرة', 'description': null, 'muscleGroups': ['Legs'], 'equipment': 'None', 'category': 'Strength', 'scope': 'GymSpecific', 'isActive': true},
       ],
