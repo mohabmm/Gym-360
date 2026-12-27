@@ -147,6 +147,9 @@ public sealed class User : Entity
         if (IsSingleGymRole(role) && IsActiveElsewhere(gymId))
             return Result.Failure(Errors.UserErrors.AlreadyActiveInAnotherGym);
 
+        if (IsSingleGymRole(role) && _gymMemberships.Any(m => m.IsActiveAt(gymId)))
+            return Result.Failure(Errors.UserErrors.AlreadyInGymInAnotherRole);
+
         // Trainees must always have a MemberNumber so the trainee app's QR check-in
         // works. Non-trainee roles (Owner/Staff/Trainer) don't need one.
         if (role == UserRole.Trainee && string.IsNullOrWhiteSpace(memberNumber))
@@ -161,6 +164,17 @@ public sealed class User : Entity
         RaiseDomainEvent(new UserLinkedToGymDomainEvent(Id, gymId, role.ToString()));
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// The person no longer belongs to the gym in this role, so they are free to join another one.
+    /// The old membership stays as history; joining again starts a new one.
+    /// </summary>
+    public void LeaveGym(Guid gymId, UserRole role)
+    {
+        foreach (var membership in _gymMemberships.Where(m => m.IsActiveAs(gymId, role)))
+            membership.Deactivate();
+        UpdatedAt = DateTime.UtcNow;
     }
 
     private bool IsActiveAt(Guid gymId, UserRole role) =>

@@ -1,34 +1,27 @@
-using GymApp.Common.Application.Messaging;
-using GymApp.Modules.Gyms.Application.Abstractions;
-using GymApp.Modules.Gyms.Domain.Entities;
-using GymApp.Modules.Gyms.Domain.Repositories;
+using GymApp.Common.Application.Tenancy;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Quartz;
 
 namespace GymApp.Modules.Gyms.Infrastructure.Jobs;
 
+/// <summary>
+/// Runs one uploaded import in the background. In Hard mode the upload's row lives in the gym's own
+/// schema, so the work runs in a scope pinned to that gym; without it the job looked in the shared
+/// schema, found nothing, and every upload stayed "Pending" for good.
+/// </summary>
 [DisallowConcurrentExecution]
 internal sealed class ProcessDataImportJob : IJob
 {
     public const string JobDataKey = "ImportJobId";
+    public const string GymDataKey = "GymId";
 
-    private readonly IDataImportJobRepository _jobRepository;
-    private readonly DataImportFileProcessor _fileProcessor;
-    private readonly IIntegrationEventPublisher _integrationEvents;
-    private readonly IGymsUnitOfWork _unitOfWork;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ProcessDataImportJob> _logger;
 
-    public ProcessDataImportJob(
-        IDataImportJobRepository jobRepository,
-        DataImportFileProcessor fileProcessor,
-        IIntegrationEventPublisher integrationEvents,
-        IGymsUnitOfWork unitOfWork,
-        ILogger<ProcessDataImportJob> logger)
+    public ProcessDataImportJob(IServiceScopeFactory scopeFactory, ILogger<ProcessDataImportJob> logger)
     {
-        _jobRepository = jobRepository;
-        _fileProcessor = fileProcessor;
-        _integrationEvents = integrationEvents;
-        _unitOfWork = unitOfWork;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -36,77 +29,32 @@ internal sealed class ProcessDataImportJob : IJob
     {
         var ct = context.CancellationToken;
         var jobId = Guid.Parse(context.MergedJobDataMap.GetString(JobDataKey)!);
-
-        var job = await StartProcessingAsync(jobId, ct);
-        if (job is null)
-            return;
+        var gymId = Guid.Parse(context.MergedJobDataMap.GetString(GymDataKey)!);
 
         try
         {
-            await ImportAsync(job, ct);
+            await RunForGymAsync(gymId, runner => runner.RunAsync(jobId, ct), ct);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "DataImport job {JobId} failed.", jobId);
-            job.MarkFailed(ex.Message.Length > 900 ? ex.Message[..900] : ex.Message);
-            await SaveAsync(job, ct);
+
+            // A scope of its own: what the failed run left unsaved must not be saved with the failure.
+            await RunForGymAsync(gymId, runner => runner.MarkFailedAsync(jobId, ex.Message, ct), ct);
         }
     }
 
-    private async Task<DataImportJob?> StartProcessingAsync(Guid jobId, CancellationToken ct)
+    private async Task RunForGymAsync(Guid gymId, Func<DataImportRunner, Task> work, CancellationToken ct)
     {
-        var job = await _jobRepository.GetByIdAsync(jobId, ct);
-        if (job is null)
+        using var scope = _scopeFactory.CreateScope();
+        var tenant = scope.ServiceProvider.GetRequiredService<ITenantContextAccessor>();
+        if (tenant.IsHardIsolation)
         {
-            _logger.LogWarning("DataImport job {JobId} not found — skipping.", jobId);
-            return null;
+            var gym = await scope.ServiceProvider.GetRequiredService<IGymRegistry>().FindAsync(gymId, ct)
+                ?? throw new InvalidOperationException($"Gym {gymId} is not registered.");
+            tenant.Set(gym.GymId, gym.SchemaPrefix, isOwnerScope: false);
         }
 
-        var processingResult = job.MarkProcessing();
-        if (processingResult.IsFailure)
-        {
-            _logger.LogWarning("DataImport job {JobId} cannot transition to Processing: {Error}",
-                jobId, processingResult.Error);
-            return null;
-        }
-
-        await SaveAsync(job, ct);
-        return job;
-    }
-
-    private async Task ImportAsync(DataImportJob job, CancellationToken ct)
-    {
-        var parsed = await _fileProcessor.ParseAsync(job, ct);
-
-        // Enqueue onto the outbox; the rows are flushed by the job-completion SaveChanges
-        // below (same intercepted GymsDbContext, same g{N}_outbox) and delivered durably.
-        foreach (var e in parsed.Members) _integrationEvents.Enqueue(e);
-        foreach (var e in parsed.Payments) _integrationEvents.Enqueue(e);
-        foreach (var e in parsed.Packages) _integrationEvents.Enqueue(e);
-        foreach (var e in parsed.InBodyRecords) _integrationEvents.Enqueue(e);
-
-        var errorReportPath = await _fileProcessor.SaveErrorReportAsync(job.Id, parsed.Errors, ct);
-
-        var totalRows = parsed.Members.Count + parsed.Payments.Count
-                      + parsed.Packages.Count + parsed.InBodyRecords.Count
-                      + parsed.Errors.Count;
-
-        job.MarkCompleted(
-            totalRows,
-            successCount: totalRows - parsed.Errors.Count,
-            failureCount: parsed.Errors.Count,
-            errorReportPath);
-
-        await SaveAsync(job, ct);
-
-        _logger.LogInformation(
-            "DataImport job {JobId} completed: {Success} succeeded, {Fail} failed.",
-            job.Id, totalRows - parsed.Errors.Count, parsed.Errors.Count);
-    }
-
-    private async Task SaveAsync(DataImportJob job, CancellationToken ct)
-    {
-        _jobRepository.Update(job);
-        await _unitOfWork.SaveChangesAsync(ct);
+        await work(scope.ServiceProvider.GetRequiredService<DataImportRunner>());
     }
 }

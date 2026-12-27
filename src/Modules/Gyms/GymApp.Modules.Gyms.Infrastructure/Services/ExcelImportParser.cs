@@ -98,7 +98,7 @@ internal sealed class ExcelImportParser : IImportParser
         var method = row.Cell(4).StringOr("Cash");
         var purpose = row.Cell(5).StringOr("MembershipRenewal");
         var receipt = row.Cell(6).OptionalString();
-        var paidAt = row.Cell(7).DateTimeOrNull() ?? DateTime.UtcNow;
+        var paidAt = row.OptionalDate(7, "PaidAt") ?? DateTime.UtcNow;
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
@@ -123,7 +123,7 @@ internal sealed class ExcelImportParser : IImportParser
         var price = (decimal)row.Cell(6).GetDouble();
         var currency = row.Cell(7).StringOr("EGP");
         var purchasedAt = row.Cell(8).DateTimeOrNull() ?? DateTime.UtcNow;
-        var expiresAt = row.Cell(9).DateTimeOrNull();
+        var expiresAt = row.OptionalDate(9, "ExpiresAt");
 
         if (string.IsNullOrWhiteSpace(memberNumber))
         { row.AddError("MemberNumber", "required"); return null; }
@@ -139,7 +139,7 @@ internal sealed class ExcelImportParser : IImportParser
     private static DataImportInBodyIntegrationEvent? ParseInBody(ImportRow row)
     {
         var memberNumber = row.Cell(1).TrimmedString();
-        var measuredAt = row.Cell(2).DateTimeOrNull() ?? DateTime.UtcNow;
+        var measuredAt = row.OptionalDate(2, "MeasuredAt") ?? DateTime.UtcNow;
         var weight = row.Cell(3).DecimalOrNull();
         var bodyFat = row.Cell(4).DecimalOrNull();
         var muscle = row.Cell(5).DecimalOrNull();

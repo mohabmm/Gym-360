@@ -9,8 +9,10 @@ internal sealed class PasswordHasher : IPasswordHasher
         return BCrypt.Net.BCrypt.HashPassword(password, workFactor: 12);
     }
 
+    // An imported member has no password until they set one with a code: BCrypt throws on an empty
+    // hash, and the sign-in answered with a server error.
     public bool Verify(string password, string passwordHash)
     {
-        return BCrypt.Net.BCrypt.Verify(password, passwordHash);
+        return passwordHash.Length > 0 && BCrypt.Net.BCrypt.Verify(password, passwordHash);
     }
 }

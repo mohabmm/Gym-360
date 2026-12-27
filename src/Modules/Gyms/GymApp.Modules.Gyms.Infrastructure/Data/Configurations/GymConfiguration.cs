@@ -143,7 +143,9 @@ internal sealed class GymConfiguration : IEntityTypeConfiguration<Gym>
         builder.Property(g => g.SuspensionReason).HasMaxLength(1000);
         builder.Property(g => g.GracePeriodEndsAt);
         builder.Property(g => g.CreatedAt).IsRequired();
-        builder.Property(g => g.UpdatedAt).IsRequired();
+        // Every change to a gym moves this time on, so a save that started from an older copy is refused
+        // instead of overwriting the member and trainer lists with the old ones.
+        builder.Property(g => g.UpdatedAt).IsRequired().IsConcurrencyToken();
         builder.Property(g => g.KioskPinHash)
             .HasColumnName("KioskPinHash")
             .HasMaxLength(120);

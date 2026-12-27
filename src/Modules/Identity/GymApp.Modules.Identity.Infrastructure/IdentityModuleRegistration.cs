@@ -43,11 +43,11 @@ public static class IdentityModuleRegistration
         // Register services
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<Application.Contracts.IJwtTokenService, IdentityJwtTokenService>();
-        services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IOtpSender, OtpSender>();
         services.AddScoped<IDataExportService, DataExportService>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Identity.Application.Services.UserDataProvider>();
         services.AddScoped<IGymMemberLookup, GymMemberLookup>();
+        services.AddScoped<IImportedMemberCheck, ImportedMemberCheck>();
         services.AddScoped<IUserDisplayLookup, UserDisplayLookup>();
         services.AddScoped<IUserProfileLookup, UserProfileLookup>();
         services.AddScoped<IUserProfileUpdater, Application.Services.UserProfileUpdater>();

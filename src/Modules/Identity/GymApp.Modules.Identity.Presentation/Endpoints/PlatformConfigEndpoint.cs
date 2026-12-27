@@ -54,11 +54,11 @@ internal sealed class PlatformConfigEndpoint : IEndpoint
         })
         .WithTags("Admin", "Settings")
         .WithSummary("Update platform configuration")
-        .WithDescription("Updates platform-wide configuration (name, language, currency, support email). Requires platform_admin.")
+        .WithDescription("Updates platform-wide configuration (name, language, currency, support email). Requires super_admin.")
         .Produces(204)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization("super_admin");
     }
 }
 
@@ -105,10 +105,10 @@ internal sealed class SecuritySettingsEndpoint : IEndpoint
         })
         .WithTags("Admin", "Settings")
         .WithSummary("Update security settings")
-        .WithDescription("Toggles 2FA requirement and IP whitelisting for admin access. Requires platform_admin.")
+        .WithDescription("Toggles 2FA requirement and IP whitelisting for admin access. Requires super_admin.")
         .Produces(204)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(403)
-        .RequireAuthorization("platform_admin");
+        .RequireAuthorization("super_admin");
     }
 }

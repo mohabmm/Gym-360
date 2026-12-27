@@ -8,14 +8,14 @@ public sealed class GymMember : Entity
 {
     private GymMember() : base() { }
 
-    private GymMember(Guid id, Guid gymId, Guid memberId, string memberNumber, string? section)
+    private GymMember(Guid id, Guid gymId, Guid memberId, string memberNumber, string? section, DateTime joinedAt)
         : base(id)
     {
         GymId = gymId;
         MemberId = memberId;
         MemberNumber = memberNumber;
         Section = section;
-        JoinedAt = DateTime.UtcNow;
+        JoinedAt = joinedAt;
     }
 
     public Guid GymId { get; private set; }
@@ -26,8 +26,9 @@ public sealed class GymMember : Entity
     public bool IsFrozen { get; private set; }
     public DateTime? FrozenAt { get; private set; }
 
-    public static GymMember Create(Guid gymId, Guid memberId, string memberNumber, string? section)
-        => new(Guid.NewGuid(), gymId, memberId, memberNumber, section);
+    public static GymMember Create(
+        Guid gymId, Guid memberId, string memberNumber, string? section, DateTime? joinedAt = null)
+        => new(Guid.NewGuid(), gymId, memberId, memberNumber, section, joinedAt ?? DateTime.UtcNow);
 
     public void SetSection(string? section) => Section = section;
 

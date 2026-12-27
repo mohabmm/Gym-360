@@ -200,13 +200,31 @@ public sealed class UserTests
         AssertFailedWith(result, "User.AlreadyLinkedToGym");
     }
 
+    // The database takes one active membership per person, so a second role at the same gym failed
+    // there, in the background, over and over: a member "added as staff" never became staff.
     [Fact]
-    public void LinkToGym_SameGymDifferentRole_ShouldSucceed()
+    public void LinkToGym_SameGymDifferentRole_ShouldReturnConflict()
     {
         var (user, result) = LinkTraineeThenRelinkSameGym(UserRole.Trainer, null);
 
-        result.IsSuccess.Should().BeTrue();
-        user.GymMemberships.Should().HaveCount(2);
+        AssertFailedWith(result, "User.AlreadyInGymInAnotherRole.Conflict");
+        user.GymMemberships.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Leaving_a_gym_ends_that_role_there_and_lets_the_person_join_another()
+    {
+        var user = CreateDefaultUser();
+        var gymId = Guid.NewGuid();
+        user.LinkToGym(gymId, UserRole.Trainee, null, "MEM001");
+
+        user.LeaveGym(Guid.NewGuid(), UserRole.Trainee);
+        user.LeaveGym(gymId, UserRole.Trainer);
+        user.GymMemberships.Single().IsActive.Should().BeTrue("neither was this membership");
+
+        user.LeaveGym(gymId, UserRole.Trainee);
+        user.GymMemberships.Single().IsActive.Should().BeFalse();
+        user.LinkToGym(Guid.NewGuid(), UserRole.Trainee, null, "MEM002").IsSuccess.Should().BeTrue();
     }
 
     [Fact]

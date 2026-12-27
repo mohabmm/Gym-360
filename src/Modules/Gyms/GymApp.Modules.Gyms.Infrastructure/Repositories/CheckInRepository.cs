@@ -14,15 +14,6 @@ internal sealed class CheckInRepository : ICheckInRepository
         _dbContext = dbContext;
     }
 
-    public async Task<List<CheckIn>> GetByGymIdAsync(Guid gymId, DateTime from, DateTime to, CancellationToken cancellationToken = default)
-    {
-        return await _dbContext.CheckIns
-            .AsNoTracking()
-            .Where(c => c.GymId == gymId && c.CheckedInAt >= from && c.CheckedInAt <= to)
-            .OrderByDescending(c => c.CheckedInAt)
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<CheckIn?> GetLatestForMemberAsync(Guid gymId, Guid memberId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.CheckIns
@@ -32,15 +23,17 @@ internal sealed class CheckInRepository : ICheckInRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task AddAsync(CheckIn checkIn, CancellationToken cancellationToken = default)
-    {
-        await _dbContext.CheckIns.AddAsync(checkIn, cancellationToken);
-    }
-
-    public async Task<int> GetCountAsync(Guid gymId, DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    public async Task<List<CheckIn>> ListForMemberAsync(Guid memberId, CancellationToken cancellationToken = default)
     {
         return await _dbContext.CheckIns
             .AsNoTracking()
-            .CountAsync(c => c.GymId == gymId && c.CheckedInAt >= from && c.CheckedInAt <= to, cancellationToken);
+            .Where(c => c.MemberId == memberId)
+            .OrderByDescending(c => c.CheckedInAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(CheckIn checkIn, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.CheckIns.AddAsync(checkIn, cancellationToken);
     }
 }

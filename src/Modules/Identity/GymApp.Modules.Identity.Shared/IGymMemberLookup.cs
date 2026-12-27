@@ -8,6 +8,11 @@ namespace GymApp.Modules.Identity.Shared;
 /// </summary>
 public interface IGymMemberLookup
 {
+    /// <summary>
+    /// The active member holding <paramref name="memberNumber"/> at the gym. Coaches have no member
+    /// number, so a gym's sheet names them by phone: a value that is no member's number is also
+    /// looked up as the phone of one of the gym's active coaches.
+    /// </summary>
     Task<Guid?> GetUserIdByMemberNumberAsync(
         Guid gymId,
         string memberNumber,

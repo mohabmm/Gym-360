@@ -413,6 +413,7 @@ internal sealed class GymQueryService : IGymQueryService
         GymId gymId, DateTime? from, DateTime? to, int page, int pageSize,
         Guid? memberId = null, CancellationToken cancellationToken = default)
     {
+        (page, pageSize) = SafePaging(page, pageSize);
         var query = _dbContext.CheckIns
             .AsNoTracking()
             .Where(c => c.GymId == gymId.Value);
@@ -427,7 +428,6 @@ internal sealed class GymQueryService : IGymQueryService
             query = query.Where(c => c.CheckedInAt <= to.Value);
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
 
         var checkIns = await query
             .OrderByDescending(c => c.CheckedInAt)
@@ -442,20 +442,19 @@ internal sealed class GymQueryService : IGymQueryService
             .Select(c => GymQueryMappings.ToCheckInDto(c, profiles.GetValueOrDefault(c.MemberId)))
             .ToList();
 
-        return new PagedResponse<CheckInDto>(items, page, pageSize, totalCount, totalPages);
+        return new PagedResponse<CheckInDto>(items, page, pageSize, totalCount, TotalPages(totalCount, pageSize));
     }
 
     public async Task<PagedResponse<AnnouncementDto>> GetAnnouncementsAsync(
         GetAnnouncementsQuery request, CancellationToken cancellationToken = default)
     {
-        var (page, pageSize) = (request.Page, request.PageSize);
+        var (page, pageSize) = SafePaging(request.Page, request.PageSize);
         var query = _dbContext.Announcements
             .AsNoTracking()
             .Where(a => a.GymId == request.GymId)
             .Where(AnnouncementVisibility.For(request));
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
 
         var announcements = await query
             .OrderByDescending(a => a.PublishedAt ?? a.ScheduledAt)
@@ -475,7 +474,7 @@ internal sealed class GymQueryService : IGymQueryService
             a.ScheduledAt,
             a.CreatedBy)).ToList();
 
-        return new PagedResponse<AnnouncementDto>(items, page, pageSize, totalCount, totalPages);
+        return new PagedResponse<AnnouncementDto>(items, page, pageSize, totalCount, TotalPages(totalCount, pageSize));
     }
 
     public async Task<GymAnalyticsResponse?> GetAnalyticsAsync(GymId gymId, CancellationToken cancellationToken = default)
@@ -678,6 +677,10 @@ internal sealed class GymQueryService : IGymQueryService
 
         return requests.Select(r => new TrainerRequestInfo(r.TrainerId, r.Status, r.Bio, r.Specializations.ToList()));
     }
+
+    // Page 0 or -1 would ask the database for a negative offset, which it answers with an error.
+    private static (int Page, int PageSize) SafePaging(int page, int pageSize)
+        => (Math.Max(page, 1), pageSize < 1 ? 20 : pageSize);
 
     private static int TotalPages(int totalCount, int pageSize)
         => pageSize <= 0 ? 0 : (int)Math.Ceiling((double)totalCount / pageSize);

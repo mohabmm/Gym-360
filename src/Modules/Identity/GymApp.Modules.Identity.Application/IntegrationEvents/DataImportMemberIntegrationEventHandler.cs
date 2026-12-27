@@ -41,7 +41,7 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         if (existing is not null)
             BackfillExistingMember(existing, n);
         else
-            await _userRepository.AddAsync(CreateImportedTrainee(n, phoneResult.Value), ct);
+            await _userRepository.AddAsync(CreateImportedTrainee(n, phoneResult.Value, await ResolveEmailAsync(n, ct)), ct);
 
         await _unitOfWork.SaveChangesAsync(ct);
     }
@@ -53,17 +53,21 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         existing.SetNationalId(n.NationalId);
 
         if (!existing.GymMemberships.Any(m => m.IsActiveAt(n.GymId)))
-            existing.LinkToGym(n.GymId, UserRole.Trainee, n.Section, n.MemberNumber);
+        {
+            var link = existing.LinkToGym(n.GymId, UserRole.Trainee, n.Section, n.MemberNumber);
+            if (link.IsFailure)
+                _logger.LogWarning("DataImport job {JobId} row {Row}: not linked to the gym: {Error}", n.ImportJobId, n.RowNumber, link.Error);
+        }
 
         _userRepository.Update(existing);
     }
 
-    private static User CreateImportedTrainee(DataImportMemberIntegrationEvent n, PhoneNumber phone)
+    private static User CreateImportedTrainee(DataImportMemberIntegrationEvent n, PhoneNumber phone, Email email)
     {
         var user = User.Create(
             new NewUserDetails
             {
-                Email = ResolveEmail(n),
+                Email = email,
                 PhoneNumber = phone,
                 PasswordHash = string.Empty,
                 FirstName = n.FirstName,
@@ -77,10 +81,16 @@ internal sealed class DataImportMemberIntegrationEventHandler : INotificationHan
         return user;
     }
 
-    // Falls back to a synthetic, gym-scoped address when the row has no (valid) email.
-    private static Email ResolveEmail(DataImportMemberIntegrationEvent n) =>
-        TryCreateEmail(n.Email)
-        ?? Email.Create($"imported-{n.MemberNumber}-{n.GymId:N}@gymapp.local").Value;
+    // Falls back to a synthetic, gym-scoped address when the row has no (valid) email, or one that
+    // another account signs in with: a family often gives the gym one address, and the second member
+    // with it was left out of the import.
+    private async Task<Email> ResolveEmailAsync(DataImportMemberIntegrationEvent n, CancellationToken ct)
+    {
+        var email = TryCreateEmail(n.Email);
+        return email is not null && !await _userRepository.ExistsAsync(email, ct)
+            ? email
+            : Email.Create($"imported-{n.MemberNumber}-{n.GymId:N}@gymapp.local").Value;
+    }
 
     private static Email? TryCreateEmail(string? raw)
     {

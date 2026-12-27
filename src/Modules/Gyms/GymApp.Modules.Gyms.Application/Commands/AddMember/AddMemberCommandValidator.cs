@@ -8,6 +8,7 @@ internal sealed class AddMemberCommandValidator : AbstractValidator<AddMemberCom
     {
         RuleFor(x => x.GymId).NotEmpty();
         RuleFor(x => x.UserId).NotEmpty();
-        RuleFor(x => x.MemberNumber).MaximumLength(50).When(x => x.MemberNumber is not null);
+        RuleFor(x => x.MemberNumber).MaximumLength(40).When(x => x.MemberNumber is not null);
+        RuleFor(x => x.Section).MaximumLength(60);
     }
 }

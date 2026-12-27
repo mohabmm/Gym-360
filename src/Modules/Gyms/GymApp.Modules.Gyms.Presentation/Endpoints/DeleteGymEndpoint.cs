@@ -27,6 +27,6 @@ internal sealed class DeleteGymEndpoint : IEndpoint
         .Produces<ApiResponse<object>>(200)
         .Produces<ApiResponse<object>>(401)
         .Produces<ApiResponse<object>>(404)
-        .RequireAuthorization("AdminPolicy");
+        .RequireAuthorization(GymAdminAccess.AdminOrAbove);
     }
 }
