@@ -29,6 +29,7 @@ public class OtpAndPasswordTests
     {
         _users.GetByIdAsync(_user.Id, Arg.Any<CancellationToken>()).Returns(_user);
         _users.GetByEmailAsync(_user.Email, Arg.Any<CancellationToken>()).Returns(_user);
+        _users.GetByIdWithRefreshTokensAsync(_user.Id, Arg.Any<CancellationToken>()).Returns(_user);
         _hasher.Hash("New-pass-1").Returns("new-hash");
         _hasher.Verify("Old-pass-1", "hashed").Returns(true);
     }
@@ -77,10 +78,10 @@ public class OtpAndPasswordTests
         code.IsUsed.Should().BeFalse("a code just sent is ready to use");
 
         (await VerifyAsync(RightCode)).Should().Be("ok");
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         (await VerifyAsync(RightCode)).Should().Be("User.InvalidOtp");
 
         _user.Status.Should().Be(UserStatus.Active);
-        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     // Verifying needs no sign-in, so a suspended person holding a code could switch themselves back on.
@@ -106,7 +107,6 @@ public class OtpAndPasswordTests
         (await VerifyAsync(entry)).Should().Be(entry.Outcome);
 
         _user.Status.Should().Be(UserStatus.Deleted);
-        await NothingShouldBeSavedAsync();
     }
 
     [Fact]
@@ -115,10 +115,10 @@ public class OtpAndPasswordTests
         CodeSent(OtpPurpose.PasswordReset);
 
         (await ResetAsync(RightCode)).Should().Be("ok");
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         (await ResetAsync(RightCode)).Should().Be("User.InvalidOtp");
 
         _user.PasswordHash.Should().Be("new-hash");
-        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -130,7 +130,49 @@ public class OtpAndPasswordTests
         (await ResetAsync(entry)).Should().Be(entry.Outcome);
 
         _user.PasswordHash.Should().Be("hashed");
-        await NothingShouldBeSavedAsync();
+    }
+
+    // Whoever knew the old password stayed signed in on their phone after the owner set a new one.
+    [Fact]
+    public async Task A_new_password_by_code_signs_every_phone_out()
+    {
+        CodeSent(OtpPurpose.PasswordReset);
+        var phone = RefreshToken.Create("another-phone", DateTime.UtcNow.AddDays(30));
+        _user.AddRefreshToken(phone);
+
+        await ResetAsync(RightCode);
+
+        phone.IsActive.Should().BeFalse();
+    }
+
+    // The code is six digits and stays valid for ten minutes. With no limit, a program could try
+    // them all and take over any account by knowing its email.
+    [Theory]
+    [InlineData(4, "ok", "new-hash")]
+    [InlineData(5, "User.InvalidOtp", "hashed")]
+    public async Task After_five_wrong_codes_even_the_right_one_does_not_set_a_password(int wrong, string outcome, string password)
+    {
+        CodeSent(OtpPurpose.PasswordReset);
+        for (var i = 0; i < wrong; i++)
+            (await ResetAsync(RightCode with { Typed = "000000" })).Should().Be("User.InvalidOtp");
+        await _unitOfWork.Received(wrong).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        (await ResetAsync(RightCode)).Should().Be(outcome);
+
+        _user.PasswordHash.Should().Be(password);
+    }
+
+    [Theory]
+    [InlineData(4, "ok")]
+    [InlineData(5, "User.InvalidOtp")]
+    public async Task After_five_wrong_codes_even_the_right_one_does_not_open_the_account(int wrong, string outcome)
+    {
+        CodeSent(OtpPurpose.EmailVerification);
+        for (var i = 0; i < wrong; i++)
+            await VerifyAsync(RightCode with { Typed = "000000" });
+        await _unitOfWork.Received(wrong).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        (await VerifyAsync(RightCode)).Should().Be(outcome);
     }
 
     // A code sent to confirm the email is not a code to change the password.

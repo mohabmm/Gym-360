@@ -42,6 +42,11 @@ internal sealed class OtpCodeConfiguration : IEntityTypeConfiguration<OtpCode>
             .HasColumnName("created_at")
             .IsRequired();
 
+        builder.Property(o => o.WrongTries)
+            .HasColumnName("wrong_tries")
+            .HasDefaultValue(0)
+            .IsRequired();
+
         builder.HasIndex(o => new { o.UserId, o.Purpose });
     }
 }

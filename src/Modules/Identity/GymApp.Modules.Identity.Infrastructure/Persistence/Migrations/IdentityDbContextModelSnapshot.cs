@@ -119,6 +119,12 @@ namespace GymApp.Modules.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("user_id");
 
+                    b.Property<int>("WrongTries")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("wrong_tries");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId", "Purpose");

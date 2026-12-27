@@ -26,14 +26,30 @@ public class AnnouncementVisibilityTests
         takenDown.Unpublish();
 
         var visible = new[] { published, scheduled, takenDown }.AsQueryable()
-            .Where(AnnouncementVisibility.For(new GetAnnouncementsQuery(Gym, 1, 20, IncludeDrafts: isStaff)));
+            .Where(AnnouncementVisibility.For(new GetAnnouncementsQuery(Gym, 1, 20, isStaff ? AnnouncementReader.Staff : AnnouncementReader.Member)));
 
         visible.Select(a => a.Title).Should().Equal(listed);
     }
 
-    private static Announcement Post(string title, DateTime? scheduledAt = null) =>
+    // A note for the coaches ("raise your PT sessions this month") reached every member's phone.
+    [Theory]
+    [InlineData("Member", new[] { "All", "Members" })]
+    [InlineData("Trainer", new[] { "All", "Members", "Trainers" })]
+    [InlineData("Staff", new[] { "All", "Members", "Trainers", "Staff" })]
+    public void A_post_reaches_only_the_people_it_was_written_for(string reader, string[] listed)
+    {
+        var posts = Enum.GetValues<TargetAudience>().Select(audience => Post(audience.ToString(), audience: audience)).ToList();
+        posts.ForEach(p => p.Publish());
+
+        var visible = posts.AsQueryable()
+            .Where(AnnouncementVisibility.For(new GetAnnouncementsQuery(Gym, 1, 20, Enum.Parse<AnnouncementReader>(reader))));
+
+        visible.Select(a => a.Title).Should().Equal(listed);
+    }
+
+    private static Announcement Post(string title, DateTime? scheduledAt = null, TargetAudience audience = TargetAudience.All) =>
         Announcement.Create(Gym, new AnnouncementDetails
         {
-            Title = title, Content = "Details at the desk", Category = AnnouncementCategory.Offer, TargetAudience = TargetAudience.All,
+            Title = title, Content = "Details at the desk", Category = AnnouncementCategory.Offer, TargetAudience = audience,
         }, scheduledAt, createdBy: Guid.NewGuid());
 }
