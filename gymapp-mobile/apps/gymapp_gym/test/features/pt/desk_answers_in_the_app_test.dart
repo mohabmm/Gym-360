@@ -169,13 +169,14 @@ void _coachRequestTests() {
     await app.close();
   });
 
-  testWidgets('a coach just accepted is among the coaches', (tester) async {
+  testWidgets('a coach just accepted is no longer marked as waiting in the coach list', (tester) async {
     final app = DeskApp(tester, role: 'owner');
     final trainers = ApiEndpoints.gymTrainers(kGym);
     app.server
       ..answersGet(trainers, [coachJson(app.words, status: 'Pending')])
       ..accepts('$trainers/$kCoachId/approve');
     await app.open(RoutePaths.trainers);
+    expect(find.text('لسه ما اتقبلش'), findsOneWidget);
     await app.push(RoutePaths.pendingTrainers);
     app.server.api.adapter.replaceGet(trainers, [coachJson(app.words)]);
     await app.tap(find.byTooltip('قبول'));
@@ -184,6 +185,7 @@ void _coachRequestTests() {
 
     expect(app.address, RoutePaths.trainers);
     expect(find.text('عمر سعيد'), findsOneWidget);
+    expect(find.text('لسه ما اتقبلش'), findsNothing);
     await app.close();
   });
 }

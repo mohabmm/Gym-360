@@ -39,13 +39,17 @@ extension on DeskApp {
 
   Future<void> save() => tap(find.byKey(const Key('package_form_save')));
 
-  /// Photographs the price sheet from the packages page.
-  Future<void> scan(List<ScannedPackage>? rows) async {
+  /// Photographs the price sheet from [page], with its [button].
+  Future<void> scan(
+    List<ScannedPackage>? rows, {
+    String page = RoutePaths.packageTemplates,
+    Key button = const Key('packages_scan'),
+  }) async {
     phoneParts
       ..add(packageSheetReaderProvider.overrideWithValue(_Sheet(rows)))
       ..add(sheetPhotoPickerProvider.overrideWithValue((_) async => '/tmp/sheet.jpg'));
-    await open(RoutePaths.packageTemplates);
-    await tap(find.byKey(const Key('packages_scan')));
+    await open(page);
+    await tap(find.byKey(button));
     await tap(find.byKey(const Key('scan_source_camera')));
   }
 
@@ -184,6 +188,19 @@ void _scanTests() {
     expect(find.text('تعذر قراءة الصورة'), findsOneWidget);
     await app.tapText('أضف باقة بنفسك');
     expect(find.byKey(const Key('package_form_name')), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('a sheet scanned in the middle of a sale offers its packages for that sale', (tester) async {
+    final app = DeskApp(tester, role: 'manager')
+      ..server.answersGet(_packages, <Object>[])
+      ..server.accepts(_packages);
+    await app.scan(_tenAndTwenty, page: '${RoutePaths.assignPackage}?memberId=$kMemberId', button: const ValueKey('scan-package-sheet'));
+    app.server.api.adapter.replaceGet(_packages, [templateJson(app.words)]);
+    await app.addScanned();
+
+    expect(app.address, RoutePaths.assignPackage);
+    expect(find.byType(TemplateCard), findsOneWidget);
     await app.close();
   });
 

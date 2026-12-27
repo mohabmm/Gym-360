@@ -46,6 +46,9 @@ class MockHttpAdapter implements HttpClientAdapter {
   void refuseGet(String path, int status, String code) =>
       _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => error(status, code: code)));
 
+  /// Answers a POST to [path] as [respond] says from now on.
+  void replacePostWith(String path, _Responder respond) => _routes.insert(0, _Route(method: 'POST', path: path, respond: respond));
+
   /// Accepts a POST to [path] with [payload] from now on, or refuses it with [refusal].
   void replacePost(String path, dynamic payload, {int? refusal}) => _replaceWrite('POST', path, payload, refusal);
   void replacePut(String path, dynamic payload, {int? refusal}) => _replaceWrite('PUT', path, payload, refusal);
