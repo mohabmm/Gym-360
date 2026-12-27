@@ -67,6 +67,65 @@ function SaveNotice({ saved, saveError }: { saved: string | null; saveError: str
   );
 }
 
+interface SeasonalListProps {
+  overrides: SeasonalOverride[];
+  onChange: (id: string, patch: Partial<SeasonalOverride>) => void;
+  onLeave: () => void;
+  onRemove: (id: string) => void;
+}
+
+function SeasonalList({ overrides, onChange, onLeave, onRemove }: SeasonalListProps) {
+  return (
+    <>
+        {overrides.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No seasonal overrides configured.</p>
+        ) : (
+          <div className="space-y-2">
+            {overrides.map((s) => (
+              <div key={s.id} className="grid grid-cols-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm">
+                <input
+                  type="text"
+                  value={s.name}
+                  onChange={(e) => onChange(s.id, { name: e.target.value })}
+                  onBlur={onLeave}
+                  className="col-span-4 rounded-md border px-2 py-1 text-sm"
+                  placeholder="e.g., Ramadan 2026"
+                />
+                <input
+                  type="date"
+                  value={s.startDate}
+                  onChange={(e) => onChange(s.id, { startDate: e.target.value })}
+                  onBlur={onLeave}
+                  className="col-span-3 rounded-md border px-2 py-1 text-xs"
+                />
+                <input
+                  type="date"
+                  value={s.endDate}
+                  onChange={(e) => onChange(s.id, { endDate: e.target.value })}
+                  onBlur={onLeave}
+                  className="col-span-3 rounded-md border px-2 py-1 text-xs"
+                />
+                <div className="col-span-1">
+                  <StatusBadge variant={s.isActive ? 'active' : 'inactive'} label={s.isActive ? 'On' : 'Off'} />
+                </div>
+                <button
+                  onClick={() => onRemove(s.id)}
+                  className="col-span-1 inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                  aria-label="Remove"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">
+          Configured: {gymName} ({gymId.slice(0, 8)})
+        </p>
+    </>
+  );
+}
+
 export function GymSettingsPanel({ gymId, gymName }: Props) {
   const [hours, setHours] = useState<DaySchedule[]>(DEFAULT_HOURS);
 
@@ -336,51 +395,7 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
             <Plus className="h-3.5 w-3.5" /> {savingKey === 'seasonal' ? 'Saving...' : 'Add override'}
           </button>
         </div>
-        {seasonalOverrides.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No seasonal overrides configured.</p>
-        ) : (
-          <div className="space-y-2">
-            {seasonalOverrides.map((s) => (
-              <div key={s.id} className="grid grid-cols-12 items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-                <input
-                  type="text"
-                  value={s.name}
-                  onChange={(e) => updateSeasonal(s.id, { name: e.target.value })}
-                  onBlur={saveSeasonalEdits}
-                  className="col-span-4 rounded-md border px-2 py-1 text-sm"
-                  placeholder="e.g., Ramadan 2026"
-                />
-                <input
-                  type="date"
-                  value={s.startDate}
-                  onChange={(e) => updateSeasonal(s.id, { startDate: e.target.value })}
-                  onBlur={saveSeasonalEdits}
-                  className="col-span-3 rounded-md border px-2 py-1 text-xs"
-                />
-                <input
-                  type="date"
-                  value={s.endDate}
-                  onChange={(e) => updateSeasonal(s.id, { endDate: e.target.value })}
-                  onBlur={saveSeasonalEdits}
-                  className="col-span-3 rounded-md border px-2 py-1 text-xs"
-                />
-                <div className="col-span-1">
-                  <StatusBadge variant={s.isActive ? 'active' : 'inactive'} label={s.isActive ? 'On' : 'Off'} />
-                </div>
-                <button
-                  onClick={() => removeSeasonal(s.id)}
-                  className="col-span-1 inline-flex items-center justify-center rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
-                  aria-label="Remove"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <p className="mt-3 text-xs text-muted-foreground">
-          Configured: {gymName} ({gymId.slice(0, 8)})
-        </p>
+        <SeasonalList overrides={seasonalOverrides} onChange={updateSeasonal} onLeave={saveSeasonalEdits} onRemove={removeSeasonal} />
       </section>
     </div>
   );
