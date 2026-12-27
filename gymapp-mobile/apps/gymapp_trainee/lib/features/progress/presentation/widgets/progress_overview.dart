@@ -257,11 +257,15 @@ class _ThisWeek extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final strings = ExerciseProgressStrings(_ar(context));
     final names = strings.weekdayHeaders();
-    final weekStart = today.subtract(Duration(days: (today.weekday - strings.firstWeekday + 7) % 7));
+    final weekStart = DateTime(now.year, now.month, now.day - (now.weekday - strings.firstWeekday + 7) % 7);
     bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+    // Also the sessions logged as done without their exercises, which the board leaves out.
+    final trainedOn = [
+      ...board.sessions.map((s) => s.date),
+      ...SessionsBook.attendedOn(ref.watch(mySessionsAllProvider).valueOrNull ?? const <SessionModel>[]),
+    ];
     final upcoming = ref.watch(upcomingSessionsProvider).valueOrNull ?? const <SessionModel>[];
     final text = Theme.of(context).textTheme;
     return AppCard(
@@ -275,8 +279,8 @@ class _ThisWeek extends ConsumerWidget {
           Row(children: [
             for (var i = 0; i < 7; i++)
               Builder(builder: (context) {
-                final day = weekStart.add(Duration(days: i));
-                final trained = board.sessions.any((s) => sameDay(s.date, day));
+                final day = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
+                final trained = trainedOn.any((date) => sameDay(date, day));
                 final booked = !trained &&
                     upcoming.any((s) => sameDay(s.scheduledAt, day) && !s.status.toLowerCase().contains('cancel'));
                 return Expanded(

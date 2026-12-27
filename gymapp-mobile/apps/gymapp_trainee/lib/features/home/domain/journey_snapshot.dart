@@ -74,8 +74,12 @@ class JourneySnapshot {
   final SessionSummaryModel? latestSession;
   final SessionHighlights? latestHighlights;
 
-  /// Whole days since the latest session; null when none was logged.
+  /// Whole days since [latestSession]; null when none has recorded exercises.
   final int? daysSinceLatest;
+
+  /// Whole days since the member last trained with the coach, with or without recorded
+  /// exercises; null before the first session.
+  final int? daysSinceTrained;
 
   final NextSessionMilestone? nextMilestone;
 
@@ -95,21 +99,25 @@ class JourneySnapshot {
     this.latestSession,
     this.latestHighlights,
     this.daysSinceLatest,
+    this.daysSinceTrained,
     this.nextMilestone,
   });
 
   /// [packages] is every package of the member, any status. [firstWeekday] is a [DateTime]
-  /// weekday constant (Saturday in Arabic, Monday in English).
+  /// weekday constant (Saturday in Arabic, Monday in English). [attendedOn] is when the sessions
+  /// logged as done were, also those without recorded exercises, which the board leaves out.
   factory JourneySnapshot.of({
     required ExerciseProgressModel? board,
     required List<SessionPackageModel> packages,
     required DateTime now,
     int firstWeekday = DateTime.saturday,
     String? fallbackCoachName,
+    Iterable<DateTime> attendedOn = const [],
   }) {
     final balance = PackageBalance.of(packages);
     final numbers = BoardNumbers.of(board, now);
-    final week = TrainingWeek.of(numbers.sessions, now, firstWeekday);
+    final trainedOn = [...numbers.sessions.map((s) => s.date), ...attendedOn]..sort();
+    final week = TrainingWeek.of(trainedOn, now, firstWeekday);
     return JourneySnapshot(
       stage: _stage(balance, hasHistory: numbers.sessions.isNotEmpty || packages.isNotEmpty),
       sessionsLeft: balance.left,
@@ -126,6 +134,7 @@ class JourneySnapshot {
       latestSession: numbers.latest,
       latestHighlights: numbers.latestHighlights,
       daysSinceLatest: week.daysSince(numbers.latest?.date),
+      daysSinceTrained: week.daysSince(trainedOn.lastOrNull),
       nextMilestone: numbers.nextMilestone,
     );
   }
@@ -151,6 +160,7 @@ class JourneySnapshot {
       latestSession: latestSession,
       latestHighlights: latestHighlights,
       daysSinceLatest: daysSinceLatest,
+      daysSinceTrained: daysSinceTrained,
       nextMilestone: NextSessionMilestone.of(attended),
     );
   }
@@ -266,11 +276,11 @@ class TrainingWeek {
 
   const TrainingWeek._(this.today, this.days, this.todayIndex);
 
-  factory TrainingWeek.of(List<SessionSummaryModel> sessions, DateTime now, int firstWeekday) {
+  factory TrainingWeek.of(Iterable<DateTime> trainedOn, DateTime now, int firstWeekday) {
     final today = _day(now);
     final todayIndex = (today.weekday - firstWeekday + 7) % 7;
     final start = today.subtract(Duration(days: todayIndex));
-    final offsets = sessions.map((s) => _day(s.date).difference(start).inDays).toSet();
+    final offsets = trainedOn.map((date) => _day(date).difference(start).inDays).toSet();
     return TrainingWeek._(today, [for (var i = 0; i < 7; i++) offsets.contains(i)], todayIndex);
   }
 
@@ -281,7 +291,9 @@ class TrainingWeek {
     return days < 0 ? 0 : days;
   }
 
-  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+  /// The calendar day of [d]. In UTC, where every day has 24 hours: on Egypt's own clock two
+  /// midnights are 23 or 25 hours apart when the clocks change, and the days came out one off.
+  static DateTime _day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 }
 
 /// What the coach's board adds up to; all zeros and nulls when there is no board yet.
