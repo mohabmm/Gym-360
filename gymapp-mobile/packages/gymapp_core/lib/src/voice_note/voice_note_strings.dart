@@ -37,6 +37,9 @@ class VoiceNoteStrings {
   String get sendFailed => _r('التسجيل ماتبعتش، جرب تاني', "The recording wasn't sent, try again");
   String get sendAgain => _r('ابعت نفس التسجيل تاني', 'Send the same recording again');
   String get micDenied => _r('محتاجين إذن المايك علشان نسجل', 'Microphone permission is needed to record');
+  String get micFailed => _r('المايك ماشتغلش. اقفل أي تطبيق تاني بيستخدمه وجرب تاني.',
+      "The microphone didn't start. Close any other app using it and try again.");
+  String get notSentYet => _r('التسجيل ده لسه ماتبعتش للمتدرب.', "This recording hasn't been sent to your client yet.");
   String get editText => _r('عدّل النص', 'Edit text');
   String get typeText => _r('اكتب النص', 'Type the text');
   String get save => _r('احفظ', 'Save');
