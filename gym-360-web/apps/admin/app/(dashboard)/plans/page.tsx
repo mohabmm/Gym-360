@@ -113,7 +113,7 @@ export default function PlansPage() {
         onClose={() => planEditor.setDeletePlan(null)}
         onConfirm={planEditor.handleDeletePlan}
         title="Delete Plan"
-        description={`Delete the ${deletePlan?.name ?? ''} plan? Gyms currently on this plan must be migrated first.`}
+        description={`${deletePlan?.name ?? 'This plan'} will be switched off, so no gym can be put on it any more. Gyms already on it keep it.`}
         confirmLabel="Delete"
         variant="danger"
         isLoading={busy}

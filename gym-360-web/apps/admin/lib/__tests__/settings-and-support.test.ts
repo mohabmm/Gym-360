@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 import { apiClient } from '@gym360/ui';
 import { fakeNetwork } from '../../../../test-support/hooks';
-import { DEFAULT_HOURS, fetchGymSettings, mapOperatingHours, mapSeasonal, mapSections, newSeasonalOverride } from '../gym-settings';
+import { DEFAULT_HOURS, fetchGymSettings, mapOperatingHours, mapSeasonal, mapSections, newSeasonalOverride, NOSHOW_ACTIONS, sameOverrides } from '../gym-settings';
 import type { SupportTicket } from '../mock-data';
 import { matchesTicketSearch, messageTimestamp, openTicketsLabel, patchStatus, postReply, ticketsToCsv } from '../support';
 
@@ -30,9 +32,30 @@ test('only floors that are active are ticked', () => {
   expect(mapSections([floor('Womens', true), floor('Mens', false), floor('Kids', true)])).toEqual({ Mens: false, Womens: true, Mixed: false });
 });
 
+const fridayNight = { dayOfWeek: 'Friday', openTime: '20:00', closeTime: '02:00', isClosed: false };
+const ramadan = { id: 's1', name: 'Ramadan', startDate: '2027-02-08', endDate: '2027-03-09', isActive: true, daySchedules: [fridayNight] };
+
+test('the opening hours the gym set for Ramadan are kept when the list is read', () => {
+  expect(mapSeasonal([ramadan])).toEqual([ramadan]);
+  expect(newSeasonalOverride(new Date(2027, 0, 1)).daySchedules).toEqual([]);
+});
+
+test('walking through the special hours without changing them is not a change', () => {
+  const renamed = { ...ramadan, name: 'Ramadan 2027' };
+  const otherHours = { ...ramadan, daySchedules: [{ ...fridayNight, closeTime: '03:00' }] };
+  expect([sameOverrides([ramadan], [{ ...ramadan }]), sameOverrides([ramadan], [renamed]), sameOverrides([ramadan], [otherHours]), sameOverrides([ramadan], [])])
+    .toEqual([true, false, false, false]);
+});
+
+const SERVER_ACTIONS = path.resolve(__dirname, '../../../../../src/Modules/Gyms/GymApp.Modules.Gyms.Domain/Enums/NoshowAction.cs');
+
+test('every action offered for repeated no-shows is one the server knows, and none is left out', () => {
+  const known = [...readFileSync(SERVER_ACTIONS, 'utf8').matchAll(/^\s+(\w+) = \d+/gm)].map((m) => m[1]);
+  expect(NOSHOW_ACTIONS.map((a) => a.value)).toEqual(known);
+});
+
 test('the settings of one gym are read together', async () => {
-  const policy = { cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 14, noshowAction: 'DeductSession' };
-  const ramadan = { id: 's1', name: 'Ramadan', startDate: '2027-02-08', endDate: '2027-03-09', isActive: true };
+  const policy = { cancellationWindowHours: 12, noshowThreshold: 2, noshowWindowDays: 14, noshowAction: 'NotifyTrainer' };
   const sent = fakeNetwork(apiClient, { 'GET /gyms/g1/session-policy': policy, 'GET /gyms/g1/seasonal-hours': [{ ...ramadan, extra: 1 }], 'GET /gyms/g1/operating-hours': [hours('Sunday', '08:00', '20:00')] });
   const settings = await fetchGymSettings('g1');
   expect([settings.policy, settings.seasonal, settings.sections, settings.hours?.[0].openTime]).toEqual([policy, [ramadan], null, '08:00']);
