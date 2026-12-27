@@ -1,11 +1,9 @@
-import { Check, MapPin } from 'lucide-react';
-import { Field, INPUT_CLASS, SettingsCard } from './SettingsCard';
+import { Field, INPUT_CLASS, SaveButton, SettingsCard } from './SettingsCard';
 
 export interface GymProfileForm {
   name: string;
   description: string;
   phone: string;
-  altPhones: string;
   email: string;
   website: string;
   street: string;
@@ -17,7 +15,6 @@ export const EMPTY_PROFILE: GymProfileForm = {
   name: '',
   description: '',
   phone: '',
-  altPhones: '',
   email: '',
   website: '',
   street: '',
@@ -48,7 +45,6 @@ export function GymProfileSection({ profile, onChange, onSave }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label="Gym Name">{input('name')}</Field>
         <Field label="Phone">{input('phone')}</Field>
-        <Field label="Alt Phones">{input('altPhones')}</Field>
         <Field label="Email">{input('email')}</Field>
         <Field label="Website">{input('website', { placeholder: 'https://firstgym.eg' })}</Field>
         <Field label="Address">{input('street')}</Field>
@@ -68,23 +64,7 @@ export function GymProfileSection({ profile, onChange, onSave }: Props) {
         </Field>
       </div>
 
-      {/* Map placeholder */}
-      <div className="mt-4">
-        <label className="block text-sm font-medium mb-1.5">Location</label>
-        <div className="h-40 rounded-xl border-2 border-dashed border-border bg-muted/30 flex flex-col items-center justify-center text-muted-foreground">
-          <MapPin size={28} className="mb-2 text-primary/50" />
-          <p className="text-sm font-medium">{profile.street}</p>
-          <p className="text-xs">{profile.city}, {profile.area}</p>
-          <p className="text-xs mt-2 text-muted-foreground/60">Map integration available in production</p>
-        </div>
-      </div>
-
-      <button
-        onClick={onSave}
-        className="mt-4 inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors"
-      >
-        <Check size={16} /> Save Changes
-      </button>
+      <SaveButton onClick={onSave}>Save Changes</SaveButton>
     </SettingsCard>
   );
 }

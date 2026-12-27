@@ -6,7 +6,7 @@ import { SidebarNav, type NavSection, LocaleToggle, ThemeToggle } from '@gym360/
 import Image from 'next/image';
 import {
   LayoutDashboard, Building2, Users, CreditCard, Layers, BarChart3, TrendingDown,
-  BookOpen, Settings, UserPlus, FileBarChart, HeadphonesIcon, ToggleRight,
+  BookOpen, Settings, UserPlus, FileBarChart, ToggleRight,
 } from 'lucide-react';
 import { useFlagsText } from '@/lib/feature-flags-text';
 import { usePendingGyms } from '@/lib/hooks';
@@ -40,7 +40,6 @@ function buildNav(pendingCount: number, flagsLabel: string | null): NavSection[]
       items: [
         { label: 'Content', href: '/content', icon: <BookOpen className="h-4 w-4" /> },
         { label: 'Reports', href: '/reports', icon: <FileBarChart className="h-4 w-4" /> },
-        { label: 'Support', href: '/support', icon: <HeadphonesIcon className="h-4 w-4" /> },
         { label: 'Settings', href: '/settings', icon: <Settings className="h-4 w-4" /> },
       ],
     },

@@ -47,15 +47,16 @@ public sealed class TrainerMonthlyScore : Entity
         return Result.Success(score);
     }
 
+    /// <summary>Average stars of the month; null when nobody rated the coach.</summary>
+    public decimal? AverageStars => TotalRatings > 0 ? AggregatedScore / TotalRatings : null;
+
     /// <summary>
     /// Recalculates the normalized score.
     /// Formula: (avgStars * 0.6) + (consistencyBonus * 0.2) + (clientRetentionRate * 0.2)
     /// </summary>
     public void RecalculateNormalizedScore(decimal consistencyBonus, decimal clientRetentionRate)
     {
-        decimal avgStars = TotalRatings > 0
-            ? AggregatedScore / TotalRatings
-            : 0m;
+        decimal avgStars = AverageStars ?? 0m;
 
         NormalizedScore = (avgStars * 0.6m)
             + (consistencyBonus * 0.2m)

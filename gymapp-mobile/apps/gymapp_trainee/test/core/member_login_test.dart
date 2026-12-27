@@ -16,10 +16,17 @@ class _Pushes extends FCMService {
   final joined = <String>[];
   var started = 0;
 
-  _Pushes({required super.ref, required super.storage});
+  /// The login on the phone at the moment it was taken off the server's list.
+  String? loginWhenStopped;
+
+  final SecureStorageService storage;
+
+  _Pushes({required super.ref, required this.storage}) : super(storage: storage);
 
   @override
   Future<void> initialize() async => started++;
+  @override
+  Future<void> unregister() async => loginWhenStopped = await storage.getAccessToken();
   @override
   Future<void> subscribeToGlobal() async => joined.add('everyone');
   @override
@@ -115,6 +122,15 @@ void main() {
         expect(await t.storage.getAccessToken(), isNull);
       });
     }
+  });
+
+  // The next person on the phone kept getting this member's notifications.
+  test('signing out stops the notifications, while the server still knows who is asking', () async {
+    await auth().login(_answer());
+
+    await auth().logout();
+
+    expect(pushes.loginWhenStopped, 'new-access-token');
   });
 
   test('signing out leaves nothing of the member, the gym or its features on the phone', () async {

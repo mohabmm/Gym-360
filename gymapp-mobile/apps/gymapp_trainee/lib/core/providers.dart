@@ -282,6 +282,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // First, while the login is still on the phone: the server only takes this from its owner.
+    await ref.read(fcmServiceProvider).unregister();
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 

@@ -43,6 +43,9 @@ test('a new gym is approved and put on the chosen plan', async ({ page, room, en
   await enter('/gyms/onboarding');
   await expect(page.getByText('1 pending approval requests')).toBeVisible();
   await expect(page.locator('main')).toContainText('Tarek Aly');
+  await button(page, /Approve/).click();
+  await expect(dialog(page, 'Approve Bronze House')).toContainText('No email is sent. Tell Tarek Aly yourself');
+  await button(dialog(page, 'Approve Bronze House'), 'Cancel').click();
   await approve(page);
   await expect(dialog(page, 'Approve Bronze House')).toHaveCount(0);
   await room.sent('POST /admin/gyms/g3/approve');

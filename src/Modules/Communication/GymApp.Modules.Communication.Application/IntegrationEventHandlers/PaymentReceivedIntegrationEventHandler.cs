@@ -32,7 +32,7 @@ internal sealed class PaymentReceivedIntegrationEventHandler : INotificationHand
                 NotificationTexts.PaymentReceived(notification.Amount),
                 new Dictionary<string, string>
                 {
-                    ["type"] = "payment_received",
+                    ["type"] = "payment_recorded",
                     ["paymentId"] = notification.PaymentId.ToString(),
                     ["gymId"] = notification.GymId.ToString(),
                     ["amount"] = notification.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),

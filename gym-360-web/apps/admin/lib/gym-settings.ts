@@ -1,12 +1,4 @@
-import { DAY_NAMES, apiGet, GYMS as GYMS_ENDPOINTS, toIsoDay } from '@gym360/ui';
-
-export type DaySchedule = {
-  day: (typeof DAY_NAMES)[number];
-  openTime: string;
-  closeTime: string;
-  is24Hour: boolean;
-  isClosed: boolean;
-};
+import { apiGet, GYMS as GYMS_ENDPOINTS, mapOperatingHours, toIsoDay, type DaySchedule, type OperatingHourDto } from '@gym360/ui';
 
 /** What the server can do about repeated no-shows (its NoshowAction enum). */
 export const NOSHOW_ACTIONS = [
@@ -45,41 +37,11 @@ export function newSeasonalOverride(today: Date): SeasonalOverride {
 
 export const sameOverrides = (a: SeasonalOverride[], b: SeasonalOverride[]) => JSON.stringify(a) === JSON.stringify(b);
 
-type OperatingHourDto = { dayOfWeek: string; openTime: string; closeTime: string; isClosed: boolean };
 type SectionDto = { id: string; sectionType: string; name: string | null; isActive: boolean };
-
-const defaultDay = (day: DaySchedule['day']): DaySchedule => ({
-  day,
-  openTime: '06:00',
-  closeTime: '23:00',
-  is24Hour: false,
-  isClosed: false,
-});
-
-export const DEFAULT_HOURS: DaySchedule[] = DAY_NAMES.map(defaultDay);
 
 const SECTION_TYPES: SectionType[] = ['Mens', 'Womens', 'Mixed'];
 
 const isSectionType = (v: string): v is SectionType => (SECTION_TYPES as string[]).includes(v);
-
-function isAllDay(open: string, close: string) {
-  return open === '00:00' && (close === '23:59' || close === '00:00');
-}
-
-function toDaySchedule(day: DaySchedule['day'], found: OperatingHourDto | undefined): DaySchedule {
-  if (!found) return defaultDay(day);
-  const open = (found.openTime || '06:00').slice(0, 5);
-  const close = (found.closeTime || '23:00').slice(0, 5);
-  return { day, openTime: open, closeTime: close, is24Hour: isAllDay(open, close), isClosed: found.isClosed };
-}
-
-/** Maps BE operating hours onto the fixed week; `null` when the gym has none saved. */
-export function mapOperatingHours(data: OperatingHourDto[] | undefined | null): DaySchedule[] | null {
-  const rows = data ?? [];
-  if (!rows.length) return null;
-  const map = new Map(rows.map((h) => [h.dayOfWeek, h]));
-  return DAY_NAMES.map((day) => toDaySchedule(day, map.get(day)));
-}
 
 /** Active section flags; `null` when the gym has no sections saved. */
 export function mapSections(data: SectionDto[] | undefined | null): Record<SectionType, boolean> | null {

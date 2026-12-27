@@ -27,6 +27,10 @@ class FCMService {
   /// Set once the listeners are attached so re-login doesn't double-subscribe.
   bool _listening = false;
 
+  /// Nobody is signed in on this phone since [unregister].
+  bool _signedOut = false;
+  static const Duration _unregisterPatience = Duration(seconds: 4);
+
   /// iOS only: FCM can't issue a token (or join topics) until Apple has
   /// delivered the APNs token, which arrives asynchronously after launch.
   /// Shared so initialize() and the topic subscriptions wait on one check.
@@ -91,6 +95,7 @@ class FCMService {
 
   /// Initialize FCM: request permissions, get token, set up listeners.
   Future<void> initialize() async {
+    _signedOut = false;
     final messaging = _messaging;
     if (messaging == null) {
       _reportFailure(_PushStep.firebaseUnavailable);
@@ -117,6 +122,36 @@ class FCMService {
     _setupMessageListeners(messaging);
   }
 
+  /// Stops this phone's notifications for the person signing out: takes the phone off their list on
+  /// the server and drops its token, which also leaves the gym's and everyone's topics. Call it
+  /// while they are still signed in. It never fails and never holds the sign-out for long: with no
+  /// network the person still signs out.
+  Future<void> unregister() async {
+    final messaging = _messaging;
+    if (messaging == null) return;
+    _signedOut = true;
+    await Future.wait([_removeTokenFromBackend(), _deleteToken(messaging)])
+        .timeout(_unregisterPatience, onTimeout: () => const []);
+  }
+
+  Future<void> _removeTokenFromBackend() async {
+    final token = await _storage.getFcmToken();
+    if (token == null) return;
+    try {
+      await _apiClient?.dio.delete(ApiEndpoints.deviceTokens, data: {'token': token});
+    } catch (e) {
+      _reportFailure(_PushStep.unregister, error: e);
+    }
+  }
+
+  Future<void> _deleteToken(FirebaseMessaging messaging) async {
+    try {
+      await messaging.deleteToken();
+    } catch (e) {
+      _reportFailure(_PushStep.unregister, error: e);
+    }
+  }
+
   Future<void> _saveCurrentToken(FirebaseMessaging messaging) async {
     try {
       final token = await messaging.getToken();
@@ -131,6 +166,8 @@ class FCMService {
   }
 
   Future<void> _saveToken(String token) async {
+    // Firebase hands out a new token after the old one is dropped; nobody is signed in to own it.
+    if (_signedOut) return;
     await _storage.saveFcmToken(token);
     await _registerTokenWithBackend(token);
   }
@@ -324,7 +361,8 @@ enum _PushStep {
   getToken('get_token', 'getToken failed'),
   nullToken('get_token', 'getToken returned null'),
   registerToken('register_token', 'POST device-tokens failed'),
-  topic('topic', 'Topic update failed');
+  topic('topic', 'Topic update failed'),
+  unregister('unregister', 'Could not take this phone off the list at sign-out');
 
   const _PushStep(this.code, this.message);
 

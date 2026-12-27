@@ -225,18 +225,10 @@ export default function GymOnboardingPage() {
               ))}
             </select>
           </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Gym Code</label>
-            <input
-              type="text"
-              defaultValue={selectedGym?.name.replace(/\s+/g, '').substring(0, 6).toUpperCase()}
-              className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <input type="checkbox" defaultChecked id="send-welcome" className="rounded border-input" />
-            <label htmlFor="send-welcome" className="text-sm">Send welcome email to owner</label>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            No email is sent. Tell {selectedGym?.ownerName || 'the owner'} yourself that the gym is open
+            {selectedGym?.ownerPhone ? `: ${selectedGym.ownerPhone}` : ''}.
+          </p>
         </div>
       </Modal>
 

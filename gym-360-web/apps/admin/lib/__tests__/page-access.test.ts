@@ -17,7 +17,7 @@ async function sentTo(path: string, token: object | null) {
 }
 
 const as = (adminRole: string, role = 'platform_admin') => ({ role, adminRole });
-const PAGES = ['/', '/gyms', '/gyms/g1', '/gyms/onboarding', '/users', '/subscriptions', '/plans', '/feature-flags', '/feature-flags/audit', '/analytics', '/analytics/churn', '/content', '/reports', '/support', '/settings'];
+const PAGES = ['/', '/gyms', '/gyms/g1', '/gyms/onboarding', '/users', '/subscriptions', '/plans', '/feature-flags', '/feature-flags/audit', '/analytics', '/analytics/churn', '/content', '/reports', '/settings'];
 const closed = async (adminRole: string) => {
   const refused = [];
   for (const path of PAGES) if (await sentTo(path, as(adminRole))) refused.push(path);

@@ -154,7 +154,6 @@ export default function MemberDetailPage() {
 
       <div className="flex items-center gap-3">
         <StatusBadge variant={member.status} dot />
-        <span className="text-sm text-muted-foreground capitalize">{(member.membershipType ?? '').replace(/_/g, ' ')}</span>
         <span className="text-sm text-muted-foreground">{member.section}</span>
       </div>
 

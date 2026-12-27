@@ -13,7 +13,7 @@ export interface Member {
   phone: string;
   avatarUrl?: string;
   status: MemberStatus;
-  membershipType: MembershipType;
+  membershipType?: MembershipType;
   joinDate: string;
   expiryDate: string;
   gymId: string;
@@ -36,7 +36,7 @@ export interface MemberListItem {
   email: string;
   phone: string;
   status: MemberStatus;
-  membershipType: MembershipType;
+  membershipType?: MembershipType;
   joinDate: string;
   expiryDate: string;
   section: string;

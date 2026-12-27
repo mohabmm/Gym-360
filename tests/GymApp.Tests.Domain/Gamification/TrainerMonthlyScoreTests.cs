@@ -26,6 +26,17 @@ public sealed class TrainerMonthlyScoreTests
         });
     }
 
+    // Nobody rated the coach: that is "no rating", never "0 stars".
+    [Theory]
+    [InlineData(22.5, 5, 4.5)]
+    [InlineData(0, 0, null)]
+    public void The_average_is_per_rating_and_empty_without_one(double stars, int ratings, double? average)
+    {
+        var score = CreateDefaultScore(aggregatedScore: (decimal)stars, totalRatings: ratings).Value;
+
+        ((double?)score.AverageStars).Should().Be(average);
+    }
+
     [Fact]
     public void Create_ShouldSetPropertiesCorrectly()
     {

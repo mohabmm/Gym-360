@@ -112,16 +112,6 @@ class _MemberListScreenState extends ConsumerState<MemberListScreen> {
                             status: AppConstants.memberFrozen, page: 1);
                   },
                 ),
-                const SizedBox(width: 8),
-                _FilterChip(
-                  label: isArabic ? 'منتهي' : 'Expired',
-                  selected: filter.status == AppConstants.memberExpired,
-                  onSelected: (_) {
-                    ref.read(memberFilterProvider.notifier).state =
-                        filter.copyWith(
-                            status: AppConstants.memberExpired, page: 1);
-                  },
-                ),
               ],
             ),
           ),

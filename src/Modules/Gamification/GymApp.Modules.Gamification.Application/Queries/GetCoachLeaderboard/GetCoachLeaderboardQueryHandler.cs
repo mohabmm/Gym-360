@@ -31,7 +31,8 @@ internal sealed class GetCoachLeaderboardQueryHandler
                 s.TotalRatings,
                 s.UniqueClients,
                 s.SessionCount,
-                s.IsCoachOfTheMonth))
+                s.IsCoachOfTheMonth,
+                s.AverageStars is { } stars ? Math.Round(stars, 1) : null))
             .ToList();
 
         return Result.Success(entries);

@@ -431,6 +431,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
     _hadLogin = false;
     _lastDrop = null;
+    // First, while the login is still on the phone: the server only takes this from its owner.
+    await ref.read(fcmServiceProvider).unregister();
     final storage = ref.read(secureStorageProvider);
     await storage.clearAll();
 

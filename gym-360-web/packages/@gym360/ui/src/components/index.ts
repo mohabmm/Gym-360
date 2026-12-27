@@ -16,4 +16,5 @@ export { FeatureGate, UpgradePrompt } from './feature-gate';
 export { SuspensionOverlay } from './suspension-overlay';
 export { LocaleToggle } from './locale-toggle';
 export { ThemeToggle } from './theme-toggle';
+export { WeekHours } from './week-hours';
 export { GymSwitcher, type GymOption } from './gym-switcher';

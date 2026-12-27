@@ -77,6 +77,16 @@ void main() {
     expect(list.filter.status, AppConstants.memberActive);
   });
 
+  // The gym's memberships have no end date yet, so "Expired" answered with nobody, which reads as
+  // "nobody's membership has ended".
+  testWidgets('the desk can only filter by what the gym really keeps about a member', (tester) async {
+    await _OpenList.pump(tester);
+
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip)).map((c) => (c.label as Text).data);
+
+    expect(chips, ['الكل', 'نشط', 'مجمد']);
+  });
+
   group('MemberFilter.withStatus', () {
     test('null clears an active status filter (the "All" chip)', () {
       const frozen = MemberFilter(

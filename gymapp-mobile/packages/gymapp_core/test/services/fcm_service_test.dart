@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +16,20 @@ class _FakeMessaging implements FirebaseMessaging {
   int apnsPolls = 0;
   final List<String> subscribed = [];
   bool tokenRequested = false;
+
+  /// How the phone's token was dropped; stays pending while [offline].
+  bool tokenDropped = false;
+  bool offline = false;
+  final newTokens = StreamController<String>();
+
+  @override
+  Stream<String> get onTokenRefresh => newTokens.stream;
+
+  @override
+  Future<void> deleteToken() async {
+    if (offline) await Completer<void>().future;
+    tokenDropped = true;
+  }
 
   @override
   Future<String?> getAPNSToken() async {
@@ -97,6 +114,69 @@ const _denied = NotificationSettings(
   providesAppNotificationSettings: AppleNotificationSetting.disabled,
 );
 
+class _Storage extends SecureStorageService {
+  final saved = <SecureStorageKey, String>{SecureStorageKey.fcmToken: 'this-phone', SecureStorageKey.accessToken: 'login'};
+
+  @override
+  Future<String?> read(SecureStorageKey key) async => saved[key];
+  @override
+  Future<void> write(SecureStorageKey key, String value) async => saved[key] = value;
+}
+
+/// The server, noting what it was asked.
+class _Server implements HttpClientAdapter {
+  final asked = <(String, String, Object?)>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancelled) async {
+    asked.add((options.method, options.path, options.data));
+    return ResponseBody.fromString('', 204);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+// The phone kept showing the last person's sessions and payments after they signed out.
+void _signOutTests() {
+  late _FakeMessaging messaging;
+  late _Server server;
+  late FCMService fcm;
+
+  setUp(() {
+    messaging = _FakeMessaging();
+    server = _Server();
+    final storage = _Storage();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    fcm = container.read(Provider<FCMService>((ref) => FCMService(
+          ref: ref,
+          storage: storage,
+          messaging: messaging,
+          apiClient: ApiClient(baseUrl: 'https://api.test', storage: storage, enableLogging: false)..dio.httpClientAdapter = server,
+        )));
+  });
+
+  test('takes this phone off the person\'s list and drops its token', () async {
+    await fcm.unregister();
+
+    final (method, path, body) = server.asked.single;
+    expect((method, path), ('DELETE', ApiEndpoints.deviceTokens));
+    expect(body, {'token': 'this-phone'});
+    expect(messaging.tokenDropped, isTrue);
+  });
+
+  testWidgets('with no network the person still gets signed out', (tester) async {
+    messaging.offline = true;
+    var signedOut = false;
+
+    fcm.unregister().then((_) => signedOut = true);
+    await tester.pump(const Duration(seconds: 5));
+
+    expect(signedOut, isTrue);
+  });
+}
+
 FCMService _service(_FakeMessaging messaging, {TelemetryService? telemetry}) {
   final container = ProviderContainer();
   addTearDown(container.dispose);
@@ -114,6 +194,8 @@ FCMService _service(_FakeMessaging messaging, {TelemetryService? telemetry}) {
 
 void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+  group('signing out', _signOutTests);
 
   group('iOS APNs readiness', () {
     setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.iOS);

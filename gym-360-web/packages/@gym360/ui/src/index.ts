@@ -22,6 +22,7 @@ export {
   isFeatureGatedError,
   isGymSuspendedError,
 } from './lib/api-client';
+export { DEFAULT_HOURS, mapOperatingHours, toOperatingHours, type DaySchedule, type OperatingHourDto } from './lib/operating-hours';
 export { toCsv, downloadCsv } from './lib/csv';
 export * from './lib/api-endpoints';
 export * from './lib/feature-flags';

@@ -29,6 +29,8 @@ test('a receptionist is added with the least rights, and a used email keeps the 
   await room.answers({ [CREATE_STAFF]: 's9' });
   await button(window, 'Add Staff').click();
   await expect(window).toHaveCount(0);
+  // No invite is ever mailed, so the page must not say so.
+  await expect(page.getByText(/no email is sent/)).toBeVisible();
   expect(await room.bodySent(CREATE_STAFF)).toEqual({ firstName: 'Huda', lastName: 'Samir', email: 'huda@x.com', phone: '01000000002', password: 'pass-word-1', staffSubRole: 'receptionist' });
 });
 
@@ -45,6 +47,26 @@ test('settings open with the saved details and save the changed phone', async ({
     name: 'Gold House', contact: { phone: '0229999999', email: 'info@x.com' }, address: { street: '9 Nile St', city: 'Cairo', state: 'Maadi', country: 'Egypt' },
   });
   expect(await room.calls(`PUT ${GYM}/branding`)).toEqual([]);
+});
+
+test('opening hours and amenities are kept after "save"', async ({ page, room, enter }) => {
+  const FRIDAY = { dayOfWeek: 'Friday', openTime: '14:00', closeTime: '23:00', isClosed: false };
+  await room.answers({
+    [`GET ${GYM}`]: { ...PROFILE, amenities: ['Pool'] }, [`PUT ${GYM}`]: {}, [`GET ${GYM}/operating-hours`]: [FRIDAY], [`PUT ${GYM}/operating-hours`]: {},
+  });
+  await enter('owner', '/settings');
+  await expect(page.getByLabel('Friday opens')).toHaveValue('14:00');
+  await page.getByLabel('Friday opens').fill('15:30');
+  await button(page, 'Save Hours').click();
+  await expect(page.getByText('Operating hours saved.')).toBeVisible();
+  const { hours } = (await room.bodySent(`PUT ${GYM}/operating-hours`)) as { hours: object[] };
+  expect(hours[5]).toEqual({ ...FRIDAY, openTime: '15:30' });
+
+  await expect(page.getByLabel('Pool')).toBeChecked();
+  await page.getByLabel('Sauna').check();
+  await button(page, 'Save Amenities').click();
+  await expect(page.getByText('Amenities saved.')).toBeVisible();
+  expect(await room.bodySent(`PUT ${GYM}`)).toEqual({ amenities: ['Pool', 'Sauna'] });
 });
 
 test('new colours keep the logo; a plan without colours says so', async ({ page, room, enter }) => {
@@ -128,6 +150,7 @@ test('leaderboards of members and coaches', async ({ page, room, enter }) => {
   await expect(row(page, 'Ali Hassan')).toContainText('88');
   await button(page, 'Coach Rankings').click();
   await expect(box(page, 'Omar Fathy')).toContainText('91');
+  await expect(box(page, 'Omar Fathy')).toContainText('4.6');
 });
 
 test('a review is approved, or rejected after a question', async ({ page, room, enter }) => {

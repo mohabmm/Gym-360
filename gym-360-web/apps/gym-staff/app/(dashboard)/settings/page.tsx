@@ -9,16 +9,11 @@ import { FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import { apiErrorMessage } from '@/lib/api-error';
 import { BrandingSection } from '@/components/settings/BrandingSection';
 import { EMPTY_PROFILE, GymProfileSection, type GymProfileForm } from '@/components/settings/GymProfileSection';
-import {
-  AmenitiesSection,
-  NotificationsSection,
-  OperatingHoursSection,
-  SocialMediaSection,
-} from '@/components/settings/PreferenceSections';
+import { AmenitiesSection } from '@/components/settings/AmenitiesSection';
+import { OperatingHoursSection } from '@/components/settings/OperatingHoursSection';
 
-// Server fields of the profile form. Alt phones are not stored, so they keep
-// whatever the user typed.
-function profileFromGym(gym: GymProfile) {
+// Server fields of the profile form.
+function profileFromGym(gym: GymProfile): GymProfileForm {
   return {
     name: gym.name ?? '',
     description: gym.description ?? '',
@@ -46,7 +41,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!gym) return;
-    setProfile((current) => ({ ...current, ...profileFromGym(gym) }));
+    setProfile(profileFromGym(gym));
     if (gym.primaryColor) setPrimaryColor(gym.primaryColor);
     if (gym.secondaryColor) setAccentColor(gym.secondaryColor);
   }, [gym]);
@@ -78,8 +73,7 @@ export default function SettingsPage() {
     // Profile save first — independent of branding so a Pro-gated branding
     // failure can't mask a successful profile save.
     try {
-      const { altPhones: _altPhones, ...fields } = profile;
-      await updateGym.mutateAsync(fields);
+      await updateGym.mutateAsync(profile);
     } catch (err: unknown) {
       toast.error(apiErrorMessage(err, 'Failed to save settings.'));
       return;
@@ -109,9 +103,7 @@ export default function SettingsPage() {
         onAccentColorChange={onColorChange(setAccentColor)}
       />
       )}
-      <AmenitiesSection />
-      <SocialMediaSection />
-      <NotificationsSection />
+      <AmenitiesSection saved={gym?.amenities} />
     </div>
   );
 }

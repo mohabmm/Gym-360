@@ -57,6 +57,7 @@ export const quietGym = () => ({
   ]),
   [`GET ${GYM}/announcements`]: page([]),
   [`GET ${GYM}/staff`]: [MANAGER],
+  [`GET ${GYM}/operating-hours`]: [],
   'GET /billing/revenue': { totalRevenue: 0, currency: 'EGP' },
   'GET /billing/payments': page([PAYMENT]),
   'GET /billing/plans': [MONTHLY],
@@ -67,6 +68,6 @@ export const quietGym = () => ({
   'GET /billing/trials/not-converted': [],
   'GET /scheduling/sessions/review': [],
   'GET /billing/pt-dashboard': { totals: { trialsFinished: 4, trialsConverted: 3, conversionRate: 75, renewals: 2, newPaidPackages: 3, sessionsLogged: 41 }, coaches: [] },
-  'GET /gamification/trainers/leaderboard': [{ trainerId: 't1', normalizedScore: 91, totalRatings: 12, uniqueClients: 9, sessionCount: 30, isCoachOfTheMonth: true }],
+  'GET /gamification/trainers/leaderboard': [{ trainerId: 't1', normalizedScore: 91, totalRatings: 12, uniqueClients: 9, sessionCount: 30, isCoachOfTheMonth: true, averageRating: 4.6 }],
   'GET /training/reports/plan-summary': { activePlans: 7, workoutsThisMonth: 33, membersTrainingThisMonth: 6, challengeEnabled: false, challengeReached: 0, challengeAwaitingDelivery: 0 },
 });

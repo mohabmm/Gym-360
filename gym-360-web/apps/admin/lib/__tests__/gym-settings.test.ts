@@ -1,11 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { apiClient } from '@gym360/ui';
+import { apiClient, DEFAULT_HOURS, mapOperatingHours } from '@gym360/ui';
 import { fakeNetwork } from '../../../../test-support/hooks';
-import { DEFAULT_HOURS, fetchGymSettings, mapOperatingHours, mapSeasonal, mapSections, newSeasonalOverride, NOSHOW_ACTIONS, sameOverrides } from '../gym-settings';
-import type { SupportTicket } from '../mock-data';
-import { matchesTicketSearch, messageTimestamp, openTicketsLabel, patchStatus, postReply, ticketsToCsv } from '../support';
+import { fetchGymSettings, mapSeasonal, mapSections, newSeasonalOverride, NOSHOW_ACTIONS, sameOverrides } from '../gym-settings';
 
 test('a gym with nothing saved starts at 6:00 to 23:00 every day', () => {
   expect(DEFAULT_HOURS).toHaveLength(7);
@@ -66,28 +64,12 @@ test('a new special-hours period starts today on the admin\'s clock, even just a
   expect(newSeasonalOverride(new Date(2027, 0, 1, 0, 20))).toMatchObject({ startDate: '2027-01-01', endDate: '2027-01-01', isActive: true });
 });
 
-test('a support message is stamped with the local day and time', () => {
-  expect(messageTimestamp(new Date(2027, 0, 1, 0, 20))).toBe('2027-01-01 00:20');
-  expect(messageTimestamp(new Date(2026, 11, 31, 23, 5))).toBe('2026-12-31 23:05');
-});
+/** Every page of the site, as source. */
+const siteCode = (folder: string) =>
+  readdirSync(path.resolve(__dirname, '../..', folder), { recursive: true, encoding: 'utf8' })
+    .filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(path.resolve(__dirname, '../..', folder, f), 'utf8')).join('\n');
 
-const ticket = { number: 'T-7', subject: 'App "slow", again', gym: 'First Gym', priority: 'high', status: 'open', assignedTo: 'Sara', created: '2026-12-26' } as unknown as SupportTicket;
-
-test('tickets are found by subject, number or gym, whatever the capitals', () => {
-  expect(['', 'SLOW', 't-7', 'first', 'nothing'].map((q) => matchesTicketSearch(ticket, q))).toEqual([true, true, true, true, false]);
-  expect([openTicketsLabel(1), openTicketsLabel(0), openTicketsLabel(3)]).toEqual(['1 open ticket', '0 open tickets', '3 open tickets']);
-  expect(ticketsToCsv([ticket])).toBe('Number,Subject,Gym,Priority,Status,Assigned,Created\nT-7,"App ""slow"", again","First Gym",high,open,"Sara",2026-12-26');
-});
-
-test('a reply and a status change go to the site\'s own support address', async () => {
-  const real = globalThis.fetch;
-  const sent: unknown[] = [];
-  globalThis.fetch = (async (url: string, init: RequestInit) => { sent.push([init.method, url, JSON.parse(String(init.body))]); return new Response('{}'); }) as typeof fetch;
-  try {
-    await postReply('t7', 'Fixed', true);
-    await patchStatus('t7', 'closed');
-  } finally {
-    globalThis.fetch = real;
-  }
-  expect(sent).toEqual([['POST', '/api/support/reply', { ticketId: 't7', message: 'Fixed', isInternal: true }], ['PATCH', '/api/support/status', { ticketId: 't7', status: 'closed' }]]);
+// The support page and the "daily active users" chart showed invented tickets and numbers as if they were real.
+test('no page of the super admin shows made-up people, tickets or numbers', () => {
+  for (const folder of ['app', 'components']) expect(siteCode(folder)).not.toMatch(/mock-data|FALLBACK_|Daily Active Users/);
 });

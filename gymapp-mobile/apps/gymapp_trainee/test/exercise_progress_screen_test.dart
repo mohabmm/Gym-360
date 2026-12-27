@@ -305,7 +305,7 @@ void _overviewTests() {
 }
 
 void _recapActionTests() {
-  testWidgets('one tap on "Tough" sends RPE 7 with default rating/satisfaction, then thanks', (tester) async {
+  testWidgets('one tap on "Tough" tells the coach how hard it was and makes up no rating', (tester) async {
     final repo = _FeedbackRepo();
     await _pump(tester, trialBoard(), setup: _Setup(home: const SessionProgressScreen(sessionId: 's3'), repo: repo));
 
@@ -313,7 +313,7 @@ void _recapActionTests() {
     await tester.pumpAndSettle();
 
     expect(repo.sent.single.$1, 's3');
-    expect(repo.sent.single.$2, {'rating': 5, 'satisfaction': 5, 'perceivedExertion': 7});
+    expect(repo.sent.single.$2, {'perceivedExertion': 7});
     expect(find.byKey(const Key('feel_thanks')), findsOneWidget);
   });
 
