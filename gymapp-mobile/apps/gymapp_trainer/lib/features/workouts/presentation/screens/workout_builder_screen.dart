@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../providers/workout_providers.dart';
 import '../workout_names.dart';
 
@@ -33,9 +36,19 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
 
   bool get _isEditing => widget.workoutId != null;
 
+  /// What is on the screen, and what was there when it opened: any difference is not saved yet.
+  String get _written => jsonEncode([
+        _nameController.text,
+        _nameArController.text,
+        _descriptionController.text,
+        [for (final e in _exercises) e.toJson()],
+      ]);
+  late String _opened;
+
   @override
   void initState() {
     super.initState();
+    _opened = _written;
     if (_isEditing) {
       _isHydrating = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate());
@@ -76,6 +89,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             );
           }));
         _isHydrating = false;
+        _opened = _written;
       });
     } catch (err) {
       if (!mounted) return;
@@ -193,6 +207,19 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ListenableBuilder(
+      listenable: Listenable.merge([_nameController, _nameArController, _descriptionController]),
+      builder: (context, page) => UnsavedGuard(
+        hasUnsaved: _written != _opened,
+        isArabic: isArabic,
+        body: isArabic ? 'اللي كتبته في التمرين هيضيع.' : 'What you wrote in the workout will be lost.',
+        child: page!,
+      ),
+      child: _page(context, isArabic),
+    );
+  }
+
+  Widget _page(BuildContext context, bool isArabic) {
     final theme = Theme.of(context);
 
     return Scaffold(

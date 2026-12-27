@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../../data/intake_form.dart';
 import '../providers/client_providers.dart';
 
@@ -29,6 +30,13 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
   String? _loadError;
 
   static const _fitnessLevels = ['beginner', 'intermediate', 'advanced'];
+
+  List<TextEditingController> get _fields =>
+      [_medicalHistoryController, _fitnessGoalsController, _injuriesController, _medicationsController];
+
+  /// What is on the screen, and what was there when it opened: any difference is not saved yet.
+  String get _written => '$_fitnessLevel|${_fields.map((f) => f.text).join('|')}';
+  late String _opened = _written;
 
   @override
   void initState() {
@@ -63,6 +71,7 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
           _fitnessLevel = _fitnessLevels.contains(level) ? level : null;
         }
         _isLoading = false;
+        _opened = _written;
       });
     } catch (e) {
       if (!mounted) return;
@@ -127,7 +136,19 @@ class _OnboardingFormScreenState extends ConsumerState<OnboardingFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ListenableBuilder(
+      listenable: Listenable.merge(_fields),
+      builder: (context, page) => UnsavedGuard(
+        hasUnsaved: _written != _opened,
+        isArabic: isArabic,
+        body: isArabic ? 'اللي كتبته في النموذج هيضيع.' : 'What you wrote in the form will be lost.',
+        child: page!,
+      ),
+      child: _page(context, isArabic),
+    );
+  }
 
+  Widget _page(BuildContext context, bool isArabic) {
     return Scaffold(
       appBar: AppBar(
         title: Text(isArabic ? 'نموذج الاستقبال' : 'Intake Form'),
