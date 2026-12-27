@@ -59,13 +59,12 @@ internal sealed class ProgressPhotoFileEndpoints : IEndpoint
         return result.IsSuccess ? ApiResults.Created(result.Value) : ApiResults.Problem(result.Error);
     }
 
-    private static async Task<IResult> ChangeDateAsync(
-        Guid photoId, ChangePhotoDateRequest body, HttpContext http, ISender sender, CancellationToken cancellationToken)
+    private static async Task<IResult> ChangeDateAsync(Guid photoId, ChangePhotoDateRequest body, HttpContext http, ISender sender)
     {
         if (!CallerContext.TryGetUserId(http, out var userId))
             return ApiResults.Problem(new Error("Auth.UserMissing", "Authenticated user id is missing."));
 
-        var result = await sender.Send(new ChangeProgressPhotoDateCommand(userId, photoId, body.Date), cancellationToken);
+        var result = await sender.Send(new ChangeProgressPhotoDateCommand(userId, photoId, body.Date), http.RequestAborted);
         return result.IsSuccess ? ApiResults.Ok(result.Value) : ApiResults.Problem(result.Error);
     }
 

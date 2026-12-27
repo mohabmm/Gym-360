@@ -37,39 +37,48 @@ public sealed class StoredPhotoTests : IDisposable
 
     private static bool Has(byte[] file, string text) => file.AsSpan().IndexOf(Encoding.ASCII.GetBytes(text)) >= 0;
 
-    public static TheoryData<string, string> CameraFiles => new()
+    /// <summary>A sample file, and something its camera or app wrote in it.</summary>
+    public sealed record Sample(string Name, string Note)
     {
-        { "iphone.jpg", "Apple" },
-        { "android.jpg", "Cairo gym" },
-        { "progressive.jpg", "Apple" },
-        { "motion_photo.jpg", "MotionPhoto_Data" },
-        { "screenshot.png", "30.0277" },
-        { "photo.webp", "30.0277" },
-    };
+        public byte[] Bytes => Photo(Name);
+    }
+
+    private static readonly Sample[] CameraFiles =
+    [
+        new("iphone.jpg", "Apple"),
+        new("android.jpg", "Cairo gym"),
+        new("progressive.jpg", "Apple"),
+        new("motion_photo.jpg", "MotionPhoto_Data"),
+        new("screenshot.png", "30.0277"),
+        new("photo.webp", "30.0277"),
+    ];
+
+    public static IEnumerable<object[]> EachCameraFile => CameraFiles.Select((_, index) => new object[] { index });
 
     [Theory]
-    [MemberData(nameof(CameraFiles))]
-    public async Task What_the_camera_wrote_is_not_kept(string name, string written)
+    [MemberData(nameof(EachCameraFile))]
+    public async Task What_the_camera_wrote_is_not_kept(int index)
     {
-        var photo = Photo(name);
-        Has(photo, written).Should().BeTrue("the sample has it");
+        var sample = CameraFiles[index];
+        Has(sample.Bytes, sample.Note).Should().BeTrue("the sample has it");
 
-        var key = await Save(photo);
+        var key = await Save(sample.Bytes);
 
         var kept = await File.ReadAllBytesAsync(Path.Combine(_root, key));
-        Has(kept, written).Should().BeFalse();
-        Has(kept, "2026:").Should().BeFalse();
+        Has(kept, sample.Note).Should().BeFalse(sample.Name);
+        Has(kept, "2026:").Should().BeFalse(sample.Name);
         (await Open(key)).Should().Equal(kept);
     }
 
     [Theory]
-    [MemberData(nameof(CameraFiles))]
-    public async Task A_file_stored_before_is_cleaned_when_it_is_read(string name, string written)
+    [MemberData(nameof(EachCameraFile))]
+    public async Task A_file_stored_before_is_cleaned_when_it_is_read(int index)
     {
-        var key = await Save(Photo(name));
-        await File.WriteAllBytesAsync(Path.Combine(_root, key), Photo(name));
+        var sample = CameraFiles[index];
+        var key = await Save(sample.Bytes);
+        await File.WriteAllBytesAsync(Path.Combine(_root, key), sample.Bytes);
 
-        Has(await Open(key), written).Should().BeFalse();
+        Has(await Open(key), sample.Note).Should().BeFalse(sample.Name);
     }
 
     // A phone held upright stores the picture lying down and says so in the part that goes.
@@ -95,41 +104,41 @@ public sealed class StoredPhotoTests : IDisposable
     }
 
     // 30 degrees north, as each phone writes it.
-    [Theory]
-    [InlineData("iphone.jpg", new byte[] { 0, 0, 0, 30, 0, 0, 0, 1 })]
-    [InlineData("android.jpg", new byte[] { 30, 0, 0, 0, 1, 0, 0, 0 })]
-    public async Task The_place_is_not_kept(string name, byte[] latitude)
+    [Fact]
+    public async Task The_place_is_not_kept()
     {
-        Photo(name).AsSpan().IndexOf(latitude).Should().BePositive("the sample has it");
-
-        (await Open(await Save(Photo(name)))).AsSpan().IndexOf(latitude).Should().Be(-1);
+        foreach (var (photo, latitude) in new[]
+        {
+            (Photo("iphone.jpg"), new byte[] { 0, 0, 0, 30, 0, 0, 0, 1 }),
+            (Photo("android.jpg"), new byte[] { 30, 0, 0, 0, 1, 0, 0, 0 }),
+        })
+        {
+            photo.AsSpan().IndexOf(latitude).Should().BePositive("the sample has it");
+            (await Open(await Save(photo))).AsSpan().IndexOf(latitude).Should().Be(-1);
+        }
     }
 
-    /// <summary>Files a phone still opens though they are not quite by the book.</summary>
-    public static TheoryData<string, byte[]> OddFiles()
+    // Files a phone still opens though they are not quite by the book.
+    [Fact]
+    public async Task An_odd_file_is_cleaned_too()
     {
         var jpeg = Photo("iphone.jpg");
-        var webp = Photo("photo.webp");
-        return new()
+        var odd = new Dictionary<string, byte[]>
         {
-            { "cut before its end mark", jpeg[..^2] },
-            { "cut in the middle of the picture", jpeg[..^200] },
-            { "a fill byte before the notes", [.. jpeg[..2], 0xFF, .. jpeg[2..]] },
-            { "a PNG without its last part", Photo("screenshot.png")[..^12] },
-            { "a PNG cut in the picture", Photo("screenshot.png")[..^40] },
-            { "a WebP with more after it", [.. webp, .. "30.0277"u8] },
+            ["cut before its end mark"] = jpeg[..^2],
+            ["cut in the middle of the picture"] = jpeg[..^200],
+            ["a fill byte before the notes"] = [.. jpeg[..2], 0xFF, .. jpeg[2..]],
+            ["a PNG without its last part"] = Photo("screenshot.png")[..^12],
+            ["a PNG cut in the picture"] = Photo("screenshot.png")[..^40],
+            ["a WebP with more after it"] = [.. Photo("photo.webp"), .. "30.0277"u8],
         };
-    }
 
-    [Theory]
-    [MemberData(nameof(OddFiles))]
-    public async Task An_odd_file_is_cleaned_too(string what, byte[] photo)
-    {
-        var kept = await Open(await Save(photo));
-
-        foreach (var note in new[] { "Apple", "2026:", "30.0277" })
-            Has(kept, note).Should().BeFalse(what);
-        kept.Length.Should().BeGreaterThan(photo.Length / 5, "the picture is still there");
+        foreach (var (what, photo) in odd)
+        {
+            var kept = await Open(await Save(photo));
+            new[] { "Apple", "2026:", "30.0277" }.Where(note => Has(kept, note)).Should().BeEmpty(what);
+            kept.Length.Should().BeGreaterThan(photo.Length / 5, "the picture is still there: {0}", what);
+        }
     }
 
     [Fact]
