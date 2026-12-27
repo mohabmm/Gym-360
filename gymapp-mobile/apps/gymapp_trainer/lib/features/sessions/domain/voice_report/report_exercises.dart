@@ -289,7 +289,7 @@ class _ClauseReader {
       ..afterAnd = _tokens[i].particle == 'و' || (i > 0 && _tokens[i - 1].word == 'و')
       ..isWeighted = load.weights != null || (_numbers.read(Spot(next))?.isOnlyWeight ?? false)
       ..gap = _gap;
-    final last = _lastLoad;
+    final last = _opensNextExercise(load, Spot(next)) ? null : _lastLoad;
     if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
       last.end = load.end;
     } else if (load.isLastSet) {
@@ -308,6 +308,14 @@ class _ClauseReader {
     return next;
   }
 
+  /// "3 مجموعات بنش 10 عدات، 4 مجموعات سكوات 8 عدات": the sets are said before each name, so the
+  /// "4 مجموعات" are not the bench's.
+  bool _opensNextExercise(SetLoad load, Spot after) {
+    final beforeName = _gaps.length > 1 ? _gaps[_gaps.length - 2].lastOrNull : null;
+    final isBeforeName = load.isOnlySets && _gap > 0 && after < _tokens.length && _tokens[after].isWord;
+    return isBeforeName && (beforeName?.isOnlySets ?? false);
+  }
+
   void _keep(SetLoad load) {
     _gaps.last.add(load);
     _lastLoad = load;
@@ -317,7 +325,7 @@ class _ClauseReader {
     final words = [..._open];
     _open.clear();
     if (words.every((t) => ExerciseLexicon.isFiller(t.word))) return;
-    final parts = _splitAtAnd(words);
+    final parts = _splitNames(words);
     _lastLoad = null;
     for (final (i, part) in parts.indexed) {
       _phrases.add(SpokenPhrase(
@@ -343,13 +351,14 @@ class _ClauseReader {
 
   static List<String> _wordsOf(List<ReportToken> tokens) => [for (final t in tokens) t.word];
 
-  /// "بنش بريس وتفتيح", "بنش مع بوش اب": two exercises.
-  List<List<ReportToken>> _splitAtAnd(List<ReportToken> words) {
+  /// "بنش بريس وتفتيح", "بنش مع بوش اب": two exercises. So is "سكوات ليج بريس", which no one name covers.
+  List<List<ReportToken>> _splitNames(List<ReportToken> words) {
+    final isOneName = matcher.match(_wordsOf(words)).isWhole;
     for (var i = 1; i < words.length; i++) {
-      if (!_mayJoinTwo(words[i].word)) continue;
-      final (before, after) = (words.sublist(0, i), words.sublist(i));
-      final bothNamed = matcher.match(_wordsOf(before)).standsAlone && matcher.match(_wordsOf(after)).standsAlone;
-      if (bothNamed) return [before, ..._splitAtAnd(after)];
+      final (before, after) = (matcher.match(_wordsOf(words.sublist(0, i))), matcher.match(_wordsOf(words.sublist(i))));
+      final bothNamed = before.standsAlone && after.standsAlone;
+      final areTwo = _mayJoinTwo(words[i].word) || (!isOneName && before.isWhole && after.isWhole);
+      if (bothNamed && areTwo) return [words.sublist(0, i), ..._splitNames(words.sublist(i))];
     }
     return [words];
   }

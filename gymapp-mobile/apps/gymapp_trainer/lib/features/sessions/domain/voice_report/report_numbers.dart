@@ -299,12 +299,16 @@ class NumberReader {
     }
     final values = [tokens[i].value];
     var end = i + 2;
-    for (var j = _skipNoise(end); _number(j) && _is(j + 1, _kilos); j = _skipNoise(end)) {
+    for (var j = _listNext(end); _number(j) && _is(j + 1, _kilos) && !_isNextName(end, j + 2); j = _listNext(end)) {
       values.add(tokens[j].value);
       end = j + 2;
     }
     return (values: values, end: end);
   }
+
+  /// "… 60 كيلو، 80 كيلو ليج بريس": after a comma and right before a name, a weight is that name's.
+  bool _isNextName(Spot comma, Spot after) =>
+      _at(comma)?.kind == TokenKind.comma && (_at(after)?.isWord ?? false) && _at(after)?.word != 'و' && !_is(after, _times);
 
   ({double sets, Spot end})? _count(Spot i, {required bool needsSetWord}) {
     if (_is(i, _twoSets)) return (sets: 2, end: i + 1);
@@ -341,7 +345,7 @@ class NumberReader {
   /// "10 على 50" after "12 على 40": the reps of the next set, not one more weight.
   bool _hasOwnWeight(Spot i) => _is(i + 1, _weightWords) || (_number(i + 1) && tokens[i + 1].particle == 'ب');
 
-  Spot _listNext(Spot i, {required bool acrossCommas}) {
+  Spot _listNext(Spot i, {bool acrossCommas = true}) {
     var k = _skipNoise(i);
     if (acrossCommas && _at(k)?.kind == TokenKind.comma) k = _skipNoise(k + 1);
     return _at(k)?.word == 'و' ? k + 1 : k;
