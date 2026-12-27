@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Infrastructure.Tenancy.Provisioning;
 using GymApp.Modules.Billing.Infrastructure.Data;
+using GymApp.Tests.Integration.Abstractions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -107,6 +108,27 @@ public sealed class OpeningAndRestartTests : HardTenancyTest
         await RestartAsync();
 
         (await ScalarAsync($"SELECT PlanId FROM {subscriptions} WHERE IsActive = 1 AND ExpiresAt > SYSUTCDATETIME()")).Should().Be(plan);
+    }
+
+    // Every start put the built-in switches of each plan back.
+    [Fact]
+    public async Task A_deploy_keeps_what_the_super_admin_switched_off_in_a_plan()
+    {
+        var gym = await OpenGymAsync();
+        var admin = AdminClient();
+        var builtIn = (await GetDataAsync(admin, "api/v1/admin/plans/feature-matrix")).GetProperty("matrix").EnumerateArray()
+            .First(cell => cell.GetProperty("isEnabled").GetBoolean());
+        var (plan, feature) = (builtIn.GetProperty("planId").GetGuid(), builtIn.GetProperty("featureId").GetGuid());
+        Task SwitchAsync(bool isEnabled) =>
+            admin.PutAsJsonAsync($"api/v1/admin/plans/{plan}/features/{feature}", new { isEnabled }).ShouldBeAsync(HttpStatusCode.NoContent);
+        await SwitchAsync(false);
+
+        await RestartAsync();
+
+        foreach (var billing in new[] { "billing", $"{gym.SchemaPrefix}_billing" })
+            (await ScalarAsync($"SELECT IsEnabled FROM {billing}.plan_features WHERE PlanId = '{plan}' AND FeatureId = '{feature}'"))
+                .Should().Be(false, billing);
+        await SwitchAsync(true);
     }
 
     [Fact]
