@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/home/presentation/providers/home_providers.dart';
+import 'package:gymapp_trainee/features/nutrition/presentation/providers/nutrition_providers.dart';
 import 'package:gymapp_trainee/features/plan/presentation/plan_routes.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../helpers/member_screen.dart' show fillFields;
+import '../integration/helpers/sample_payloads.dart';
 import 'member_app.dart';
 
 void main() {
@@ -236,14 +239,17 @@ Future<List<String>> _readAll(WidgetTester tester, MemberApp app) async {
   return read;
 }
 
+Future<void> _signOut(WidgetTester tester, MemberApp app) async {
+  await app.go(tester, AppRoutes.settings);
+  await app.tap(tester, find.text('تسجيل الخروج'));
+  await app.tap(tester, find.text('خروج'));
+}
+
 void _signOutTests() {
   memberTest('goes back to the sign-in screen, and the next member sees only their own', (tester, app) async {
     await app.open(tester);
     expect(find.text('Mona'), findsOneWidget);
-    await app.go(tester, AppRoutes.settings);
-
-    await app.tap(tester, find.text('تسجيل الخروج'));
-    await app.tap(tester, find.text('خروج'));
+    await _signOut(tester, app);
     expect(app.at, AppRoutes.login);
     expect(find.byKey(const Key('signed_out_notice')), findsNothing, reason: 'the member did this themselves');
 
@@ -260,9 +266,7 @@ void _signOutTests() {
     await app.open(tester);
     final first = await _readAll(tester, app);
     expect([for (final of in _monasOwn) if (first.any((text) => text.contains(of))) of], _monasOwn);
-    await app.go(tester, AppRoutes.settings);
-    await app.tap(tester, find.text('تسجيل الخروج'));
-    await app.tap(tester, find.text('خروج'));
+    await _signOut(tester, app);
 
     _sarasTurn(app.server);
     app.server.breakDown();
@@ -272,14 +276,53 @@ void _signOutTests() {
     expect([for (final text in next) if (_monasOwn.any(text.contains)) text], isEmpty);
   });
 
+  memberTest('shows the next member no food or water of the last one while their own is loading', (tester, app) async {
+    await app.open(tester);
+    await app.go(tester, AppRoutes.nutrition);
+    expect(find.text('Ful medames'), findsOneWidget);
+    await app.go(tester, AppRoutes.waterTracker);
+    expect(find.text('1.5L'), findsOneWidget);
+    await _signOut(tester, app);
+
+    expect([foodLogProvider, waterLogProvider, todaysWaterProvider].where(app.container.exists), isEmpty,
+        reason: 'still on the phone with nobody signed in');
+
+    _sarasTurn(app.server);
+    for (final path in [ApiEndpoints.foodLog, ApiEndpoints.waterLog]) {
+      addTearDown(app.server.hold('GET', path));
+    }
+    await _signIn(tester, app);
+    expect(find.text('1.5L'), findsNothing, reason: 'the water card on home');
+    await app.go(tester, AppRoutes.nutrition);
+    expect(find.text('Ful medames'), findsNothing);
+    await app.go(tester, AppRoutes.waterTracker);
+    expect(find.text('1.5L'), findsNothing);
+  });
+
+  memberTest('forgets the photos it showed: the next one\'s phone asks the server for them itself', (tester, app) async {
+    const photo = 'api/v1/progress/photos/ph-1/file';
+    app.server.answers[ApiEndpoints.progressPhotos] = [
+      {...Samples.progressPhoto(), 'photoUrl': photo, 'thumbnailUrl': null},
+    ];
+    app.server.answers['/$photo'] = 'the picture';
+    await app.open(tester);
+    await app.go(tester, AppRoutes.progressPhotos);
+    await app.go(tester, AppRoutes.home);
+    await app.go(tester, AppRoutes.progressPhotos);
+    expect(app.server.reads('/$photo'), 1, reason: 'kept while the member is signed in');
+
+    await _signOut(tester, app);
+    await _signIn(tester, app);
+    await app.go(tester, AppRoutes.progressPhotos);
+
+    expect(app.server.reads('/$photo'), 2);
+  });
+
   memberTest('keeps nothing of the member on the phone itself', (tester, app) async {
     await app.open(tester);
     const kept = [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox];
     expect(Hive.box(StorageKeys.userBox).values, isNotEmpty);
-    await app.go(tester, AppRoutes.settings);
-
-    await app.tap(tester, find.text('تسجيل الخروج'));
-    await app.tap(tester, find.text('خروج'));
+    await _signOut(tester, app);
 
     for (final box in kept) {
       expect(Hive.box(box).values, isEmpty, reason: box);

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../features/checkin/presentation/providers/checkin_providers.dart';
 import '../features/communication/presentation/providers/communication_providers.dart';
@@ -116,5 +117,6 @@ final memberDataResetProvider = Provider<void>((ref) {
     if (membersSeen.length > 1) ref.read(keepLastDataProvider.notifier).state = false;
     if (previous == null || previous == next) return;
     memberScopedProviders.forEach(ref.container.invalidate);
+    AuthImage.clearCache();
   });
 });

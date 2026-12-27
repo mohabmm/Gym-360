@@ -143,17 +143,17 @@ class _MacrosSummary extends StatelessWidget {
               children: [
                 _MacroItem(
                   label: isArabic ? 'بروتين' : 'Protein',
-                  value: '${(log.totalProtein ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalProtein ?? 0),
                   color: Colors.blue,
                 ),
                 _MacroItem(
                   label: isArabic ? 'كربوهيدرات' : 'Carbs',
-                  value: '${(log.totalCarbs ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalCarbs ?? 0),
                   color: Colors.orange,
                 ),
                 _MacroItem(
                   label: isArabic ? 'دهون' : 'Fats',
-                  value: '${(log.totalFat ?? 0).toStringAsFixed(0)}g',
+                  value: DietStrings(isArabic).grams(log.totalFat ?? 0),
                   color: Colors.red,
                 ),
               ],
@@ -180,12 +180,15 @@ class _MacroItem extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            value,
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, color: color),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, color: color),
+            ),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -223,11 +226,12 @@ class _FoodEntryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = DietStrings(isArabic);
+    final food = DietFoodModel(name: entry.name, quantity: entry.quantity, unit: entry.unit);
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(entry.name),
-      subtitle: Text(
-          '${entry.quantity} ${entry.unit} • ${entry.calories} ${isArabic ? 'سعرة' : 'kcal'}'),
+      title: Text(food.displayName(isArabic)),
+      subtitle: Text([strings.amount(food), strings.kcal(entry.calories)].where((t) => t.isNotEmpty).join(' • ')),
       trailing: IconButton(
         icon: const Icon(Icons.delete_outline, size: 20),
         onPressed: ref.watch(_removingFoodProvider) ? null : () => _remove(context, ref),
@@ -324,25 +328,14 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
                 ref.read(foodSearchQueryProvider.notifier).state = v,
           ),
 
-          if (searchQuery.isNotEmpty)
+          if (searchQuery.trim().isNotEmpty)
             SizedBox(
               height: 160,
               child: searchResults.when(
-                data: (items) => ListView.builder(
-                  itemCount: items.length,
-                  itemBuilder: (ctx, i) => ListTile(
-                    title: Text(isArabic && items[i].nameAr != null
-                        ? items[i].nameAr!
-                        : items[i].name),
-                    subtitle: Text(
-                        '${items[i].caloriesPer100g} kcal/100g'),
-                    onTap: () => setState(() => _selectedFood = items[i]),
-                    selected: _selectedFood?.id == items[i].id,
-                  ),
-                ),
+                data: _foundFoods,
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, __) => _searchNote(isArabic ? 'البحث ماتمّش، جرّب تاني' : 'The search failed. Try again.'),
               ),
             ),
 
@@ -375,6 +368,28 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         ],
       ),
     );
+  }
+
+  Widget _foundFoods(List<FoodItemModel> items) {
+    final isArabic = widget.isArabic;
+    if (items.isEmpty) return _searchNote(isArabic ? 'مفيش أكل بالاسم ده' : 'No food by that name');
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (_, i) => ListTile(
+        title: Text(isArabic ? items[i].nameAr ?? items[i].name : items[i].name),
+        subtitle: Text('${DietStrings(isArabic).kcal(items[i].caloriesPer100g)} / ${DietStrings(isArabic).grams(100)}'),
+        onTap: () => setState(() => _selectedFood = items[i]),
+        selected: _selectedFood?.id == items[i].id,
+      ),
+    );
+  }
+
+  Widget _searchNote(String text) => Center(child: Text(text));
+
+  /// "رز (Rice)", the way the diet's foods are named, so the day reads in the app's language.
+  static String _nameInLog(FoodItemModel food) {
+    final arabic = food.nameAr ?? '';
+    return arabic.isEmpty ? food.name : '$arabic (${food.name})';
   }
 
   Future<void> _addFood() async {
@@ -414,7 +429,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         'mealType': _mealType,
         'foodItems': [
           {
-            'name': food.name,
+            'name': _nameInLog(food),
             'quantity': quantity,
             'unit': 'g',
             'calories': food.caloriesPer100g * ratio,

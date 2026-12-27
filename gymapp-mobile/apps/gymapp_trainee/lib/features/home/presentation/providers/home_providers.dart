@@ -44,7 +44,8 @@ final progressDashboardProvider =
 });
 
 /// Today's water intake (asked again when the day changes).
-final todaysWaterProvider = FutureProvider<WaterLogModel>((ref) async {
+final todaysWaterProvider = FutureProvider.autoDispose<WaterLogModel>((ref) async {
+  ref.keepForMember();
   ref.watch(nutritionTodayProvider);
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;

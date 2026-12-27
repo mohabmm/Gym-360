@@ -409,6 +409,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// the last person's gym.
   Future<void> _forgetLastDesk() async {
     ref.read(gymSuspendedProvider.notifier).state = false;
+    AuthImage.clearCache();
     for (final box in const [StorageKeys.userBox, StorageKeys.gymBox, StorageKeys.planFeaturesBox]) {
       await Hive.box(box).clear();
     }
