@@ -851,11 +851,10 @@ test.describe('Admin Bug Hunt — Settings', () => {
 
     const saveBtn = page.locator('button:has-text("Add Admin"), button:has-text("Save"), button:has-text("Create")').last();
 
-    // INTENTIONAL DESIGN: password is "Temporary Password (optional)" — button enabled without it
-    expect(
-      await saveBtn.isEnabled(),
-      'Add Admin button must be enabled when name + email are filled (password is optional)',
-    ).toBe(true);
+    // Without a password nobody could tell the new admin theirs.
+    await expect(saveBtn).toBeDisabled();
+    await page.locator('label:has-text("First Password")').locator('~ input, + input').fill('for-the-test-1');
+    await expect(saveBtn).toBeEnabled();
 
     await page.locator('button:has-text("Cancel")').click();
   });

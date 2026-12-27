@@ -96,11 +96,11 @@ function AddAdminModal({ actions }: { actions: SettingsActions }) {
         <LabeledField label="Email">
           <input type="email" value={form.email} onChange={(e) => set('email')(e.target.value)} className={INPUT_CLASS} />
         </LabeledField>
-        <LabeledField label="Temporary Password (optional)">
+        <LabeledField label="First Password">
           <input
             type="text"
             value={form.password}
-            placeholder="Leave blank for a generated password"
+            placeholder="At least 8 characters; you give it to them"
             onChange={(e) => set('password')(e.target.value)}
             className={INPUT_CLASS}
           />

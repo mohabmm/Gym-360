@@ -40,8 +40,9 @@ interface SettingToggle {
   errorMessage: string;
 }
 
-export function isAdminFormComplete(form: { email: string; firstName: string; lastName: string }): boolean {
-  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '');
+/** With a password of 8 or more: no email is sent, so whoever adds them has to know it. */
+export function isAdminFormComplete(form: Omit<AddAdminForm, 'adminRole'>): boolean {
+  return [form.email, form.firstName, form.lastName].every((value) => value.trim() !== '') && form.password.trim().length >= 8;
 }
 
 function errorMessage(err: unknown, fallback: string): string {

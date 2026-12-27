@@ -72,10 +72,13 @@ test('the admin team: adding a helper and removing one after a question', async 
   await button(page, /Add Admin/).click();
   const window = dialog(page, 'Add Admin User');
   for (const [label, value] of [['First Name', 'Rana'], ['Last Name', 'Said'], ['Email', 'rana@x.com']]) await field(window, label).fill(value);
+  // Left blank, the server made up a password and told nobody.
+  await expect(button(window, 'Add Admin')).toBeDisabled();
+  await field(window, 'First Password').fill('for-rana-1');
   await field(window, 'Role').selectOption('support');
   await button(window, 'Add Admin').click();
   await expect(page.getByText('Admin user added')).toBeVisible();
-  expect(await room.bodySent('POST /admin/users')).toEqual({ firstName: 'Rana', lastName: 'Said', email: 'rana@x.com', password: '', adminRole: 'support' });
+  expect(await room.bodySent('POST /admin/users')).toEqual({ firstName: 'Rana', lastName: 'Said', email: 'rana@x.com', password: 'for-rana-1', adminRole: 'support' });
   await button(page, 'Remove Salma Nour').click();
   await button(dialog(page, 'Remove Admin User'), 'Remove').click();
   await expect(page.getByText('Admin user removed')).toBeVisible();

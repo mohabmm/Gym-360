@@ -16,9 +16,11 @@ public sealed partial class Email : IEquatable<Email>
     public bool IsMadeUp =>
         Value.EndsWith("@gymapp.local", StringComparison.Ordinal) || Value.EndsWith(".gymapp.local", StringComparison.Ordinal);
 
+    private const int MaxLength = 256;
+
     public static Result<Email> Create(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > MaxLength)
             return Result.Failure<Email>(Errors.UserErrors.InvalidEmail);
 
         if (!EmailRegex().IsMatch(value))
