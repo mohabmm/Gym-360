@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader, StatusBadge, KpiCard, Modal, formatCurrency, formatDate } from '@gym360/ui';
-import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2, Users } from 'lucide-react';
+import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2 } from 'lucide-react';
 import {
   useMembershipPlans, useSessionPackageTemplates, useActivePackages, usePayments,
   useCreatePayment, useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
@@ -12,6 +12,7 @@ import {
 import { useMembers } from '@/lib/hooks/useMembers';
 import { useRevenue } from '@/lib/hooks/useRevenue';
 import { apiErrorMessage } from '@/lib/api-error';
+import { usePtText } from '@/lib/pt-text';
 import { revenueStats } from '@/lib/dashboard-stats';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
@@ -22,7 +23,6 @@ type MembershipPlan = {
   durationDays: number;
   price: number;
   isActive: boolean;
-  memberCount?: number;
 };
 
 type SessionPackageTemplate = {
@@ -79,6 +79,7 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
 }
 
 export default function BillingPage() {
+  const pt = usePtText();
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
   const [showRecordPayment, setShowRecordPayment] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -130,7 +131,7 @@ export default function BillingPage() {
   }
 
   function openNewPlan() {
-    setEditingPlan({ id: '', name: '', description: '', durationDays: 30, price: 0, isActive: true, memberCount: 0 });
+    setEditingPlan({ id: '', name: '', description: '', durationDays: 30, price: 0, isActive: true });
     setShowPlanModal(true);
   }
   function openEditPlan(p: MembershipPlan) {
@@ -323,12 +324,9 @@ export default function BillingPage() {
                   <StatusBadge variant={p.isActive ? 'active' : 'inactive'} label={p.isActive ? 'Active' : 'Inactive'} />
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">{p.description}</p>
-                <div className="mb-3">
+                <div className="mb-4">
                   <div className="text-2xl font-bold">{formatCurrency(p.price)}</div>
                   <div className="text-xs text-muted-foreground">for {p.durationDays} days</div>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4">
-                  <Users className="h-3 w-3" /> {p.memberCount ?? 0} active members
                 </div>
                 <div className="flex items-center gap-2">
                   <button onClick={() => openEditPlan(p)} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs hover:bg-accent">
@@ -434,7 +432,7 @@ export default function BillingPage() {
                   <tr className="border-b bg-muted/50">
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Template</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Usage</th>
+                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">{pt.sessions}</th>
                     <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Expires</th>
                   </tr>
                 </thead>
@@ -448,7 +446,7 @@ export default function BillingPage() {
                           <div className="h-1.5 w-20 rounded-full bg-muted overflow-hidden">
                             <div className="h-full bg-primary" style={{ width: `${(pk.remaining / pk.total) * 100}%` }} />
                           </div>
-                          <span className="text-xs text-muted-foreground">{pk.remaining}/{pk.total}</span>
+                          <span className="text-xs text-muted-foreground">{pt.sessionsLeft(pk.remaining, pk.total)}</span>
                         </div>
                       </td>
                       <td className="py-2.5 px-4">{formatDate(pk.expiresAt)}</td>

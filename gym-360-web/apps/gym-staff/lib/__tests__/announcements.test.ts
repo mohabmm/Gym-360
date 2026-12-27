@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
 import { useAnnouncements, useCreateAnnouncement, useDeleteAnnouncement, useUpdateAnnouncement } from '../hooks/useAnnouncements';
-import { DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
+import { ApiFailure, DESK, GYM, fakeNetwork, runMutation, runQuery } from './support';
 
 const URL = `/gyms/${GYM}/announcements`;
 const EID = { title: 'Eid hours', titleAr: '', body: 'Open 4pm', bodyAr: '', targetAudience: 'members', isActive: true };
@@ -20,6 +20,13 @@ test('"Save as draft" does not leave the announcement published for the members'
   const sent = fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1' });
   await runMutation(useCreateAnnouncement, { ...EID, isActive: false });
   expect(sent.at(-1)).toEqual({ method: 'PUT', url: `${URL}/a1`, body: { isActive: false } });
+});
+
+test('a draft that could not be taken down again is reported as sent, so the desk does not think it is hidden', async () => {
+  fakeNetwork(apiClient, { [`POST ${URL}`]: 'a1', [`PUT ${URL}/a1`]: new ApiFailure(500) });
+  await expect(runMutation(useCreateAnnouncement, { ...EID, isActive: false })).rejects.toThrow('“Eid hours” was sent to members');
+  fakeNetwork(apiClient, { [`POST ${URL}`]: new ApiFailure(500) });
+  await expect(runMutation(useCreateAnnouncement, { ...EID, isActive: false })).rejects.toThrow('Request failed with status code 500');
 });
 
 test("a draft's end date is not used as the day it goes out", async () => {

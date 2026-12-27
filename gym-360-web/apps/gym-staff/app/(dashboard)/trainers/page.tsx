@@ -9,6 +9,7 @@ import type { TrainerListItem } from '@gym360/ui';
 import { Plus, Star, Users, Trophy } from 'lucide-react';
 import { useTrainers, useApproveTrainer, useRejectTrainer, useCreateTrainer } from '@/lib/hooks/useTrainers';
 import { useGymName } from '@/lib/hooks/query-helpers';
+import { apiErrorMessage } from '@/lib/api-error';
 
 const CARD_CLASS = 'rounded-xl border bg-card p-6 shadow-sm block';
 
@@ -94,9 +95,9 @@ export default function TrainersPage() {
     setDecisions((d) => ({ ...d, [id]: 'approved' }));
     approveTrainer.mutate(id, {
       onSuccess: () => toast.success(`${name} approved.`),
-      onError: () => {
+      onError: (err) => {
         setDecisions((d) => { const next = { ...d }; delete next[id]; return next; });
-        toast.error(`Failed to approve ${name}.`);
+        toast.error(apiErrorMessage(err, `Failed to approve ${name}.`));
       },
     });
   };
@@ -109,9 +110,9 @@ export default function TrainersPage() {
     setDecisions((d) => ({ ...d, [id]: 'rejected' }));
     rejectTrainer.mutate({ trainerId: id, reason: 'Rejected by manager' }, {
       onSuccess: () => toast.success(`${name} rejected.`),
-      onError: () => {
+      onError: (err) => {
         setDecisions((d) => { const next = { ...d }; delete next[id]; return next; });
-        toast.error(`Failed to reject ${name}.`);
+        toast.error(apiErrorMessage(err, `Failed to reject ${name}.`));
       },
     });
     setRejectTarget(null);

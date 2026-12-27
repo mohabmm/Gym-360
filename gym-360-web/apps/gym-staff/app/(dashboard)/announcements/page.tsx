@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader, ConfirmModal } from '@gym360/ui';
 import type { Announcement } from '@gym360/ui';
 import { Plus, Megaphone } from 'lucide-react';
-import { useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
+import { apiErrorMessage } from '@/lib/api-error';
+import { DraftWentOutError, useAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement } from '@/lib/hooks/useAnnouncements';
 import { AnnouncementCard } from '@/components/announcements/AnnouncementCard';
 import { AnnouncementFormModal, blankDraft, type Draft } from '@/components/announcements/AnnouncementFormModal';
 
@@ -39,16 +41,26 @@ export default function AnnouncementsPage() {
     setModalOpen(true);
   }
 
+  function showSaveError(err: unknown) {
+    // It is already out: saving the same form again would send it twice.
+    if (err instanceof DraftWentOutError) {
+      setModalOpen(false);
+      toast.error(err.message, { duration: 15_000 });
+      return;
+    }
+    toast.error(apiErrorMessage(err, 'Could not save the announcement. Try again.'));
+  }
+
   function save(publish: boolean) {
     if (draft.id) {
       updateAnn.mutate(
         { id: draft.id, ...draft, isActive: publish ? true : draft.isActive },
-        { onSuccess: () => setModalOpen(false) },
+        { onSuccess: () => setModalOpen(false), onError: showSaveError },
       );
     } else {
       createAnn.mutate(
         { ...draft, isActive: publish },
-        { onSuccess: () => setModalOpen(false) },
+        { onSuccess: () => setModalOpen(false), onError: showSaveError },
       );
     }
   }

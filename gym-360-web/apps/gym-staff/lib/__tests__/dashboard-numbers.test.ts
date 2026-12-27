@@ -41,15 +41,15 @@ for (const [hour, text] of [[0, 'Good morning'], [11, 'Good morning'], [12, 'Goo
 
 const people = (...statuses: string[]) => statuses.map((status) => ({ status }) as MemberListItem);
 
-test('"Needs attention" counts coaches waiting, expired and frozen members, and hides what is zero', () => {
-  const items = attentionItems(2, people('expired', 'frozen', 'frozen', 'active'));
-  expect(items.map((i) => i.subtitle)).toEqual(['2 trainers awaiting review', '1 member with expired memberships', '2 member accounts frozen']);
+test('"Needs attention" counts coaches waiting and frozen members, and hides what is zero', () => {
+  const items = attentionItems(2, people('frozen', 'frozen', 'active'));
+  expect(items.map((i) => i.subtitle)).toEqual(['2 trainers awaiting review', '2 member accounts frozen']);
   expect(attentionItems(0, people('active'))).toEqual([]);
   expect(attentionItems(1, []).map((i) => i.subtitle)).toEqual(['1 trainer awaiting review']);
 });
 
 test('a private-training gym is not told about memberships it does not sell', () => {
-  expect(attentionItems(0, people('expired', 'frozen'), false)).toEqual([]);
+  expect(attentionItems(0, people('frozen'), false)).toEqual([]);
 });
 
 test('busy hours land on the right day and hour, in order', () => {

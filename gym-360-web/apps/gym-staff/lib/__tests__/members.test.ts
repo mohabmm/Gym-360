@@ -26,7 +26,7 @@ test('a member row shows the full name, phone, floor, join date and status', asy
 
 for (const [row, shown] of [
   [{ status: 'Active', isFrozen: true }, 'frozen'],
-  [{ status: 'Expired' }, 'expired'],
+  [{ status: 'suspended' }, 'inactive'],
   [{ status: 'Inactive' }, 'inactive'],
   [{ status: 'SomethingNew' }, 'inactive'],
   [{ status: null }, 'inactive'],

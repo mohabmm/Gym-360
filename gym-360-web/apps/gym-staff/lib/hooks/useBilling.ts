@@ -7,7 +7,7 @@ import { assignPackageBody, type PackageSale } from '@/lib/assign-package';
 
 export interface MembershipPlan {
   id: string; name: string; description: string; durationDays: number;
-  price: number; isActive: boolean; memberCount?: number;
+  price: number; isActive: boolean;
 }
 
 export interface SessionPackageTemplate {
