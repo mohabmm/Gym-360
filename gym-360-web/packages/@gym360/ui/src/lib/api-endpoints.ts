@@ -146,6 +146,7 @@ export const ADMIN = {
   PLATFORM_CONFIG: '/admin/platform-config',
   SECURITY_SETTINGS: '/admin/security-settings',
   RELEASE_SETTINGS: '/admin/release-settings',
+  BACKUP_STATUS: '/admin/backup-status',
 } as const;
 
 // Feature flags (per-gym presets + overrides). Admin routes require the super_admin role.
