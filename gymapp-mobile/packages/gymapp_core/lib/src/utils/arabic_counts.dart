@@ -19,9 +19,21 @@ class ArabicNoun {
   static const days = ArabicNoun(one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم');
   static const sets = ArabicNoun(one: 'مجموعة واحدة', two: 'مجموعتين', few: 'مجموعات', many: 'مجموعة');
   static const exercises = ArabicNoun(one: 'تمرين واحد', two: 'تمرينين', few: 'تمارين', many: 'تمرين');
+  static const packages = ArabicNoun(one: 'باقة واحدة', two: 'باقتين', few: 'باقات', many: 'باقة');
+  static const checkIns = ArabicNoun(one: 'قياس واحد', two: 'قياسين', few: 'قياسات', many: 'قياس');
+  static const cars = ArabicNoun(one: 'عربية واحدة', two: 'عربيتين', few: 'عربيات', many: 'عربية');
+  static const records = ArabicNoun(one: 'رقم قياسي', two: 'رقمين قياسيين', few: 'أرقام قياسية', many: 'رقم قياسي');
+  static const newRecords =
+      ArabicNoun(one: 'رقم قياسي جديد', two: 'رقمين قياسيين جديدين', few: 'أرقام قياسية جديدة', many: 'رقم قياسي جديد');
+  static const improved = ArabicNoun(one: 'تمرين واحد تحسن', two: 'تمرينين تحسنوا', few: 'تمارين تحسنت', many: 'تمرين تحسن');
+  static const targets = ArabicNoun(one: 'هدف واحد', two: 'هدفين', few: 'أهداف', many: 'هدف');
+  static const reps = ArabicNoun(one: 'عدة واحدة', two: 'عدتين', few: 'عدات', many: 'عدة');
 
   /// "أسبوع واحد", "أسبوعين", "4 أسابيع", "12 أسبوع".
-  String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${n >= 3 && n <= 10 ? few : many}' };
+  String of(int n) => switch (n) { 1 => one, 2 => two, _ => '$n ${beside(n)}' };
+
+  /// The word alone, for a number already printed next to it: "4 من 12 تمرين".
+  String beside(int n) => n >= 3 && n <= 10 ? few : many;
 }
 
 final _deskPackageName = RegExp(r'^(Free|Custom|Trial): (\d+) (?:free )?sessions$');

@@ -93,9 +93,8 @@ const _Wording _frozen = (ar: 'عضوية هذا العضو مجمدة ولا ي
 /// reads "check your data" in Arabic and blames the desk; nothing is wrong with its data.
 const _Wording _sessionReviewed = (ar: 'الحصة دي اتراجعت خلاص.', en: 'This session was already reviewed.');
 
-/// Whether [error] is the server refusing a second decision on a reviewed session. The
-/// code is lost on a 400 (the client files it as a validation error), so the server's
-/// sentence counts as well: both are looked up the way the text is.
+/// Whether [error] is the server refusing a second decision on a reviewed session, by its
+/// code or, from an older server, its sentence: both are looked up the way the text is.
 bool sessionAlreadyReviewed(Object error) => error is ApiException && _known(error) == _sessionReviewed;
 
 const Map<int, _Wording> _byStatus = {

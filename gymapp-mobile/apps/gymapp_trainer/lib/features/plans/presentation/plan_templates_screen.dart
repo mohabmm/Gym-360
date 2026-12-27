@@ -7,6 +7,7 @@ import '../../../core/router.dart';
 import '../data/plan_api.dart';
 import '../data/plan_draft.dart';
 import 'plan_builder_screen.dart';
+import 'plan_flow.dart';
 import 'ready_programs_section.dart';
 import 'start_plan_sheet.dart';
 import 'trainer_plan_strings.dart';
@@ -81,9 +82,9 @@ class PlanTemplatesScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
             children: [
-              for (final t in list) PlanTemplateTile(template: t, strings: s, onTap: () => _open(context, ref, s, t)),
+              for (final t in list) PlanTemplateTile(template: t, strings: s, onTap: () => openPlanOrSay(context, () => _open(context, ref, s, t))),
               const SizedBox(height: 16),
-              ReadyProgramsSection(strings: s, onTap: (p) => _openProgram(context, ref, p)),
+              ReadyProgramsSection(strings: s, onTap: (p) => openPlanOrSay(context, () => _openProgram(context, ref, p))),
             ],
           ),
         ),

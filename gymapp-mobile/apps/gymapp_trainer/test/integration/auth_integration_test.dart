@@ -1,191 +1,154 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
+import 'package:gymapp_trainer/core/providers.dart';
 
+import 'helpers/fake_secure_storage.dart';
 import 'helpers/sample_payloads.dart';
 import 'helpers/test_api_client.dart';
 
-/// Covers every auth-related screen the trainer app exposes:
-/// LoginScreen, RegisterScreen, PendingApprovalScreen (profile refresh),
-/// and the GET /profile call used by AuthNotifier._checkAuth.
-///
-/// Each test locks down the HTTP contract: method, path, query, headers,
-/// request body, parsed response model.
+/// Signing in and registering through the app's own sign-in code. (These tests used to send the
+/// requests themselves: nobody checked that the login is kept, or that only coaches get in.)
+late TestApiClient t;
+late ProviderContainer app;
+
+FakeSecureStorage get _phone => t.storage;
+
+void _serverAnswersLogin({String role = 'Trainer', String? gymId = 'gym-1', List<Object>? memberships}) {
+  final user = {...Samples.trainerUser(), 'role': role, 'gymId': gymId};
+  if (memberships != null) user['gymMemberships'] = memberships;
+  t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.ok({...Samples.authResponse(), 'user': user}));
+}
+
+Future<void> _signIn() => app.read(authProvider.notifier).login('coach@test.local', 'p@ss1234');
+
 void main() {
-  late TestApiClient t;
+  setUp(() async {
+    t = buildTestApiClient(session: TestSession.anonymous);
+    await t.storage.clearAll();
+    app = ProviderContainer(overrides: [
+      secureStorageProvider.overrideWithValue(t.storage),
+      apiClientProvider.overrideWithValue(t.apiClient),
+      telemetryServiceProvider.overrideWithValue(
+          TelemetryService(appName: 'test', baseUrl: 'https://telemetry.invalid', storage: t.storage, enabled: false)),
+    ]);
+    addTearDown(app.dispose);
+  });
+  _loginTests();
+  _registerTests();
+  _reopenTests();
+}
 
-  setUp(() {
-    t = buildTestApiClient(
-      // login / register run BEFORE the user is authenticated — start clean.
-      session: TestSession.anonymous,
-    );
+void _loginTests() {
+  test('a coach who signs in is in, stays signed in on this phone, and works in their gym', () async {
+    _serverAnswersLogin();
+
+    await _signIn();
+    await pumpEventQueue();
+
+    final sent = t.requestWhere(method: 'POST', path: '/api/v1/identity/login');
+    expect(sent.bodyAsMap, {'email': 'coach@test.local', 'password': 'p@ss1234'});
+    expect(sent.header('authorization'), anyOf(isNull, isEmpty));
+    expect(app.read(authProvider).status, AuthStatus.authenticated);
+    expect(await _phone.getAccessToken(), 'new-access-token');
+    expect(await _phone.getRefreshToken(), 'new-refresh-token');
+    expect(await _phone.getUserId(), 'trainer-1');
+    expect(app.read(activeGymIdProvider), 'gym-1');
+    expect(await _phone.getCurrentGymId(), isNotNull, reason: 'the next start opens the same gym');
   });
 
-  group('LoginScreen — POST /identity/login', () {
-    test('sends email+password and parses tokens + trainer user', () async {
-      t.adapter.onPost(
-        ApiEndpoints.login,
-        respond: (_) => t.adapter.ok(Samples.authResponse()),
-      );
+  for (final (role, code) in const [('Trainee', 'ROLE_TRAINEE_NOT_ALLOWED'), ('GymOwner', 'ROLE_NOT_ALLOWED')]) {
+    test('a $role is told this app is for coaches, and nothing of their login stays on the phone', () async {
+      _serverAnswersLogin(role: role);
 
-      final result = await t.apiClient.post<AuthResponse>(
-        ApiEndpoints.login,
-        data: const LoginRequest(
-          email: 'coach@test.local',
-          password: 'p@ss1234',
-        ).toJson(),
-        parser: (data) => AuthResponse.fromJson(data as Map<String, dynamic>),
-      );
+      await expectLater(_signIn(), throwsA(isA<ApiException>().having((e) => e.errorCode, 'code', code)));
 
-      final req = t.onlyRequest;
-      expect(req.method, 'POST');
-      expect(req.path, '/api/v1/identity/login');
-      expect(req.bodyAsMap, {
-        'email': 'coach@test.local',
-        'password': 'p@ss1234',
-      });
-      // Public endpoint — no bearer header should be attached.
-      expect(req.header('authorization'), anyOf(isNull, isEmpty));
-      expect(result.accessToken, 'new-access-token');
-      expect(result.user.id, 'trainer-1');
-      expect(result.user.role, 'Trainer');
-      expect(result.user.gymMemberships, hasLength(2));
+      expect(app.read(authProvider).status, AuthStatus.unauthenticated);
+      expect(await _phone.getAccessToken(), isNull);
+      expect(await _phone.getUserId(), isNull);
     });
+  }
 
-    test('401 surfaces as UnauthorizedException', () async {
-      t.adapter.onPost(
-        ApiEndpoints.login,
-        respond: (_) => t.adapter.error(
-          401,
-          code: 'INVALID_CREDENTIALS',
-          message: 'Wrong email or password',
-        ),
-      );
+  test('a wrong password signs nobody in', () async {
+    t.adapter.onPost(ApiEndpoints.login, respond: (_) => t.adapter.error(401, code: 'INVALID_CREDENTIALS'));
 
-      await expectLater(
-        t.apiClient.post<AuthResponse>(
-          ApiEndpoints.login,
-          data: const LoginRequest(email: 'x@y.z', password: 'bad').toJson(),
-          parser: (d) => AuthResponse.fromJson(d as Map<String, dynamic>),
-        ),
-        throwsA(isA<UnauthorizedException>()),
-      );
-    });
+    await expectLater(_signIn(), throwsA(isA<UnauthorizedException>()));
+
+    expect(app.read(authProvider).status, AuthStatus.unauthenticated);
+    expect(await _phone.getAccessToken(), isNull);
   });
 
-  group('RegisterScreen — POST /identity/register', () {
-    test('sends trainer registration payload with PDPL consent', () async {
-      t.adapter.onPost(
-        ApiEndpoints.register,
-        respond: (_) => t.adapter.ok(Samples.authResponse()),
-      );
+  test("when the server names no gym, the first gym of the coach's memberships is used", () async {
+    _serverAnswersLogin(gymId: '', memberships: [
+      {'id': 'm1', 'gymId': 'gym-7', 'gymName': 'First', 'membershipType': 'TrainerStaff', 'status': 'Active'},
+      {'id': 'm2', 'gymId': 'gym-8', 'gymName': 'Second', 'membershipType': 'TrainerStaff', 'status': 'Active'},
+    ]);
 
-      await t.apiClient.post<AuthResponse>(
-        ApiEndpoints.register,
-        data: const RegisterRequest(
-          email: 'new-coach@test.local',
-          password: 'Strong#123',
-          firstName: 'Omar',
-          lastName: 'Hassan',
-          phone: '+201000000001',
-          role: 'Trainer',
-          dataProcessingConsent: true,
-          marketingConsent: false,
-        ).toJson(),
-        parser: (data) => AuthResponse.fromJson(data as Map<String, dynamic>),
-      );
+    await _signIn();
 
-      final body = t.onlyRequest.bodyAsMap!;
-      expect(body['email'], 'new-coach@test.local');
-      expect(body['role'], 'Trainer');
-      expect(body['dataProcessingConsent'], true);
-      expect(body['marketingConsent'], false);
-      expect(body['firstName'], 'Omar');
-      expect(body['phone'], '+201000000001');
-    });
+    expect(app.read(activeGymIdProvider), 'gym-7');
+  });
+}
 
-    test('400 validation error maps to ValidationException with field errors',
-        () async {
-      t.adapter.onPost(
-        ApiEndpoints.register,
+void _registerTests() {
+  const request = RegisterRequest(
+    email: 'new-coach@test.local',
+    password: 'Strong#123',
+    firstName: 'Omar',
+    lastName: 'Hassan',
+    phone: '+201000000001',
+    role: 'GymOwner',
+    dataProcessingConsent: true,
+    marketingConsent: false,
+  );
+
+  test('registering in the coach app always asks for a coach account, with the consents as given', () async {
+    t.adapter.onPost(ApiEndpoints.register, respond: (_) => t.adapter.ok(Samples.authResponse()));
+
+    await app.read(authProvider.notifier).register(request);
+
+    final body = t.requestWhere(method: 'POST', path: '/api/v1/identity/register').bodyAsMap!;
+    expect(body['role'], 'Trainer');
+    expect((body['dataProcessingConsent'], body['marketingConsent']), (true, false));
+    expect((body['firstName'], body['lastName'], body['phone']), ('Omar', 'Hassan', '+201000000001'));
+    expect(await _phone.getAccessToken(), 'new-access-token');
+  });
+
+  test('a refused registration names each field that is wrong, and signs nobody in', () async {
+    Map<String, Object> wrong(String field, String message) =>
+        {'code': 'VALIDATION_ERROR', 'message': message, 'meta': {'field': field}};
+    t.adapter.onPost(ApiEndpoints.register,
         respond: (_) => t.adapter.rawResponse(400, {
-          'data': null,
-          'message': 'Validation failed',
-          'errors': [
-            {
-              'code': 'VALIDATION_ERROR',
-              'message': 'Email is already taken',
-              'meta': {'field': 'Email'},
-            },
-            {
-              'code': 'VALIDATION_ERROR',
-              'message': 'Password must be 8+ chars',
-              'meta': {'field': 'Password'},
-            },
-          ],
-        }),
-      );
+              'data': null,
+              'message': 'Validation failed',
+              'errors': [wrong('Email', 'Email is already taken'), wrong('Password', 'Password must be 8+ chars')],
+            }));
 
-      try {
-        await t.apiClient.post<AuthResponse>(
-          ApiEndpoints.register,
-          data: const RegisterRequest(
-            email: 'bad',
-            password: 'x',
-            firstName: 'a',
-            lastName: 'b',
-            phone: '1',
-            role: 'Trainer',
-            dataProcessingConsent: true,
-          ).toJson(),
-          parser: (d) => AuthResponse.fromJson(d as Map<String, dynamic>),
-        );
-        fail('expected ValidationException');
-      } on ValidationException catch (e) {
-        expect(e.fieldErrors['Email'], 'Email is already taken');
-        expect(e.fieldErrors['Password'], contains('8+'));
-      }
-    });
+    await expectLater(
+      app.read(authProvider.notifier).register(request),
+      throwsA(isA<ValidationException>().having((e) => e.fieldErrors, 'fields', {
+        'Email': 'Email is already taken',
+        'Password': 'Password must be 8+ chars',
+      })),
+    );
+
+    expect(app.read(authProvider).status, isNot(AuthStatus.authenticated));
+    expect(await _phone.getAccessToken(), isNull);
   });
+}
 
-  group('PendingApprovalScreen / AuthNotifier — GET /identity/profile', () {
-    test('attaches bearer + X-Gym-Id and parses trainer profile', () async {
-      // Authenticated client for this test.
-      final authed = buildTestApiClient();
-      authed.adapter.onGet(
-        ApiEndpoints.profile,
-        respond: (_) => authed.adapter.ok(Samples.trainerUser()),
-      );
+void _reopenTests() {
+  for (final (status, expected) in const [('Active', AuthStatus.authenticated), ('pending', AuthStatus.pending)]) {
+    test('opening the app again asks the server who the coach is: $status', () async {
+      _serverAnswersLogin();
+      t.adapter.onGet(ApiEndpoints.profile, respond: (_) => t.adapter.ok({...Samples.trainerUser(), 'status': status}));
+      await _signIn();
 
-      final user = await authed.apiClient.get<UserModel>(
-        ApiEndpoints.profile,
-        parser: (d) => UserModel.fromJson(d as Map<String, dynamic>),
-      );
+      await app.read(authProvider.notifier).refreshProfile();
 
-      final req = authed.onlyRequest;
-      expect(req.method, 'GET');
-      expect(req.path, '/api/v1/identity/profile');
-      expect(req.header('authorization'), 'Bearer $kAccessToken');
-      expect(req.header('x-gym-id'), kGymId);
-      expect(user.id, kTrainerId);
-      expect(user.role, 'Trainer');
+      final asked = t.requestWhere(method: 'GET', path: '/api/v1/identity/profile');
+      expect((asked.header('authorization'), asked.header('x-gym-id')), ('Bearer new-access-token', kGymId));
+      expect(app.read(authProvider).status, expected);
     });
-
-    test('pending trainer returns status="pending" (gym-owner approval flow)',
-        () async {
-      final authed = buildTestApiClient();
-      authed.adapter.onGet(
-        ApiEndpoints.profile,
-        respond: (_) => authed.adapter.ok({
-          ...Samples.trainerUser(),
-          'status': 'pending',
-        }),
-      );
-
-      final user = await authed.apiClient.get<UserModel>(
-        ApiEndpoints.profile,
-        parser: (d) => UserModel.fromJson(d as Map<String, dynamic>),
-      );
-      expect(user.status, 'pending');
-    });
-  });
+  }
 }

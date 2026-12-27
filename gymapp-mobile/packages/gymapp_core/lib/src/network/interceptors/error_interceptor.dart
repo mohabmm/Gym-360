@@ -151,6 +151,7 @@ class ErrorInterceptor extends Interceptor {
           message: parsed.message,
           fieldErrors: parsed.fieldErrors,
           errors: parsed.messages,
+          code: parsed.errorCode,
         );
       case 401:
         return UnauthorizedException(message: parsed.message);

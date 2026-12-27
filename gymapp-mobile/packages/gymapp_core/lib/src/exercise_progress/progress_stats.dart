@@ -135,8 +135,12 @@ class WeeklyStreak {
 
   const WeeklyStreak({this.current = 0, this.best = 0});
 
-  factory WeeklyStreak.of(ExerciseProgressModel board, DateTime now) {
-    final weeks = board.sessions.map((s) => _weekStart(s.date)).toSet();
+  /// Over the sessions on the coach's board: those with recorded exercises.
+  factory WeeklyStreak.of(ExerciseProgressModel board, DateTime now) =>
+      WeeklyStreak.ofDays(board.sessions.map((s) => s.date), now);
+
+  factory WeeklyStreak.ofDays(Iterable<DateTime> trainedOn, DateTime now) {
+    final weeks = trainedOn.map(_weekStart).toSet();
     if (weeks.isEmpty) return const WeeklyStreak();
 
     final sorted = weeks.toList()..sort();

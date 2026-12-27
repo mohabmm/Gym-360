@@ -317,6 +317,9 @@ String localizeLoginError(ApiException e, bool isArabic) {
         ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
         : 'Incorrect email or password.';
   }
+  if (isArabic && e.errorCode == 'WRONG_APP_FOR_ROLE') {
+    return 'الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.';
+  }
   // A dropped connection or a slow server reads in the member's language, not as a raw error.
   return ConnectionErrorText.of(e, isArabic: isArabic) ?? e.message;
 }

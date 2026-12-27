@@ -112,7 +112,7 @@ void main() {
       final board = trialBoard();
 
       expect(const ExerciseProgressStrings(true).headline(BoardInsight.of(board, ProgressGoalType.buildMuscle)),
-          'أصبحت أقوى في 1 من 1 تمارين');
+          'أصبحت أقوى في 1 من 1 تمرين');
       expect(const ExerciseProgressStrings(false).change(LeadChange.of(board.exercises.first, ExerciseLead.weight)),
           '60 kg → 62.5 kg in 2 sessions (+4.2%)');
     });

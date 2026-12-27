@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/number_input.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/auth_providers.dart';
@@ -168,9 +168,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 controller: _heightController,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
+                inputFormatters: [decimalInput],
                 prefixIcon: const Icon(Icons.height),
               ),
               const SizedBox(height: 16),
@@ -182,9 +180,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                 controller: _weightController,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
+                inputFormatters: [decimalInput],
                 prefixIcon: const Icon(Icons.monitor_weight_outlined),
               ),
               const SizedBox(height: 24),

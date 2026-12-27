@@ -37,7 +37,7 @@ class _ReadyProgramsSectionState extends ConsumerState<ReadyProgramsSection> {
       ),
       programs.when(
         loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-        error: (_, __) => Padding(padding: const EdgeInsets.all(16), child: Text(s.saveFailed)),
+        error: (_, __) => PlansLoadFailed(onRetry: () => ref.invalidate(planProgramsProvider)),
         data: (list) => Column(children: [
           for (final p in list.where((p) => _category == null || p.category == _category))
             ReadyProgramTile(program: p, strings: s, onTap: () => widget.onTap(p)),
@@ -77,4 +77,22 @@ class ReadyProgramTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A list of ready programs or templates that could not be loaded, with a retry.
+class PlansLoadFailed extends StatelessWidget {
+  final VoidCallback onRetry;
+
+  const PlansLoadFailed({super.key, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: AppErrorWidget(
+          compact: true,
+          message: "Couldn't load the plans",
+          messageAr: 'ما قدرناش نجيب الخطط',
+          onRetry: onRetry,
+        ),
+      );
 }

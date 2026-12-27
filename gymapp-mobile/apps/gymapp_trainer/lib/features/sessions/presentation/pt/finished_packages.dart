@@ -9,6 +9,10 @@ import '../../../revenue/presentation/providers/revenue_providers.dart';
 
 bool _isArabic(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
 
+/// The template the server gives packages brought in from a gym's old records: sold before the gym
+/// joined, so they carry no price here.
+const importedPackageTemplateId = 'ffffffff-ffff-ffff-ffff-fffffffffffe';
+
 /// Where a client stands with this coach's packages.
 enum ClientSessionsLeft {
   /// Packages not loaded (or the client has none with this coach): nothing to say.
@@ -20,7 +24,7 @@ enum ClientSessionsLeft {
   /// The paid package ran out and nothing active is left: the desk has to renew it.
   finishedPaid,
 
-  /// The free trial sessions are used up and there is no paid package yet.
+  /// The free trial sessions are used up and the client never bought a package.
   finishedTrial,
 }
 
@@ -30,8 +34,14 @@ ClientSessionsLeft sessionsLeftFor(List<SessionPackageModel>? all, String member
   if (mine.isEmpty) return ClientSessionsLeft.unknown;
   final canLog = mine.any((p) => p.status.toLowerCase() == 'active' && p.remainingSessions > 0);
   if (canLog) return ClientSessionsLeft.some;
-  return mine.any((p) => !p.isTrial) ? ClientSessionsLeft.finishedPaid : ClientSessionsLeft.finishedTrial;
+  final triedOnly = mine.any((p) => p.isTrial) && !mine.any(_wasBought);
+  return triedOnly ? ClientSessionsLeft.finishedTrial : ClientSessionsLeft.finishedPaid;
 }
+
+/// The server's rule for its own follow-up list: sessions the desk gave away (price 0) are not a
+/// purchase, a package from the gym's old records is.
+bool _wasBought(SessionPackageModel p) =>
+    !p.isTrial && (p.totalPrice?.amount != 0 || p.templateId.toLowerCase() == importedPackageTemplateId);
 
 final clientSessionsLeftProvider = Provider.autoDispose.family<ClientSessionsLeft, String>(
     (ref, memberId) => sessionsLeftFor(ref.watch(allClientPackagesProvider).valueOrNull, memberId));

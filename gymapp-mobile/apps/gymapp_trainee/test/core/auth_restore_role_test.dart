@@ -87,6 +87,16 @@ void main() {
     expect(state.user?.role, 'trainee');
   });
 
+  test('a member who opened the app once with a connection gets in later without one', () async {
+    await restore(profileRole: 'Trainee');
+    t = buildTestApiClient();
+
+    final offline = await restore();
+
+    expect(offline.status, AuthStatus.authenticated);
+    expect((offline.user?.id, offline.currentGymId), ('user-1', 'gym-1'));
+  });
+
   // The profile endpoint names roles the way the server's own list spells them
   // (Trainee, GymStaff), not in the lower case of the sign-in answer.
   test('the server profile spelling "Trainee" reopens the saved login', () async {

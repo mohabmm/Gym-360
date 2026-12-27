@@ -8,6 +8,7 @@ import '../progress_stats.dart';
 import '../progress_strings.dart';
 import '../session_summary_model.dart';
 import '../../theme/surface_tones.dart';
+import '../../utils/extensions.dart';
 
 /// The month's sessions, newest first, grouped by week ("This week · 3 sessions"); each card opens
 /// the session's recap.
@@ -63,16 +64,13 @@ class SessionFeed extends StatelessWidget {
     return [for (final start in starts) (start: start, sessions: byWeek[start]!)];
   }
 
-  DateTime _weekStart(DateTime d) {
-    final day = DateTime(d.year, d.month, d.day);
-    return day.subtract(Duration(days: (day.weekday - strings.firstWeekday + 7) % 7));
-  }
+  DateTime _weekStart(DateTime d) => d.daysBefore((d.weekday - strings.firstWeekday + 7) % 7);
 
   String _title(DateTime start) {
     final current = _weekStart(now);
     if (start == current) return strings.thisWeek;
-    if (start == current.subtract(const Duration(days: 7))) return strings.lastWeek;
-    return strings.weekRange(start, start.add(const Duration(days: 6)));
+    if (start == current.daysBefore(7)) return strings.lastWeek;
+    return strings.weekRange(start, start.daysBefore(-6));
   }
 }
 
