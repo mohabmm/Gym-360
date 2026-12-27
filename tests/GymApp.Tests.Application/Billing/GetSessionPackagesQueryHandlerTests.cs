@@ -14,10 +14,11 @@ public class GetSessionPackagesQueryHandlerTests
     private readonly ISessionPackageRepository _packageRepository = Substitute.For<ISessionPackageRepository>();
     private readonly GetSessionPackagesQueryHandler _handler;
     private readonly Guid _gymId = Guid.NewGuid();
+    private readonly Guid _mona = Guid.NewGuid();
 
     public GetSessionPackagesQueryHandlerTests()
     {
-        _handler = new GetSessionPackagesQueryHandler(_packageRepository);
+        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel")));
     }
 
     private SessionPackage Package(Guid? trainerId = null, Guid? memberId = null) =>
@@ -48,6 +49,19 @@ public class GetSessionPackagesQueryHandlerTests
         result.Value.Should().HaveCount(2);
         await _packageRepository.DidNotReceive()
             .GetByTrainerAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    // The site's Packages tab showed "—" for every member, because the name was never sent.
+    [Fact]
+    public async Task Each_package_carries_its_members_name_and_none_when_the_account_is_gone()
+    {
+        var (monas, unknown) = (Package(memberId: _mona), Package());
+        _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>()).Returns(new[] { monas, unknown });
+
+        var result = await _handler.Handle(
+            new GetSessionPackagesQuery(_gymId, null, null, null), CancellationToken.None);
+
+        result.Value.Select(p => (p.Id, p.MemberName)).Should().Equal((monas.Id, "Mona Adel"), (unknown.Id, null));
     }
 
     [Fact]

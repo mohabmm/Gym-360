@@ -1,5 +1,6 @@
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Tests.Application.Billing;
 
@@ -24,6 +25,18 @@ internal static class BillingSamples
             TotalPrice = Money.Create(200m * sessions),
             AssignedBy = Guid.NewGuid(),
         });
+
+    /// <summary>The names the gym's lists look up by user id; anyone else is unknown.</summary>
+    public static IUserDisplayLookup Names(params (Guid UserId, string FullName)[] people)
+    {
+        var lookup = Substitute.For<IUserDisplayLookup>();
+        lookup.GetDisplayNamesAsync(default!, default).ReturnsForAnyArgs(call => people
+            .Where(p => call.Arg<IEnumerable<Guid>>().Contains(p.UserId))
+            .ToDictionary(p => p.UserId, p => new UserDisplay(p.UserId, p.FullName, PhotoUrl: null)));
+        return lookup;
+    }
+
+    public static IUserDisplayLookup NoNames() => Names();
 
     public static SessionPackage UsedUp(this SessionPackage package)
     {
