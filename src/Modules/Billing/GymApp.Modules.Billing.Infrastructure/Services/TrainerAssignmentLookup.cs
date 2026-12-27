@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Infrastructure.Data;
+using GymApp.Modules.Gyms.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Billing.Infrastructure.Services;
@@ -8,10 +9,12 @@ namespace GymApp.Modules.Billing.Infrastructure.Services;
 internal sealed class TrainerAssignmentLookup : ITrainerAssignmentLookup
 {
     private readonly BillingDbContext _dbContext;
+    private readonly IGymMembershipChecker _gym;
 
-    public TrainerAssignmentLookup(BillingDbContext dbContext)
+    public TrainerAssignmentLookup(BillingDbContext dbContext, IGymMembershipChecker gym)
     {
         _dbContext = dbContext;
+        _gym = gym;
     }
 
     public async Task<IReadOnlyDictionary<Guid, Guid>> GetAssignedTrainersAsync(
@@ -46,7 +49,7 @@ internal sealed class TrainerAssignmentLookup : ITrainerAssignmentLookup
         Guid gymId,
         CancellationToken cancellationToken = default)
     {
-        return await _dbContext.SessionPackages
+        var onPackages = await _dbContext.SessionPackages
             .AsNoTracking()
             .Where(p => p.TrainerId == trainerId
                         && p.GymId == gymId
@@ -54,6 +57,8 @@ internal sealed class TrainerAssignmentLookup : ITrainerAssignmentLookup
             .Select(p => p.MemberId)
             .Distinct()
             .ToListAsync(cancellationToken);
+
+        return onPackages.Intersect(await _gym.GetMemberIdsAsync(gymId, cancellationToken)).ToList();
     }
 
     public Task<bool> IsClientOfTrainerAsync(

@@ -136,6 +136,7 @@ public sealed class CommunicationIntegrationTests : BaseIntegrationTest
     {
         var chat = await OpenChatAsync(_memberApp, _coach);
         Guid second = Guid.NewGuid(), notHers = Guid.NewGuid();
+        await GymSeed.WithMembersAsync(Factory.Services, _gym, _member, second, notHers);
         foreach (var client in new[] { _member, second })
             await CoachClientSeed.AssignPackageAsync(Scope.ServiceProvider, new(_gym, _coach, client));
 

@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Modules.Gyms.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Infrastructure.Data;
 using GymApp.Tests.Integration.Abstractions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Pt;
 
@@ -57,6 +61,32 @@ public sealed class RecordPastSessionIntegrationTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync()).Should().Contain("Scheduling.QuickLog.TooOld");
+    }
+
+    // The gym removed the client while sessions were left: the coach's home kept asking for a plan for
+    // someone whose page says "not found", and his recorded sessions were still counted and paid.
+    [Fact]
+    public async Task A_client_the_gym_removed_leaves_the_coachs_lists_and_no_session_is_recorded_for_them()
+    {
+        var coach = await ArrangeAsync(sessions: 4);
+        (await ClientsInOverviewAsync(coach)).Should().Be(1);
+
+        await RemoveTraineeAsync();
+
+        (await RecordAsync(coach, CairoToday().AddDays(-1), "18:00:00")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await ClientsInOverviewAsync(coach)).Should().Be(0);
+    }
+
+    private static async Task<int> ClientsInOverviewAsync(HttpClient coach) =>
+        (await PtTestGym.DataAsync(coach, "api/v1/training/coach/plan-overview")).GetProperty("clients").GetArrayLength();
+
+    private async Task RemoveTraineeAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
+        var gym = (await gyms.Gyms.ToListAsync()).Single(g => g.MemberIds.Contains(new MemberId(_traineeId)));
+        gym.RemoveMember(new MemberId(_traineeId));
+        await gyms.SaveChangesAsync();
     }
 
     [Fact]

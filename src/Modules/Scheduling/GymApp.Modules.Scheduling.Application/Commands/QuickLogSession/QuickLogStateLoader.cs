@@ -41,8 +41,10 @@ internal sealed class QuickLogStateLoader
         var nowUtc = _clock.UtcNow;
         var nowLocal = QuickLogSchedule.NowLocal(nowUtc);
         var schedule = QuickLogSchedule.Resolve(request, nowLocal);
-        var remaining = await RemainingAsync(request, cancellationToken);
+        // Counted after looking for the session: another copy of this tap may be saved in between, and
+        // its session must be off the number the coach reads.
         var recent = await FindAlreadyLoggedAsync(request, schedule, nowUtc - doubleTapWindow, cancellationToken);
+        var remaining = await RemainingAsync(request, cancellationToken);
         return new QuickLogState(nowLocal, schedule, remaining, recent);
     }
 

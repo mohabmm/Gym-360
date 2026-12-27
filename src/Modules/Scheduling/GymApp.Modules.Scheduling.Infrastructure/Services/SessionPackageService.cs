@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GymApp.Modules.Billing.Shared;
 using GymApp.Modules.Scheduling.Application.Contracts;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence;
@@ -17,10 +18,12 @@ internal sealed class SessionPackageService : ISessionPackageService
     };
 
     private readonly SchedulingDbContext _dbContext;
+    private readonly ITrainerAssignmentLookup _clients;
 
-    public SessionPackageService(SchedulingDbContext dbContext)
+    public SessionPackageService(SchedulingDbContext dbContext, ITrainerAssignmentLookup clients)
     {
         _dbContext = dbContext;
+        _clients = clients;
     }
 
     public async Task<SessionPackageStatusDto?> GetPackageStatusAsync(
@@ -79,12 +82,17 @@ internal sealed class SessionPackageService : ISessionPackageService
             .Select(p => p.RemainingSessions)
             .ToListAsync(cancellationToken);
 
-        if (remaining.Count == 0)
+        if (remaining.Count == 0 || !await IsStillInTheGymAsync(memberId, trainerId, gymId, cancellationToken))
             return null;
 
         var waiting = await CountRecordedNotYetTakenOffAsync(memberId, trainerId, cancellationToken);
         return Math.Max(0, remaining.Sum() - waiting);
     }
+
+    // The gym may remove a member who still has sessions left.
+    private async Task<bool> IsStillInTheGymAsync(
+        Guid memberId, Guid trainerId, Guid gymId, CancellationToken cancellationToken) =>
+        (await _clients.GetClientsForTrainerAsync(trainerId, gymId, cancellationToken)).Contains(memberId);
 
     /// <summary>
     /// Billing takes a recorded session off the package a few seconds later, when the outbox delivers

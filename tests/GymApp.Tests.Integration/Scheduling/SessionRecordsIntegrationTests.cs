@@ -97,6 +97,7 @@ public sealed class SessionRecordsIntegrationTests : BaseIntegrationTest
     public async Task Sessions_already_booked_are_taken_off_what_a_member_can_still_book()
     {
         var packages = GetService<ISessionPackageService>();
+        await GymSeed.WithMembersAsync(Factory.Services, _gym, _member);
         (await packages.GetBookableSessionsAsync(_member, _gym)).Should().Be(0);
         var ended = Package(6);
         ended.Expire();

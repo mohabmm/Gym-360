@@ -16,7 +16,8 @@ public interface ITrainerAssignmentLookup
     /// <summary>
     /// Reverse of <see cref="GetAssignedTrainersAsync"/>: returns the distinct
     /// MemberIds with an Active session package booked against this trainer
-    /// in the given gym. Empty when the trainer has no live clients.
+    /// in the given gym. Someone the gym removed is no client, whatever sessions they had left.
+    /// Empty when the trainer has no live clients.
     /// </summary>
     Task<IReadOnlyList<Guid>> GetClientsForTrainerAsync(
         Guid trainerId,
