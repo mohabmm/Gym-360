@@ -147,19 +147,33 @@ public class CreateMemberByStaffCommandValidatorTests
     public void Valid_email_passes() =>
         _validator.Validate(With("sara@example.com")).IsValid.Should().BeTrue();
 
+    private static readonly CreateMemberByStaffCommand Sara = With("sara@example.com");
+
     // Reception's form: a name, a phone, and a national ID only when it is a full one.
+    public static TheoryData<CreateMemberByStaffCommand> Complete => new()
+    {
+        Sara with { Phone = "1234567" },
+        Sara with { NationalId = "" },
+        Sara with { NationalId = "29805200101234" },
+    };
+
+    public static TheoryData<CreateMemberByStaffCommand> Incomplete => new()
+    {
+        Sara with { FirstName = "" },
+        Sara with { LastName = "" },
+        Sara with { Phone = "" },
+        Sara with { Phone = "123456" },
+        Sara with { NationalId = "2980520010123" },
+        Sara with { NationalId = "2980520010123X" },
+    };
+
     [Theory]
-    [InlineData("", "Member", "01001596189", null, false)]
-    [InlineData("Sara", "", "01001596189", null, false)]
-    [InlineData("Sara", "Member", "", null, false)]
-    [InlineData("Sara", "Member", "123456", null, false)]
-    [InlineData("Sara", "Member", "1234567", null, true)]
-    [InlineData("Sara", "Member", "01001596189", "", true)]
-    [InlineData("Sara", "Member", "01001596189", "29805200101234", true)]
-    [InlineData("Sara", "Member", "01001596189", "2980520010123", false)]
-    [InlineData("Sara", "Member", "01001596189", "2980520010123X", false)]
-    public void The_form_needs_a_name_a_phone_and_a_whole_national_id_if_any(
-        string first, string last, string phone, string? nationalId, bool valid) =>
-        _validator.Validate(new CreateMemberByStaffCommand(first, last, phone, "sara@example.com", nationalId))
-            .IsValid.Should().Be(valid);
+    [MemberData(nameof(Complete))]
+    public void A_form_with_a_name_a_phone_and_a_whole_national_id_if_any_is_accepted(CreateMemberByStaffCommand form) =>
+        _validator.Validate(form).IsValid.Should().BeTrue();
+
+    [Theory]
+    [MemberData(nameof(Incomplete))]
+    public void A_form_without_a_name_a_phone_or_with_a_broken_national_id_is_refused(CreateMemberByStaffCommand form) =>
+        _validator.Validate(form).IsValid.Should().BeFalse();
 }

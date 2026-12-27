@@ -45,53 +45,63 @@ public class GymRosterCommandTests
     private Task ShouldBeSavedAsync(int times = 1) =>
         _unitOfWork.Received(times).SaveChangesAsync(Arg.Any<CancellationToken>());
 
-    private void PlanAllows(int people, int alreadyThere)
+    public enum Newcomer { Member, Coach, Staff }
+
+    /// <summary>Someone who joins a gym whose plan pays for so many people, with so many already there.</summary>
+    public sealed record Joining(Newcomer Who, int Allowed, int AlreadyThere, bool IsAdded);
+
+    // The plan pays for a number of people. The last paid place can be filled, the next is
+    // refused, and a plan with no limit (0) never refuses.
+    public static TheoryData<Joining> PlanPlaces => new()
     {
-        _plan.GetMemberLimitAsync(default, default).ReturnsForAnyArgs(people);
-        _plan.GetTrainerLimitAsync(default, default).ReturnsForAnyArgs(people);
-        _plan.GetStaffLimitAsync(default, default).ReturnsForAnyArgs(people);
-        _counts.GetMemberCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
-        _counts.GetTrainerCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
-        _counts.GetStaffCountAsync(default!, default).ReturnsForAnyArgs(alreadyThere);
+        new Joining(Newcomer.Member, Allowed: 100, AlreadyThere: 99, IsAdded: true),
+        new Joining(Newcomer.Member, Allowed: 100, AlreadyThere: 100, IsAdded: false),
+        new Joining(Newcomer.Member, Allowed: 0, AlreadyThere: 5000, IsAdded: true),
+        new Joining(Newcomer.Coach, Allowed: 10, AlreadyThere: 9, IsAdded: true),
+        new Joining(Newcomer.Coach, Allowed: 10, AlreadyThere: 10, IsAdded: false),
+        new Joining(Newcomer.Coach, Allowed: 0, AlreadyThere: 70, IsAdded: true),
+        new Joining(Newcomer.Staff, Allowed: 3, AlreadyThere: 2, IsAdded: true),
+        new Joining(Newcomer.Staff, Allowed: 3, AlreadyThere: 3, IsAdded: false),
+        new Joining(Newcomer.Staff, Allowed: 0, AlreadyThere: 40, IsAdded: true),
+    };
+
+    private void PlanAllows(Joining joining)
+    {
+        _plan.GetMemberLimitAsync(default, default).ReturnsForAnyArgs(joining.Allowed);
+        _plan.GetTrainerLimitAsync(default, default).ReturnsForAnyArgs(joining.Allowed);
+        _plan.GetStaffLimitAsync(default, default).ReturnsForAnyArgs(joining.Allowed);
+        _counts.GetMemberCountAsync(default!, default).ReturnsForAnyArgs(joining.AlreadyThere);
+        _counts.GetTrainerCountAsync(default!, default).ReturnsForAnyArgs(joining.AlreadyThere);
+        _counts.GetStaffCountAsync(default!, default).ReturnsForAnyArgs(joining.AlreadyThere);
     }
 
     private Task<Result> AddStaffAsync(string role) =>
         new AddStaffCommandHandler(_gyms, _staff, new GymSeatLimitChecker(_plan, _counts), _unitOfWork, _events)
             .Handle(new AddStaffCommand(_gym.Id, _person, role), CancellationToken.None);
 
-    private Task<Result> AddAsync(string kind)
+    private Task<Result> AddAsync(Newcomer who)
     {
         var seats = new GymSeatLimitChecker(_plan, _counts);
-        return kind switch
+        return who switch
         {
-            "member" => new AddMemberCommandHandler(_gyms, seats, _directory, _unitOfWork, _events)
+            Newcomer.Member => new AddMemberCommandHandler(_gyms, seats, _directory, _unitOfWork, _events)
                 .Handle(new AddMemberCommand(_gym.Id, _person, "Mixed", null), CancellationToken.None),
-            "coach" => new AddTrainerCommandHandler(_gyms, seats, _requests, _unitOfWork, _events)
+            Newcomer.Coach => new AddTrainerCommandHandler(_gyms, seats, _requests, _unitOfWork, _events)
                 .Handle(new AddTrainerCommand(_gym.Id, _person), CancellationToken.None),
             _ => AddStaffAsync("Receptionist"),
         };
     }
 
-    // The plan pays for a number of people. The last paid place can be filled, the next is
-    // refused, and a plan with no limit (0) never refuses.
     [Theory]
-    [InlineData("member", 100, 99, true)]
-    [InlineData("member", 100, 100, false)]
-    [InlineData("member", 0, 5000, true)]
-    [InlineData("coach", 10, 9, true)]
-    [InlineData("coach", 10, 10, false)]
-    [InlineData("coach", 0, 70, true)]
-    [InlineData("staff", 3, 2, true)]
-    [InlineData("staff", 3, 3, false)]
-    [InlineData("staff", 0, 40, true)]
-    public async Task Someone_is_added_only_while_the_plan_has_a_place(string kind, int allowed, int alreadyThere, bool added)
+    [MemberData(nameof(PlanPlaces))]
+    public async Task Someone_is_added_only_while_the_plan_has_a_place(Joining joining)
     {
-        PlanAllows(allowed, alreadyThere);
+        PlanAllows(joining);
 
-        var result = await AddAsync(kind);
+        var result = await AddAsync(joining.Who);
 
-        result.IsSuccess.Should().Be(added);
-        await ShouldBeSavedAsync(added ? 1 : 0);
+        result.IsSuccess.Should().Be(joining.IsAdded);
+        await ShouldBeSavedAsync(joining.IsAdded ? 1 : 0);
     }
 
     [Fact]
@@ -99,25 +109,32 @@ public class GymRosterCommandTests
     {
         _directory.RegisterAsync(new GymMemberRegistration(_gym.Id, _person, null, "Mixed"), Arg.Any<CancellationToken>()).Returns("100245");
 
-        await AddAsync("member");
+        await AddAsync(Newcomer.Member);
 
         _gym.MemberIds.Should().Contain(new MemberId(_person));
         _events.Received(1).Enqueue(new MemberAddedToGymIntegrationEvent(_gym.Id, _person, "Mixed", "100245"));
     }
 
+    [Fact]
+    public async Task Staff_get_the_role_they_are_added_with()
+    {
+        (await AddStaffAsync("receptionist")).Outcome().Should().Be("ok");
+
+        _events.Received(1).Enqueue(new StaffAddedToGymIntegrationEvent(_gym.Id, _person, "Receptionist"));
+        await _staff.Received(1).AddAsync(
+            Arg.Is<StaffRole>(r => r.UserId == _person && r.Role == StaffRoleType.Receptionist), Arg.Any<CancellationToken>());
+    }
+
     // "99" is no job: it used to be saved as a role nobody has.
     [Theory]
-    [InlineData("receptionist", "ok")]
-    [InlineData("Janitor", "Gyms.InvalidRole")]
-    [InlineData("99", "Gyms.InvalidRole")]
-    public async Task Staff_get_a_role_the_gym_knows(string role, string outcome)
+    [InlineData("Janitor")]
+    [InlineData("99")]
+    public async Task A_role_the_gym_does_not_know_adds_nobody(string role)
     {
-        (await AddStaffAsync(role)).Outcome().Should().Be(outcome);
+        (await AddStaffAsync(role)).Outcome().Should().Be("Gyms.InvalidRole");
 
-        _events.Received(outcome == "ok" ? 1 : 0)
-            .Enqueue(new StaffAddedToGymIntegrationEvent(_gym.Id, _person, "Receptionist"));
-        await _staff.Received(outcome == "ok" ? 1 : 0)
-            .AddAsync(Arg.Is<StaffRole>(r => r.UserId == _person && r.Role == StaffRoleType.Receptionist), Arg.Any<CancellationToken>());
+        _events.ReceivedCalls().Should().BeEmpty();
+        await _staff.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     [Fact]

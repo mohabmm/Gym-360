@@ -31,8 +31,8 @@ public class DataImportBillingHandlerTests
         new(Guid.NewGuid(), 2, Gym, "M-7", "T-1", "12 Sessions", 12, remaining, 2000m, "EGP",
             new DateTime(2026, 10, 1), ExpiresAt: null);
 
-    private static DataImportPaymentIntegrationEvent PaymentRow(string method = "Cash") =>
-        new(Guid.NewGuid(), 2, Gym, "M-7", 2000m, "EGP", method, "SessionPackage", "OLD-55", new DateTime(2025, 3, 9));
+    private static DataImportPaymentIntegrationEvent PaymentRow() =>
+        new(Guid.NewGuid(), 2, Gym, "M-7", 2000m, "EGP", "Cash", "SessionPackage", "OLD-55", new DateTime(2025, 3, 9));
 
     private async Task<SessionPackage?> ImportAsync(DataImportSessionPackageIntegrationEvent row)
     {
@@ -82,15 +82,13 @@ public class DataImportBillingHandlerTests
         package.TemplateId.Should().Be(DataImportSessionPackageIntegrationEventHandler.ImportedPackageTemplateId);
     }
 
-    [Theory]
-    [InlineData("M-unknown", "T-1")]
-    [InlineData("M-7", "T-unknown")]
-    [InlineData("M-7", null)]
-    public async Task A_package_whose_member_or_coach_is_not_known_is_skipped(string member, string? coach)
+    [Fact]
+    public async Task A_package_whose_member_or_coach_is_not_known_is_skipped()
     {
-        var package = await ImportAsync(PackageRow(5) with { MemberNumber = member, TrainerMemberNumber = coach });
+        (await ImportAsync(PackageRow(5) with { MemberNumber = "M-unknown" })).Should().BeNull();
+        (await ImportAsync(PackageRow(5) with { TrainerMemberNumber = "T-unknown" })).Should().BeNull();
+        (await ImportAsync(PackageRow(5) with { TrainerMemberNumber = null })).Should().BeNull();
 
-        package.Should().BeNull();
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
@@ -113,7 +111,7 @@ public class DataImportBillingHandlerTests
     [InlineData("99", PaymentMethod.Cash)]
     public async Task An_imported_payment_with_a_method_we_do_not_know_counts_as_cash(string inFile, PaymentMethod saved)
     {
-        (await ImportAsync(PaymentRow(inFile)))!.PaymentMethod.Should().Be(saved);
+        (await ImportAsync(PaymentRow() with { PaymentMethod = inFile }))!.PaymentMethod.Should().Be(saved);
     }
 
     [Theory]

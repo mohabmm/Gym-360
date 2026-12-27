@@ -1,3 +1,4 @@
+using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Application.Queries.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -35,18 +36,25 @@ public class GetSessionPackagesQueryHandlerTests
             AssignedBy = Guid.NewGuid()
         });
 
+    private void GymHas(params SessionPackage[] packages) =>
+        _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>()).Returns(packages);
+
+    private GetSessionPackagesQuery WholeGym => new(_gymId, TrainerId: null, MemberId: null, Status: null);
+
+    private async Task<List<SessionPackageDto>> ListAsync(GetSessionPackagesQuery query)
+    {
+        var result = await _handler.Handle(query, CancellationToken.None);
+        result.IsSuccess.Should().BeTrue();
+        return result.Value;
+    }
+
     [Fact]
     public async Task Handle_WithoutMemberOrTrainer_ReturnsEveryPackageInTheGym()
     {
-        var packages = new List<SessionPackage> { Package(), Package() };
-        _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>()).Returns(packages);
+        GymHas(Package(), Package());
 
-        var result = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, TrainerId: null, MemberId: null, Status: null),
-            CancellationToken.None);
+        (await ListAsync(WholeGym)).Should().HaveCount(2);
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(2);
         await _packageRepository.DidNotReceive()
             .GetByTrainerAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
@@ -56,12 +64,11 @@ public class GetSessionPackagesQueryHandlerTests
     public async Task Each_package_carries_its_members_name_and_none_when_the_account_is_gone()
     {
         var (monas, unknown) = (Package(memberId: _mona), Package());
-        _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>()).Returns(new[] { monas, unknown });
+        GymHas(monas, unknown);
 
-        var result = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, null, null, null), CancellationToken.None);
+        var listed = await ListAsync(WholeGym);
 
-        result.Value.Select(p => (p.Id, p.MemberName)).Should().Equal((monas.Id, "Mona Adel"), (unknown.Id, null));
+        listed.Select(p => (p.Id, p.MemberName)).Should().Equal((monas.Id, "Mona Adel"), (unknown.Id, null));
     }
 
     [Fact]
@@ -71,11 +78,9 @@ public class GetSessionPackagesQueryHandlerTests
         _packageRepository.GetByMemberAsync(_gymId, memberId, Arg.Any<CancellationToken>())
             .Returns(new List<SessionPackage> { Package(memberId: memberId) });
 
-        var result = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, TrainerId: null, MemberId: memberId, Status: null),
-            CancellationToken.None);
+        var listed = await ListAsync(WholeGym with { MemberId = memberId });
 
-        result.Value.Should().ContainSingle().Which.MemberId.Should().Be(memberId);
+        listed.Should().ContainSingle().Which.MemberId.Should().Be(memberId);
         await _packageRepository.DidNotReceive().GetByGymAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
@@ -86,25 +91,17 @@ public class GetSessionPackagesQueryHandlerTests
         _packageRepository.GetByTrainerAsync(_gymId, trainerId, Arg.Any<CancellationToken>())
             .Returns(new List<SessionPackage> { Package(trainerId: trainerId) });
 
-        var result = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, TrainerId: trainerId, MemberId: null, Status: null),
-            CancellationToken.None);
-
-        result.Value.Should().ContainSingle().Which.TrainerId.Should().Be(trainerId);
+        (await ListAsync(WholeGym with { TrainerId = trainerId }))
+            .Should().ContainSingle().Which.TrainerId.Should().Be(trainerId);
     }
 
     [Fact]
     public async Task Handle_GymWideWithStatus_FiltersByStatus()
     {
-        _packageRepository.GetByGymAsync(_gymId, Arg.Any<CancellationToken>())
-            .Returns(new List<SessionPackage> { Package(), Package(), Package().UsedUp() });
+        GymHas(Package(), Package(), Package().UsedUp());
 
-        var active = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, null, null, "active"), CancellationToken.None);
-        var exhausted = await _handler.Handle(
-            new GetSessionPackagesQuery(_gymId, null, null, "Exhausted"), CancellationToken.None);
-
-        active.Value.Should().HaveCount(2);
-        exhausted.Value.Should().ContainSingle().Which.RemainingSessions.Should().Be(0);
+        (await ListAsync(WholeGym with { Status = "active" })).Should().HaveCount(2);
+        (await ListAsync(WholeGym with { Status = "Exhausted" }))
+            .Should().ContainSingle().Which.RemainingSessions.Should().Be(0);
     }
 }

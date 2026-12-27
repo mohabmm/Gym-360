@@ -147,58 +147,28 @@ public class RecordPaymentCommandHandlerTests
         await _paymentRepository.DidNotReceive().AddAsync(Arg.Any<Payment>(), Arg.Any<CancellationToken>());
     }
 
+    private async Task ShouldBeRefusedAsync(RecordPaymentCommand command, string error)
+    {
+        _gymPlanService.IsFeatureEnabledAsync(command.GymId, "payment_recording", Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be(error);
+        await _paymentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
     // "99" is a number, not a method: Enum.TryParse takes any number, so it used to be saved.
     [Theory]
     [InlineData("Bitcoin")]
     [InlineData("99")]
-    public async Task Handle_InvalidPaymentMethod_ReturnsFailure(string method)
-    {
-        // Arrange
-        var command = new RecordPaymentCommand(
-            GymId: Guid.NewGuid(),
-            MemberId: Guid.NewGuid(),
-            Amount: 500m,
-            PaymentMethod: method,
-            Purpose: "Membership",
-            ReferenceId: null,
-            RecordedBy: Guid.NewGuid());
-
-        _gymPlanService.IsFeatureEnabledAsync(command.GymId, "payment_recording", Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        // Act
-        var result = await _sut.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("Billing.InvalidPaymentMethod");
-        await _paymentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-    }
+    public Task Handle_InvalidPaymentMethod_ReturnsFailure(string method) =>
+        ShouldBeRefusedAsync(CreateValidCommand() with { PaymentMethod = method }, "Billing.InvalidPaymentMethod");
 
     [Theory]
     [InlineData("InvalidPurpose")]
     [InlineData("99")]
-    public async Task Handle_InvalidPurpose_ReturnsFailure(string purpose)
-    {
-        // Arrange
-        var command = new RecordPaymentCommand(
-            GymId: Guid.NewGuid(),
-            MemberId: Guid.NewGuid(),
-            Amount: 500m,
-            PaymentMethod: "Cash",
-            Purpose: purpose,
-            ReferenceId: null,
-            RecordedBy: Guid.NewGuid());
-
-        _gymPlanService.IsFeatureEnabledAsync(command.GymId, "payment_recording", Arg.Any<CancellationToken>())
-            .Returns(true);
-
-        // Act
-        var result = await _sut.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("Billing.InvalidPurpose");
-        await _paymentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-    }
+    public Task Handle_InvalidPurpose_ReturnsFailure(string purpose) =>
+        ShouldBeRefusedAsync(CreateValidCommand() with { Purpose = purpose }, "Billing.InvalidPurpose");
 }

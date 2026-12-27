@@ -37,14 +37,7 @@ internal sealed class UpdateProfileCommandHandler : ICommandHandler<UpdateProfil
         if (await _userRepository.IsUsedByAnotherAsync(phone.NewNumber, user, cancellationToken))
             return Result.Failure(UserErrors.PhoneUsedByAnotherAccount);
 
-        var firstName = request.FirstName ?? user.FirstName;
-        var lastName = request.LastName ?? user.LastName;
-        var profilePhotoUrl = request.ProfilePhotoUrl ?? user.ProfilePhotoUrl;
-
-        var dateOfBirth = ParseDateOfBirthOr(request.DateOfBirth, user.DateOfBirth);
-        var language = ParseLanguageOr(request.Language, user.Language);
-
-        user.UpdateProfile(new UserProfile(firstName, lastName, profilePhotoUrl, dateOfBirth, language));
+        user.UpdateProfile(EditedProfile(user, request));
 
         if (phone.NewNumber is not null)
             user.ChangePhoneNumber(phone.NewNumber);
@@ -57,6 +50,13 @@ internal sealed class UpdateProfileCommandHandler : ICommandHandler<UpdateProfil
     }
 
     // Unparseable / omitted values keep the current one.
+    private static UserProfile EditedProfile(User user, UpdateProfileCommand request) => new(
+        request.FirstName ?? user.FirstName,
+        request.LastName ?? user.LastName,
+        request.ProfilePhotoUrl ?? user.ProfilePhotoUrl,
+        ParseDateOfBirthOr(request.DateOfBirth, user.DateOfBirth),
+        ParseLanguageOr(request.Language, user.Language));
+
     private static bool TryReadGender(string? raw, out Gender gender) =>
         Enum.TryParse(raw, ignoreCase: true, out gender) && Enum.IsDefined(gender);
 

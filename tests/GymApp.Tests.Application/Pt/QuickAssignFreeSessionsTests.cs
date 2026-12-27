@@ -32,8 +32,12 @@ public class QuickAssignFreeSessionsTests
         _sut = new QuickAssignSessionPackageCommandHandler(_packages, _payments, _flags, _uow, _events);
     }
 
-    private static QuickAssignSessionPackageCommand Package(int sessions, decimal? price = null, string? method = null) =>
-        new(GymId, Guid.NewGuid(), Guid.NewGuid(), sessions, Guid.NewGuid(), TotalPrice: price, PaymentMethod: method);
+    private static QuickAssignSessionPackageCommand Package(int sessions) =>
+        new(GymId, Guid.NewGuid(), Guid.NewGuid(), sessions, Guid.NewGuid());
+
+    /// <summary>Six sessions sold for 1200 EGP, paid in cash.</summary>
+    private static QuickAssignSessionPackageCommand SixPaid() =>
+        Package(6) with { TotalPrice = 1200m, PaymentMethod = "Cash" };
 
     [Theory]
     [InlineData(0, false)]
@@ -71,7 +75,7 @@ public class QuickAssignFreeSessionsTests
         Payment? payment = null;
         await _packages.AddAsync(Arg.Do<SessionPackage>(p => saved = p), Arg.Any<CancellationToken>());
         await _payments.AddAsync(Arg.Do<Payment>(p => payment = p), Arg.Any<CancellationToken>());
-        var command = Package(6, 1200m, "cash");
+        var command = SixPaid() with { PaymentMethod = "cash" };
 
         var result = await _sut.Handle(command, CancellationToken.None);
 
@@ -89,24 +93,24 @@ public class QuickAssignFreeSessionsTests
     [InlineData("99")]
     public async Task A_paid_package_with_an_unknown_payment_method_is_refused_and_nothing_is_saved(string method)
     {
-        var result = await _sut.Handle(Package(6, 1200m, method), CancellationToken.None);
+        var result = await _sut.Handle(SixPaid() with { PaymentMethod = method }, CancellationToken.None);
 
         result.Error.Code.Should().Be("Billing.InvalidPaymentMethod");
         await _uow.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     // A free package has nothing to pay, and a priced one without a method is recorded as unpaid.
-    [Theory]
-    [InlineData(null, "Cash")]
-    [InlineData(1200, null)]
-    [InlineData(1200, " ")]
-    public async Task No_payment_is_recorded_without_both_a_price_and_a_method(int? price, string? method)
+    [Fact]
+    public async Task No_payment_is_recorded_without_both_a_price_and_a_method()
     {
-        var result = await _sut.Handle(Package(6, price, method), CancellationToken.None);
+        foreach (var unpaid in new[]
+                 {
+                     SixPaid() with { TotalPrice = null }, SixPaid() with { PaymentMethod = null }, SixPaid() with { PaymentMethod = " " },
+                 })
+            (await _sut.Handle(unpaid, CancellationToken.None)).IsSuccess.Should().BeTrue();
 
-        result.IsSuccess.Should().BeTrue();
         await _payments.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
-        await _uow.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _uow.Received(3).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -117,7 +121,7 @@ public class QuickAssignFreeSessionsTests
         await _packages.AddAsync(Arg.Do<SessionPackage>(p => saved = p), Arg.Any<CancellationToken>());
         var endOfRamadan = new DateTime(2027, 3, 9);
 
-        await _sut.Handle(Package(6, 1200m, "Cash") with { ExpiresAt = endOfRamadan }, CancellationToken.None);
+        await _sut.Handle(SixPaid() with { ExpiresAt = endOfRamadan }, CancellationToken.None);
 
         saved!.ExpiresAt.Should().Be(endOfRamadan);
     }
@@ -125,7 +129,7 @@ public class QuickAssignFreeSessionsTests
     [Fact]
     public void Validator_needs_the_gym_the_coach_the_member_and_who_sold_it()
     {
-        var valid = Package(6, 1200m, "Cash");
+        var valid = SixPaid();
 
         _validator.Validate(valid).IsValid.Should().BeTrue();
         new[]
@@ -166,7 +170,7 @@ public class QuickAssignFreeSessionsTests
     [InlineData(false)]
     public async Task While_sessions_are_left_only_a_renewal_with_the_same_coach_is_allowed(bool sameCoach)
     {
-        var command = Package(6, 1200m, "Cash");
+        var command = SixPaid();
         MemberHasSessionsLeftWith(command.MemberId, sameCoach ? command.TrainerId : Guid.NewGuid());
 
         var result = await _sut.Handle(command, CancellationToken.None);

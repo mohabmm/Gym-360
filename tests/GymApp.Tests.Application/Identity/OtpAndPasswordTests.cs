@@ -33,22 +33,34 @@ public class OtpAndPasswordTests
         _hasher.Verify("Old-pass-1", "hashed").Returns(true);
     }
 
-    private OtpCode CodeSent(OtpPurpose purpose, int minutesLeft = 10)
+    /// <summary>What someone types, how long the code we sent is still valid, and what they are told.</summary>
+    public sealed record CodeEntry(string Typed, int MinutesLeft, string Outcome);
+
+    public static TheoryData<CodeEntry> WrongOrExpired => new()
     {
-        var code = OtpCode.Create(_user.Id, Code, purpose, TimeSpan.FromMinutes(minutesLeft));
+        new CodeEntry("000000", MinutesLeft: 10, "User.InvalidOtp"),
+        new CodeEntry(Code, MinutesLeft: -1, "User.OtpExpired"),
+    };
+
+    private static readonly CodeEntry RightCode = new(Code, MinutesLeft: 10, "ok");
+
+    private OtpCode CodeSent(OtpPurpose purpose, CodeEntry? entry = null)
+    {
+        var validFor = TimeSpan.FromMinutes((entry ?? RightCode).MinutesLeft);
+        var code = OtpCode.Create(_user.Id, Code, purpose, validFor);
         _codes.GetLatestAsync(_user.Id, purpose, Arg.Any<CancellationToken>()).Returns(code);
         return code;
     }
 
     private static string Outcome(Result result) => result.IsSuccess ? "ok" : result.Error.Code;
 
-    private async Task<string> VerifyAsync(string typed) =>
+    private async Task<string> VerifyAsync(CodeEntry entry) =>
         Outcome(await new VerifyOtpCommandHandler(_users, _codes, _unitOfWork)
-            .Handle(new VerifyOtpCommand(_user.Id, typed, "EmailVerification"), CancellationToken.None));
+            .Handle(new VerifyOtpCommand(_user.Id, entry.Typed, "EmailVerification"), CancellationToken.None));
 
-    private async Task<string> ResetAsync(string typed) =>
+    private async Task<string> ResetAsync(CodeEntry entry) =>
         Outcome(await new ResetPasswordCommandHandler(_users, _codes, _unitOfWork, _hasher)
-            .Handle(new ResetPasswordCommand(_user.Email.Value, typed, "New-pass-1"), CancellationToken.None));
+            .Handle(new ResetPasswordCommand(_user.Email.Value, entry.Typed, "New-pass-1"), CancellationToken.None));
 
     private async Task<string> ChangeAsync(string current) =>
         Outcome(await new ChangePasswordCommandHandler(_users, _unitOfWork, _hasher)
@@ -64,8 +76,8 @@ public class OtpAndPasswordTests
         var code = CodeSent(OtpPurpose.EmailVerification);
         code.IsUsed.Should().BeFalse("a code just sent is ready to use");
 
-        (await VerifyAsync(Code)).Should().Be("ok");
-        (await VerifyAsync(Code)).Should().Be("User.InvalidOtp");
+        (await VerifyAsync(RightCode)).Should().Be("ok");
+        (await VerifyAsync(RightCode)).Should().Be("User.InvalidOtp");
 
         _user.Status.Should().Be(UserStatus.Active);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -78,21 +90,20 @@ public class OtpAndPasswordTests
         CodeSent(OtpPurpose.EmailVerification);
         _user.Suspend();
 
-        (await VerifyAsync(Code)).Should().Be("User.AccountSuspended");
+        (await VerifyAsync(RightCode)).Should().Be("User.AccountSuspended");
 
         _user.Status.Should().Be(UserStatus.Suspended);
         await NothingShouldBeSavedAsync();
     }
 
     [Theory]
-    [InlineData("000000", 10, "User.InvalidOtp")]
-    [InlineData(Code, -1, "User.OtpExpired")]
-    public async Task A_wrong_or_expired_code_opens_nothing(string typed, int minutesLeft, string error)
+    [MemberData(nameof(WrongOrExpired))]
+    public async Task A_wrong_or_expired_code_opens_nothing(CodeEntry entry)
     {
         _user.MarkDeleted();
-        CodeSent(OtpPurpose.EmailVerification, minutesLeft);
+        CodeSent(OtpPurpose.EmailVerification, entry);
 
-        (await VerifyAsync(typed)).Should().Be(error);
+        (await VerifyAsync(entry)).Should().Be(entry.Outcome);
 
         _user.Status.Should().Be(UserStatus.Deleted);
         await NothingShouldBeSavedAsync();
@@ -103,21 +114,20 @@ public class OtpAndPasswordTests
     {
         CodeSent(OtpPurpose.PasswordReset);
 
-        (await ResetAsync(Code)).Should().Be("ok");
-        (await ResetAsync(Code)).Should().Be("User.InvalidOtp");
+        (await ResetAsync(RightCode)).Should().Be("ok");
+        (await ResetAsync(RightCode)).Should().Be("User.InvalidOtp");
 
         _user.PasswordHash.Should().Be("new-hash");
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Theory]
-    [InlineData("000000", 10, "User.InvalidOtp")]
-    [InlineData(Code, -1, "User.OtpExpired")]
-    public async Task A_wrong_or_expired_code_leaves_the_password_alone(string typed, int minutesLeft, string error)
+    [MemberData(nameof(WrongOrExpired))]
+    public async Task A_wrong_or_expired_code_leaves_the_password_alone(CodeEntry entry)
     {
-        CodeSent(OtpPurpose.PasswordReset, minutesLeft);
+        CodeSent(OtpPurpose.PasswordReset, entry);
 
-        (await ResetAsync(typed)).Should().Be(error);
+        (await ResetAsync(entry)).Should().Be(entry.Outcome);
 
         _user.PasswordHash.Should().Be("hashed");
         await NothingShouldBeSavedAsync();
@@ -129,17 +139,24 @@ public class OtpAndPasswordTests
     {
         CodeSent(OtpPurpose.EmailVerification);
 
-        (await ResetAsync(Code)).Should().Be("User.InvalidOtp");
+        (await ResetAsync(RightCode)).Should().Be("User.InvalidOtp");
     }
 
-    [Theory]
-    [InlineData("Old-pass-1", "ok", "new-hash")]
-    [InlineData("wrong", "User.InvalidCredentials", "hashed")]
-    public async Task Changing_the_password_needs_the_current_one(string current, string outcome, string hash)
+    [Fact]
+    public async Task The_current_password_changes_it_to_the_new_one()
     {
-        (await ChangeAsync(current)).Should().Be(outcome);
+        (await ChangeAsync("Old-pass-1")).Should().Be("ok");
 
-        _user.PasswordHash.Should().Be(hash);
-        await _unitOfWork.Received(outcome == "ok" ? 1 : 0).SaveChangesAsync(Arg.Any<CancellationToken>());
+        _user.PasswordHash.Should().Be("new-hash");
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Without_the_current_password_it_is_not_changed()
+    {
+        (await ChangeAsync("wrong")).Should().Be("User.InvalidCredentials");
+
+        _user.PasswordHash.Should().Be("hashed");
+        await NothingShouldBeSavedAsync();
     }
 }

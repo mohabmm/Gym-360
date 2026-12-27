@@ -22,19 +22,25 @@ public class PaidAfterMidnightTests
     private readonly IPaymentRepository _payments = Substitute.For<IPaymentRepository>();
 
     /// <summary>When the member paid (UTC), and whether that is December at the gym.</summary>
-    public static TheoryData<string, bool> PaidAt => new()
+    public sealed record Payday(string PaidAt, bool IsDecember)
     {
-        { "2026-11-30T21:30:00Z", false }, // 30 Nov, 23:30 in Cairo
-        { "2026-11-30T22:30:00Z", true }, // 1 Dec, 00:30
-        { "2026-12-31T21:30:00Z", true }, // 31 Dec, 23:30
-        { "2026-12-31T22:30:00Z", false }, // 1 Jan, 00:30
+        public DateTime At => DateTime.Parse(
+            PaidAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+    }
+
+    public static TheoryData<Payday> Paydays => new()
+    {
+        new Payday("2026-11-30T21:30:00Z", IsDecember: false), // 30 Nov, 23:30 in Cairo
+        new Payday("2026-11-30T22:30:00Z", IsDecember: true), // 1 Dec, 00:30
+        new Payday("2026-12-31T21:30:00Z", IsDecember: true), // 31 Dec, 23:30
+        new Payday("2026-12-31T22:30:00Z", IsDecember: false), // 1 Jan, 00:30
     };
 
     [Theory]
-    [MemberData(nameof(PaidAt))]
-    public async Task Decembers_revenue_is_what_was_paid_on_december_days_at_the_gym(string paidAt, bool isDecember)
+    [MemberData(nameof(Paydays))]
+    public async Task Decembers_revenue_is_what_was_paid_on_december_days_at_the_gym(Payday payday)
     {
-        var paid = Utc(paidAt);
+        var paid = payday.At;
         _payments.GetRevenueAsync(
                 Gym, Arg.Is<DateTime>(from => from <= paid), Arg.Is<DateTime>(to => to >= paid), Arg.Any<CancellationToken>())
             .Returns(500m);
@@ -42,48 +48,48 @@ public class PaidAfterMidnightTests
         var result = await new GetRevenueQueryHandler(_payments)
             .Handle(new GetRevenueQuery(Gym, FirstOfDecember, LastOfDecember), CancellationToken.None);
 
-        result.Value.TotalRevenue.Should().Be(isDecember ? 500m : 0m);
+        result.Value.TotalRevenue.Should().Be(payday.IsDecember ? 500m : 0m);
     }
 
     [Theory]
-    [MemberData(nameof(PaidAt))]
-    public async Task A_coachs_december_sales_are_those_paid_on_december_days_at_the_gym(string paidAt, bool isDecember)
+    [MemberData(nameof(Paydays))]
+    public async Task A_coachs_december_sales_are_those_paid_on_december_days_at_the_gym(Payday payday)
     {
         var package = PaidPackage(sessions: 8);
-        GymWasPaid(Utc(paidAt), forPackage: package.Id);
+        GymWasPaid(payday.At, forPackage: package.Id);
         var packages = Substitute.For<ISessionPackageRepository>();
         packages.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(new[] { package });
 
         var result = await new GetRevenueByTrainerQueryHandler(_payments, packages)
             .Handle(new GetRevenueByTrainerQuery(Gym, FirstOfDecember, LastOfDecember), CancellationToken.None);
 
-        result.Value.Sum(r => r.TotalRevenue).Should().Be(isDecember ? 500m : 0m);
+        result.Value.Sum(r => r.TotalRevenue).Should().Be(payday.IsDecember ? 500m : 0m);
     }
 
     [Theory]
-    [MemberData(nameof(PaidAt))]
-    public async Task The_desks_list_for_december_holds_the_payments_of_december_days_at_the_gym(string paidAt, bool isDecember)
+    [MemberData(nameof(Paydays))]
+    public async Task The_desks_list_for_december_holds_the_payments_of_december_days_at_the_gym(Payday payday)
     {
-        GymWasPaid(Utc(paidAt));
+        GymWasPaid(payday.At);
 
         var result = await new GetPaymentsQueryHandler(_payments, NoNames())
             .Handle(new GetPaymentsQuery(Gym, FirstOfDecember, LastOfDecember, 1, 20), CancellationToken.None);
 
-        result.Value.Items.Should().HaveCount(isDecember ? 1 : 0);
+        result.Value.Items.Should().HaveCount(payday.IsDecember ? 1 : 0);
     }
 
     [Theory]
-    [MemberData(nameof(PaidAt))]
-    public async Task A_member_who_filters_december_sees_what_they_paid_on_december_days_at_the_gym(string paidAt, bool isDecember)
+    [MemberData(nameof(Paydays))]
+    public async Task A_member_who_filters_december_sees_what_they_paid_on_december_days_at_the_gym(Payday payday)
     {
-        _payments.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(new[] { Payment500(Utc(paidAt)) });
+        _payments.GetByMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(new[] { Payment500(payday.At) });
         var members = Substitute.For<IGymMembershipChecker>();
         members.IsActiveMemberAsync(Gym, Member, Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await new GetMyPaymentsQueryHandler(_payments, members)
             .Handle(new GetMyPaymentsQuery(Member, Gym, FirstOfDecember, LastOfDecember, "All", 1, 20), CancellationToken.None);
 
-        result.Value.Items.Should().HaveCount(isDecember ? 1 : 0);
+        result.Value.Items.Should().HaveCount(payday.IsDecember ? 1 : 0);
     }
 
     /// <summary>The gym has one payment; the repository gives it back only for a period that holds it.</summary>
@@ -106,7 +112,4 @@ public class PaidAfterMidnightTests
             ReferenceId = packageId,
             PaidAt = paidAt,
         });
-
-    private static DateTime Utc(string instant) => DateTime.Parse(
-        instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 }

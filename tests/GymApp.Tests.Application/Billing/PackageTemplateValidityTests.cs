@@ -120,23 +120,30 @@ public class PackageTemplateValidityTests
     }
 
     // The desk types the total it charges; without one the total is sessions times price.
-    [Theory]
-    [InlineData(null, 180, 1800)]
-    [InlineData(1700, 170, 1700)]
-    public async Task A_new_package_is_saved_with_the_total_the_desk_charges(int? typedTotal, int perSession, int total)
+    [Fact]
+    public async Task A_new_package_is_saved_with_the_total_the_desk_charges()
+    {
+        var tenSessionsAt180 = Create(null);
+
+        var untyped = await SavedAsync(tenSessionsAt180 with { TotalPrice = null });
+        var typed = await SavedAsync(tenSessionsAt180 with { TotalPrice = 1700m });
+
+        (untyped.PricePerSession.Amount, untyped.TotalPrice.Amount).Should().Be((180m, 1800m));
+        (typed.PricePerSession.Amount, typed.TotalPrice.Amount).Should().Be((170m, 1700m));
+    }
+
+    private static async Task<SessionPackageTemplate> SavedAsync(CreatePackageTemplateCommand command)
     {
         var templates = Substitute.For<ISessionPackageTemplateRepository>();
         SessionPackageTemplate? saved = null;
         await templates.AddAsync(Arg.Do<SessionPackageTemplate>(t => saved = t), Arg.Any<CancellationToken>());
         var plans = Substitute.For<IGymPlanService>();
         plans.IsFeatureEnabledAsync(Arg.Any<Guid>(), "session_packages", Arg.Any<CancellationToken>()).Returns(true);
-
         var unitOfWork = Substitute.For<IBillingUnitOfWork>();
 
-        await new CreatePackageTemplateCommandHandler(templates, plans, unitOfWork)
-            .Handle(Create(null) with { TotalPrice = typedTotal }, CancellationToken.None);
+        await new CreatePackageTemplateCommandHandler(templates, plans, unitOfWork).Handle(command, CancellationToken.None);
 
-        (saved!.PricePerSession.Amount, saved.TotalPrice.Amount).Should().Be((perSession, total));
         await unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        return saved!;
     }
 }

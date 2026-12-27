@@ -67,17 +67,17 @@ public class MyBillingListsTests
         (await PackageNamesAsync("All", older, newer)).Should().Equal("newer", "older");
     }
 
-    [Theory]
-    [InlineData("Active", "running")]
-    [InlineData("Exhausted", "finished")]
-    [InlineData("Expired", "expired")]
-    [InlineData("something else", "running")]
-    public async Task The_status_filter_shows_only_that_status(string filter, string expected)
+    [Fact]
+    public async Task The_status_filter_shows_only_that_status()
     {
         var expired = Named("expired");
         expired.Expire();
+        var all = new[] { Named("running"), Named("finished").UsedUp(), expired };
 
-        (await PackageNamesAsync(filter, Named("running"), Named("finished").UsedUp(), expired)).Should().Equal(expected);
+        (await PackageNamesAsync("Active", all)).Should().Equal("running");
+        (await PackageNamesAsync("Exhausted", all)).Should().Equal("finished");
+        (await PackageNamesAsync("Expired", all)).Should().Equal("expired");
+        (await PackageNamesAsync("something else", all)).Should().Equal("running");
     }
 
     private static Payment PaidOn(int day, PaymentPurpose purpose) => Payment.Create(new PaymentDetails
@@ -105,15 +105,14 @@ public class MyBillingListsTests
 
     private static GetMyPaymentsQuery Everything => new(Member, Gym, null, null, "All", 1, 20);
 
-    [Theory]
-    [InlineData("All", "R28,R20,R11,R3")]
-    [InlineData("", "R28,R20,R11,R3")]
-    [InlineData("nonsense", "R28,R20,R11,R3")]
-    [InlineData("Membership", "R11,R3")]
-    [InlineData("sessionpackage", "R20")]
-    public async Task Payments_are_newest_first_and_can_be_narrowed_to_one_purpose(string purpose, string receipts)
+    [Fact]
+    public async Task Payments_are_newest_first_and_can_be_narrowed_to_one_purpose()
     {
-        (await ReceiptsAsync(Everything with { Purpose = purpose })).Should().Equal(receipts.Split(','));
+        foreach (var everything in new[] { "All", "", "nonsense" })
+            (await ReceiptsAsync(Everything with { Purpose = everything })).Should().Equal("R28", "R20", "R11", "R3");
+
+        (await ReceiptsAsync(Everything with { Purpose = "Membership" })).Should().Equal("R11", "R3");
+        (await ReceiptsAsync(Everything with { Purpose = "sessionpackage" })).Should().Equal("R20");
     }
 
     [Fact]
@@ -125,12 +124,13 @@ public class MyBillingListsTests
     }
 
     // A page number below 1 shows the first page.
-    [Theory]
-    [InlineData(1, "R28,R20,R11")]
-    [InlineData(2, "R3")]
-    [InlineData(0, "R28,R20,R11")]
-    public async Task Each_page_continues_where_the_one_before_stopped(int page, string receipts)
+    [Fact]
+    public async Task Each_page_continues_where_the_one_before_stopped()
     {
-        (await ReceiptsAsync(Everything with { Page = page, PageSize = 3 })).Should().Equal(receipts.Split(','));
+        var threeAPage = Everything with { PageSize = 3 };
+
+        (await ReceiptsAsync(threeAPage with { Page = 1 })).Should().Equal("R28", "R20", "R11");
+        (await ReceiptsAsync(threeAPage with { Page = 2 })).Should().Equal("R3");
+        (await ReceiptsAsync(threeAPage with { Page = 0 })).Should().Equal("R28", "R20", "R11");
     }
 }

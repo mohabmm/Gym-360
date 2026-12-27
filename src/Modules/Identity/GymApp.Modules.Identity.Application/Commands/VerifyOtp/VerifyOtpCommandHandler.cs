@@ -1,5 +1,6 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
+using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -37,19 +38,10 @@ internal sealed class VerifyOtpCommandHandler : ICommandHandler<VerifyOtpCommand
             return Result.Failure(new Error("User.InvalidOtpPurpose", "The provided OTP purpose is not valid."));
 
         var otpCode = await _otpCodeRepository.GetLatestAsync(request.UserId, purpose, cancellationToken);
-        if (otpCode is null)
-            return Result.Failure(UserErrors.InvalidOtp);
+        if (WhyRefused(otpCode, request.Code) is { } error)
+            return Result.Failure(error);
 
-        if (otpCode.IsExpired)
-            return Result.Failure(UserErrors.OtpExpired);
-
-        if (otpCode.IsUsed)
-            return Result.Failure(UserErrors.InvalidOtp);
-
-        if (otpCode.Code != request.Code)
-            return Result.Failure(UserErrors.InvalidOtp);
-
-        otpCode.MarkUsed();
+        otpCode!.MarkUsed();
 
         if (purpose == OtpPurpose.EmailVerification)
         {
@@ -60,4 +52,13 @@ internal sealed class VerifyOtpCommandHandler : ICommandHandler<VerifyOtpCommand
 
         return Result.Success();
     }
+
+    /// <summary>Null when the typed code is the one last sent, still valid and not used before.</summary>
+    private static Error? WhyRefused(OtpCode? sent, string typed) => sent switch
+    {
+        null => UserErrors.InvalidOtp,
+        { IsExpired: true } => UserErrors.OtpExpired,
+        { IsUsed: true } => UserErrors.InvalidOtp,
+        _ => sent.Code == typed ? null : UserErrors.InvalidOtp,
+    };
 }
