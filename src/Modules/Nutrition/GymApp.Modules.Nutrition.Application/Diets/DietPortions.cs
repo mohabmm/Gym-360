@@ -20,7 +20,7 @@ internal static class DietPortions
     /// </summary>
     public static FoodItem Scale(FoodItem food, decimal factor)
     {
-        if (factor == 1 || IsTyped(food) || food.Quantity <= 0)
+        if (factor == 1 || !HasAmount(food))
             return food with { };
         var step = Math.Min(food.Quantity, StepOf.GetValueOrDefault(food.Name, UsualStep(food.Unit)));
         var amount = Math.Max(step, Math.Round(food.Quantity * factor / step, MidpointRounding.AwayFromZero) * step);
@@ -34,6 +34,8 @@ internal static class DietPortions
             Fat = Math.Round(food.Fat * share, 1)
         };
     }
+
+    private static bool HasAmount(FoodItem food) => !IsTyped(food) && food.Quantity > 0;
 
     private static decimal UsualStep(string unit) => unit switch { "pc" => 1, "ml" => 50, _ => 10 };
 
@@ -62,11 +64,12 @@ internal static class DietPortions
         return colon < 0 ? foods : $"{name[..colon]}: {foods}";
     }
 
-    private static string ArabicNames(IEnumerable<FoodItem> foods) =>
-        string.Join(" و", foods.Take(FoodsInName).Select(f => Split(f.Name).Arabic));
+    /// <summary>As the coach's app names a meal: "رز وفول وسلطة و1 كمان".</summary>
+    private static string ArabicNames(IReadOnlyList<FoodItem> foods) =>
+        string.Join(" و", foods.Take(FoodsInName).Select(f => Split(f.Name).Arabic)) + (foods.Count > FoodsInName ? $" و{foods.Count - FoodsInName} كمان" : "");
 
-    private static string EnglishNames(IEnumerable<FoodItem> foods) =>
-        string.Join(", ", foods.Take(FoodsInName).Select(f => Split(f.Name).English));
+    private static string EnglishNames(IReadOnlyList<FoodItem> foods) =>
+        string.Join(", ", foods.Take(FoodsInName).Select(f => Split(f.Name).English)) + (foods.Count > FoodsInName ? $" +{foods.Count - FoodsInName}" : "");
 
     /// <summary>"رز مطبوخ (Cooked rice)" → both names; the coach's own words are the same in both.</summary>
     private static (string Arabic, string English) Split(string name)

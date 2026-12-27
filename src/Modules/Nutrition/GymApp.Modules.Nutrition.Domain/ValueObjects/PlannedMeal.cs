@@ -13,7 +13,8 @@ public sealed record PlannedMeal
     /// <summary>The coach's note on this meal ("بعد التمرين بساعة"); null when there is none.</summary>
     public string? Note { get; init; }
 
-    public IReadOnlyList<FoodItem> FoodItems { get; init; } = Array.Empty<FoodItem>();
+    // A list, not an empty array: reading a plan back to change it adds the foods to it one by one.
+    public IReadOnlyList<FoodItem> FoodItems { get; init; } = new List<FoodItem>();
     public decimal TotalCalories { get; init; }
     public decimal TotalProtein { get; init; }
     public decimal TotalCarbs { get; init; }

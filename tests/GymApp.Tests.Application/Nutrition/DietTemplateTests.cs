@@ -8,8 +8,8 @@ using GymApp.Modules.Nutrition.Application.Queries.GetMealPlanDetail;
 using GymApp.Modules.Nutrition.Application.Queries.GetMealPlans;
 using GymApp.Modules.Nutrition.Domain.Entities;
 using GymApp.Modules.Nutrition.Domain.Repositories;
-using GymApp.Modules.Nutrition.Domain.ValueObjects;
 using GymApp.Modules.Nutrition.IntegrationEvents;
+using static GymApp.Tests.Application.Nutrition.WrittenDiets;
 
 namespace GymApp.Tests.Application.Nutrition;
 
@@ -34,7 +34,7 @@ public sealed class DietTemplateTests
 
     public DietTemplateTests()
     {
-        MealPlansAre(on: true);
+        MealPlansAreOn(true);
         _assignments.GetClientsForTrainerAsync(_coach.TrainerId, _coach.GymId, Arg.Any<CancellationToken>()).Returns(new[] { _mona, _omar });
         _plans.AddAsync(Arg.Do<MealPlan>(_saved.Add), Arg.Any<CancellationToken>());
         var access = new DietAccess(_features, _assignments);
@@ -47,7 +47,7 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task A_new_template_is_the_coachs_own_and_no_client_hears_of_it()
     {
-        var saved = (await _templates.Handle(new CreateDietTemplateCommand(_coach, Written("تنشيف")), default)).Value;
+        var saved = (await _templates.Handle(new CreateDietTemplateCommand(_coach, Of()), default)).Value;
 
         (saved.IsTemplate, saved.ClientId, saved.TrainerId, saved.Name).Should().Be((true, null, _coach.TrainerId, "تنشيف"));
         saved.Days.Should().HaveCount(7);
@@ -59,9 +59,9 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task Changing_a_template_changes_its_name_and_meals_and_tells_no_client()
     {
-        var template = Kept(Written("تنشيف"));
+        var template = Kept(Of());
 
-        var changed = (await _templates.Handle(new ChangeDietTemplateCommand(Ref(template), Written("تنشيف ٢", Rice(100))), default)).Value;
+        var changed = (await _templates.Handle(new ChangeDietTemplateCommand(Ref(template), Of(Rice with { Quantity = 100 }) with { Name = "تنشيف ٢" }), default)).Value;
 
         (changed.Id, changed.Name, changed.IsTemplate).Should().Be((template.Id, "تنشيف ٢", true));
         changed.Days.Should().OnlyContain(d => d.PlannedMeals.Single().FoodItems.Single().Quantity == 100);
@@ -72,11 +72,11 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task A_plan_given_before_stays_as_it_was_when_the_template_changes_or_goes()
     {
-        var template = Kept(Written("تنشيف"));
+        var template = Kept(Of());
         await ShareAsync(template, new SharedClientInput(_mona));
         var given = _saved.Single();
 
-        await _templates.Handle(new ChangeDietTemplateCommand(Ref(template), Written("غيره", Rice(50))), default);
+        await _templates.Handle(new ChangeDietTemplateCommand(Ref(template), Of(Rice with { Quantity = 50 }) with { Name = "غيره" }), default);
         await _templates.Handle(new DeleteDietTemplateCommand(Ref(template)), default);
 
         given.Name.Should().Be("تنشيف");
@@ -94,7 +94,7 @@ public sealed class DietTemplateTests
         {
             (await _templates.Handle(new GetDietTemplateQuery(stranger), default)).Error,
             (await _templates.Handle(new PreviewDietTemplateQuery(stranger, 1800), default)).Error,
-            (await _templates.Handle(new ChangeDietTemplateCommand(stranger, Written("x")), default)).Error,
+            (await _templates.Handle(new ChangeDietTemplateCommand(stranger, Of()), default)).Error,
             (await _templates.Handle(new DeleteDietTemplateCommand(stranger), default)).Error,
             (await _share.Handle(new ShareDietTemplateCommand(stranger, new() { new(_mona) }), default)).Error,
         };
@@ -106,14 +106,14 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task A_gym_without_meal_plans_gets_none_of_it()
     {
-        MealPlansAre(on: false);
-        var template = Ref(Kept(Written("تنشيف")));
+        MealPlansAreOn(false);
+        var template = Ref(Kept(Of()));
 
         (await _templates.Handle(new ListDietTemplatesQuery(_coach), default)).IsFailure.Should().BeTrue();
         (await _templates.Handle(new GetDietTemplateQuery(template), default)).IsFailure.Should().BeTrue();
         (await _templates.Handle(new PreviewDietTemplateQuery(template, 1800), default)).IsFailure.Should().BeTrue();
-        (await _templates.Handle(new CreateDietTemplateCommand(_coach, Written("x")), default)).IsFailure.Should().BeTrue();
-        (await _templates.Handle(new ChangeDietTemplateCommand(template, Written("x")), default)).IsFailure.Should().BeTrue();
+        (await _templates.Handle(new CreateDietTemplateCommand(_coach, Of()), default)).IsFailure.Should().BeTrue();
+        (await _templates.Handle(new ChangeDietTemplateCommand(template, Of()), default)).IsFailure.Should().BeTrue();
         (await _templates.Handle(new DeleteDietTemplateCommand(template), default)).IsFailure.Should().BeTrue();
         (await _share.Handle(new ListDietClientsQuery(_coach), default)).IsFailure.Should().BeTrue();
         (await _share.Handle(new ShareDietTemplateCommand(template, new() { new(_mona) }), default)).IsFailure.Should().BeTrue();
@@ -122,8 +122,8 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task The_list_says_what_the_coach_needs_to_pick_one()
     {
-        var counted = Kept(Written("تنشيف") with { NameEn = "Cut" });
-        var typed = Kept(Written("بكلامي", Typed("فول وعيش")));
+        var counted = Kept(Of() with { NameEn = "Cut" });
+        var typed = Kept(Of(Typed) with { Name = "بكلامي" });
         _plans.GetTemplatesAsync(new GymCoach(_coach.TrainerId, _coach.GymId), Arg.Any<CancellationToken>()).Returns(new List<MealPlan> { counted, typed });
 
         var list = (await _templates.Handle(new ListDietTemplatesQuery(_coach), default)).Value;
@@ -135,96 +135,24 @@ public sealed class DietTemplateTests
 
     // ------------------------------------------------------------------ sizing
 
-    [Theory]
-    [InlineData(1500, 225)]
-    [InlineData(2000, 300)]
-    [InlineData(3000, 450)]
-    public async Task A_client_with_other_calories_gets_other_amounts(int calories, int grams)
-    {
-        await ShareAsync(Kept(Written("تنشيف") with { Target = new DietTargetInput(2000, 100, 200, 50) }), new SharedClientInput(_mona, calories));
-
-        var given = _saved.Single();
-        var rice = given.Days[0].PlannedMeals.Single().FoodItems.Single();
-        rice.Quantity.Should().BeInRange(grams - 5, grams + 5);
-        rice.Calories.Should().BeApproximately(2000m * rice.Quantity / 300, 1);
-        given.DailyCalorieTarget.Should().Be(calories);
-        given.MacroTargets.Should().Be(new MacroTargets(calories / 20, calories / 10, Math.Round(calories / 40m)));
-    }
-
-    [Theory]
-    [InlineData(1199)]
-    [InlineData(3201)]
-    [InlineData(0)]
-    public async Task Extreme_sizes_are_refused_and_nobody_gets_anything(int calories)
-    {
-        var template = Kept(Written("تنشيف"));
-
-        var result = await _share.Handle(new ShareDietTemplateCommand(Ref(template), new() { new(_omar), new(_mona, calories) }), default);
-
-        result.Error.Code.Should().Be("Nutrition.Diet.InvalidSize");
-        (await _templates.Handle(new PreviewDietTemplateQuery(Ref(template), calories), default)).Error.Code.Should().Be("Nutrition.Diet.InvalidSize");
-        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
-    }
-
-    [Theory]
-    [InlineData(1100, 1100, 1750)] // a light plan of the coach's own is not raised, and never sized lower
-    [InlineData(1500, 1200, 2400)]
-    [InlineData(4000, 2400, 5000)]
-    public void The_sizes_offered_stay_near_what_the_coach_wrote(int own, int min, int max) =>
-        DietSizer.RangeOf(Plan(Written("خطة", Rice(300, own)))).Should().Be(new DietSizeRangeDto(min, max));
-
     [Fact]
-    public void Food_in_the_coachs_own_words_stays_as_written_in_every_size()
+    public async Task Extreme_sizes_are_refused_and_nobody_gets_anything()
     {
-        var sized = DietSizer.CopyOf(Plan(Written("تنشيف", Rice(300), Typed("سلطة من غير زيت"))), 1500);
+        var template = Kept(Of());
 
-        var foods = sized.Days[0].PlannedMeals.Single().FoodItems;
-        foods[1].Should().Be(new FoodItem { Name = "سلطة من غير زيت", Quantity = 1 });
-        foods[0].Quantity.Should().BeLessThan(300);
-    }
-
-    [Fact]
-    public void Amounts_are_ones_a_person_can_serve()
-    {
-        var foods = new[]
+        foreach (var calories in new[] { 1199, 3201, 0 })
         {
-            new FoodItemDto("عيش بلدي (Baladi bread (loaf))", 1, "pc", 210, 7, 42, 1),
-            new FoodItemDto("بيض مسلوق (Boiled egg)", 3, "pc", 234, 18, 1.5m, 15),
-            new FoodItemDto("فول مدمس (Ful medames)", 200, "g", 188, 13, 30, 1),
-            new FoodItemDto("لبن (Milk)", 250, "ml", 150, 8, 12, 8),
-            new FoodItemDto("عسل نحل (Honey)", 5, "g", 15, 0, 4, 0),
-        };
-        var plan = Plan(Written("خطة", foods) with { Target = new DietTargetInput(2000, 100, 200, 50) });
-
-        foreach (var calories in new[] { 1300, 1700, 2300, 3100 })
-        {
-            var amounts = DietSizer.CopyOf(plan, calories).Days[0].PlannedMeals.Single().FoodItems.Select(f => f.Quantity).ToList();
-            (amounts[0] % 0.25m, amounts[1] % 1, amounts[2] % 10, amounts[3] % 50).Should().Be((0, 0, 0, 0), $"{calories} kcal");
-            amounts.Should().OnlyContain(a => a > 0);
-            amounts[4].Should().BeLessOrEqualTo(10, "a teaspoon does not become a plate");
+            (await ShareAsync(template, new(_omar), new(_mona, calories))).Error.Code.Should().Be("Nutrition.Diet.InvalidSize");
+            (await _templates.Handle(new PreviewDietTemplateQuery(Ref(template), calories), default)).Error.Code.Should().Be("Nutrition.Diet.InvalidSize");
         }
-    }
-
-    [Fact]
-    public void A_meal_called_by_its_amount_is_renamed_when_the_amount_changes()
-    {
-        var eggs = new WrittenMealInput("Dinner", "العشا: ٤ بيضات", "Dinner: 4 eggs",
-            new() { new("بيض مسلوق (Boiled egg)", 4, "pc", 312, 24, 2, 20) },
-            Swap: new WrittenSwapInput("بديل العشا: تونة", "Swap: tuna", new() { new("تونة مصفّاة (Tuna in water)", 150, "g", 174, 39, 0, 1.5m) }));
-        var plan = Plan(Written("خطة", eggs) with { Target = new DietTargetInput(2000, 0, 0, 0) });
-
-        var day = DietSizer.CopyOf(plan, 3000).Days[0];
-
-        day.PlannedMeals.Single().FoodItems.Single().Quantity.Should().Be(6);
-        (day.PlannedMeals.Single().Name, day.PlannedMeals.Single().Description).Should().Be(("العشا: بيض مسلوق", "Dinner: Boiled egg"));
-        (day.Alternatives.Single().Name, day.Alternatives.Single().FoodItems.Single().Quantity).Should().Be(("بديل العشا: تونة", 230));
-        DietSizer.CopyOf(plan, 2000).Days[0].PlannedMeals.Single().Name.Should().Be("العشا: ٤ بيضات");
+        _saved.Should().BeEmpty();
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     [Fact]
     public async Task The_coach_sees_the_very_amounts_the_client_will_get()
     {
-        var template = Kept(Written("تنشيف"));
+        var template = Kept(Of());
 
         var seen = (await _templates.Handle(new PreviewDietTemplateQuery(Ref(template), 1600), default)).Value;
         await ShareAsync(template, new SharedClientInput(_mona, 1600));
@@ -238,7 +166,7 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task Several_clients_get_a_copy_each_and_each_is_told()
     {
-        var template = Kept(Written("تنشيف"));
+        var template = Kept(Of());
 
         var shared = (await ShareAsync(template, new SharedClientInput(_mona), new SharedClientInput(_omar, 1500))).Value;
 
@@ -256,7 +184,7 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task No_two_plans_or_days_share_a_meal()
     {
-        var template = Kept(Written("تنشيف"));
+        var template = Kept(Of());
 
         await ShareAsync(template, new SharedClientInput(_mona, 1500), new SharedClientInput(_omar, 1500));
 
@@ -267,11 +195,23 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task One_person_who_is_not_the_coachs_client_stops_it_for_everyone()
     {
-        var result = await ShareAsync(Kept(Written("تنشيف")), new SharedClientInput(_mona), new SharedClientInput(Guid.NewGuid()));
+        var result = await ShareAsync(Kept(Of()), new SharedClientInput(_mona), new SharedClientInput(Guid.NewGuid()));
 
         result.Error.Code.Should().Be("Nutrition.Diet.Forbidden");
         _saved.Should().BeEmpty();
         await _unitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Someone_who_already_follows_a_plan_gets_the_new_one_beside_it_not_an_edit_of_it()
+    {
+        _plans.GetCurrentForClientsAsync(default, default!).ReturnsForAnyArgs(new List<CurrentPlan> { new(_omar, "رمضان", "Ramadan", 1900) });
+
+        (await ShareAsync(Kept(Of()), new SharedClientInput(_omar))).IsSuccess.Should().BeTrue();
+
+        _saved.Should().ContainSingle(p => p.ClientId == _omar && p.Name == "تنشيف");
+        _plans.DidNotReceiveWithAnyArgs().Remove(default!);
+        _events.Received(1).Enqueue(Arg.Is<MealPlanAssignedIntegrationEvent>(e => e.MemberId == _omar && !e.IsEdit));
     }
 
     [Fact]
@@ -290,8 +230,8 @@ public sealed class DietTemplateTests
     [Fact]
     public async Task The_older_lists_show_a_template_to_its_coach_only()
     {
-        var template = Kept(Written("تنشيف"));
-        var given = Plan(Written("خطة منى"));
+        var template = Kept(Of());
+        var given = _coach.TemplateOf(Of() with { Name = "خطة منى" });
         given.AssignToClient(_mona);
         typeof(MealPlan).GetProperty(nameof(MealPlan.IsTemplate))!.SetValue(given, false);
         _plans.GetByTrainerAsync(_coach.TrainerId, _coach.GymId, Arg.Any<CancellationToken>()).Returns(new List<MealPlan> { template, given });
@@ -316,9 +256,9 @@ public sealed class DietTemplateTests
 
         foreach (var takes in new Func<WrittenDietInput, bool>[] { Creates, Changes })
         {
-            takes(Written("تنشيف")).Should().BeTrue();
-            takes(Written(" ")).Should().BeFalse();
-            takes(Written("تنشيف") with { Days = new() }).Should().BeFalse();
+            takes(Of()).Should().BeTrue();
+            takes(Of() with { Name = " " }).Should().BeFalse();
+            takes(Of() with { Days = new() }).Should().BeFalse();
         }
     }
 
@@ -336,7 +276,7 @@ public sealed class DietTemplateTests
 
     // ------------------------------------------------------------------ helpers
 
-    private void MealPlansAre(bool on) =>
+    private void MealPlansAreOn(bool on) =>
         _features.IsFeatureEnabledAsync(_coach.GymId, "meal_plans", Arg.Any<CancellationToken>()).Returns(on);
 
     private DietTemplateRef Ref(MealPlan template) => new(_coach, template.Id);
@@ -344,24 +284,11 @@ public sealed class DietTemplateTests
     private Task<Result<SharedDietDto>> ShareAsync(MealPlan template, params SharedClientInput[] clients) =>
         _share.Handle(new ShareDietTemplateCommand(Ref(template), clients.ToList()), default);
 
-    private MealPlan Plan(WrittenDietInput diet) => WrittenDiet.ToPlan(_coach, diet, isTemplate: true);
-
     /// <summary>A template the coach already has.</summary>
     private MealPlan Kept(WrittenDietInput diet)
     {
-        var template = Plan(diet);
+        var template = _coach.TemplateOf(diet);
         _plans.GetTemplateAsync(new GymCoach(_coach.TrainerId, _coach.GymId), template.Id, Arg.Any<CancellationToken>()).Returns(template);
         return template;
     }
-
-    private static FoodItemDto Rice(decimal grams, decimal kcal = 2000) => new("رز مطبوخ (Cooked rice)", grams, "g", kcal, 40, 430, 5);
-
-    private static FoodItemDto Typed(string text) => new(text, 1, "", 0, 0, 0, 0);
-
-    /// <summary>One meal on every day: 300 g of rice that is 2000 kcal, or the foods given.</summary>
-    private static WrittenDietInput Written(string name, params FoodItemDto[] foods) =>
-        Written(name, new WrittenMealInput("Lunch", "الغدا", "Lunch", foods.Length == 0 ? new() { Rice(300) } : foods.ToList()));
-
-    private static WrittenDietInput Written(string name, WrittenMealInput meal) =>
-        new(name, null, null, Enum.GetValues<DayOfWeek>().Select(d => new WrittenDayInput(d, new() { meal })).ToList());
 }

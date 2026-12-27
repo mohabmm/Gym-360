@@ -102,5 +102,5 @@ internal sealed class DietTemplateHandler
         DietSizer.CaloriesOf(template),
         template.Days.Select(d => d.PlannedMeals.Count).DefaultIfEmpty(0).Max(),
         DietSizer.RangeOf(template),
-        template.Days.SelectMany(d => d.PlannedMeals).SelectMany(m => m.FoodItems).Any(DietPortions.IsTyped));
+        DietSizer.HasTypedFoods(template));
 }

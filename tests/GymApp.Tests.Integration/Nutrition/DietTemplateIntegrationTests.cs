@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GymApp.Common.Application.Abstractions;
 using GymApp.Tests.Integration.Abstractions;
 using GymApp.Tests.Integration.Pt;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GymApp.Tests.Integration.Nutrition;
 
@@ -96,6 +98,36 @@ public sealed class DietTemplateIntegrationTests : DietIntegrationTest
             .Should().Be(RiceOf(await PtTestGym.DataAsync(trainee, Today)));
     }
 
+    // The newest plan given is the one the client follows, and the one the coach is told of before the next.
+    [Fact]
+    public async Task A_second_template_takes_the_place_of_the_first()
+    {
+        var (coach, trainee) = await StartAsync();
+        await DataOfAsync(await ShareAsync(coach, await CreateAsync(coach)));
+        var second = (await DataOfAsync(await coach.PostAsJsonAsync(Templates, Written("تضخيم", grams: 360)))).GetProperty("id").GetGuid();
+
+        await DataOfAsync(await ShareAsync(coach, second));
+
+        var today = await PtTestGym.DataAsync(trainee, Today);
+        (today.GetProperty("planName").GetString(), RiceOf(today)).Should().Be(("تضخيم", 360));
+        (await ClientAsync(coach)).GetProperty("planName").GetString().Should().Be("تضخيم");
+        (await PtTestGym.DataAsync(coach, Templates)).EnumerateArray().Select(t => t.GetProperty("name").GetString())
+            .Should().BeEquivalentTo("تضخيم", "تنشيف الكابتن");
+    }
+
+    [Fact]
+    public async Task A_coach_who_is_erased_takes_their_templates_and_the_client_keeps_their_plan()
+    {
+        var (coach, trainee) = await StartAsync();
+        await DataOfAsync(await ShareAsync(coach, await CreateAsync(coach)));
+
+        using (var scope = Factory.Services.CreateScope())
+            await scope.ServiceProvider.GetServices<IUserDataEraser>().Single(e => e.ModuleName == "Nutrition").EraseAsync(CoachId);
+
+        (await PtTestGym.DataAsync(coach, Templates)).GetArrayLength().Should().Be(0);
+        RiceOf(await PtTestGym.DataAsync(trainee, Today)).Should().Be(300);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static decimal RiceOf(JsonElement today) =>
@@ -123,7 +155,7 @@ public sealed class DietTemplateIntegrationTests : DietIntegrationTest
                 new
                 {
                     mealType = "Lunch", name = "الغدا: رز",
-                    foods = new[] { new { name = "رز مطبوخ (Cooked rice)", quantity = grams, unit = "g", calories = 390, protein = 8, carbs = 86, fat = 1 } },
+                    foods = new[] { new { name = "رز مطبوخ (Cooked rice)", quantity = grams, unit = "g", calories = grams * 20 / 3, protein = 8, carbs = 86, fat = 1 } },
                 },
             },
         }),
