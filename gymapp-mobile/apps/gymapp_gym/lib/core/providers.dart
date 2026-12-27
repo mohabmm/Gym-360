@@ -17,6 +17,18 @@ final secureStorageProvider = Provider<SecureStorageService>((ref) {
 });
 
 // ---------------------------------------------------------------------------
+// Network changes
+// ---------------------------------------------------------------------------
+/// One for the whole run of the app, never disposed: the service keeps listening to the
+/// phone after its dispose, so the kiosk's own copy threw at every change of network once
+/// the kiosk was closed.
+final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
+  final service = ConnectivityService();
+  unawaited(service.initialize());
+  return service;
+});
+
+// ---------------------------------------------------------------------------
 // Session-invalidated pulse — incremented by ApiClient when refresh-token
 // fails so the AuthNotifier can clear state and route the user to /login.
 // ---------------------------------------------------------------------------
