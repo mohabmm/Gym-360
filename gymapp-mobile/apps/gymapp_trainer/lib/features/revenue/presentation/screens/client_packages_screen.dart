@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/coach_lists.dart';
+import '../../../../core/error_text.dart';
 import '../../../clients/presentation/providers/client_providers.dart';
 import '../providers/revenue_providers.dart';
 
@@ -174,7 +175,7 @@ class ClientPackagesScreen extends ConsumerWidget {
             ),
           ),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: loadFailureText(e, isArabic: isArabic),
             onRetry: () => ref.invalidate(allClientPackagesProvider),
           ),
         ),

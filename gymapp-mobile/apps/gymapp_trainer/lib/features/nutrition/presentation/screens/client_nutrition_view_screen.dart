@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/error_text.dart';
 import '../providers/nutrition_providers.dart';
 
 class ClientNutritionViewScreen extends ConsumerWidget {
@@ -145,7 +146,7 @@ class ClientNutritionViewScreen extends ConsumerWidget {
             ],
           ),
           error: (e, _) => AppErrorWidget(
-            message: e.toString(),
+            message: loadFailureText(e, isArabic: isArabic),
             onRetry: () =>
                 ref.invalidate(clientNutritionProvider(clientId)),
           ),

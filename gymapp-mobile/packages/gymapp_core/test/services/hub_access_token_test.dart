@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:signalr_netcore/signalr_client.dart';
@@ -41,4 +42,14 @@ void main() {
       expect(await tokenForConnect(), 'token-at-start', reason: 'an unreadable store falls back, it does not throw');
     });
   }
+
+  // The apps build the branding hub with nothing but the token the session started with.
+  test("the branding hub as the apps build it reads the token from the app's own storage", () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    FlutterSecureStorage.setMockInitialValues({StorageKeys.accessToken: 'token-after-refresh'});
+
+    final options = BrandingHubService(accessToken: 'token-at-start').connectionOptions;
+
+    expect(await options.accessTokenFactory!(), 'token-after-refresh');
+  });
 }

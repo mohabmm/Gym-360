@@ -122,6 +122,14 @@ void main() {
       expect(j.targetProgress, closeTo(0.5, 1e-9));
     });
 
+    test('a target nobody can weigh, like an old "2", is no target', () {
+      final j = journeyOf([weighIn('2026-09-01', 83.6)], goal: ProgressGoalType.loseFat, target: 2);
+
+      expect(j.targetProgress, isNull);
+      expect(j.wayToTarget, isNull);
+      expect(j.goal!.targetWeight, 2, reason: 'the goal sheet still shows what was typed, to be fixed there');
+    });
+
     test('is clamped and null without a target', () {
       final overshoot = journeyOf([weighIn('2026-09-01', 100), weighIn('2026-11-01', 85)],
           goal: ProgressGoalType.loseFat, target: 90);

@@ -165,7 +165,7 @@ class _AvailabilityScreenState extends ConsumerState<AvailabilityScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _hydrationError != null
               ? AppErrorWidget(
-                  message: _hydrationError.toString(),
+                  message: loadFailureText(_hydrationError!, isArabic: isArabic),
                   onRetry: () {
                     setState(() {
                       _isHydrating = true;

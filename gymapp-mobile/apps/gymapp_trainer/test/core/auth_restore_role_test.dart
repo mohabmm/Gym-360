@@ -92,6 +92,13 @@ void main() {
     expect(state.user?.role, 'trainer');
   });
 
+  /// Their cached profile names no gym: opened as signed in, every screen was empty or an error.
+  test('offline, a cached trainer in no gym yet waits for a gym', () async {
+    await userBox.put(StorageKeys.cachedUser, {..._user('trainer'), 'gymId': null, 'gymMemberships': <Object>[]});
+
+    expect((await restore()).status, AuthStatus.pending);
+  });
+
   // The profile endpoint names roles the way the server's own list spells them
   // (Trainer, GymStaff), not in the lower case of the sign-in answer.
   test('the server profile spelling "Trainer" reopens the saved login', () async {

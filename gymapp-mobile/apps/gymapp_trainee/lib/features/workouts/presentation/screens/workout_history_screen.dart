@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
+import '../../../plan/presentation/trainee_plan_strings.dart';
 import '../providers/workouts_providers.dart';
 
 class WorkoutHistoryScreen extends ConsumerWidget {
@@ -24,11 +25,8 @@ class WorkoutHistoryScreen extends ConsumerWidget {
             if (logs.isEmpty) {
               return EmptyState(
                 icon: Icons.history,
-                // The coach logs every session; the member only sees the result here.
-                title: isArabic ? 'لسه مفيش حصص متسجّلة' : 'No sessions logged yet',
-                subtitle: isArabic
-                    ? 'مدربك هو اللي بيسجّل حصصك، ونتايجها هتظهر هنا.'
-                    : 'Your coach logs your sessions. The results show up here.',
+                title: TraineePlanStrings(isArabic).noSessionsYet,
+                subtitle: TraineePlanStrings(isArabic).resultsShowHere,
               );
             }
             return ListView.builder(

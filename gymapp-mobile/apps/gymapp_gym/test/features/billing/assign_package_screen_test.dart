@@ -27,6 +27,7 @@ const _mona = UserModel(
   role: 'trainee',
 );
 const _omar = UserModel(id: 'coach-1', email: 'o@gym.eg', firstName: 'Omar', lastName: 'Coach', role: 'trainer');
+const _sara = UserModel(id: 'coach-2', email: 's@gym.eg', firstName: 'Sara', lastName: 'Coach', role: 'trainer');
 const _template = SessionPackageTemplateModel(
   id: 'tpl-12',
   gymId: 'gym-1',
@@ -225,6 +226,7 @@ void _secondTryAfterALostAnswer() {
     await _pickPackageAndAssign(tester);
     await _confirm(tester);
     expect(find.byType(AssignPackageScreen), findsOneWidget, reason: 'the first try failed: the screen stays');
+    expect(_homeReads, 2, reason: 'a sale that seems to have failed may be saved: the numbers are read again');
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
@@ -246,13 +248,13 @@ void _secondTryAfterALostAnswer() {
 }
 
 /// A renewal whose sale was confirmed, with the server's answer still on its way.
-Future<HeldAnswers> _sellWithTheAnswerHeld(WidgetTester tester) async {
+Future<(TestApiClient, HeldAnswers)> _sellWithTheAnswerHeld(WidgetTester tester) async {
   final t = await _pump(tester, _renewal);
   final held = holdAnswers(t);
   await _pickPackageAndAssign(tester);
   await tester.tap(find.text('Confirm'));
   await _pumpAWhile(tester);
-  return held;
+  return (t, held);
 }
 
 /// The button shows a spinner while the sale is on its way, so the screen never settles:
@@ -263,8 +265,21 @@ Future<void> _pumpAWhile(WidgetTester tester) async {
 }
 
 void _leavingDuringASale() {
+  testWidgets('Assign is off while a sale is on its way: tapping it again sends nothing', (tester) async {
+    final (t, held) = await _sellWithTheAnswerHeld(tester);
+
+    expect(_canAssign(tester), isFalse);
+    await tester.tap(find.byKey(const ValueKey('assign-package')), warnIfMissed: false);
+    await _pumpAWhile(tester);
+    expect(find.text('Confirm'), findsNothing);
+
+    held.release();
+    await tester.pumpAndSettle();
+    expect(_salesSent(t), 1);
+  });
+
   testWidgets('Back does nothing while a sale is on its way', (tester) async {
-    final held = await _sellWithTheAnswerHeld(tester);
+    final (_, held) = await _sellWithTheAnswerHeld(tester);
 
     await tester.binding.handlePopRoute();
     await _pumpAWhile(tester);
@@ -278,7 +293,7 @@ void _leavingDuringASale() {
   // The reload went through the screen's own ref, which throws once the screen is gone:
   // the sale was saved, but the home screen kept the old numbers.
   testWidgets('the screen is gone before the answer: the sale is still reported and the numbers reload', (tester) async {
-    final held = await _sellWithTheAnswerHeld(tester);
+    final (_, held) = await _sellWithTheAnswerHeld(tester);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await _pumpAWhile(tester);
     expect(find.byType(AssignPackageScreen), findsNothing);
@@ -317,6 +332,26 @@ void _gymWithNoCoaches() {
     await tester.tap(find.byKey(const ValueKey('template-tpl-12')));
     await tester.pumpAndSettle();
     expect(_canAssign(tester), isTrue);
+  });
+
+  // The dropdown crashes when it is handed a coach missing from its list.
+  testWidgets('the picked coach is no longer in the coach list: nobody is picked, and no crash', (tester) async {
+    _coachesOnServer.add(_omar);
+    await _pump(tester, noCoaches);
+    await tester.tap(find.byKey(const ValueKey('trainer-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Omar Coach').last);
+    await tester.pumpAndSettle();
+
+    _coachesOnServer
+      ..clear()
+      ..add(_sara);
+    ProviderScope.containerOf(tester.element(find.byType(AssignPackageScreen))).invalidate(trainersProvider);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Omar Coach'), findsNothing);
+    expect(find.text('Choose coach'), findsOneWidget);
   });
 
   testWidgets('no coaches, and a role that may not add one: told who can, with no button', (tester) async {
@@ -430,6 +465,15 @@ void _coachAndPackage() {
     expect(find.byKey(const ValueKey('locked-coach')), findsOneWidget);
     expect(find.text('Coach Omar'), findsOneWidget);
     expect(find.byKey(const ValueKey('trainer-dropdown')), findsNothing);
+  });
+
+  // "13 sessions left" alone read as one package that nobody sold.
+  testWidgets('member who renewed early: the locked coach says the sessions left come from two packages', (tester) async {
+    const running = SessionPackageModel(id: 'p0', trainerId: 'coach-1', totalSessions: 12, remainingSessions: 1);
+    final twoRunning = currentCoachPackage([running, running.copyWith(id: 'p1', remainingSessions: 12)]);
+    await _pump(tester, _Desk(fromMemberProfile: 'member-1', currentCoach: twoRunning));
+
+    expect(find.textContaining('13 sessions left (2 packages) with this coach'), findsOneWidget);
   });
 
   testWidgets('no packages yet: a manager can create one from here', (tester) async {

@@ -53,6 +53,32 @@ void main() {
     expect(DateTime.parse(asked.q('to')!).toLocal(), DateTime(2026, 12, 26, 23, 59, 59, 999));
   });
 
+  // A tablet left open past midnight kept asking for, and naming, the day before.
+  testWidgets('pulling the log down after midnight moves it on to the new day', (tester) async {
+    final t = buildTestApiClient();
+    t.adapter.onGet(
+      ApiEndpoints.checkInHistory(const GymId('gym-1')),
+      respond: (_) => t.adapter.ok([
+        _checkIn('Late Laila', DateTime(2026, 12, 26, 23, 50)),
+        _checkIn('Tomorrow Tarek', DateTime(2026, 12, 27, 0, 5)),
+      ]),
+    );
+    var clock = _today;
+    await pumpOnPhone(tester, const CheckInLogScreen(), overrides: [
+      apiClientProvider.overrideWithValue(t.apiClient),
+      checkInLogDayProvider.overrideWith((ref) => clock),
+    ]);
+    expect(find.text('Late Laila'), findsOneWidget);
+
+    clock = DateTime(2026, 12, 27);
+    await tester.fling(find.text('Late Laila'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tomorrow Tarek'), findsOneWidget);
+    expect(find.text('Late Laila'), findsNothing);
+    expect(DateTime.parse(t.adapter.recorded.last.q('from')!).toLocal(), clock);
+  });
+
   testWidgets('a day with no check-ins says so under the day it names', (tester) async {
     final t = buildTestApiClient();
     t.adapter.onGet(

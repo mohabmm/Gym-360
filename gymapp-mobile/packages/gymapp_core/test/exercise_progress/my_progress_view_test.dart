@@ -13,6 +13,7 @@ ExerciseProgressView _view({
   bool arabic = false,
   ValueChanged<String>? onOpen,
   ProgressAudience audience = ProgressAudience.member,
+  DateTime? now,
 }) =>
     ExerciseProgressView(
       board: board ?? trialBoard(),
@@ -20,7 +21,7 @@ ExerciseProgressView _view({
       isArabic: arabic,
       audience: audience,
       onOpenSession: onOpen,
-      now: _now,
+      now: now ?? _now,
     );
 
 /// Words that talk to the member ("your goal", "your session", "you hit").
@@ -72,12 +73,12 @@ void _monthTests() {
 
   testWidgets('sessions feed by week: volume vs last same day, top set, record and coach effort', (tester) async {
     String? opened;
-    await pump(tester, _view(onOpen: (id) => opened = id));
+    await pump(tester, _view(onOpen: (id) => opened = id, now: DateTime(2026, 11, 20)));
 
     expect(find.text('Your next session'), findsOneWidget);
     expect(find.text('Last week'), findsOneWidget);
     expect(find.text('2 sessions'), findsOneWidget);
-    expect(find.text('Oct 26 – Nov 1'), findsOneWidget);
+    expect(find.text('Oct 31 – Nov 6'), findsOneWidget);
     expect(find.text('Sun, Nov 8 · Session 3 · Trial'), findsOneWidget);
     expect(find.text('▲ 20% vs last Push Day'), findsOneWidget);
     expect(find.text('62.5 × 10'), findsOneWidget);
