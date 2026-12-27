@@ -34,6 +34,11 @@ class MockHttpAdapter implements HttpClientAdapter {
 
   void onGet(String path, {required _Responder respond}) =>
       _register(_Route(method: 'GET', path: path, respond: respond));
+
+  /// Answers [path] with [payload] from now on, instead of what it answered so far.
+  void replaceGet(String path, dynamic payload) =>
+      _routes.insert(0, _Route(method: 'GET', path: path, respond: (_) => ok(payload)));
+
   void onPost(String path, {required _Responder respond}) =>
       _register(_Route(method: 'POST', path: path, respond: respond));
   void onPut(String path, {required _Responder respond}) =>
