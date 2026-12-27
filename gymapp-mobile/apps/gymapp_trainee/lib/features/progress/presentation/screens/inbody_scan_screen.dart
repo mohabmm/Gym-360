@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/number_input.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/inbody/inbody_scan_api.dart';
@@ -319,7 +319,7 @@ class _ValueField extends StatelessWidget {
         key: ValueKey('inbody-$fieldKey'),
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+        inputFormatters: [decimalInput],
         decoration: InputDecoration(
           labelText: label,
           helperText: needsCheck ? (isArabic ? 'تأكد من هذه القيمة' : 'Please check this value') : null,

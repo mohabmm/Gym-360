@@ -22,6 +22,16 @@ void main() {
       );
     });
 
+    test('a coach or desk account on this app reads which app to use, in the language of the screen', () {
+      const wrongApp = ApiException(
+        message: 'This app is for members only. Use the role-specific app for your account.',
+        statusCode: 403,
+        errorCode: 'WRONG_APP_FOR_ROLE',
+      );
+      expect(localizeLoginError(wrongApp, true), 'الأبلكيشن ده للأعضاء بس. ادخل من الأبلكيشن الخاص بحسابك.');
+      expect(localizeLoginError(wrongApp, false), wrongApp.message);
+    });
+
     test('other API errors keep the server message', () {
       const locked = ApiException(
         message: 'Account locked',

@@ -44,7 +44,9 @@ class ConfirmSessionsCard extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          for (final s in pending.take(3)) _PendingSessionRow(session: s),
+          // Keyed by session: a newly logged one goes on top, and a row without a key would
+          // then answer for that session instead of the one the member tapped.
+          for (final s in pending.take(3)) _PendingSessionRow(key: ValueKey(s.id), session: s),
         ],
       ),
     );
@@ -53,7 +55,7 @@ class ConfirmSessionsCard extends ConsumerWidget {
 
 class _PendingSessionRow extends ConsumerStatefulWidget {
   final SessionModel session;
-  const _PendingSessionRow({required this.session});
+  const _PendingSessionRow({super.key, required this.session});
 
   @override
   ConsumerState<_PendingSessionRow> createState() => _PendingSessionRowState();
