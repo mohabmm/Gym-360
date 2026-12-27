@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../providers/communication_providers.dart';
 import '../sent_at_text.dart';
 
@@ -218,10 +219,12 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
 
   /// Waits for the fresh list, so the optimistic copy is dropped without a flicker. A failure
   /// here is the list's to show: the message was sent, and calling it unsent had it sent twice.
-  Future<void> _reloadMessages() async {
-    ref.invalidate(messagesProvider(widget.conversationId));
+  Future<void> _reloadMessages(ProviderContainer app) async {
+    app
+      ..invalidate(messagesProvider(widget.conversationId))
+      ..invalidate(conversationsProvider);
     try {
-      await ref.read(messagesProvider(widget.conversationId).future);
+      await app.read(messagesProvider(widget.conversationId).future);
     } catch (_) {}
   }
 
@@ -229,6 +232,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     final content = _messageController.text.trim();
     if (content.isEmpty) return;
 
+    final app = appOf(context);
     final myId = ref.read(authProvider).valueOrNull?.user?.id ?? '';
     final optimistic = MessageModel(
       id: '$_optimisticPrefix${DateTime.now().microsecondsSinceEpoch}',
@@ -252,10 +256,9 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
         conversationId: widget.conversationId,
         draft: MessageDraft(content),
       );
-      await _reloadMessages();
+      await _reloadMessages(app);
       if (!mounted) return;
       setState(() => _pending.removeWhere((m) => m.id == optimistic.id));
-      ref.invalidate(conversationsProvider);
       _scrollToBottom(animate: true);
     } catch (_) {
       if (!mounted) return;

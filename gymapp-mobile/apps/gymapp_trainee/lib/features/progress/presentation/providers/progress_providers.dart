@@ -57,11 +57,10 @@ final assignedCoachProvider = Provider<({String? id, String? name})>((ref) {
 });
 
 /// Refreshes everything that shows body metrics after a new entry or goal.
-void refreshProgress(WidgetRef ref) {
-  ref.invalidate(progressJourneyProvider);
-  ref.invalidate(progressDashboardDetailProvider);
-  ref.invalidate(bodyMetricsProvider);
-}
+void refreshProgress(ProviderContainer app) => app
+  ..invalidate(progressJourneyProvider)
+  ..invalidate(progressDashboardDetailProvider)
+  ..invalidate(bodyMetricsProvider);
 
 final selectedMetricTypeProvider = StateProvider<String>((ref) => 'weight');
 

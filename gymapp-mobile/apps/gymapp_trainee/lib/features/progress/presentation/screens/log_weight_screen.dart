@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/number_input.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../providers/progress_providers.dart';
@@ -89,6 +90,7 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
     }
 
     setState(() => _isSaving = true);
+    final app = appOf(context);
     try {
       final authState = ref.read(authProvider).valueOrNull;
       final userId = authState?.user?.id;
@@ -112,10 +114,10 @@ class _LogWeightScreenState extends ConsumerState<LogWeightScreen> {
         'loggedBy': userId,
         if (_notesController.text.isNotEmpty) 'notes': _notesController.text,
       });
-      refreshProgress(ref);
+      refreshProgress(app);
       // Keep the Home weight tile and leaderboard in sync with the new value.
-      ref.invalidate(progressDashboardProvider);
-      ref.invalidate(leaderboardProvider);
+      app.invalidate(progressDashboardProvider);
+      app.invalidate(leaderboardProvider);
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {

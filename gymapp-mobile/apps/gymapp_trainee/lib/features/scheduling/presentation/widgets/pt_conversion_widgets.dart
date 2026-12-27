@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../home/domain/journey_snapshot.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
@@ -218,13 +219,14 @@ class _InterestButtonState extends ConsumerState<InterestButton> {
   Future<void> _post(String? templateId, {required bool change}) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
+    final app = appOf(context);
     try {
       await ref.read(apiClientProvider).post<PackageInterestReceipt>(
             ApiEndpoints.packageInterest,
             data: {'sourcePackageId': widget.packageId, if (templateId != null) 'templateId': templateId},
             parser: (data) => PackageInterestReceipt.fromJson(data as Map<String, dynamic>),
           );
-      ref.invalidate(myPackageInterestProvider);
+      app.invalidate(myPackageInterestProvider);
       messenger.showSnackBar(SnackBar(
         content: Text(change
             ? (isArabic ? 'تم تغيير الباقة' : 'Package updated')

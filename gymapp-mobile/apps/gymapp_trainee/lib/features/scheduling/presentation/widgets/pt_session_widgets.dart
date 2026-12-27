@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../providers/scheduling_providers.dart';
 import '../../../home/domain/journey_snapshot.dart';
@@ -67,6 +68,7 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
   Future<void> _respond(bool confirmed) async {
     final isArabic = _isArabic(context);
     final messenger = ScaffoldMessenger.of(context);
+    final app = appOf(context);
     String? reason;
     if (!confirmed) {
       reason = await _askReason(context, isArabic);
@@ -80,8 +82,8 @@ class _PendingSessionRowState extends ConsumerState<_PendingSessionRow> {
       } else {
         await api.postVoid(ApiEndpoints.sessionMemberDispute(widget.session.id), data: {'reason': reason});
       }
-      ref.invalidate(mySessionsAllProvider);
-      ref.invalidate(activePackagesProvider);
+      app.invalidate(mySessionsAllProvider);
+      app.invalidate(activePackagesProvider);
       messenger.showSnackBar(SnackBar(
         content: Text(confirmed
             ? (isArabic ? 'تم تأكيد الحصة' : 'Session confirmed')

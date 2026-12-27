@@ -5,6 +5,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/number_input.dart';
+import '../../../../core/reloads.dart';
 import '../../../gamification/presentation/providers/gamification_providers.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/inbody/inbody_scan_api.dart';
@@ -144,11 +145,12 @@ class _InBodyScanScreenState extends ConsumerState<InBodyScanScreen> {
     }
 
     setState(() => _isSaving = true);
+    final app = appOf(context);
     try {
       await ref.read(inBodyScanApiProvider).save(InBodyScanRequest.fromValues(_date, values));
-      refreshProgress(ref);
-      ref.invalidate(progressDashboardProvider);
-      ref.invalidate(leaderboardProvider);
+      refreshProgress(app);
+      app.invalidate(progressDashboardProvider);
+      app.invalidate(leaderboardProvider);
       if (!mounted) return;
       _snack(_t('تم حفظ قياسات InBody', 'InBody results saved'));
       context.pop();

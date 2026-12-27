@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The app's providers, for what follows a request. Take it before the wait: once the member has
+/// left the screen its `ref` throws, and a request that went through was told as "could not send".
+ProviderContainer appOf(BuildContext context) => ProviderScope.containerOf(context, listen: false);
 
 /// Keeps a pull-to-refresh spinner up until every reload has finished. A reload that fails is
 /// shown by the screen's own error state, so it is not thrown here.
