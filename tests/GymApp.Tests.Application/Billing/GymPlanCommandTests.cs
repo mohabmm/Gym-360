@@ -106,7 +106,7 @@ public class GymPlanCommandTests
 
     private Task ApproveGymAsync() =>
         new GymApprovedIntegrationEventHandler(
-                _subscriptions, _plans, _unitOfWork, NullLogger<GymApprovedIntegrationEventHandler>.Instance)
+                _subscriptions, _plans, _changeLog, _unitOfWork, NullLogger<GymApprovedIntegrationEventHandler>.Instance)
             .Handle(new GymApprovedIntegrationEvent(Gym, Guid.NewGuid()), CancellationToken.None);
 
     // Without a plan every paid feature is closed, so an approved gym starts on Pro; a gym already

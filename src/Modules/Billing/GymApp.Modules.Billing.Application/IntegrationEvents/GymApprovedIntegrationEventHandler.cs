@@ -20,17 +20,20 @@ internal sealed class GymApprovedIntegrationEventHandler : INotificationHandler<
 
     private readonly IGymSubscriptionRepository _subscriptionRepository;
     private readonly ISubscriptionPlanRepository _planRepository;
+    private readonly IPlanChangeLogRepository _changes;
     private readonly IBillingUnitOfWork _unitOfWork;
     private readonly ILogger<GymApprovedIntegrationEventHandler> _logger;
 
     public GymApprovedIntegrationEventHandler(
         IGymSubscriptionRepository subscriptionRepository,
         ISubscriptionPlanRepository planRepository,
+        IPlanChangeLogRepository changes,
         IBillingUnitOfWork unitOfWork,
         ILogger<GymApprovedIntegrationEventHandler> logger)
     {
         _subscriptionRepository = subscriptionRepository;
         _planRepository = planRepository;
+        _changes = changes;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -50,9 +53,10 @@ internal sealed class GymApprovedIntegrationEventHandler : INotificationHandler<
             // Provisioner may have seeded a Free subscription based on the owner's
             // contract tier (or as a fallback). Upgrade to Pro on first approval so
             // plan-gated features work without manual admin intervention. Skip the
-            // upgrade if the gym is already on Pro/Business — owners can later
-            // downgrade via the admin UI and that choice should stick.
+            // upgrade if the gym is already on Pro/Business, or the admin already picked
+            // its plan: this message can arrive seconds after that choice.
             if (existing.PlanId == proPlan.Id) return;
+            if ((await _changes.GetByGymIdAsync(notification.GymId, page: 1, pageSize: 1, cancellationToken)).Count > 0) return;
 
             var currentPlan = await _planRepository.GetByIdAsync(existing.PlanId, cancellationToken);
             if (currentPlan is not null && !string.Equals(currentPlan.Code, "free", StringComparison.OrdinalIgnoreCase))
