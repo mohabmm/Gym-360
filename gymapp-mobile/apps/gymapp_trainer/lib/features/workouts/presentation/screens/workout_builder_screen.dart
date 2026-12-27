@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +7,17 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/unsaved_guard.dart';
 import '../providers/workout_providers.dart';
+import '../workout_names.dart';
 
 class WorkoutBuilderScreen extends ConsumerStatefulWidget {
   final String? workoutId;
 
-  const WorkoutBuilderScreen({super.key, this.workoutId});
+  /// A new one starts as a template: the coach pressed «قالب جديد».
+  final bool asTemplate;
+
+  const WorkoutBuilderScreen({super.key, this.workoutId, this.asTemplate = false});
 
   @override
   ConsumerState<WorkoutBuilderScreen> createState() =>
@@ -22,16 +29,26 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   final _nameArController = TextEditingController();
   final _descriptionController = TextEditingController();
   final List<_ExerciseEntry> _exercises = [];
-  bool _isTemplate = false;
+  late bool _isTemplate = widget.asTemplate;
   bool _isSaving = false;
   bool _isHydrating = false;
   Object? _hydrationError;
 
   bool get _isEditing => widget.workoutId != null;
 
+  /// What is on the screen, and what was there when it opened: any difference is not saved yet.
+  String get _written => jsonEncode([
+        _nameController.text,
+        _nameArController.text,
+        _descriptionController.text,
+        [for (final e in _exercises) e.toJson()],
+      ]);
+  late String _opened;
+
   @override
   void initState() {
     super.initState();
+    _opened = _written;
     if (_isEditing) {
       _isHydrating = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate());
@@ -72,6 +89,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
             );
           }));
         _isHydrating = false;
+        _opened = _written;
       });
     } catch (err) {
       if (!mounted) return;
@@ -91,7 +109,10 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   }
 
   Future<void> _save() async {
-    if (_nameController.text.trim().isEmpty) {
+    // A second tap before the button is redrawn as busy must not make a second workout.
+    if (_isSaving) return;
+    final name = nameToSend(_nameController.text, _nameArController.text);
+    if (name.isEmpty) {
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(isArabic ? 'أدخل اسم التمرين' : 'Enter a workout name'),
@@ -127,10 +148,9 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
         await apiClient.putVoid(
           ApiEndpoints.workoutById(WorkoutId(widget.workoutId!)),
           data: {
-            'name': _nameController.text.trim(),
-            if (_nameArController.text.trim().isNotEmpty)
-              'nameAr': _nameArController.text.trim(),
-            // Empty, not null: the server keeps the old description when it gets none.
+            'name': name,
+            // Empty, not left out: the server keeps the old Arabic name and description when it gets none.
+            'nameAr': _nameArController.text.trim(),
             'description': _descriptionController.text.trim(),
             'exercises': exercises,
           },
@@ -141,7 +161,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
           data: {
             'trainerId': trainerId,
             'gymId': gymId,
-            'name': _nameController.text.trim(),
+            'name': name,
             if (_nameArController.text.trim().isNotEmpty)
               'nameAr': _nameArController.text.trim(),
             'description': _descriptionController.text.trim().isEmpty
@@ -187,6 +207,19 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return ListenableBuilder(
+      listenable: Listenable.merge([_nameController, _nameArController, _descriptionController]),
+      builder: (context, page) => UnsavedGuard(
+        hasUnsaved: _written != _opened,
+        isArabic: isArabic,
+        body: isArabic ? 'اللي كتبته في التمرين هيضيع.' : 'What you wrote in the workout will be lost.',
+        child: page!,
+      ),
+      child: _page(context, isArabic),
+    );
+  }
+
+  Widget _page(BuildContext context, bool isArabic) {
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -206,7 +239,7 @@ class _WorkoutBuilderScreenState extends ConsumerState<WorkoutBuilderScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else
+          else if (!_isHydrating && _hydrationError == null)
             TextButton(
               onPressed: _save,
               child: Text(isArabic ? 'حفظ' : 'Save'),
@@ -635,6 +668,12 @@ class _ExercisePickerSheetState
                         .where((e) =>
                             ExerciseLabels.matches(e, _searchQuery))
                         .toList();
+                if (filtered.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.search_off,
+                    title: widget.isArabic ? 'لا توجد نتائج' : 'No results',
+                  );
+                }
 
                 return ListView.builder(
                   controller: scrollController,
@@ -658,7 +697,10 @@ class _ExercisePickerSheetState
               },
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
-              error: (e, _) => AppErrorWidget(message: loadFailureText(e, isArabic: widget.isArabic)),
+              error: (e, _) => AppErrorWidget(
+                message: loadFailureText(e, isArabic: widget.isArabic),
+                onRetry: () => ref.invalidate(exerciseLibraryProvider),
+              ),
             ),
           ),
         ],

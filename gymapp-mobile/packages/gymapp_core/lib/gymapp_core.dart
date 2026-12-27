@@ -157,6 +157,7 @@ export 'src/utils/validators.dart';
 export 'src/utils/extensions.dart';
 export 'src/utils/photo_file.dart';
 export 'src/utils/debouncer.dart';
+export 'src/utils/plain_text.dart';
 export 'src/utils/exercise_labels.dart';
 export 'src/utils/arabic_counts.dart';
 export 'src/utils/arabic_days.dart';

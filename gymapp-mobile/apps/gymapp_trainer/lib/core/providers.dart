@@ -315,11 +315,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  void updateUser(UserModel user) {
-    _cacheUser(user);
-    state = state.copyWith(user: user);
-  }
-
   /// The last profile fetched online, used when the app starts offline.
   static UserModel? _cachedUser() {
     try {

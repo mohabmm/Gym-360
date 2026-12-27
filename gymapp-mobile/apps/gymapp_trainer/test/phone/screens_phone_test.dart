@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainer/features/auth/presentation/screens/login_screen.dart';
+import 'package:gymapp_trainer/features/clients/data/intake_form.dart';
 import 'package:gymapp_trainer/features/clients/presentation/providers/client_providers.dart';
 import 'package:gymapp_trainer/features/clients/presentation/screens/client_detail_screen.dart';
 import 'package:gymapp_trainer/features/plans/data/session_plan_days.dart';
@@ -24,8 +25,6 @@ const _client = UserModel(
   firstName: 'عبدالرحمن محمد',
   lastName: 'عبدالعزيز الشرقاوي',
   role: 'Member',
-  gender: 'Male',
-  fitnessLevel: 'Intermediate',
 );
 
 const _pushDay = PlanDayModel(key: 'w1d1', title: 'Push', titleAr: 'دفع – صدر وأكتاف وتراي', exercises: [
@@ -44,7 +43,11 @@ List<Override> _coach() => [
       featureFlagServiceProvider.overrideWithValue(PtFlags()),
       allClientPackagesProvider.overrideWith((ref) async => const [_package]),
       clientNameByIdProvider.overrideWithValue(const {}),
-      clientDetailProvider('m2').overrideWith((ref) async => const ClientDetailData(user: _client, activePackage: _package)),
+      clientDetailProvider('m2').overrideWith((ref) async => const ClientDetailData(
+            user: _client,
+            activePackage: _package,
+            intake: IntakeForm(fitnessLevel: 'Intermediate', injuries: 'خشونة في الركبة الشمال من سنتين ومحتاج أخد بالي من القرفصاء'),
+          )),
       clientJourneyProvider.overrideWith((ref, id) async => throw ApiException(message: 'not needed here')),
       sessionPlanDaysProvider.overrideWith((ref, id) async => _plan()),
       sessionLibraryAvailableProvider.overrideWith((ref) => true),
@@ -52,12 +55,12 @@ List<Override> _coach() => [
     ];
 
 void _clientPageTests() {
-  testWidgets('client page: long name and email fit, level and gender read in Arabic', (tester) async {
+  testWidgets('client page: long name, email and injuries fit, the level reads in Arabic', (tester) async {
     await pumpOnPhone(tester, const ClientDetailScreen(clientId: 'm2'), overrides: _coach());
 
     expect(tester.takeException(), isNull);
     expect(find.text('متوسط'), findsOneWidget);
-    expect(find.text('ذكر'), findsOneWidget);
+    expect(find.textContaining('خشونة'), findsOneWidget);
     expect(find.text('Intermediate'), findsNothing);
   });
 
