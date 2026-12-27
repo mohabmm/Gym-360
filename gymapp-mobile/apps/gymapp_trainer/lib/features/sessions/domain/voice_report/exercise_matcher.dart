@@ -69,7 +69,7 @@ class ExerciseMatcher {
   static const _muscles = {'chest', 'back', 'shoulder', 'bicep', 'tricep', 'leg', 'glute', 'core', 'cardio', 'lat'};
   static const _details = {
     ..._muscles, 'dumbbell', 'barbell', 'machine', 'cable', 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
-    'grip', 'reverse', 'side', 'front', 'smith', 'kettlebell', 'rope', 'up', 'walking',
+    'grip', 'bodyweight', 'reverse', 'side', 'front', 'smith', 'kettlebell', 'rope', 'up', 'walking',
   };
 
   static const _minCover = 0.6;

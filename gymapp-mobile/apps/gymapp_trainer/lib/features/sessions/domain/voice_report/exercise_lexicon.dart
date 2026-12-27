@@ -76,6 +76,7 @@ abstract final class ExerciseLexicon {
     'back extension': 'باك اكستنشن|تمديد ظهر',
     'hyperextension': 'هايبر اكستنشن|هايبر|هيبر',
     'kettlebell': 'كيتل بل|كيتلبل|كيتل بيل|كتل بل',
+    'bodyweight': 'وزن جسم|وزن جسمه|وزن جسمها',
     'swing': 'سوينج|ارجحه',
     'overhead': 'اوفر هيد|اوفرهيد|فوق راس',
     'military': 'ميليتري|عسكري',

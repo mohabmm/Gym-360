@@ -120,7 +120,8 @@ class _ClauseReader {
   static const _coming = {'جايه', 'جاي', 'قادمه', 'قادم', 'جيه', 'جاييه'};
   static const _notDoneWords = {
     'نزود', 'هنزود', 'حنزود', 'يزود', 'تزود', 'محتاج', 'محتاجين', 'لازم', 'عايز', 'عايزين', 'هنلعب', 'هنعمل', //
-    'حنلعب', 'هنبدا', 'المفروض', 'مفروض', 'بكره', 'هيزود', 'هيلعب', 'هنركز', 'نركز', 'بدل', 'زاد', 'زودنا', 'زود',
+    'حنلعب', 'هنبدا', 'المفروض', 'مفروض', 'بكره', 'هيزود', 'هيلعب', 'هنركز', 'نركز', 'بدل', 'زاد', 'زودنا', 'زود', //
+    'زودناها', 'زودناه', 'زودت', 'زودتها', 'زودتله',
   };
   static final _negated = RegExp(r'^(و|ف)?(ما|م)..+ش$');
   static final _notNegated = RegExp(r'^(و|ف)?(معلش|مش)');
@@ -150,9 +151,16 @@ class _ClauseReader {
     return _sameAsBefore(i) ?? _readNumbers(i) ?? _word(i);
   }
 
+  static const _ownBody = {'الجسم', 'جسمه', 'جسمها'};
+
+  /// "عقلة 3 في 8 بوزن الجسم": said after the numbers it adds nothing, and names no exercise.
+  bool _isOwnBodyWeight(Spot i) =>
+      _open.isEmpty && _gaps.last.isNotEmpty && _wordAt(i).endsWith('وزن') && _ownBody.contains(_wordAt(i + 1));
+
   int _word(Spot i) {
     final token = _tokens[i];
     if (!token.isWord) return i + 1;
+    if (_isOwnBodyWeight(i)) return i + 2;
     final isVerb = NumberReader.matches(token, _doneVerbs);
     if (isVerb || NumberReader.matches(token, _connectives)) {
       _closePhrase();
@@ -247,8 +255,17 @@ class _ClauseReader {
   int? _readNumbers(Spot i) {
     final shared = _sharedLoads.read(i);
     if (shared != null) return _addShared(shared);
-    final load = _numbers.read(i);
+    final load = _numbers.read(i) ?? _weightWasAt(i);
     return load == null ? null : _addLoad(i, load);
+  }
+
+  /// "بنش 3 في 10 والوزن كان 60 كيلو". Said before any sets it may be the trainee's own weight.
+  SetLoad? _weightWasAt(Spot i) {
+    final last = _lastLoad;
+    final isAboutSets = _open.isEmpty && last != null && last.weights == null;
+    if (!isAboutSets || !const {'الوزن', 'والوزن'}.contains(_wordAt(i))) return null;
+    final load = _numbers.weightAt(_wordAt(i + 1) == 'كان' ? i + 2 : i + 1);
+    return load != null && load.isOnlyWeight ? (load..check = true) : null;
   }
 
   int _addShared(SharedLoad shared) {
@@ -269,13 +286,20 @@ class _ClauseReader {
     load
       ..start = _tokens[i].start
       ..end = _tokens[next - 1].end
-      ..afterAnd = _tokens[i].particle == 'و'
+      ..afterAnd = _tokens[i].particle == 'و' || (i > 0 && _tokens[i - 1].word == 'و')
+      ..isWeighted = load.weights != null || (_numbers.read(Spot(next))?.isOnlyWeight ?? false)
       ..gap = _gap;
     final last = _lastLoad;
     if (last != null && last.absorb(load, afterStop: _afterStop, afterComma: _gap > 0)) {
       last.end = load.end;
-    } else if (load.lastReps != null) {
-      _keep(SetLoad(reps: [load.lastReps!], isLone: true, start: load.start, end: load.end)..gap = _gap);
+    } else if (load.isLastSet) {
+      _keep(SetLoad(
+        reps: load.lastReps == null ? null : [load.lastReps!],
+        weights: load.lastWeight == null ? null : [load.lastWeight!],
+        isLone: true,
+        start: load.start,
+        end: load.end,
+      )..gap = _gap);
     } else if (!load.isOdd) {
       _keep(load);
     }
@@ -339,15 +363,28 @@ class _ClauseReader {
   /// "المرة الجاية …" or "المرة اللي فاتت …" at [i].
   LeftOutReason? _sessionCueAt(Spot i) {
     final session = ArabicWords.withoutThe(_tokens[i].word.replaceFirst(_stuckBeforeThe, ''));
+    if (_wordAt(i).contains('ال') && _coming.contains(session)) return LeftOutReason.nextSession;
     if (!_sessionWords.contains(session)) return null;
     final which = _wordAt(i + (_wordAt(i + 1) == 'اللي' ? 2 : 1));
     if (_coming.contains(ArabicWords.withoutThe(which))) return LeftOutReason.nextSession;
     return which.startsWith('فات') ? LeftOutReason.notDone : null;
   }
 
+  static const _movedTo = {'وصلنا', 'وصلناها', 'وصل', 'وصلت', 'نزلنا', 'نزلناها', 'نزل', 'نزلت'};
+
+  /// "سكوات 3 في 10 ب 60 وصلنا ل 70": which sets had the other weight was not said. In "سكوات وصلنا
+  /// لمية كيلو 3 في 5" there are no other numbers, so these are the ones.
+  bool _isWeightMovedTo(Spot i) =>
+      _open.isEmpty && _lastLoad != null && NumberReader.matches(_tokens[i], _movedTo) && _isTo(i + 1);
+
+  bool _isTo(Spot i) => const {'ل', 'لحد', 'لغايه', 'الي'}.contains(_wordAt(i)) || _particleAt(i) == 'ل';
+
+  String _particleAt(Spot i) => i < _tokens.length ? _tokens[i].particle : '';
+
   bool _isNotDone(Spot i) {
     final word = _tokens[i].word;
-    return NumberReader.matches(_tokens[i], _notDoneWords) ||
+    return _isWeightMovedTo(i) ||
+        NumberReader.matches(_tokens[i], _notDoneWords) ||
         word == 'مش' ||
         (word == 'من' && _wordAt(i + 1) == 'غير') ||
         (_negated.hasMatch(word) && !_notNegated.hasMatch(word));

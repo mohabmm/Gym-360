@@ -1,3 +1,20 @@
+/// Whether the reps after "4 مجموعات" are those of its first set, the other sets still to come.
+enum SetBySet {
+  /// "4 في 12", "4 مجموعات كل مجموعة 12": all the sets.
+  no,
+
+  /// "4 مجموعات 12 على 40 و10 على 50": only if more sets follow the same way.
+  maybe,
+
+  /// "4 مجموعات، أول مجموعة 12 …".
+  yes;
+
+  static SetBySet of({required bool afterOrdinal, required bool forEach}) {
+    if (afterOrdinal) return yes;
+    return forEach ? no : maybe;
+  }
+}
+
 /// What the coach said about sets, reps, weight or time in one breath: "3 في 10 ب 60 كيلو".
 class SetLoad {
   double? sets;
@@ -7,6 +24,9 @@ class SetLoad {
 
   /// "آخر مجموعة 8".
   double? lastReps;
+
+  /// "آخر مجموعة ب 70".
+  double? lastWeight;
 
   /// "8-12": the lower bound is kept.
   bool isRange;
@@ -23,8 +43,13 @@ class SetLoad {
   /// Said after "و": starts something new.
   bool afterAnd;
 
+  /// Its weight is said with it or right after it: "10 على 50".
+  bool isWeighted;
+
   /// Nothing about sets: rest time, speed, "per leg".
   final bool isOdd;
+
+  final SetBySet setBySet;
 
   int start;
   int end;
@@ -38,12 +63,15 @@ class SetLoad {
     this.weights,
     this.seconds,
     this.lastReps,
+    this.lastWeight,
     this.isRange = false,
     this.isLone = false,
     this.check = false,
     this.tied = false,
     this.afterAnd = false,
     this.isOdd = false,
+    this.isWeighted = false,
+    this.setBySet = SetBySet.no,
     this.start = 0,
     this.end = 0,
   });
@@ -70,24 +98,46 @@ class SetLoad {
       (reps != null && (sets == null || sets == reps!.length)) || (seconds != null && sets == null);
 
   /// Rest time, speed, "آخر مجموعة 8": it only adds to the sets already said.
-  bool get _isAside => isOdd || lastReps != null;
+  bool get isLastSet => lastReps != null || lastWeight != null;
+
+  bool get _isAside => isOdd || isLastSet;
 
   /// Adds [next] when it says more about the same sets; false when it starts new ones.
   bool absorb(SetLoad next, {required bool afterStop, required bool afterComma}) {
     if (next._isAside) {
       lastReps = next.lastReps ?? lastReps;
+      lastWeight = next.lastWeight ?? lastWeight;
       return check = true;
     }
     if (next.isOnlyWeight) return _absorbWeight(next, separated: afterComma || afterStop);
+    if (_isNextSet(next, afterStop: afterStop, afterComma: afterComma)) return _addSet(next);
     if (afterStop || _isOtherSets(next)) return false;
     _take(next);
     return true;
   }
 
+  /// "… وتاني مجموعة 10 على 50" after "4 مجموعات أول مجموعة 12 على 40".
+  bool _isNextSet(SetLoad next, {required bool afterStop, required bool afterComma}) {
+    final (sets, reps) = (this.sets, this.reps);
+    if (sets == null || reps == null || !next._isOneSet || reps.length >= sets) return false;
+    if (setBySet != SetBySet.maybe) return setBySet == SetBySet.yes;
+    // "12 ب 40، 10 ب 50" and "12 عدة 40 كيلو 10 عدات 50 كيلو" need no "و" between the sets.
+    if (afterStop) return false;
+    return afterComma ? weights != null && next.isWeighted : next.afterAnd || weights != null;
+  }
+
+  bool get _isOneSet => sets == null && seconds == null && reps?.length == 1;
+
+  bool _addSet(SetLoad next) {
+    reps = [...reps!, ...next.reps!];
+    weights = next.weights == null ? weights : [...?weights, ...next.weights!];
+    return check = true;
+  }
+
   bool _absorbWeight(SetLoad next, {required bool separated}) {
     if (separated) return false;
-    if (weights != null) return check = true;
-    weights = next.weights;
+    check |= weights != null || next.check;
+    weights = [...?weights, ...next.weights!];
     return true;
   }
 
