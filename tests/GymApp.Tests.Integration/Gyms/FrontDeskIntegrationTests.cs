@@ -35,7 +35,7 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
         _gymId = await PtTestGym.RegisterAsync(Factory.Services, Guid.NewGuid(), FeatureRegistry.BusinessPreset);
         _owner = CreateGymOwnerClient(gymId: _gymId);
         await AddMemberAsync(_mona, "M-1042", "Ladies");
-        await AddMemberAsync(_other, "2000", "Mixed");
+        await AddMemberAsync(_other, "K-2000", "Mixed");
     }
 
     private string Gym(string rest) => $"api/v1/gyms/{_gymId}/{rest}";
@@ -107,8 +107,9 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
     }
 
     [Theory]
-    [InlineData("check-ins?page=-1&pageSize=0")]
-    [InlineData("announcements?page=-1&pageSize=0")]
+    [InlineData("check-ins?page=-1&pageSize=20")]
+    [InlineData("check-ins?page=1&pageSize=0")]
+    [InlineData("announcements?page=-1&pageSize=20")]
     public async Task A_strange_page_number_is_not_a_server_error(string url)
     {
         var page = await _owner.GetDataAsync(Gym(url));
@@ -145,11 +146,11 @@ public sealed class FrontDeskIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task The_desk_finds_a_member_by_number_section_or_state()
     {
-        (await FoundAsync("search=104")).Should().Equal(_mona.Id);
-        (await FoundAsync("search=104&status=active")).Should().Equal(_mona.Id);
-        (await FoundAsync("search=104&status=inactive")).Should().BeEmpty();
+        (await FoundAsync("search=m-10")).Should().Equal(_mona.Id);
+        (await FoundAsync("search=m-10&status=active")).Should().Equal(_mona.Id);
+        (await FoundAsync("search=m-10&status=inactive")).Should().BeEmpty();
         (await FoundAsync("section=ladies")).Should().Equal(_mona.Id);
-        (await FoundAsync("section=ladies&search=2000")).Should().BeEmpty();
+        (await FoundAsync("section=ladies&search=k-20")).Should().BeEmpty();
         (await FoundAsync("status=expired")).Should().BeEmpty();
         (await FoundAsync("status=active")).Should().BeEquivalentTo(new[] { _mona.Id, _other.Id });
     }
