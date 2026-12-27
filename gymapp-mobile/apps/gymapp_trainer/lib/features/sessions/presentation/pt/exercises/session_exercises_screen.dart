@@ -64,8 +64,9 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
 
   AsyncValue<ExerciseProgressModel> get _boardState => ref.read(clientExerciseProgressProvider(widget.clientId));
 
-  /// The board is still on its way: wait for it, because what is saved for this session comes first.
-  static bool _waitingFor(AsyncValue<ExerciseProgressModel> board) => !board.hasValue && !board.hasError;
+  /// The board is still on its way, or failed: nothing is offered without it, because what is saved
+  /// for this session comes first and a save replaces it.
+  static bool _waitingFor(AsyncValue<ExerciseProgressModel> board) => !board.hasValue;
 
   /// What the form opens on. Saving replaces the session's exercises, so a session that already
   /// has some opens on them (the coach edits); otherwise the member's plan is offered.
@@ -325,6 +326,16 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
     );
   }
 
+  /// Loading what is saved for this session, or why it could not be loaded and a retry.
+  Widget _notReady(AsyncValue<ExerciseProgressModel> board) {
+    if (!board.hasError || board.isLoading) return const Center(child: CircularProgressIndicator());
+    return AppErrorWidget(
+      message: "Couldn't load this session's exercises",
+      messageAr: 'ماقدرناش نجيب تمارين الحصة. جرّب تاني.',
+      onRetry: () => ref.invalidate(clientExerciseProgressProvider(widget.clientId)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Warm the board so picking a day can pre-fill last time's numbers.
@@ -348,7 +359,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
       // A Column (not a lazy ListView) keeps every exercise built, so off-screen rows keep their
       // state and the first incomplete one can be scrolled into view.
       body: _waitingFor(boardState)
-          ? const Center(child: CircularProgressIndicator())
+          ? _notReady(boardState)
           : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -404,7 +415,7 @@ class _SessionExercisesScreenState extends ConsumerState<SessionExercisesScreen>
         ),
       ),
       // As wide as the page above it on a tablet, not across the whole iPad.
-      bottomNavigationBar: TabletBar(
+      bottomNavigationBar: _waitingFor(boardState) ? null : TabletBar(
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
