@@ -29,12 +29,15 @@ class _ModerateStoriesScreenState extends ConsumerState<ModerateStoriesScreen> {
     setState(() => _busy.add(story.id));
     try {
       await ref.read(storyApiProvider).moderate(story.id, approve: approve);
-      ref.invalidate(pendingStoriesProvider);
       messenger.showSnackBar(SnackBar(content: Text(approve ? s.approved : s.rejected)));
     } on ApiException {
       messenger.showSnackBar(SnackBar(content: Text(s.failed)));
     } finally {
-      if (mounted) setState(() => _busy.remove(story.id));
+      if (mounted) {
+        // Also when it was refused: the member may have taken the story back while it was on the screen.
+        ref.invalidate(pendingStoriesProvider);
+        setState(() => _busy.remove(story.id));
+      }
     }
   }
 

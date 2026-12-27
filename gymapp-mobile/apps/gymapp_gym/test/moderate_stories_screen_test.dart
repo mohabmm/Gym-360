@@ -16,6 +16,9 @@ class _FakeStories extends Fake implements SuccessStoryApi {
   List<SuccessStoryModel> queue;
   final decisions = <(String, bool)>[];
 
+  /// Stories their member took back meanwhile: the server refuses to decide on them.
+  final takenBack = <String>{};
+
   _FakeStories(this.queue);
 
   @override
@@ -24,7 +27,9 @@ class _FakeStories extends Fake implements SuccessStoryApi {
   @override
   Future<void> moderate(String id, {required bool approve}) async {
     decisions.add((id, approve));
+    final refused = takenBack.contains(id);
     queue = queue.where((s) => s.id != id).toList();
+    if (refused) throw const ApiException(message: 'not pending', statusCode: 409);
   }
 }
 
@@ -72,6 +77,29 @@ void main() {
 
     expect(api.decisions, [('s1', true), ('s2', false)]);
     expect(find.text('No stories waiting for review'), findsOneWidget);
+  });
+
+  testWidgets('each decision says what was decided', (tester) async {
+    await _pump(tester, _FakeStories([_story('s1'), _story('s2')]), locale: 'ar');
+
+    for (final (button, says) in [('approve_s1', 'اتوافق عليها'), ('reject_s2', 'اترفضت')]) {
+      await tester.tap(find.byKey(Key(button)));
+      await tester.pumpAndSettle();
+      expect(find.text(says), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('a story its member took back meanwhile leaves the list instead of failing for ever', (tester) async {
+    await _pump(tester, _FakeStories([_story('s1'), _story('s2')])..takenBack.add('s1'), locale: 'ar');
+
+    await tester.tap(find.byKey(const Key('approve_s1')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تعذر الإرسال، حاول تاني'), findsOneWidget);
+    expect(find.byKey(const Key('approve_s1')), findsNothing);
+    expect(find.byKey(const Key('approve_s2')), findsOneWidget);
   });
 
   testWidgets('Arabic renders without layout errors', (tester) async {
