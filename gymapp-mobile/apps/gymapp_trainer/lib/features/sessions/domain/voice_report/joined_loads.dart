@@ -39,13 +39,16 @@ class JoinedLoads {
   void _addSets(SetLoad load) {
     final waiting = _waiting;
     final both = load.weights != null && waiting != null;
-    if (both && load.sets == null && load.reps?.length == 1) {
+    if (both && _isOneCountOfReps(load)) {
       _addSetForEach([...waiting, ...load.weights!], load);
     } else {
       _out.add(_copy(load, weights: load.weights ?? waiting, check: both));
     }
     _waiting = null;
   }
+
+  /// "في 10": one count of reps, and no word of how many sets.
+  static bool _isOneCountOfReps(SetLoad load) => load.sets == null && load.reps?.length == 1;
 
   /// "ب 40 وب 50 وب 60 في 10": a set of 10 with each weight.
   void _addSetForEach(List<double> weights, SetLoad load) =>
