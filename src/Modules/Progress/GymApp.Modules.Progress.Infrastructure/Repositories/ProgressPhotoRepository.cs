@@ -30,6 +30,8 @@ internal sealed class ProgressPhotoRepository : IProgressPhotoRepository
             .AsNoTracking()
             .Where(e => e.UserId == userId && e.GymId == gymId)
             .OrderByDescending(e => e.Date)
+            .ThenByDescending(e => e.CreatedAt)
+            .ThenBy(e => e.Id)
             .Skip(page.Skip)
             .Take(page.PageSize)
             .ToListAsync(cancellationToken);
