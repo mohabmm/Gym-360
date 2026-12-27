@@ -1,5 +1,7 @@
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../core/plain_text.dart';
+
 /// Finding a food while the coach types, whatever way they spell it.
 class DietFoodFinder {
   final List<DietFoodOption> foods;
@@ -28,7 +30,7 @@ class DietFoodFinder {
       for (final f in foods)
         if (words.every((w) => _has(f, w))) f,
     ];
-    int rank(DietFoodOption f) => _plain(f.nameAr).startsWith(words.first) || _plain(f.nameEn).startsWith(words.first) ? 0 : 1;
+    int rank(DietFoodOption f) => plainText(f.nameAr).startsWith(words.first) || plainText(f.nameEn).startsWith(words.first) ? 0 : 1;
     return found..sort((a, b) => rank(a).compareTo(rank(b)));
   }
 
@@ -37,7 +39,7 @@ class DietFoodFinder {
   DietFoodModel? read(String text) {
     final typed = _words(text).join(' ');
     final found = search(text);
-    final named = found.where((f) => _plain(f.nameAr) == typed || _plain(f.nameEn) == typed);
+    final named = found.where((f) => plainText(f.nameAr) == typed || plainText(f.nameEn) == typed);
     if (named.isNotEmpty) return named.first.portion;
     return switch (found) {
       [] => DietFoodModel.typed(text.trim()),
@@ -60,23 +62,14 @@ class DietFoodFinder {
 
   /// "موزة" finds "موز": one piece is asked for with a ة the list does not have.
   static bool _has(DietFoodOption food, String word) {
-    final name = '${_plain(food.nameAr)} ${_plain(food.nameEn)}';
+    final name = '${plainText(food.nameAr)} ${plainText(food.nameEn)}';
     return name.contains(word) || (word.length > 3 && word.endsWith('ه') && name.contains(word.substring(0, word.length - 1)));
   }
 
   static List<String> _words(String text) => [
-        for (final w in _plain(text).split(RegExp(r'\s+')))
+        for (final w in plainText(text).split(RegExp(r'\s+')))
           if (w.isNotEmpty) _otherWords[w] ?? w,
       ];
 
   static const _otherWords = {'ارز': 'رز', 'دجاج': 'فراخ', 'تمر': 'بلح', 'خبز': 'عيش', 'حليب': 'لبن', 'بطاط': 'بطاطس'};
-
-  /// One spelling for أ/إ/آ, ة/ه and ى/ي, no tashkeel, lower case.
-  static String _plain(String text) => text
-      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
-      .replaceAll(RegExp('[أإآ]'), 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll('ى', 'ي')
-      .toLowerCase()
-      .trim();
 }
