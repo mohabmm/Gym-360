@@ -51,11 +51,24 @@ internal sealed class ProcessGymSubscriptionStatusJob : IJob
             var gyms = await registry.GetActiveAsync(ct);
 
             foreach (var gym in gyms)
-                await ProcessAsync(gym, ct);
+                await TryProcessAsync(gym, ct);
         }
         else
         {
             await ProcessAsync(null, ct);
+        }
+    }
+
+    // One gym whose data can't be read must not leave the gyms after it unchecked.
+    private async Task TryProcessAsync(GymRegistration gym, CancellationToken ct)
+    {
+        try
+        {
+            await ProcessAsync(gym, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "ProcessGymSubscriptionStatusJob[{Prefix}]: skipped, will try again next run.", gym.SchemaPrefix);
         }
     }
 

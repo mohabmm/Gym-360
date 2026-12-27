@@ -4,9 +4,11 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using GymApp.Common.Infrastructure.Authentication;
 using GymApp.Common.Application.Tenancy;
+using GymApp.Common.Infrastructure.Tenancy.Registry;
 using GymApp.Modules.Gyms.Domain.Entities;
 using GymApp.Modules.Gyms.Domain.Enums;
 using GymApp.Modules.Gyms.Infrastructure.Data;
+using GymApp.Modules.Gyms.Infrastructure.Jobs;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Tests.Integration.Abstractions;
@@ -14,6 +16,7 @@ using GymApp.Tests.Integration.Gyms;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Quartz;
 
 namespace GymApp.Tests.Integration.Tenancy;
 
@@ -186,6 +189,48 @@ public sealed class ProductionTenancyIntegrationTests : BaseIntegrationTest
         var flags = scope.ServiceProvider.GetRequiredService<GymApp.Common.Application.FeatureFlags.IFeatureFlagAdminService>();
         (await flags.SetGymPresetAsync(new[] { gymId }, "business",
             new GymApp.Common.Application.FeatureFlags.AdminActor(Guid.NewGuid(), "test"))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task One_gym_with_a_broken_database_does_not_stop_the_payment_job_for_the_gyms_after_it()
+    {
+        var brokenGymId = await RegisterUnreachableGymAsync();
+        var gymId = await RegisterGymAsync(UniqueName("Not paying"));
+        await _admin.PostAsync($"api/v1/admin/gyms/{gymId}/suspend", new { reason = "Not paid" }).ShouldBeAsync(HttpStatusCode.OK);
+        await InGymAsync(gymId, db => db.Gyms.ExecuteUpdateAsync(set => set.SetProperty(g => g.SuspendedAt, DateTime.UtcNow.AddDays(-31))));
+
+        var scheduler = await _server.Services.GetRequiredService<ISchedulerFactory>().GetScheduler();
+        await scheduler.TriggerJob(new JobKey(nameof(ProcessGymSubscriptionStatusJob)));
+
+        await ApiCalls.EventuallyAsync(async () => await StatusAsync(gymId) == "Terminated", "its turn came", timeoutSeconds: 30);
+        await InRegistryAsync(registry => registry.Gyms.Where(g => g.GymId == brokenGymId).ExecuteDeleteAsync());
+    }
+
+    private async Task InRegistryAsync(Func<TenantRegistryDbContext, Task> work)
+    {
+        using var scope = _server.Services.CreateScope();
+        await work(scope.ServiceProvider.GetRequiredService<TenantRegistryDbContext>());
+    }
+
+    /// <summary>A gym in the registry whose tables are missing, like one whose set-up broke half-way.</summary>
+    private async Task<Guid> RegisterUnreachableGymAsync()
+    {
+        var gym = new GymRegistration
+        {
+            GymId = Guid.NewGuid(),
+            OwnerId = Guid.NewGuid(),
+            Name = UniqueName("Half made"),
+            Slug = Guid.NewGuid().ToString("N"),
+            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            Status = "Active",
+            CreatedAt = DateTime.UtcNow
+        };
+        await InRegistryAsync(registry =>
+        {
+            registry.Gyms.Add(gym);
+            return registry.SaveChangesAsync();
+        });
+        return gym.GymId;
     }
 
     [Fact]
