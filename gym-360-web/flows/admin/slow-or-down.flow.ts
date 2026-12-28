@@ -3,7 +3,7 @@ import { expect, test } from '../support/admin';
 import { CHAT_FLAG, goldHousePage, PRESETS } from '../support/admin-data';
 import { box, button, dialog, field, row, warning } from '../support/page';
 import { ranOutToken } from '../support/room';
-import { openedAnHourAgo } from '../support/site';
+import { openedAnHourAgo, siteAway } from '../support/site';
 
 test('a page left open for an hour keeps working: nobody is thrown out to sign in', async ({ page, room, enter }) => {
   await room.answers(goldHousePage());
@@ -13,6 +13,17 @@ test('a page left open for an hour keeps working: nobody is thrown out to sign i
   await row(page, 'Gold House').click();
   await expect(page.getByText('Plan: Pro')).toBeVisible();
   await expect(page).toHaveURL(/\/gyms\/g1$/);
+});
+
+test('while a new release is put up the admin keeps the page and works on', async ({ page, room, enter }) => {
+  await room.answers(goldHousePage());
+  await enter('/gyms');
+  await expect(row(page, 'Gold House')).toBeVisible();
+  await siteAway(page);
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); }); // back from another tab
+  await row(page, 'Gold House').click();
+  await expect(page.getByText('Plan: Pro')).toBeVisible();
+  await expect(page.locator('aside')).toContainText('super admin');
 });
 
 /** Holds a call back like a slow line, until `let go`. */

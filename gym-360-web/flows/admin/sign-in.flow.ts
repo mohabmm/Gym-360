@@ -37,6 +37,16 @@ test('a wrong password is refused', async ({ page, room }) => {
   await expect(page.getByText(REFUSED)).toBeVisible();
 });
 
+test('while the server is down, or for a suspended admin, the page says that and not "invalid credentials"', async ({ page, room }) => {
+  await room.refuses('POST /identity/login', 'Bad gateway', 502);
+  await signIn(page, room);
+  await expect(page.getByText('Gym 360 could not be reached. Try again in a moment.')).toBeVisible();
+  await room.refuses('POST /identity/login', 'This account has been suspended.', 403, 'User.AccountSuspended');
+  await button(page, 'Sign In').click();
+  await expect(page.getByText('This account has been suspended.')).toBeVisible();
+  await expect(page.getByText(REFUSED)).toHaveCount(0);
+});
+
 const LIMITS = {
   admin: { closed: ['/settings', '/feature-flags', '/feature-flags/presets'], home: /:\d+\/$/ },
   support: { closed: ['/settings', '/feature-flags', '/plans', '/subscriptions', '/gyms/onboarding', '/content'], home: /:\d+\/$/ },

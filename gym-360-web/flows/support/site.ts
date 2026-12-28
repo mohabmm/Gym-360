@@ -25,6 +25,16 @@ export const openedAnHourAgo = (page: Page, oldToken: string) =>
     await route.fulfill({ response, json: { ...(await response.json()), accessToken: oldToken } });
   }, { times: 1 });
 
+/**
+ * The site itself does not say who is signed in, as while a new release takes its place; the server behind it
+ * still answers. Gives back how to end that.
+ */
+export async function siteAway(page: Page) {
+  const session = '**/api/auth/session';
+  await page.route(session, (route) => route.fulfill({ status: 502, body: 'Bad Gateway' }));
+  return () => page.unroute(session);
+}
+
 interface SiteFixtures {
   /** The pretend API of this test, already answering like on a quiet day. */
   room: Room;

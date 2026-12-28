@@ -26,8 +26,8 @@ test('a new class goes to the coach on screen, not to one still waiting; ending 
   await button(page, /Create Class/).click();
   const window = dialog(page, 'Create Class');
   await window.getByPlaceholder('e.g., Morning Yoga').fill('Night Boxing');
-  // The server keeps a name, places and times: a floor or an Arabic name picked here would be thrown away.
-  await expect(window.locator('input')).toHaveCount(5);
+  // The server keeps a name, places and times: a floor, a colour or an Arabic name picked here would be thrown away.
+  await expect(window.getByText(/Arabic|Section|Colou?r/)).toHaveCount(0);
   await expect(button(window, /Womens|Ladies/)).toHaveCount(0);
   await button(window, 'Tue').click();
   await window.locator('input[type=time]').first().fill('23:30');
@@ -76,7 +76,7 @@ async function writeNews(page: Page, action: string) {
   await field(window, 'Title').fill('مواعيد العيد');
   await field(window, 'Text').fill('هنفتح من ٤ العصر');
   // The server keeps one title and one text: a second language box would throw away what is written in it.
-  await expect(window.locator('input, textarea')).toHaveCount(2);
+  await expect(window.getByText(/Arabic|English/)).toHaveCount(0);
   await field(window, 'Target Audience').selectOption('trainers');
   await button(window, action).click();
   await expect(window).toHaveCount(0);
