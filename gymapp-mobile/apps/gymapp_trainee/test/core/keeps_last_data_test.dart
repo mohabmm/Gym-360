@@ -260,7 +260,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // "My sessions" says it twice: the packages and the sessions each have their own retry.
-      expect(_loadError, findsWidgets);
+      expect(_loadError, findsNWidgets(screen == _mySessions ? 2 : 1));
       expect(screen.shown, findsNothing);
     });
   }

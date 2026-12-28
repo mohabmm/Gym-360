@@ -23,6 +23,11 @@ Map<String, dynamic> _checkIn(String name, DateTime localTime) => {
 /// The log was the gym's last 100 check-ins of any day, each shown with a time only, under
 /// "today": yesterday evening's members looked like they came in today.
 void main() {
+  _oneDayTests();
+  _wholeDayTests();
+}
+
+void _oneDayTests() {
   testWidgets('the log shows only the check-ins of the local day it names, and asks the server for that day', (tester) async {
     final t = buildTestApiClient();
     t.adapter.onGet(
@@ -78,7 +83,9 @@ void main() {
     expect(find.text('Late Laila'), findsNothing);
     expect(DateTime.parse(t.adapter.recorded.last.q('from')!).toLocal(), clock);
   });
+}
 
+void _wholeDayTests() {
   testWidgets('a day with no check-ins says so under the day it names', (tester) async {
     final t = buildTestApiClient();
     t.adapter.onGet(

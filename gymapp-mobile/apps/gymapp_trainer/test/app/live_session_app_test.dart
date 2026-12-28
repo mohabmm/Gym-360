@@ -145,7 +145,7 @@ void _afterTests() {
 
   testWidgets('an exercise with its reps left empty is not saved as one rep', (tester) async {
     final app = await openLog(tester);
-    await fillFields(tester, {'Exercise name': 'Plank', 'Reps': ''});
+    await fillFields(tester, {'Exercise name': 'Squat', 'Reps': ''});
     await tapAndSettle(tester, find.text('Close Session'));
     expect(find.text('One exercise has no sets or reps. Write them.'), findsOneWidget);
     expect(app.sent('POST', ApiEndpoints.sessionTrainerLog(_session)), isEmpty);
@@ -153,7 +153,7 @@ void _afterTests() {
     await fillFields(tester, {'Reps': '15'});
     await tapAndSettle(tester, find.text('Close Session'));
     final item = (app.sent('POST', _logs).single!['items'] as List).single as Map;
-    expect((item['exerciseName'], item['sets'], item['reps']), ('Plank', 3, '15'));
+    expect((item['exerciseName'], item['sets'], item['reps']), ('Squat', 3, '15'));
     expect(app.at, AppRoutes.home);
   });
 }

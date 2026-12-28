@@ -13,8 +13,14 @@ abstract final class TypedNotes {
     caseSensitive: false,
   );
 
-  /// "مجموعة 1: 12 عدة": which set it is, not how many.
-  static final _setNumber = RegExp(r'(?<=(?:مجموع[ةه]|سيت|set)\s*)\d\s*:', caseSensitive: false);
+  /// "مجموعة 1: 12 عدة": which set it is, not how many. "3 سيت 1:30" is a time.
+  static final _setNumber = RegExp(
+    r'(?<=(?:مجموع[ةه]|سيت|set)\s*)(?:\d\s*:(?!\d)|(?<!\d\s*(?:مجموع[ةه]|سيت|set)\s*)\d\s*:)',
+    caseSensitive: false,
+  );
+
+  /// "الساعة 7:30 بدأنا": when it was, not how long.
+  static final _timeOfDay = RegExp(r'الساع[ةه]\s*\d{1,2}(?::[0-5]\d)?(?!\d)(?:\s*و\s*(?:نصف?|ربع|تلت))?');
 
   /// "بلانك 3 في 1:30".
   static final _clock = RegExp(
@@ -22,10 +28,13 @@ abstract final class TypedNotes {
   );
 
   static String spellOut(String text) => _withoutNumbering(text)
-      .replaceAllMapped(_setNumber, (m) => ''.padLeft(m[0]!.length))
+      .replaceAllMapped(_timeOfDay, _blank)
+      .replaceAllMapped(_setNumber, _blank)
       .replaceAllMapped(_clock, (m) => _seconds(m).padRight(m[0]!.length))
       .replaceAll(_dashBeforeKilos, ' ')
       .replaceAllMapped(_pair, (m) => _isWeightAndReps(m) ? '${m[1]}x${m[2]}' : m[0]!);
+
+  static String _blank(Match m) => ''.padLeft(m[0]!.length);
 
   static String _seconds(Match clock) => '${int.parse(clock[1]!) * 60 + int.parse(clock[2]!)}ث';
 

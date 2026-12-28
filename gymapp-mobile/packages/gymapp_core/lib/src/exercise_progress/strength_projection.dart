@@ -34,7 +34,7 @@ class StrengthProjection {
 
     final points = _points(pick);
     final targetDate = points.last.date.daysBefore(-horizonDays);
-    if (now != null && now.calendarDaysSince(targetDate) > 0) return null;
+    if (_isBehind(targetDate, now)) return null;
     final first = points.first.date;
     final xs = [for (final p in points) p.date.difference(first).inDays.toDouble()];
     final ys = [for (final p in points) p.kg];
@@ -55,6 +55,8 @@ class StrengthProjection {
       targetKg: rounded,
     );
   }
+
+  static bool _isBehind(DateTime day, DateTime? now) => now != null && now.calendarDaysSince(day) > 0;
 
   /// The weighted exercise with the most sessions, when it has at least [minSessions].
   static ExerciseHistoryModel? _mostTrained(ExerciseProgressModel board) {

@@ -75,7 +75,8 @@ class MeasurementFormController extends ChangeNotifier {
   }
 
   void _fill(TextEditingController field, String? recorded) {
-    if (recorded == null || recorded.isEmpty || field.text.trim().isNotEmpty) return;
+    if (recorded == null || recorded.isEmpty) return;
+    if (field.text.trim().isNotEmpty) return;
     _fromDay[field] = recorded;
     field.text = recorded;
   }

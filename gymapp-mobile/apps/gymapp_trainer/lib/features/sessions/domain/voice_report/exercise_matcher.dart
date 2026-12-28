@@ -87,6 +87,7 @@ class ExerciseMatcher {
       for (final p in ExerciseLexicon.read(words, vocabulary: _vocabulary))
         if (p.isKnown || !ExerciseLexicon.isFiller(words[p.from])) p,
     ];
+    if (parts.length == 1 && _saysWhereOnly(words[parts.single.from])) return const PhraseMatch(unknownWords: 1);
     final unknown = parts.where((p) => !p.isKnown).length;
     PhraseMatch? best;
     var bestSize = 0;
@@ -98,6 +99,9 @@ class ExerciseMatcher {
     }
     return best ?? PhraseMatch(unknownWords: unknown);
   }
+
+  /// "سحب أرضي 3 في 12 وعالي 3 في 12": "عالي" alone is the other pull as often as an incline press.
+  static bool _saysWhereOnly(String word) => ArabicWords.bareForms(word).any(const {'عالي', 'علوي'}.contains);
 
   static List<List<SpokenPart>> _knownRuns(List<SpokenPart> parts) {
     final runs = <List<SpokenPart>>[];

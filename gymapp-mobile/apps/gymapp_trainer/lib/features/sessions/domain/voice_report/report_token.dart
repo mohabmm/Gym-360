@@ -180,13 +180,12 @@ abstract final class ReportTokenizer {
 
   /// "خمسة" or "مية وخمسة" then "وعشرين", or "مية" then "وعشرة": one number. "عشرة وتمانية" stays two (reps per set).
   static ReportToken? _sumWith(List<ReportToken> out, ReportToken next) {
-    if (out.isEmpty || !next.spelled || next.particle != 'و' || !out.last.spelled) return null;
-    final last = out.last;
-    final units = last.value % 100;
-    final unitAndTens = units > 0 && units < 10 && next.value >= 20 && next.value < 100;
-    final hundredAndRest = _isHundreds(last.value) && next.value < 100;
-    return unitAndTens || hundredAndRest ? last : null;
+    final last = out.lastOrNull;
+    if (last == null || !last.spelled || !next.spelled || next.particle != 'و' || next.value >= 100) return null;
+    return _endsInUnits(last.value) && next.value >= 20 || _isHundreds(last.value) ? last : null;
   }
+
+  static bool _endsInUnits(double value) => value % 100 > 0 && value % 100 < 10;
 
   static bool _isHundreds(double value) => value >= 100 && value % 100 == 0;
 

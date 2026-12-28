@@ -122,7 +122,7 @@ void _renewedTests() {
 
       await app.go(tester, screen);
 
-      expect(find.textContaining('10'), findsWidgets);
+      expect(find.text('باقي 10 من 10 حصص'), findsOneWidget);
       expect(find.byType(InterestButton), findsNothing);
     });
   }

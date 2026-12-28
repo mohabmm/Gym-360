@@ -39,7 +39,8 @@ class NumberReader {
   static const _beforeLastReps = {..._did, ..._noise, ..._times};
   static const _each = {'رجل', 'ايد', 'ناحيه', 'جنب', 'دراع', 'ذراع', 'يد', 'دمبل', 'دامبل', 'دمبلز', 'دنبل'};
   static const _rest = {'راحه', 'ريست', 'rest'};
-  static const _gauges = {'سرعه', 'رقم', 'طوبه', 'بن', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل', 'درجه'};
+  static const _pins = {'رقم', 'طوبه', 'بن'};
+  static const _gauges = {'سرعه', 'انحدار', 'مستوي', 'ليفل', 'level', 'speed', 'ميل', 'درجه'};
   static const _exerciseWords = {'تمرين', 'تمارين'};
 
   /// Plates or pins of a machine: how many kilos they are only the coach knows.
@@ -85,14 +86,35 @@ class NumberReader {
     if (_perSide(i)) return SetLoad(isOdd: true, end: i + 2);
     if (_number(i) && _unit(i + 1, _exerciseWords)) return SetLoad(isOdd: true, end: i + 2);
     final plates = _platesAt(i);
-    if (plates != null) return plates;
-    final rest = _is(i, _rest);
-    if (!rest && !_is(i, _gauges)) return null;
-    final j = _skipNoise(rest ? _pastBetween(i + 1) : i + 1);
-    final time = rest ? _time(j) : null;
-    if (time != null) return SetLoad(isOdd: true, end: _pastBetween(time.end));
-    return _number(j) ? SetLoad(isOdd: true, end: rest ? _pastBetween(j + 1) : j + 1) : null;
+    return plates ?? _restAt(i) ?? _gaugeAt(i);
   }
+
+  /// "راحة دقيقة بين كل مجموعة".
+  SetLoad? _restAt(Spot i) {
+    if (!_is(i, _rest)) return null;
+    final j = _skipNoise(_pastBetween(i + 1));
+    final time = _time(j);
+    if (time != null) return SetLoad(isOdd: true, end: _pastBetween(time.end));
+    return _number(j) ? SetLoad(isOdd: true, end: _pastBetween(j + 1)) : null;
+  }
+
+  /// "سرعة 6", "الطوبة رقم 7", "على انكلاين 10". Not "كسر رقم 120 كيلو": a record is a weight.
+  SetLoad? _gaugeAt(Spot i) {
+    final j = _skipNoise(i + 1);
+    if (!_number(j) || _is(j + 1, _kilos)) return null;
+    final isPin = _is(i, _pins);
+    return isPin || _is(i, _gauges) || _isSlope(i) ? SetLoad(isOdd: true, check: isPin, end: j + 1) : null;
+  }
+
+  static const _slopes = {'انكلاين', 'انكلين'};
+
+  /// "مشاية 10 دقايق على انكلاين 10": how steep it was. "انكلاين 3 في 10" and "انكلاين 12 10 8" are the press.
+  bool _isSlope(Spot i) =>
+      i > 0 && _is(Spot(i - 1), _on) && _slopes.contains(_at(i)?.word) && _isReps(i + 1) && _isLoneNumber(i + 1);
+
+  static const _on = {'علي'};
+
+  bool _isLoneNumber(Spot i) => !_number(_listNext(i + 1)) && !_is(i + 1, _repWords);
 
   /// "على 8 بلاطات", "ب 2 طارة 20", "بطارتين" and "طارة 20 كيلو".
   SetLoad? _platesAt(Spot i) {
@@ -100,7 +122,7 @@ class NumberReader {
     final kind = _number(at) ? at + 1 : at;
     final arePlates = kind > at ? _unit(kind, _plates) : _is(kind, _discs);
     if (!arePlates) return null;
-    return SetLoad(isOdd: true, end: _is(kind, _discs) ? _afterDiscSize(kind + 1) : kind + 1);
+    return SetLoad(isOdd: true, check: true, end: _is(kind, _discs) ? _afterDiscSize(kind + 1) : kind + 1);
   }
 
   /// Past "20" or "20 كيلو".
@@ -203,14 +225,17 @@ class NumberReader {
   }
 
   static const _fewSets = 5;
+  static const _farApart = 3;
 
-  /// "تلاتة عشرة بستين" and "3 12 10 8": nobody does a set of 3 and then one of 10.
+  /// "تلاتة عشرة بستين" and "3 12 10 8": nobody does a set of 3 and then one of 10. In "2 3 4" and
+  /// "3 4 5 5" the reps go up slowly: those are the sets themselves.
   bool _startsWithSets(Spot i, _RepList list) {
     final areApart = !_number(i + 1) || tokens[i + 1].particle.isNotEmpty;
     if (areApart || list.isRange || list.values.length < 2) return false;
     final [sets, reps, ...] = list.values;
-    final canBeSets = sets > 1 && sets <= _fewSets && reps > sets;
-    return canBeSets && (list.values.length == sets + 1 || _isOneCount(list));
+    if (sets <= 1 || sets > _fewSets) return false;
+    final oneForEach = list.values.length == sets + 1 && reps >= sets + _farApart;
+    return oneForEach || (reps > sets && _isOneCount(list));
   }
 
   /// Not "5 8 ب 100 و80": there each count has its own weight.

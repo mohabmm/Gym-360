@@ -54,7 +54,8 @@ class GoalRoadmap {
   /// Null until the member has a goal with an event date, and again once that day is over.
   static GoalRoadmap? of(ProgressJourney journey, DateTime now) {
     final goal = journey.goal;
-    if (goal == null || !goal.hasEvent || now.calendarDaysSince(goal.eventDate!) > 0) return null;
+    if (goal == null || !goal.hasEvent) return null;
+    if (now.calendarDaysSince(goal.eventDate!) > 0) return null;
     final weeks = weeksUntil(goal.eventDate!, now);
     return GoalRoadmap(
       eventType: goal.eventType!,

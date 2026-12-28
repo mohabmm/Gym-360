@@ -30,7 +30,13 @@ void _weights() {
     'سكوات 3 في 10 ب 2 طارة 20 كيلو وليج بريس 3 في 12': ['10 10 10 (check)', '12 12 12'],
     'سكوات 3 في 10 بطارتين': ['10 10 10 (check)'],
     'سكوات 3 في 10 بطارة 20 كل ناحية': ['10 10 10 (check)'],
-    'سكوات بطارتين 3 في 10': ['10 10 10'],
+    'سكوات بطارتين 3 في 10': ['10 10 10 (check)'],
+    'ليج بريس طارة 20 كل ناحية 3 في 12 وسكوات 2 في 10': ['12 12 12 (check)', '10 10'],
+    'تراي كيبل الطوبة رقم 7 3 في 12': ['12 12 12 (check)'],
+  });
+  _reads('a record keeps its kilos', {
+    'ديدليفت كسر رقم 120 كيلو في 3': ['3@120 (check)'],
+    'بنش بريس حقق رقم 100 كيلو': ['?@100 (check)'],
   });
   _reads('halves and quarters of a kilo are kept', {
     'باي 2 في 12 ب سبعة ونصف': ['12@7.5 12@7.5'],
@@ -57,6 +63,11 @@ void _setsAndReps() {
     'سكوات 5 8 ب 100 و80': ['5@100 8@80'],
     'سكوات 3 و 10 و 12': ['3 10 12'],
     'كرانشز عشرين وعشرين وعشرين': ['20 20 20'],
+  });
+  _reads('reps that go up set by set', {
+    'عقلة 2 3 4': ['2 3 4'],
+    'عقلة 3 4 5 5': ['3 4 5 5'],
+    'ديدليفت 2 3 5 ب 100': ['2@100 3@100 5@100'],
   });
   _reads('kilos and reps with a times sign', {
     'دمبل بريس 3 في 10 في 20': ['10@20 10@20 10@20'],
@@ -171,6 +182,15 @@ void _typed() {
     'بلانك 2 في دقيقة ونصف': ['90s 90s'],
     'بلانك نصف دقيقة 2 مرات': ['30s 30s'],
     'بلانك 2 في 45 ث': ['45s 45s'],
+    'بلانك 3 سيت 1:30': ['90s 90s 90s'],
+    'بلانك 3 سيت 1:00 دقيقة': ['60s 60s 60s'],
+    'الساعة 7:30 بدأنا سكوات 2 في 10': ['10 10'],
+    'الساعة 7 ونص بدأنا سكوات 2 في 10': ['10 10'],
+  });
+  _reads('how steep the treadmill was is not an incline press', {
+    'مشاية 10 دقايق على انكلاين 10': ['600s (check)'],
+    'اشتغلنا على انكلاين 3 في 10 ب 40': ['10@40 10@40 10@40'],
+    'اشتغلنا على انكلاين 12 10 8': ['12 10 8'],
   });
 }
 
@@ -180,6 +200,11 @@ void _whatTheCoachSees() => group('what the coach is shown', () {
           final exercise = _read('$said 3 في 10 ب 12').exercises.single;
           expect((exercise.library, exercise.name), (null, said), reason: said);
         }
+      });
+
+      test('"عالي" alone may be a pull or a press: the coach says which', () {
+        final said = _read('سحب ارضي 3 في 12 ب 50 وعالي 3 في 12 ب 50').exercises;
+        expect([for (final e in said) e.library?.name], ['Seated Cable Row', null]);
       });
 
       test('the words shown beside the numbers reach to the last of them', () {

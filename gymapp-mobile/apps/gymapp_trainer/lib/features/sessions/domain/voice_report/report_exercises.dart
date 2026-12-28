@@ -99,6 +99,9 @@ class _ClauseReader {
   /// The numbers the coach may still be adding to.
   SetLoad? _lastLoad;
 
+  /// Plates or a pin were said before the sets they are for: "طارة 20 كل ناحية 3 في 12".
+  bool _checkNext = false;
+
   /// Words since the last number or mark: a name in the making.
   final _open = <ReportToken>[];
   double _gap = 0;
@@ -299,7 +302,10 @@ class _ClauseReader {
     } else if (load.isLastSet) {
       _keep(_loneSet(load));
     } else if (!load.isOdd) {
-      _keep(load);
+      _keep(load..check |= _checkNext);
+      _checkNext = false;
+    } else {
+      _checkNext |= load.check;
     }
     _gap = 0;
     _afterStop = false;
