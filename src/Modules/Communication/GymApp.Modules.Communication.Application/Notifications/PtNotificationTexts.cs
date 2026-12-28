@@ -29,6 +29,12 @@ internal static class PtNotificationTexts
         "Renewal reminder",
         $"{memberName} has {remaining.ToString(Inv)} session(s) left in their package.");
 
+    public static NotificationText PackageFinishedForDesk(string memberName) => new(
+        "باقة خلصت",
+        $"خلصت باقة {memberName} ولسه مفيش باقة جديدة. ده وقت التواصل والتجديد.",
+        "Package used up",
+        $"{memberName} used the last session of their package and has no new one yet. A good time to get in touch.");
+
     public static NotificationText TrialLastSession(string memberName) => new(
         "آخر حصة تجريبية",
         $"الحصة القادمة هي آخر حصة مجانية لـ {memberName}. حان وقت عرض الباقات.",

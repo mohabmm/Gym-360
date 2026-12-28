@@ -204,13 +204,15 @@ public sealed class SessionPackage : Entity
     }
 
     /// <summary>
-    /// Renewal reminders fire at exactly 3 and exactly 1 sessions left on paid packages; trials
+    /// Renewal reminders fire at exactly 3 and exactly 1 sessions left on paid packages, and once
+    /// more when they are used up; trials
     /// alert when one free session is left and when the trial is used up.
     /// </summary>
     public static PackageMilestone? MilestoneFor(bool isTrial, int remaining) => (isTrial, remaining) switch
     {
         (false, 3) => PackageMilestone.RenewalThreeLeft,
         (false, 1) => PackageMilestone.RenewalOneLeft,
+        (false, 0) => PackageMilestone.PackageFinished,
         (true, 1) => PackageMilestone.TrialLastSession,
         (true, 0) => PackageMilestone.TrialFinished,
         _ => null,

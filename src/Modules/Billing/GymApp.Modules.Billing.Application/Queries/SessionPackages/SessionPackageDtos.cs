@@ -40,6 +40,7 @@ internal static class SessionPackageDtos
         AssignedBy = p.AssignedBy,
         CreatedAt = p.CreatedAt,
         IsTrial = p.IsTrial,
+        FinishedAt = p.ExhaustedAt,
         MemberName = nameOf(p.MemberId),
         TrainerName = nameOf(p.TrainerId),
     };

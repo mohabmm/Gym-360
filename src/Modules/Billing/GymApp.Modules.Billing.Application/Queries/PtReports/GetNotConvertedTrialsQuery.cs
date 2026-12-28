@@ -14,4 +14,5 @@ public sealed record NotConvertedTrialDto(
     DateTime TrialStartedAt,
     DateTime FinishedAt,
     int DaysSinceFinished,
-    bool ConversionWindowClosed);
+    bool ConversionWindowClosed,
+    string? MemberPhone = null);

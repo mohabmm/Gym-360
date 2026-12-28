@@ -14,4 +14,7 @@ public sealed record GetSessionPackagesQuery(
 
     /// <summary>Only packages with money still to come, finished ones too.</summary>
     public bool OnlyOwed { get; init; }
+
+    /// <summary>Also people the gym removed: what they owe is still owed.</summary>
+    public bool WithWhoLeft { get; init; }
 }

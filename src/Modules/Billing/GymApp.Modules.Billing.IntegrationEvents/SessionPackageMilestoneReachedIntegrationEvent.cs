@@ -24,6 +24,9 @@ public sealed record SessionPackageMilestoneReachedIntegrationEvent(
         /// <summary>Paid package: exactly 1 session left (pt.renewal_reminders).</summary>
         public const string RenewalOneLeft = "renewal_1_left";
 
+        /// <summary>Paid package: all sessions used and nothing newer bought (pt.renewal_reminders).</summary>
+        public const string PackageFinished = "package_finished";
+
         /// <summary>Trial: next session is the last free one (pt.trial_end_alerts).</summary>
         public const string TrialLastSession = "trial_last_session";
 

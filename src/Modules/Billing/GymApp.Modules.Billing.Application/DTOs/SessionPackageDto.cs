@@ -22,6 +22,9 @@ public sealed record SessionPackageDto
     public string? MemberName { get; init; }
     public string? TrainerName { get; init; }
 
+    /// <summary>When its last session was used; null while it runs, and for the ones that finished before this was written down.</summary>
+    public DateTime? FinishedAt { get; init; }
+
     /// <summary>What was paid of <see cref="TotalPrice"/>. Null for a coach, who is not told.</summary>
     public decimal? PaidAmount { get; init; }
 
@@ -36,4 +39,7 @@ public sealed record SessionPackageDto
     /// said when one member's packages are asked for.
     /// </summary>
     public bool CoachLeft { get; init; }
+
+    /// <summary>The member was removed from the gym and still owes. Only in a list asked for with those who left.</summary>
+    public bool MemberLeft { get; init; }
 }
