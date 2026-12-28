@@ -11,10 +11,6 @@ import '../providers/billing_provider.dart';
 List<SessionPackageModel> packagesByFewestLeft(List<SessionPackageModel> packages) =>
     [...packages]..sort((a, b) => a.remainingSessions.compareTo(b.remainingSessions));
 
-/// Sessions used so far. The gym-wide list sends the total and what is left, not the used count.
-int usedSessionsOf(SessionPackageModel pkg) =>
-    pkg.usedSessions > 0 ? pkg.usedSessions : (pkg.totalSessions - pkg.remainingSessions).clamp(0, pkg.totalSessions);
-
 class ActivePackagesScreen extends ConsumerWidget {
   const ActivePackagesScreen({super.key});
 
@@ -44,13 +40,14 @@ class ActivePackagesScreen extends ConsumerWidget {
               itemCount: items.length,
               itemBuilder: (context, index) {
                 final pkg = items[index];
-                final used = usedSessionsOf(pkg);
-                final progress = pkg.totalSessions > 0
-                    ? used / pkg.totalSessions
-                    : 0.0;
+                final progress = pkg.totalSessions > 0 ? pkg.remainingSessions / pkg.totalSessions : 0.0;
                 final left = sessionsLeftColor(pkg);
                 final rawName = (pkg.packageName ?? pkg.name ?? '').trim();
-                final packageName = rawName.isEmpty ? '' : packageDisplayName(rawName, isArabic);
+                final coach = (pkg.trainerName ?? '').trim();
+                final details = [
+                  if (rawName.isNotEmpty) packageDisplayName(rawName, isArabic),
+                  if (coach.isNotEmpty) isArabic ? 'كابتن $coach' : 'Coach $coach',
+                ].join(' · ');
                 return AppCard(
                   key: ValueKey('active-package-${pkg.id}'),
                   margin: const EdgeInsets.only(bottom: 10),
@@ -60,10 +57,10 @@ class ActivePackagesScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _MemberName(package: pkg, isArabic: isArabic),
-                      if (packageName.isNotEmpty) ...[
+                      if (details.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          packageName,
+                          details,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(color: AppColors.grey500),
