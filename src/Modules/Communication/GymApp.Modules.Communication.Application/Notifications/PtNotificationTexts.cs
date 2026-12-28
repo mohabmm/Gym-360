@@ -25,7 +25,7 @@ internal static class PtNotificationTexts
 
     public static NotificationText RenewalReminderForStaff(string memberName, int remaining) => new(
         "تذكير بالتجديد",
-        $"باقي {ArabicSessions.Count(remaining)} في باقة {memberName}.",
+        $"باقي {ArabicCount.Sessions(remaining)} في باقة {memberName}.",
         "Renewal reminder",
         $"{memberName} has {remaining.ToString(Inv)} session(s) left in their package.");
 
