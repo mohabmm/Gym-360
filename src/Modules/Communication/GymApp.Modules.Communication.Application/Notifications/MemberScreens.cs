@@ -9,6 +9,9 @@ internal static class MemberScreens
     /// <summary>My sessions: the ones waiting for the member's "yes, I was there" are on top.</summary>
     public const string Sessions = "/schedule";
 
+    /// <summary>One of my sessions: when it was, with whom, and what was trained.</summary>
+    public static string Session(Guid sessionId) => $"{Sessions}/sessions/{sessionId}";
+
     /// <summary>My packages: what is left, how to renew, and the payments.</summary>
     public const string Packages = "/more/membership";
 

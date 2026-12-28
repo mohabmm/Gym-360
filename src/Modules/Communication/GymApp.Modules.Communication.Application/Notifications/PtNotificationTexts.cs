@@ -67,6 +67,13 @@ internal static class PtNotificationTexts
         "Session taken back",
         "The session you said you did not attend was taken back and returned to your package.");
 
+    /// <summary>The desk asked and the session did happen. Said kindly: the member may simply have forgotten it.</summary>
+    public static NotificationText SessionKeptForMember() => new(
+        "راجعنا الحصة اللي سألت عنها",
+        "الاستقبال راجع الحصة واتأكد إنها تمت، فهي محسوبة من باقتك. دوس تشوف معادها وتفاصيلها، ولو لسه عندك سؤال كلّم الاستقبال.",
+        "We checked the session you asked about",
+        "Reception checked and the session did take place, so it stays counted in your package. Tap to see when it was. If something still looks wrong, please talk to reception.");
+
     public static NotificationText SessionReversedForCoach(string memberName) => new(
         "حصة اتلغت بعد اعتراض",
         $"الاستقبال راجع اعتراض {memberName} وألغى الحصة، فهي مش محسوبة.",

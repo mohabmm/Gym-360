@@ -77,6 +77,20 @@ public class MemberNoticesOpenAScreenTests
         OpensFor(Coach).Should().BeNull();
     }
 
+    // The member objected, the desk checked and kept the session: he only saw his objection disappear.
+    [Fact]
+    public async Task A_session_the_desk_kept_is_explained_to_the_member_and_opens_that_session()
+    {
+        var session = Guid.NewGuid();
+
+        await new SessionDisputeRejectedIntegrationEventHandler(_flags, _notifier)
+            .Handle(new SessionDisputeRejectedIntegrationEvent(session, Coach, Member, Gym), default);
+
+        _received.Should().ContainSingle("the coach has nothing to do").Which.UserId.Should().Be(Member);
+        _received[0].Body.Should().Contain("اتأكد إنها تمت").And.Contain("كلّم الاستقبال");
+        OpensFor(Member).Should().Be($"/schedule/sessions/{session}");
+    }
+
     [Theory]
     [InlineData(Milestones.RenewalThreeLeft, "/more/membership")]
     [InlineData(Milestones.RenewalOneLeft, "/more/membership")]

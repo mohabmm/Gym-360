@@ -6,6 +6,7 @@ using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
 using GymApp.Modules.Scheduling.Domain.ValueObjects;
+using GymApp.Modules.Scheduling.IntegrationEvents;
 
 namespace GymApp.Tests.Application.Scheduling;
 
@@ -19,6 +20,7 @@ public class RejectSessionDisputeCommandHandlerTests
     private static readonly Guid Member = Guid.NewGuid();
 
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
+    private readonly IIntegrationEventPublisher _events = Substitute.For<IIntegrationEventPublisher>();
     private readonly ISchedulingUnitOfWork _unitOfWork = Substitute.For<ISchedulingUnitOfWork>();
 
     private Session Stored(bool disputed)
@@ -34,8 +36,18 @@ public class RejectSessionDisputeCommandHandlerTests
     }
 
     private Task<GymApp.Common.Domain.Result> Reject(Guid sessionId, Guid? gymId = null) =>
-        new RejectSessionDisputeCommandHandler(_sessions, _unitOfWork)
+        new RejectSessionDisputeCommandHandler(_sessions, _events, _unitOfWork)
             .Handle(new RejectSessionDisputeCommand(sessionId, gymId ?? Gym), CancellationToken.None);
+
+    [Fact]
+    public async Task The_member_who_objected_is_told_what_became_of_it()
+    {
+        var session = Stored(disputed: true);
+
+        await Reject(session.Id);
+
+        _events.Received(1).Enqueue(Arg.Is<SessionDisputeRejectedIntegrationEvent>(e => e.SessionId == session.Id && e.MemberId == Member));
+    }
 
     [Fact]
     public async Task A_disputed_session_becomes_confirmed_and_is_saved()
