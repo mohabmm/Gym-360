@@ -116,14 +116,14 @@ export function useSessionsForReview(enabled = true) {
 }
 
 /** The desk's two answers: give the session back, or keep it because it did happen. */
-export const useReverseSession = () => useSettleDispute('reverse');
-export const useKeepSession = () => useSettleDispute('dispute/reject');
+export const useReverseSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/reverse`));
+export const useKeepSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/dispute/reject`));
 
-function useSettleDispute(answer: 'reverse' | 'dispute/reject') {
+function useSettleDispute(send: (sessionId: string) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (sessionId: string) => {
-      await apiClient.post(`/scheduling/sessions/${sessionId}/${answer}`);
+      await send(sessionId);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [KEYS.review] });
