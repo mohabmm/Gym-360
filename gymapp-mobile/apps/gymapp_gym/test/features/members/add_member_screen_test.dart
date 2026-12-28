@@ -157,7 +157,7 @@ void main() {
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.at(0), 'Sara');
       await tester.enterText(fields.at(1), 'Member');
-      await tester.enterText(fields.at(2), '01001596189');
+      await tester.enterText(fields.at(2), '01000000123');
 
       await tester.tap(find.widgetWithText(AppButton, 'Add Member'));
       await tester.pumpAndSettle();
@@ -166,10 +166,10 @@ void main() {
       expect(find.text('Required'), findsOneWidget);
     });
 
-    testWidgets('shows the fixed first password the member signs in with', (tester) async {
+    testWidgets('says where the first password shows, and that the member then chooses a new one', (tester) async {
       await pump(tester, const [coach]);
 
-      expect(find.text("A new member's first password: 12345678"), findsOneWidget);
+      expect(find.text('Their password for the first sign-in shows after adding them. The app then asks them to choose a new one.'), findsOneWidget);
     });
 
     testWidgets('with no coach, an owner can add one right from the form', (tester) async {

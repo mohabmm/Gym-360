@@ -262,7 +262,7 @@ void _gymTests() {
     await app.server.api.storage.deleteKey(SecureStorageKey.currentGymId);
     await app.open();
 
-    expect(find.text('هذا الحساب غير مرتبط بصالة'), findsOneWidget);
+    expect(find.text('هذا الحساب غير مرتبط بجيم'), findsOneWidget);
     expect(app.server.reads.where((path) => path.contains('/gyms/')), isEmpty);
     await app.tapText('الإعدادات');
     await app.tapText('تسجيل الخروج');

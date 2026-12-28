@@ -11,8 +11,8 @@ class TrainerPlanStrings extends PlanStrings {
 
   String get plan => _t('الخطة', 'Plan');
   String get templates => _t('قوالب الخطط', 'Plan templates');
-  String get templatesSubtitle => _t('قوالب النادي وقوالبك', 'Gym templates and yours');
-  String get gymTemplates => _t('قوالب النادي', 'Gym templates');
+  String get templatesSubtitle => _t('قوالب الجيم وقوالبك', 'Gym templates and yours');
+  String get gymTemplates => _t('قوالب الجيم', 'Gym templates');
   String get myTemplates => _t('قوالبي', 'My templates');
   String get sample => _t('نموذج', 'Sample');
   String get givePlan => _t('اعطِ خطة', 'Give a plan');
@@ -46,7 +46,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get goalTextHint => _t('اكتب الهدف', 'Describe the goal');
   String get durationLabel => _t('مدة الخطة', 'Duration');
   String get sameEveryWeek => _t('نفس الأيام كل أسبوع', 'Same days every week');
-  String get copyWeekOne => _t('انسخ الأسبوع ١ لكل الأسابيع', 'Copy week 1 to all weeks');
+  String get copyWeekOne => _t('انسخ الأسبوع 1 لكل الأسابيع', 'Copy week 1 to all weeks');
   String get startDate => _t('تبدأ يوم', 'Starts on');
   String get addDay => _t('أضف يوم تمرين', 'Add a workout day');
   String get dayTitle => _t('اسم اليوم', 'Day name');
@@ -58,7 +58,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get saveChanges => _t('احفظ التعديلات', 'Save changes');
   String get saveTemplate => _t('احفظ القالب', 'Save template');
   String get makeMyCopy => _t('اعمل نسخة لي', 'Make my copy');
-  String get gymTemplateReadOnly => _t('قالب النادي يعدّله المدير فقط. اعمل نسخة لك وعدّلها.',
+  String get gymTemplateReadOnly => _t('قالب الجيم يعدّله المدير فقط. اعمل نسخة لك وعدّلها.',
       'Only the manager edits gym templates. Make your own copy to change it.');
   String get assigned => _t('تم إعطاء الخطة ✅ سيصل إشعار للعميل', 'Plan given ✅ the client is notified');
   String get saved => _t('تم الحفظ', 'Saved');
@@ -71,49 +71,49 @@ class TrainerPlanStrings extends PlanStrings {
   String templateCopyName(String name) => _t('$name (نسختي)', '$name (my copy)');
 
   // pt.starter_plan
-  String get starterTitle => _t('خطة بداية ٣ أيام', '3-day starter plan');
-  String get starterHint => _t('ابدأ مع العميل بخطة ٣ أيام. لو غاب، الاستقبال يفتح لك برنامج أسبوع من القوالب.',
+  String get starterTitle => _t('خطة بداية 3 أيام', '3-day starter plan');
+  String get starterHint => _t('ابدأ مع العميل بخطة 3 أيام. لو غاب، الاستقبال يفتح لك برنامج أسبوع من القوالب.',
       'Start your client on a 3-day plan. If they stop coming, the desk unlocks a one-week program from the templates.');
-  String get starterBlank => _t('ابنِ خطة ٣ أيام', 'Build a 3-day plan');
-  String get starterFromProgramHint => _t('أو ابدأ من برنامج جاهز – هناخد أول ٣ أيام منه',
+  String get starterBlank => _t('ابنِ خطة 3 أيام', 'Build a 3-day plan');
+  String get starterFromProgramHint => _t('أو ابدأ من برنامج جاهز – هناخد أول 3 أيام منه',
       'Or start from a ready program – its first 3 days are used');
   String get programsLocked => _t('القوالب مقفولة 🔒', 'Templates are locked 🔒');
-  String get programsLockedHint => _t('لو العضو غاب، الاستقبال يقدر يفتح لك برنامج أسبوع أو ٣٠ يوم من القوالب.',
+  String get programsLockedHint => _t('لو العضو غاب، الاستقبال يقدر يفتح لك برنامج أسبوع أو 30 يوم من القوالب.',
       'If the member stops coming, the desk can unlock a one-week or 30-day program from the templates.');
   String get weekTitle => _t('برنامج أسبوع', 'One-week program');
-  String get monthTitle => _t('برنامج ٣٠ يوم', '30-day program');
+  String get monthTitle => _t('برنامج 30 يوم', '30-day program');
 
   // Plan lengths (pt.starter_plan off): one week by default; 3 days and 4 weeks when switched on.
   String get planLengthLabel => _t('مدة الخطة', 'Plan length');
   String lengthName(PlanLimit limit) => switch (limit) {
-        PlanLimit.threeDayPlan => _t('٣ أيام', '3 days'),
-        PlanLimit.fourWeekPlan => _t('٤ أسابيع', '4 weeks'),
+        PlanLimit.threeDayPlan => _t('3 أيام', '3 days'),
+        PlanLimit.fourWeekPlan => _t('4 أسابيع', '4 weeks'),
         _ => _t('أسبوع', '1 week'),
       };
 
   String limitTitle(PlanLimit limit) => switch (limit) {
         PlanLimit.oneWeek => weekTitle,
         PlanLimit.thirtyDays => monthTitle,
-        PlanLimit.threeDayPlan => _t('خطة ٣ أيام', '3-day plan'),
+        PlanLimit.threeDayPlan => _t('خطة 3 أيام', '3-day plan'),
         PlanLimit.weekPlan => _t('خطة أسبوع', 'One-week plan'),
-        PlanLimit.fourWeekPlan => _t('خطة ٤ أسابيع', '4-week plan'),
+        PlanLimit.fourWeekPlan => _t('خطة 4 أسابيع', '4-week plan'),
         _ => starterTitle,
       };
   String limitHint(PlanLimit limit) => switch (limit) {
         PlanLimit.oneWeek => _t('الاستقبال فتح لك أسبوع عشان العضو يرجع الجيم. اختار قالب أو برنامج جاهز – هناخد أول أسبوع منه، وبعده ادّيله الأكل.',
             'The desk unlocked one week to bring the member back. Pick a template or ready program – its first week is used – then give a diet.'),
-        PlanLimit.thirtyDays => _t('الاستقبال فتح لك ٣٠ يوم. اختار قالب أو برنامج جاهز – لحد ٤ أسابيع منه، وبعده ادّيله الأكل.',
+        PlanLimit.thirtyDays => _t('الاستقبال فتح لك 30 يوم. اختار قالب أو برنامج جاهز – لحد 4 أسابيع منه، وبعده ادّيله الأكل.',
             'The desk unlocked 30 days. Pick a template or ready program – up to 4 weeks of it – then give a diet.'),
         _ => starterHint,
       };
   String limitBlank(PlanLimit limit) => limit == PlanLimit.starter ? starterBlank : _t('ابنِ من الصفر', 'Build from scratch');
   String limitRules(PlanLimit limit) => switch (limit) {
-        PlanLimit.oneWeek => _t('برنامج أسبوع: لحد ٧ أيام تمرين، وينتهي بعد ٧ أيام.', 'One-week program: up to 7 workout days, ends after 7 days.'),
-        PlanLimit.threeDayPlan => _t('خطة ٣ أيام: لحد ٣ أيام تمرين، وتنتهي بعد ٣ أيام.', '3-day plan: up to 3 workout days, ends after 3 days.'),
-        PlanLimit.weekPlan => _t('خطة أسبوع: لحد ٧ أيام تمرين، وتنتهي بعد ٧ أيام.', 'One-week plan: up to 7 workout days, ends after 7 days.'),
-        PlanLimit.fourWeekPlan => _t('خطة ٤ أسابيع: لحد ٤ أسابيع، وتنتهي بعد ٢٨ يوم.', '4-week plan: up to 4 weeks, ends after 28 days.'),
-        PlanLimit.thirtyDays => _t('برنامج ٣٠ يوم: لحد ٤ أسابيع، وينتهي بعد ٣٠ يوم.', '30-day program: up to 4 weeks, ends after 30 days.'),
-        _ => _t('خطة البداية: أسبوع واحد و٣ أيام تمرين بالكتير، وتنتهي بعد ٣ أيام.',
+        PlanLimit.oneWeek => _t('برنامج أسبوع: لحد 7 أيام تمرين، وينتهي بعد 7 أيام.', 'One-week program: up to 7 workout days, ends after 7 days.'),
+        PlanLimit.threeDayPlan => _t('خطة 3 أيام: لحد 3 أيام تمرين، وتنتهي بعد 3 أيام.', '3-day plan: up to 3 workout days, ends after 3 days.'),
+        PlanLimit.weekPlan => _t('خطة أسبوع: لحد 7 أيام تمرين، وتنتهي بعد 7 أيام.', 'One-week plan: up to 7 workout days, ends after 7 days.'),
+        PlanLimit.fourWeekPlan => _t('خطة 4 أسابيع: لحد 4 أسابيع، وتنتهي بعد 28 يوم.', '4-week plan: up to 4 weeks, ends after 28 days.'),
+        PlanLimit.thirtyDays => _t('برنامج 30 يوم: لحد 4 أسابيع، وينتهي بعد 30 يوم.', '30-day program: up to 4 weeks, ends after 30 days.'),
+        _ => _t('خطة البداية: أسبوع واحد و3 أيام تمرين بالكتير، وتنتهي بعد 3 أيام.',
             'Starter plan: one week, up to 3 workout days, ends after 3 days.'),
       };
   String limitEnds(PlanLimit limit, String date) => _t('${limitTitle(limit)} · آخر يوم $date', '${limitTitle(limit)} · last day $date');
@@ -122,14 +122,14 @@ class TrainerPlanStrings extends PlanStrings {
       : limit.isUnlocked
       ? _t('خلص ${limitTitle(limit)}. لو العضو لسه غايب، اطلب من الاستقبال برنامج تاني.',
           'The ${limitTitle(limit).toLowerCase()} is over. If the member is still away, ask the desk for another.')
-      : _t('خلصت خطة البداية. لو العضو غاب، اطلب من الاستقبال يفتح لك برنامج أسبوع أو ٣٠ يوم.',
+      : _t('خلصت خطة البداية. لو العضو غاب، اطلب من الاستقبال يفتح لك برنامج أسبوع أو 30 يوم.',
           'The starter plan is over. If the member stops coming, ask the desk to unlock a one-week or 30-day program.');
-  String get starterOnlyError => _t('القوالب لسه مقفولة: اعطِ خطة ٣ أيام بس.', 'Templates are still locked: give a 3-day plan only.');
-  String get weekOnlyError => _t('الاستقبال فتح أسبوع واحد بس: اعطِ أسبوع لحد ٧ أيام تمرين.',
+  String get starterOnlyError => _t('القوالب لسه مقفولة: اعطِ خطة 3 أيام بس.', 'Templates are still locked: give a 3-day plan only.');
+  String get weekOnlyError => _t('الاستقبال فتح أسبوع واحد بس: اعطِ أسبوع لحد 7 أيام تمرين.',
       'The desk unlocked one week only: give one week of up to 7 workout days.');
   String get lengthNotEnabledError => _t('المدة دي مش متاحة في الجيم.', 'This plan length is not switched on for the gym.');
   String lengthOnlyError(PlanLimit limit) => limitRules(limit);
-  String get monthOnlyError => _t('الاستقبال فتح ٣٠ يوم: اعطِ لحد ٤ أسابيع.', 'The desk unlocked 30 days: give up to 4 weeks.');
+  String get monthOnlyError => _t('الاستقبال فتح 30 يوم: اعطِ لحد 4 أسابيع.', 'The desk unlocked 30 days: give up to 4 weeks.');
 
   // Exercise sheet
   String get exercise => _t('التمرين', 'Exercise');
@@ -144,6 +144,9 @@ class TrainerPlanStrings extends PlanStrings {
   String get targetWeight => _t('الوزن المستهدف (اختياري)', 'Target weight (optional)');
   String get rpeLabel => _t('RPE (اختياري)', 'RPE (optional)');
   String get notesLabel => _t('ملاحظات للمتدرب', 'Notes for the trainee');
+  String get videoError => _t('الصق رابط الفيديو أو سيبه فاضي', 'Paste a link, or leave it empty');
+  String timeError(int max) => _t('من 1 لـ $max ثانية', '1 to $max seconds');
+  String weightError(int max) => _t('$max كجم بالكتير', '$max kg at most');
   String get videoLabel => _t('رابط فيديو الأداء (اختياري)', 'How-to video link (optional)');
   String get done => _t('تم', 'Done');
   String get remove => _t('احذف', 'Remove');

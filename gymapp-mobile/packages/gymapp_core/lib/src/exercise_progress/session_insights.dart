@@ -68,6 +68,9 @@ class SessionRecap {
 
   int get personalBests => rows.where((r) => r.entry.isPersonalBest).length;
   int get improved => rows.where((r) => r.delta.isUp).length;
+
+  /// The exercises there is a last time to compare with: a first one cannot have gone up.
+  int get comparable => rows.where((r) => !r.delta.isFirstTime).length;
   int get targetsHit => rows.where((r) => r.entry.hitPreviousTarget == true).length;
   bool get hasWins => personalBests + improved + targetsHit > 0;
 }

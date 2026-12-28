@@ -47,7 +47,7 @@ internal sealed class StaffAddedToGymIntegrationEventHandler
             return;
         }
 
-        var linkResult = user.LinkToGym(n.GymId, UserRole.GymStaff, section: null, memberNumber: null);
+        var linkResult = user.LinkToGym(new() { GymId = n.GymId, Role = UserRole.GymStaff });
         if (linkResult.IsFailure)
         {
             _logger.LogWarning(

@@ -23,4 +23,8 @@ public sealed record QuickAssignSessionPackageCommand(
     string? PaymentMethod = null,
     DateTime? ExpiresAt = null,
     // pt.trial_sessions: a free 1–20 session trial with the chosen coach; one per member.
-    bool IsTrial = false) : ICommand<Guid>;
+    bool IsTrial = false) : ICommand<Guid>
+{
+    /// <summary>The desk said the money is still to come, which is more than not saying how it was paid.</summary>
+    public bool NotPaidYet { get; init; }
+}

@@ -33,11 +33,11 @@ test("the desk's home shows no income, asks for none, and offers only pages the 
 const SILVER = { gymId: 'gym-2', name: 'Silver House', slug: 'silver', schemaPrefix: 'g2_' };
 const ownsBoth = { session: { ownedGyms: [GOLD_HOUSE, SILVER] } };
 
-test('an owner moves to their other gym from the top of the page and sees that gym', async ({ page, room, enter }) => {
+test('an owner moves to their other gym from the top of any page and lands on that gym\'s home', async ({ page, room, enter }) => {
   const other = Object.fromEntries(Object.entries(quietGym()).map(([key, value]) => [key.replace('gym-1', 'gym-2'), value]));
   await room.answers({ ...other, 'GET /gyms/gym-2/members': listPage([ALI, { ...ALI, memberId: 'm5' }, { ...ALI, memberId: 'm6' }]) });
   await room.answers({ 'POST /identity/select-gym': { accessToken: accessToken(room.name, { gymId: 'gym-2', schemaPrefix: 'g2_' }), refreshToken: 'r2', user: { gymId: 'gym-2', gymName: 'Silver House' } } });
-  await enter('owner', '/', ownsBoth);
+  await enter('owner', '/members', ownsBoth);
   await button(page.locator('main'), /Gold House/).click();
   await page.getByRole('option', { name: /Silver House/ }).click();
   await expect(page.getByText('Here is what is happening at Silver House today.')).toBeVisible();
@@ -46,12 +46,12 @@ test('an owner moves to their other gym from the top of the page and sees that g
   expect((await room.sent('GET /gyms/gym-2/members')).gym).toBe('gym-2');
 });
 
-test('a gym that cannot be opened leaves the owner where they were, and says so', async ({ page, room, enter }) => {
-  await room.refuses('POST /identity/select-gym', 'Suspended', 403);
+test('a gym that cannot be opened leaves the owner where they were, and says why', async ({ page, room, enter }) => {
+  await room.refuses('POST /identity/select-gym', 'This gym is suspended.', 403);
   await enter('owner', '/', ownsBoth);
   await button(page.locator('main'), /Gold House/).click();
   await page.getByRole('option', { name: /Silver House/ }).click();
-  await expect(page.getByText('Could not open that gym. Try again in a moment.')).toBeVisible();
+  await expect(page.getByText('This gym is suspended.')).toBeVisible();
   await expect(page.getByText('Here is what is happening at Gold House today.')).toBeVisible();
 });
 

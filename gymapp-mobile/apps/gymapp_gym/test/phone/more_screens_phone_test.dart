@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_gym/features/members/presentation/providers/members_provider.dart';
 import 'package:gymapp_gym/features/members/presentation/screens/edit_member_screen.dart';
-import 'package:gymapp_gym/features/members/presentation/widgets/member_added_dialog.dart';
+import 'package:gymapp_gym/core/first_login.dart';
+import 'package:gymapp_gym/core/give_first_password.dart';
 import 'package:gymapp_gym/features/staff/presentation/screens/add_staff_screen.dart';
 import 'package:gymapp_gym/features/trainers/presentation/providers/trainers_provider.dart';
 import 'package:gymapp_gym/features/trainers/presentation/screens/add_trainer_screen.dart';
@@ -28,9 +29,9 @@ class _OpensAddedDialog extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         body: Center(
           child: TextButton(
-            onPressed: () => showMemberAddedDialog(
+            onPressed: () => showFirstLoginDialog(
                 context,
-                const NewMemberLogin(
+                const FirstLogin(
                     name: longArabicName, email: 'abdelrahman.abdelaziz.elmansoury@first-gym-newcairo.com', phone: '+201001234567', memberNumber: '100245', initialPassword: 'first-password-from-the-api')),
             child: const Text('open'),
           ),
@@ -58,7 +59,27 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('member-added-dialog')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-login-dialog')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('"New password" for a member with no email fits a small phone while the email is typed', (tester) async {
+    await pumpOnPhone(
+      tester,
+      Scaffold(
+        body: GiveFirstPasswordButton(
+          person: longMember.copyWith(email: 'imported-0007-abc@gymapp.local'),
+          app: LoginApp.member,
+          refresh: (_) {},
+        ),
+      ),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+
+    await tester.tap(find.byKey(const ValueKey('give-first-password')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('give-first-password-email')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

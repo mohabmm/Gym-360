@@ -22,7 +22,7 @@ test('a plan with a new name and price keeps its gyms, who pay the new price eve
   await field(window, 'Monthly Price').fill('1700');
   await room.answers({ ...payingPro('Pro Max', 1700), 'GET /admin/plans': [STARTER, { ...PRO, name: 'Pro Max', monthlyPriceEgp: 1700 }] });
   await button(window, 'Save Changes').click();
-  await expect(box(page, 'Pro Max')).toContainText(/Gyms1Revenue.*1,700/);
+  await expect(box(page, 'Pro Max')).toContainText(/Gyms1Plan Prices per Month.*1,700/);
   await expect(row(page, 'Gold House')).toContainText(/Pro Max.*1,700/);
   await goTo(page, 'Gyms');
   await expect(row(page, 'Gold House')).toContainText(/Pro Max.*1,700/);

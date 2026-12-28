@@ -43,6 +43,7 @@ internal sealed class AnnouncementPublishedIntegrationEventHandler
                 new Dictionary<string, string>
                 {
                     ["type"] = "announcement",
+                    ["route"] = MemberScreens.Announcements,
                     ["announcementId"] = notification.AnnouncementId.ToString(),
                     ["gymId"] = notification.GymId.ToString(),
                 }),

@@ -1,6 +1,7 @@
 import { StatusBadge, formatCurrency, formatDate, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
 import type { MemberListItem, PaymentListItem } from '@gym360/ui';
 import type { MemberPackage } from '@/lib/hooks/useMembers';
+import { PackageMoney } from '@/components/billing/PackageMoney';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
 
 export const MEMBER_TABS = ['Profile', 'Payments', 'Sessions'] as const;
@@ -84,6 +85,9 @@ function PackageCard({ pkg: p, trainerName }: { pkg: MemberPackage; trainerName:
           <p className="text-xs text-muted-foreground mt-0.5">
             Trainer: <span className="font-medium text-foreground">{trainerName}</span>
           </p>
+          {p.coachLeft && p.remainingSessions > 0 && (
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">This coach left the gym. Assign another trainer: the sessions left will move to them.</p>
+          )}
           <p className="text-xs text-muted-foreground mt-0.5">
             Started {p.createdAt ? formatDate(p.createdAt) : '—'}
             {p.expiresAt ? ` · Expires ${formatDate(p.expiresAt)}` : ''}
@@ -92,6 +96,7 @@ function PackageCard({ pkg: p, trainerName }: { pkg: MemberPackage; trainerName:
         <div className="text-right">
           <StatusBadge variant={p.status.toLowerCase()} />
           <p className="text-sm font-medium mt-1">{formatCurrency(p.totalPrice)}</p>
+          <PackageMoney pkg={p} />
         </div>
       </div>
       <div className="mt-3 flex items-center gap-3">

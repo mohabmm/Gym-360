@@ -20,7 +20,7 @@ internal static class ReadyDietCatalog
 
     private static readonly ReadyDiet FatLoss = new("fat_loss_high_protein",
         new DietText("تخسيس بأكل مصري – بروتين عالي", "Fat loss on Egyptian food – high protein",
-            "٥ وجبات بيتي: بروتين عالي يشبّعك وكارب محسوب، من غير حرمان.",
+            "5 وجبات بيتي: بروتين عالي يشبّعك وكارب محسوب، من غير حرمان.",
             "Five home meals: filling high protein, measured carbs, no starving."),
         DietGoal.FatLoss,
         new[]
@@ -45,7 +45,7 @@ internal static class ReadyDietCatalog
             Snack(new("بديل السناك: موزة", "Swap: banana"), Banana.Of(1)),
             Lunch(new("بديل الغدا: كفتة ورز", "Swap: kofta & rice"), Kofta.Of(150), Rice.Of(120), Salad.Of(200)),
             Snack(new("بديل السناك: قريش وخيار", "Swap: cottage cheese & cucumber"), Cottage.Of(100), Cucumber.Of(100)),
-            Dinner(new("بديل العشا: ٣ بيضات وسلطة", "Swap: 3 eggs & salad"), Egg.Of(3), Salad.Of(150)),
+            Dinner(new("بديل العشا: 3 بيضات وسلطة", "Swap: 3 eggs & salad"), Egg.Of(3), Salad.Of(150)),
         });
 
     private static readonly ReadyDiet Balanced = new("balanced_egyptian",
@@ -72,7 +72,7 @@ internal static class ReadyDietCatalog
         new[]
         {
             Breakfast(new("بديل الفطار: طعمية وعيش", "Swap: ta'ameya & bread"), Taameya.Of(75), Bread.Of(1), Salad.Of(100)),
-            Snack(new("بديل السناك: ٤ بلحات", "Swap: 4 dates"), Dates.Of(4)),
+            Snack(new("بديل السناك: 4 بلحات", "Swap: 4 dates"), Dates.Of(4)),
             Lunch(new("بديل الغدا: سمك ورز", "Swap: fish & rice"), Fish.Of(200), Rice.Of(200), Salad.Of(150)),
             Snack(new("بديل السناك: حمص وخيار", "Swap: hummus & cucumber"), Hummus.Of(60), Cucumber.Of(100)),
             Dinner(new("بديل العشا: قريش وعيش", "Swap: cottage cheese & bread"), Cottage.Of(200), Bread.Of(1)),
@@ -85,7 +85,7 @@ internal static class ReadyDietCatalog
         DietGoal.MuscleGain,
         new[]
         {
-            Breakfast(new("الفطار: فول و٣ بيضات", "Breakfast: ful & 3 eggs"), Ful.Of(200), Egg.Of(3), Bread.Of(1)),
+            Breakfast(new("الفطار: فول و3 بيضات", "Breakfast: ful & 3 eggs"), Ful.Of(200), Egg.Of(3), Bread.Of(1)),
             Snack(new("سناك: شوفان باللبن", "Snack: oats with milk"), Oats.Of(60), Milk.Of(300), Banana.Of(1)),
             Lunch(new("الغدا: فراخ ورز", "Lunch: chicken & rice"), Chicken.Of(200), Rice.Of(250), Salad.Of(150)),
             Snack(new("سناك: زبادي وعسل ولوز", "Snack: yogurt, honey & almonds"), Yogurt.Of(200), Honey.Of(15), Almonds.Of(20)),
@@ -93,7 +93,7 @@ internal static class ReadyDietCatalog
         },
         new[]
         {
-            Breakfast(new("الفطار: ٤ بيضات وجبنة", "Breakfast: 4 eggs & cheese"), Egg.Of(4), WhiteCheese.Of(50), Bread.Of(1.5m)),
+            Breakfast(new("الفطار: 4 بيضات وجبنة", "Breakfast: 4 eggs & cheese"), Egg.Of(4), WhiteCheese.Of(50), Bread.Of(1.5m)),
             Snack(new("سناك: عيش بزبدة فول سوداني", "Snack: bread with peanut butter"), PeanutButter.Of(30), Bread.Of(1), Banana.Of(1)),
             Lunch(new("الغدا: كفتة ورز وملوخية", "Lunch: kofta, rice & molokhia"), Kofta.Of(200), Rice.Of(250), Molokhia.Of(250)),
             Snack(new("سناك: لبن وبلح", "Snack: milk & dates"), Milk.Of(300), Dates.Of(4)),
@@ -145,7 +145,7 @@ internal static class ReadyDietCatalog
             Breakfast(new("الفطار: فول وعيش", "Breakfast: ful & bread"), Ful.Of(200), Bread.Of(1), Salad.Of(100)),
             Snack(new("سناك: موزة", "Snack: banana"), Banana.Of(1)),
             Lunch(new("الغدا: شوربة عدس وبيض", "Lunch: lentil soup & eggs"), Lentils.Of(400), Bread.Of(1), Egg.Of(2)),
-            Snack(new("سناك: ٣ بلحات", "Snack: 3 dates"), Dates.Of(3)),
+            Snack(new("سناك: 3 بلحات", "Snack: 3 dates"), Dates.Of(3)),
             Dinner(new("العشا: بيض وعيش", "Dinner: eggs & bread"), Egg.Of(2), Bread.Of(1), Cucumber.Of(150)),
         },
         new[]

@@ -41,8 +41,23 @@ internal static class ExcelCellReader
     {
         if (cell.IsEmpty()) return null;
         if (cell.DataType == XLDataType.Number) return (decimal)cell.GetDouble();
-        var text = DecimalComma.Replace(WesternDigits.In(cell.GetString()), "$1.$2");
-        return decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : null;
+        return ReadDecimal(WesternDigits.In(cell.GetString()));
+    }
+
+    /// <summary>A number that may carry its currency: "500 جنيه", "EGP 1,500", "٧٥٠٫٥".</summary>
+    public static decimal? MoneyOrNull(this IXLCell cell) =>
+        cell.DecimalOrNull() ?? ReadDecimal(WithoutCurrency(WesternDigits.In(cell.GetString())));
+
+    private static decimal? ReadDecimal(string text) =>
+        decimal.TryParse(DecimalComma.Replace(text, "$1.$2"), NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : null;
+
+    private static readonly string[] Currencies = ["ج.م.", "ج.م", "جنيها", "جنيه", "EGP", "LE", "L.E."];
+
+    private static string WithoutCurrency(string text)
+    {
+        var currency = Currencies.FirstOrDefault(c =>
+            text.EndsWith(c, StringComparison.OrdinalIgnoreCase) || text.StartsWith(c, StringComparison.OrdinalIgnoreCase));
+        return currency is null ? text : text.Replace(currency, string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
     }
 
     // "68,5" is 68.5 kilos, not 685. A comma before three digits stays what it is in "1,200".

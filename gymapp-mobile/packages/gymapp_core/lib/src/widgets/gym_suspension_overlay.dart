@@ -14,11 +14,15 @@ class GymSuspensionOverlay extends StatelessWidget {
   /// Optional child for staff app (read-only mode shows content underneath).
   final Widget? child;
 
+  /// Asks again whether the gym is back; without it no button shows.
+  final VoidCallback? onRetry;
+
   const GymSuspensionOverlay({
     super.key,
     this.isStaffApp = false,
     this.isKiosk = false,
     this.child,
+    this.onRetry,
   });
 
   @override
@@ -41,7 +45,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 24),
               Text(
                 isArabic
-                    ? 'هذه الصالة غير متاحة حاليا'
+                    ? 'هذا الجيم غير متاح حاليا'
                     : 'This gym is temporarily unavailable',
                 style: const TextStyle(
                   fontSize: 28,
@@ -53,7 +57,7 @@ class GymSuspensionOverlay extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 isArabic
-                    ? 'يرجى التواصل مع إدارة الصالة'
+                    ? 'يرجى التواصل مع إدارة الجيم'
                     : 'Please contact gym management',
                 style: TextStyle(
                   fontSize: 18,
@@ -121,7 +125,11 @@ class GymSuspensionOverlay extends StatelessWidget {
       );
     }
 
-    // Trainee/Trainer app: full-screen overlay, no dismiss
+    return _appPaused(context, isArabic);
+  }
+
+  /// Trainee/Trainer app: full-screen overlay, no dismiss.
+  Widget _appPaused(BuildContext context, bool isArabic) {
     return Container(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
@@ -145,7 +153,7 @@ class GymSuspensionOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 Text(
-                  isArabic ? 'الاشتراك معلق' : 'Subscription Suspended',
+                  isArabic ? 'التطبيق متوقف مؤقتًا' : 'The app is paused',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -154,8 +162,8 @@ class GymSuspensionOverlay extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   isArabic
-                      ? 'تم تعليق اشتراك الصالة الرياضية. يرجى التواصل مع إدارة الصالة.'
-                      : 'Your gym\'s subscription has been suspended. Please contact your gym management.',
+                      ? 'التطبيق مش شغال في الجيم بتاعك دلوقتي. كل بياناتك محفوظة. لأي سؤال كلّم إدارة الجيم.'
+                      : 'The app is not running at your gym right now. All your data is safe. For any question, ask the gym.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: Theme.of(context)
                             .colorScheme
@@ -164,6 +172,10 @@ class GymSuspensionOverlay extends StatelessWidget {
                       ),
                   textAlign: TextAlign.center,
                 ),
+                if (onRetry case final onRetry?) ...[
+                  const SizedBox(height: 24),
+                  OutlinedButton(onPressed: onRetry, child: Text(isArabic ? 'جرّب تاني' : 'Try again')),
+                ],
               ],
             ),
           ),

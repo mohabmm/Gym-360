@@ -10,7 +10,8 @@ void main() {
   test('Arabic counts change the noun with the number', () {
     expect([1, 2, 3, 10, 11].map(daysAr), ['يوم', 'يومين', '3 أيام', '10 أيام', '11 يوم']);
     expect([1, 2, 5, 12].map(clientsAr), ['عميل', 'عميلين', '5 عملاء', '12 عميل']);
-    expect([1, 2, 4, 20].map(workoutsAr), ['تمرين', 'تمرينين', '4 تمارين', '20 تمرين']);
+    expect([1, 2, 4, 20].map(workoutsAr), ['يوم تمرين', 'يومين تمرين', '4 أيام تمرين', '20 يوم تمرين'],
+        reason: '«أرسل · 3 تمارين» on a plan of three days read as three exercises');
   });
 
   test('sessions left after recording reads in correct Arabic', () {
@@ -31,10 +32,10 @@ void main() {
     expect(s.whatsAppText(null, client(6, quiet: true)), contains('بقالك 6 أيام من غير تمرين'));
   });
 
-  test('the plan button counts workouts in correct Arabic', () {
+  test('the plan button counts workout days in correct Arabic', () {
     const s = TrainerPlanStrings(true);
 
-    expect([1, 4, 12].map(s.workouts), ['تمرين', '4 تمارين', '12 تمرين']);
+    expect([1, 4, 12].map(s.workouts), ['يوم تمرين', '4 أيام تمرين', '12 يوم تمرين']);
   });
 
   test("a client's level is shown in the coach's language", () {

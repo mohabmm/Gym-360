@@ -33,7 +33,7 @@ class _GymDashboard extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final pagePad = context.responsivePagePadding;
 
-    final gymName = gym.valueOrNull?.name ?? (isArabic ? 'الصالة' : 'Gym');
+    final gymName = gym.valueOrNull?.name ?? (isArabic ? 'الجيم' : 'Gym');
     final hasGym = ref.watch(currentGymIdProvider).isNotEmpty;
 
     if (!hasGym) {
@@ -45,10 +45,10 @@ class _GymDashboard extends ConsumerWidget {
         body: EmptyState(
           icon: Icons.store_mall_directory_outlined,
           title: isArabic
-              ? 'هذا الحساب غير مرتبط بصالة'
+              ? 'هذا الحساب غير مرتبط بجيم'
               : 'This account is not linked to a gym',
           subtitle: isArabic
-              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
+              ? 'اطلب من مالك الجيم اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
           actionLabel: isArabic ? 'الإعدادات' : 'Settings',
           onAction: () => context.push(RoutePaths.gymProfile),

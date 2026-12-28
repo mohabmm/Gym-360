@@ -46,12 +46,16 @@ internal sealed class ResetPasswordCommandHandler : ICommandHandler<ResetPasswor
             return Result.Failure(error);
         }
 
+        // Nothing is saved, so the same code still works for another password.
+        if (NewPasswordCheck.Refusal(request.NewPassword, user, _passwordHasher) is { } refusal)
+            return Result.Failure(refusal);
+
         // Whoever knew the old password is signed out everywhere: that is often why it is reset.
         var signedIn = await _userRepository.GetByIdWithRefreshTokensAsync(user.Id, cancellationToken);
         signedIn?.RevokeAllRefreshTokens();
 
         var passwordHash = _passwordHasher.Hash(request.NewPassword);
-        user.UpdatePasswordHash(passwordHash);
+        user.ChooseOwnPassword(passwordHash);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

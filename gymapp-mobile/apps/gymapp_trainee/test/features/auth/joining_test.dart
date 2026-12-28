@@ -188,7 +188,7 @@ Future<MemberScreen> _link(WidgetTester tester, String code, {String refusal = '
       respond: (_) => app.server.error(400, code: refusal, message: 'A sentence in English.'));
   await app.open(tester, const LinkGymScreen());
   await tester.enterText(find.byType(TextField), code);
-  await tapAndSettle(tester, find.widgetWithText(AppButton, 'ربط الصالة'));
+  await tapAndSettle(tester, find.widgetWithText(AppButton, 'ربط الجيم'));
   return app;
 }
 

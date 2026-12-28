@@ -61,6 +61,8 @@ public static class PipelineExtensions
         // --- Tenant resolution (no-op when Tenancy:Mode=Soft) ---
         app.UseMiddleware<TenantResolutionMiddleware>();
 
+        app.UseMiddleware<SuspendedGymMiddleware>();
+
         // --- Feature flags: 403 FEATURE_DISABLED:<key> for features off in the caller's gym ---
         app.UseMiddleware<FeatureFlagEnforcementMiddleware>();
 
@@ -80,7 +82,13 @@ public static class PipelineExtensions
         app.MapHub<ConfigHub>(ConfigHub.HubPath);
         app.MapHub<ChatHub>(ChatHub.HubPath);
 
-        // --- Map module endpoints ---
+        app.MapModuleEndpoints();
+
+        return app;
+    }
+
+    private static void MapModuleEndpoints(this WebApplication app)
+    {
         var endpointTypes = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => a.FullName?.StartsWith("GymApp") == true)
             .SelectMany(a => a.GetTypes())
@@ -91,7 +99,5 @@ public static class PipelineExtensions
             var endpoint = (IEndpoint)Activator.CreateInstance(endpointType)!;
             endpoint.MapEndpoint(app);
         }
-
-        return app;
     }
 }

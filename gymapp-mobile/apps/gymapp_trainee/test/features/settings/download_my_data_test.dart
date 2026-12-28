@@ -28,6 +28,8 @@ void main() {
       ]).show(tester, Phone.iphone);
 
       await tester.scrollUntilVisible(find.text(download), 200, scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text(download));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(download));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(FilledButton));

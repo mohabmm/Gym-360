@@ -19,6 +19,7 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
             Guid? trainerId,
             Guid? memberId,
             string? status,
+            bool? owes,
             HttpContext http,
             ISender sender) =>
         {
@@ -29,11 +30,15 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
                     "The X-Gym-Id header (or gymId query parameter) is required.",
                     400);
 
-            var (allowed, trainerFilter) = PackageListAccess.Resolve(http.User, resolved.Value, trainerId);
+            var (allowed, trainerFilter, seesMoney) = PackageListAccess.Resolve(http.User, resolved.Value, trainerId);
             if (!allowed)
                 return ApiResults.Problem("FORBIDDEN", "You are not allowed to see this gym's packages.", 403);
 
-            var query = new GetSessionPackagesQuery(resolved.Value, trainerFilter, memberId, status);
+            var query = new GetSessionPackagesQuery(resolved.Value, trainerFilter, memberId, status)
+            {
+                ForTheDesk = seesMoney,
+                OnlyOwed = owes ?? false,
+            };
             var result = await sender.Send(query);
 
             return result.IsSuccess
@@ -42,7 +47,7 @@ internal sealed class GetSessionPackagesEndpoint : IEndpoint
         })
         .RequireAuthorization()
         .WithSummary("Get session packages")
-        .WithDescription("Returns session packages for a gym, filterable by trainer, member, and status. Staff of the gym and platform admins see all; a trainer of the gym sees only packages they coach; others get 403.")
+        .WithDescription("Returns session packages for a gym, filterable by trainer, member, and status. Staff of the gym and platform admins see all; a trainer of the gym sees only packages they coach; others get 403. Staff also get `paidAmount` and `moneyState` (Free, Paid, PartPaid, NotPaid, NotRecorded), and `owes=true` lists only packages with money still to come.")
         .WithTags("Billing")
         .Produces<ApiResponse<List<SessionPackageDto>>>(200)
         .Produces<ApiResponse<object>>(401)

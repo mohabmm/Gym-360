@@ -52,6 +52,7 @@ class AppTheme {
         primary,
         shadowColor: primary.withOpacity(0.25),
       ),
+      filledButtonTheme: _filledButtonTheme(textTheme),
       outlinedButtonTheme: _lightOutlinedButtonTheme(textTheme, primary),
       textButtonTheme: _lightTextButtonTheme(textTheme, primary),
       inputDecorationTheme: _lightInputDecorationTheme(textTheme, primary),
@@ -112,10 +113,14 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
       ),
       elevatedButtonTheme: _elevatedButtonTheme(textTheme, primary),
+      filledButtonTheme: _filledButtonTheme(textTheme),
       // The same letters as in the light theme: with Material's own, a button cannot be drawn while
       // the look changes from one to the other.
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: _radius),
+          textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600)),
@@ -175,6 +180,17 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
+      ),
+    );
+  }
+
+  /// Same corners and weight as the outlined button it stands next to. Its width stays its words'.
+  static FilledButtonThemeData _filledButtonTheme(TextTheme textTheme) {
+    return FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 48),
+        shape: RoundedRectangleBorder(borderRadius: _radius),
+        textStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -36,6 +36,8 @@ export interface ReviewSession {
   trainerId: string;
   scheduledAt: string;
   memberConfirmation: string;
+  /** What the member wrote when they said it did not happen. */
+  disputeReason?: string | null;
 }
 
 /** A trainee who tapped "I'm interested" (pt.package_interest). */
@@ -113,11 +115,15 @@ export function useSessionsForReview(enabled = true) {
   });
 }
 
-export function useReverseSession() {
+/** The desk's two answers: give the session back, or keep it because it did happen. */
+export const useReverseSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/reverse`));
+export const useKeepSession = () => useSettleDispute((id) => apiClient.post(`/scheduling/sessions/${id}/dispute/reject`));
+
+function useSettleDispute(send: (sessionId: string) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (sessionId: string) => {
-      await apiClient.post(`/scheduling/sessions/${sessionId}/reverse`);
+      await send(sessionId);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [KEYS.review] });

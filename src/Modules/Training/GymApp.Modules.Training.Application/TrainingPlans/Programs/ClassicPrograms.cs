@@ -12,17 +12,17 @@ namespace GymApp.Modules.Training.Application.TrainingPlans.Programs;
 /// </summary>
 internal static class ClassicPrograms
 {
-    private const string AddWeight = "لو كمّلت كل المجموعات، زوّد ٢٫٥ كجم المرة الجاية";
-    private const string AddWeightDeadlift = "لو كمّلت، زوّد ٥ كجم المرة الجاية";
+    private const string AddWeight = "لو كمّلت كل المجموعات، زوّد 2.5 كجم المرة الجاية";
+    private const string AddWeightDeadlift = "لو كمّلت، زوّد 5 كجم المرة الجاية";
     private const string Heavy = "تقيل مع أداء نضيف – ارتاح كويس بين المجموعات";
 
     private static readonly IReadOnlyDictionary<string, ProgramText> SampleTexts = new Dictionary<string, ProgramText>
     {
-        ["beginner_full_body_3d"] = new("فول بادي للمبتدئين – ٣ أيام", "Beginner full body – 3 days",
-            "أول شهر في الجيم: الجسم كله ٣ مرات في الأسبوع بأجهزة ودمبل.", "First month in the gym: the whole body three times a week, machines and dumbbells."),
-        ["fat_loss_3d"] = new("حرق دهون – ٣ أيام", "Fat loss – 3 days",
+        ["beginner_full_body_3d"] = new("فول بادي للمبتدئين – 3 أيام", "Beginner full body – 3 days",
+            "أول شهر في الجيم: الجسم كله 3 مرات في الأسبوع بأجهزة ودمبل.", "First month in the gym: the whole body three times a week, machines and dumbbells."),
+        ["fat_loss_3d"] = new("حرق دهون – 3 أيام", "Fat loss – 3 days",
             "تمارين دائرية براحة قصيرة وكارديو في الآخر.", "Circuits with short rests, finished with cardio."),
-        ["upper_lower_4d"] = new("أبر / لوور – ٤ أيام", "Upper / lower – 4 days",
+        ["upper_lower_4d"] = new("أبر / لوور – 4 أيام", "Upper / lower – 4 days",
             "جزء علوي وسفلي مرتين في الأسبوع لبناء العضل.", "Upper and lower body twice a week to build muscle."),
     };
 
@@ -66,7 +66,7 @@ internal static class ClassicPrograms
         R("Standing Calf Raise (Machine)", "سمانة واقف", 4, "12-15", 60),
         R("Hanging Knee Raises", "رفع الركبة معلّق", 3, "12", 60));
 
-    private static readonly SampleDay PushB = Day("دفع ٢ – كتف وصدر عالي", "Push 2 – shoulders, upper chest",
+    private static readonly SampleDay PushB = Day("دفع 2 – كتف وصدر عالي", "Push 2 – shoulders, upper chest",
         R("Overhead Press (Military Press)", "ضغط كتف بالبار واقف", 4, "6-8", 150, Heavy),
         R("Incline Barbell Bench Press", "بنش عالي بالبار", 3, "8-10", 120),
         R("Cable Fly", "فلاي كابل", 3, "12-15", 60),
@@ -74,7 +74,7 @@ internal static class ClassicPrograms
         R("Skull Crusher (EZ-Bar)", "تراي جبهة بالبار", 3, "10", 60),
         R("Tricep Dips", "متوازي تراي", 3, "8-12", 90));
 
-    private static readonly SampleDay PullB = Day("سحب ٢ – عرض الضهر", "Pull 2 – back width",
+    private static readonly SampleDay PullB = Day("سحب 2 – عرض الضهر", "Pull 2 – back width",
         R("Pull-Ups", "عقلة", 4, "6-10", 120),
         R("Bent-Over Barbell Row", "سحب بار منحني", 4, "8", 120),
         R("Single-Arm Cable Row", "سحب كابل بذراع واحد", 3, "12", 60),
@@ -82,7 +82,7 @@ internal static class ClassicPrograms
         R("Incline Dumbbell Curl", "باي دمبل على بنش عالي", 3, "10", 60),
         R("Cable Curl", "باي كابل", 3, "12", 60));
 
-    private static readonly SampleDay LegsB = Day("رجل ٢ – أمامي وجلوتس", "Legs 2 – quads, glutes",
+    private static readonly SampleDay LegsB = Day("رجل 2 – أمامي وجلوتس", "Legs 2 – quads, glutes",
         R("Barbell Front Squat", "سكوات أمامي بالبار", 4, "6-8", 150, Heavy),
         R("Barbell Hip Thrust", "هيب ثرست", 3, "10", 90),
         R("Dumbbell Walking Lunge", "لانجز مشي بالدمبل", 3, "12", 90),
@@ -150,29 +150,29 @@ internal static class ClassicPrograms
     public static IReadOnlyList<ReadyProgram> All { get; } = SamplePlanTemplates.All.Select(FromSample).Concat(new[]
     {
         new ReadyProgram("strength_5x5_3d",
-            new ProgramText("قوة ٥×٥ للمبتدئين – ٣ أيام", "5×5 beginner strength – 3 days",
-                "تمرينين أ و ب بالتبادل، ٣ تمارين أساسية بالبار، والوزن يزيد كل حصة.",
+            new ProgramText("قوة 5×5 للمبتدئين – 3 أيام", "5×5 beginner strength – 3 days",
+                "تمرينين أ و ب بالتبادل، 3 تمارين أساسية بالبار، والوزن يزيد كل حصة.",
                 "Two workouts, A and B, alternated: three barbell basics, adding weight every session."),
             new ProgramProfile(ProgramCategory.Classic, ProgramLevel.Beginner, PlanGoal.MuscleGain, 12),
             new IReadOnlyList<SampleDay>[] { new[] { FiveA, FiveB, FiveA }, new[] { FiveB, FiveA, FiveB } }),
         new ReadyProgram("ppl_3d",
-            new ProgramText("دفع / سحب / رجل – ٣ أيام", "Push / pull / legs – 3 days",
+            new ProgramText("دفع / سحب / رجل – 3 أيام", "Push / pull / legs – 3 days",
                 "كل عضلة مرة في الأسبوع بتقسيم دفع وسحب ورجل.", "Each muscle once a week, split into push, pull and legs."),
             new ProgramProfile(ProgramCategory.Classic, ProgramLevel.Beginner, PlanGoal.MuscleGain, 8),
             EveryWeek(PushA, PullA, LegsA)),
         new ReadyProgram("ppl_6d",
-            new ProgramText("دفع / سحب / رجل – ٦ أيام", "Push / pull / legs – 6 days",
+            new ProgramText("دفع / سحب / رجل – 6 أيام", "Push / pull / legs – 6 days",
                 "كل عضلة مرتين في الأسبوع؛ للي بيتمرن بانتظام من فترة.", "Each muscle twice a week, for people already training regularly."),
             new ProgramProfile(ProgramCategory.Classic, ProgramLevel.Intermediate, PlanGoal.MuscleGain, 8),
             EveryWeek(PushA, PullA, LegsA, PushB, PullB, LegsB)),
         new ReadyProgram("arnold_split_6d",
-            new ProgramText("تقسيمة أرنولد – ٦ أيام", "Arnold split – 6 days",
+            new ProgramText("تقسيمة أرنولد – 6 أيام", "Arnold split – 6 days",
                 "صدر وضهر، كتف ودراع، رجل – مرتين في الأسبوع بأسلوب الكمال الأجسام الكلاسيكي.",
                 "Chest & back, shoulders & arms, legs – twice a week, classic bodybuilding style."),
             new ProgramProfile(ProgramCategory.Classic, ProgramLevel.Intermediate, PlanGoal.MuscleGain, 8),
             EveryWeek(ArnoldChestBack, ArnoldShouldersArms, ArnoldLegs, ArnoldChestBack, ArnoldShouldersArms, ArnoldLegs)),
         new ReadyProgram("power_hypertrophy_4d",
-            new ProgramText("قوة + تضخيم – ٤ أيام", "Power + hypertrophy – 4 days",
+            new ProgramText("قوة + تضخيم – 4 أيام", "Power + hypertrophy – 4 days",
                 "يومين تقال للقوة ويومين عدّات أعلى للحجم، علوي وسفلي.", "Two heavy days for strength and two higher-rep days for size, upper and lower."),
             new ProgramProfile(ProgramCategory.Classic, ProgramLevel.Intermediate, PlanGoal.MuscleGain, 8),
             EveryWeek(UpperPower, LowerPower, UpperVolume, LowerVolume)),

@@ -42,17 +42,8 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await scheduling.SaveChangesAsync();
     }
 
-    private async Task AddPeopleAsync(GymRegistration gym, int members, int coaches)
-    {
-        using var scope = Factory.ScopeFor(gym);
-        var gyms = scope.ServiceProvider.GetRequiredService<GymsDbContext>();
-        var row = await gyms.Gyms.SingleAsync(g => g.Id == gym.GymId);
-        for (var i = 0; i < members; i++)
-            row.AddMember(new MemberId(Guid.NewGuid()));
-        for (var i = 0; i < coaches; i++)
-            row.AddTrainer(new TrainerId(Guid.NewGuid()));
-        await gyms.SaveChangesAsync();
-    }
+    private Task AddCoachesAsync(GymRegistration gym, int count) =>
+        ChangeGymAsync(gym, row => Enumerable.Range(0, count).ToList().ForEach(_ => row.AddTrainer(new TrainerId(Guid.NewGuid()))));
 
     [Fact]
     public async Task The_owner_sees_each_gyms_last_30_days_and_their_total()
@@ -64,8 +55,10 @@ public sealed class OwnerDashboardTests : HardTenancyTest
         await Factory.SaveAsync(second, BillingRecords.Payment(second, 9000m, DateTime.UtcNow.AddDays(-40)));
         await SaveSessionsAsync(first, LoggedSession(first, 1), LoggedSession(first, 2), LoggedSession(first, 40));
         await SaveSessionsAsync(second, LoggedSession(second, 1));
-        await AddPeopleAsync(first, members: 3, coaches: 2);
-        await AddPeopleAsync(second, members: 1, coaches: 1);
+        await AddMembersAsync(first, 3);
+        await AddMembersAsync(second, 1);
+        await AddCoachesAsync(first, 2);
+        await AddCoachesAsync(second, 1);
 
         var dashboard = await DashboardAsync();
 

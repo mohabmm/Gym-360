@@ -23,7 +23,7 @@ const _screens = {
   AppRoutes.inBodyScan: 'قراءة InBody',
   AppRoutes.trialComplete: 'جدّد باقتك',
   AppRoutes.schedule: 'الجدول',
-  AppRoutes.bookSession: 'احجز جلسة',
+  AppRoutes.bookSession: 'احجز حصة',
   '/schedule/feedback/s3': 'تقييم الحصة',
   '/schedule/sessions/s3': 'تفاصيل الحصة',
   AppRoutes.classSchedule: 'الحصص الجماعية',

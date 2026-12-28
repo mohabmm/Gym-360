@@ -8,8 +8,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../widgets/saved_login_notice.dart';
 
-/// Staff have no self-service reset yet: say who can change the password instead of a
-/// button that does nothing.
+/// Staff have no self-service reset: say who can give each of them a new password.
 Future<void> showForgotPasswordHelp(BuildContext context) {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   return showDialog<void>(
@@ -17,8 +16,8 @@ Future<void> showForgotPasswordHelp(BuildContext context) {
     builder: (ctx) => AlertDialog(
       title: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
       content: Text(isArabic
-          ? 'اطلب من مدير الجيم يغيّر كلمة المرور.'
-          : 'Ask the gym manager to change your password.'),
+          ? 'موظف الاستقبال يطلب واحدة جديدة من المدير أو المالك. المدير يطلبها من المالك، والمالك من فريق جيم 360.'
+          : 'Reception asks the manager or the owner for a new one. A manager asks the owner, and an owner asks the Gym 360 team.'),
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(ctx),
@@ -125,7 +124,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       }
 
-      await ref.read(authProvider.notifier).login(response);
+      final auth = ref.read(authProvider.notifier);
+      await signInKeepingPassword(ref, _passwordController.text, () => auth.login(response));
 
       if (mounted) {
         context.go(RoutePaths.dashboard);
@@ -166,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(isArabic ? 'اختر الصالة' : 'Choose a gym'),
+        title: Text(isArabic ? 'اختر الجيم' : 'Choose a gym'),
         children: [
           for (final gym in gyms)
             SimpleDialogOption(
@@ -217,7 +217,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isArabic
-                          ? 'تسجيل دخول موظفي الصالة'
+                          ? 'تسجيل دخول موظفي الجيم'
                           : 'Gym Staff Login',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge?.copyWith(

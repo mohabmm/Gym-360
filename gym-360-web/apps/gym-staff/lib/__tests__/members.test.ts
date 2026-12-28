@@ -113,14 +113,21 @@ test('adding a member is not called a success when the server gives no account b
   await expect(runMutation(useCreateMember, MONA)).resolves.toBeTruthy();
 });
 
+test("the desk is handed the new member's own first password and number", async () => {
+  fakeNetwork(apiClient, { [CREATE]: { userId: 'u1', initialPassword: 'own-pass', memberNumber: '0042' } });
+  expect((await runMutation(useCreateMember, MONA)).data).toEqual({ userId: 'u1', initialPassword: 'own-pass', memberNumber: '0042' });
+});
+
 test('a phone already registered is looked up and that person is linked, not created twice', async () => {
   const sent = fakeNetwork(apiClient, {
     [CREATE]: new ApiFailure(409, { errors: [{ code: 'DUPLICATE', message: 'Phone already registered.' }] }),
     'GET /identity/users/staff-lookup': { userId: 'u9', firstName: 'Mona' },
+    'POST /identity/users/staff-link-existing': { userId: 'u9', memberNumber: '0031', email: 'mona@x.com' },
   });
   await expect(runMutation(useCreateMember, MONA)).rejects.toMatchObject({ message: 'Phone already registered.', response: { status: 409 } });
   expect((await runMutation(useLookupMemberByPhone, '01112223334')).data).toMatchObject({ userId: 'u9' });
-  const { refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', section: 'Womens' });
+  const { data, refreshed } = await runMutation(useLinkExistingMember, { phone: '01112223334', section: 'Womens' });
+  expect(data).toMatchObject({ memberNumber: '0031', email: 'mona@x.com' });
   expect(sent.slice(1)).toEqual([
     { method: 'GET', url: '/identity/users/staff-lookup', params: { phone: '01112223334' } },
     { method: 'POST', url: '/identity/users/staff-link-existing', body: { phone: '01112223334', section: 'Womens' } },
@@ -141,7 +148,7 @@ test('editing and removing a member touch that member and refresh the list and t
 });
 
 test("a member's packages show the sessions left, the coach and the price", async () => {
-  const row = { id: 'k1', trainerId: 't1', name: '12 sessions', totalSessions: 12, remainingSessions: 3, pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Exhausted', expiresAt: '2027-01-30', createdAt: '2026-12-01' };
+  const row = { id: 'k1', trainerId: 't1', name: '12 sessions', totalSessions: 12, remainingSessions: 3, pricePerSession: 250, totalPrice: 3000, currency: 'EGP', status: 'Exhausted', expiresAt: '2027-01-30', createdAt: '2026-12-01', coachLeft: false };
   const sent = fakeNetwork(apiClient, { 'GET /billing/packages': { items: [row, { id: 'k2', trainerId: 't1', name: 'Trial' }] } });
   const { data } = await runQuery(() => useMemberPackages('m1'));
   expect(sent[0].params).toEqual({ memberId: 'm1' });

@@ -63,7 +63,7 @@ public sealed class RemovedCoachSignInIntegrationTests : BaseIntegrationTest
         }, UserRole.Trainer);
         user.Activate();
         if (gymId is { } gym)
-            user.LinkToGym(gym, UserRole.Trainer, section: null, memberNumber: null).IsSuccess.Should().BeTrue();
+            user.LinkToGym(new() { GymId = gym, Role = UserRole.Trainer }).IsSuccess.Should().BeTrue();
 
         await GetService<IUserRepository>().AddAsync(user);
         await GetService<IIdentityUnitOfWork>().SaveChangesAsync();

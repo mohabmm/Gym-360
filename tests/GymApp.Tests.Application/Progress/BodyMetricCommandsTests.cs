@@ -41,9 +41,9 @@ public sealed class BodyMetricCommandsTests
         _entries.GetByUserAsync(_member, _gym, new DateRange(DateOnly.MinValue, Day.AddDays(-1)), Arg.Any<CancellationToken>())
             .Returns(entries.ToList());
 
-    private BodyMetricEntry Entry(DateOnly date) => BodyMetricEntry.Create(new BodyMetricEntryDetails
+    private BodyMetricEntry Entry(DateOnly date, MetricSource source = MetricSource.TrainerMeasured) => BodyMetricEntry.Create(new BodyMetricEntryDetails
     {
-        UserId = _member, GymId = _gym, Date = date, Source = MetricSource.SelfReported, LoggedBy = _member,
+        UserId = _member, GymId = _gym, Date = date, Source = source, LoggedBy = _member,
         Reading = new BodyMetricReading { Weight = 95m, WeightUnit = WeightUnit.Kg },
     }).Value;
 
@@ -97,6 +97,17 @@ public sealed class BodyMetricCommandsTests
 
         await ShouldBeRefused(CoachMeasures(), ProgressErrors.CoachFirstMeasurementOnly.Code);
         (await MemberLogs()).IsSuccess.Should().BeTrue();
+    }
+
+    // A client who had weighed himself in the app before his first session could never be measured by his coach.
+    [Theory]
+    [InlineData(MetricSource.SelfReported)]
+    [InlineData(MetricSource.InBodyScan)]
+    public async Task What_the_member_logged_alone_before_does_not_take_the_first_session_from_the_coach(MetricSource source)
+    {
+        EntriesBeforeToday(Entry(Day.AddDays(-30), source));
+
+        (await CoachMeasures()).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

@@ -16,6 +16,7 @@ class ArabicNoun {
   const ArabicNoun({required this.one, required this.two, required this.few, required this.many});
 
   static const weeks = ArabicNoun(one: 'أسبوع واحد', two: 'أسبوعين', few: 'أسابيع', many: 'أسبوع');
+  static const hours = ArabicNoun(one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة');
   static const days = ArabicNoun(one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم');
   static const sets = ArabicNoun(one: 'مجموعة واحدة', two: 'مجموعتين', few: 'مجموعات', many: 'مجموعة');
   static const exercises = ArabicNoun(one: 'تمرين واحد', two: 'تمرينين', few: 'تمارين', many: 'تمرين');
@@ -56,9 +57,9 @@ String packageDisplayName(String? name, bool isArabic) {
   if (match == null) return _plainCountNameAr(name.trim()) ?? name;
   final sessions = sessionsAr(int.parse(match.group(2)!));
   return switch (match.group(1)) {
-    'Free' => 'مجانية: $sessions',
-    'Trial' => 'تجريبية: $sessions مجانية',
-    _ => 'مخصصة: $sessions',
+    'Free' => 'باقة مجانية: $sessions',
+    'Trial' => 'تجربة مجانية: $sessions',
+    _ => 'باقة $sessions',
   };
 }
 

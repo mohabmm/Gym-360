@@ -3,6 +3,7 @@ export const IDENTITY = {
   ADMIN_USERS: '/admin/users',
   ADMIN_USER: (id: string) => `/admin/users/${id}`,
   ADMIN_USER_STATUS: (id: string) => `/admin/users/${id}/status`,
+  ADMIN_USER_FIRST_PASSWORD: (id: string) => `/admin/users/${id}/first-password`,
   ADMIN_OWNERS: '/admin/owners',
 } as const;
 
@@ -47,9 +48,6 @@ export const BILLING = {
   PLAN_FEATURES: (planId: string, featureId: string) =>
     `/admin/plans/${planId}/features/${featureId}`,
   PLAN_FEATURE_MATRIX: '/admin/plans/feature-matrix',
-  GYM_OVERRIDES: (gymId: string) => `/admin/gyms/${gymId}/feature-overrides`,
-  GYM_OVERRIDE: (gymId: string, featureId: string) =>
-    `/admin/gyms/${gymId}/feature-overrides/${featureId}`,
   GYM_SUBSCRIPTION: (gymId: string) => `/admin/gyms/${gymId}/subscription`,
   CHANGE_PLAN: (gymId: string) => `/admin/gyms/${gymId}/subscription/plan`,
   PLAN_CHANGE_LOG: '/admin/plan-change-log',
@@ -68,6 +66,7 @@ export const ADMIN = {
   CHURN_ANALYTICS: '/admin/analytics/churn',
   PLATFORM_CONFIG: '/admin/platform-config',
   RELEASE_SETTINGS: '/admin/release-settings',
+  SECURITY_SETTINGS: '/admin/security-settings',
   BACKUP_STATUS: '/admin/backup-status',
 } as const;
 

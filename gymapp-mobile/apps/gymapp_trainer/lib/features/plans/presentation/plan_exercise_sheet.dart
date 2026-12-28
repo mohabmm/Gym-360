@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
@@ -84,23 +85,7 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
           onChanged: (m) => setState(() => _draft.seconds = m == ExerciseMeasure.time ? (_draft.seconds ?? 30) : null),
         ),
         const SizedBox(height: 12),
-        if (_draft.isTimed)
-          ExerciseTextField(
-            label: s.timeLabel,
-            initial: '${_draft.seconds}',
-            keyboardType: TextInputType.number,
-            inputFormatters: const [NumberInputFormatter(digits: 4)],
-            onChanged: (v) => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds,
-          )
-        else
-          ExerciseTextField(
-            label: s.repsLabel,
-            initial: _draft.reps,
-            keyboardType: TextInputType.text,
-            // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
-            inputFormatters: const [PlanRepsInputFormatter()],
-            onChanged: (v) => setState(() => _draft.reps = v),
-          ),
+        _measureField(s),
         const SizedBox(height: 12),
         Text(s.restLabel, style: Theme.of(context).textTheme.labelLarge),
         Wrap(spacing: 8, children: [
@@ -116,22 +101,47 @@ class _ExerciseSheetState extends State<_ExerciseSheet> {
             weight: _draft.targetWeightKg,
             isArabic: _isArabic,
             label: s.targetWeight,
-            onChanged: (v) => _draft.targetWeightKg = v),
+            errorText: _draft.isWeightValid ? null : s.weightError(ExerciseDraft.maxWeightKg.toInt()),
+            onChanged: (v) => setState(() => _draft.targetWeightKg = v)),
         const SizedBox(height: 12),
         _RpeChips(value: _draft.rpe, label: s.rpeLabel, onChanged: (v) => setState(() => _draft.rpe = v)),
         const SizedBox(height: 12),
-        ExerciseTextField(label: s.notesLabel, initial: _draft.notes, onChanged: (v) => _draft.notes = v),
+        ExerciseTextField(
+            label: s.notesLabel,
+            initial: _draft.notes,
+            inputFormatters: [LengthLimitingTextInputFormatter(ExerciseDraft.maxNotesLength)],
+            onChanged: (v) => _draft.notes = v),
         const SizedBox(height: 12),
         ExerciseTextField(
             label: s.videoLabel,
             initial: _draft.videoUrl,
             keyboardType: TextInputType.url,
-            onChanged: (v) => _draft.videoUrl = v),
+            errorText: _draft.isVideoValid ? null : s.videoError,
+            onChanged: (v) => setState(() => _draft.videoUrl = v)),
         const SizedBox(height: 20),
         FilledButton(onPressed: _draft.isValid ? () => Navigator.pop(context, _draft) : null, child: Text(s.done)),
       ],
     );
   }
+
+  /// How long, or how many times, as the switch above says.
+  Widget _measureField(TrainerPlanStrings s) => _draft.isTimed
+      ? ExerciseTextField(
+          label: s.timeLabel,
+          initial: '${_draft.seconds}',
+          keyboardType: TextInputType.number,
+          inputFormatters: const [NumberInputFormatter(digits: 4)],
+          errorText: _draft.isMeasureValid ? null : s.timeError(ExerciseDraft.maxSeconds),
+          onChanged: (v) => setState(() => _draft.seconds = parseWholeNumber(v) ?? _draft.seconds),
+        )
+      : ExerciseTextField(
+          label: s.repsLabel,
+          initial: _draft.reps,
+          keyboardType: TextInputType.text,
+          // A plan takes a range or a per-set list ("8-12", "12,10,8"), not only one number.
+          inputFormatters: const [PlanRepsInputFormatter()],
+          onChanged: (v) => setState(() => _draft.reps = v),
+        );
 }
 
 class _RpeChips extends StatelessWidget {

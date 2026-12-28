@@ -6,7 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/providers.dart';
 import '../../../billing/data/package_sale_guard.dart';
-import '../../../billing/presentation/widgets/assign_package_sections.dart' show saleDoneText;
+import '../../../billing/presentation/widgets/assign_package_sections.dart' show PaidByField, saleDoneText;
 import '../../../billing/presentation/package_numbers.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 
@@ -44,7 +44,8 @@ List<UserModel> assignableTrainers(List<UserModel> trainers) => trainers.where((
 class AssignTrainerDraft {
   String? trainerId;
   bool isTrial = false;
-  String paymentMethod = 'Cash';
+  /// Null: the member has not paid yet.
+  String? paymentMethod = 'Cash';
   final TextEditingController sessions = TextEditingController();
   final TextEditingController price = TextEditingController();
 
@@ -89,7 +90,8 @@ Map<String, dynamic> quickAssignPayload(QuickAssignTarget target, AssignTrainerD
       'assignedBy': target.assignedBy,
       if (draft.isTrial) 'isTrial': true,
       if (draft.isPaid) 'totalPrice': draft.totalPrice,
-      if (draft.isPaid) 'paymentMethod': draft.paymentMethod,
+      if (draft.isPaid)
+        if (draft.paymentMethod case final method?) 'paymentMethod': method else 'notPaidYet': true,
     };
 
 /// Sells what the desk picked to the member with the given id.
@@ -187,7 +189,7 @@ class AssignTrainerFields extends StatelessWidget {
           labelText: isArabic ? 'عدد الحصص' : 'Number of sessions',
           hintText: draft.isTrial
               ? (isArabic ? 'من 1 إلى 20' : '1 to 20')
-              : (isArabic ? 'من ١ إلى ١٠٠' : '1 to 100'),
+              : (isArabic ? 'من 1 إلى 100' : '1 to 100'),
         ),
         validator: (v) => validateSessionCount(v, isTrial: draft.isTrial, isArabic: isArabic),
       );
@@ -207,15 +209,10 @@ class AssignTrainerFields extends StatelessWidget {
         ),
         if (draft.isPaid) ...[
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: draft.paymentMethod,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: isArabic ? 'طريقة الدفع' : 'Payment method'),
-            items: [
-              for (final MapEntry(key: method, value: (ar, en)) in kAssignPaymentMethods.entries)
-                DropdownMenuItem(value: method, child: Text(isArabic ? ar : en)),
-            ],
-            onChanged: (v) => _update(() => draft.paymentMethod = v ?? 'Cash'),
+          PaidByField(
+            value: draft.paymentMethod,
+            isArabic: isArabic,
+            onChanged: (v) => _update(() => draft.paymentMethod = v),
           ),
         ],
       ];
@@ -331,6 +328,8 @@ class _AssignTrainerDialogState extends ConsumerState<_AssignTrainerDialog> {
         content: Form(
           key: _formKey,
           child: SingleChildScrollView(
+            // Room for the first field's name, which sits on its upper edge.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

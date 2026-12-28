@@ -1,5 +1,6 @@
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Billing.Application.Abstractions;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -50,7 +51,7 @@ internal sealed class DataImportPaymentIntegrationEventHandler : INotificationHa
             GymId = n.GymId,
             MemberId = memberId.Value,
             Amount = amount,
-            PaymentMethod = ImportedPaymentMethod.Read(n.PaymentMethod),
+            PaymentMethod = SaleBook.ReadMethod(n.PaymentMethod) ?? PaymentMethod.Cash,
             Purpose = purpose,
             ReceiptNumber = n.ReceiptNumber,
             RecordedBy = memberId.Value,

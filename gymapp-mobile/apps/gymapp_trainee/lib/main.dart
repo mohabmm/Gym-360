@@ -8,6 +8,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/first_password.dart';
 import 'core/feature_flags.dart';
 import 'core/member_data.dart';
 import 'core/providers.dart';
@@ -142,6 +143,7 @@ class GymAppTrainee extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (_, child) => FirstPasswordGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

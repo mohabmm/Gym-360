@@ -99,6 +99,7 @@ public sealed class CoachWorkoutsIntegrationTests : BaseIntegrationTest
     public async Task A_member_gets_the_workout_and_is_told_about_it()
     {
         var member = Guid.NewGuid();
+        await GymSeed.WithMembersAsync(Factory.Services, _gym, member);
         await CoachClientSeed.AssignPackageAsync(Scope.ServiceProvider, new(_gym, _coach, member));
         var id = await MakeWorkoutAsync("Legs", new Exercise(_squat, 3, "10"));
 

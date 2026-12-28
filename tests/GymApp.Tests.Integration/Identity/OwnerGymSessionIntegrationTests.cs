@@ -109,7 +109,7 @@ public sealed class OwnerGymSessionIntegrationTests : BaseIntegrationTest
             OwnerId = ownerAggregateId,
             Name = $"Owner Gym {suffix}",
             Slug = $"owner-{suffix}",
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
         });

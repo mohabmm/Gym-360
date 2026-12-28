@@ -1,7 +1,10 @@
 using GymApp.Common.Application.Messaging;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -17,16 +20,19 @@ public class CreateTrainerByStaffCommandHandlerTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IIdentityUnitOfWork _unitOfWork = Substitute.For<IIdentityUnitOfWork>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
-    private readonly CreateTrainerByStaffCommandHandler _sut;
+    private CreateTrainerByStaffCommandHandler _sut;
 
     public CreateTrainerByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
-        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher);
+        _sut = Desk(FirstPasswordSwitches.Policy());
     }
 
+    private CreateTrainerByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
+        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher), Substitute.For<IGymSeats>());
+
     private static CreateTrainerByStaffCommand Command() =>
-        new(GymId, "Omar", "Coach", "01001596189", "omar@example.com");
+        new(GymId, "Omar", "Coach", "01000000123", "omar@example.com");
 
     private static User ExistingUser(UserRole role, string passwordHash = "own-hash")
     {
@@ -34,7 +40,7 @@ public class CreateTrainerByStaffCommandHandlerTests
             new NewUserDetails
             {
                 Email = Email.Create("omar@example.com").Value,
-                PhoneNumber = PhoneNumber.Create("+201001596189").Value,
+                PhoneNumber = PhoneNumber.Create("+201000000123").Value,
                 PasswordHash = passwordHash,
                 FirstName = "Omar",
                 LastName = "Coach",
@@ -53,7 +59,7 @@ public class CreateTrainerByStaffCommandHandlerTests
     public async Task Handle_TrainerStillAtAnotherGym_IsRefused()
     {
         var trainer = ExistingUser(UserRole.Trainer);
-        trainer.LinkToGym(Guid.NewGuid(), UserRole.Trainer, section: null, memberNumber: null);
+        trainer.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainer });
         PhoneBelongsTo(trainer);
 
         var result = await _sut.Handle(Command(), CancellationToken.None);
@@ -62,31 +68,54 @@ public class CreateTrainerByStaffCommandHandlerTests
         await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Handle_NewTrainer_CreatesWithDefaultPasswordAndReturnsIt()
+    private async Task<(CreateTrainerByStaffResult Told, User Saved)> AddNewCoachAsync()
     {
         PhoneBelongsTo(null);
-        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>()).Returns((User?)null);
         User? added = null;
         await _userRepository.AddAsync(Arg.Do<User>(u => added = u), Arg.Any<CancellationToken>());
 
         var result = await _sut.Handle(Command(), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.InitialPassword.Should().Be("12345678");
-        added.Should().NotBeNull();
-        added!.PasswordHash.Should().Be("hashed:12345678");
-        added.Status.Should().Be(UserStatus.Active);
-        added.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
-        result.Value.UserId.Should().Be(added.Id);
+        return (result.Value, added!);
+    }
+
+    [Fact]
+    public async Task A_new_coach_signs_in_with_the_password_the_desk_was_told()
+    {
+        var (told, coach) = await AddNewCoachAsync();
+
+        coach.PasswordHash.Should().Be($"hashed:{told.InitialPassword}");
+        coach.Status.Should().Be(UserStatus.Active);
+        coach.GymMemberships.Should().ContainSingle(m => m.IsActiveAs(GymId, UserRole.Trainer));
+        told.UserId.Should().Be(coach.Id);
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Each_new_coach_starts_with_the_shared_password_and_is_asked_for_a_new_one()
+    {
+        var (told, coach) = await AddNewCoachAsync();
+
+        told.InitialPassword.Should().Be(StaffCreatedAccount.DefaultPassword);
+        coach.OnFirstPassword.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Once_switched_on_two_new_coaches_never_get_the_same_password()
+    {
+        _sut = Desk(FirstPasswordSwitches.OwnForEach);
+        var first = (await AddNewCoachAsync()).Told.InitialPassword;
+        var second = (await AddNewCoachAsync()).Told.InitialPassword;
+
+        second.Should().NotBe(first).And.NotBe(StaffCreatedAccount.DefaultPassword);
     }
 
     [Fact]
     public async Task Handle_ExistingTrainerFromAnotherGym_LinksWithoutChangingPassword()
     {
-        // Security: re-adding a coach by phone must never reset their password to the
-        // well-known default, or any gym could log in as another gym's coach.
+        // Security: re-adding a coach by phone must never reset their password, or any gym
+        // could log in as another gym's coach.
         var trainer = ExistingUser(UserRole.Trainer);
         PhoneBelongsTo(trainer);
 
@@ -106,7 +135,7 @@ public class CreateTrainerByStaffCommandHandlerTests
     public async Task Handle_TrainerAlreadyAtThisGym_ReturnsThemWithoutSaving()
     {
         var trainer = ExistingUser(UserRole.Trainer);
-        trainer.LinkToGym(GymId, UserRole.Trainer, section: null, memberNumber: null);
+        trainer.LinkToGym(new() { GymId = GymId, Role = UserRole.Trainer });
         PhoneBelongsTo(trainer);
 
         var result = await _sut.Handle(Command(), CancellationToken.None);
@@ -135,7 +164,7 @@ public class CreateTrainerByStaffCommandValidatorTests
     private readonly CreateTrainerByStaffCommandValidator _validator = new();
 
     private static CreateTrainerByStaffCommand With(string? email) =>
-        new(Guid.NewGuid(), "Omar", "Coach", "01001596189", email);
+        new(Guid.NewGuid(), "Omar", "Coach", "01000000123", email);
 
     [Theory]
     [InlineData(null)]

@@ -208,7 +208,7 @@ public sealed class PtTrialConversionEndToEndTests : BaseIntegrationTest
             OwnerId = Guid.NewGuid(),
             Name = $"PT Conversion {suffix}",
             Slug = $"ptc-{suffix}",
-            SchemaPrefix = $"g{Random.Shared.Next(100000, 999999)}",
+            SchemaPrefix = $"g{Random.Shared.Next(100_000_000, 999_999_999)}",
             Status = "Active",
             CreatedAt = DateTime.UtcNow,
         });

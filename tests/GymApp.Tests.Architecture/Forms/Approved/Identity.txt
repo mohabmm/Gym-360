@@ -23,7 +23,7 @@ CreateGymOwnerCommand
 CreateGymStaffCommand
   GymId: needed, a real one
   Email: needed, not blank, at least 6 letters, only in its own form, any length
-  Password: needed, not blank, any length
+  Password: optional, any length
   FirstName: needed, not blank, up to 100 letters
   LastName: needed, not blank, up to 100 letters
   Phone: optional, any length
@@ -48,6 +48,13 @@ ExportMyDataCommand
   UserId: needed, a real one
 ForgotPasswordCommand
   Email: needed, not blank, at least 6 letters, only in its own form, any length
+GiveFirstPasswordCommand
+  UserId: optional
+  By: optional
+  By.UserId: optional
+  By.Rank: a number, any number
+  By.GymId: optional
+  Email: optional, any length
 LinkMemberToGymCommand
   UserId: optional
   GymId: optional

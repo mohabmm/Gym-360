@@ -185,7 +185,7 @@ class _MembershipCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    membership.gymName ?? (isArabic ? 'الصالة' : 'Gym'),
+                    membership.gymName ?? (isArabic ? 'الجيم' : 'Gym'),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium

@@ -85,9 +85,8 @@ class SettingsScreen extends ConsumerWidget {
           const _NotificationPreferencesSection(),
 
           // PDPL Data Privacy
-          _SectionHeader(
-              label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
-
+          _SectionHeader(label: isArabic ? 'الخصوصية والبيانات' : 'Privacy & Data'),
+          const _ChangePasswordTile(),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(isArabic ? 'إعدادات الموافقة' : 'Consent Settings'),
@@ -600,7 +599,8 @@ class _NotificationPreferencesSheetState
 }
 
 /// PDPL consent categories presented to the trainee: the server keeps the choices, the app names
-/// the kinds the product supports.
+/// the kinds the product supports. Only what a "no" really changes is a switch: "share with my
+/// coach" and "show me on leaderboards" changed nothing, so [_WhoSees] says how it is instead.
 class _ConsentOption {
   final String type;
   final String labelEn;
@@ -624,7 +624,7 @@ const _consentOptions = <_ConsentOption>[
     labelAr: 'الرسائل التسويقية',
     descriptionEn:
         'Promotions, offers, and product announcements from your gym.',
-    descriptionAr: 'العروض الترويجية وإعلانات المنتجات من النادي.',
+    descriptionAr: 'العروض الترويجية وإعلانات المنتجات من الجيم.',
   ),
   _ConsentOption(
     type: 'Analytics',
@@ -632,21 +632,6 @@ const _consentOptions = <_ConsentOption>[
     labelAr: 'تحليلات الاستخدام',
     descriptionEn: 'Anonymous usage data that helps us improve the app.',
     descriptionAr: 'بيانات استخدام مجهولة تساعدنا في تحسين التطبيق.',
-  ),
-  _ConsentOption(
-    type: 'ThirdPartySharing',
-    labelEn: 'Share data with trainer',
-    labelAr: 'مشاركة البيانات مع المدرب',
-    descriptionEn:
-        'Allow your trainer to see progress, measurements, and logs.',
-    descriptionAr: 'السماح لمدربك برؤية التقدم والقياسات والسجلات.',
-  ),
-  _ConsentOption(
-    type: 'LeaderboardVisibility',
-    labelEn: 'Appear on leaderboards',
-    labelAr: 'الظهور في قوائم المتصدرين',
-    descriptionEn: 'Show my name on public leaderboards at my gym.',
-    descriptionAr: 'إظهار اسمي في قوائم المتصدرين داخل النادي.',
   ),
 ];
 
@@ -717,17 +702,6 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
             Text(
               isArabic ? 'إعدادات الموافقة' : 'Consent Settings',
               style: Theme.of(context)
@@ -771,9 +745,10 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
 
   Widget _choices(bool isArabic) => ListView.separated(
         shrinkWrap: true,
-        itemCount: _consentOptions.length,
+        itemCount: _consentOptions.length + 1,
         separatorBuilder: (_, __) => const Divider(height: 1),
         itemBuilder: (_, i) {
+          if (i == _consentOptions.length) return _WhoSees(isArabic: isArabic);
           final option = _consentOptions[i];
           return SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -783,6 +758,44 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
             onChanged: _saving.contains(option.type) ? null : (v) => _toggle(option, v),
           );
         },
+      );
+}
+
+/// Who at the gym sees the member's numbers. Not a choice: the coach works from them.
+class _WhoSees extends ConsumerWidget {
+  final bool isArabic;
+
+  const _WhoSees({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.lock_outline),
+        title: Text(isArabic ? 'مين بيشوف بياناتي؟' : 'Who sees my data?'),
+        subtitle: Text([
+          _coachAndGym,
+          if (ref.watch(isFeatureEnabledProvider(FeatureFlagKeys.gamificationMemberLeaderboard))) _leaderboard,
+        ].join(' ')),
+      );
+
+  String get _coachAndGym => isArabic
+      ? 'مدربك بيشوف حصصك وقياساتك وأكلك عشان يتابع تقدمك، وإدارة الجيم بتشوف حصصك وباقاتك. صورك محدش بيشوفها غيرك، إلا لو شاركت قصتك.'
+      : 'Your coach sees your sessions, measurements and food to follow your progress; the gym sees your sessions and packages. Nobody else sees your photos, unless you share your story.';
+
+  String get _leaderboard => isArabic
+      ? 'وفي صفحة «المتصدرين» أعضاء الجيم بيشوفوا اسمك وعدد حصصك والتزامك ونسبة نزول وزنك.'
+      : "On the Leaderboard page the gym's members see your name, your number of sessions, your consistency and the share of your weight you lost.";
+}
+
+class _ChangePasswordTile extends ConsumerWidget {
+  const _ChangePasswordTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ListTile(
+        leading: const Icon(Icons.lock_outline),
+        title: Text(changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => changeMyPassword(context, ref.read(apiClientProvider).changePassword),
       );
 }
 
@@ -797,12 +810,15 @@ class _ProfileSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String fmtDate(DateTime? d) {
-      if (d == null) return '—';
+    String? fmtDate(DateTime? d) {
+      if (d == null) return null;
       return '${d.year.toString().padLeft(4, '0')}-'
           '${d.month.toString().padLeft(2, '0')}-'
           '${d.day.toString().padLeft(2, '0')}';
     }
+
+    String? measured(double? number, String unit, {required int decimals}) =>
+        number == null ? null : '${number.toStringAsFixed(decimals)} $unit';
 
     final primaryMembership = user.gymMemberships?.firstOrNull;
 
@@ -818,17 +834,6 @@ class _ProfileSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
             Row(
               children: [
                 AvatarWidget(
@@ -856,37 +861,15 @@ class _ProfileSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            _ProfileRow(
-              label: isArabic ? 'رقم الهاتف' : 'Phone',
-              value: user.phone ?? '—',
-              leftToRight: true,
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الجنس' : 'Gender',
-              value: genderLabel(user.gender, isArabic),
-            ),
-            _ProfileRow(
-              label: isArabic ? 'تاريخ الميلاد' : 'Date of birth',
-              value: fmtDate(user.dateOfBirth),
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الطول' : 'Height',
-              value: user.height != null
-                  ? '${user.height!.toStringAsFixed(0)} ${isArabic ? 'سم' : 'cm'}'
-                  : '—',
-            ),
-            _ProfileRow(
-              label: isArabic ? 'الوزن' : 'Weight',
-              value: user.weight != null
-                  ? '${user.weight!.toStringAsFixed(1)} ${isArabic ? 'كجم' : 'kg'}'
-                  : '—',
-            ),
-            if (primaryMembership?.memberNumber != null)
-              _ProfileRow(
-                label: isArabic ? 'رقم العضوية' : 'Member number',
-                value: primaryMembership!.memberNumber!,
-                leftToRight: true,
-              ),
+            for (final (label, value, leftToRight) in <(String, String?, bool)>[
+              (isArabic ? 'رقم الهاتف' : 'Phone', user.phone, true),
+              (isArabic ? 'الجنس' : 'Gender', genderLabel(user.gender, isArabic), false),
+              (isArabic ? 'تاريخ الميلاد' : 'Date of birth', fmtDate(user.dateOfBirth), false),
+              (isArabic ? 'الطول' : 'Height', measured(user.height, isArabic ? 'سم' : 'cm', decimals: 0), false),
+              (isArabic ? 'الوزن' : 'Weight', measured(user.weight, isArabic ? 'كجم' : 'kg', decimals: 1), false),
+              (isArabic ? 'رقم العضوية' : 'Member number', primaryMembership?.memberNumber, true),
+            ])
+              if (value != null && value.isNotEmpty) _ProfileRow(label: label, value: value, leftToRight: leftToRight),
             const SizedBox(height: 8),
           ],
         ),
@@ -936,11 +919,11 @@ class _ProfileRow extends StatelessWidget {
   }
 }
 
-/// The profile's gender in the member's language; a dash when it was never set.
+/// The profile's gender in the member's language; null when it is not known. The server keeps "Male"
+/// for everyone who never said, so only "Female" was ever chosen for certain.
 @visibleForTesting
-String genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLowerCase()) {
-      'male' => isArabic ? 'ذكر' : 'Male',
+String? genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLowerCase()) {
       'female' => isArabic ? 'أنثى' : 'Female',
-      null || '' => '—',
-      _ => gender!,
+      null || '' || 'male' => null,
+      _ => gender,
     };

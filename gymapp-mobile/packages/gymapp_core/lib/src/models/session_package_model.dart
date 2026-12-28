@@ -36,6 +36,12 @@ class SessionPackageModel with _$SessionPackageModel {
     DateTime? assignedAt,
     DateTime? expiresAt,
     DateTime? lastUsedAt,
+    // What was paid of the price, told to the desk only: null for coaches and members.
+    double? paidAmount,
+    // Free, Paid, PartPaid, NotPaid, or NotRecorded: nobody wrote anything about its money.
+    String? moneyState,
+    // The coach is no longer in the gym: the sessions left go to the next coach (asked per member).
+    @Default(false) bool coachLeft,
   }) = _SessionPackageModel;
 
   factory SessionPackageModel.fromJson(Map<String, dynamic> json) =>

@@ -19,7 +19,10 @@ class SessionFeelRow extends ConsumerStatefulWidget {
   /// The member already sent feedback for this session.
   final bool alreadySent;
 
-  const SessionFeelRow({super.key, required this.sessionId, this.alreadySent = false});
+  /// The member already rated the coach for it. How it felt is not a rating: that is still asked.
+  final bool alreadyRated;
+
+  const SessionFeelRow({super.key, required this.sessionId, this.alreadySent = false, this.alreadyRated = false});
 
   /// Label → RPE (1–10) sent to the API.
   static const feels = <(String, String, String, int)>[
@@ -36,6 +39,8 @@ class SessionFeelRow extends ConsumerStatefulWidget {
 class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
   int? _sending;
   bool _sent = false;
+
+  void _openFeedback() => context.push(AppRoutes.sessionFeedback.replaceFirst(':sessionId', widget.sessionId));
 
   Future<void> _send(int rpe) async {
     final isArabic = _ar(context);
@@ -74,6 +79,12 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
           const Icon(Icons.check_circle, color: AppColors.success, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(isArabic ? 'شكرًا، وصل رأيك لمدربك' : 'Thanks, sent to your coach', style: text.bodyMedium)),
+          if (!widget.alreadyRated)
+            TextButton(
+              key: const Key('feel_rate_coach'),
+              onPressed: _openFeedback,
+              child: Text(isArabic ? 'قيّم مدربك' : 'Rate your coach'),
+            ),
         ]),
       );
     }
@@ -111,7 +122,7 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               key: const Key('feel_more_detail'),
-              onPressed: () => context.push(AppRoutes.sessionFeedback.replaceFirst(':sessionId', widget.sessionId)),
+              onPressed: _openFeedback,
               child: Text(isArabic ? 'تفاصيل أكتر' : 'More detail'),
             ),
           ),

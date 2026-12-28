@@ -38,7 +38,7 @@ class TrainerHomeScreen extends ConsumerWidget {
     final fullName = '$firstName $lastName'.trim();
     final pagePad = context.responsivePagePadding;
     final todayLabel = DateFormat(
-      isArabic ? 'EEEE, d MMMM' : 'EEEE, MMMM d',
+      isArabic ? 'EEEE، d MMMM' : 'EEEE, MMMM d',
       isArabic ? 'ar' : 'en',
     ).format(DateTime.now());
 
@@ -481,14 +481,14 @@ class _StatusChip extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'completed':
         color = AppColors.success;
-        label = isArabic ? 'مكتمل' : 'Done';
+        label = isArabic ? 'مكتملة' : 'Done';
         break;
       case 'cancelledbytrainer':
       case 'cancelledbymember':
       case 'latecancelled':
       case 'cancelled':
         color = AppColors.error;
-        label = isArabic ? 'ملغي' : 'Cancelled';
+        label = isArabic ? 'ملغية' : 'Cancelled';
         break;
       case 'noshow':
       case 'no_show':
@@ -497,16 +497,16 @@ class _StatusChip extends StatelessWidget {
         break;
       case 'pending':
         color = AppColors.warning;
-        label = isArabic ? 'معلق' : 'Pending';
+        label = isArabic ? 'معلقة' : 'Pending';
         break;
       case 'inprogress':
       case 'in_progress':
         color = AppColors.info;
-        label = isArabic ? 'جاري' : 'In Progress';
+        label = isArabic ? 'جارية' : 'In Progress';
         break;
       default:
         color = AppColors.info;
-        label = isArabic ? 'مجدول' : 'Scheduled';
+        label = isArabic ? 'مجدولة' : 'Scheduled';
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -531,11 +531,10 @@ class _QuickActionsGrid extends ConsumerWidget {
 
   const _QuickActionsGrid({required this.isArabic});
 
-  /// Whether any quick action is available (otherwise the section is not shown).
+  /// Whether the section is shown. Chat alone does not make one: it is on the top bar already.
   static bool hasActions(FeatureFlags flags) => [
         FeatureFlagKeys.schedulingBooking,
         FeatureFlagKeys.trainingWorkouts,
-        FeatureFlagKeys.communicationChat,
       ].any(flags.isEnabled);
 
   /// Pick the best session to "start" right now:
@@ -611,15 +610,16 @@ class _QuickActionsGrid extends ConsumerWidget {
         ),
     ];
 
-    const columns = 4;
-    return GridView.count(
-      crossAxisCount: columns,
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      // Wider than tall on a tablet, so four tiles don't turn into four tall slabs.
-      childAspectRatio: MediaQuery.sizeOf(context).width >= Breakpoints.md ? 1.6 : 0.85,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        // The icon and two lines of the label, however large the phone's text is.
+        mainAxisExtent: 76 + MediaQuery.textScalerOf(context).scale(38),
+      ),
       children: actions.map((a) => _QuickActionTile(action: a)).toList(),
     );
   }

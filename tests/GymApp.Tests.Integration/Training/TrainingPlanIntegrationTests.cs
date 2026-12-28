@@ -34,7 +34,7 @@ public sealed class TrainingPlanIntegrationTests : BaseIntegrationTest
 
         var templates = (await PtTestGym.DataAsync(coach, Templates)).EnumerateArray().ToList();
         templates.Should().HaveCount(3, "every gym starts with three Arabic sample templates");
-        templates.Select(t => t.GetProperty("nameAr").GetString()).Should().Contain("فول بادي للمبتدئين – ٣ أيام");
+        templates.Select(t => t.GetProperty("nameAr").GetString()).Should().Contain("فول بادي للمبتدئين – 3 أيام");
         templates.Should().OnlyContain(t => t.GetProperty("isSample").GetBoolean() && !t.GetProperty("canEdit").GetBoolean());
         var fullBody = templates.First(t => t.GetProperty("daysPerWeek").GetInt32() == 3);
         var templateId = fullBody.GetProperty("id").GetGuid();

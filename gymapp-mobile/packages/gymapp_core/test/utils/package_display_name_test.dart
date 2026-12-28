@@ -3,9 +3,9 @@ import 'package:gymapp_core/gymapp_core.dart';
 
 void main() {
   test('desk package names read in Arabic', () {
-    expect(packageDisplayName('Free: 3 sessions', true), 'مجانية: 3 حصص');
-    expect(packageDisplayName('Custom: 5 sessions', true), 'مخصصة: 5 حصص');
-    expect(packageDisplayName('Trial: 2 free sessions', true), 'تجريبية: حصتين مجانية');
+    expect(packageDisplayName('Free: 3 sessions', true), 'باقة مجانية: 3 حصص');
+    expect(packageDisplayName('Custom: 5 sessions', true), 'باقة 5 حصص');
+    expect(packageDisplayName('Trial: 2 free sessions', true), 'تجربة مجانية: حصتين');
     expect(packageDisplayName('Gold 12', true), 'Gold 12');
     expect(packageDisplayName(null, true), 'باقة');
     expect(packageDisplayName('Free: 3 sessions', false), 'Free: 3 sessions');

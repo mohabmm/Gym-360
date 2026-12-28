@@ -1,16 +1,50 @@
 'use client';
 
 import { useState } from 'react';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { firstPage } from '@gym360/ui/lib/new-password';
+
+/** next-auth's own word for "no such account or password"; anything else is a reason lib/auth.ts gives. */
+const reasonOf = (error: string) => (error === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : error);
+
+/** The password, with the eye that shows what is typed. */
+function PasswordInput({ value, onChange }: { value: string; onChange: (typed: string) => void }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={shown ? 'text' : 'password'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+        placeholder="Enter your password"
+        className="w-full h-11 px-4 pr-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+      />
+      <button
+        type="button"
+        onClick={() => setShown(!shown)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+      >
+        {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+      </button>
+    </div>
+  );
+}
+
+const SigningIn = () => (
+  <>
+    <Loader2 size={18} className="animate-spin" />
+    Signing in...
+  </>
+);
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -25,13 +59,11 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (result?.error) {
-      // next-auth's own word for "no such account or password"; anything else is a reason lib/auth.ts gives.
-      setError(result.error === 'CredentialsSignin' ? 'Invalid email or password. Please try again.' : result.error);
+      setLoading(false);
+      setError(reasonOf(result.error));
     } else {
-      router.push('/');
+      router.push(firstPage((await getSession())?.user, password));
       router.refresh();
     }
   };
@@ -72,23 +104,7 @@ export default function LoginPage() {
 
             <div>
               <label className="block text-sm font-medium mb-1.5">Password</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="Enter your password"
-                  className="w-full h-11 px-4 pr-11 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
+              <PasswordInput value={password} onChange={setPassword} />
             </div>
 
             {error && (
@@ -102,20 +118,16 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full h-11 flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
-              {loading ? (
-                <>
-                  <Loader2 size={18} className="animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                'Sign In'
-              )}
+              {loading ? <SigningIn /> : 'Sign In'}
             </button>
           </form>
         </div>
 
         <p className="text-center text-xs text-muted-foreground mt-6">
           Only authorized gym staff and owners can sign in.
+        </p>
+        <p className="text-center text-xs text-muted-foreground mt-2">
+          Forgot your password? Reception asks the manager or the owner for a new one, a manager asks the owner, and an owner asks the Gym 360 team.
         </p>
       </div>
     </div>

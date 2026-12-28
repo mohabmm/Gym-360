@@ -17,12 +17,12 @@ String sessionStatusLabel(String status, bool isArabic) =>
 /// Normalized status → (Arabic, English).
 const Map<String, (String, String)> _statusLabels = {
   'pending': ('قيد الانتظار', 'Pending'),
-  'confirmed': ('مؤكد', 'Confirmed'),
+  'confirmed': ('مؤكدة', 'Confirmed'),
   'inprogress': ('جارية', 'In Progress'),
-  'completed': ('مكتمل', 'Completed'),
-  'cancelled': ('ألغاه المدرب', 'Cancelled by trainer'),
-  'cancelledbytrainer': ('ألغاه المدرب', 'Cancelled by trainer'),
-  'cancelledbymember': ('ألغاه المتدرب', 'Cancelled by trainee'),
+  'completed': ('مكتملة', 'Completed'),
+  'cancelled': ('ألغاها المدرب', 'Cancelled by trainer'),
+  'cancelledbytrainer': ('ألغاها المدرب', 'Cancelled by trainer'),
+  'cancelledbymember': ('ألغاها المتدرب', 'Cancelled by trainee'),
   'latecancelled': ('إلغاء متأخر', 'Late Cancelled'),
   'noshow': ('لم يحضر', 'No Show'),
 };

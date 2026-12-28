@@ -8,7 +8,8 @@ internal sealed class CreateGymStaffCommandValidator : AbstractValidator<CreateG
     {
         RuleFor(x => x.GymId).NotEmpty();
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
-        RuleFor(x => x.Password).NotEmpty().MinimumLength(8);
+        // None: the server makes their first one.
+        RuleFor(x => x.Password).MinimumLength(8).When(x => !string.IsNullOrWhiteSpace(x.Password));
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(100);
     }

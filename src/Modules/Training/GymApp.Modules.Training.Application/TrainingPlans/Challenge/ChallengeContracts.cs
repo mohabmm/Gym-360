@@ -21,7 +21,7 @@ public static class ChallengeStates
     public const string Reached = "reached";
     /// <summary>The window is over without reaching the target.</summary>
     public const string Ended = "ended";
-    /// <summary>No join date and no plan yet, so the window has not started.</summary>
+    /// <summary>No plan yet: only sessions on a day of the plan count, so there is nothing to follow.</summary>
     public const string NotStarted = "not_started";
 }
 

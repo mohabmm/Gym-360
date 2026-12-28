@@ -56,7 +56,7 @@ public class ImportNumbersTests
     [Fact]
     public async Task A_member_number_and_national_id_in_Arabic_digits_are_the_same_numbers()
     {
-        var sheet = await ReadAsync("Members", "٧٨٢٤", "Sara", "Adel", "", "01001596189", "", "", "", "", "٢٩٠٠١٠١١٢٣٤٥٦٧");
+        var sheet = await ReadAsync("Members", "٧٨٢٤", "Sara", "Adel", "", "01000000123", "", "", "", "", "٢٩٠٠١٠١١٢٣٤٥٦٧");
 
         sheet.Errors.Should().BeEmpty();
         var member = sheet.Members.Should().ContainSingle().Subject;
@@ -67,7 +67,7 @@ public class ImportNumbersTests
     [Fact]
     public async Task A_member_whose_days_cannot_be_read_is_imported_and_the_gym_is_told()
     {
-        var sheet = await ReadAsync("Members", "7824", "Sara", "Adel", "", "01001596189", "20 مايو", "Female", "since last summer");
+        var sheet = await ReadAsync("Members", "7824", "Sara", "Adel", "", "01000000123", "20 مايو", "Female", "since last summer");
 
         var member = sheet.Members.Should().ContainSingle().Subject;
         member.DateOfBirth.Should().BeNull();
@@ -91,7 +91,7 @@ public class ImportNumbersTests
     [Fact]
     public async Task Empty_cells_and_dashes_are_no_mistake()
     {
-        var members = await ReadAsync("Members", "7824", "Sara", "Adel", "", "01001596189", "-", "", " ");
+        var members = await ReadAsync("Members", "7824", "Sara", "Adel", "", "01000000123", "-", "", " ");
         var scans = await ReadAsync("InBody", "7824", new DateTime(2026, 12, 1), 68.5, "", "-", "—");
 
         members.Members.Should().ContainSingle();

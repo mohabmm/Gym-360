@@ -4,6 +4,7 @@ using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Domain.Enums;
 using GymApp.Modules.Scheduling.Domain.Errors;
 using GymApp.Modules.Scheduling.Domain.Repositories;
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Application.Contracts;
 
@@ -54,7 +55,7 @@ public class BookSessionCommandHandlerTests
         _availabilityRepository.GetByTrainerAndGymAsync(trainerId, gymId, Arg.Any<CancellationToken>())
             .Returns((TrainerAvailability?)null);
         // Pass the capacity guard so the availability check is the one under test.
-        _sessionPackageService.GetBookableSessionsAsync(memberId, gymId, Arg.Any<CancellationToken>())
+        _sessionPackageService.GetBookableSessionsAsync(new MemberInGym(gymId, memberId), Arg.Any<CancellationToken>())
             .Returns(1);
 
         var command = new BookSessionCommand(

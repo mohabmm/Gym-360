@@ -237,7 +237,7 @@ internal sealed class GymQueryService : IGymQueryService
 
         var profiles = await _userProfileLookup.GetProfilesAsync(allIds, cancellationToken);
         var statsMap = await _trainerStatsLookup.GetBatchAsync(allIds, gymId.Value, cancellationToken);
-        var clientCounts = await CountClientsAsync(allIds, gymId, cancellationToken);
+        var clientCounts = await _trainerAssignmentLookup.CountClientsByTrainerAsync(gymId.Value, cancellationToken);
 
         // An id in the gym aggregate (or a trainer request) that resolves to no
         // Identity profile is orphaned data — e.g. a stale/garbage id left in
@@ -257,19 +257,6 @@ internal sealed class GymQueryService : IGymQueryService
         return string.IsNullOrWhiteSpace(status)
             ? dtos
             : dtos.Where(d => string.Equals(d.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
-
-    private async Task<Dictionary<Guid, int>> CountClientsAsync(
-        IEnumerable<Guid> trainerIds, GymId gymId, CancellationToken cancellationToken)
-    {
-        var clientCounts = new Dictionary<Guid, int>();
-        foreach (var id in trainerIds)
-        {
-            var clients = await _trainerAssignmentLookup.GetClientsForTrainerAsync(id, gymId.Value, cancellationToken);
-            clientCounts[id] = clients.Count;
-        }
-
-        return clientCounts;
     }
 
     public async Task<SessionPolicyDto> GetSessionPolicyAsync(GymId gymId, CancellationToken cancellationToken = default)

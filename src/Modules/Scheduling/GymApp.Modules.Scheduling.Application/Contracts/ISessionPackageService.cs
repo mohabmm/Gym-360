@@ -1,3 +1,5 @@
+using GymApp.Modules.Scheduling.Domain.ValueObjects;
+
 namespace GymApp.Modules.Scheduling.Application.Contracts;
 
 public interface ISessionPackageService
@@ -17,18 +19,16 @@ public interface ISessionPackageService
     /// even when the trainer hasn't accepted the request yet.
     /// </summary>
     Task<int> GetBookableSessionsAsync(
-        Guid memberId,
-        Guid gymId,
+        MemberInGym member,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sessions left across the member's Active packages with this trainer, or null when the
-    /// member has no Active package with the trainer (not their client).
+    /// member has no Active package with the trainer (not their client). A session recorded a
+    /// moment ago is already counted, even while the package itself still shows the old number.
     /// </summary>
     Task<int?> GetRemainingWithTrainerAsync(
-        Guid memberId,
-        Guid trainerId,
-        Guid gymId,
+        SessionParticipants pair,
         CancellationToken cancellationToken = default);
 }
 

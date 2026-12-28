@@ -34,21 +34,21 @@ Future<MemberScreen> _openWater(WidgetTester tester, {bool refuses = false}) asy
 void main() {
   testWidgets('a glass is sent for today and the total the server keeps is shown', (tester) async {
     final app = await _openWater(tester);
-    expect(find.text('0.25L'), findsOneWidget);
-    expect(find.text('/ 2.0L'), findsOneWidget);
-    await tapAndSettle(tester, find.text('500ml'));
+    expect(find.text('0.25 لتر'), findsOneWidget);
+    expect(find.text('/ 2 لتر'), findsOneWidget);
+    await tapAndSettle(tester, find.text('500 مل'));
 
     final body = app.sent('POST', ApiEndpoints.waterLog).single as Map<String, dynamic>;
     expect((body['gymId'], body['date'], body['amountMl']), ('g1', _today, 500));
-    expect(find.text('0.75L'), findsOneWidget);
+    expect(find.text('0.75 لتر'), findsOneWidget);
     expect(find.text('كوبان اليوم'), findsOneWidget);
   });
 
   testWidgets('a glass the server did not keep says so and the total does not move', (tester) async {
     await _openWater(tester, refuses: true);
-    await tapAndSettle(tester, find.text('500ml'));
+    await tapAndSettle(tester, find.text('500 مل'));
 
     expect(find.text('تعذر حفظ الإضافة. يرجى المحاولة مرة أخرى.'), findsOneWidget);
-    expect(find.text('0.25L'), findsOneWidget);
+    expect(find.text('0.25 لتر'), findsOneWidget);
   });
 }

@@ -6,19 +6,31 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/first_login.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/router.dart';
-import '../../../../core/staff_created_account.dart';
 import '../../../trainers/presentation/providers/trainers_provider.dart';
 import '../../../trainers/presentation/screens/add_trainer_screen.dart';
 import '../../../billing/data/package_sale_guard.dart';
 import '../../../billing/presentation/package_numbers.dart';
 import '../widgets/assign_trainer_form.dart';
-import '../widgets/member_added_dialog.dart';
+
+/// What the desk reads when the member was added after the page was closed, so there is no
+/// page left to show the login details or the assign dialog on.
+String memberAddedText(String name, {required bool withSessions, required bool isArabic}) {
+  if (withSessions) {
+    return isArabic
+        ? 'تمت إضافة $name مع المدرب والحصص. اديله كلمة مرور من صفحته.'
+        : '$name was added with their coach and sessions. Give them a password from their page.';
+  }
+  return isArabic
+      ? 'تمت إضافة $name، لكن المدرب والحصص ممكن ما اتسجلوش. بص على صفحة العضو الأول، وضيف اللي ناقص، واديله كلمة مرور من هناك.'
+      : '$name was added, but the coach and sessions may not be saved. Check their page first, then add what is missing. Give them a password from there too.';
+}
 
 /// The member just created or linked: their user id and what the desk hands them.
-typedef _AddedMember = ({String id, NewMemberLogin login});
+typedef _AddedMember = ({String id, FirstLogin login});
 
 /// The desk adds a member and, in the same step, assigns their coach and number of
 /// sessions. A member has no sessions in the member app until this assignment exists.
@@ -125,7 +137,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     }
     return (
       id: userId,
-      login: NewMemberLogin(
+      login: FirstLogin(
         name: '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim(),
         memberNumber: created['memberNumber'] as String?,
         email: _emailController.text.trim(),
@@ -176,7 +188,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       _tell(memberAddedText(member.login.name, withSessions: assigned, isArabic: _isArabic));
       return;
     }
-    await showMemberAddedDialog(context, member.login);
+    await showFirstLoginDialog(context, member.login);
     if (!mounted) return;
     if (assignedAtOnce) {
       closeScreen(context, fallback: RoutePaths.members);
@@ -190,6 +202,11 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     if (!mounted) return false;
     _showError(error);
     return showAssignTrainerDialog(context, ref, memberId: memberId, guard: guard);
+  }
+
+  String? _signInEmailOf(Map<String, dynamic> answer) {
+    final email = answer['email']?.toString() ?? '';
+    return email.isEmpty ? null : email;
   }
 
   /// Resolves the existing trainee behind a duplicate phone, asks staff to confirm,
@@ -206,12 +223,13 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
 
     final name = '${match['firstName'] ?? ''} ${match['lastName'] ?? ''}'.trim();
     if (match['isAlreadyMemberOfThisGym'] == true) {
-      _tell(_isArabic ? '$name عضو بالفعل في هذه الصالة' : '$name is already a member of this gym');
+      _tell(_isArabic ? '$name عضو بالفعل في هذا الجيم' : '$name is already a member of this gym');
       return null;
     }
 
     if (await _confirmLink(name, match['email']) != true) return null;
-    // Answers with the member number the gym gave them.
+    // Answers with the member number the gym gave them, their full name and the email they sign in
+    // with; the lookup hides most of it until they are this gym's member.
     final linked = await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.identityStaffLinkExisting,
       data: {'phone': phone},
@@ -219,15 +237,14 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     );
     final userId = match['userId'] as String?;
     if (userId == null) return null;
-    final email = match['email']?.toString() ?? '';
     return (
       id: userId,
-      login: NewMemberLogin(
-        name: name,
+      login: FirstLogin(
+        name: '${linked['firstName'] ?? match['firstName'] ?? ''} ${linked['lastName'] ?? match['lastName'] ?? ''}'.trim(),
         memberNumber: linked['memberNumber'] as String?,
-        email: email.isEmpty ? _emailController.text.trim() : email,
+        email: _signInEmailOf(linked) ?? _signInEmailOf(match) ?? _emailController.text.trim(),
         phone: phone,
-        linkedExisting: true,
+        reason: LoginReason.linkedExisting,
       ),
     );
   }
@@ -239,7 +256,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
       builder: (ctx) => AlertDialog(
         title: Text(isArabic ? 'عضو موجود' : 'Existing member'),
         content: Text(isArabic
-            ? 'يوجد عضو مسجل بهذا الرقم: $name (${email ?? ''}). إضافته إلى صالتك؟'
+            ? 'يوجد عضو مسجل بهذا الرقم: $name (${email ?? ''}). إضافته إلى الجيم؟'
             : 'A member with this phone already exists: $name (${email ?? ''}). Add them to your gym?'),
         actions: [
           TextButton(
@@ -365,9 +382,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          isArabic
-              ? 'كلمة المرور الأولى للعضو الجديد: $kStaffCreatedAccountPassword'
-              : "A new member's first password: $kStaffCreatedAccountPassword",
+          firstPasswordHint(isArabic: isArabic),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ];

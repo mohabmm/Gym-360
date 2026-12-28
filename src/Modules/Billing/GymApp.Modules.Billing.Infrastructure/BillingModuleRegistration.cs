@@ -37,22 +37,15 @@ public static class BillingModuleRegistration
 
         services.AddScoped<IBillingUnitOfWork>(sp => sp.GetRequiredService<BillingDbContext>());
 
-        // Repositories
-        services.AddScoped<IMembershipPlanRepository, MembershipPlanRepository>();
-        services.AddScoped<IPaymentRepository, PaymentRepository>();
-        services.AddScoped<ISessionPackageTemplateRepository, SessionPackageTemplateRepository>();
-        services.AddScoped<ISessionPackageRepository, SessionPackageRepository>();
-        services.AddScoped<IPackageInterestRepository, PackageInterestRepository>();
-        services.AddScoped<ISubscriptionPlanRepository, SubscriptionPlanRepository>();
-        services.AddScoped<IFeatureRepository, FeatureRepository>();
-        services.AddScoped<IPlanFeatureRepository, PlanFeatureRepository>();
-        services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
-        services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
-        services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
-        services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
+        services.AddRepositories();
 
         // Services
         services.AddScoped<IGymPlanService, GymPlanService>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Commands.SessionPackages.PackageSaleRules>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.SaleBook>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.CoachHandover>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Services.PackageMoneyLookup>();
+        services.AddScoped<GymApp.Modules.Billing.Application.Queries.SessionPackages.DeskPackageView>();
         services.AddScoped<IUserDataProvider, GymApp.Modules.Billing.Application.Services.UserDataProvider>();
         services.AddScoped<IUserDataEraser, Services.BillingUserDataEraser>();
         services.AddScoped<GymApp.Modules.Billing.Application.Queries.PlanFeatures.PlanFeatureCatalog>();
@@ -93,5 +86,21 @@ public static class BillingModuleRegistration
         });
 
         return services;
+    }
+
+    private static void AddRepositories(this IServiceCollection services)
+    {
+        services.AddScoped<IMembershipPlanRepository, MembershipPlanRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services.AddScoped<ISessionPackageTemplateRepository, SessionPackageTemplateRepository>();
+        services.AddScoped<ISessionPackageRepository, SessionPackageRepository>();
+        services.AddScoped<IPackageInterestRepository, PackageInterestRepository>();
+        services.AddScoped<ISubscriptionPlanRepository, SubscriptionPlanRepository>();
+        services.AddScoped<IFeatureRepository, FeatureRepository>();
+        services.AddScoped<IPlanFeatureRepository, PlanFeatureRepository>();
+        services.AddScoped<IGymSubscriptionRepository, GymSubscriptionRepository>();
+        services.AddScoped<IGymFeatureOverrideRepository, GymFeatureOverrideRepository>();
+        services.AddScoped<IPlanChangeLogRepository, PlanChangeLogRepository>();
+        services.AddScoped<ITrainerEarningsRepository, TrainerEarningsRepository>();
     }
 }

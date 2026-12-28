@@ -160,7 +160,7 @@ void _photoTests() {
   testWidgets('the day can be changed before the photo is sent', (tester) async {
     final server = await _openPhotos(tester);
     await tapAndSettle(tester, find.byIcon(Icons.add_a_photo));
-    await tapAndSettle(tester, find.text('متصورة النهاردة'));
+    await tapAndSettle(tester, find.text('متصورة النهارده'));
     await _pickDay(tester, DateTime(2026, 9, 3));
     await tapAndSettle(tester, find.text('من قدام'));
 

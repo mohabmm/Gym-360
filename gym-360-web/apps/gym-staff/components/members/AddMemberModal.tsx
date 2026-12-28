@@ -9,6 +9,7 @@ import {
   type ExistingMemberLookup,
 } from '@/lib/hooks/useMembers';
 import { apiErrorMessage, apiErrorStatus } from '@/lib/api-error';
+import { existingLogin, FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
 
 const EMPTY_MEMBER = { name: '', email: '', phone: '', section: 'Mens', nationalId: '' };
 type NewMember = typeof EMPTY_MEMBER;
@@ -48,8 +49,11 @@ function useMemberForm() {
 
 type MemberForm = ReturnType<typeof useMemberForm>;
 
+/** What was done, and how the person signs in from now on. */
+type OnAdded = (text: string, login: LoginDetails) => void;
+
 /** Adds the typed member, or finds who already has that phone or email. */
-function useAddNew({ member, setError, setExisting }: MemberForm, onAdded: (text: string) => void) {
+function useAddNew({ member, setError, setExisting }: MemberForm, onAdded: OnAdded) {
   const create = useCreateMember();
   const lookup = useLookupMemberByPhone();
 
@@ -72,14 +76,18 @@ function useAddNew({ member, setError, setExisting }: MemberForm, onAdded: (text
     setError(invalid);
     if (invalid) return;
     setExisting(null);
-    create.mutate(member, { onSuccess: () => onAdded(`Member ${member.name} added.`), onError: tellRefusal });
+    create.mutate(member, {
+      onSuccess: ({ initialPassword, memberNumber }) =>
+        onAdded(`Member ${member.name} added.`, { name: member.name, email: member.email.trim(), phone: member.phone, memberNumber, password: initialPassword, app: 'member' }),
+      onError: tellRefusal,
+    });
   };
 
   return { add, adding: create.isPending || lookup.isPending };
 }
 
 /** Adds the person who already has an account to this gym too. */
-function useAddExisting({ member, existing, setError }: MemberForm, onAdded: (text: string) => void) {
+function useAddExisting({ member, existing, setError }: MemberForm, onAdded: OnAdded) {
   const link = useLinkExistingMember();
 
   const add = () => {
@@ -88,7 +96,10 @@ function useAddExisting({ member, existing, setError }: MemberForm, onAdded: (te
     link.mutate(
       { phone: member.phone, section: member.section },
       {
-        onSuccess: () => onAdded(`${existing.firstName} ${existing.lastName} added to your gym.`),
+        onSuccess: (linked) => {
+          const login = existingLogin(existing, linked);
+          onAdded(`${login.name} added to your gym.`, login);
+        },
         onError: (err: unknown) => setError(apiErrorMessage(err, 'Failed to add existing member.')),
       },
     );
@@ -143,7 +154,7 @@ function MemberFields({ member, change }: Pick<MemberForm, 'member' | 'change'>)
       <TextField label="Phone" type="tel" value={member.phone} onText={(phone) => change({ phone })} />
       <TextField label="Email (used to sign in) *" type="email" value={member.email} onText={(email) => change({ email })} />
       <TextField label="National ID" inputMode="numeric" maxLength={14} value={member.nationalId} onText={(text) => change({ nationalId: text.replace(/\D/g, '') })} placeholder="14 digits (optional)" />
-      <p className="text-xs text-muted-foreground">New member login password: <span className="font-mono">12345678</span></p>
+      <p className="text-xs text-muted-foreground">{FIRST_PASSWORD_HINT}</p>
       <label className="block">
         <span className="text-sm font-medium">Floor</span>
         <select value={member.section} onChange={(e) => change({ section: e.target.value })} className={FIELD}>
@@ -157,7 +168,7 @@ function MemberFields({ member, change }: Pick<MemberForm, 'member' | 'change'>)
 }
 
 /** Adds a member at the desk; somebody who already has an account is offered to be added as they are. */
-export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AddMemberModal({ open, onClose, onLogin }: { open: boolean; onClose: () => void; onLogin: (login: LoginDetails) => void }) {
   const form = useMemberForm();
   const { existing, error } = form;
 
@@ -165,8 +176,9 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
     form.reset();
     onClose();
   };
-  const closeSaying = (text: string) => {
+  const closeSaying: OnAdded = (text, login) => {
     toast.success(text);
+    onLogin(login);
     close();
   };
   const addNew = useAddNew(form, closeSaying);

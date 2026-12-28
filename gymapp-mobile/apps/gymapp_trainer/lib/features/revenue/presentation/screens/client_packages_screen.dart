@@ -131,7 +131,7 @@ class ClientPackagesScreen extends ConsumerWidget {
                             ),
                             if (isLow)
                               Text(
-                                isArabic ? 'منخفض!' : 'Low!',
+                                isArabic ? 'قرّبت تخلص' : 'Running low',
                                 style: TextStyle(
                                   color: AppColors.warning,
                                   fontSize: 12,

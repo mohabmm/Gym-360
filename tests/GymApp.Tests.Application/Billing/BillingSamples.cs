@@ -1,5 +1,9 @@
+using GymApp.Modules.Billing.Application.Queries.SessionPackages;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
+using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Shared;
 
 namespace GymApp.Tests.Application.Billing;
@@ -35,6 +39,10 @@ internal static class BillingSamples
             .ToDictionary(p => p.UserId, p => new UserDisplay(p.UserId, p.FullName, PhotoUrl: null)));
         return lookup;
     }
+
+    /// <summary>The desk's view of packages nobody recorded money for.</summary>
+    public static DeskPackageView DeskView() =>
+        new(new PackageMoneyLookup(Substitute.For<IPaymentRepository>()), Substitute.For<IRemovedTrainerLookup>(), NoNames());
 
     public static IUserDisplayLookup NoNames() => Names();
 

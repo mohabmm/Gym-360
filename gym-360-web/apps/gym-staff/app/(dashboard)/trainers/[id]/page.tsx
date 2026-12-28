@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
-import { PageHeader } from '@gym360/ui';
+import { PageHeader, type TrainerListItem } from '@gym360/ui';
 import { Edit } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -29,6 +29,7 @@ import {
   TrainerRatingsTab,
   type TrainerTab,
 } from '@/components/trainers/TrainerDetailTabs';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
 import { TrainerEarningsTab } from '@/components/trainers/TrainerEarningsTab';
 import { apiErrorMessage } from '@/lib/api-error';
 
@@ -79,6 +80,20 @@ function useMemberNames() {
   const { data: members } = useMembers();
   const names = new Map((members ?? []).map((m) => [m.id, m.name] as const));
   return (memberId: string) => names.get(memberId) ?? (members ? 'A former member' : '…');
+}
+
+function CoachHeaderActions({ trainer, onEdit }: { trainer: TrainerListItem; onEdit: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <GiveFirstPassword person={trainer} app="coach" />
+      <button
+        onClick={onEdit}
+        className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+      >
+        <Edit className="h-4 w-4" /> Edit Profile
+      </button>
+    </div>
+  );
 }
 
 export default function TrainerDetailPage() {
@@ -160,12 +175,7 @@ export default function TrainerDetailPage() {
           { label: trainer.name },
         ]}
         actions={
-          <button
-            onClick={() => setEditProfileOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Edit className="h-4 w-4" /> Edit Profile
-          </button>
+          <CoachHeaderActions trainer={trainer} onEdit={() => setEditProfileOpen(true)} />
         }
       />
 

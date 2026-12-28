@@ -29,7 +29,7 @@ public class PackageInterestDeskListTests
         _packages.GetByGymAsync(Gym, Arg.Any<CancellationToken>()).Returns(Array.Empty<SessionPackage>());
         _profiles.GetProfilesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, UserProfileInfo>
         {
-            [Member] = new(Member, "a@x.com", "Ahmed", "Ali", "+201001596189", null, "Trainee", "Active"),
+            [Member] = new(Member, "a@x.com", "Ahmed", "Ali", "+201000000123", null, "Trainee", "Active"),
         });
     }
 
@@ -61,7 +61,7 @@ public class PackageInterestDeskListTests
     {
         var row = (await DeskListAsync(Lead(daysAgo: 1))).Single();
 
-        (row.MemberName, row.MemberPhone).Should().Be(("Ahmed Ali", "+201001596189"));
+        (row.MemberName, row.MemberPhone).Should().Be(("Ahmed Ali", "+201000000123"));
         row.TrainerName.Should().BeEmpty("the coach's profile is not known here");
     }
 

@@ -21,13 +21,13 @@ Future<void> _pump(WidgetTester tester, String locale) async {
 }
 
 void main() {
-  testWidgets('Arabic: tapping it says to ask the gym manager', (tester) async {
+  testWidgets('Arabic: tapping it says who can give each of the staff a new one', (tester) async {
     await _pump(tester, 'ar');
 
     await tester.tap(find.byKey(const ValueKey('forgot-password')));
     await tester.pumpAndSettle();
 
-    expect(find.text('اطلب من مدير الجيم يغيّر كلمة المرور.'), findsOneWidget);
+    expect(find.text('موظف الاستقبال يطلب واحدة جديدة من المدير أو المالك. المدير يطلبها من المالك، والمالك من فريق جيم 360.'), findsOneWidget);
     await tester.tap(find.text('تمام'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -39,6 +39,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('forgot-password')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ask the gym manager to change your password.'), findsOneWidget);
+    expect(find.text('Reception asks the manager or the owner for a new one. A manager asks the owner, and an owner asks the Gym 360 team.'), findsOneWidget);
   });
 }

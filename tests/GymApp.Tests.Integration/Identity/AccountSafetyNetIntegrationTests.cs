@@ -62,7 +62,7 @@ public sealed class AccountSafetyNetIntegrationTests : BaseIntegrationTest
     private static async Task JoinAsync(IServiceScope scope, Guid userId, Guid gymId)
     {
         var user = await scope.ServiceProvider.GetRequiredService<IUserRepository>().GetByIdAsync(userId);
-        user!.LinkToGym(gymId, UserRole.Trainee, null, "0001").IsSuccess.Should().BeTrue();
+        user!.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, MemberNumber = "0001" }).IsSuccess.Should().BeTrue();
     }
 
     private static Task SaveAsync(IServiceScope scope) =>

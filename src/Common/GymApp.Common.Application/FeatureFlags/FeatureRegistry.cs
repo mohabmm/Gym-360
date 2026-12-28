@@ -42,7 +42,7 @@ public static class FeatureRegistry
         Pt(K.PtRenewalReminders, FeatureApps.All, new(
             "Renewal reminders", "تذكيرات التجديد",
             "Reminders at 3 sessions left and 1 session left.",
-            "تذكير عند بقاء ٣ حصص وعند بقاء حصة واحدة.")),
+            "تذكير عند بقاء 3 حصص وعند بقاء حصة واحدة.")),
         Pt(K.PtOwnerDashboard, Staff, new(
             "PT owner dashboard", "لوحة المالك للتدريب الشخصي",
             "Trial-to-paid conversion per coach, renewals and sessions logged.",
@@ -58,7 +58,7 @@ public static class FeatureRegistry
         Pt(K.PtTrialFollowUps, FeatureApps.Trainee, new(
             "Trial follow-ups", "متابعة ما بعد التجربة",
             "Reminds the trainee when the trial ends, after 3 days and after 12 days if they have not subscribed.",
-            "تذكير المتدرب عند انتهاء التجربة وبعد ٣ أيام وبعد ١٢ يومًا إن لم يشترك.")),
+            "تذكير المتدرب عند انتهاء التجربة وبعد 3 أيام وبعد 12 يومًا إن لم يشترك.")),
         Pt(K.PtExerciseProgress, Mobile, new(
             "Exercise progress", "تقدم التمارين",
             "Coach records sets, reps, weight, a note and the next target per exercise; trainee sees every number from the trial, then from paid sessions.",
@@ -76,22 +76,22 @@ public static class FeatureRegistry
         new(K.MemFirstMonthChallenge, "mem",
             new FeatureText("First-month challenge", "تحدي الشهر الأول",
                 "New members who complete the target number of plan workouts in their first month earn a reward from the gym.",
-                "العضو الجديد الذي يُكمل عدد تمارين الخطة المطلوب في شهره الأول يحصل على مكافأة من النادي."),
+                "العضو الجديد الذي يُكمل عدد تمارين الخطة المطلوب في شهره الأول يحصل على مكافأة من الجيم."),
             FeatureApps.All, InPtModule: false, OptIn: true),
         new(K.PtStarterPlan, "pt",
-            new FeatureText("3-day starter plan & unlocked programs", "خطة البداية ٣ أيام والبرامج المفتوحة",
+            new FeatureText("3-day starter plan & unlocked programs", "خطة البداية 3 أيام والبرامج المفتوحة",
                 "The coach is notified when the desk assigns them a member and starts with a 3-day plan. When the member stops coming, the staff unlock one week or 30 days from the templates and ready programs (plan and diet) to bring them back.",
-                "يصل للمدرب إشعار عند تعيين عضو له ويبدأ بخطة ٣ أيام. ولما العضو يغيب، يفتح الموظفون أسبوع أو ٣٠ يوم من القوالب والبرامج الجاهزة (خطة وأكل) عشان يرجع الجيم."),
+                "يصل للمدرب إشعار عند تعيين عضو له ويبدأ بخطة 3 أيام. ولما العضو يغيب، يفتح الموظفون أسبوع أو 30 يوم من القوالب والبرامج الجاهزة (خطة وأكل) عشان يرجع الجيم."),
             FeatureApps.Trainer | Staff, InPtModule: false, OptIn: true),
         new(K.PtPlanFourWeeks, "pt",
-            new FeatureText("4-week plans", "خطط ٤ أسابيع",
+            new FeatureText("4-week plans", "خطط 4 أسابيع",
                 "Plans are one week by default. When on, the coach can also give a 4-week plan; ready programs are cut to 4 weeks.",
-                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة ٤ أسابيع، والبرامج الجاهزة تتقص لـ ٤ أسابيع."),
+                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة 4 أسابيع، والبرامج الجاهزة تتقص لـ 4 أسابيع."),
             FeatureApps.Trainer | FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
         new(K.PtPlanThreeDays, "pt",
-            new FeatureText("3-day plans", "خطط ٣ أيام",
+            new FeatureText("3-day plans", "خطط 3 أيام",
                 "Plans are one week by default. When on, the coach can also give a 3-day plan of at most 3 workout days.",
-                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة ٣ أيام بحد أقصى ٣ أيام تمرين."),
+                "الخطط أسبوع واحد بشكل افتراضي. عند التفعيل يقدر المدرب يدي خطة 3 أيام بحد أقصى 3 أيام تمرين."),
             FeatureApps.Trainer | FeatureApps.Trainee | Staff, InPtModule: false, OptIn: true),
         new(K.PtPackageScan, "pt",
             new FeatureText("Scan the price sheet", "مسح ورقة الأسعار",
@@ -122,11 +122,11 @@ public static class FeatureRegistry
         Off(K.PtMonthlyReport, "pt", FeatureApps.All, new(
             "Monthly progress report", "تقرير التقدم الشهري",
             "Monthly progress report with the gym logo, shareable on WhatsApp.",
-            "تقرير تقدم شهري بشعار النادي قابل للمشاركة على واتساب.")),
+            "تقرير تقدم شهري بشعار الجيم قابل للمشاركة على واتساب.")),
         Off(K.PtCoachRatings, "pt", FeatureApps.Trainee | Staff | FeatureApps.Trainer, new(
             "Coach ratings", "تقييمات المدربين",
             "Anonymous combined coach ratings, owner only, shown after at least 5 ratings.",
-            "تقييمات مجمعة ومجهولة للمدربين، للمالك فقط، تظهر بعد ٥ تقييمات على الأقل.")),
+            "تقييمات مجمعة ومجهولة للمدربين، للمالك فقط، تظهر بعد 5 تقييمات على الأقل.")),
         Off(K.PtCoachPerformance, "pt", Staff, new(
             "Coach performance", "أداء المدرب",
             "Per-coach page with conversion, renewals and sessions.",
@@ -204,7 +204,7 @@ public static class FeatureRegistry
         Off(K.CommunicationAnnouncements, "communication", FeatureApps.All, new(
             "Announcements & broadcast", "الإعلانات والرسائل الجماعية",
             "Gym announcements and coach broadcast messages.",
-            "إعلانات النادي ورسائل المدرب الجماعية.")),
+            "إعلانات الجيم ورسائل المدرب الجماعية.")),
         Off(K.GamificationMemberLeaderboard, "gamification", FeatureApps.Trainee | Staff, new(
             "Member leaderboards", "لوحات صدارة الأعضاء",
             "Attendance, weight-loss and consistency leaderboards.",
@@ -220,7 +220,7 @@ public static class FeatureRegistry
         Off(K.Analytics, "analytics", Staff, new(
             "Analytics", "التحليلات",
             "Gym analytics, peak hours, churn and the multi-gym owner view.",
-            "تحليلات النادي وأوقات الذروة ومعدل الانسحاب ولوحة المالك متعددة الفروع.")),
+            "تحليلات الجيم وأوقات الذروة ومعدل الانسحاب ولوحة المالك متعددة الفروع.")),
         Off(K.GymMemberRecords, "gym", FeatureApps.Trainer | Staff, new(
             "Member notes & onboarding", "ملاحظات العضو واستبيان البداية",
             "Coach and staff notes and the onboarding questionnaire.",

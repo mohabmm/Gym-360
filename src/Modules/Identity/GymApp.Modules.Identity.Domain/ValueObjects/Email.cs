@@ -9,9 +9,18 @@ public sealed partial class Email : IEquatable<Email>
 
     public string Value { get; }
 
+    /// <summary>
+    /// Filled in for someone who came with no email (an old list), so nobody can sign in with it
+    /// or receive mail at it: "imported-…@gymapp.local", "…@placeholder.gymapp.local".
+    /// </summary>
+    public bool IsMadeUp =>
+        Value.EndsWith("@gymapp.local", StringComparison.Ordinal) || Value.EndsWith(".gymapp.local", StringComparison.Ordinal);
+
+    private const int MaxLength = 256;
+
     public static Result<Email> Create(string value)
     {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Trim().Length > MaxLength)
             return Result.Failure<Email>(Errors.UserErrors.InvalidEmail);
 
         if (!EmailRegex().IsMatch(value))

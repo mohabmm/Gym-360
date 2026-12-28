@@ -25,7 +25,7 @@ class TrainerDietStrings extends DietStrings {
   String get goalLabel => t('الهدف', 'Goal');
   String get prefilled => t('من بروفايل العميل وآخر قياس – راجعها', "From the client's profile and last measurement – check them");
   String get calculate => t('احسب', 'Calculate');
-  String get fillAll => t('اكمل السن والطول والوزن', 'Fill in age, height and weight');
+  String get fillAll => t('اختار ذكر أو أنثى، واكمل السن والطول والوزن', 'Pick male or female, and fill in age, height and weight');
   String howCalculated(DailyTargetModel target) => t(
       'الحرق وقت الراحة ${target.bmr} · مع نشاطه ${target.maintenance} · للهدف ${target.calories} سعرة',
       'At rest ${target.bmr} · with activity ${target.maintenance} · for the goal ${target.calories} kcal');

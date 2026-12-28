@@ -40,7 +40,8 @@ internal sealed class GetSessionsForReviewQueryHandler
                 s.IsRecurring,
                 s.CreatedAt,
                 s.MemberConfirmation.ToString(),
-                s.IsQuickLog))
+                s.IsQuickLog,
+                s.DisputeReason))
             .ToList();
 
         return Result.Success(dtos);

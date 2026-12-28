@@ -55,7 +55,7 @@ export function AddGymOwnerModal({ open, onClose }: { open: boolean; onClose: ()
       open={open}
       onClose={handleCloseOwnerModal}
       title="Add Gym Owner"
-      description="Creates a User (role=GymOwner, activated), an Owner record, and a Contract row. The owner can sign in immediately. Their first gym opens by itself with the company's name; add more from the Gyms page only if they have more than one."
+      description="The owner can sign in immediately. Their first gym is made for them, named after the brand below, and shows on the Gyms page within a minute: don't add it there again."
       size="lg"
       footer={
         <>
@@ -150,7 +150,7 @@ function OwnerFormFields({ form: ownerForm, onChange: updateOwnerField }: { form
 
       <hr className="border-border" />
 
-      <Field label="Company / Brand Name" required>
+      <Field label="Company / Brand Name" required hint="Also the name of their first gym. You can change it on the gym's page.">
         <input
           value={ownerForm.companyName}
           onChange={(e) => updateOwnerField('companyName', e.target.value)}

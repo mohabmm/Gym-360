@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Common.Infrastructure.Outbox;
+using GymApp.Common.Infrastructure.Persistence;
 using GymApp.Modules.Scheduling.Application.Abstractions;
 using GymApp.Modules.Scheduling.Domain.Entities;
 using GymApp.Modules.Scheduling.Infrastructure.Persistence.ReadModels;
@@ -39,6 +40,12 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
     /// Used to validate session package expiry at booking time.
     /// </summary>
     internal DbSet<SessionPackageReadModel> SessionPackages => Set<SessionPackageReadModel>();
+
+    internal DbSet<PackageUsageReadModel> PackageUsages => Set<PackageUsageReadModel>();
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        FirstCopyWins.SaveAsync(this, () => base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +97,13 @@ public sealed class SchedulingDbContext : DbContext, ISchedulingUnitOfWork
             entity.Property(e => e.TotalSessions).IsRequired();
             entity.Property(e => e.RemainingSessions).IsRequired();
             entity.Property(e => e.ExpiresAt);
+        });
+
+        modelBuilder.Entity<PackageUsageReadModel>(entity =>
+        {
+            entity.ToTable("package_usage", billingSchema, t => t.ExcludeFromMigrations());
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.SessionId).IsRequired();
         });
     }
 }

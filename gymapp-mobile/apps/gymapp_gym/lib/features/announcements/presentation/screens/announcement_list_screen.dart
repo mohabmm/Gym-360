@@ -56,7 +56,7 @@ class AnnouncementListScreen extends ConsumerWidget {
               subtitle: !canCreate
                   ? null
                   : isArabic
-                      ? 'أضف اعلانا جديدا للبدء'
+                      ? 'أضف إعلانًا جديدًا للبدء'
                       : 'Create a new announcement to get started',
             );
           }

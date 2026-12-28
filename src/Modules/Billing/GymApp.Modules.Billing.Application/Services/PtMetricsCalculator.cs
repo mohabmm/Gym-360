@@ -24,7 +24,14 @@ public sealed record PtPackageFact(
     PtPackageKind Kind = PtPackageKind.Sold);
 
 /// <summary>One counted (or reversed) session on a package.</summary>
-public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal);
+/// <param name="TrainerId">Who gave it; null: the coach of the package.</param>
+public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal, Guid? TrainerId = null);
+
+/// <summary>From a moment, included, to another, not included.</summary>
+public sealed record PtPeriod(DateTime FromUtc, DateTime ToUtc)
+{
+    public bool Holds(DateTime? atUtc) => atUtc >= FromUtc && atUtc < ToUtc;
+}
 
 public sealed record PtCoachMetrics(
     Guid TrainerId,
@@ -66,44 +73,36 @@ public static class PtMetricsCalculator
     public static IReadOnlyList<PtCoachMetrics> ByCoach(
         IReadOnlyCollection<PtPackageFact> packages,
         IReadOnlyCollection<PtUsageFact> usages,
-        DateTime fromUtc,
-        DateTime toUtc)
+        PtPeriod period)
     {
         var paidByMember = PaidPackagesByMember(packages);
-        var finishedTrials = packages
-            .Where(p => p.IsTrial && p.ExhaustedAtUtc is { } end && end >= fromUtc && end < toUtc)
-            .ToList();
         var boughtByMember = packages.Where(IsBought).ToLookup(p => p.MemberId);
-        var paidInPeriod = packages.Where(p => IsSale(p) && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
-        var trainerOfPackage = packages.ToDictionary(p => p.PackageId, p => p.TrainerId);
-        var usageInPeriod = usages.Where(u => u.AtUtc >= fromUtc && u.AtUtc < toUtc).ToList();
+        var trials = packages.Where(p => p.IsTrial && period.Holds(p.ExhaustedAtUtc)).ToLookup(p => p.TrainerId);
+        var sales = packages.Where(p => IsSale(p) && period.Holds(p.CreatedAtUtc)).ToLookup(p => p.TrainerId);
+        var sessions = ByWhoGaveIt(usages.Where(u => period.Holds(u.AtUtc)), packages);
 
-        var coaches = finishedTrials.Select(p => p.TrainerId)
-            .Concat(paidInPeriod.Select(p => p.TrainerId))
-            .Concat(usageInPeriod.Select(u => trainerOfPackage.GetValueOrDefault(u.PackageId)))
+        PtCoachMetrics MetricsOf(Guid coach)
+        {
+            var finished = trials[coach].Count();
+            var converted = trials[coach].Count(t => IsConverted(t, paidByMember));
+            var renewals = sales[coach].Count(p => IsRenewal(p, boughtByMember));
+
+            return new PtCoachMetrics(
+                coach,
+                finished,
+                converted,
+                Rate(converted, finished),
+                renewals,
+                sales[coach].Count() - renewals,
+                Math.Max(0, sessions[coach].Sum(u => u.IsReversal ? -1 : 1)));
+        }
+
+        return trials.Select(g => g.Key)
+            .Concat(sales.Select(g => g.Key))
+            .Concat(sessions.Select(g => g.Key))
             .Where(id => id != Guid.Empty)
-            .Distinct();
-
-        return coaches
-            .Select(coach =>
-            {
-                var trials = finishedTrials.Where(t => t.TrainerId == coach).ToList();
-                var converted = trials.Count(t => IsConverted(t, paidByMember));
-                var paid = paidInPeriod.Where(p => p.TrainerId == coach).ToList();
-                var renewals = paid.Count(p => IsRenewal(p, boughtByMember));
-                var sessions = usageInPeriod
-                    .Where(u => trainerOfPackage.GetValueOrDefault(u.PackageId) == coach)
-                    .Sum(u => u.IsReversal ? -1 : 1);
-
-                return new PtCoachMetrics(
-                    coach,
-                    trials.Count,
-                    converted,
-                    Rate(converted, trials.Count),
-                    renewals,
-                    paid.Count - renewals,
-                    Math.Max(0, sessions));
-            })
+            .Distinct()
+            .Select(MetricsOf)
             // The owner reads this list to see who sells: most paid packages first, sessions break ties.
             .OrderByDescending(m => m.NewPaidPackages + m.Renewals)
             .ThenByDescending(m => m.SessionsLogged)
@@ -139,6 +138,13 @@ public static class PtMetricsCalculator
 
         var deadline = trial.ExhaustedAtUtc is { } end && !ignoreWindow ? end + ConversionWindow : DateTime.MaxValue;
         return paid.Any(p => p.CreatedAtUtc >= trial.CreatedAtUtc && p.CreatedAtUtc <= deadline);
+    }
+
+    /// <summary>Sessions under the coach who gave them; when that is not written, under the package's coach.</summary>
+    private static ILookup<Guid, PtUsageFact> ByWhoGaveIt(IEnumerable<PtUsageFact> usages, IEnumerable<PtPackageFact> packages)
+    {
+        var coachOfPackage = packages.ToDictionary(p => p.PackageId, p => p.TrainerId);
+        return usages.ToLookup(u => u.TrainerId ?? coachOfPackage.GetValueOrDefault(u.PackageId));
     }
 
     /// <summary>The trainee paid for it, in the app or before the import.</summary>

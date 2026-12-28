@@ -6,7 +6,7 @@ import { Edit } from 'lucide-react';
 import { tierOf } from '@/lib/plans';
 
 /** Without the gyms their number and what they pay are not known, which is not zero. */
-export type PlanWithGymStats = SubscriptionPlan & { gymCount?: number; totalRevenue?: number };
+export type PlanWithGymStats = SubscriptionPlan & { gymCount?: number; monthlyTotal?: number };
 
 /** Attach per-plan gym count + summed monthly revenue. */
 export function withGymStats(plans: SubscriptionPlan[], gyms: GymListItem[] | undefined): PlanWithGymStats[] {
@@ -16,7 +16,7 @@ export function withGymStats(plans: SubscriptionPlan[], gyms: GymListItem[] | un
     return {
       ...plan,
       gymCount: planGyms.length,
-      totalRevenue: planGyms.reduce((sum, g) => sum + g.monthlyRevenue, 0),
+      monthlyTotal: planGyms.reduce((sum, g) => sum + g.monthlyRevenue, 0),
     };
   });
 }
@@ -57,7 +57,7 @@ function SubscriptionPlanCard({ plan, onEdit }: { plan: PlanWithGymStats; onEdit
       <PlanPrice monthlyPriceEgp={plan.monthlyPriceEgp} />
       <div className="mt-4 space-y-2 text-sm">
         <StatRow label="Gyms" value={plan.gymCount ?? '—'} />
-        <StatRow label="Revenue" value={plan.totalRevenue === undefined ? '—' : formatCurrency(plan.totalRevenue)} />
+        <StatRow label="Plan Prices per Month" value={plan.monthlyTotal === undefined ? '—' : formatCurrency(plan.monthlyTotal)} />
         <StatRow label="Max Members" value={plan.memberLimit} />
         <StatRow label="Max Trainers" value={plan.trainerLimit} />
         <StatRow label="Max Staff" value={plan.staffLimit} />

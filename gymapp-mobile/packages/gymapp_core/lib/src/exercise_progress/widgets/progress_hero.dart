@@ -52,6 +52,7 @@ class ProgressHero extends StatelessWidget {
 
   Widget _tiles() {
     final minutes = recap.minutes;
+    final (streakValue, streakUnit) = strings.streakTile(streak.current);
     final tiles = [
       _Tile(label: strings.coachedSessions, value: '${recap.sessions}', note: strings.sessionsVs(recap), noteColor: _noteColor(recap.sessionsChange)),
       _Tile(
@@ -64,8 +65,8 @@ class ProgressHero extends StatelessWidget {
       _Tile(
         label: strings.weeklyStreak,
         icon: Icons.local_fire_department,
-        value: '${streak.current}',
-        unit: strings.weeks(streak.current),
+        value: streakValue,
+        unit: streakUnit,
         note: streak.best > 0 ? strings.bestStreak(streak.best) : null,
       ),
       if (minutes != null && recap.sessions > 0)
@@ -164,7 +165,7 @@ class _Tile extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[Icon(icon, size: 14, color: AppColors.warning), const SizedBox(width: 4)],
-              Flexible(child: Text(label, style: text.labelMedium?.copyWith(color: ProgressHero._muted), overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.labelMedium?.copyWith(color: ProgressHero._muted))),
             ],
           ),
           const SizedBox(height: 4),
@@ -180,7 +181,7 @@ class _Tile extends StatelessWidget {
           ),
           if (note != null) ...[
             const SizedBox(height: 2),
-            Text(note!, style: text.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(note!, style: text.labelSmall?.copyWith(color: noteColor, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ],
       ),

@@ -1,6 +1,8 @@
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateMemberByStaff;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -19,16 +21,19 @@ public class CreateMemberByStaffCommandHandlerTests
     public CreateMemberByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns("hashed");
-        _sut = new CreateMemberByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher);
+        _sut = Desk(FirstPasswordSwitches.Policy());
     }
 
+    private CreateMemberByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
+        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher));
+
     private static CreateMemberByStaffCommand Command(string? email = "new@example.com") =>
-        new("Mohab", "Test", "01001596189", email);
+        new("Mohab", "Test", "01000000123", email);
 
     private static User ExistingUser(UserRole role)
     {
         var email = Email.Create("someone.else@example.com").Value;
-        var phone = PhoneNumber.Create("+201001596189").Value;
+        var phone = PhoneNumber.Create("+201000000123").Value;
         return User.Create(
             new NewUserDetails
             {
@@ -55,22 +60,38 @@ public class CreateMemberByStaffCommandHandlerTests
         result.IsSuccess.Should().BeTrue();
         await _userRepository.Received(1).AddAsync(
             Arg.Is<User>(u => u.Role == UserRole.Trainee && u.Status == UserStatus.Active
-                && u.PhoneNumber.Value == "+201001596189" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
+                && u.PhoneNumber.Value == "+201000000123" && u.Email.Value == "new@example.com" && u.FirstName == "Mohab"),
             Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_NewMember_GetsFixedDefaultPassword()
+    public async Task Each_new_member_starts_with_the_shared_password_and_is_asked_for_a_new_one()
     {
-        _userRepository.GetByPhoneAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
-            .Returns((User?)null);
-        _userRepository.GetByEmailAsync(Arg.Any<Email>(), Arg.Any<CancellationToken>())
-            .Returns((User?)null);
+        var saved = new List<User>();
+        await _userRepository.AddAsync(Arg.Do<User>(saved.Add), Arg.Any<CancellationToken>());
+        _passwordHasher.Hash(StaffCreatedAccount.DefaultPassword).Returns("hashed-shared");
 
-        await _sut.Handle(Command(), CancellationToken.None);
+        var told = await _sut.Handle(Command(), default);
 
-        _passwordHasher.Received(1).Hash("12345678");
+        told.Value.InitialPassword.Should().Be(StaffCreatedAccount.DefaultPassword);
+        saved.Should().ContainSingle(u => u.PasswordHash == "hashed-shared" && u.OnFirstPassword);
+    }
+
+    [Fact]
+    public async Task Once_switched_on_each_new_member_gets_a_password_of_their_own_and_the_desk_is_told_it()
+    {
+        var desk = Desk(FirstPasswordSwitches.OwnForEach);
+        var saved = new List<User>();
+        await _userRepository.AddAsync(Arg.Do<User>(saved.Add), Arg.Any<CancellationToken>());
+        _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
+
+        var told = new[] { await desk.Handle(Command(), default), await desk.Handle(Command(), default) };
+
+        saved.Select(u => (u.Id, u.PasswordHash)).Should()
+            .Equal(told.Select(t => (t.Value.UserId, $"hashed:{t.Value.InitialPassword}")));
+        told[0].Value.InitialPassword.Should().NotBe(told[1].Value.InitialPassword);
+        saved.Should().OnlyContain(u => u.OnFirstPassword);
     }
 
     [Fact]
@@ -134,7 +155,7 @@ public class CreateMemberByStaffCommandValidatorTests
 {
     private readonly CreateMemberByStaffCommandValidator _validator = new();
 
-    private static CreateMemberByStaffCommand With(string? email) => new("Sara", "Member", "01001596189", email);
+    private static CreateMemberByStaffCommand With(string? email) => new("Sara", "Member", "01000000123", email);
 
     [Theory]
     [InlineData(null)]

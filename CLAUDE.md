@@ -7,7 +7,7 @@ B2B SaaS gym management platform (Egyptian market). .NET 8 modular monolith + 3 
 - **.NET 8 modular monolith** — Bookify / Milan Jovanovic patterns
 - **9 modules**: Identity, Gyms, Training, Progress, Scheduling, Nutrition, Communication, Billing, Gamification
 - Each module = 5 core projects (Domain, Application, Infrastructure, Presentation, IntegrationEvents) + optional `.Shared` (cross-module **sync** contracts)
-- **SQL Server 2022** (EF Core only — no Dapper/raw SQL; one exception: `SqlServerDatabaseBackup`, BACKUP has no EF equivalent — see `docs/BACKUPS.md`), **Redis** (cache), **Quartz** (outbox), **RabbitMQ** (Phase 2), **Serilog + Seq**
+- **SQL Server 2022** (EF Core only — no Dapper/raw SQL; two exceptions: `SqlServerDatabaseBackup`, BACKUP has no EF equivalent — see `docs/BACKUPS.md`; and `GymProvisioningService`, which reads the last gym number SQL Server gave out from `sys.identity_columns`, so a deleted gym's number and tables are never used again), **Redis** (cache), **Quartz** (outbox), **RabbitMQ** (Phase 2), **Serilog + Seq**
 - **MediatR** (CQRS) + **FluentValidation**
 
 See `docs/01_GYMAPP_BACKEND_COMPLETE.md` for full backend reference and solution layout.

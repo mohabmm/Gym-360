@@ -6,11 +6,14 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/desk_ui.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/error_text.dart';
+import '../../../../core/first_login.dart';
+import '../../../../core/give_first_password.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../providers/members_provider.dart';
 import 'member_list_screen.dart' show memberStatusLabel;
 import '../widgets/current_coach.dart';
+import '../widgets/member_package_money.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
 import '../../../../core/close_screen.dart';
@@ -20,6 +23,15 @@ class MemberDetailScreen extends ConsumerWidget {
   final String memberId;
 
   const MemberDetailScreen({super.key, required this.memberId});
+
+  Widget _newPassword(UserModel member) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: GiveFirstPasswordButton(
+          person: member,
+          app: LoginApp.member,
+          refresh: (desk) => desk.invalidate(memberDetailProvider(memberId)),
+        ),
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,7 +60,7 @@ class MemberDetailScreen extends ConsumerWidget {
         ? ref.watch(memberCurrentCoachProvider(memberId))
         : const AsyncValue<SessionPackageModel?>.data(null);
     final coachPackage = currentCoach.valueOrNull;
-    final showAssign = canAssignTrainer && !currentCoach.isLoading && coachPackage == null;
+    final showAssign = canAssignTrainer && !currentCoach.isLoading && (coachPackage?.coachLeft ?? true);
 
     return Scaffold(
       appBar: AppBar(
@@ -168,6 +180,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   CurrentCoachCard(package: coachPackage, isArabic: isArabic),
                   const SizedBox(height: 8),
                 ],
+                if (canAssignTrainer) MemberPackageMoney(memberId: memberId),
                 // pt.starter_plan: the desk opens the coach's monthly programs for this member.
                 if (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)) ...[
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
@@ -179,8 +192,7 @@ class MemberDetailScreen extends ConsumerWidget {
                     child: AppButton(
                       text: isArabic ? 'تعيين مدرب' : 'Assign Trainer',
                       icon: Icons.fitness_center,
-                      onPressed: () =>
-                          _showAssignTrainerDialog(context, ref, isArabic),
+                      onPressed: () => _showAssignTrainerDialog(context, ref, isArabic),
                     ),
                   ),
                 if (showAssign) const SizedBox(height: 8),
@@ -196,6 +208,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
+                _newPassword(m),
                 if (canFreeze)
                   SizedBox(
                     width: double.infinity,

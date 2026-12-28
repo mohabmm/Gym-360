@@ -24,7 +24,7 @@ class GymSectionsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'اقسام الصالة' : 'Gym Sections'),
+        title: Text(isArabic ? 'أقسام الجيم' : 'Gym Sections'),
       ),
       body: TabletBody(child: sectionsAsync.when(
         data: (sections) {
@@ -35,7 +35,7 @@ class GymSectionsScreen extends ConsumerWidget {
             children: [
               Text(
                 isArabic
-                    ? 'اختر اقسام الصالة المتاحة'
+                    ? 'اختر أقسام الجيم المتاحة'
                     : 'Select available gym sections',
                 style: theme.textTheme.bodyMedium,
               ),

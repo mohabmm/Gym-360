@@ -131,7 +131,7 @@ void _names() {
     expect(PlanDraft.fromDocument(doc, name: 'Legs', nameAr: '  ').toContentJson()['nameAr'], isNull);
   });
 
-  test('an unnamed day that has an Arabic name keeps it instead of becoming «اليوم ١»', () {
+  test('an unnamed day that has an Arabic name keeps it instead of becoming «اليوم 1»', () {
     final draft = PlanDraft(weeks: [
       [DayDraft(titleAr: 'صدر')]
     ])

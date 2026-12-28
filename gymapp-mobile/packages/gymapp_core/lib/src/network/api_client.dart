@@ -1,6 +1,8 @@
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
+import '../account/password_change.dart';
+import '../constants/api_endpoints.dart';
 import '../constants/app_constants.dart';
 import '../models/api_response_model.dart';
 import '../models/pagination_model.dart';
@@ -314,6 +316,17 @@ class ApiClient {
       _throwAsApi(e, st);
     }
   }
+
+  /// Changes the signed-in person's own password. This phone stays signed in; every other phone
+  /// and browser has to sign in with the new one.
+  Future<void> changePassword(PasswordChange change) async => postVoid(
+        ApiEndpoints.changePassword,
+        data: {
+          'currentPassword': change.current,
+          'newPassword': change.next,
+          'refreshToken': await _storage.getRefreshToken(),
+        },
+      );
 
   /// POST request returning void.
   Future<void> postVoid(

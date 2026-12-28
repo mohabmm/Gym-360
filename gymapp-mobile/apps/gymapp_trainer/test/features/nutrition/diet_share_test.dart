@@ -35,6 +35,7 @@ Future<DietServer> _openWith(WidgetTester tester, {required List<Map<String, dyn
 /// The calculator's answer for a client is 1650 kcal.
 Future<void> _workOutFromBody(WidgetTester tester) async {
   await tapOn(tester, find.byKey(const Key('diet-size-calculate')));
+  await tapOn(tester, find.text('أنثى'));
   await tester.enterText(find.byKey(const Key('diet-age')), '30');
   await tester.enterText(find.byKey(const Key('diet-height')), '165');
   await tester.enterText(find.byKey(const Key('diet-weight')), '70');

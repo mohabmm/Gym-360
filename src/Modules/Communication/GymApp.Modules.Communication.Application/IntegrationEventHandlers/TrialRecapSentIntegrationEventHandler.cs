@@ -27,6 +27,7 @@ internal sealed class TrialRecapSentIntegrationEventHandler : INotificationHandl
         var data = new Dictionary<string, string>
         {
             ["type"] = "trial_recap",
+            ["route"] = MemberScreens.AfterTrial,
             ["packageId"] = e.PackageId.ToString(),
             ["trainerId"] = e.TrainerId.ToString(),
             ["gymId"] = e.GymId.ToString(),

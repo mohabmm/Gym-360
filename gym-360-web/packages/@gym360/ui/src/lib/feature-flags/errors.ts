@@ -18,7 +18,7 @@ export function handleFeatureDisabledError(error: unknown): void {
   const key = featureDisabledKey(error);
   if (!key) return;
   if (error instanceof Error) {
-    error.message = 'هذه الميزة غير متاحة لصالتك حاليًا · This feature is not available for your gym.';
+    error.message = 'هذه الميزة غير متاحة للجيم حاليًا · This feature is not available for your gym.';
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(FEATURE_DISABLED_EVENT, { detail: { key } }));

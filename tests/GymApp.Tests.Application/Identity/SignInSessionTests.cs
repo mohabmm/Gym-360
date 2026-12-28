@@ -37,7 +37,7 @@ public class SignInSessionTests
     private async Task<string> RefreshAsync(User user, string token)
     {
         _users.GetByRefreshTokenAsync(token, Arg.Any<CancellationToken>()).Returns(user);
-        var result = await new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, _registry, _gate)
+        var result = await new RefreshTokenCommandHandler(_users, _unitOfWork, _jwt, new SessionUserResponses(_registry, FirstPasswordSwitches.Policy()), _gate)
             .Handle(new RefreshTokenCommand(token), CancellationToken.None);
         return result.IsSuccess ? result.Value.RefreshToken : result.Error.Code;
     }
@@ -85,7 +85,7 @@ public class SignInSessionTests
         _users.GetByEmailAsync(user.Email, Arg.Any<CancellationToken>()).Returns(user);
         return await new LoginCommandHandler(
                 new LoginAuthenticator(_users, hasher, _gate), _unitOfWork, _jwt,
-                new LoginUserResponseBuilder(Substitute.For<IGymLookupService>(), _registry))
+                new LoginUserResponseBuilder(Substitute.For<IGymLookupService>(), _registry, FirstPasswordSwitches.Policy()))
             .Handle(new LoginCommand(user.Email.Value, "pass"), CancellationToken.None);
     }
 

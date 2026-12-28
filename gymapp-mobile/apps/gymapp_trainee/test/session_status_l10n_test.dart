@@ -7,13 +7,13 @@ void main() {
     // Regression: these compound statuses previously fell through to the
     // default branch and rendered raw English inside the Arabic-first UI.
     test('CancelledByMember -> Arabic', () {
-      expect(sessionStatusLabel('CancelledByMember', true), 'ألغاه المتدرب');
+      expect(sessionStatusLabel('CancelledByMember', true), 'ألغاها المتدرب');
       expect(sessionStatusLabel('CancelledByMember', false),
           'Cancelled by trainee');
     });
 
     test('CancelledByTrainer -> Arabic', () {
-      expect(sessionStatusLabel('CancelledByTrainer', true), 'ألغاه المدرب');
+      expect(sessionStatusLabel('CancelledByTrainer', true), 'ألغاها المدرب');
     });
 
     test('LateCancelled -> Arabic', () {
@@ -30,14 +30,14 @@ void main() {
 
     test('Pending / Confirmed / Completed', () {
       expect(sessionStatusLabel('Pending', true), 'قيد الانتظار');
-      expect(sessionStatusLabel('Confirmed', true), 'مؤكد');
-      expect(sessionStatusLabel('Completed', true), 'مكتمل');
+      expect(sessionStatusLabel('Confirmed', true), 'مؤكدة');
+      expect(sessionStatusLabel('Completed', true), 'مكتملة');
     });
 
     test('separators and casing are normalized', () {
       expect(sessionStatusLabel('late_cancelled', true), 'إلغاء متأخر');
       expect(sessionStatusLabel('NO_SHOW', true), 'لم يحضر');
-      expect(sessionStatusLabel('cancelledbymember', true), 'ألغاه المتدرب');
+      expect(sessionStatusLabel('cancelledbymember', true), 'ألغاها المتدرب');
     });
 
     test('unknown status falls back to the raw value', () {

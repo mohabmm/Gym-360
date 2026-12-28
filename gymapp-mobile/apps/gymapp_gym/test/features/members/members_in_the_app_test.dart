@@ -51,7 +51,7 @@ void _addTests() {
   // WhatsApp button was missing for a phone typed on one.
   testWidgets('a member typed on an Arabic keyboard is added with their coach and sessions, and can be sent the app on WhatsApp', (tester) async {
     final app = DeskApp(tester)..server.accepts(_sell);
-    app.server.api.adapter.instead(_create).post({'userId': 'new-1', 'memberNumber': '1043', 'initialPassword': '12345678'});
+    app.server.api.adapter.instead(_create).post({'userId': 'new-1', 'memberNumber': '1043', 'initialPassword': 'first-pass'});
     app.server.answersGet(ApiEndpoints.sessionPackages, <Object>[]);
     await app.open(RoutePaths.members);
     await app.push(RoutePaths.addMember);
@@ -73,7 +73,7 @@ void _addTests() {
       'sessionCount': 8,
       'assignedBy': kDeskId,
     });
-    expect(find.byKey(const ValueKey('member-added-whatsapp')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-login-whatsapp')), findsOneWidget);
     await app.tapText('تم');
     expect(app.address, RoutePaths.members);
     await app.close();
@@ -136,7 +136,7 @@ void _existingTests() {
   testWidgets('a phone of a member who is already in this gym: said by name, nothing is sold', (tester) async {
     final app = await takenPhone(tester, alreadyHere: true);
 
-    expect(find.text('منى علي عضو بالفعل في هذه الصالة'), findsOneWidget);
+    expect(find.text('منى علي عضو بالفعل في هذا الجيم'), findsOneWidget);
     expect(app.server.writes, ['POST $_create']);
     await app.close();
   });
@@ -160,7 +160,7 @@ void _coachTests() {
     final app = DeskApp(tester);
     app.server.answersGet(ApiEndpoints.gymTrainers(kGym), [{...coachJson(app.words), 'status': 'Pending'}]);
     app.server.api.adapter
-      ..instead(ApiEndpoints.identityStaffCreateTrainer).post({'userId': 'coach-2', 'initialPassword': '12345678'})
+      ..instead(ApiEndpoints.identityStaffCreateTrainer).post({'userId': 'coach-2', 'initialPassword': 'first-pass'})
       ..instead(ApiEndpoints.gymTrainers(kGym)).post(null);
     await app.open(RoutePaths.addMember);
     expect(app.enabled(find.widgetWithText(AppButton, 'إضافة العضو')), isFalse, reason: 'no coach to give them to');
@@ -209,7 +209,7 @@ void _coachTests() {
       await app.pickCoach(tester, sessions: '3');
       await tester.enterText(find.byKey(const ValueKey('assign-price')), '٤٥٠');
       await tester.pump();
-      await app.tap(find.byType(DropdownButtonFormField<String>).last);
+      await app.tap(find.byKey(const ValueKey('paid-by')));
       await app.tapText('محفظة الكترونية / انستاباي');
       if (trial) await app.tap(find.byType(Switch));
       await app.tap(find.byKey(const ValueKey('assign-confirm')));

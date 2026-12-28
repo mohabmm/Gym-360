@@ -99,7 +99,7 @@ void main() {
 
     expect(draft.isValid, isTrue);
     expect(draft.firstWeek[0].title, 'Day 1');
-    expect(draft.firstWeek[0].titleAr, 'اليوم ١');
+    expect(draft.firstWeek[0].titleAr, 'اليوم 1');
     expect(draft.firstWeek[1].title, 'Legs', reason: 'a name the coach typed is kept');
   });
 

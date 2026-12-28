@@ -17,7 +17,11 @@ internal sealed class CreateTrainerByStaffEndpoint : IEndpoint
         string? Email);
 
     /// <param name="InitialPassword">Null when the trainer already had an account (password unchanged).</param>
-    internal sealed record Response(Guid UserId, string? InitialPassword);
+    internal sealed record Response(Guid UserId, string? InitialPassword)
+    {
+        /// <summary>Never the password itself: this text can reach a log.</summary>
+        public override string ToString() => nameof(Response);
+    }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -42,7 +46,7 @@ internal sealed class CreateTrainerByStaffEndpoint : IEndpoint
         })
         .WithTags("Identity")
         .WithSummary("Create a trainer user account (staff-driven)")
-        .WithDescription("Creates a User with role=Trainer on behalf of a gym staff member. A new trainer's initial password is `12345678`, returned as `initialPassword` — staff should display it once and instruct the trainer to change it on first login. If an existing trainer has the provided phone or email, that user's Id is returned with `initialPassword: null` so the caller can enroll them in a new gym; their password is NOT changed. Does not return auth tokens.")
+        .WithDescription("Creates a User with role=Trainer on behalf of a gym staff member. A new trainer's first password comes back once, as `initialPassword`: the one everybody starts with, or a random one of their own when the super admin switched that on (Settings, Security). They are asked to choose a new one at the first sign-in. If an existing trainer has the provided phone or email, that user's Id is returned with `initialPassword: null` so the caller can enroll them in a new gym; their password is NOT changed. Does not return auth tokens.")
         .Produces<ApiResponse<Response>>(StatusCodes.Status201Created)
         .Produces<ApiResponse<object>>(StatusCodes.Status400BadRequest)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)

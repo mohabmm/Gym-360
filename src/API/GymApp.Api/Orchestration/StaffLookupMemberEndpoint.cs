@@ -51,7 +51,7 @@ internal sealed class StaffLookupMemberEndpoint : IEndpoint
         if (lookup.IsFailure)
             return ApiResults.Problem(lookup.Error);
 
-        var t = lookup.Value;
+        var t = lookup.Value.SeenBy(gymId);
         // Authoritative "currently a member here" signal reads Gym.MemberIds — NOT the
         // directory MemberNumber, which survives RemoveMember and would wrongly report a
         // removed (returning) member as still active, blocking the re-link they need.

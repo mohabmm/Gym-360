@@ -68,7 +68,7 @@ function DashboardKpis({ gyms, kpis }: { gyms: GymListItem[]; kpis: PlatformKpis
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <KpiCard value={openGyms} label="Total Gyms" change={measured(kpis.activeGymsChange)} icon={<Building2 className="h-5 w-5" />} variant="info" />
       <KpiCard value={formatNumber(kpis.totalMembers)} label="Total Members" change={measured(kpis.memberGrowthRate)} icon={<Users className="h-5 w-5" />} variant="success" />
-      <KpiCard value={formatCurrency(kpis.mrr)} label="Monthly Revenue" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
+      <KpiCard value={formatCurrency(kpis.mrr)} label="Plan Prices per Month" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
       <KpiCard value={kpis.totalTrainers} label="Total Trainers" change={measured(kpis.trainerGrowthRate)} icon={<Dumbbell className="h-5 w-5" />} />
     </div>
   );

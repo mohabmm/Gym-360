@@ -37,6 +37,8 @@ extension on DeskApp {
 void main() {
   useDeskPhone();
   _savedTests();
+  _existingPackageTests();
+  _howMuchIsLeftTests();
   _notSentTests();
   _failureTests();
 }
@@ -66,6 +68,7 @@ void _savedTests() {
     await app.openAndPickMember(tester);
     await app.typeAmount(tester, '1200');
     await app.tapText('باقة حصص');
+    await app.tapText('باقة جديدة');
     await app.chooseIn<String>('المدرب');
     expect(find.text('طارق سعيد'), findsNothing, reason: 'not approved yet');
     await app.tapText('عمر سعيد');
@@ -82,6 +85,103 @@ void _savedTests() {
       'trainerId': kCoachId,
       'sessionCount': 12,
     });
+    await app.close();
+  });
+}
+
+// A member paying for the package they already have was given a second one with it.
+void _existingPackageTests() {
+  testWidgets('money for the package a member already has is recorded on it, with no new sessions', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '900');
+    await app.tapText('باقة حصص');
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'المدرب'), findsNothing);
+    await app.save();
+    expect(find.text('اختر الدفعة دي لأنهي باقة'), findsOneWidget);
+    expect(app.paymentsSent, isEmpty);
+
+    await app.messageGone();
+    await app.tap(find.textContaining('باقي 3 حصص'));
+    await app.save();
+
+    expect(app.paymentsSent.single, {
+      'gymId': kGymId, 'memberId': kMemberId, 'amount': 900.0, 'paymentMethod': 'Cash', 'purpose': 'SessionPackage', 'referenceId': 'pkg-1',
+    });
+    await app.close();
+  });
+
+  testWidgets('a package used up before it was paid can still be paid, and free sessions are not offered', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [
+      {...packageJson(app.words), 'id': 'pkg-done', 'remainingSessions': 0, 'status': 'Exhausted'},
+      {...packageJson(app.words), 'id': 'pkg-free', 'totalPrice': 0},
+    ]);
+    await app.openAndPickMember(tester);
+    await app.typeAmount(tester, '900');
+    await app.tapText('باقة حصص');
+    expect(find.byType(ChoiceChip), findsNWidgets(4 + 3 + 2), reason: 'ways to pay, kinds, then this package or a new one');
+    await app.tap(find.textContaining('خلصت'));
+    await app.save();
+
+    expect((app.paymentsSent.single! as Map)['referenceId'], 'pkg-done');
+    await app.close();
+  });
+}
+
+/// What was paid of the member's only package, as the server says it.
+Map<String, dynamic> _paidSoFar(DeskApp app, num paid, String state) =>
+    {...packageJson(app.words), 'totalPrice': 3000, 'paidAmount': paid, 'moneyState': state};
+
+extension on DeskApp {
+  Future<void> typePackagePayment(WidgetTester tester, String amount) async {
+    await openAndPickMember(tester);
+    await typeAmount(tester, amount);
+    await tapText('باقة حصص');
+  }
+}
+
+// Reception could not see that a package was already paid, so the member paid twice.
+void _howMuchIsLeftTests() {
+  testWidgets('each package says what was paid of it, and more than what is left is asked about once', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [_paidSoFar(app, 1000, 'PartPaid')]);
+    await app.typePackagePayment(tester, '3000');
+    await app.tap(find.textContaining('مدفوع 1,000 من 3,000'));
+    await app.save();
+    expect(find.textContaining('فاضل 2,000'), findsOneWidget);
+    await app.tapText('رجوع');
+    expect(app.paymentsSent, isEmpty);
+
+    await app.save();
+    await app.tapText('سجّل برضه');
+    expect((app.paymentsSent.single! as Map)['amount'], 3000.0);
+    await app.close();
+  });
+
+  testWidgets('what is left to pay is recorded without a question', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.answersGet(ApiEndpoints.sessionPackages, [_paidSoFar(app, 1000, 'PartPaid')]);
+    await app.typePackagePayment(tester, '2000');
+    await app.tap(find.textContaining('مدفوع 1,000 من 3,000'));
+    await app.save();
+    expect(app.paymentsSent, hasLength(1));
+    await app.close();
+  });
+
+  // The packages did not load and the page read that as "she has none": the money made a new package.
+  testWidgets('while the packages of the member did not load nothing is recorded, and they can be asked for again', (tester) async {
+    final app = DeskApp(tester)..server.accepts(_payments);
+    app.server.refusesGet(ApiEndpoints.sessionPackages, 500, 'DOWN');
+    await app.typePackagePayment(tester, '900');
+    expect(find.text('تعذر تحميل باقات العضو'), findsOneWidget);
+    expect(find.widgetWithText(DropdownButtonFormField<String>, 'المدرب'), findsNothing);
+    await app.save();
+    expect(app.paymentsSent, isEmpty);
+
+    app.server.api.adapter.instead(ApiEndpoints.sessionPackages).get([packageJson(app.words)]);
+    await app.tapText('إعادة المحاولة');
+    expect(find.text('الدفعة دي لأنهي باقة؟'), findsOneWidget);
     await app.close();
   });
 }
@@ -104,6 +204,7 @@ void _notSentTests() {
     await package.openAndPickMember(tester);
     await package.typeAmount(tester, '100');
     await package.tapText('باقة حصص');
+    await package.tapText('باقة جديدة');
     await package.save();
     expect(find.text('اختر المدرب لباقة الحصص'), findsOneWidget);
     expect([...app.paymentsSent, ...package.paymentsSent], isEmpty);

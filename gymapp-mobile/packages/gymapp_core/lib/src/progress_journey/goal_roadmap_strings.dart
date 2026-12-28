@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../utils/arabic_counts.dart';
 import 'goal_roadmap.dart';
 import 'progress_journey_model.dart';
 
@@ -54,29 +55,57 @@ class GoalRoadmapStrings {
       ? _t('أسبوع ${span.startWeek}', 'Week ${span.startWeek}')
       : '${span.startWeek} – ${span.endWeek}';
 
+  /// The occasion at the end of the sentence: "قبل فرح أختي", or by its kind when it has no name.
+  String _forTheEvent(GoalRoadmap roadmap) {
+    final name = roadmap.eventLabel;
+    if (name != null) return _t('قبل $name', 'before $name');
+    return switch (roadmap.eventType) {
+      GoalEventType.wedding => _t('قبل الفرح', 'before the wedding'),
+      GoalEventType.summer => _t('قبل الصيف', 'before the summer'),
+      GoalEventType.ramadan => _t('قبل رمضان', 'before Ramadan'),
+      GoalEventType.health => _t('بنصيحة دكتور', "on a doctor's advice"),
+      GoalEventType.other => _t('قبل المناسبة', 'before the occasion'),
+    };
+  }
+
+  /// On the day itself. Congratulations are for a celebration.
+  String _onTheDay(GoalEventType type) => switch (type) {
+    GoalEventType.health => _t('النهارده معادك. كمّل مع الكابتن، صحتك تستاهل.', 'Today is your date. Keep going with your coach: your health is worth it.'),
+    GoalEventType.ramadan => _t('رمضان كريم! كمّل مع الكابتن على اللي وصلتله.', 'Ramadan Kareem! Keep going with your coach from where you are.'),
+    GoalEventType.wedding ||
+    GoalEventType.summer ||
+    GoalEventType.other => _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached'),
+  };
+
   /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
   String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
-    final what = roadmap.eventLabel ?? event(roadmap.eventType);
+    if (roadmap.isToday) return _onTheDay(roadmap.eventType);
+    final event = _forTheEvent(roadmap);
     final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
     return switch (goal) {
       ProgressGoalType.loseFat =>
         kg == null
-            ? _t('تخس قبل $what', 'Lose weight before $what')
-            : _t('تنزل $kg كجم قبل $what', 'Lose $kg kg before $what'),
+            ? _t('تخس $event', 'Lose weight $event')
+            : _t('تنزل $kg كجم $event', 'Lose $kg kg $event'),
       ProgressGoalType.buildMuscle =>
         kg == null
-            ? _t('تبني عضل قبل $what', 'Build muscle before $what')
-            : _t('تزود $kg كجم عضل قبل $what', 'Gain $kg kg before $what'),
-      ProgressGoalType.generalFitness => _t('تبقى في أحسن حال قبل $what', 'Be at your best before $what'),
+            ? _t('تبني عضل $event', 'Build muscle $event')
+            : _t('تزود $kg كجم عضل $event', 'Gain $kg kg $event'),
+      ProgressGoalType.generalFitness => _t('تبقى في أحسن حال $event', 'Be at your best $event'),
     };
   }
 
-  String countdown(GoalRoadmap roadmap) {
-    final date = DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate);
-    final weeks = roadmap.weeksLeft;
-    return _t(weeks == 1 ? '$date · الأسبوع ده' : '$date · فاضل ${weeksAr(weeks)}',
-        weeks == 1 ? '$date · this week' : '$date · $weeks weeks to go');
-  }
+  String countdown(GoalRoadmap roadmap) =>
+      '${DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate)} · ${_left(roadmap)}';
+
+  /// Weeks while it is far, days in the last week.
+  String _left(GoalRoadmap roadmap) => switch ((roadmap.daysLeft, roadmap.weeksLeft)) {
+    (0, _) => _t('النهارده', 'today'),
+    (1, _) => _t('بكرة', 'tomorrow'),
+    (final int days, 1) => _t('فاضل ${ArabicNoun.days.of(days)}', '$days days to go'),
+    (_, 1) => _t('الأسبوع ده', 'this week'),
+    (_, final weeks) => _t('فاضل ${weeksAr(weeks)}', '$weeks weeks to go'),
+  };
 
   /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
   String expected(ExpectedResult result, int weeks, String? coachName) {

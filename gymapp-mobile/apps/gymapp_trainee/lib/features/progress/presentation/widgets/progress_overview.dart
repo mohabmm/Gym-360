@@ -332,14 +332,20 @@ class _TopLifts extends StatelessWidget {
     final top = lifts.take(4).toList();
     if (top.isEmpty) return const SizedBox.shrink();
 
-    String value(ExerciseEntryModel e) =>
-        e.isTimed ? '${e.bestSeconds ?? 0} ${_t(context, 'ث', 's')}' : strings.kg(e.weight);
+    double? metric(ExerciseEntryModel e) => e.isTimed ? e.bestSeconds?.toDouble() : e.weight;
+    // A time the coach wrote no weight is no number, not a fall to zero.
+    ExerciseEntryModel shown(ExerciseHistoryModel ex) =>
+        ex.entries.lastWhere((e) => metric(e) != null, orElse: () => ex.entries.last);
+    String value(ExerciseHistoryModel ex) {
+      final e = shown(ex);
+      return e.isTimed ? '${e.bestSeconds ?? 0} ${_t(context, 'ث', 's')}' : strings.kg(e.weight);
+    }
+
     ({String label, Color color}) change(ExerciseHistoryModel ex) {
-      final timed = ex.entries.last.isTimed;
-      final same = ex.entries.where((e) => e.isTimed == timed).toList();
+      final timed = shown(ex).isTimed;
+      final same = ex.entries.where((e) => e.isTimed == timed && metric(e) != null).toList();
       if (same.length < 2) return (label: _t(context, 'أول مرة', 'First time'), color: AppColors.info);
-      double metric(ExerciseEntryModel e) => (timed ? e.bestSeconds?.toDouble() : e.weight) ?? 0;
-      final d = metric(same.last) - metric(same.first);
+      final d = metric(same.last)! - metric(same.first)!;
       if (d == 0) return (label: _t(context, 'زي ما هو', 'Same'), color: AppColors.grey600);
       final amount = timed ? '${d.abs().round()} ${_t(context, 'ث', 's')}' : strings.kg(d.abs());
       return (label: '${d > 0 ? '▲' : '▼'} $amount', color: d > 0 ? AppColors.success : AppColors.warning);
@@ -358,11 +364,11 @@ class _TopLifts extends StatelessWidget {
             // off on small phones with large text.
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: _liftTile(context, top[i], value(top[i].entries.last), change(top[i]))),
+                Expanded(child: _liftTile(context, top[i], value(top[i]), change(top[i]))),
                 const SizedBox(width: 10),
                 Expanded(
                   child: i + 1 < top.length
-                      ? _liftTile(context, top[i + 1], value(top[i + 1].entries.last), change(top[i + 1]))
+                      ? _liftTile(context, top[i + 1], value(top[i + 1]), change(top[i + 1]))
                       : const SizedBox.shrink(),
                 ),
               ]),

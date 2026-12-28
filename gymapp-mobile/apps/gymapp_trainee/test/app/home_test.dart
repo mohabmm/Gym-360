@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
+import 'package:gymapp_trainee/features/home/presentation/widgets/journey_cards.dart';
 import 'package:gymapp_trainee/features/home/presentation/screens/home_screen.dart';
 import 'package:gymapp_trainee/features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
@@ -20,7 +21,38 @@ void main() {
   group('asking to renew', _renewedTests);
 }
 
-void _homeTests() {
+void _betweenPackagesTests() {
+  // They were told "once the desk sets your coach…", as if they had just joined.
+  memberTest('a member the gym removed is told so, and whom to ask', (tester, app) async {
+    final before = member();
+    app.server.answers[ApiEndpoints.profile] = {
+      ...before,
+      'gymMemberships': [
+        {...(before['gymMemberships'] as List).first as Map<String, dynamic>, 'isActive': false},
+      ],
+    };
+    app.server.refuse(ApiEndpoints.myPackages, 403, 'NOT_A_MEMBER_OF_GYM');
+    app.server.answers[ApiEndpoints.sessions] = <Object>[];
+    app.server.refuse(ApiEndpoints.myExerciseProgress, 400, 'GYM_CONTEXT_REQUIRED');
+    await app.open(tester);
+
+    expect(find.text('عضويتك في الجيم مش شغالة دلوقتي'), findsOneWidget);
+    expect(find.textContaining('كلّم الاستقبال'), findsOneWidget);
+    expect(find.textContaining('أول ما الاستقبال يحدد مدربك'), findsNothing);
+  });
+
+  // "0 kg lifted" is a lie to someone who trained: the numbers just did not come.
+  memberTest('while the kilos lifted are not known, home shows a dash and not a zero', (tester, app) async {
+    app.server.refuse(ApiEndpoints.myExerciseProgress, 500);
+    await app.open(tester);
+    final kilos = find.ancestor(of: find.text('كجم اترفعت'), matching: find.byType(Column)).first;
+
+    expect(find.descendant(of: kilos, matching: find.text('—')), findsOneWidget);
+    expect(find.descendant(of: kilos, matching: find.text('0')), findsNothing);
+  });
+}
+
+void _homeActionTests() {
   memberTest('pulling it down asks for everything on it again', (tester, app) async {
     app.server.answers[ApiEndpoints.myPackages] = {
       'items': [
@@ -47,7 +79,7 @@ void _homeTests() {
   });
 
   memberTest('the gym\'s logo opens checking in, only where the gym uses it', (tester, app) async {
-    final logo = find.bySemanticsLabel('الدخول إلى النادي');
+    final logo = find.bySemanticsLabel('الدخول إلى الجيم');
     await app.open(tester);
     await app.tap(tester, logo);
     expect(app.at, AppRoutes.checkin);
@@ -68,6 +100,11 @@ void _homeTests() {
 
     expect(find.descendant(of: find.byKey(const Key('journey_hero')), matching: find.textContaining('Omar')), findsOneWidget);
   });
+}
+
+void _homeTests() {
+  _betweenPackagesTests();
+  _homeActionTests();
 }
 
 void _greetingTests() {
@@ -105,7 +142,7 @@ void _announcementTests() {
     app.server.answers[path] = {'items': <dynamic>[]};
     await app.open(tester);
 
-    expect(find.text('إعلانات الصالة'), findsNothing);
+    expect(find.text('إعلانات الجيم'), findsNothing);
   });
 }
 
@@ -219,6 +256,21 @@ void _renewedTests() {
       await app.go(tester, path);
       expect(find.byType(InterestButton), findsNothing, reason: path);
     }
+  });
+
+  // It came eighth, under the plan, the challenge and the diet: at the one moment that matters
+  // the screen said «كمّل» with nothing to press.
+  memberTest('after the free trial, the offer to go on comes right under the first card', (tester, app) async {
+    app.server.answers[ApiEndpoints.featureFlagsMe] = ptGymFlags();
+    app.server.answers[ApiEndpoints.myPackages] = {
+      'items': [trialPackageJson()],
+    };
+    await app.open(tester);
+    await app.go(tester, AppRoutes.home);
+
+    final offer = tester.getTopLeft(find.byType(InterestButton).first).dy;
+    expect(offer, greaterThan(tester.getTopLeft(find.byKey(const Key('journey_hero'))).dy));
+    expect(offer, lessThan(tester.getTopLeft(find.byType(LatestSessionCard, skipOffstage: false).first).dy));
   });
 
   memberTest('a new trial beside a running package is not called a free trial', (tester, app) async {

@@ -120,7 +120,7 @@ class _ExerciseManagerScreenState
 const _customExerciseFeature = 'custom_exercise_library';
 
 String _featureUnavailableMessage(bool isArabic) => isArabic
-    ? 'التمارين المخصصة غير متاحة في باقة الصالة الحالية. تواصل مع إدارة الصالة للترقية.'
+    ? 'التمارين المخصصة غير متاحة في باقة الجيم الحالية. تواصل مع إدارة الجيم للترقية.'
     : "Custom exercises aren't included in your gym's current plan. Ask the gym to upgrade.";
 
 // Matches backend enum names in src/Modules/Training/.../Enums — these must
@@ -204,7 +204,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
                 ),
                 child: Text(
                   isArabic
-                      ? 'لا يوجد مدرب مسجل الدخول أو نادي نشط. يرجى تسجيل الدخول واختيار نادي.'
+                      ? 'لا يوجد مدرب مسجل الدخول أو جيم نشط. يرجى تسجيل الدخول واختيار جيم.'
                       : 'No authenticated trainer or active gym. Please sign in and select a gym.',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onErrorContainer,

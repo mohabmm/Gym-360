@@ -34,12 +34,9 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task Shared_story_shows_to_members_after_approval_and_disappears_when_withdrawn()
     {
-        _gymId = await PtTestGym.RegisterAsync(Factory.Services, _authorId);
-        var desk = CreateStaffClient(_deskId, _gymId);
+        var desk = await GymWithTwoClientsAsync();
         var author = CreateTraineeClient(_authorId, _gymId);
         var viewer = CreateTraineeClient(_viewerId, _gymId);
-        await AssignTrialAsync(desk, _authorId);
-        await AssignTrialAsync(desk, _viewerId);
         await EnableAsync(FeatureKeys.ProgressPhotos);
 
         // Flag off: sharing is refused.
@@ -133,13 +130,21 @@ public sealed class SuccessStoriesIntegrationTests : BaseIntegrationTest
     /// <summary>A gym with stories on, its desk and two members of one coach.</summary>
     private async Task<(HttpClient Desk, HttpClient Author, HttpClient Viewer)> GymWithStoriesAsync()
     {
-        _gymId = await PtTestGym.RegisterAsync(Factory.Services, _authorId);
-        var desk = CreateStaffClient(_deskId, _gymId);
-        await AssignTrialAsync(desk, _authorId);
-        await AssignTrialAsync(desk, _viewerId);
+        var desk = await GymWithTwoClientsAsync();
         await EnableAsync(FeatureKeys.ProgressPhotos);
         await EnableAsync(FeatureKeys.PtSuccessStories);
         return (desk, CreateTraineeClient(_authorId, _gymId), CreateTraineeClient(_viewerId, _gymId));
+    }
+
+    /// <summary>The author and the viewer are members of one gym, each on a trial with the same coach. Answers its desk.</summary>
+    private async Task<HttpClient> GymWithTwoClientsAsync()
+    {
+        _gymId = await PtTestGym.RegisterAsync(Factory.Services, _authorId);
+        await PtTestGym.AddMemberAsync(Factory.Services, _gymId, _viewerId);
+        var desk = CreateStaffClient(_deskId, _gymId);
+        await AssignTrialAsync(desk, _authorId);
+        await AssignTrialAsync(desk, _viewerId);
+        return desk;
     }
 
     private static async Task<Guid> ShareAsync(HttpClient author, object story)

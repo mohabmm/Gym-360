@@ -104,6 +104,21 @@ class ExerciseRowDraft {
     this.source,
   }) : sets = sets ?? List.generate(defaultSets, (_) => SetDraft());
 
+  /// The name as the coach's app writes it: in Arabic when the exercise it came from has one.
+  String shownName({required bool isArabic}) => isArabic ? _arabicName ?? name : name;
+
+  /// What the coach typed over the name. The Arabic name typed whole again is the same exercise, so
+  /// it stays joined to its earlier sessions.
+  void rename(String typed) {
+    final from = source;
+    name = from != null && from.nameAr != null && typed.trim() == from.nameAr!.trim() ? from.name : typed;
+  }
+
+  String? get _arabicName {
+    final from = source;
+    return from != null && from.name == name.trim() && (from.nameAr ?? '').trim().isNotEmpty ? from.nameAr : null;
+  }
+
   /// Legacy text form: "10,8,8" over [count] sets at one [weight].
   factory ExerciseRowDraft.fromReps({String name = '', int count = defaultSets, String reps = '', double? weight}) =>
       ExerciseRowDraft(
@@ -348,9 +363,11 @@ class SessionExercisesDraft {
     final order = board.sessions.where((s) => s.sessionId == sessionId).firstOrNull?.exerciseKeys ?? const <String>[];
     int rank(ExerciseHistoryModel e) => order.contains(e.key) ? order.indexOf(e.key) : order.length;
     final sorted = [...board.exercises]..sort((a, b) => rank(a).compareTo(rank(b)));
+    // An exercise trained twice in the session (warm-up, then working sets) has two entries: both come back.
     return [
       for (final e in sorted)
-        for (final entry in e.entries.where((x) => x.sessionId == sessionId)) ExerciseRowDraft.fromSaved(e, entry),
+        for (final entry in e.entries)
+          if (entry.sessionId == sessionId) ExerciseRowDraft.fromSaved(e, entry),
     ];
   }
 
@@ -470,7 +487,8 @@ class SessionExercisesDraft {
   bool get canSave => hasEntries && firstInvalid == null;
 
   Map<String, dynamic> toJson() => {
-        'dayLabel': dayLabel,
+        // The API reads null as "leave the day as it is" and an empty text as "no day".
+        'dayLabel': dayLabel ?? '',
         'items': [for (final (i, row) in filled.indexed) row.toJson(i)],
       };
 }

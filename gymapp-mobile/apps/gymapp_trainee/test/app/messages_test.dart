@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gymapp_core/gymapp_core.dart' hide ChatScreen;
+import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_trainee/core/router.dart';
 import 'package:gymapp_trainee/features/communication/presentation/widgets/notification_bell.dart';
 
@@ -55,6 +55,19 @@ Future<void> _openChat(WidgetTester tester, MemberApp app) async {
 }
 
 void _listTests() {
+  // The page said conversations would show up here, and gave no way to start one.
+  memberTest('with no talk yet, one tap writes to the coach', (tester, app) async {
+    app.server.answers[ApiEndpoints.conversations] = {'items': <Object>[]};
+    app.server.replies['POST ${ApiEndpoints.conversations}'] = 'c1';
+    await app.open(tester);
+    await app.go(tester, AppRoutes.chat);
+
+    await app.tap(tester, find.text('ابعت رسالة لمدربك'));
+
+    expect((app.server.sent('POST', ApiEndpoints.conversations).single as Map)['participant2'], isNotEmpty);
+    expect(find.byType(TextField), findsOneWidget, reason: 'the place to write');
+  });
+
   memberTest('has the newest talk on top, and a number only on what was not read', (tester, app) async {
     app.server.answers[ApiEndpoints.conversations] = {
       'items': [_conversation('old', 'سارة', day: 10), _conversation('new', 'عمر', day: 20, unread: 4), _conversation('mid', '', day: 15)],

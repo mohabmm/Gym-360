@@ -17,15 +17,15 @@ class MemberSessionRecap extends ConsumerWidget {
   final SessionSummaryModel session;
   final ExerciseProgressStrings strings;
 
-  /// Whether the member already sent feedback for this session (hides the feel row's buttons).
-  final bool feedbackSent;
+  /// What the member already said about this session (null = nothing yet).
+  final SessionMemberLogModel? feedback;
 
   const MemberSessionRecap({
     super.key,
     required this.board,
     required this.session,
     required this.strings,
-    this.feedbackSent = false,
+    this.feedback,
   });
 
   /// The share card for [session], with the gym's name (fallback "My gym").
@@ -53,7 +53,11 @@ class MemberSessionRecap extends ConsumerWidget {
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SessionFeelRow(sessionId: session.sessionId, alreadySent: feedbackSent),
+          SessionFeelRow(
+            sessionId: session.sessionId,
+            alreadySent: feedback != null,
+            alreadyRated: feedback?.rating != null,
+          ),
           TrialProgressStrip(summary: board.summary, strings: strings),
           const SizedBox(height: 12),
           OutlinedButton.icon(

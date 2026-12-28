@@ -388,6 +388,18 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     _initializeFcm(gymId);
   }
 
+  /// The signed-in person chose a password of their own right after signing in: this phone stays
+  /// signed in, and the app opens.
+  Future<void> chooseOwnPassword(PasswordChange change) async {
+    await ref.read(apiClientProvider).changePassword(change);
+    final now = state.valueOrNull;
+    final user = now?.user;
+    if (now == null || user == null) return;
+    final settled = user.copyWith(onFirstPassword: false);
+    await _keepForOfflineStart(settled);
+    state = AsyncData(AuthState(status: now.status, user: settled, currentGymId: now.currentGymId, staffRole: now.staffRole));
+  }
+
   Future<void> logout() async {
     // Signing out on purpose is not a dropped login: nothing to explain on the login screen.
     _hadLogin = false;

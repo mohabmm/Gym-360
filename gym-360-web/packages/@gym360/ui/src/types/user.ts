@@ -87,6 +87,8 @@ export interface AdminUser extends User {
 }
 
 export interface StaffMember extends User {
+  /** Their account; `id` is their line on the gym's staff list. */
+  userId: string;
   staffSubRole: StaffSubRole;
   gymId: string;
   hireDate: string;

@@ -29,7 +29,7 @@ internal sealed class SearchFoodDatabaseEndpoint : IEndpoint
         })
         .WithTags("Nutrition")
         .WithSummary("Search food database")
-        .WithDescription("Searches the built-in Egyptian food database by name (supports both Arabic and English). When `query` is empty, returns all active items ordered by name. Returns a paginated list with macro values; defaults to page=1, pageSize=20.")
+        .WithDescription("Searches the gym's own foods and the everyday Egyptian ones by name (Arabic, however it is spelt, or English). When `query` is empty, returns all of them. Returns a paginated list with macro values; defaults to page=1, pageSize=20.")
         .Produces<ApiResponse<PagedResponse<FoodDatabaseItemDto>>>(StatusCodes.Status200OK)
         .Produces<ApiResponse<object>>(StatusCodes.Status401Unauthorized)
         .RequireAuthorization();

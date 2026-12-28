@@ -96,7 +96,7 @@ NotConvertedTrial finishedTrial({int daysAgo = 16}) => NotConvertedTrial(
       windowClosed: daysAgo > 14,
     );
 
-SessionModel disputedSession() => SessionModel(
+SessionModel disputedSession({String? reason}) => SessionModel(
       id: 'session-1',
       gymId: 'gym-1',
       trainerId: longCoach.id,
@@ -108,4 +108,5 @@ SessionModel disputedSession() => SessionModel(
       status: 'Completed',
       createdAt: DateTime(2026, 12, 20, 20),
       memberConfirmation: 'Disputed',
+      disputeReason: reason,
     );

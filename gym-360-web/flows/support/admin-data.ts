@@ -42,6 +42,11 @@ export const FLAG_GYMS = [
   { gymId: 'g2', name: 'Silver House', status: 'Suspended', presetCode: 'pt_module', overrideCount: 0 },
 ];
 
+export const GOLD_FLAGS = {
+  gymId: 'g1', name: 'Gold House', presetCode: 'business',
+  flags: [{ feature: CHAT_FLAG, enabled: false, source: 'override', hasOverride: true, presetValue: true, reason: null, updatedAtUtc: null }],
+};
+
 export const flagPage = <T>(items: T[]) => ({ items, page: 1, pageSize: 50, totalCount: items.length });
 
 /** What every page of the super admin site reads on a quiet day: two gyms, one waiting, two plans. */
@@ -60,6 +65,7 @@ export const quietPlatform = () => ({
   'GET /admin/feature-flags/audit': flagPage([]),
   'GET /admin/gyms/plans': [{ gymId: 'g1', planName: 'Pro', monthlyPriceEgp: 1500 }, { gymId: 'g2', planName: 'Starter', monthlyPriceEgp: 700 }],
   'GET /admin/platform-config': { platformName: 'Gym 360', defaultLanguage: 'ar', defaultCurrency: 'EGP', supportEmail: 'help@gym360.com' },
+  'GET /admin/security-settings': { twoFactorRequired: true, ipWhitelistEnabled: false, ownFirstPassword: false, canSkipNewPassword: true },
   'GET /admin/release-settings': { androidInternalAutoPublish: true, updatedAt: null },
   'GET /admin/backup-status': { state: 'ok', lastGoodCopyAt: '2026-12-27T01:30:00Z' },
 });
@@ -68,5 +74,5 @@ export const quietPlatform = () => ({
 export const goldHousePage = () => ({
   'GET /gyms/g1': GOLD,
   'GET /admin/gyms/g1/subscription': { id: 's1', gymId: 'g1', planId: 'pro', planName: 'Pro' },
-  'GET /admin/gyms/g1/feature-overrides': [],
+  'GET /admin/feature-flags/gyms/g1': GOLD_FLAGS,
 });

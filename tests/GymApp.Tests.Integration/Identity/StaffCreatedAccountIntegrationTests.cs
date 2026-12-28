@@ -11,13 +11,12 @@ namespace GymApp.Tests.Integration.Identity;
 
 /// <summary>
 /// Accounts the desk creates: POST staff-create-trainer ("Add coach") and staff-create
-/// ("Add member"). New accounts get the fixed password 12345678; an existing coach keeps
-/// their own.
+/// ("Add member"). Each new account gets a first password of its own; an existing coach keeps
+/// theirs.
 /// </summary>
 public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
 {
     private const string Url = "api/v1/identity/users/staff-create-trainer";
-    private const string DefaultPassword = "12345678";
 
     public StaffCreatedAccountIntegrationTests(IntegrationTestWebAppFactory factory)
         : base(factory)
@@ -39,7 +38,7 @@ public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task NewTrainer_GetsDefaultPassword_AndCanLogInWithIt()
+    public async Task NewTrainer_CanLogInWithThePasswordTheDeskWasTold()
     {
         var email = $"coach-{Guid.NewGuid():N}@test.com";
         var owner = CreateGymOwnerClient(gymId: Guid.NewGuid());
@@ -49,12 +48,11 @@ public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
             FirstName = "Omar", LastName = "Coach", Phone = UniquePhone(), Email = email
         }));
 
-        created.InitialPassword.Should().Be(DefaultPassword);
-        (await LoginAsync(email, DefaultPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await LoginAsync(email, created.InitialPassword!)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task NewMember_GetsDefaultPassword_AndCanLogInWithIt()
+    public async Task NewMember_CanLogInWithThePasswordTheDeskWasTold()
     {
         var gymId = await SeedGymAsync();
         var email = $"member-{Guid.NewGuid():N}@test.com";
@@ -66,8 +64,7 @@ public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
         });
 
         var created = await ReadCreatedAsync(response);
-        created.InitialPassword.Should().Be(DefaultPassword);
-        (await LoginAsync(email, DefaultPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await LoginAsync(email, created.InitialPassword!)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private async Task<Guid> SeedGymAsync()
@@ -91,8 +88,7 @@ public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task ExistingTrainer_AddedByAnotherGym_KeepsTheirOwnPassword()
     {
-        // Security regression: this used to reset the coach's password to the default,
-        // letting any gym log in as another gym's coach just by entering their phone.
+        // Security regression: this used to reset the coach's password, letting any gym log in as another gym's coach just by entering their phone.
         var email = $"coach-{Guid.NewGuid():N}@test.com";
         var phone = UniquePhone();
         const string ownPassword = "MyOwnP@ss123";
@@ -110,7 +106,6 @@ public sealed class StaffCreatedAccountIntegrationTests : BaseIntegrationTest
         }));
 
         created.InitialPassword.Should().BeNull();
-        (await LoginAsync(email, DefaultPassword)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await LoginAsync(email, ownPassword)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

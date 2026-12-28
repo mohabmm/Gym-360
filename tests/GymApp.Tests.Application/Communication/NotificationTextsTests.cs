@@ -16,11 +16,11 @@ public class NotificationTextsTests
 
     public static IEnumerable<object[]> SystemTexts() => new[]
     {
-        new object[] { NotificationTexts.SessionCompletedForTrainer() },
+        new object[] { NotificationTexts.SessionCompletedForTrainer("Mona") },
         new object[] { NotificationTexts.SessionCompletedForMember() },
         new object[] { NotificationTexts.SessionBooked(When) },
         new object[] { NotificationTexts.WorkoutAssigned("Push Day") },
-        new object[] { NotificationTexts.StreakMilestone(7, "Workout") },
+        new object[] { NotificationTexts.StreakMilestone(new ReachedStreak(7, "Workout")) },
         new object[] { NotificationTexts.MembershipExpiring(When) },
         new object[] { NotificationTexts.PaymentReceived(150.5m) },
         new object[] { NotificationTexts.TrainerRated(5) },
@@ -38,6 +38,18 @@ public class NotificationTextsTests
         Arabic.IsMatch(text.BodyEn).Should().BeFalse();
         Latin.IsMatch(text.TitleEn).Should().BeTrue();
         Latin.IsMatch(text.BodyEn).Should().BeTrue();
+    }
+
+    // "3600.00": the member read a number written unlike everywhere else in the app.
+    [Theory]
+    [InlineData(3600, "3,600 جنيه", "3,600 EGP")]
+    [InlineData(150.5, "150.50 جنيه", "150.50 EGP")]
+    public void Money_in_the_payment_notice_reads_like_a_price(double paid, string arabic, string english)
+    {
+        var notice = NotificationTexts.PaymentReceived((decimal)paid);
+
+        notice.BodyAr.Should().Contain($" {arabic}");
+        notice.BodyEn.Should().Contain($" {english}");
     }
 
     [Fact]
@@ -66,9 +78,23 @@ public class NotificationTextsTests
         text.BodyAr.Should().StartWith("إعلان جديد");
     }
 
+    /// <summary>The apps say «حصة» everywhere; the notices called the same thing «جلسة».</summary>
+    [Fact]
+    public void A_session_is_called_by_the_same_word_as_in_the_apps()
+    {
+        var texts = new[]
+        {
+            NotificationTexts.SessionCompletedForTrainer("منى"),
+            NotificationTexts.SessionCompletedForMember(),
+            NotificationTexts.SessionBooked(new DateTime(2026, 12, 28, 18, 0, 0)),
+        };
+
+        texts.Should().OnlyContain(t => t.TitleAr.Contains("حص") && t.BodyAr.Contains("حص") && !t.BodyAr.Contains("جلس"));
+    }
+
     [Theory]
-    [InlineData("ar", "اكتملت الجلسة")]
-    [InlineData(null, "اكتملت الجلسة")]
+    [InlineData("ar", "اتسجّلت الحصة")]
+    [InlineData(null, "اتسجّلت الحصة")]
     [InlineData("en-US", "Session Completed")]
     public async Task GetNotifications_ReturnsTextInTheRequestedLanguage(string? language, string expectedTitle)
     {
@@ -81,7 +107,7 @@ public class NotificationTextsTests
                 GymId = null,
                 Data = new Dictionary<string, string> { ["sessionId"] = "s-1" }
             },
-            NotificationTexts.SessionCompletedForTrainer());
+            NotificationTexts.SessionCompletedForTrainer("Mona"));
         var repository = Substitute.For<INotificationRepository>();
         repository.GetByUserAsync(userId, null, new PageRequest(1, 20), Arg.Any<CancellationToken>())
             .Returns(new List<Notification> { stored });
@@ -102,5 +128,5 @@ public class NotificationTextsTests
     [InlineData("DailyWorkout", "You've reached a 7-day workout streak!")]
     [InlineData("DailyCheckIn", "You've reached a 7-day check-in streak!")]
     public void A_streak_is_named_in_words_and_not_by_its_name_in_the_code(string streakType, string expected) =>
-        NotificationTexts.StreakMilestone(7, streakType).ToString().Should().Contain(expected);
+        NotificationTexts.StreakMilestone(new ReachedStreak(7, streakType)).ToString().Should().Contain(expected);
 }

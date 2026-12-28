@@ -17,7 +17,9 @@ void main() {
     // The coach app shows it in place of everything, with no page around it.
     await tester.pumpWidget(_app('ar', home: const Text('clients'), builder: (_, __) => const GymSuspensionOverlay()));
 
-    expect(find.text('الاشتراك معلق'), findsOneWidget);
+    // It is the gym's subscription, not theirs: "subscription suspended" sent members to the desk to pay.
+    expect(find.text('التطبيق متوقف مؤقتًا'), findsOneWidget);
+    expect(find.textContaining('الاشتراك'), findsNothing);
     expect(find.text('clients'), findsNothing);
     for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
       final style = text.text.style!;

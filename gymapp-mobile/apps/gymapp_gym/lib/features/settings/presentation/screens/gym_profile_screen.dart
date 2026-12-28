@@ -6,6 +6,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import '../../../../core/permissions.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
+import '../../../../core/staff_passwords.dart';
 
 class GymProfileScreen extends ConsumerWidget {
   const GymProfileScreen({super.key});
@@ -24,7 +25,7 @@ class GymProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'ملف الصالة' : 'Gym Profile'),
+        title: Text(isArabic ? 'ملف الجيم' : 'Gym Profile'),
       ),
       body: TabletBody(child: gym.when(
         data: (g) {
@@ -43,6 +44,7 @@ class GymProfileScreen extends ConsumerWidget {
                     onRetry: () => ref.invalidate(activeGymProvider),
                   ),
                 const SizedBox(height: 32),
+                const _ChangePasswordTile(),
                 _SettingsTile(
                   icon: Icons.logout,
                   title: isArabic ? 'تسجيل الخروج' : 'Sign Out',
@@ -85,18 +87,14 @@ class GymProfileScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    if (g.address.street != null || g.address.city != null) ...[
+                    if (_addressText(g.address) case final address?) ...[
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           const Icon(Icons.location_on, size: 16),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              [g.address.street, g.address.city]
-                                  .where((s) => s != null)
-                                  .join(', '),
-                            ),
+                            child: Text(address),
                           ),
                         ],
                       ),
@@ -115,7 +113,7 @@ class GymProfileScreen extends ConsumerWidget {
               if (can(StaffPermission.editAmenities))
                 _SettingsTile(
                   icon: Icons.hotel_outlined,
-                  title: isArabic ? 'مرافق الصالة' : 'Gym Amenities',
+                  title: isArabic ? 'مرافق الجيم' : 'Gym Amenities',
                   onTap: () => context.push(RoutePaths.amenities),
                 ),
               if (can(StaffPermission.editSessionPolicies) &&
@@ -128,7 +126,7 @@ class GymProfileScreen extends ConsumerWidget {
               if (can(StaffPermission.editSections))
                 _SettingsTile(
                   icon: Icons.meeting_room_outlined,
-                  title: isArabic ? 'اقسام الصالة' : 'Gym Sections',
+                  title: isArabic ? 'أقسام الجيم' : 'Gym Sections',
                   onTap: () => context.push(RoutePaths.gymSections),
                 ),
               if (can(StaffPermission.editSeasonalHours))
@@ -157,6 +155,7 @@ class GymProfileScreen extends ConsumerWidget {
                   onTap: () => context.push(RoutePaths.testingMode),
                 ),
               const SizedBox(height: 16),
+              const _ChangePasswordTile(),
               PdplSettingsSection(
                 apiClient: apiClient,
                 onAfterDeletion: () async {
@@ -232,14 +231,14 @@ class _NotLinkedNotice extends StatelessWidget {
         Icon(Icons.store_mall_directory_outlined, size: 56, color: theme.colorScheme.outline),
         const SizedBox(height: 16),
         Text(
-          isArabic ? 'هذا الحساب غير مرتبط بصالة' : 'This account is not linked to a gym',
+          isArabic ? 'هذا الحساب غير مرتبط بجيم' : 'This account is not linked to a gym',
           textAlign: TextAlign.center,
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 8),
         Text(
           isArabic
-              ? 'اطلب من مالك الصالة اضافتك كموظف ثم سجل الدخول مرة أخرى.'
+              ? 'اطلب من مالك الجيم اضافتك كموظف ثم سجل الدخول مرة أخرى.'
               : 'Ask the gym owner to add you as staff, then sign in again.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium,
@@ -247,6 +246,22 @@ class _NotLinkedNotice extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Everybody at the desk changes their own, whatever their role.
+class _ChangePasswordTile extends ConsumerWidget {
+  const _ChangePasswordTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _SettingsTile(
+        icon: Icons.key_outlined,
+        title: changePasswordTitle(isArabic: Localizations.localeOf(context).languageCode == 'ar'),
+        onTap: () => changeMyPassword(
+          context,
+          ref.read(apiClientProvider).changePassword,
+          helper: passwordHelperOf(ref.read(authProvider).valueOrNull?.staffRole),
+        ),
+      );
 }
 
 class _SettingsTile extends StatelessWidget {
@@ -286,4 +301,11 @@ class _SettingsTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Street and city; null when the gym has none. The server keeps "TBD" for a new gym until somebody
+/// writes its address: its city is made up too.
+String? _addressText(AddressModel address) {
+  final parts = [address.street, address.city].nonNulls;
+  return parts.isEmpty || address.street == 'TBD' ? null : parts.join(', ');
 }

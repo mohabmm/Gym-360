@@ -60,9 +60,9 @@ class _ExerciseRowEditorState extends State<ExerciseRowEditor> {
               Expanded(
                 child: ExerciseTextField(
                   label: _t('التمرين', 'Exercise'),
-                  initial: d.name,
+                  initial: d.shownName(isArabic: widget.isArabic),
                   errorText: _flag && d.name.trim().isEmpty ? _t('اكتب اسم التمرين', 'Name the exercise') : null,
-                  onChanged: (v) => _update((d) => d.name = v),
+                  onChanged: (v) => _update((d) => d.rename(v)),
                 ),
               ),
               IconButton(icon: const Icon(Icons.close), tooltip: _t('حذف', 'Remove'), onPressed: widget.onRemove),
@@ -176,7 +176,7 @@ String exerciseIssueMessage(ExerciseRowDraft row, {required bool isArabic}) {
     return isArabic ? 'اكتب اسم التمرين أو احذفه' : 'Name this exercise or remove it';
   }
   final sets = row.setsMissing.join(isArabic ? '، ' : ', ');
-  final name = row.name.trim();
+  final name = row.shownName(isArabic: isArabic).trim();
   if (isArabic) return 'أكمل ${row.isTimed ? 'وقت' : 'عدات'} المجموعة $sets في «$name»';
   return 'Fill in the ${row.isTimed ? 'time' : 'reps'} for set $sets of "$name"';
 }

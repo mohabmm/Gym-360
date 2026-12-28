@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
@@ -8,11 +9,7 @@ import '../../../../core/reloads.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../../data/models/nutrition_requests.dart';
 import '../providers/nutrition_providers.dart';
-
-String _fmtLiters(double liters) {
-  final s = liters.toStringAsFixed(2);
-  return s.endsWith('0') ? liters.toStringAsFixed(1) : s;
-}
+import '../water_amounts.dart';
 
 class WaterTrackerScreen extends ConsumerWidget {
   const WaterTrackerScreen({super.key});
@@ -113,14 +110,14 @@ class _WaterTrackerContent extends StatelessWidget {
           const Icon(Icons.water_drop, color: Colors.cyan, size: 32),
           const SizedBox(height: 4),
           Text(
-            '${_fmtLiters(log.totalMl / 1000)}L',
+            litersText(log.totalMl, isArabic: isArabic),
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: Colors.cyan,
                 ),
           ),
           Text(
-            '/ ${_fmtLiters(log.targetMl / 1000)}L',
+            '/ ${litersText(log.targetMl, isArabic: isArabic)}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -143,22 +140,8 @@ class _WaterTrackerContent extends StatelessWidget {
     crossAxisSpacing: 12,
     childAspectRatio: 3.2,
     children: [
-      _WaterButton(
-          amount: 150,
-          label: '150ml',
-          isArabic: isArabic),
-      _WaterButton(
-          amount: 250,
-          label: '250ml',
-          isArabic: isArabic),
-      _WaterButton(
-          amount: 350,
-          label: '350ml',
-          isArabic: isArabic),
-      _WaterButton(
-          amount: 500,
-          label: '500ml',
-          isArabic: isArabic),
+      for (final amount in const [150, 250, 350, 500])
+        _WaterButton(amount: amount, label: mlText(amount, isArabic: isArabic), isArabic: isArabic),
     ],
   );
 
@@ -181,14 +164,12 @@ class _WaterTrackerContent extends StatelessWidget {
               // BE ships loggedAt as UTC; render in the device's local
               // zone so a 19:51 entry doesn't read as 17:51 (BUG-17).
               final local = e.loggedAt.toLocal();
-              final hh = local.hour.toString().padLeft(2, '0');
-              final mm = local.minute.toString().padLeft(2, '0');
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.water_drop,
                     color: Colors.cyan, size: 20),
-                title: Text('${e.amountMl} ml'),
-                subtitle: Text('$hh:$mm'),
+                title: Text(mlText(e.amountMl, isArabic: isArabic)),
+                subtitle: Text(DateFormat('h:mm a', isArabic ? 'ar' : 'en').format(local)),
               );
             },
           ),

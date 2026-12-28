@@ -12,7 +12,6 @@ import type {
   SubscriptionPlan,
   Feature,
   FeatureMatrixResponse,
-  FeatureOverride,
   PlanChangeLog,
   GymSubscription,
   DeployRequest,
@@ -29,10 +28,6 @@ export function useFeatures() {
 
 export function usePlanFeatureMatrix() {
   return useApiQuery<FeatureMatrixResponse>(['plan-features'], BILLING.PLAN_FEATURE_MATRIX);
-}
-
-export function useGymFeatureOverrides(gymId: string) {
-  return useApiQuery<FeatureOverride[]>(['overrides', gymId], BILLING.GYM_OVERRIDES(gymId));
 }
 
 export function usePlanChangeLogs() {

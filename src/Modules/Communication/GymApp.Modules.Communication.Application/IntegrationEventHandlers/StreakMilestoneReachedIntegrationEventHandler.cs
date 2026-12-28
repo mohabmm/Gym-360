@@ -28,9 +28,10 @@ internal sealed class StreakMilestoneReachedIntegrationEventHandler : INotificat
                 notification.GymId,
                 new[] { notification.UserId },
                 NotificationType.StreakMilestone,
-                NotificationTexts.StreakMilestone(notification.MilestoneDay, notification.StreakType),
+                NotificationTexts.StreakMilestone(new ReachedStreak(notification.MilestoneDay, notification.StreakType)),
                 new Dictionary<string, string>
                 {
+                    ["route"] = MemberScreens.Progress,
                     ["streakType"] = notification.StreakType,
                     ["milestoneDay"] = notification.MilestoneDay.ToString(),
                     ["gymId"] = notification.GymId.ToString(),

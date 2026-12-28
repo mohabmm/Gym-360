@@ -1,29 +1,29 @@
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Modal } from '@gym360/ui';
 import { useCreateStaff } from '@/lib/hooks/useStaff';
 import { apiErrorMessage } from '@/lib/api-error';
+import { LoginDetailsModal } from '@/components/login/LoginDetailsModal';
+import { FIRST_PASSWORD_HINT, type LoginDetails } from '@/lib/login-details';
 
 const INPUT_CLASS = 'w-full h-9 rounded-lg border border-input bg-background px-3 text-sm';
 
-const EMPTY_STAFF = { firstName: '', lastName: '', email: '', phone: '', password: '', role: 'manager' };
+const EMPTY_STAFF = { firstName: '', lastName: '', email: '', phone: '', role: 'manager' };
 type NewStaff = typeof EMPTY_STAFF;
 
-const REQUIRED_FIELDS: (keyof NewStaff)[] = ['firstName', 'lastName', 'email', 'password'];
+const REQUIRED_FIELDS: (keyof NewStaff)[] = ['firstName', 'lastName', 'email'];
 
 const hasRequiredFields = (s: NewStaff) => REQUIRED_FIELDS.every((k) => s[k].trim() !== '');
 
-function TextField({ label, type = 'text', value, onChange, placeholder }: {
+function TextField({ label, type = 'text', value, onChange }: {
   label: string;
   type?: string;
   value: string;
   onChange: (v: string) => void;
-  placeholder?: string;
 }) {
   return (
     <div>
       <label className="block text-sm font-medium mb-1.5">{label}</label>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_CLASS} placeholder={placeholder} />
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_CLASS} />
     </div>
   );
 }
@@ -32,6 +32,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
   const createStaff = useCreateStaff();
   const [newStaff, setNewStaff] = useState<NewStaff>(EMPTY_STAFF);
   const [formError, setFormError] = useState<string | null>(null);
+  const [login, setLogin] = useState<LoginDetails | null>(null);
   const set = (key: keyof NewStaff) => (value: string) => setNewStaff({ ...newStaff, [key]: value });
 
   const resetForm = () => {
@@ -46,7 +47,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
 
   const handleAddStaff = () => {
     if (!hasRequiredFields(newStaff)) {
-      setFormError('First name, last name, email, and password are required.');
+      setFormError('First name, last name and email are required.');
       return;
     }
     createStaff.mutate(
@@ -55,13 +56,12 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
         lastName: newStaff.lastName,
         email: newStaff.email,
         phone: newStaff.phone,
-        password: newStaff.password,
         staffSubRole: newStaff.role,
         permissions: [],
       },
       {
-        onSuccess: () => {
-          toast.success(`${newStaff.firstName} ${newStaff.lastName} can sign in with ${newStaff.email}. Give them the password yourself: no email is sent.`);
+        onSuccess: ({ initialPassword }) => {
+          setLogin({ name: `${newStaff.firstName} ${newStaff.lastName}`, email: newStaff.email, phone: newStaff.phone, password: initialPassword, app: 'staff' });
           close();
         },
         onError: (err: unknown) => {
@@ -70,6 +70,8 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
       },
     );
   };
+
+  if (login) return <LoginDetailsModal title="Staff member added" details={login} onClose={() => setLogin(null)} />;
 
   return (
     <Modal
@@ -94,7 +96,7 @@ export function AddStaffModal({ open, onClose }: { open: boolean; onClose: () =>
         </div>
         <TextField label="Email" type="email" value={newStaff.email} onChange={set('email')} />
         <TextField label="Phone" type="tel" value={newStaff.phone} onChange={set('phone')} />
-        <TextField label="Initial Password" type="password" value={newStaff.password} onChange={set('password')} placeholder="You give it to them" />
+        <p className="text-xs text-muted-foreground">{FIRST_PASSWORD_HINT}</p>
         <div>
           <label className="block text-sm font-medium mb-1.5">Role</label>
           <select value={newStaff.role} onChange={(e) => setNewStaff({ ...newStaff, role: e.target.value })} className={INPUT_CLASS}>

@@ -5,16 +5,17 @@ import { toast } from 'sonner';
 import { PageHeader, StatusBadge, KpiCard, Modal, formatCurrency, formatDate } from '@gym360/ui';
 import { CreditCard, DollarSign, Plus, Receipt, Package, Edit, Trash2 } from 'lucide-react';
 import {
-  useMembershipPlans, useSessionPackageTemplates, useActivePackages, usePayments,
-  useCreatePayment, useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
+  useMembershipPlans, useSessionPackageTemplates, usePayments,
+  useVoidPayment, useCreateMembershipPlan, useUpdateMembershipPlan,
   useCreatePackageTemplate, useUpdatePackageTemplate,
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
 import { useRevenue } from '@/lib/hooks/useRevenue';
 import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
-import { usePtText } from '@/lib/pt-text';
+import { PackagesTable } from '@/components/billing/PackagesTable';
 import { revenueStats } from '@/lib/dashboard-stats';
+import { RecordPaymentModal } from '@/components/billing/RecordPaymentModal';
 import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 
 type MembershipPlan = {
@@ -77,7 +78,6 @@ function saveEntity<T extends { id: string; name: string }>(entity: T | null, op
 }
 
 export default function BillingPage() {
-  const pt = usePtText();
   const [activeTab, setActiveTab] = useState<(typeof tabs)[number]>('Payments');
   const [showRecordPayment, setShowRecordPayment] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
@@ -85,16 +85,13 @@ export default function BillingPage() {
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<SessionPackageTemplate | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
 
   const { data: plans = [] } = useMembershipPlans();
   const { data: templates = [] } = useSessionPackageTemplates();
-  const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
   const seesIncome = useRunsTheGym();
   const { data: monthlyRevenue = [] } = useRevenue();
   const { data: members = [] } = useMembers();
-  const createPayment = useCreatePayment();
   const voidPayment = useVoidPayment();
   const createPlan = useCreateMembershipPlan();
   const updatePlan = useUpdateMembershipPlan();
@@ -103,30 +100,6 @@ export default function BillingPage() {
 
   function showApiError(err: unknown, fallback: string) {
     toast.error(apiErrorMessage(err, fallback));
-  }
-
-  function submitPayment() {
-    const amount = parseFloat(paymentForm.amount);
-    if (!paymentForm.memberId) {
-      toast.error('Select a member.');
-      return;
-    }
-    if (!amount || amount <= 0) {
-      toast.error('Enter a valid amount.');
-      return;
-    }
-    const member = members.find((m) => m.id === paymentForm.memberId);
-    createPayment.mutate(
-      { memberId: paymentForm.memberId, amount, method: paymentForm.method, type: paymentForm.type },
-      {
-        onSuccess: () => {
-          toast.success(`Payment of ${formatCurrency(amount)} recorded for ${member?.name}.`);
-          setPaymentForm({ memberId: '', amount: '', type: 'Membership', method: 'Cash' });
-          setShowRecordPayment(false);
-        },
-        onError: (err) => showApiError(err, 'Failed to record payment.'),
-      },
-    );
   }
 
   function openNewPlan() {
@@ -417,47 +390,7 @@ export default function BillingPage() {
             </div>
           </div>
 
-          {/* Active Packages */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold">Active Packages ({activePackages.length})</h3>
-              <button
-                onClick={() => setShowAssignModal(true)}
-                className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                <Plus className="h-3.5 w-3.5" /> Assign to member
-              </button>
-            </div>
-            <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/50">
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Member</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Template</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">{pt.sessions}</th>
-                    <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Expires</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activePackages.map((pk) => (
-                    <tr key={pk.id} className="border-b last:border-0 hover:bg-muted/50">
-                      <td className="py-2.5 px-4 font-medium">{pk.memberName}</td>
-                      <td className="py-2.5 px-4">{pk.templateName}</td>
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 w-20 rounded-full bg-muted overflow-hidden">
-                            <div className="h-full bg-primary" style={{ width: `${(pk.remaining / pk.total) * 100}%` }} />
-                          </div>
-                          <span className="text-xs text-muted-foreground">{pt.sessionsLeft(pk)}</span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-4">{formatDate(pk.expiresAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <PackagesTable onSell={() => setShowAssignModal(true)} />
         </div>
       )}
 
@@ -548,50 +481,7 @@ export default function BillingPage() {
         templates={templates}
       />
 
-      {/* Record Payment Modal */}
-      <Modal
-        open={showRecordPayment}
-        onClose={() => setShowRecordPayment(false)}
-        title="Record Payment"
-        size="md"
-        footer={
-          <>
-            <button onClick={() => setShowRecordPayment(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={submitPayment} disabled={createPayment.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Record Payment</button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Member</label>
-            <select value={paymentForm.memberId} onChange={(e) => setPaymentForm({ ...paymentForm, memberId: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="">Select member...</option>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Amount (EGP)</label>
-            <input type="number" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Payment Type</label>
-            <select value={paymentForm.type} onChange={(e) => setPaymentForm({ ...paymentForm, type: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="Membership">Membership</option>
-              <option value="SessionPackage">Session Package</option>
-              <option value="Product">Product</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Payment Method</label>
-            <select value={paymentForm.method} onChange={(e) => setPaymentForm({ ...paymentForm, method: e.target.value })} className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm">
-              <option value="Cash">Cash</option>
-              <option value="Card">Card</option>
-              <option value="Online">Online</option>
-              <option value="BankTransfer">Bank Transfer</option>
-            </select>
-          </div>
-        </div>
-      </Modal>
+      <RecordPaymentModal open={showRecordPayment} onClose={() => setShowRecordPayment(false)} members={members} />
     </div>
   );
 }

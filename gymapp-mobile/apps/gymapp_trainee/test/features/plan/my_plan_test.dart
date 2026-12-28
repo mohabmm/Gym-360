@@ -20,13 +20,13 @@ Map<String, dynamic> _firstDayDone() {
   return json;
 }
 
-PlanWorkoutModel _workout(String id, {String source = 'CoachSession', bool isVoided = false}) => PlanWorkoutModel(
+PlanWorkoutModel _workout(String id, {String source = 'CoachSession', bool isVoided = false, int sets = 6}) => PlanWorkoutModel(
       id: id,
       clientId: id,
       dayKey: 'w1a',
       dayTitle: 'Day $id',
       completedOn: DateTime(2026, 11, 22),
-      setsDone: 6,
+      setsDone: sets,
       source: source,
       isVoided: isVoided,
     );
@@ -73,6 +73,14 @@ void _weekTests() {
 }
 
 void _progressTests() {
+  testWidgets('a workout with the coach counts no sets where none are kept, and no empty "weights" is promised', (tester) async {
+    await _openProgress(tester, PlanProgressModel(history: [_workout('A', sets: 0)]));
+
+    expect(find.textContaining('Day A'), findsOneWidget);
+    expect(find.textContaining('0 sets'), findsNothing);
+    expect(find.text('Weights'), findsNothing, reason: 'weights from sessions are on "My progress"');
+  });
+
   testWidgets('shows each lift from its first weight to the latest, the best and what went up', (tester) async {
     await _openProgress(tester, PlanProgressModel(exercises: [_lift('Squat', [40, 50, 47.5]), _lift('Row', [30, 30])]));
 
@@ -96,10 +104,10 @@ void _progressTests() {
     expect(find.text('With coach'), findsOneWidget);
   });
 
-  testWidgets('before the first session says the coach fills it in', (tester) async {
+  testWidgets('before the first session says no workout is done yet', (tester) async {
     await _openProgress(tester, const PlanProgressModel());
 
-    expectTexts(['No plan workouts done yet', 'Once your coach logs your weights in sessions, your progress shows here']);
+    expectTexts(['No plan workouts done yet']);
   });
 }
 

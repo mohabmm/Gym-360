@@ -47,13 +47,16 @@ internal sealed record ServerAddress
     private string PathAbout(AnswersAbout about)
     {
         // What the platform does to a whole gym (close it, switch its plan) is asked about a gym that is not
-        // there, and taking a member off the list about somebody who is not on it: the rest needs both.
+        // there, and taking a member or a coach off the list about somebody who is not on it: the rest needs both.
         var isAboutTheGymItself = !IsRead && Path.Contains("/admin/");
-        Guid? Known(string name) => isAboutTheGymItself || (Method == "DELETE" && name == "memberId") ? null : about.IdOf(name);
+        Guid? Known(string name) => isAboutTheGymItself || TakesOffTheList(name) ? null : about.IdOf(name);
 
         return Regex.Replace(Path, @"\{(?<name>\w+)[^{}]*(\{[^}]*\}[^{}]*)*\}",
             part => Known(part.Groups["name"].Value) is { } id ? id.ToString() : AnswersAbout.Other(part.Value));
     }
+
+    private bool TakesOffTheList(string name) =>
+        (Method == "DELETE" && name == "memberId") || (Path.EndsWith("/reject") && name == "trainerId");
 
     private string LinkQuestions(AnswersAbout about) => string.Join('&',
         from name in Questions

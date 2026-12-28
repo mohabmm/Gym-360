@@ -7,24 +7,33 @@ namespace GymApp.Modules.Gyms.Infrastructure.Services;
 
 internal sealed class GymMemberDirectory : IGymMemberDirectory
 {
+    /// <summary>The numbers we give are 0001, 0002, …</summary>
+    private const int NumberLength = 4;
+
     private readonly GymsDbContext _dbContext;
 
     public GymMemberDirectory(GymsDbContext dbContext) => _dbContext = dbContext;
 
     public async Task<Guid?> FindMemberIdByNumberAsync(Guid gymId, string memberNumber, CancellationToken cancellationToken)
     {
-        var trimmed = memberNumber.Trim();
-        var withPrefix = trimmed.StartsWith("M-", StringComparison.OrdinalIgnoreCase)
-            ? trimmed
-            : "M-" + trimmed;
-        var row = await _dbContext.GymMembers
+        var typed = AsTyped(memberNumber);
+        var spellings = Spellings(typed);
+        var found = await _dbContext.GymMembers
             .AsNoTracking()
-            .Where(m => m.GymId == gymId && (m.MemberNumber == trimmed || m.MemberNumber == withPrefix))
-            .Select(m => new { m.MemberId })
-            .FirstOrDefaultAsync(cancellationToken);
+            .Where(m => m.GymId == gymId && spellings.Contains(m.MemberNumber))
+            .Select(m => new { m.MemberId, m.MemberNumber })
+            .ToListAsync(cancellationToken);
 
-        return row?.MemberId;
+        return found.OrderByDescending(m => string.Equals(m.MemberNumber, typed, StringComparison.OrdinalIgnoreCase)).FirstOrDefault()?.MemberId;
     }
+
+    /// <summary>The number as typed, an Arabic keyboard's ٤٢ read as 42.</summary>
+    private static string AsTyped(string memberNumber) =>
+        string.Concat(memberNumber.Trim().Select(c => char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : c));
+
+    /// <summary>Member 0042 says "42" at the desk, and M-1042 says "1042".</summary>
+    private static List<string> Spellings(string typed) =>
+        typed.StartsWith("M-", StringComparison.OrdinalIgnoreCase) ? [typed] : [typed, "M-" + typed, typed.PadLeft(NumberLength, '0')];
 
     public async Task<string> RegisterAsync(GymMemberRegistration registration, CancellationToken cancellationToken)
     {
@@ -81,6 +90,6 @@ internal sealed class GymMemberDirectory : IGymMemberDirectory
         foreach (var n in numbers)
             if (int.TryParse(n, out var v) && v > highest) highest = v;
 
-        return (highest + 1).ToString("D4");
+        return (highest + 1).ToString($"D{NumberLength}");
     }
 }

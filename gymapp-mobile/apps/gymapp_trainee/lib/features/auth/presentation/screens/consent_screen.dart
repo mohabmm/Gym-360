@@ -117,7 +117,7 @@ class ConsentScreen extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             isArabic
-                                ? 'أوافق على جمع ومعالجة بياناتي الشخصية بما في ذلك معلومات اللياقة البدنية والصحة لتوفير خدمات إدارة الصالة الرياضية.'
+                                ? 'أوافق على جمع ومعالجة بياناتي الشخصية بما في ذلك معلومات اللياقة البدنية والصحة لتوفير خدمات إدارة الجيم.'
                                 : 'I agree to the collection and processing of my personal data including fitness and health information to provide gym management services.',
                             style: theme.textTheme.bodySmall,
                           ),

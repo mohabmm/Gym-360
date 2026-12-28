@@ -103,11 +103,11 @@ public sealed class SuccessStory : Entity
     }
 
     /// <summary>
-    /// Whole weeks from the before photo to the after one. The member says which is which, so
+    /// The nearest number of weeks from the before photo to the after one. The member says which is which, so
     /// photos of one day, or with days the wrong way round, count none and the story shows none.
     /// </summary>
     private static int WeeksBetween(StoryPhoto before, StoryPhoto after) =>
-        Math.Max(0, after.Date.DayNumber - before.Date.DayNumber) / 7;
+        (Math.Max(0, after.Date.DayNumber - before.Date.DayNumber) + 3) / 7;
 
     private static string? Shorten(string? name)
     {

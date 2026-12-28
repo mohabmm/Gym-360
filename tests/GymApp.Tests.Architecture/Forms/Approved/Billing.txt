@@ -5,6 +5,7 @@ AssignSessionPackageCommand
   TemplateId: needed, a real one
   AssignedBy: needed, a real one
   ExpiresAt: optional, any day
+  PaymentMethod: optional, any length
 BulkUpdatePlanFeaturesCommand
   PlanId: needed, a real one
   Features: needed, at least one
@@ -79,6 +80,7 @@ RecordPaymentCommand
   RecordedBy: needed, a real one
   TrainerId: optional
   SessionCount: optional
+  PaymentId: optional
 RemoveGymFeatureOverrideCommand
   GymId: needed, a real one
   FeatureId: needed, a real one

@@ -37,14 +37,14 @@ function AnalyticsKpis({ kpis }: { kpis: PlatformKpis }) {
       <KpiCard value={kpis.totalGyms} label="Total Gyms" change={measured(kpis.activeGymsChange)} icon={<Building2 className="h-5 w-5" />} variant="info" />
       <KpiCard value={formatNumber(kpis.totalMembers)} label="Total Members" change={measured(kpis.memberGrowthRate)} icon={<Users className="h-5 w-5" />} variant="success" />
       <KpiCard value={kpis.totalTrainers} label="Total Trainers" change={measured(kpis.trainerGrowthRate)} icon={<Dumbbell className="h-5 w-5" />} />
-      <KpiCard value={formatCurrency(kpis.mrr)} label="MRR" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
+      <KpiCard value={formatCurrency(kpis.mrr)} label="Plan Prices per Month" change={measured(kpis.mrrChange)} icon={<DollarSign className="h-5 w-5" />} />
     </div>
   );
 }
 
 function CityRevenueCard({ data }: { data: { city: string; revenue: number }[] }) {
   return (
-    <ChartContainer title="Revenue by City" subtitle="Monthly revenue per city" className="lg:col-span-2">
+    <ChartContainer title="Plan Prices by City" subtitle="What the plans of each city's gyms cost per month" className="lg:col-span-2">
       <BarChart data={data} layout="vertical">
         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
         <XAxis type="number" tick={{ fontSize: 12 }} stroke="#94A3B8" tickFormatter={thousands} />

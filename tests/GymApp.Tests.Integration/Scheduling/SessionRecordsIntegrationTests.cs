@@ -97,7 +97,8 @@ public sealed class SessionRecordsIntegrationTests : BaseIntegrationTest
     public async Task Sessions_already_booked_are_taken_off_what_a_member_can_still_book()
     {
         var packages = GetService<ISessionPackageService>();
-        (await packages.GetBookableSessionsAsync(_member, _gym)).Should().Be(0);
+        await GymSeed.WithMembersAsync(Factory.Services, _gym, _member);
+        (await packages.GetBookableSessionsAsync(new MemberInGym(_gym, _member))).Should().Be(0);
         var ended = Package(6);
         ended.Expire();
         await SaveAsync(GetService<BillingDbContext>(), Package(2), Package(1), ended, Package(9, gym: Guid.NewGuid()));
@@ -106,13 +107,13 @@ public sealed class SessionRecordsIntegrationTests : BaseIntegrationTest
             Session.LogCompleted(Pair, At(-1), notes: null),
             Session.Create(Pair with { MemberId = Guid.NewGuid() }, At(1, 9), SessionType.PersonalTraining));
 
-        (await packages.GetBookableSessionsAsync(_member, _gym)).Should().Be(2, "three left, one of them booked");
-        (await packages.GetRemainingWithTrainerAsync(_member, _coach, _gym)).Should().Be(3);
-        (await packages.GetRemainingWithTrainerAsync(_member, Guid.NewGuid(), _gym)).Should().BeNull();
+        (await packages.GetBookableSessionsAsync(new MemberInGym(_gym, _member))).Should().Be(2, "three left, one of them booked");
+        (await packages.GetRemainingWithTrainerAsync(new SessionParticipants(_gym, _coach, _member))).Should().Be(3);
+        (await packages.GetRemainingWithTrainerAsync(new SessionParticipants(_gym, Guid.NewGuid(), _member))).Should().BeNull();
 
         await SaveAsync(GetService<SchedulingDbContext>(),
             Enumerable.Range(2, 3).Select(day => (object)Session.Create(Pair, At(day), SessionType.PersonalTraining)).ToArray());
-        (await packages.GetBookableSessionsAsync(_member, _gym)).Should().Be(0, "never below zero");
+        (await packages.GetBookableSessionsAsync(new MemberInGym(_gym, _member))).Should().Be(0, "never below zero");
     }
 
     [Fact]
