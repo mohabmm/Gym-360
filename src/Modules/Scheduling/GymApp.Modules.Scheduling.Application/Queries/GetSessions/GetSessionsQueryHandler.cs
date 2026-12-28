@@ -95,5 +95,7 @@ internal sealed class GetSessionsQueryHandler
             session.IsRecurring,
             session.CreatedAt,
             session.MemberConfirmation.ToString(),
-            session.IsQuickLog);
+            session.IsQuickLog,
+            MemberExertion: session.MemberLog?.PerceivedExertion,
+            MemberNote: session.MemberLog?.PersonalNotes);
 }

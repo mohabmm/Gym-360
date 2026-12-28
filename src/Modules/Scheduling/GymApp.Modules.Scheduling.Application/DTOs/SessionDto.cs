@@ -21,4 +21,7 @@ public sealed record SessionDto(
     string MemberConfirmation = "None",
     bool IsQuickLog = false,
     // What the member wrote when they said the session did not happen: sent to the desk's review list only.
-    string? DisputeReason = null);
+    string? DisputeReason = null,
+    // What the member said after it: how hard it was (1-10) and their note to the coach.
+    int? MemberExertion = null,
+    string? MemberNote = null);

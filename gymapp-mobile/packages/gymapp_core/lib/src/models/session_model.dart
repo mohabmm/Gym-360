@@ -40,6 +40,10 @@ class SessionModel with _$SessionModel {
 
     /// What the member wrote when they said it did not happen; the desk's review list only.
     String? disputeReason,
+
+    /// What the member said after it: how hard it was (1-10) and their note to the coach.
+    int? memberExertion,
+    String? memberNote,
   }) = _SessionModel;
 
   factory SessionModel.fromJson(Map<String, dynamic> json) =>

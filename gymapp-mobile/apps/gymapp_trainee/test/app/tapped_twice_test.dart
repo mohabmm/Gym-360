@@ -50,9 +50,13 @@ void main() {
           ],
         }
         ..[ApiEndpoints.packageTemplates] = <dynamic>[]
-        ..[ApiEndpoints.sessionById(const SessionId('x4'))] = sessionDetailJson('x4');
+        ..[ApiEndpoints.sessionById(const SessionId('x4'))] = {
+          ...sessionDetailJson('x4'),
+          'memberLog': {'id': 'm1', 'perceivedExertion': 5},
+        };
       await app.open(tester);
       await app.go(tester, from);
+      if (from.contains('feedback')) await app.tap(tester, find.byKey(const Key('star_4')));
       final answer = app.server.hold('POST', path);
 
       await _tapTwice(tester, button());

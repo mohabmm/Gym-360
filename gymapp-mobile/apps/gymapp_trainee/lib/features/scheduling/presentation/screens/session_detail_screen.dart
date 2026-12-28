@@ -12,6 +12,7 @@ import '../../../progress/presentation/widgets/member_session_recap.dart';
 import '../../../progress/presentation/widgets/member_voice_note_section.dart';
 import '../cancel_booking.dart';
 import '../providers/scheduling_providers.dart';
+import 'session_feedback_screen.dart';
 import '../session_status_l10n.dart';
 import '../widgets/pt_session_widgets.dart';
 import '../../../../core/last_data.dart';
@@ -202,16 +203,7 @@ class _Body extends ConsumerWidget {
             ),
           ),
         if (session.wasTrained) ...[
-          FilledButton.icon(
-            onPressed: session.memberLog?.rating != null
-                ? null
-                : () => context.push(AppRoutes.sessionFeedback
-                    .replaceFirst(':sessionId', session.id)),
-            icon: const Icon(Icons.rate_review_outlined),
-            label: Text(session.memberLog?.rating != null
-                ? (isArabic ? 'تم التقييم' : 'Already rated')
-                : (isArabic ? 'أضف تقييمك' : 'Add feedback')),
-          ),
+          _SayButton(session: session, isArabic: isArabic),
         ],
       ],
     );
@@ -574,6 +566,29 @@ class _Fact extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens the member's note (and stars, where the gym has them) for a session that was trained.
+class _SayButton extends ConsumerWidget {
+  final SessionDetailModel session;
+  final bool isArabic;
+
+  const _SayButton({required this.session, required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ratingsOn = ref.watch(coachRatingsOnProvider);
+    final said = session.memberLog;
+    final done = said.isComplete(ratingsOn: ratingsOn);
+    final ask = said.canRate(ratingsOn: ratingsOn)
+        ? (isArabic ? 'قيّم مدربك' : 'Rate your coach')
+        : (isArabic ? 'اكتب ملاحظة لمدربك' : 'Write your coach a note');
+    return FilledButton.icon(
+      onPressed: () => context.push(AppRoutes.sessionFeedback.replaceFirst(':sessionId', session.id)),
+      icon: const Icon(Icons.rate_review_outlined),
+      label: Text(done ? (isArabic ? 'رأيك اللي بعته' : 'What you sent') : ask),
     );
   }
 }

@@ -53,11 +53,7 @@ class MemberSessionRecap extends ConsumerWidget {
       actions: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SessionFeelRow(
-            sessionId: session.sessionId,
-            alreadySent: feedback != null,
-            alreadyRated: feedback?.rating != null,
-          ),
+          SessionFeelRow(sessionId: session.sessionId, said: feedback),
           TrialProgressStrip(summary: board.summary, strings: strings),
           const SizedBox(height: 12),
           OutlinedButton.icon(

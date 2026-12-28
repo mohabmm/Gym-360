@@ -562,6 +562,8 @@ class _SessionsTab extends StatelessWidget {
                         style: theme.textTheme.labelMedium),
                     Text(session.focus!),
                   ],
+                  const SizedBox(height: 8),
+                  SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
                   const SizedBox(height: 16),
                   // pt.voice_session_log: a voice report for a session logged earlier, too.
                   if (s == 'completed' &&
@@ -667,8 +669,13 @@ class _SessionRow extends StatelessWidget {
               .format(session.scheduledAt),
           style: theme.textTheme.titleSmall,
         ),
-        subtitle: Text(
-            '${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${session.durationMinutes} ${isArabic ? "دقيقة" : "min"} • ${sessionTypeLabel(session.sessionType, isArabic)}'),
+            SessionAnswerView(exertion: session.memberExertion, note: session.memberNote),
+          ],
+        ),
         trailing: Text(
           parent._statusLabel(status, isArabic),
           style: TextStyle(

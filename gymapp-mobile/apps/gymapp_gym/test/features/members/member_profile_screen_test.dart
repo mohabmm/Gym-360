@@ -65,6 +65,27 @@ void main() {
     expect(find.text('تعيين مدرب'), findsNothing);
   });
 
+  testWidgets('what the member said after their sessions is on their page, the newest first', (tester) async {
+    Map<String, Object?> session(String id, String at, [String? note]) => {
+          'id': id, 'gymId': 'g-1', 'trainerId': 't-1', 'memberId': 'm-1', 'scheduledAt': at, 'durationMinutes': 60,
+          'sessionType': 'PersonalTraining', 'status': 'Completed', 'createdAt': at,
+          if (note != null) ...{'memberExertion': 7, 'memberNote': note},
+        };
+    final server = _server()
+      ..answersGet(ApiEndpoints.sessions, {
+        'items': [
+          session('s1', '2026-12-01T16:00:00Z', 'المدرب اتأخر'),
+          session('s2', '2026-12-10T16:00:00Z', 'ركبتي وجعتني'),
+          session('s3', '2026-12-12T16:00:00Z'),
+        ],
+      });
+    await server.open(tester, _screen);
+
+    double at(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(find.text('رأي العميل بعد الحصص'), findsOneWidget);
+    expect(at('«ركبتي وجعتني»'), lessThan(at('«المدرب اتأخر»')));
+  });
+
   testWidgets('a role that may not sell, edit or remove gets none of those buttons', (tester) async {
     await _server().open(tester, _screen, role: 'unknown');
 

@@ -285,8 +285,7 @@ public sealed class Session : Entity
         if (Status != SessionStatus.Completed)
             return Result.Failure(SchedulingErrors.MemberLogRequiresCompletedSession);
 
-        var addsRating = MemberLog is { Rating: null } && details.Rating is not null;
-        if (MemberLog is not null && !addsRating)
+        if (MemberLog is not null && !MemberLog.IsCompletedBy(details))
             return Result.Failure(SchedulingErrors.MemberLogAlreadyExists);
 
         var validation = ValidateMemberLog(details);
@@ -295,7 +294,7 @@ public sealed class Session : Entity
 
         if (MemberLog is not null)
         {
-            MemberLog.AddRating(details);
+            MemberLog.Complete(details);
             return Result.Success();
         }
 

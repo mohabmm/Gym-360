@@ -16,6 +16,7 @@ import '../widgets/current_coach.dart';
 import '../widgets/member_package_money.dart';
 import '../widgets/assign_trainer_form.dart';
 import '../widgets/monthly_programs_card.dart';
+import '../widgets/session_answers_card.dart';
 import '../../../../core/close_screen.dart';
 import '../../../../core/desk_refresh.dart';
 
@@ -181,6 +182,7 @@ class MemberDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                 ],
                 if (canAssignTrainer) MemberPackageMoney(memberId: memberId),
+                if (flags.isEnabled(FeatureFlagKeys.ptDualSessionLogging)) SessionAnswersCard(memberId: memberId),
                 // pt.starter_plan: the desk opens the coach's monthly programs for this member.
                 if (flags.isEnabled(FeatureFlagKeys.ptStarterPlan)) ...[
                   MonthlyProgramsCard(memberId: memberId, isArabic: isArabic),
