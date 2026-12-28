@@ -9,11 +9,14 @@ export interface SessionCookie {
 }
 
 /** Puts a ready session in the browser, as if the person had signed in earlier. */
-export const useSession = (page: Page, { value, url, lang }: SessionCookie) =>
-  page.context().addCookies([
+export async function useSession(page: Page, { value, url, lang }: SessionCookie) {
+  // An open page still asks for its own session: an answer that lands after this would put the old person back.
+  if (page.url() !== 'about:blank') await page.goto('about:blank');
+  await page.context().addCookies([
     { name: 'next-auth.session-token', value, url, httpOnly: true },
     { name: 'gymapp_locale', value: lang, url },
   ]);
+}
 
 /**
  * The page as it is an hour after it was opened: it still holds the token it was given then, which has run
