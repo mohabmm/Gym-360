@@ -319,7 +319,7 @@ class _SettingsSection extends StatelessWidget {
           child: Text(
             title,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.primary,
+              color: context.linkText,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -355,7 +355,7 @@ class _SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: titleColor ?? theme.colorScheme.primary),
+      leading: Icon(icon, color: titleColor ?? context.linkText),
       title: Text(
         title,
         style: theme.textTheme.bodyMedium?.copyWith(

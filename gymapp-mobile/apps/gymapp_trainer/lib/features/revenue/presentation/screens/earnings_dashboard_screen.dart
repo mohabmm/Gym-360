@@ -102,7 +102,7 @@ class EarningsDashboardScreen extends ConsumerWidget {
                           _egp(record.rateApplied, isArabic),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
+                            color: context.linkText,
                           ),
                         ),
                       ),
