@@ -74,7 +74,7 @@ internal sealed class GetProfileQueryHandler : IQueryHandler<GetProfileQuery, Us
             user.LastName,
             user.ProfilePhotoUrl,
             user.DateOfBirth?.ToString("yyyy-MM-dd"),
-            user.Gender.ToString(),
+            user.ProfileGender.ToString(),
             user.Role.ToString(),
             user.Status.ToString(),
             user.Language.ToString(),

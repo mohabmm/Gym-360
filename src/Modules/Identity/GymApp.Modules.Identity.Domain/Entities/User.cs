@@ -7,6 +7,8 @@ namespace GymApp.Modules.Identity.Domain.Entities;
 
 public sealed class User : Entity
 {
+    private const string WomensSection = "Womens";
+
     private readonly List<GymMembership> _gymMemberships = new();
     private readonly List<RefreshToken> _refreshTokens = new();
 
@@ -106,6 +108,13 @@ public sealed class User : Entity
         UpdatedAt = DateTime.UtcNow;
         RaiseDomainEvent(new UserProfileUpdatedDomainEvent(Id));
     }
+
+    /// <summary>
+    /// What their profile says. Reception is never asked: everyone it adds is saved as a man, so
+    /// the women's section of the gym, which it does pick, decides first.
+    /// </summary>
+    public Gender ProfileGender =>
+        _gymMemberships.Any(m => m.Section == WomensSection) ? Gender.Female : Gender;
 
     public void ChangeGender(Gender gender)
     {

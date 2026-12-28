@@ -176,6 +176,19 @@ public sealed class UserTests
         return (user, user.LinkToGym(Guid.NewGuid(), role, null, memberNumbers?.Second));
     }
 
+    [Theory]
+    [InlineData("Womens", Gender.Female)]
+    [InlineData("Mens", Gender.Male)]
+    [InlineData(null, Gender.Male)]
+    public void A_woman_the_desk_put_in_the_womens_section_does_not_read_that_she_is_a_man(string? section, Gender shown)
+    {
+        // Reception is never asked: everyone it adds is saved as a man.
+        var member = CreateDefaultUser();
+        member.LinkToGym(Guid.NewGuid(), UserRole.Trainee, section, "0001");
+
+        member.ProfileGender.Should().Be(shown);
+    }
+
     [Fact]
     public void LinkToGym_ValidGym_ShouldAddMembershipAndRaiseEvent()
     {
