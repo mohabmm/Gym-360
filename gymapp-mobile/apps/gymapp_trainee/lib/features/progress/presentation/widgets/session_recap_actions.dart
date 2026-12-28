@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/reloads.dart';
 import '../../../../core/router.dart';
 import '../../../scheduling/presentation/providers/scheduling_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
@@ -39,12 +40,13 @@ class _SessionFeelRowState extends ConsumerState<SessionFeelRow> {
   Future<void> _send(int rpe) async {
     final isArabic = _ar(context);
     final messenger = ScaffoldMessenger.of(context);
+    final app = appOf(context);
     setState(() => _sending = rpe);
     try {
       await ref.read(schedulingRepositoryProvider).logMemberFeedback(widget.sessionId, {
         'perceivedExertion': rpe,
       });
-      ref.invalidate(sessionDetailProvider(widget.sessionId));
+      app.invalidate(sessionDetailProvider(widget.sessionId));
       if (mounted) setState(() => _sent = true);
     } catch (_) {
       messenger.showSnackBar(SnackBar(

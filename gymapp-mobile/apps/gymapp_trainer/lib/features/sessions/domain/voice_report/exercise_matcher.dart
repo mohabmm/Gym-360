@@ -45,6 +45,9 @@ class PhraseMatch {
   /// Only a muscle ("صدر"): a day's focus more than an exercise.
   final bool isOnlyMuscle;
 
+  /// Every idea of the words is in the exercise's name, so they name no other one.
+  final bool isWhole;
+
   const PhraseMatch({
     this.exercise,
     this.certainty = NameMatch.none,
@@ -53,6 +56,7 @@ class PhraseMatch {
     this.namesMovement = false,
     this.standsAlone = false,
     this.isOnlyMuscle = false,
+    this.isWhole = false,
   });
 
   bool get isExercise => exercise != null || (isOnlyMuscle && unknownWords == 0);
@@ -69,7 +73,7 @@ class ExerciseMatcher {
   static const _muscles = {'chest', 'back', 'shoulder', 'bicep', 'tricep', 'leg', 'glute', 'core', 'cardio', 'lat'};
   static const _details = {
     ..._muscles, 'dumbbell', 'barbell', 'machine', 'cable', 'seated', 'standing', 'single', 'arm', 'wide', 'close', //
-    'grip', 'reverse', 'side', 'front', 'smith', 'kettlebell', 'rope', 'up', 'walking',
+    'grip', 'bodyweight', 'reverse', 'side', 'front', 'incline', 'decline', 'hanging', 'lying', 'smith', 'kettlebell', 'rope', 'up', 'walking',
   };
 
   static const _minCover = 0.6;
@@ -125,6 +129,7 @@ class ExerciseMatcher {
       ],
       unknownWords: unknown,
       namesMovement: namesMovement,
+      isWhole: covered,
       standsAlone: namesMovement || (usual != null && !spellingGuess),
     );
   }
@@ -163,10 +168,14 @@ class _Entry {
 
   static const _skip = {'تمرين', 'علي', 'مع', 'من', 'the', 'of', 'with', 'عند', 'بوضع', 'في'};
 
-  static Set<String> _ideasOf(String name) => {
-        for (final p in ExerciseLexicon.read(ArabicWords.split(name).where((w) => !_skip.contains(w)).toList()))
-          ...p.ideas,
-      };
+  static Set<String> _ideasOf(String name) {
+    final words = ArabicWords.split(name);
+    return {
+      for (final p in ExerciseLexicon.read(words))
+        // "تمرين" says nothing alone, but "تمرين الضغط" is a push-up.
+        if (p.to - p.from > 1 || !_skip.contains(words[p.from])) ...p.ideas,
+    };
+  }
 
   /// How well [ideas] fits: every idea said should be in the name (or be its muscle or equipment),
   /// and the name should not add much that was not said.

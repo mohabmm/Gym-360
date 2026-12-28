@@ -1,3 +1,4 @@
+using GymApp.Common.Application.Messaging;
 using GymApp.Common.Application.Abstractions;
 using GymApp.Modules.Identity.Shared;
 using GymApp.Modules.Gyms.Application.Abstractions;
@@ -31,8 +32,8 @@ public class RecordCheckInCommandHandlerTests
         _clock.UtcNow.Returns(_ => DateTime.UtcNow);
         _sut = new RecordCheckInCommandHandler(
             _gymRepository,
-            _checkInRepository,
             new CheckInEligibilityChecker(_memberDirectory, _gymMemberRepository, _checkInRepository, _clock),
+            new CheckInRecorder(_checkInRepository, Substitute.For<IIntegrationEventPublisher>()),
             _userProfileLookup,
             _unitOfWork);
     }

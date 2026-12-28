@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, type MutableRefObject, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
-import { useSignalR, useInvalidateQueries, configureApiClient } from '@gym360/ui';
+import { configureApiClient } from '@gym360/ui';
 
 type SessionStatus = ReturnType<typeof useSession>['status'];
 
@@ -78,47 +78,6 @@ function ApiClientConfigurator({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function SignalRProvider({ children }: { children: ReactNode }) {
-  const { invalidate } = useInvalidateQueries();
-  const { data: session } = useSession();
-  const [isSuspended, setIsSuspended] = useState(false);
-
-  const { on, off } = useSignalR({
-    hubUrl: `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace(/\/api\/v\d+$/, '')}/hubs/config`,
-    accessToken: session?.accessToken,
-    autoReconnect: true,
-  });
-
-  useEffect(() => {
-    const handleConfigUpdate = () => {
-      invalidate(['plan-features']);
-      invalidate(['plans']);
-      invalidate(['features']);
-      invalidate(['gyms']);
-    };
-
-    const handleGymSuspended = () => {
-      setIsSuspended(true);
-    };
-
-    const handleGymReactivated = () => {
-      setIsSuspended(false);
-    };
-
-    on('config_updated', handleConfigUpdate);
-    on('gym_suspended', handleGymSuspended);
-    on('gym_reactivated', handleGymReactivated);
-
-    return () => {
-      off('config_updated', handleConfigUpdate);
-      off('gym_suspended', handleGymSuspended);
-      off('gym_reactivated', handleGymReactivated);
-    };
-  }, [on, off, invalidate]);
-
-  return <>{children}</>;
-}
-
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -136,9 +95,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
       <QueryClientProvider client={queryClient}>
-        <ApiClientConfigurator>
-          <SignalRProvider>{children}</SignalRProvider>
-        </ApiClientConfigurator>
+        <ApiClientConfigurator>{children}</ApiClientConfigurator>
       </QueryClientProvider>
     </SessionProvider>
   );

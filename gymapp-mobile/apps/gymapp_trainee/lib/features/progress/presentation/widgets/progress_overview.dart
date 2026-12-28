@@ -405,7 +405,6 @@ class _BodySinceDayOne extends ConsumerWidget {
         .where((c) => c.first != c.latest)
         .toList();
     if (changes.isEmpty) return const SizedBox.shrink();
-    String unit(String u) => u == '%' ? '%' : ' $u';
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: AppCard(
@@ -428,7 +427,7 @@ class _BodySinceDayOne extends ConsumerWidget {
                     child:
                         Text(strings.metric(c.metric), style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
                 Text('${c.first.compact} ${_t(context, '←', '→')} ', style: text.bodySmall?.copyWith(color: context.mutedText)),
-                Text('${c.latest.compact}${unit(c.unit)}',
+                Text(strings.value(c.latestValue),
                     style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(width: 8),
                 Container(

@@ -49,6 +49,9 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   String? _dietKey;
   bool _busy = false;
 
+  /// Goes up with every change to the form, so calories worked out for what was there before are dropped.
+  int _edits = 0;
+
   DietEditorStrings get _s => DietEditorStrings(Localizations.localeOf(context).languageCode == 'ar');
 
   @override
@@ -70,8 +73,10 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   Future<void> _calculate() async {
     final body = _body();
     if (body == null) return _snack(_s.fillAll);
+    final edits = _edits;
     await _run(() async {
       final target = await ref.read(dietApiProvider).calculate(body);
+      if (!mounted || edits != _edits) return;
       setState(() {
         _target = target;
         _dietKey = null;
@@ -87,6 +92,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
     final navigator = Navigator.of(context);
     await _run(() async {
       await ref.read(dietApiProvider).give(clientId: widget.clientId, dietKey: key, target: target);
+      if (!mounted) return;
       _snack(s.given);
       navigator.pop(true);
     });
@@ -120,6 +126,7 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
 
   void _changed(VoidCallback change) => setState(() {
         change();
+        _edits++;
         _target = null;
         _dietKey = null;
       });
@@ -128,44 +135,48 @@ class _DietBuilderScreenState extends ConsumerState<DietBuilderScreen> {
   Widget build(BuildContext context) {
     final s = _s;
     final target = _target;
-    return RtlScaffold(
-      isArabic: s.isArabic,
-      appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          _BodyForm(
-            s: s,
-            sex: _sex,
-            activity: _activity,
-            goal: _goal,
-            age: _age,
-            height: _height,
-            weight: _weight,
-            onSex: (v) => _changed(() => _sex = v),
-            onActivity: (v) => _changed(() => _activity = v),
-            onGoal: (v) => _changed(() => _goal = v),
-            onEdited: () => _changed(() {}),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            key: const Key('diet-calculate'),
-            onPressed: _busy ? null : _calculate,
-            icon: const Icon(Icons.calculate_outlined),
-            label: Text(s.calculate),
-          ),
-          if (target != null) ...[
+    return PopScope(
+      // While a diet is on its way: leaving then would hide whether it arrived, and invite giving it twice.
+      canPop: !_busy || _dietKey == null,
+      child: RtlScaffold(
+        isArabic: s.isArabic,
+        appBar: AppBar(title: Text(widget.onlyCalories ? s.calculator : s.giveDiet)),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          children: [
+            _BodyForm(
+              s: s,
+              sex: _sex,
+              activity: _activity,
+              goal: _goal,
+              age: _age,
+              height: _height,
+              weight: _weight,
+              onSex: (v) => _changed(() => _sex = v),
+              onActivity: (v) => _changed(() => _activity = v),
+              onGoal: (v) => _changed(() => _goal = v),
+              onEdited: () => _changed(() {}),
+            ),
             const SizedBox(height: 12),
-            _TargetCard(target: target, s: s),
-            const SizedBox(height: 12),
-            if (!widget.onlyCalories)
-              _DietPicker(goal: _goal, selected: _dietKey, s: s, onPick: (key) => setState(() => _dietKey = key)),
-            if (_dietKey != null) _DayPreview(dietKey: _dietKey!, calories: target.calories, s: s),
+            OutlinedButton.icon(
+              key: const Key('diet-calculate'),
+              onPressed: _busy ? null : _calculate,
+              icon: const Icon(Icons.calculate_outlined),
+              label: Text(s.calculate),
+            ),
+            if (target != null) ...[
+              const SizedBox(height: 12),
+              _TargetCard(target: target, s: s),
+              const SizedBox(height: 12),
+              if (!widget.onlyCalories)
+                _DietPicker(goal: _goal, selected: _dietKey, s: s, onPick: (key) => setState(() => _dietKey = key)),
+              if (_dietKey != null) _DayPreview(dietKey: _dietKey!, calories: target.calories, s: s),
+            ],
           ],
-        ],
+        ),
+        bottomNavigationBar: target == null ? null : _bar(s, target),
       ),
-      bottomNavigationBar: target == null ? null : _bar(s, target),
     );
   }
 

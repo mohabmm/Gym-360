@@ -50,30 +50,6 @@ class NotificationsRemoteDataSource {
       parser: _unreadCount,
     );
   }
-
-  /// BE GET /communication/notification-preferences — caller derived from JWT.
-  Future<NotificationPreferenceModel> getNotificationPreferences({
-    String? gymId,
-  }) async {
-    return _apiClient.get<NotificationPreferenceModel>(
-      ApiEndpoints.notificationPreferences,
-      queryParameters: {
-        if (gymId != null) 'gymId': gymId,
-      },
-      parser: (data) => NotificationPreferenceModel.fromJson(
-          data as Map<String, dynamic>),
-    );
-  }
-
-  /// BE PUT /communication/notification-preferences expects userId, gymId,
-  /// preferences list, quietHoursStart, quietHoursEnd.
-  Future<void> updateNotificationPreferences(
-      Map<String, dynamic> body) async {
-    await _apiClient.putVoid(
-      ApiEndpoints.notificationPreferences,
-      data: body,
-    );
-  }
 }
 
 /// Keys checked, in order, for the unread notifications count.

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../../core/providers.dart';
+import '../../../billing/presentation/package_numbers.dart';
 import '../providers/staff_provider.dart';
 import '../../../../core/error_text.dart';
 import '../../../../core/close_screen.dart';
@@ -56,8 +57,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           'lastName': _lastNameController.text.trim(),
           'email': _emailController.text.trim(),
           'password': _passwordController.text,
-          if (_phoneController.text.trim().isNotEmpty)
-            'phone': _phoneController.text.trim(),
+          'phone': PackageNumbers.western(_phoneController.text),
           'staffSubRole': _role,
         },
         parser: (_) {},
@@ -86,6 +86,8 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
     final password = _passwordController.text;
     return showDialog<void>(
       context: context,
+      // A tap beside it lost the only copy of the password.
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         title: Text(isArabic ? 'تمت إضافة الموظف' : 'Staff member added'),
         content: SelectableText(
@@ -109,8 +111,11 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
     );
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(

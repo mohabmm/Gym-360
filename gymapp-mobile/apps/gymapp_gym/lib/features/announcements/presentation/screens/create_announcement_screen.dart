@@ -90,8 +90,11 @@ class _CreateAnnouncementScreenState
     }
   }
 
+  /// Back stays shut while the form is being sent: leaving hid whether it was saved.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(canPop: !_loading, child: _page());
+
+  Widget _page() {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
@@ -111,7 +114,7 @@ class _CreateAnnouncementScreenState
                     label: isArabic ? 'العنوان' : 'Title',
                     hint: isArabic ? 'أدخل عنوان الاعلان' : 'Enter announcement title',
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   AppTextField(
@@ -120,7 +123,7 @@ class _CreateAnnouncementScreenState
                     hint: isArabic ? 'أدخل محتوى الاعلان' : 'Enter announcement content',
                     maxLines: 5,
                     validator: (v) =>
-                        v == null || v.isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
+                        v == null || v.trim().isEmpty ? (isArabic ? 'مطلوب' : 'Required') : null,
                   ),
                   const SizedBox(height: 16),
                   Text(

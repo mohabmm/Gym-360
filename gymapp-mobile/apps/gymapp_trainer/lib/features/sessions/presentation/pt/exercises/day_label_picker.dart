@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import 'session_exercises_draft.dart';
+
 /// Push / Pull / Legs … chips, the coach's own days this client trained before ([pastDays]:
 /// tap one to reuse it as a template), plus "Other" for a new custom label. Tapping the selected
 /// chip again clears the day.
@@ -49,27 +51,49 @@ class DayLabelPicker extends StatelessWidget {
   }
 
   Future<void> _askCustom(BuildContext context) async {
-    final controller = TextEditingController();
-    final label = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(isArabic ? 'اسم اليوم' : 'Day name'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 40,
-          decoration: InputDecoration(hintText: isArabic ? 'مثال: أكتاف وذراعين' : 'e.g. Shoulders & arms'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(isArabic ? 'تم' : 'Done'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+    final label = await showDialog<String>(context: context, builder: (_) => _DayNameDialog(isArabic: isArabic));
     if (label != null && label.isNotEmpty) onChanged(label);
+  }
+}
+
+/// Asks for the day's name. It owns its text: the dialog is still on screen, fading out, when its
+/// answer arrives, and text thrown away by then broke the page.
+class _DayNameDialog extends StatefulWidget {
+  final bool isArabic;
+
+  const _DayNameDialog({required this.isArabic});
+
+  @override
+  State<_DayNameDialog> createState() => _DayNameDialogState();
+}
+
+class _DayNameDialogState extends State<_DayNameDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = widget.isArabic;
+    return AlertDialog(
+      title: Text(isArabic ? 'اسم اليوم' : 'Day name'),
+      content: TextField(
+        controller: _name,
+        autofocus: true,
+        maxLength: SessionExercisesDraft.maxDayLabelLength,
+        decoration: InputDecoration(hintText: isArabic ? 'مثال: أكتاف وذراعين' : 'e.g. Shoulders & arms'),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(isArabic ? 'إلغاء' : 'Cancel')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _name.text.trim()),
+          child: Text(isArabic ? 'تم' : 'Done'),
+        ),
+      ],
+    );
   }
 }

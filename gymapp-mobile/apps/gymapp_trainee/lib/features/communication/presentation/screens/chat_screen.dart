@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/reloads.dart';
 import '../providers/communication_providers.dart';
+import '../sent_at_text.dart';
 
 /// Local prefix that marks an optimistic (not-yet-confirmed) message so the
 /// bubble can render a "sending" clock instead of a delivery tick.
@@ -218,10 +219,12 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
 
   /// Waits for the fresh list, so the optimistic copy is dropped without a flicker. A failure
   /// here is the list's to show: the message was sent, and calling it unsent had it sent twice.
-  Future<void> _reloadMessages() async {
-    ref.invalidate(messagesProvider(widget.conversationId));
+  Future<void> _reloadMessages(ProviderContainer app) async {
+    app
+      ..invalidate(messagesProvider(widget.conversationId))
+      ..invalidate(conversationsProvider);
     try {
-      await ref.read(messagesProvider(widget.conversationId).future);
+      await app.read(messagesProvider(widget.conversationId).future);
     } catch (_) {}
   }
 
@@ -229,6 +232,7 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
     final content = _messageController.text.trim();
     if (content.isEmpty) return;
 
+    final app = appOf(context);
     final myId = ref.read(authProvider).valueOrNull?.user?.id ?? '';
     final optimistic = MessageModel(
       id: '$_optimisticPrefix${DateTime.now().microsecondsSinceEpoch}',
@@ -252,16 +256,16 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
         conversationId: widget.conversationId,
         draft: MessageDraft(content),
       );
-      await _reloadMessages();
+      await _reloadMessages(app);
       if (!mounted) return;
       setState(() => _pending.removeWhere((m) => m.id == optimistic.id));
-      ref.invalidate(conversationsProvider);
       _scrollToBottom(animate: true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _pending.removeWhere((m) => m.id == optimistic.id);
-        _messageController.text = content;
+        // What they started to write meanwhile stays, under the one that did not go.
+        _messageController.text = [content, _messageController.text].where((t) => t.isNotEmpty).join('\n');
       });
       final isArabic = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -452,23 +456,6 @@ class _ConversationScreenState extends ConsumerState<_ConversationScreen> {
   }
 }
 
-/// Timestamp string for a chat bubble. Today's messages show just "h:mm a"
-/// so they stay compact; anything older carries an explicit date so the
-/// conversation doesn't ambiguously read "04:45" forever (BUG-10).
-String _formatSentAt(BuildContext context, DateTime sentAt) {
-  final now = DateTime.now();
-  final local = sentAt.toLocal();
-  final isToday = now.year == local.year &&
-      now.month == local.month &&
-      now.day == local.day;
-  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-  final locale = isArabic ? 'ar' : 'en';
-  if (isToday) {
-    return DateFormat('h:mm a', locale).format(local);
-  }
-  return DateFormat('MMM d, h:mm a', locale).format(local);
-}
-
 class _MessageBubble extends StatelessWidget {
   final MessageModel message;
   final bool isMe;
@@ -512,7 +499,7 @@ class _MessageBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _formatSentAt(context, message.sentAt),
+                  sentAtText(message.sentAt, isArabic: Localizations.localeOf(context).languageCode == 'ar'),
                   style: TextStyle(
                     fontSize: 11,
                     color: isMe

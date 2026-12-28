@@ -2,7 +2,6 @@ import '../utils/arabic_counts.dart';
 import 'exercise_progress_model.dart';
 import 'exercise_progress_strings.dart';
 import 'session_insights.dart';
-import 'session_summary_model.dart';
 
 /// Arabic-first labels for the "by session" view of the exercise board.
 extension SessionStrings on ExerciseProgressStrings {
@@ -10,31 +9,14 @@ extension SessionStrings on ExerciseProgressStrings {
 
   String get tabSessions => _s('الحصص', 'Sessions');
   String get tabExercises => _s('التمارين', 'Exercises');
-  String get coachSays => _s('مدربك يقول', 'Your coach says');
   String get effort => _s('المجهود', 'Effort');
   String get sessionDetails => _s('تفاصيل الحصة', 'Session details');
   String get vsLastTime => _s('عن المرة السابقة', 'vs last time');
   String get focus => _s('التركيز', 'Focus');
 
-  /// "Session 5 · 18/11 · Push Day · Trial"
-  String sessionHeading(SessionSummaryModel s) => [
-        session(s.sessionNumber),
-        date(s.date),
-        if (s.dayLabel != null) dayLabel(s.dayLabel),
-        if (s.isTrialSession) trial,
-      ].join(' · ');
-
   String bests(int n) => _s(ArabicNoun.records.of(n), n == 1 ? '1 new best' : '$n new bests');
   String improvedCount(int n) => _s(ArabicNoun.improved.of(n), '$n improved');
-  String targetsHitCount(int n) => _s('حققت ${ArabicNoun.targets.of(n)}', n == 1 ? '1 target hit' : '$n targets hit');
   String exercisesCount(int n) => _s(ArabicNoun.exercises.of(n), n == 1 ? '1 exercise' : '$n exercises');
-
-  /// Folded session: "4 exercises · 1 new best".
-  String collapsedLine(SessionRecap recap) => [
-        exercisesCount(recap.rows.length),
-        if (recap.personalBests > 0) bests(recap.personalBests),
-        if (recap.personalBests == 0 && recap.improved > 0) improvedCount(recap.improved),
-      ].join(' · ');
 
   /// "+2.5 kg", "+2 reps", "+10s", "First time", "Same as last time".
   String delta(ExerciseDelta d) {

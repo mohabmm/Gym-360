@@ -117,13 +117,8 @@ abstract class RoutePaths {
 /// built a new router each time, which threw the desk back to the dashboard out of a
 /// half-filled form (Add Member, Record Payment, …).
 class _FlagsRefresh extends ChangeNotifier {
-  /// The flags as they are now. Kept here and not read from the ref in the redirect: right after
-  /// a sign-in the redirect runs before the router is rebuilt, when the ref may not be used.
-  FeatureFlags flags;
-
-  _FlagsRefresh(Ref ref) : flags = ref.read(featureFlagsProvider) {
+  _FlagsRefresh(Ref ref) {
     ref.listen<FeatureFlags>(featureFlagsProvider, (previous, next) {
-      flags = next;
       if (!mapEquals(previous?.values, next.values)) notifyListeners();
     });
   }
@@ -131,6 +126,9 @@ class _FlagsRefresh extends ChangeNotifier {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
+  // The redirect outlives this ref: the router on screen still redirects once more right
+  // after a sign-in or sign-out, when a new router is about to take its place.
+  final container = ref.container;
   final flagsRefresh = _FlagsRefresh(ref);
   ref.onDispose(flagsRefresh.dispose);
 
@@ -141,7 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: flagsRefresh,
     redirect: (context, state) {
       // Read at redirect time: the flags as they are now, not as they were when the router was built.
-      final flags = flagsRefresh.flags;
+      final flags = container.read(featureFlagsProvider);
       final auth = authState.valueOrNull;
       final isLoggedIn = auth?.status == AuthStatus.authenticated;
       final isLoginPage = state.matchedLocation == RoutePaths.login;

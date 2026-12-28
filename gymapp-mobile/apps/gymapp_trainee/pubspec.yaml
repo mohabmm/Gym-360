@@ -50,6 +50,7 @@ dev_dependencies:
   json_serializable: ^6.7.1
   riverpod_generator: ^2.3.9
   flutter_lints: ^3.0.1
+  share_plus_platform_interface: ^6.1.0  # tests stand in for the share sheet
 
 flutter:
   uses-material-design: true

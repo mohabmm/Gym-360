@@ -1,83 +1,74 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StatusBadge, WeekHours, apiPut, DEFAULT_HOURS, GYMS as GYMS_ENDPOINTS, toOperatingHours, type DaySchedule } from '@gym360/ui';
-import { Clock, Shield, Users, CalendarDays, Plus, Trash2, Save } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CardSkeleton, StatusBadge, WeekHours, apiPut, DEFAULT_HOURS, GYMS as GYMS_ENDPOINTS, toOperatingHours } from '@gym360/ui';
+import { Clock, Shield, Users, CalendarDays, Plus, Trash2, Save, type LucideIcon } from 'lucide-react';
 import {
+  DEFAULT_POLICY,
+  DEFAULT_SECTIONS,
+  SECTION_NAMES,
   fetchGymSettings,
   newSeasonalOverride,
   type LoadedGymSettings,
-  type NoshowAction,
   type SectionType,
   type SeasonalOverride,
+  type SessionPolicy,
   NOSHOW_ACTIONS,
   sameOverrides,
 } from '@/lib/gym-settings';
 import { errorMessage } from '@/lib/gym-detail';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 
-type Props = {
-  gymId: string;
-  gymName: string;
-};
+type Notice = { text: string; refused: boolean };
 
 /** Saves one card at a time and shows, for a moment, how it went. */
 function useCardSave() {
-  const [saved, setSaved] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  function flash(msg: string, isError = false) {
-    setSaved(isError ? null : msg);
-    setSaveError(isError ? msg : null);
-    setTimeout(() => (isError ? setSaveError(null) : setSaved(null)), isError ? 5000 : 2500);
-  }
+  const say = (next: Notice) => {
+    setNotice(next);
+    // Only this notice goes away, not a newer one.
+    setTimeout(() => setNotice((now) => (now === next ? null : now)), next.refused ? 5000 : 2500);
+  };
 
   /** Saves one card and says how it went; false when the server refused. */
   const save = async (key: string, request: () => Promise<unknown>, done: string) => {
     setSavingKey(key);
     try {
       await request();
-      flash(done);
+      say({ text: done, refused: false });
       return true;
     } catch (err) {
-      flash(errorMessage(err, 'Could not save. Try again.'), true);
+      say({ text: errorMessage(err, 'Could not save. Try again.'), refused: true });
       return false;
     } finally {
       setSavingKey(null);
     }
   };
 
-  return { saved, saveError, savingKey, save };
+  return { notice, savingKey, save };
 }
 
-function SaveNotice({ saved, saveError }: { saved: string | null; saveError: string | null }) {
+function SaveNotice({ notice }: { notice: Notice | null }) {
+  if (!notice) return null;
   return (
-    <>
-      {saveError && (
-        <div role="alert" className="fixed top-4 right-4 z-50 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {saveError}
-        </div>
-      )}
-      {saved && (
-        <div className="fixed top-4 right-4 z-50 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-lg">
-          {saved}
-        </div>
-      )}
-    </>
+    <div
+      role={notice.refused ? 'alert' : 'status'}
+      className={`fixed top-4 right-4 z-50 rounded-lg ${notice.refused ? 'bg-red-600' : 'bg-emerald-600'} px-4 py-2 text-sm font-medium text-white shadow-lg`}
+    >
+      {notice.text}
+    </div>
   );
 }
 
 type SaveCard = ReturnType<typeof useCardSave>['save'];
 
 /** Special hours on screen, next to what the server has: only a real change is sent, and a refused one is undone. */
-function useSeasonalOverrides(gymId: string, save: SaveCard) {
-  const [overrides, setOverrides] = useState<SeasonalOverride[]>([]);
-  const onServer = useRef<SeasonalOverride[]>([]);
-
-  const show = useCallback((list: SeasonalOverride[]) => {
-    setOverrides(list);
-    onServer.current = list;
-  }, []);
+function useSeasonalOverrides(gymId: string, saved: SeasonalOverride[], save: SaveCard) {
+  const [overrides, setOverrides] = useState(saved);
+  const onServer = useRef(saved);
 
   const send = async (next: SeasonalOverride[], done: string) => {
     setOverrides(next);
@@ -88,7 +79,6 @@ function useSeasonalOverrides(gymId: string, save: SaveCard) {
 
   return {
     overrides,
-    show,
     add: () => send([...overrides, newSeasonalOverride(new Date())], 'Override added'),
     remove: (id: string) => send(overrides.filter((s) => s.id !== id), 'Override removed'),
     change: (id: string, patch: Partial<SeasonalOverride>) => setOverrides((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s))),
@@ -153,66 +143,110 @@ function SeasonalList({ overrides, onChange, onLeave, onRemove }: SeasonalListPr
   );
 }
 
-export function GymSettingsPanel({ gymId, gymName }: Props) {
-  const [hours, setHours] = useState<DaySchedule[]>(DEFAULT_HOURS);
+interface SettingsCardProps {
+  icon: LucideIcon;
+  title: string;
+  hint?: string;
+  /** The button of the card, at its top right. */
+  action: ReactNode;
+  children: ReactNode;
+}
 
-  // Q5: Session Policy
-  const [cancellationWindow, setCancellationWindow] = useState(24);
-  const [noshowThreshold, setNoshowThreshold] = useState(3);
-  const [noshowWindow, setNoshowWindow] = useState(30);
-  const [noshowAction, setNoshowAction] = useState<NoshowAction>('FlagOnly');
+function SettingsCard({ icon: Icon, title, hint, action, children }: SettingsCardProps) {
+  return (
+    <section className="rounded-xl border bg-card p-6 shadow-sm">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Icon className="h-4 w-4 text-muted-foreground" />
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
 
-  // Q31: Sections
-  const [sections, setSections] = useState<Record<SectionType, boolean>>({
-    Mens: true,
-    Womens: true,
-    Mixed: false,
-  });
+function SaveButton({ saving, onSave }: { saving: boolean; onSave: () => void }) {
+  return (
+    <button
+      onClick={onSave}
+      disabled={saving}
+      className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+    >
+      <Save className="h-3.5 w-3.5" /> {saving ? 'Saving...' : 'Save'}
+    </button>
+  );
+}
 
-  // Q32: Seasonal Hours (Ramadan etc.)
-  const { saved, saveError, savingKey, save } = useCardSave();
-  const seasonal = useSeasonalOverrides(gymId, save);
-  const showSeasonal = seasonal.show;
-  const [loaded, setLoaded] = useState(false);
+const FIELD = 'mt-1 w-full rounded-md border px-3 py-2 text-sm';
 
-  useEffect(() => {
-    let cancelled = false;
-    function apply({ hours: nextHours, policy, sections: nextSections, seasonal: overrides }: LoadedGymSettings) {
-      if (nextHours) setHours(nextHours);
-      if (policy) {
-        setCancellationWindow(policy.cancellationWindowHours);
-        setNoshowThreshold(policy.noshowThreshold);
-        setNoshowWindow(policy.noshowWindowDays);
-        setNoshowAction(policy.noshowAction as NoshowAction);
-      }
-      if (nextSections) setSections(nextSections);
-      if (overrides) showSeasonal(overrides);
-    }
-    async function load() {
-      try {
-        const loadedSettings = await fetchGymSettings(gymId);
-        if (!cancelled) apply(loadedSettings);
-      } finally {
-        if (!cancelled) setLoaded(true);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [gymId, showSeasonal]);
+type PolicyNumber = 'cancellationWindowHours' | 'noshowThreshold' | 'noshowWindowDays';
 
-  const updateHour = (idx: number, patch: Partial<DaySchedule>) => {
-    setHours((prev) => prev.map((h, i) => (i === idx ? { ...h, ...patch } : h)));
-  };
+const POLICY_NUMBERS: { key: PolicyNumber; label: string; min: number; max: number; hint?: string }[] = [
+  {
+    key: 'cancellationWindowHours',
+    label: 'Cancellation Window (hours)',
+    min: 0,
+    max: 168,
+    hint: "Cancellations made within this window will be deducted from the member's package.",
+  },
+  { key: 'noshowThreshold', label: 'No-show Threshold', min: 1, max: 20 },
+  { key: 'noshowWindowDays', label: 'No-show Window (days)', min: 1, max: 365 },
+];
 
-  const saveOperatingHours = () => {
-    return save('hours', () => apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: toOperatingHours(hours) }), 'Operating hours saved');
-  };
+function PolicyFields({ policy, onChange }: { policy: SessionPolicy; onChange: (policy: SessionPolicy) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {POLICY_NUMBERS.map(({ key, label, min, max, hint }) => (
+        <label key={key} className="block">
+          <span className="text-xs font-medium text-muted-foreground">{label}</span>
+          <input type="number" min={min} max={max} value={policy[key]} onChange={(e) => onChange({ ...policy, [key]: Number(e.target.value) })} className={FIELD} />
+          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+        </label>
+      ))}
+      <label className="block">
+        <span className="text-xs font-medium text-muted-foreground">Action on Threshold</span>
+        <select value={policy.noshowAction} onChange={(e) => onChange({ ...policy, noshowAction: e.target.value })} className={FIELD}>
+          {NOSHOW_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
 
-  const saveSessionPolicy = () => {
-    const policy = { cancellationWindowHours: cancellationWindow, noshowThreshold, noshowWindowDays: noshowWindow, noshowAction };
-    return save('policy', () => apiPut(GYMS_ENDPOINTS.SESSION_POLICY(gymId), policy), 'Session policy saved');
+type Sections = Record<SectionType, boolean>;
+
+function SectionBoxes({ sections, onChange }: { sections: Sections; onChange: (sections: Sections) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {(Object.keys(SECTION_NAMES) as SectionType[]).map((s) => (
+        <label key={s} className="flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer hover:bg-accent">
+          <input type="checkbox" checked={sections[s]} onChange={(e) => onChange({ ...sections, [s]: e.target.checked })} />
+          <div>
+            <div className="text-sm font-medium">{SECTION_NAMES[s]}</div>
+            <div className="text-xs text-muted-foreground">{sections[s] ? 'Enabled for member assignment' : 'Disabled'}</div>
+          </div>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** The gym's settings as they are saved now, ready to be changed. */
+function GymSettingsForm({ gymId, saved }: { gymId: string; saved: LoadedGymSettings }) {
+  const [hours, setHours] = useState(saved.hours ?? DEFAULT_HOURS);
+  const [policy, setPolicy] = useState(saved.policy ?? DEFAULT_POLICY);
+  const [sections, setSections] = useState(saved.sections ?? DEFAULT_SECTIONS);
+  const { notice, savingKey, save } = useCardSave();
+  const seasonal = useSeasonalOverrides(gymId, saved.seasonal, save);
+
+  const saveHours = () => save('hours', () => apiPut(GYMS_ENDPOINTS.OPERATING_HOURS(gymId), { hours: toOperatingHours(hours) }), 'Operating hours saved');
+
+  const savePolicy = () => {
+    const { cancellationWindowHours, noshowThreshold, noshowWindowDays, noshowAction } = policy;
+    return save('policy', () => apiPut(GYMS_ENDPOINTS.SESSION_POLICY(gymId), { cancellationWindowHours, noshowThreshold, noshowWindowDays, noshowAction }), 'Session policy saved');
   };
 
   const saveSections = () => {
@@ -220,155 +254,41 @@ export function GymSettingsPanel({ gymId, gymName }: Props) {
     return save('sections', () => apiPut(GYMS_ENDPOINTS.SECTIONS(gymId), { sections: enabled }), 'Sections saved');
   };
 
+  const addOverride = (
+    <button
+      onClick={seasonal.add}
+      disabled={savingKey === 'seasonal'}
+      className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
+    >
+      <Plus className="h-3.5 w-3.5" /> {savingKey === 'seasonal' ? 'Saving...' : 'Add override'}
+    </button>
+  );
+
   return (
     <div className="space-y-6">
-      <SaveNotice saved={saved} saveError={saveError} />
-
-      {/* Operating Hours */}
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Operating Hours</h3>
-          </div>
-          <button
-            onClick={saveOperatingHours}
-            disabled={savingKey === 'hours'}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> {savingKey === 'hours' ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+      <SaveNotice notice={notice} />
+      <SettingsCard icon={Clock} title="Operating Hours" action={<SaveButton saving={savingKey === 'hours'} onSave={saveHours} />}>
         <WeekHours week={hours} onChange={setHours} />
-      </section>
-
-      {/* Session Policy (Q5) */}
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Shield className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Session Policy</h3>
-            <span className="text-xs text-muted-foreground">(Q5 — configurable per gym)</span>
-          </div>
-          <button
-            onClick={saveSessionPolicy}
-            disabled={savingKey === 'policy'}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> {savingKey === 'policy' ? 'Saving...' : 'Save'}
-          </button>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">
-              Cancellation Window (hours)
-            </span>
-            <input
-              type="number"
-              min={0}
-              max={168}
-              value={cancellationWindow}
-              onChange={(e) => setCancellationWindow(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-            />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Cancellations made within this window will be deducted from the member's package.
-            </p>
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">No-show Threshold</span>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={noshowThreshold}
-              onChange={(e) => setNoshowThreshold(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">No-show Window (days)</span>
-            <input
-              type="number"
-              min={1}
-              max={365}
-              value={noshowWindow}
-              onChange={(e) => setNoshowWindow(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-muted-foreground">Action on Threshold</span>
-            <select
-              value={noshowAction}
-              onChange={(e) => setNoshowAction(e.target.value as NoshowAction)}
-              className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-            >
-              {NOSHOW_ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-            </select>
-          </label>
-        </div>
-      </section>
-
-      {/* Sections (Q31) */}
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Gym Sections</h3>
-            <span className="text-xs text-muted-foreground">(Q31)</span>
-          </div>
-          <button
-            onClick={saveSections}
-            disabled={savingKey === 'sections'}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> {savingKey === 'sections' ? 'Saving...' : 'Save'}
-          </button>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {(['Mens', 'Womens', 'Mixed'] as SectionType[]).map((s) => (
-            <label
-              key={s}
-              className="flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer hover:bg-accent"
-            >
-              <input
-                type="checkbox"
-                checked={sections[s]}
-                onChange={(e) => setSections((prev) => ({ ...prev, [s]: e.target.checked }))}
-              />
-              <div>
-                <div className="text-sm font-medium">{s === 'Mens' ? "Men's Floor" : s === 'Womens' ? "Women's Floor" : 'Mixed Floor'}</div>
-                <div className="text-xs text-muted-foreground">
-                  {sections[s] ? 'Enabled for member assignment' : 'Disabled'}
-                </div>
-              </div>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      {/* Seasonal Hours (Q32) */}
-      <section className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-muted-foreground" />
-            <h3 className="text-sm font-semibold">Seasonal Hour Overrides</h3>
-            <span className="text-xs text-muted-foreground">(Q32 — Ramadan, holidays, etc.)</span>
-          </div>
-          <button
-            onClick={seasonal.add}
-            disabled={savingKey === 'seasonal'}
-            className="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium hover:bg-accent disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" /> {savingKey === 'seasonal' ? 'Saving...' : 'Add override'}
-          </button>
-        </div>
+      </SettingsCard>
+      <SettingsCard icon={Shield} title="Session Policy" action={<SaveButton saving={savingKey === 'policy'} onSave={savePolicy} />}>
+        <PolicyFields policy={policy} onChange={setPolicy} />
+      </SettingsCard>
+      <SettingsCard icon={Users} title="Gym Sections" action={<SaveButton saving={savingKey === 'sections'} onSave={saveSections} />}>
+        <SectionBoxes sections={sections} onChange={setSections} />
+      </SettingsCard>
+      <SettingsCard icon={CalendarDays} title="Seasonal Hour Overrides" hint="(Ramadan, holidays, etc.)" action={addOverride}>
         <SeasonalList overrides={seasonal.overrides} onChange={seasonal.change} onLeave={seasonal.leave} onRemove={seasonal.remove} />
-        <p className="mt-3 text-xs text-muted-foreground">
-          Configured: {gymName} ({gymId.slice(0, 8)})
-        </p>
-      </section>
+      </SettingsCard>
     </div>
   );
+}
+
+/**
+ * Nothing can be changed before the saved settings are here: a save sends the whole card, so one made
+ * over made-up values would wipe the gym's own hours, rules or Ramadan times.
+ */
+export function GymSettingsPanel({ gymId }: { gymId: string }) {
+  const { data, isError, refetch } = useQuery({ queryKey: ['gym-settings', gymId], queryFn: () => fetchGymSettings(gymId), staleTime: 0, gcTime: 0 });
+  if (isError) return <LoadErrorBanner message="Could not load this gym's settings, so they cannot be changed now." onRetry={() => void refetch()} />;
+  return data ? <GymSettingsForm gymId={gymId} saved={data} /> : <CardSkeleton />;
 }

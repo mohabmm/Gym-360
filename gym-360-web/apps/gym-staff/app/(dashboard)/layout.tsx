@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { getSession, signOut, useSession } from 'next-auth/react';
 import { signOutFully } from '@/lib/sign-out';
 import { SidebarNav, LocaleToggle, ThemeToggle, GymSwitcher, getFeatureFlagService, type GymOption } from '@gym360/ui';
@@ -101,12 +102,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       router.refresh();
     } catch (e) {
       console.error('Failed to switch gym', e);
+      toast.error('Could not open that gym. Try again in a moment.');
     }
   };
 
   const gymName = session?.user?.gymName || (switcherGyms[0]?.name ?? '');
   const userName = session?.user?.name ?? 'Staff';
-  const staffSubRole = session?.user?.staffSubRole ?? 'owner';
+  const staffSubRole = session?.user?.staffSubRole ?? 'receptionist';
   const { isEnabled } = useStaffFlags();
   const navSections = staffNavSections(usePtText(), staffSubRole, isEnabled);
 

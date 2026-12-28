@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
-import 'providers.dart';
+import 'gym_suspended.dart';
 import 'router.dart';
 
 /// Shell screen providing bottom navigation and gym suspension overlay.

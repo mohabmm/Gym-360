@@ -139,7 +139,7 @@ class _AssignPackageScreenState extends ConsumerState<AssignPackageScreen> {
   }
 
   /// Member, coach and package are all picked.
-  bool get _allPicked => ![_member, _trainerId, _templateId].contains(null);
+  bool get _allPicked => ![_member, _trainerId, _template].contains(null);
 
   /// Back stays shut while a sale is on its way: leaving then hid whether it was saved.
   @override

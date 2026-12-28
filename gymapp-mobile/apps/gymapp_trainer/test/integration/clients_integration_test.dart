@@ -61,7 +61,6 @@ void _rosterTests() {
     final asked = t.requestWhere(method: 'GET', path: '/api/v1/gyms/$kGymId/members');
     expect(asked.q('trainerId'), kTrainerId, reason: 'without it the server answers with the whole gym');
     expect((clients.single.user.id, clients.single.user.phone), ('client-9', '+201001234567'));
-    expect(clients.single.goalTags, ['WeightLoss', 'Toning']);
     expect(container.read(clientNameByIdProvider), {'client-9': 'Mona Ali'});
   });
 }

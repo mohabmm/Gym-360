@@ -14,8 +14,10 @@ import '../../../sessions/presentation/pt/client_tile.dart';
 import '../../../sessions/presentation/pt/finished_packages.dart';
 import '../../../sessions/presentation/pt/pt_coach_widgets.dart';
 import '../widgets/client_exercise_progress_tab.dart';
+import '../widgets/client_intake_card.dart';
 import '../widgets/client_profile_labels.dart';
 import '../widgets/client_whatsapp_button.dart';
+import '../widgets/client_workouts_tab.dart';
 import '../../../plans/presentation/client_plan_tab.dart';
 import '../../../nutrition/diet/client_diet_tab.dart';
 
@@ -79,7 +81,9 @@ class _ClientDetailScreenState extends ConsumerState<ClientDetailScreen> {
         (
           'التمارين',
           'Workouts',
-          (d) => _WorkoutsTab(data: d, isArabic: isArabic)
+          (d) => d.workoutsFailed
+              ? _PartFailed(clientId: widget.clientId)
+              : ClientWorkoutsTab(assignments: d.workoutAssignments, isArabic: isArabic)
         ),
       if (on(FeatureFlagKeys.gymMemberRecords))
         (
@@ -230,6 +234,39 @@ class _PartFailed extends ConsumerWidget {
       );
 }
 
+/// In place of the package card: with nothing there, the client would look like one with no package.
+class _PackageFailed extends ConsumerWidget {
+  final String clientId;
+
+  const _PackageFailed({required this.clientId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: AppErrorWidget(
+          compact: true,
+          message: "Couldn't load the package. Try again.",
+          messageAr: 'ماقدرناش نحمّل الباقة. جرّب تاني.',
+          onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
+        ),
+      );
+}
+
+/// In place of the intake form: with nothing there, the coach would think the client has no injuries.
+class _IntakeFailed extends ConsumerWidget {
+  final String clientId;
+
+  const _IntakeFailed({required this.clientId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppErrorWidget(
+        compact: true,
+        message: "Couldn't load the client's injuries and health notes. Try again.",
+        messageAr: 'ماقدرناش نحمّل إصابات العميل وحالته الصحية. جرّب تاني.',
+        onRetry: () => ref.invalidate(clientDetailProvider(clientId)),
+      );
+}
+
 class _OverviewTab extends StatelessWidget {
   final ClientDetailData data;
   final bool isArabic;
@@ -245,42 +282,33 @@ class _OverviewTab extends StatelessWidget {
         children: [
           // Package or trial used up: say so before the coach tries to log a session.
           PackageFinishedNotice(memberId: data.user.id),
-          _ClientHeaderCard(user: data.user, isArabic: isArabic),
+          _ClientHeaderCard(user: data.user, fitnessLevel: data.intake?.fitnessLevel, isArabic: isArabic),
           const SizedBox(height: 16),
           if (data.activePackage case final package?) ...[
             _ActivePackageCard(package: package, count: data.runningPackages, isArabic: isArabic),
             const SizedBox(height: 16),
           ],
-          if (data.user.goals case final goals? when goals.isNotEmpty) ...[
-            _ChipSection(title: isArabic ? 'الأهداف' : 'Goals', labels: goals),
-            const SizedBox(height: 16),
-          ],
-          if (data.user.healthConditions case final conditions? when conditions.isNotEmpty)
-            _ChipSection(
-              title: isArabic ? 'الحالات الصحية' : 'Health Conditions',
-              labels: conditions,
-              color: AppColors.warning.withValues(alpha: 0.1),
-            ),
+          if (data.packageFailed) _PackageFailed(clientId: data.user.id),
+          if (data.intake case final intake?) ClientIntakeCard(form: intake, isArabic: isArabic),
+          if (data.intakeFailed) _IntakeFailed(clientId: data.user.id),
         ],
       ),
     );
   }
 }
 
-/// Who the client is: photo, name, email (always left to right) and level / gender in the
-/// coach's language.
+/// Who the client is: photo, name, email (always left to right) and level in the coach's language.
 class _ClientHeaderCard extends StatelessWidget {
   final UserModel user;
+  final String? fitnessLevel;
   final bool isArabic;
 
-  const _ClientHeaderCard({required this.user, required this.isArabic});
+  const _ClientHeaderCard({required this.user, required this.fitnessLevel, required this.isArabic});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final name = '${user.firstName} ${user.lastName}'.trim();
-    final level = user.fitnessLevel;
-    final gender = user.gender;
     return AppCard(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -299,19 +327,9 @@ class _ClientHeaderCard extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ],
-          if (level != null || gender != null) ...[
+          if (fitnessLevel case final level?) ...[
             const SizedBox(height: 12),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (level != null)
-                  Chip(label: Text(fitnessLevelLabel(level, isArabic)), avatar: const Icon(Icons.fitness_center, size: 16)),
-                if (gender != null)
-                  Chip(label: Text(genderLabel(gender, isArabic)), avatar: const Icon(Icons.person, size: 16)),
-              ],
-            ),
+            Chip(label: Text(fitnessLevelLabel(level, isArabic)), avatar: const Icon(Icons.fitness_center, size: 16)),
           ],
         ],
       ),
@@ -373,29 +391,6 @@ class _ActivePackageCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A titled group of chips (goals, health conditions).
-class _ChipSection extends StatelessWidget {
-  final String title;
-  final List<String> labels;
-  final Color? color;
-
-  const _ChipSection({required this.title, required this.labels, this.color});
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final label in labels) Chip(label: Text(label), backgroundColor: color)],
-          ),
-        ],
-      );
 }
 
 /// pt.progress_measurements: the client's progress since day one (same view as the member's).
@@ -709,50 +704,6 @@ class _SessionRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WorkoutsTab extends StatelessWidget {
-  final ClientDetailData data;
-  final bool isArabic;
-
-  const _WorkoutsTab({required this.data, required this.isArabic});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (data.workoutAssignments.isEmpty) {
-      return EmptyState(
-        icon: Icons.fitness_center,
-        title: isArabic ? 'لا توجد تمارين معينة' : 'No workouts assigned',
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: data.workoutAssignments.length,
-      itemBuilder: (context, index) {
-        final assignment = data.workoutAssignments[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const CircleAvatar(
-              child: Icon(Icons.fitness_center),
-            ),
-            title: Text(
-              assignment.workout?.name ?? (isArabic ? 'تمرين' : 'Workout'),
-              style: theme.textTheme.titleSmall,
-            ),
-            subtitle: Text(
-              assignment.scheduledDate != null
-                  ? DateFormat('dd/MM/yyyy').format(assignment.scheduledDate!)
-                  : (assignment.status ?? ''),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-          ),
-        );
-      },
     );
   }
 }

@@ -14,8 +14,10 @@ internal sealed class LogWorkoutCommandValidator : AbstractValidator<LogWorkoutC
         RuleFor(x => x.Sets).NotEmpty().WithMessage("At least one set is required.");
         // No unit is kilos; an unknown one is not, or 100 pounds would be kept as 100 kg.
         RuleForEach(x => x.Sets)
-            .Must(set => string.IsNullOrEmpty(set.WeightUnit) || IsWeightUnit(set.WeightUnit))
-            .WithMessage("The weight unit must be Kg or Lbs.");
+            .NotNull()
+            .Must(set => string.IsNullOrEmpty(set?.WeightUnit) || IsWeightUnit(set.WeightUnit))
+            .WithMessage("The weight unit must be Kg or Lbs.")
+            .ChildRules(set => set.RuleFor(s => s.Notes).MaximumLength(500));
         RuleFor(x => x.PerceivedExertion)
             .InclusiveBetween(1, 10).When(x => x.PerceivedExertion.HasValue)
             .WithMessage("Perceived exertion must be between 1 and 10.");

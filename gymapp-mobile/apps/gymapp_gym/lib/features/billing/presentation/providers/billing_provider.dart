@@ -65,17 +65,15 @@ final paymentsProvider = FutureProvider.autoDispose<
 
 /// Completed revenue for the selected period, added up by the server. Null when the answer
 /// carries no total: that is not a period with no revenue.
-final revenueTotalProvider = FutureProvider.autoDispose<double?>((ref) async {
-  final apiClient = ref.watch(apiClientProvider);
-  final range =
-      revenuePeriodRange(ref.watch(revenuePeriodProvider), DateTime.now());
-  return apiClient.get<double?>(
-    ApiEndpoints.revenue,
-    queryParameters: {'from': range.from, 'to': range.to},
-    parser: (data) =>
-        ((data as Map<String, dynamic>)['totalRevenue'] as num?)?.toDouble(),
-  );
-});
+final revenueTotalProvider = FutureProvider.autoDispose<double?>((ref) =>
+    fetchRevenueTotal(ref.watch(apiClientProvider), revenuePeriodRange(ref.watch(revenuePeriodProvider), DateTime.now())));
+
+/// Completed revenue between two days, both included.
+Future<double?> fetchRevenueTotal(ApiClient api, ({String from, String to}) range) => api.get<double?>(
+      ApiEndpoints.revenue,
+      queryParameters: {'from': range.from, 'to': range.to},
+      parser: (data) => ((data as Map<String, dynamic>)['totalRevenue'] as num?)?.toDouble(),
+    );
 
 final packageTemplatesProvider =
     FutureProvider.autoDispose<List<SessionPackageTemplateModel>>((ref) async {

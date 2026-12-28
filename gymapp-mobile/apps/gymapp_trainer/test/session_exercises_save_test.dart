@@ -19,8 +19,8 @@ final _logs = ApiEndpoints.sessionExerciseLogs(const SessionId('s3'));
 final _board = ApiEndpoints.clientExerciseProgress(kClient);
 final _save = find.widgetWithText(FilledButton, 'حفظ التمارين');
 
-/// Opens the exercises of session s3 (bench press 3×10 at 62.5 kg is saved for it) from a page.
-Future<void> _open(WidgetTester tester) async {
+/// Opens the exercises of [session] from a page. Bench press 3×10 at 62.5 kg is saved for s3.
+Future<void> _open(WidgetTester tester, {String session = 's3'}) async {
   tester.view.physicalSize = const Size(1080, 4000);
   tester.view.devicePixelRatio = 2.5;
   addTearDown(tester.view.reset);
@@ -38,7 +38,7 @@ Future<void> _open(WidgetTester tester) async {
             body: TextButton(onPressed: () => context.push('/exercises'), child: const Text('the client')),
           ),
         ),
-        GoRoute(path: '/exercises', builder: (_, __) => const SessionExercisesScreen(sessionId: 's3', clientId: kClientId)),
+        GoRoute(path: '/exercises', builder: (_, __) => SessionExercisesScreen(sessionId: session, clientId: kClientId)),
       ]),
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -113,5 +113,109 @@ void main() {
     await _tap(tester, find.descendant(of: find.byType(AppErrorWidget), matching: find.bySubtype<ButtonStyleButton>()));
     expect(find.text('Bench press'), findsOneWidget, reason: 'the recorded exercises, ready to edit');
     expect(_save, findsOneWidget);
+  });
+
+  _writtenByHandTests();
+  _leavingTests();
+}
+
+Future<void> _type(WidgetTester tester, String label, String text) async {
+  await tester.enterText(find.widgetWithText(TextFormField, label).last, text);
+  await tester.pump();
+}
+
+/// "12×40 (أول مرة)" for each set as it was sent, or "90s×10".
+List<String> _sentSets(Map item) => [
+      for (final s in (item['setEntries'] as List).cast<Map>())
+        '${s['seconds'] == null ? s['reps'] : '${s['seconds']}s'}×${s['weight']}${s['note'] == null ? '' : ' (${s['note']})'}',
+    ];
+
+void _writtenByHandTests() {
+  testWidgets('what the coach writes by hand arrives as written: day, sets, kilos, notes and the next target', (tester) async {
+    final logs = ApiEndpoints.sessionExerciseLogs(const SessionId('s9'));
+    t.adapter.onPost(logs, respond: (_) => t.adapter.ok(null));
+    await _open(tester, session: 's9');
+
+    await _tap(tester, find.text('أخرى…'));
+    await tester.enterText(find.byType(TextField).last, ' أكتاف وذراعين ');
+    await _tap(tester, find.text('تم'));
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'أكتاف وذراعين')).selected, isTrue);
+
+    await _type(tester, 'التمرين', 'Squat');
+    for (final (n, reps, kg) in [(1, '١٢', '40'), (2, '10', '٤٢٫٥'), (3, '8', '45')]) {
+      await _type(tester, 'عدات م$n', reps);
+      await _type(tester, 'كجم م$n', kg);
+    }
+    await _type(tester, 'ملاحظتك على م3', 'بمساعدة');
+    await _type(tester, 'ملاحظة عامة على التمرين', 'ركبته كويسة');
+    await _tap(tester, find.text('هدف الحصة القادمة'));
+    await _type(tester, 'العدات (مثال 8-12)', '٨-١٠');
+    await _type(tester, 'الوزن (كجم)', '50');
+
+    await _tap(tester, find.text('أضف تمرين'));
+    await _type(tester, 'التمرين', 'Plank');
+    await _tap(tester, find.text('وقت').last);
+    await _tap(tester, find.byTooltip('مجموعة أقل').last);
+    await _type(tester, 'وقت م1 (ث أو د:ث)', '1:30');
+    await _type(tester, 'وقت م2 (ث أو د:ث)', '45');
+    await _tap(tester, _save);
+
+    final body = _saves().single.bodyAsMap!;
+    final [squat, plank] = (body['items'] as List).cast<Map>();
+    expect((body['dayLabel'], squat['exerciseName'], squat['notes']), ('أكتاف وذراعين', 'Squat', 'ركبته كويسة'));
+    expect(_sentSets(squat), ['12×40.0', '10×42.5', '8×45.0 (بمساعدة)']);
+    expect(squat['target'], {'sets': null, 'reps': '8-10', 'weight': 50.0, 'seconds': null});
+    expect((plank['measure'], plank['target']), ('time', null));
+    expect(_sentSets(plank), ['90s×null', '45s×null']);
+  });
+
+  testWidgets('no name for the day, or changing your mind, leaves the day as it was', (tester) async {
+    await _open(tester, session: 's9');
+    for (final answer in ['إلغاء', 'تم']) {
+      await _tap(tester, find.text('أخرى…'));
+      await _tap(tester, find.text(answer));
+      expect(tester.takeException(), isNull);
+      expect(tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).where((c) => c.selected), isEmpty);
+    }
+  });
+}
+
+void _leavingTests() {
+  final back = find.byType(BackButton);
+
+  testWidgets('going back with exercises not saved asks first, and staying keeps them', (tester) async {
+    await _open(tester, session: 's9');
+    await _type(tester, 'التمرين', 'Squat');
+
+    await _tap(tester, back);
+    expect(find.text('التمارين اللي كتبتها لسه ماتحفظتش.'), findsOneWidget);
+    await _tap(tester, find.text('كمل كتابة'));
+    expect(find.text('Squat'), findsOneWidget);
+
+    await _tap(tester, back);
+    await _tap(tester, find.text('اخرج'));
+    expect(find.text('the client'), findsOneWidget);
+    expect(_saves(), isEmpty);
+  });
+
+  testWidgets('removing a saved exercise is a change too', (tester) async {
+    await _open(tester);
+    await _tap(tester, find.text('أضف تمرين'));
+    await _tap(tester, find.byTooltip('حذف').last);
+    await _tap(tester, back);
+    expect(find.text('التمارين اللي كتبتها لسه ماتحفظتش.'), findsOneWidget);
+  });
+
+  testWidgets('looking at what is saved, or at what a day filled in, does not ask', (tester) async {
+    await _open(tester);
+    await _tap(tester, back);
+    expect(find.text('the client'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, session: 's9');
+    await _tap(tester, find.text('يوم الدفع'));
+    expect(find.text('Bench press'), findsOneWidget);
+    await _tap(tester, back);
+    expect(find.text('the client'), findsOneWidget);
   });
 }

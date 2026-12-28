@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
@@ -82,22 +79,6 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _pickTheme(context, ref, themeMode, isArabic),
           ),
 
-          // Unit system
-          ListTile(
-            leading: const Icon(Icons.straighten),
-            title: Text(isArabic ? 'نظام القياس' : 'Unit System'),
-            subtitle: Text(_unitLabel(ref.watch(unitSystemProvider), isArabic)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _pickUnitSystem(
-              context,
-              ref,
-              ref.watch(unitSystemProvider),
-              isArabic,
-            ),
-          ),
-
-          const _TestModeSwitch(),
-
           // Notifications
           _SectionHeader(label: isArabic ? 'الإشعارات' : 'Notifications'),
           const _NotificationPreferencesSection(),
@@ -156,12 +137,6 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
-  String _unitLabel(UnitSystem unit, bool isArabic) {
-    return unit == UnitSystem.imperial
-        ? (isArabic ? 'إمبريالي' : 'Imperial')
-        : (isArabic ? 'متري' : 'Metric');
-  }
-
   Future<void> _pickLanguage(
       BuildContext context, WidgetRef ref, bool isArabic) async {
     final code = isArabic ? 'ar' : 'en';
@@ -207,29 +182,6 @@ class SettingsScreen extends ConsumerWidget {
             : picked == ThemeMode.dark
                 ? 'dark'
                 : 'system',
-      );
-    }
-  }
-
-  Future<void> _pickUnitSystem(BuildContext context, WidgetRef ref,
-      UnitSystem current, bool isArabic) async {
-    final picked = await showModalBottomSheet<UnitSystem>(
-      context: context,
-      builder: (ctx) => _RadioSheet<UnitSystem>(
-        title: isArabic ? 'نظام القياس' : 'Unit System',
-        groupValue: current,
-        options: [
-          (UnitSystem.metric, isArabic ? 'متري' : 'Metric'),
-          (UnitSystem.imperial, isArabic ? 'إمبريالي' : 'Imperial'),
-        ],
-      ),
-    );
-    if (picked != null) {
-      ref.read(unitSystemProvider.notifier).state = picked;
-      final box = Hive.box(StorageKeys.settingsBox);
-      await box.put(
-        StorageKeys.unitSystem,
-        picked == UnitSystem.imperial ? 'imperial' : 'metric',
       );
     }
   }
@@ -297,8 +249,8 @@ class SettingsScreen extends ConsumerWidget {
         title: Text(isArabic ? 'حذف الحساب' : 'Delete Account',
             style: const TextStyle(color: Colors.red)),
         content: Text(isArabic
-            ? 'هذا الإجراء لا يمكن التراجع عنه. سيتم حذف جميع بياناتك نهائياً. هل أنت متأكد؟'
-            : 'This action cannot be undone. All your data will be permanently deleted. Are you sure?'),
+            ? 'حسابك هيتقفل دلوقتي ومش هينفع ترجعه، وحصصك الجاية هتتلغي. لو عايز بياناتك القديمة تتمسح كمان، اطلب ده من الجيم. متأكد؟'
+            : 'Your account closes now and cannot be opened again, and your coming sessions are cancelled. To have your old data erased as well, ask the gym. Are you sure?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -646,10 +598,8 @@ class _NotificationPreferencesSheetState
   }
 }
 
-/// PDPL consent categories presented to the trainee. The backend only exposes
-/// a POST /identity/consent endpoint (no GET), so we render a static list of
-/// the consent types the product supports; toggling a row records the user's
-/// choice through the existing POST.
+/// PDPL consent categories presented to the trainee: the server keeps the choices, the app names
+/// the kinds the product supports.
 class _ConsentOption {
   final String type;
   final String labelEn;
@@ -714,27 +664,13 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
   };
   final Set<String> _saving = <String>{};
 
-  @override
-  void initState() {
-    super.initState();
-    _loadSaved();
-  }
+  /// The choices are the member's own only once the server has answered: before that, or when it
+  /// could not, all-off would tell them they share nothing.
+  late Future<void> _saved = _loadSaved();
 
-  /// Shows the choices the member already saved, instead of all-off.
   Future<void> _loadSaved() async {
-    try {
-      final saved = await ref.read(settingsRepositoryProvider).getConsents();
-      if (!mounted) return;
-      setState(() {
-        for (final c in saved) {
-          if (_state.containsKey(c.consentType) &&
-              !_saving.contains(c.consentType)) {
-            _state[c.consentType] = c.isGranted;
-          }
-        }
-      });
-    } catch (_) {
-      // Keep the defaults; the member can still change each choice.
+    for (final c in await ref.read(settingsRepositoryProvider).getConsents()) {
+      if (_state.containsKey(c.consentType)) _state[c.consentType] = c.isGranted;
     }
   }
 
@@ -807,23 +743,22 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
             ),
             const SizedBox(height: 8),
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: _consentOptions.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final option = _consentOptions[i];
-                  final isGranted = _state[option.type] ?? false;
-                  final isBusy = _saving.contains(option.type);
-                  return SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(isArabic ? option.labelAr : option.labelEn),
-                    subtitle: Text(
-                      isArabic ? option.descriptionAr : option.descriptionEn,
-                    ),
-                    value: isGranted,
-                    onChanged: isBusy ? null : (v) => _toggle(option, v),
-                  );
+              child: FutureBuilder<void>(
+                future: _saved,
+                builder: (context, saved) {
+                  if (saved.connectionState != ConnectionState.done) {
+                    return const Center(heightFactor: 3, child: CircularProgressIndicator());
+                  }
+                  if (saved.hasError) {
+                    return AppErrorWidget(
+                      compact: true,
+                      message: isArabic ? 'تعذّر تحميل اختياراتك' : 'Could not load your choices',
+                      onRetry: () => setState(() {
+                        _saved = _loadSaved();
+                      }),
+                    );
+                  }
+                  return _choices(isArabic);
                 },
               ),
             ),
@@ -832,6 +767,22 @@ class _ConsentSettingsSheetState extends ConsumerState<_ConsentSettingsSheet> {
       ),
     );
   }
+
+  Widget _choices(bool isArabic) => ListView.separated(
+        shrinkWrap: true,
+        itemCount: _consentOptions.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (_, i) {
+          final option = _consentOptions[i];
+          return SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(isArabic ? option.labelAr : option.labelEn),
+            subtitle: Text(isArabic ? option.descriptionAr : option.descriptionEn),
+            value: _state[option.type] ?? false,
+            onChanged: _saving.contains(option.type) ? null : (v) => _toggle(option, v),
+          );
+        },
+      );
 }
 
 /// Read-only profile summary shown from the Settings → user-card tap.
@@ -992,25 +943,3 @@ String genderLabel(String? gender, bool isArabic) => switch (gender?.trim().toLo
       null || '' => '—',
       _ => gender!,
     };
-
-/// The QA switch that bypasses time-based limits. Members never see it: it only shows in a
-/// debug build. A value saved earlier still applies; only the switch is hidden.
-class _TestModeSwitch extends ConsumerWidget {
-  const _TestModeSwitch();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!kDebugMode) return const SizedBox.shrink();
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return SwitchListTile(
-      secondary: const Icon(Icons.bug_report_outlined),
-      title: Text(isArabic ? 'وضع الاختبار' : 'Test Mode'),
-      subtitle: Text(isArabic ? 'تجاوز قيود الوقت (للاختبار فقط)' : 'Bypass time-based limits (QA only)'),
-      value: ref.watch(testModeProvider),
-      onChanged: (v) async {
-        ref.read(testModeProvider.notifier).state = v;
-        await Hive.box(StorageKeys.settingsBox).put(StorageKeys.testMode, v);
-      },
-    );
-  }
-}

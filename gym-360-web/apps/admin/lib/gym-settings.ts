@@ -6,8 +6,11 @@ export const NOSHOW_ACTIONS = [
   { value: 'NotifyTrainer', label: 'Notify the coach' },
   { value: 'SuspendBooking', label: 'Suspend booking' },
 ] as const;
-export type NoshowAction = (typeof NOSHOW_ACTIONS)[number]['value'];
 export type SectionType = 'Mens' | 'Womens' | 'Mixed';
+
+export const SECTION_NAMES: Record<SectionType, string> = { Mens: "Men's Floor", Womens: "Women's Floor", Mixed: 'Mixed Floor' };
+/** What a gym that never saved its sections starts from. */
+export const DEFAULT_SECTIONS: Record<SectionType, boolean> = { Mens: true, Womens: true, Mixed: false };
 
 /** Opening hours of one weekday, as the API sends and takes them. */
 export type SpecialDay = { dayOfWeek: string; openTime: string; closeTime: string; isClosed: boolean };
@@ -29,6 +32,9 @@ export type SessionPolicy = {
   noshowAction: string;
 };
 
+/** The rules a gym follows until it saves its own (the server's own defaults). */
+export const DEFAULT_POLICY: SessionPolicy = { cancellationWindowHours: 24, noshowThreshold: 3, noshowWindowDays: 30, noshowAction: 'FlagOnly' };
+
 /** A one-day period starting today, for the admin to rename and stretch. */
 export function newSeasonalOverride(today: Date): SeasonalOverride {
   const day = toIsoDay(today);
@@ -39,9 +45,7 @@ export const sameOverrides = (a: SeasonalOverride[], b: SeasonalOverride[]) => J
 
 type SectionDto = { id: string; sectionType: string; name: string | null; isActive: boolean };
 
-const SECTION_TYPES: SectionType[] = ['Mens', 'Womens', 'Mixed'];
-
-const isSectionType = (v: string): v is SectionType => (SECTION_TYPES as string[]).includes(v);
+const isSectionType = (v: string): v is SectionType => v in SECTION_NAMES;
 
 /** Active section flags; `null` when the gym has no sections saved. */
 export function mapSections(data: SectionDto[] | undefined | null): Record<SectionType, boolean> | null {
@@ -54,18 +58,15 @@ export function mapSections(data: SectionDto[] | undefined | null): Record<Secti
   return next;
 }
 
-/** Seasonal overrides; `null` when the gym has none saved. */
-export function mapSeasonal(data: SeasonalOverride[] | undefined | null): SeasonalOverride[] | null {
-  const rows = data ?? [];
-  if (!rows.length) return null;
-  return rows.map((s) => ({ id: s.id, name: s.name, startDate: s.startDate, endDate: s.endDate, isActive: s.isActive, daySchedules: s.daySchedules ?? [] }));
-}
+/** Only what a save sends back. */
+export const mapSeasonal = (data: SeasonalOverride[] | undefined | null): SeasonalOverride[] =>
+  (data ?? []).map(({ id, name, startDate, endDate, isActive, daySchedules }) => ({ id, name, startDate, endDate, isActive, daySchedules }));
 
 export type LoadedGymSettings = {
   hours: DaySchedule[] | null;
   policy: SessionPolicy | null | undefined;
   sections: Record<SectionType, boolean> | null;
-  seasonal: SeasonalOverride[] | null;
+  seasonal: SeasonalOverride[];
 };
 
 export async function fetchGymSettings(gymId: string): Promise<LoadedGymSettings> {

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import {
   apiGet,
   apiPost,
@@ -31,13 +31,8 @@ export function usePlanFeatureMatrix() {
   return useApiQuery<FeatureMatrixResponse>(['plan-features'], BILLING.PLAN_FEATURE_MATRIX);
 }
 
-export function useGymFeatureOverrides(gymId?: string) {
-  return useApiQuery<FeatureOverride[]>(
-    ['overrides', gymId ?? ''],
-    gymId ? BILLING.GYM_OVERRIDES(gymId) : '/admin/feature-overrides',
-    undefined,
-    { enabled: !!gymId },
-  );
+export function useGymFeatureOverrides(gymId: string) {
+  return useApiQuery<FeatureOverride[]>(['overrides', gymId], BILLING.GYM_OVERRIDES(gymId));
 }
 
 export function usePlanChangeLogs() {
@@ -55,15 +50,6 @@ export function useGymSubscription(gymId: string) {
     undefined,
     { enabled: !!gymId },
   );
-}
-
-export function useGymSubscriptions() {
-  // Note: no cross-gym list endpoint exists in the backend yet. Callers should prefer
-  // fetching per-gym via useGymSubscription(gymId).
-  return useQuery<ApiResponse<GymSubscription[]>, Error>({
-    queryKey: ['subscriptions'],
-    queryFn: async () => ({ data: [] as GymSubscription[] }) as ApiResponse<GymSubscription[]>,
-  });
 }
 
 export function useTogglePlanFeature() {
@@ -101,10 +87,10 @@ export function useChangePlan() {
   return useMutation<
     ApiResponse<void>,
     Error,
-    { gymId: string; planId: string; reason?: string }
+    { gymId: string; planId: string; reason: string }
   >({
     mutationFn: async ({ gymId, planId, reason }) =>
-      apiPut(BILLING.CHANGE_PLAN(gymId), { planId, reason: reason ?? null }),
+      apiPut(BILLING.CHANGE_PLAN(gymId), { planId, reason }),
     onSuccess: () => {
       invalidate(['subscriptions']);
       invalidate(['gyms']);

@@ -2,7 +2,6 @@ using System.Data;
 using System.Data.Common;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using GymApp.Common.Application.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -41,23 +40,8 @@ internal sealed class FakeSqlServer
     /// <summary>The DbContext behind the last created class.</summary>
     public DbContext Context { get; private set; } = null!;
 
-    private DbContext CreateContext(Type contextType)
-    {
-        var builder = (DbContextOptionsBuilder)Activator.CreateInstance(
-            typeof(DbContextOptionsBuilder<>).MakeGenericType(contextType))!;
-        builder.UseSqlServer("Server=none").AddInterceptors(new NeverConnects(), new Answers(this));
-
-        var takesTenant = contextType.GetConstructors().Single().GetParameters().Length == 2;
-        object[] arguments = takesTenant ? [builder.Options, SharedSchemas()] : [builder.Options];
-        return (DbContext)Activator.CreateInstance(contextType, arguments)!;
-    }
-
-    private static ITenantContext SharedSchemas()
-    {
-        var tenant = Substitute.For<ITenantContext>();
-        tenant.SchemaFor(Arg.Any<string>()).Returns(call => call.Arg<string>());
-        return tenant;
-    }
+    private DbContext CreateContext(Type contextType) =>
+        DbContexts.Create(contextType, options => options.AddInterceptors(new NeverConnects(), new Answers(this)));
 
     private DataTableReader Answer(DbCommand command)
     {

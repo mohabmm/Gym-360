@@ -8,12 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GymApp.Modules.Identity.Infrastructure.Persistence;
 
-internal sealed class IdentityDbContext : DbContext, IIdentityUnitOfWork
+internal sealed class IdentityDbContext : DbContext, IIdentityUnitOfWork, IAccountsOutbox
 {
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options)
         : base(options)
     {
     }
+
+    DbContext IAccountsOutbox.Context => this;
 
     public DbSet<User> Users => Set<User>();
     public DbSet<UserConsent> UserConsents => Set<UserConsent>();
@@ -35,6 +37,13 @@ internal sealed class IdentityDbContext : DbContext, IIdentityUnitOfWork
         {
             entity.ToTable("outbox_messages", "identity");
             entity.HasKey(e => e.Id);
+        });
+
+        modelBuilder.Entity<OutboxMessageConsumer>(entity =>
+        {
+            entity.ToTable("outbox_message_consumers", "identity");
+            entity.HasKey(e => new { e.OutboxMessageId, e.Name });
+            entity.Property(e => e.Name).HasMaxLength(200).IsRequired();
         });
     }
 

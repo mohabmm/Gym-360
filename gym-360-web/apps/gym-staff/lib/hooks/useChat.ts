@@ -63,7 +63,8 @@ export function useMessages(conversationId: string | null) {
       const res = await apiClient.get(`/communication/conversations/${conversationId}/messages`, {
         params: { page: 1, pageSize: 100 },
       });
-      return res.data?.data?.items ?? [];
+      // The server gives the newest first; a chat is read from the oldest down to the newest.
+      return [...(res.data?.data?.items ?? [])].reverse();
     },
     enabled: !!conversationId,
   });

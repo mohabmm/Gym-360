@@ -10,7 +10,7 @@ namespace GymApp.Tests.Architecture;
 /// endpoint metadata (<c>.RequireFeature</c> / <c>.AlwaysOn</c>) or <see cref="FeatureRouteMap"/>.
 /// A new endpoint without either fails here instead of silently bypassing per-gym flags.
 /// </summary>
-public class FeatureRouteCoverageTests
+public class FeatureRouteCoverageTests : BaseTest
 {
     private static readonly Regex MapCall = new(
         @"Map(?<method>Get|Post|Put|Patch|Delete)\(\s*""(?<route>api/v1/[^""]*)""",
@@ -37,7 +37,7 @@ public class FeatureRouteCoverageTests
 
     private static List<DiscoveredRoute> DiscoverRoutes()
     {
-        var srcDir = Path.Combine(FindRepoRoot(), "src");
+        var srcDir = Path.Combine(RepoRoot, "src");
         var routes = new List<DiscoveredRoute>();
 
         foreach (var file in Directory.EnumerateFiles(srcDir, "*.cs", SearchOption.AllDirectories))
@@ -58,14 +58,5 @@ public class FeatureRouteCoverageTests
         }
 
         return routes;
-    }
-
-    private static string FindRepoRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "GymApp.sln")))
-            dir = dir.Parent;
-
-        return dir?.FullName ?? throw new InvalidOperationException("GymApp.sln not found above the test output folder.");
     }
 }

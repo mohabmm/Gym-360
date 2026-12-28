@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../data/datasources/scheduling_remote_datasource.dart';
@@ -18,7 +19,8 @@ final schedulingRepositoryProvider = Provider<SchedulingRepository>((ref) {
 });
 
 final upcomingSessionsListProvider =
-    FutureProvider<List<SessionModel>>((ref) async {
+    FutureProvider.autoDispose<List<SessionModel>>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -28,7 +30,8 @@ final upcomingSessionsListProvider =
 });
 
 final sessionDetailProvider =
-    FutureProvider.family<SessionDetailModel, String>((ref, id) async {
+    FutureProvider.autoDispose.family<SessionDetailModel, String>((ref, id) async {
+  ref.keepForMember();
   final repo = ref.watch(schedulingRepositoryProvider);
   return repo.getSessionById(id);
 });
@@ -36,7 +39,8 @@ final sessionDetailProvider =
 /// The member's sessions from six months back to two months ahead, newest first, every page
 /// of them: "My sessions", the ones to confirm, the count and the booking balance read this.
 final mySessionsAllProvider =
-    FutureProvider<List<SessionModel>>((ref) async {
+    FutureProvider.autoDispose<List<SessionModel>>((ref) async {
+  ref.keepForMember();
   final auth = ref.watch(authProvider).valueOrNull;
   final memberId = auth?.user?.id;
   final gymId = auth?.currentGymId;
@@ -51,7 +55,7 @@ final mySessionsAllProvider =
 /// (an Active package with a coach), or the member already has session history
 /// (so a finished package keeps its history). Before that the member app shows
 /// no sessions at all. Null while loading.
-final hasCoachAssignedProvider = Provider<bool?>((ref) {
+final hasCoachAssignedProvider = Provider.autoDispose<bool?>((ref) {
   final packagesAsync = ref.watch(activePackagesProvider);
   final allAsync = ref.watch(mySessionsAllProvider);
   // Only the first load counts as loading: a refresh keeps the previous value,
@@ -83,7 +87,7 @@ bool hasAssignedCoach(List<SessionPackageModel> packages, List<SessionModel> ses
 /// approval", Confirmed = "reserved"). Returns `null` while either upstream
 /// provider is loading so callers can render a loading state instead of
 /// incorrectly enabling booking.
-final bookableSessionsProvider = Provider<int?>((ref) {
+final bookableSessionsProvider = Provider.autoDispose<int?>((ref) {
   final packagesAsync = ref.watch(activePackagesProvider);
   final allAsync = ref.watch(mySessionsAllProvider);
   if (_firstLoad(packagesAsync) || _firstLoad(allAsync)) return null;
@@ -191,18 +195,6 @@ List<GymClassModel> classesOnDay(List<GymClassModel> classes, DateTime date) {
     return !_weekdayNames.contains(classDay) || classDay == day;
   }).toList();
 }
-
-typedef _SlotParams = ({String trainerId, String gymId, DateTime date});
-
-final availabilitySlotsProvider =
-    FutureProvider.family<List<String>, _SlotParams>((ref, params) async {
-  final repo = ref.watch(schedulingRepositoryProvider);
-  return repo.getAvailabilitySlots(AvailabilitySlotsQuery(
-    trainerId: params.trainerId,
-    gymId: params.gymId,
-    date: params.date,
-  ));
-});
 
 typedef WeeklyAvailabilityParams = ({
   String trainerId,

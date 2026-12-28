@@ -79,7 +79,7 @@ class _ShareMyStoryScreenState extends ConsumerState<ShareMyStoryScreen> {
       ref.invalidate(successStoriesFeedProvider);
       messenger.showSnackBar(SnackBar(content: Text(_s.withdrawn)));
     } on ApiException {
-      messenger.showSnackBar(SnackBar(content: Text(_s.failed)));
+      messenger.showSnackBar(SnackBar(content: Text(_s.withdrawFailed)));
     }
   }
 

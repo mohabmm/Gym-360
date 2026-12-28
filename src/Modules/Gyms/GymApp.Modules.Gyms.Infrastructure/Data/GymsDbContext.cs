@@ -79,6 +79,7 @@ public sealed class GymsDbContext : DbContext, IGymsUnitOfWork
         {
             entity.ToTable("outbox_messages", outboxSchema, t => t.ExcludeFromMigrations());
             entity.HasKey(o => o.Id);
+            entity.Property(o => o.Type).HasMaxLength(500).IsRequired();
             entity.Property(o => o.Content).HasColumnType("nvarchar(max)");
         });
 

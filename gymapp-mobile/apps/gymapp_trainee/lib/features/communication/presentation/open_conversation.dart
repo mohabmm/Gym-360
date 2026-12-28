@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/router.dart';
 import 'providers/communication_providers.dart';
 
 /// Makes the member's conversation with [otherUserId] the open one on the chat screen. The
@@ -22,4 +25,16 @@ Future<bool> openConversationWith(WidgetRef ref, String otherUserId) async {
   } catch (_) {
     return false;
   }
+}
+
+/// Opens the chat screen on the member's conversation with [otherUserId], or says that it could
+/// not be opened.
+Future<void> openChatWith(BuildContext context, WidgetRef ref, String otherUserId) async {
+  final opened = await openConversationWith(ref, otherUserId);
+  if (!context.mounted) return;
+  if (opened) return context.go(AppRoutes.chat);
+  final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(isArabic ? 'تعذر بدء المحادثة. حاول مرة أخرى.' : 'Could not start chat. Try again.'),
+  ));
 }

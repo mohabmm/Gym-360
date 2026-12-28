@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/home_remote_datasource.dart';
 import '../../data/repositories/home_repository.dart';
@@ -23,13 +24,15 @@ final homeRepositoryProvider = Provider<HomeRepository>((ref) {
 /// booking, cancellation or feedback (which invalidate
 /// [upcomingSessionsListProvider]) also refreshes the Home next-session card.
 final upcomingSessionsProvider =
-    FutureProvider<List<SessionModel>>((ref) {
+    FutureProvider.autoDispose<List<SessionModel>>((ref) {
+  ref.keepForMember();
   return ref.watch(upcomingSessionsListProvider.future);
 });
 
 /// Progress dashboard summary for home stats (includes streaks).
 final progressDashboardProvider =
-    FutureProvider<ProgressDashboardModel>((ref) async {
+    FutureProvider.autoDispose<ProgressDashboardModel>((ref) async {
+  ref.keepForMember();
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;
   final gymId = authState?.currentGymId;
@@ -41,7 +44,8 @@ final progressDashboardProvider =
 });
 
 /// Today's water intake (asked again when the day changes).
-final todaysWaterProvider = FutureProvider<WaterLogModel>((ref) async {
+final todaysWaterProvider = FutureProvider.autoDispose<WaterLogModel>((ref) async {
+  ref.keepForMember();
   ref.watch(nutritionTodayProvider);
   final authState = ref.watch(authProvider).valueOrNull;
   final userId = authState?.user?.id;

@@ -27,8 +27,6 @@ export function AnnouncementCard({ ann, onTogglePublish, onEdit, onDelete }: Pro
               <p className="text-sm text-muted-foreground mt-1" dir="rtl">{ann.bodyAr}</p>
             )}
             <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground flex-wrap">
-              <span>By {ann.createdByName}</span>
-              <span>·</span>
               <span>{formatDate(ann.publishedAt)}</span>
               <span>·</span>
               <StatusBadge variant={ann.isActive ? 'active' : 'inactive'} label={ann.isActive ? 'Published' : 'Draft'} />

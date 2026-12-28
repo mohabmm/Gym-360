@@ -57,10 +57,9 @@ export interface FeatureOverride {
   featureId: string;
   featureCode: string;
   featureName: string;
-  overrideValue: 'force_on' | 'force_off';
-  reason?: string;
-  createdAt: string;
-  createdBy: string;
+  /** On or off for this gym, whatever its plan says. */
+  overrideValue: boolean;
+  reason: string | null;
 }
 
 export interface FeatureMatrixCell {
@@ -99,17 +98,17 @@ export interface GymStorageUsage {
   totalLimitGb: number;
 }
 
+/** One line of the log as the server keeps it: ids, not names. */
 export interface PlanChangeLog {
   id: string;
-  gymId: string;
-  gymName: string;
-  previousPlanId: string;
-  previousPlanName: string;
-  newPlanId: string;
-  newPlanName: string;
+  gymId: string | null;
+  /** PlanChanged, FeatureOverrideSet or Deploy. */
+  changeType: string;
+  entityId: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+  reason: string | null;
   changedBy: string;
-  changedByName: string;
-  reason?: string;
   changedAt: string;
 }
 

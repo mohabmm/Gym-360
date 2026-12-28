@@ -14,6 +14,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
     final hoursAsync = ref.watch(gymSeasonalHoursProvider);
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final theme = Theme.of(context);
+    final saving = ref.watch(savingWholeListProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -23,7 +24,7 @@ class SeasonalHoursScreen extends ConsumerWidget {
             key: const Key('seasonal_add'),
             icon: const Icon(Icons.add),
             // The list must be loaded first, because saving replaces it whole.
-            onPressed: hoursAsync.hasValue
+            onPressed: hoursAsync.hasValue && !saving
                 ? () => _showAddDialog(context, ref, isArabic, hoursAsync.value!)
                 : null,
           ),
@@ -64,11 +65,9 @@ class SeasonalHoursScreen extends ConsumerWidget {
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                      onPressed: () => _save(
-                        context,
-                        ref,
-                        [...hours]..removeAt(index),
-                      ),
+                      onPressed: saving
+                          ? null
+                          : () => _save(context, ref, [...hours]..removeAt(index)),
                     ),
                   ),
                 );
@@ -103,13 +102,14 @@ class SeasonalHoursScreen extends ConsumerWidget {
     WidgetRef ref,
     List<Map<String, dynamic>> overrides,
   ) async {
+    final api = ref.read(apiClientProvider);
+    final gymId = ref.read(currentGymIdProvider);
     try {
-      await saveSeasonalHours(
-        ref.read(apiClientProvider),
-        ref.read(currentGymIdProvider),
-        overrides,
+      await saveWholeList(
+        ProviderScope.containerOf(context, listen: false),
+        gymSeasonalHoursProvider,
+        () => saveSeasonalHours(api, gymId, overrides),
       );
-      ref.invalidate(gymSeasonalHoursProvider);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

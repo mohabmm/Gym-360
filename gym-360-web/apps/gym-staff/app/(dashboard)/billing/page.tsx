@@ -11,6 +11,7 @@ import {
 } from '@/lib/hooks/useBilling';
 import { useMembers } from '@/lib/hooks/useMembers';
 import { useRevenue } from '@/lib/hooks/useRevenue';
+import { useRunsTheGym } from '@/lib/hooks/query-helpers';
 import { apiErrorMessage } from '@/lib/api-error';
 import { usePtText } from '@/lib/pt-text';
 import { revenueStats } from '@/lib/dashboard-stats';
@@ -19,7 +20,6 @@ import { AssignPackageModal } from '@/components/billing/AssignPackageModal';
 type MembershipPlan = {
   id: string;
   name: string;
-  description: string;
   durationDays: number;
   price: number;
   isActive: boolean;
@@ -55,10 +55,8 @@ interface SaveEntityOptions<T> {
   create: (entity: T, cbs: MutationCallbacks) => void;
 }
 
-/** "Valid for N days": a whole number from 1 to 730, else no limit (sent as null). */
-function validDays(days: number | null | undefined): number | null {
-  return days && Number.isInteger(days) && days >= 1 && days <= 730 ? days : null;
-}
+/** "Valid for N days": empty = no limit, else a whole number from 1 to 730. */
+const isValidity = (days: number | null) => days === null || (Number.isInteger(days) && days >= 1 && days <= 730);
 
 // Shared create-or-update flow for plans and package templates: an empty id means "new".
 function saveEntity<T extends { id: string; name: string }>(entity: T | null, opts: SaveEntityOptions<T>) {
@@ -93,7 +91,8 @@ export default function BillingPage() {
   const { data: templates = [] } = useSessionPackageTemplates();
   const { data: activePackages = [] } = useActivePackages();
   const { data: recentPayments = [] } = usePayments(50);
-  const { data: revenue } = useRevenue();
+  const seesIncome = useRunsTheGym();
+  const { data: monthlyRevenue = [] } = useRevenue();
   const { data: members = [] } = useMembers();
   const createPayment = useCreatePayment();
   const voidPayment = useVoidPayment();
@@ -131,7 +130,7 @@ export default function BillingPage() {
   }
 
   function openNewPlan() {
-    setEditingPlan({ id: '', name: '', description: '', durationDays: 30, price: 0, isActive: true });
+    setEditingPlan({ id: '', name: '', durationDays: 30, price: 0, isActive: true });
     setShowPlanModal(true);
   }
   function openEditPlan(p: MembershipPlan) {
@@ -212,6 +211,10 @@ export default function BillingPage() {
     setShowTemplateModal(true);
   }
   function saveTemplate() {
+    if (editingTemplate && !isValidity(editingTemplate.validityDays)) {
+      toast.error('Valid days must be from 1 to 730. Leave it empty for no limit.');
+      return;
+    }
     saveEntity(editingTemplate, {
       label: 'Template',
       close: () => {
@@ -219,17 +222,17 @@ export default function BillingPage() {
         setEditingTemplate(null);
       },
       update: (t, cbs) => updateTemplate.mutate(
-        { id: t.id, name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: validDays(t.validityDays) },
+        { id: t.id, name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: t.validityDays },
         cbs,
       ),
       create: (t, cbs) => createTemplate.mutate(
-        { name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: validDays(t.validityDays) },
+        { name: t.name, sessionCount: t.sessionCount, pricePerSession: t.pricePerSession, validityDays: t.validityDays },
         cbs,
       ),
     });
   }
 
-  const thisMonth = revenueStats(revenue?.monthlyRevenue ?? []);
+  const thisMonth = revenueStats(monthlyRevenue);
 
   return (
     <div className="space-y-6">
@@ -248,7 +251,7 @@ export default function BillingPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard value={formatCurrency(thisMonth.current)} label="Total Revenue (This Month)" change={thisMonth.change} icon={<DollarSign className="h-5 w-5" />} variant="success" />
+        {seesIncome && <KpiCard value={formatCurrency(thisMonth.current)} label="Total Revenue (This Month)" change={thisMonth.change} icon={<DollarSign className="h-5 w-5" />} variant="success" />}
         <KpiCard value={recentPayments.filter((p) => p.status === 'completed').length.toString()} label="Completed Payments" icon={<CreditCard className="h-5 w-5" />} variant="info" />
         <KpiCard value={recentPayments.filter((p) => p.status === 'voided').length.toString()} label="Voided Payments" icon={<Receipt className="h-5 w-5" />} variant="warning" />
       </div>
@@ -323,7 +326,6 @@ export default function BillingPage() {
                   <h4 className="text-base font-semibold">{p.name}</h4>
                   <StatusBadge variant={p.isActive ? 'active' : 'inactive'} label={p.isActive ? 'Active' : 'Inactive'} />
                 </div>
-                <p className="text-xs text-muted-foreground mb-3">{p.description}</p>
                 <div className="mb-4">
                   <div className="text-2xl font-bold">{formatCurrency(p.price)}</div>
                   <div className="text-xs text-muted-foreground">for {p.durationDays} days</div>
@@ -468,7 +470,7 @@ export default function BillingPage() {
         footer={
           <>
             <button onClick={() => setShowPlanModal(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={savePlan} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Save</button>
+            <button onClick={savePlan} disabled={createPlan.isPending || updatePlan.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Save</button>
           </>
         }
       >
@@ -477,10 +479,6 @@ export default function BillingPage() {
             <label className="block">
               <span className="text-sm font-medium">Name</span>
               <input value={editingPlan.name} onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
-            </label>
-            <label className="block">
-              <span className="text-sm font-medium">Description</span>
-              <input value={editingPlan.description} onChange={(e) => setEditingPlan({ ...editingPlan, description: e.target.value })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
@@ -492,10 +490,12 @@ export default function BillingPage() {
                 <input type="number" value={editingPlan.price} onChange={(e) => setEditingPlan({ ...editingPlan, price: Number(e.target.value) })} className="mt-1 w-full h-9 rounded-lg border px-3 text-sm" />
               </label>
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={editingPlan.isActive} onChange={(e) => setEditingPlan({ ...editingPlan, isActive: e.target.checked })} />
-              Active
-            </label>
+            {editingPlan.id && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={editingPlan.isActive} onChange={(e) => setEditingPlan({ ...editingPlan, isActive: e.target.checked })} />
+                Active
+              </label>
+            )}
           </div>
         )}
       </Modal>
@@ -509,7 +509,7 @@ export default function BillingPage() {
         footer={
           <>
             <button onClick={() => setShowTemplateModal(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={saveTemplate} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Save</button>
+            <button onClick={saveTemplate} disabled={createTemplate.isPending || updateTemplate.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Save</button>
           </>
         }
       >
@@ -557,7 +557,7 @@ export default function BillingPage() {
         footer={
           <>
             <button onClick={() => setShowRecordPayment(false)} className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={submitPayment} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">Record Payment</button>
+            <button onClick={submitPayment} disabled={createPayment.isPending} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50">Record Payment</button>
           </>
         }
       >

@@ -1,0 +1,149 @@
+BlockDateCommand
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  Date: needed, not a past day
+  Reason: optional, up to 500 letters
+BookSessionCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  MemberId: needed, a real one
+  Date: needed, not a past day
+  DurationMinutes: a number, from 15, up to 180
+  SessionType: needed, not blank, any length
+  Focus: optional, up to 500 letters
+  SessionPackageId: optional
+CancelSessionCommand
+  SessionId: needed, a real one
+  CancelledBy: needed, a real one
+  Reason: optional, up to 500 letters
+CompleteSessionCommand
+  SessionId: needed, a real one
+ConfirmSessionCommand
+  SessionId: needed, a real one
+CreateRecurringSessionsCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  MemberId: needed, a real one
+  DayOfWeek: a number, any number
+  DurationMinutes: a number, from 15, up to 180
+  SessionType: needed, not blank, any length
+  WeeksAhead: a number, from 1, up to 12
+DeleteSessionExerciseLogCommand
+  SessionId: optional
+  LogId: optional
+  TrainerId: optional
+LogMemberSessionCommand
+  SessionId: needed, a real one
+  MemberId: needed, a real one
+  Rating: optional, from 1, up to 5
+  PerceivedExertion: a number, from 1, up to 10
+  PersonalNotes: optional, up to 1000 letters
+  Discomfort: optional, up to 500 letters
+  Satisfaction: optional, from 1, up to 5
+LogSessionExercisesCommand
+  SessionId: needed, a real one
+  TrainerId: needed, a real one
+  Items: needed, at least one
+  Items.0: optional
+  Items.0.ExerciseId: optional
+  Items.0.ExerciseName: needed, not blank, up to 200 letters
+  Items.0.ExerciseNameAr: optional, up to 200 letters
+  Items.0.OrderIndex: a number, from 0
+  Items.0.Sets: a number
+  Items.0.Reps: optional, up to 50 letters
+  Items.0.Weight: optional, from 0, up to 1000
+  Items.0.Notes: optional, up to 1000 letters
+  Items.0.Target: optional
+  Items.0.Target.Sets: optional, from 1, up to 50
+  Items.0.Target.Reps: optional, up to 50 letters
+  Items.0.Target.Weight: optional, from 0, up to 500
+  Items.0.Target.Seconds: optional, from 1, up to 999
+  Items.0.Measure: a number, a known one
+  Items.0.SetEntries: optional, at most 10
+  Items.0.SetEntries.0: optional
+  Items.0.SetEntries.0.Reps: needed, from 1, up to 999
+  Items.0.SetEntries.0.Weight: optional, from 0, up to 500
+  Items.0.SetEntries.0.Seconds: optional
+  Items.0.SetEntries.0.Note: optional, up to 200 letters
+  DayLabel: optional, up to 40 letters
+LogTrainerSessionCommand
+  SessionId: needed, a real one
+  TrainerId: needed, a real one
+  ExercisesPerformed: needed, not blank, up to 2000 letters
+  ActualVsPlanned: optional, up to 2000 letters
+  ClientEffortRating: a number, from 1, up to 5
+  Feedback: optional, up to 1000 letters
+  TechniqueNotes: optional, up to 1000 letters
+  AreasToImprove: optional, up to 1000 letters
+  NextSessionFocus: optional, up to 500 letters
+MarkNoShowCommand
+  SessionId: needed, a real one
+QuickLogSessionCommand
+  GymId: needed, a real one
+  TrainerId: needed, a real one
+  MemberId: needed, a real one
+  Notes: optional, up to 500 letters
+  Date: optional, any day
+  DurationMinutes: optional, from 15, up to 180
+  PlanDay: optional
+  PlanDay.PlanId: needed, a real one
+  PlanDay.DayKey: needed, not blank, up to 50 letters
+RecordSessionVoiceNoteCommand
+  SessionId: needed, a real one
+  TrainerId: needed, a real one
+  DurationSeconds: a number, from 0, up to 600
+RejectSessionDisputeCommand
+  SessionId: optional
+  GymId: optional
+RespondToSessionCommand
+  SessionId: needed, a real one
+  MemberId: needed, a real one
+  Reason: optional, up to 500 letters
+RetrySessionVoiceTranscriptCommand
+  SessionId: optional
+  TrainerId: optional
+ReverseSessionCommand
+  SessionId: optional
+  GymId: optional
+SetAvailabilityCommand
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  SessionDurationMinutes: a number, from 15, up to 180
+  BufferMinutes: a number, from 0, up to 60
+  WeeklySlots: needed, at least one
+  WeeklySlots.0: optional
+  WeeklySlots.0.DayOfWeek: a number, any number
+StartSessionCommand
+  SessionId: needed, a real one
+UnblockDateCommand
+  TrainerId: needed, a real one
+  GymId: needed, a real one
+  Date: optional, any day
+UpdateSessionExerciseLogCommand
+  SessionId: needed, a real one
+  LogId: needed, a real one
+  TrainerId: needed, a real one
+  ExerciseId: optional
+  ExerciseName: needed, not blank, up to 200 letters
+  ExerciseNameAr: optional, up to 200 letters
+  OrderIndex: a number, from 0
+  Sets: a number
+  Reps: optional, up to 50 letters
+  Weight: optional, from 0, up to 1000
+  Notes: optional, up to 1000 letters
+  Target: optional
+  Target.Sets: optional, from 1, up to 50
+  Target.Reps: optional, up to 50 letters
+  Target.Weight: optional, from 0, up to 500
+  Target.Seconds: optional, from 1, up to 999
+  Measure: a number, a known one
+  SetEntries: optional, at most 10
+  SetEntries.0: optional
+  SetEntries.0.Reps: needed, from 1, up to 999
+  SetEntries.0.Weight: optional, from 0, up to 500
+  SetEntries.0.Seconds: optional
+  SetEntries.0.Note: optional, up to 200 letters
+UpdateSessionVoiceTranscriptCommand
+  SessionId: needed, a real one
+  TrainerId: needed, a real one
+  Transcript: needed, not blank, up to 4000 letters

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gymapp_core/gymapp_core.dart';
 
 import '../features/checkin/presentation/providers/checkin_providers.dart';
 import '../features/communication/presentation/providers/communication_providers.dart';
@@ -16,7 +17,6 @@ import '../features/progress/presentation/providers/progress_providers.dart';
 import '../features/progress/presentation/providers/success_story_providers.dart';
 import '../features/scheduling/presentation/providers/scheduling_providers.dart';
 import '../features/scheduling/presentation/widgets/pt_conversion_widgets.dart';
-import '../features/settings/presentation/providers/settings_providers.dart';
 import '../features/workouts/presentation/providers/workouts_providers.dart';
 import 'last_data.dart';
 import 'providers.dart';
@@ -57,10 +57,8 @@ final List<ProviderOrFamily> memberScopedProviders = [
   conversationsProvider,
   messagesProvider,
   activeConversationIdProvider,
-  notificationPreferencesProvider,
   foodLogProvider,
   waterLogProvider,
-  bodyMetricsProvider,
   progressPhotosProvider,
   successStoriesFeedProvider,
   workoutsProvider,
@@ -68,7 +66,6 @@ final List<ProviderOrFamily> memberScopedProviders = [
   workoutDetailProvider,
   workoutLogsProvider,
   leaderboardProvider,
-  consentsProvider,
 ];
 
 /// Reloads what the coach or the desk may have changed, at most once every [minGap] (a push tap
@@ -115,9 +112,11 @@ final memberDataResetProvider = Provider<void>((ref) {
   ref.listen<String?>(authProvider.select((auth) => auth.valueOrNull?.user?.id), (previous, next) {
     // Invalidating makes a provider load again but it still remembers the last value, so from
     // the second member on a failed reload must show its error, not what was there before.
+    ref.read(nobodySignedInProvider.notifier).state = next == null && previous != null;
     membersSeen.addAll([previous, next].whereType<String>());
     if (membersSeen.length > 1) ref.read(keepLastDataProvider.notifier).state = false;
     if (previous == null || previous == next) return;
     memberScopedProviders.forEach(ref.container.invalidate);
+    AuthImage.clearCache();
   });
 });

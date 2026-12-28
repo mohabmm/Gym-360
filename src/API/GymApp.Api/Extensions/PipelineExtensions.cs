@@ -56,6 +56,8 @@ public static class PipelineExtensions
         // the limiter can partition by authenticated user id.
         app.UseRateLimiter();
 
+        app.UseMiddleware<LookOnlyAdminsMiddleware>();
+
         // --- Tenant resolution (no-op when Tenancy:Mode=Soft) ---
         app.UseMiddleware<TenantResolutionMiddleware>();
 
@@ -63,7 +65,12 @@ public static class PipelineExtensions
         app.UseMiddleware<FeatureFlagEnforcementMiddleware>();
 
         // --- Health check endpoints ---
-        app.MapHealthChecks("/health/live");
+        // Live = this process answers, nothing more: the container is restarted when it fails, and a
+        // restart does not bring back a database or Redis that is away for a moment.
+        app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+        {
+            Predicate = _ => false
+        });
         app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains("ready")

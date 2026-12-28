@@ -1,0 +1,71 @@
+LogBodyMetricCommand
+  UserId: needed, a real one
+  GymId: needed, a real one
+  Date: needed, not a coming day
+  Weight: optional, from 20, up to 350
+  WeightUnit: optional, at least 2 letters, only in its own form, up to 2 letters
+  BodyFatPercentage: optional, from 2, up to 75
+  Measurements: optional
+  Measurements.Chest: optional, from 10, up to 250
+  Measurements.Waist: optional, from 10, up to 250
+  Measurements.Hips: optional, from 10, up to 250
+  Measurements.LeftArm: optional, from 10, up to 250
+  Measurements.RightArm: optional, from 10, up to 250
+  Measurements.LeftThigh: optional, from 10, up to 250
+  Measurements.RightThigh: optional, from 10, up to 250
+  Measurements.LeftCalf: optional, from 10, up to 250
+  Measurements.RightCalf: optional, from 10, up to 250
+  Measurements.Neck: optional, from 10, up to 250
+  Measurements.MeasurementUnit: optional, any length
+  Source: needed, not blank, at least 15 letters, only in its own form, up to 15 letters
+  LoggedBy: needed, a real one
+  Notes: optional, up to 500 letters
+LogBodyMetricForClientCommand
+  TrainerId: needed, a real one
+  ClientId: needed, a real one
+  GymId: needed, a real one
+  Date: needed, not a coming day
+  Weight: optional, from 20, up to 350
+  WeightUnit: optional, at least 2 letters, only in its own form, up to 2 letters
+  BodyFatPercentage: optional, from 2, up to 75
+  Measurements: optional
+  Measurements.Chest: optional, from 10, up to 250
+  Measurements.Waist: optional, from 10, up to 250
+  Measurements.Hips: optional, from 10, up to 250
+  Measurements.LeftArm: optional, from 10, up to 250
+  Measurements.RightArm: optional, from 10, up to 250
+  Measurements.LeftThigh: optional, from 10, up to 250
+  Measurements.RightThigh: optional, from 10, up to 250
+  Measurements.LeftCalf: optional, from 10, up to 250
+  Measurements.RightCalf: optional, from 10, up to 250
+  Measurements.Neck: optional, from 10, up to 250
+  Measurements.MeasurementUnit: optional, any length
+  Notes: optional, up to 500 letters
+LogInBodyScanCommand
+  UserId: needed, a real one
+  GymId: needed, a real one
+  Date: needed, not a coming day
+  Values: needed
+  Values.WeightKg: optional, from 20, up to 350
+  Values.HeightCm: optional, from 50, up to 250
+  Values.BodyFatPercentage: optional, from 0, up to 100
+  Values.SkeletalMuscleMassKg: optional, from 0.01, up to 350
+  Values.BodyWaterKg: optional, from 0.01, up to 350
+  Notes: optional, up to 500 letters
+SetProgressGoalCommand
+  MemberId: needed, a real one
+  GymId: needed, a real one
+  TrainerId: optional
+  Goal: needed, not blank, at least 7 letters, only in its own form, up to 7 letters
+  TargetWeight: optional, from 0.01, up to 500
+  Roadmap: optional
+  Roadmap.EventType: optional, any length
+  Roadmap.EventDate: optional, any day
+  Roadmap.EventLabel: optional, any length
+  Roadmap.ExpectedMinKg: optional
+  Roadmap.ExpectedMaxKg: optional
+UpdateStreakCommand
+  UserId: optional
+  GymId: optional
+  StreakType: optional, any length
+  ActivityDate: optional, any day

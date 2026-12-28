@@ -233,11 +233,16 @@ Future<bool> showAssignTrainerDialog(
   PackageSaleGuard? guard,
 }) async {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-  final trainers = assignableTrainers(
-    await ref.read(trainersProvider.future).catchError((_) => <UserModel>[]),
-  );
-  if (!context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
+  final List<UserModel> trainers;
+  try {
+    trainers = assignableTrainers(await ref.read(trainersProvider.future));
+  } catch (e) {
+    // Not "no coaches": the list did not load.
+    messenger.showSnackBar(SnackBar(content: Text(staffErrorText(e, isArabic: isArabic))));
+    return false;
+  }
+  if (!context.mounted) return false;
   if (trainers.isEmpty) {
     messenger.showSnackBar(SnackBar(content: Text(noCoachesText(isArabic))));
     return false;

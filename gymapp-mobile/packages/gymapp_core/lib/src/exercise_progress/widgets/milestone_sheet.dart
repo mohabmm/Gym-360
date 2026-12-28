@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../exercise_progress_strings.dart';
 import '../progress_stats.dart';
-import '../progress_strings.dart';
 import '../../theme/surface_tones.dart';
+import '../progress_milestone_strings.dart';
 
 /// Celebrates a round number the member just reached ("10 coached sessions!", "5 tonnes lifted!").
 Future<void> showMilestoneSheet(BuildContext context, {required Milestone milestone, required ExerciseProgressStrings strings}) =>

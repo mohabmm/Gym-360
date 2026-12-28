@@ -1,5 +1,6 @@
 import { expect, test } from '../support/admin';
-import { button, dialog, field, row } from '../support/page';
+import { ME, OWNER } from '../support/admin-data';
+import { button, dialog, field, row, warning } from '../support/page';
 
 const OWNERS = 'POST /admin/owners';
 
@@ -19,6 +20,16 @@ test('the admin cannot suspend or delete themselves', async ({ page, enter }) =>
   await enter('/users');
   await expect(row(page, 'samy@x.com').getByRole('button')).toHaveCount(2);
   await expect(row(page, 'head@x.com').getByRole('button')).toHaveCount(0);
+});
+
+test('a suspended person is let back in at once', async ({ page, room, enter }) => {
+  await room.answers({ 'GET /admin/users': [ME, { ...OWNER, status: 'suspended' }], 'PATCH /admin/users/u1/status': {} });
+  await enter('/users');
+  await page.locator('main select').last().selectOption('active');
+  await expect(row(page, 'samy@x.com')).toHaveCount(0);
+  await page.locator('main select').last().selectOption('suspended');
+  await button(page, 'Activate Samy Adel').click();
+  expect(await room.bodySent('PATCH /admin/users/u1/status')).toEqual({ status: 'active' });
 });
 
 test('suspending a person asks first; a refusal is said in the window', async ({ page, room, enter }) => {
@@ -72,33 +83,67 @@ test('the admin team: adding a helper and removing one after a question', async 
   await button(page, /Add Admin/).click();
   const window = dialog(page, 'Add Admin User');
   for (const [label, value] of [['First Name', 'Rana'], ['Last Name', 'Said'], ['Email', 'rana@x.com']]) await field(window, label).fill(value);
+  // A password the server makes up is shown to nobody: the new admin could never sign in.
+  await expect(button(window, 'Add Admin')).toBeDisabled();
+  await field(window, 'Password').fill('pass-word-1');
   await field(window, 'Role').selectOption('support');
   await button(window, 'Add Admin').click();
   await expect(page.getByText('Admin user added')).toBeVisible();
-  expect(await room.bodySent('POST /admin/users')).toEqual({ firstName: 'Rana', lastName: 'Said', email: 'rana@x.com', password: '', adminRole: 'support' });
+  expect(await room.bodySent('POST /admin/users')).toEqual({ firstName: 'Rana', lastName: 'Said', email: 'rana@x.com', password: 'pass-word-1', adminRole: 'support' });
   await button(page, 'Remove Salma Nour').click();
   await button(dialog(page, 'Remove Admin User'), 'Remove').click();
   await expect(page.getByText('Admin user removed')).toBeVisible();
   await room.sent('DELETE /admin/users/a2');
 });
 
-test('a security switch the server refuses goes back to where it was', async ({ page, room, enter }) => {
-  await room.refuses('PATCH /admin/security-settings', 'Not allowed');
+test('no switch promises a protection that is not there', async ({ page, enter }) => {
   await enter('/settings');
   await button(page, 'Security').click();
-  const twoFactor = button(page, 'Toggle two-factor authentication');
-  await expect(twoFactor).toHaveAttribute('aria-pressed', 'true');
-  await twoFactor.click();
-  await expect(page.getByText('Failed to update 2FA setting')).toBeVisible();
-  await expect(twoFactor).toHaveAttribute('aria-pressed', 'true');
-  expect(await room.bodySent('PATCH /admin/security-settings')).toEqual({ twoFactorRequired: false });
+  await expect(page.locator('main')).toContainText('Two-factor sign-in and a list of allowed addresses are not built yet');
+  await expect(page.locator('main').getByRole('button', { name: /Toggle/ })).toHaveCount(0);
 });
 
-test('platform details are saved', async ({ page, room, enter }) => {
-  await room.answers({ 'PATCH /admin/platform-config': {} });
+const CONFIG = 'GET /admin/platform-config';
+
+test('platform details open as saved, and only what was changed is sent', async ({ page, room, enter }) => {
+  await room.answers({ [CONFIG]: { platformName: 'Gym 360 Egypt', defaultLanguage: 'en', defaultCurrency: 'USD', supportEmail: 'old@x.com' }, 'PATCH /admin/platform-config': {} });
   await enter('/settings');
+  await expect(field(page, 'Platform Name')).toHaveValue('Gym 360 Egypt');
+  await expect(field(page, 'Default Language')).toHaveValue('en');
+  await expect(button(page, 'Save Changes')).toBeDisabled();
   await field(page, 'Support Email').fill('help@x.com');
   await button(page, 'Save Changes').click();
   await expect(page.getByText('Platform config saved')).toBeVisible();
-  expect(await room.bodySent('PATCH /admin/platform-config')).toMatchObject({ supportEmail: 'help@x.com', defaultCurrency: 'EGP' });
+  expect(await room.bodySent('PATCH /admin/platform-config')).toEqual({ supportEmail: 'help@x.com' });
+});
+
+test('platform details that did not load cannot be overwritten', async ({ page, room, enter }) => {
+  await room.refuses(CONFIG, 'Down', 500);
+  await enter('/settings');
+  await expect(warning(page, 'they cannot be changed now')).toBeVisible();
+  await expect(button(page, 'Save Changes')).toHaveCount(0);
+});
+
+test('Android publishing is switched off, and a refusal says why', async ({ page, room, enter }) => {
+  await room.refuses('PATCH /admin/release-settings', 'A release is running');
+  await enter('/settings');
+  await button(page, 'Release Automation').click();
+  const publish = button(page, /Toggle Android/);
+  await expect(publish).toHaveAttribute('aria-pressed', 'true');
+  await publish.click();
+  await expect(page.getByText('A release is running')).toBeVisible();
+  await expect(publish).toHaveAttribute('aria-pressed', 'true');
+  await room.answers({ 'PATCH /admin/release-settings': {}, 'GET /admin/release-settings': { androidInternalAutoPublish: false, updatedAt: '2026-12-27T10:00:00Z' } });
+  await publish.click();
+  await expect(publish).toHaveAttribute('aria-pressed', 'false');
+  expect(await room.bodySent('PATCH /admin/release-settings')).toEqual({ androidInternalAutoPublish: false });
+});
+
+test('people who cannot be read are not shown as nobody', async ({ page, room, enter }) => {
+  await room.refuses('GET /admin/users', 'Down', 500);
+  await enter('/users');
+  await expect(page.locator('main')).toContainText('Failed to load users');
+  await enter('/settings');
+  await button(page, 'Admin Team').click();
+  await expect(warning(page, 'Could not load the admin team.')).toBeVisible();
 });

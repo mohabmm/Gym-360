@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 
+import '../../../../core/last_data.dart';
 import '../../../../core/providers.dart';
 import '../../data/datasources/membership_remote_datasource.dart';
 import '../../data/repositories/membership_repository.dart';
@@ -32,18 +33,21 @@ MembershipRepository _repositoryForGym(Ref ref) {
 }
 
 final activePackagesProvider =
-    FutureProvider<List<SessionPackageModel>>((ref) async {
+    FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
+  ref.keepForMember();
   return _repositoryForGym(ref).getActivePackages();
 });
 
 /// All of the trainee's packages, any status (finished-trial detection, pt.package_interest).
 final allPackagesProvider =
-    FutureProvider<List<SessionPackageModel>>((ref) async {
+    FutureProvider.autoDispose<List<SessionPackageModel>>((ref) async {
+  ref.keepForMember();
   return _repositoryForGym(ref).getAllPackages();
 });
 
 final paymentHistoryProvider =
-    FutureProvider<List<PaymentModel>>((ref) async {
+    FutureProvider.autoDispose<List<PaymentModel>>((ref) async {
+  ref.keepForMember();
   final repo = ref.watch(membershipRepositoryProvider);
   return repo.getPayments();
 });

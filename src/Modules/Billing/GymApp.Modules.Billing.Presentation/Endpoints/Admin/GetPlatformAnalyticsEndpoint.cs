@@ -30,6 +30,28 @@ internal sealed class GetPlatformAnalyticsEndpoint : IEndpoint
     }
 }
 
+internal sealed class GetGymPlansEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapGet("api/v1/admin/gyms/plans", async (ISender sender) =>
+        {
+            var result = await sender.Send(new GetGymPlansQuery());
+            return result.IsSuccess
+                ? ApiResults.Ok(result.Value)
+                : ApiResults.Problem(result.Error);
+        })
+        .RequireAuthorization("platform_admin")
+        .UsesSharedCatalog()
+        .WithTags("Admin", "Analytics")
+        .WithSummary("Every gym's plan")
+        .WithDescription("The plan each gym is on now and its monthly price. A gym with no active subscription is not listed. Requires platform_admin.")
+        .Produces<ApiResponse<List<GymPlanDto>>>(200)
+        .Produces<ApiResponse<object>>(401)
+        .Produces<ApiResponse<object>>(403);
+    }
+}
+
 internal sealed class GetChurnAnalyticsEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)

@@ -202,29 +202,3 @@ export const authOptions: NextAuthOptions = {
     maxAge: 24 * 60 * 60,
   },
 };
-
-// Admin role access matrix
-export const ADMIN_ACCESS: Record<string, AdminRole[]> = {
-  '/': ['super_admin', 'admin', 'support', 'analyst'],
-  '/gyms': ['super_admin', 'admin', 'support'],
-  '/gyms/onboarding': ['super_admin', 'admin'],
-  '/users': ['super_admin', 'admin', 'support'],
-  '/subscriptions': ['super_admin', 'admin'],
-  '/plans': ['super_admin', 'admin'],
-  '/analytics': ['super_admin', 'admin', 'support', 'analyst'],
-  '/analytics/churn': ['super_admin', 'admin', 'analyst'],
-  '/content': ['super_admin', 'admin'],
-  '/settings': ['super_admin'],
-};
-
-export function canAccessRoute(adminRole: AdminRole, path: string): boolean {
-  // Find the most specific matching route
-  const routes = Object.keys(ADMIN_ACCESS).sort((a, b) => b.length - a.length);
-  for (const route of routes) {
-    if (path === route || path.startsWith(route + '/')) {
-      const allowedRoles = ADMIN_ACCESS[route];
-      return allowedRoles ? allowedRoles.includes(adminRole) : false;
-    }
-  }
-  return true; // Default allow for unspecified routes
-}

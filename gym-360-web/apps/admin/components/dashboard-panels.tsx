@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { StatusBadge, formatCurrency, type AtRiskGym, type GymListItem } from '@gym360/ui';
+import { PlanBadge } from '@/components/plan-badge';
 import { AlertTriangle, TrendingDown, Pause } from 'lucide-react';
 import { useMayChange } from '@/components/changes-only';
 
@@ -127,7 +128,7 @@ export function TopGymsTable({ gyms }: { gyms: GymListItem[] }) {
                     </div>
                   </div>
                 </td>
-                <td className="py-2.5 px-3"><StatusBadge variant={gym.planName.toLowerCase()} /></td>
+                <td className="py-2.5 px-3"><PlanBadge name={gym.planName} /></td>
                 <td className="py-2.5 px-3 text-right font-medium">{gym.activeMemberCount}</td>
                 <td className="py-2.5 px-3 text-right font-medium">{formatCurrency(gym.monthlyRevenue)}</td>
                 <td className="py-2.5 px-3"><StatusBadge variant={gym.paymentStatus} dot /></td>

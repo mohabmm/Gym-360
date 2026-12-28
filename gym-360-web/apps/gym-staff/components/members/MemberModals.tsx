@@ -43,10 +43,9 @@ export function RemoveMemberModal({ open, onClose, onConfirm, pending, memberNam
   );
 }
 
+/** What the server lets the desk change. The email is the member's sign-in and stays theirs. */
 export interface EditMemberForm {
   name: string;
-  nameAr: string;
-  email: string;
   phone: string;
 }
 
@@ -76,19 +75,9 @@ export function EditMemberModal({ open, onClose, onSave, saving, form, onChange 
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Name (English)</label>
-            <input value={form.name} onChange={(e) => onChange({ ...form, name: e.target.value })} className={INPUT_CLASS} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Name (Arabic)</label>
-            <input value={form.nameAr} onChange={(e) => onChange({ ...form, nameAr: e.target.value })} dir="rtl" className={INPUT_CLASS} />
-          </div>
-        </div>
         <div>
-          <label className="block text-sm font-medium mb-1.5">Email</label>
-          <input type="email" value={form.email} onChange={(e) => onChange({ ...form, email: e.target.value })} className={INPUT_CLASS} />
+          <label className="block text-sm font-medium mb-1.5">Name</label>
+          <input dir="auto" value={form.name} onChange={(e) => onChange({ ...form, name: e.target.value })} className={INPUT_CLASS} />
         </div>
         <div>
           <label className="block text-sm font-medium mb-1.5">Phone</label>

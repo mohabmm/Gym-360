@@ -24,7 +24,6 @@ const trainerRouteGuard = FeatureRouteGuard(
     '/pt-sessions': FeatureFlagKeys.ptExerciseProgress,
     AppRoutes.chatList: FeatureFlagKeys.communicationChat,
     AppRoutes.broadcast: FeatureFlagKeys.communicationAnnouncements,
-    AppRoutes.formCheck: FeatureFlagKeys.progressPhotos,
     '/more/nutrition': FeatureFlagKeys.nutrition,
     AppRoutes.clientPackages: FeatureFlagKeys.ptPackages,
     AppRoutes.planTemplates: FeatureFlagKeys.ptTrainingPlan,

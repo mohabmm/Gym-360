@@ -18,6 +18,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
     private readonly Guid _member = Guid.NewGuid();
     private Guid _gym;
     private HttpClient _desk = null!;
+    private HttpClient _owner = null!;
 
     public GymMoneyPagesIntegrationTests(IntegrationTestWebAppFactory factory) : base(factory) { }
 
@@ -25,7 +26,9 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
     {
         _gym = await PtTestGym.RegisterAsync(Factory.Services, _member, FeatureRegistry.BusinessPreset);
         _desk = CreateStaffClient(gymId: _gym);
-        _desk.DefaultRequestHeaders.Add("X-Gym-Id", _gym.ToString());
+        _owner = CreateGymOwnerClient(gymId: _gym);
+        foreach (var client in new[] { _desk, _owner })
+            client.DefaultRequestHeaders.Add("X-Gym-Id", _gym.ToString());
     }
 
     private Payment Paid(decimal amount, DateTime? at = null, SessionPackage? forPackage = null) => Payment.Create(new PaymentDetails
@@ -70,6 +73,9 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
 
     private Task<JsonElement> ReadAsync(string url) => PtTestGym.DataAsync(_desk, $"api/v1/billing/{url}");
 
+    /// <summary>What the gym earns is for its owner and manager, not for the desk.</summary>
+    private Task<JsonElement> IncomeAsync(string url) => PtTestGym.DataAsync(_owner, $"api/v1/billing/revenue{url}");
+
     [Fact]
     public async Task A_members_account_counts_what_was_paid_and_the_sessions_still_left()
     {
@@ -108,7 +114,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
             Paid(1000m, GymCalendar.StartOfDayUtc(last.AddDays(1))),
             Cancelled(Paid(10000m, GymCalendar.StartOfDayUtc(first).AddDays(3))));
 
-        (await ReadAsync("revenue?from=2026-03-01&to=2026-03-31")).GetProperty("totalRevenue").GetDecimal().Should().Be(11m);
+        (await IncomeAsync("?from=2026-03-01&to=2026-03-31")).GetProperty("totalRevenue").GetDecimal().Should().Be(11m);
     }
 
     [Fact]
@@ -119,7 +125,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
         await SaveAsync(one, two, third);
         await SaveAsync(Paid(1200m, forPackage: one), Paid(800m, forPackage: two), Paid(50m, forPackage: third), Cancelled(Paid(9m, forPackage: one)), Paid(7m));
 
-        var perCoach = (await ReadAsync("revenue/by-trainer")).EnumerateArray()
+        var perCoach = (await IncomeAsync("/by-trainer")).EnumerateArray()
             .ToDictionary(r => r.GetProperty("trainerId").GetGuid(), r => r.GetProperty("totalRevenue").GetDecimal());
 
         perCoach.Should().BeEquivalentTo(new Dictionary<Guid, decimal> { [coach] = 2000m, [otherCoach] = 50m });
@@ -128,8 +134,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task The_owner_adds_changes_and_switches_off_a_membership()
     {
-        var owner = CreateGymOwnerClient(gymId: _gym);
-        var created = await owner.PostAsJsonAsync("api/v1/billing/plans", new
+        var created = await _owner.PostAsJsonAsync("api/v1/billing/plans", new
         {
             gymId = _gym, name = "شهر", durationDays = 30, price = 900m, features = new[] { "Sauna", "Pool" },
         });
@@ -141,14 +146,14 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
         membership.GetProperty("features").EnumerateArray().Select(f => f.GetString()).Should().Equal("Sauna", "Pool");
         var url = $"api/v1/billing/plans/{membership.GetProperty("id").GetGuid()}";
 
-        (await owner.PutAsJsonAsync(url, new { price = 950m, isActive = false, features = new[] { "Sauna" } })).EnsureSuccessStatusCode();
+        (await _owner.PutAsJsonAsync(url, new { price = 950m, isActive = false, features = new[] { "Sauna" } })).EnsureSuccessStatusCode();
         var changed = (await ReadAsync("plans")).EnumerateArray().Single();
         changed.GetProperty("price").GetDecimal().Should().Be(950m);
         changed.GetProperty("durationDays").GetInt32().Should().Be(30, "what was not sent stays");
         changed.GetProperty("isActive").GetBoolean().Should().BeFalse();
         changed.GetProperty("features").EnumerateArray().Select(f => f.GetString()).Should().Equal("Sauna");
 
-        (await owner.PutAsJsonAsync(url, new { isActive = true })).EnsureSuccessStatusCode();
+        (await _owner.PutAsJsonAsync(url, new { isActive = true })).EnsureSuccessStatusCode();
         (await ReadAsync("plans"))[0].GetProperty("isActive").GetBoolean().Should().BeTrue();
     }
 
@@ -172,7 +177,7 @@ public sealed class GymMoneyPagesIntegrationTests : BaseIntegrationTest
     [InlineData("revenue")]
     public async Task A_page_asked_for_without_naming_the_gym_says_so(string url)
     {
-        var response = await CreateStaffClient(gymId: _gym).GetAsync($"api/v1/billing/{string.Format(url, _member)}");
+        var response = await CreateGymOwnerClient(gymId: _gym).GetAsync($"api/v1/billing/{string.Format(url, _member)}");
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("GYM_CONTEXT_REQUIRED");

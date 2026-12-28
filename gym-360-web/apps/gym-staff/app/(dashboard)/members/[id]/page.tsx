@@ -91,7 +91,7 @@ export default function MemberDetailPage() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [editForm, setEditForm] = useState<EditMemberForm>({ name: '', nameAr: '', email: '', phone: '' });
+  const [editForm, setEditForm] = useState<EditMemberForm>({ name: '', phone: '' });
 
   const handleConfirmDelete = () => {
     deleteMember.mutate(memberId, {
@@ -132,7 +132,7 @@ export default function MemberDetailPage() {
   const shownTab: MemberTab = tabs.includes(activeTab) ? activeTab : 'Profile';
 
   const openEdit = () => {
-    setEditForm({ name: member.name, nameAr: member.nameAr, email: member.email, phone: member.phone });
+    setEditForm({ name: member.name, phone: member.phone });
     setShowEditModal(true);
   };
 
@@ -140,7 +140,6 @@ export default function MemberDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={member.name}
-        description={member.nameAr}
         breadcrumbs={[{ label: 'Members', href: '/members' }, { label: member.name }]}
         actions={
           <MemberHeaderActions

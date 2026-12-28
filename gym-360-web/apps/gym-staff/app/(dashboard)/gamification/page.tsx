@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { PageHeader, ConfirmModal, FEATURE_FLAG_KEYS as K } from '@gym360/ui';
+import { apiErrorMessage } from '@/lib/api-error';
 import { useStaffFlags } from '@/lib/feature-flags';
 import { useMemberLeaderboard, useTrainerRankings, useTestimonials, useModerateTestimonial } from '@/lib/hooks/useGamification';
 import { UnderlineTabs } from '@/components/UnderlineTabs';
@@ -29,15 +31,16 @@ export default function GamificationPage() {
   const activeTab: Tab | undefined = tabs.includes(selectedTab) ? selectedTab : tabs[0];
   const [rejectTarget, setRejectTarget] = useState<string | null>(null);
 
+  const showModerationError = (err: unknown) => toast.error(apiErrorMessage(err, 'Could not save that. Try again.'));
   const handleApproveTestimonial = (id: string) => {
-    moderateTestimonial.mutate({ id, status: 'approved' });
+    moderateTestimonial.mutate({ id, status: 'approved' }, { onError: showModerationError });
   };
   const handleRejectTestimonial = (id: string) => {
     setRejectTarget(id);
   };
   const confirmRejectTestimonial = () => {
     if (!rejectTarget) return;
-    moderateTestimonial.mutate({ id: rejectTarget, status: 'rejected' });
+    moderateTestimonial.mutate({ id: rejectTarget, status: 'rejected' }, { onError: showModerationError });
     setRejectTarget(null);
   };
 

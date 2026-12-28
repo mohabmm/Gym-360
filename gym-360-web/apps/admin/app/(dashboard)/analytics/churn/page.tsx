@@ -1,10 +1,13 @@
 'use client';
 
-import { PageHeader, KpiCard, ChartContainer, StatusBadge, DataTable, formatCurrency, PageSkeleton } from '@gym360/ui';
+import { PageHeader, KpiCard, ChartContainer, DataTable, formatCurrency, formatDate, PageSkeleton } from '@gym360/ui';
 import { type ColumnDef } from '@tanstack/react-table';
-import { TrendingDown, AlertTriangle, DollarSign, AlertCircle } from 'lucide-react';
+import { TrendingDown, AlertTriangle, DollarSign } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell } from 'recharts';
 import { useChurnAnalytics } from '@/lib/hooks';
+import { measured } from '@/components/charts';
+import { PlanBadge } from '@/components/plan-badge';
+import { LoadErrorBanner } from '@/components/plans/load-error-banner';
 import type { AtRiskGym, ChurnMetrics } from '@gym360/ui';
 
 const PLAN_COLORS = ['#94A3B8', '#3B82F6', '#8B5CF6', '#F59E0B'];
@@ -22,7 +25,7 @@ const atRiskColumns: ColumnDef<AtRiskGym, unknown>[] = [
     cell: ({ row }) => (
       <div>
         <p className="font-medium">{row.original.name}</p>
-        <StatusBadge variant={row.original.planName.toLowerCase()} className="mt-1" />
+        <PlanBadge name={row.original.planName} className="mt-1" />
       </div>
     ),
   },
@@ -63,40 +66,19 @@ const atRiskColumns: ColumnDef<AtRiskGym, unknown>[] = [
   {
     accessorKey: 'lastActivity',
     header: 'Last Activity',
-    cell: ({ row }) => new Date(row.original.lastActivity).toLocaleDateString(),
+    cell: ({ row }) => formatDate(row.original.lastActivity),
   },
 ];
 
-function LoadFailed() {
-  return (
-    <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 dark:border-red-800 dark:bg-red-950/20">
-      <AlertCircle className="h-5 w-5 text-red-500 shrink-0" />
-      <p className="text-sm text-red-700 dark:text-red-400">Failed to load churn analytics. Check API connectivity.</p>
-    </div>
-  );
-}
-
-function ChurnKpis({ metrics }: { metrics: ChurnMetrics | undefined }) {
+function ChurnKpis({ metrics }: { metrics: ChurnMetrics }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <KpiCard value={`${metrics.churnRate}%`} label="Gyms whose subscription ended" change={measured(metrics.churnRateChange)} icon={<TrendingDown className="h-5 w-5" />} variant="danger" />
+      <KpiCard value={metrics.atRiskCount || '—'} label="At-Risk Gyms" change={measured(metrics.atRiskChange)} icon={<AlertTriangle className="h-5 w-5" />} variant="warning" />
       <KpiCard
-        value={metrics ? `${metrics.churnRate}%` : '—'}
-        label="Monthly Churn Rate"
-        change={metrics?.churnRateChange}
-        icon={<TrendingDown className="h-5 w-5" />}
-        variant="danger"
-      />
-      <KpiCard
-        value={metrics?.atRiskCount.toString() ?? '—'}
-        label="At-Risk Gyms"
-        change={metrics?.atRiskChange}
-        icon={<AlertTriangle className="h-5 w-5" />}
-        variant="warning"
-      />
-      <KpiCard
-        value={metrics ? formatCurrency(metrics.avgLifetimeValue) : '—'}
+        value={metrics.avgLifetimeValue ? formatCurrency(metrics.avgLifetimeValue) : '—'}
         label="Avg. Lifetime Value"
-        change={metrics?.lifetimeValueChange}
+        change={measured(metrics.lifetimeValueChange)}
         icon={<DollarSign className="h-5 w-5" />}
         variant="success"
       />
@@ -105,13 +87,11 @@ function ChurnKpis({ metrics }: { metrics: ChurnMetrics | undefined }) {
 }
 
 export default function ChurnAnalyticsPage() {
-  const { data: churnData, isLoading, isError } = useChurnAnalytics();
-  const analytics = churnData?.data;
-  const atRiskGyms = analytics?.atRiskGyms ?? [];
-  const churnByPlan = (analytics?.churnByPlan ?? []).map(({ plan, rate }, i) => ({ plan, churnRate: rate, color: PLAN_COLORS[i % PLAN_COLORS.length] }));
-  const metrics = analytics?.metrics;
-
-  if (isLoading) return <PageSkeleton />;
+  const { data, isError, refetch } = useChurnAnalytics();
+  if (isError) return <LoadErrorBanner message="Failed to load churn analytics." onRetry={() => void refetch()} />;
+  if (!data) return <PageSkeleton />;
+  const { metrics, atRiskGyms, churnByPlan: rates } = data.data;
+  const churnByPlan = rates.map(({ plan, rate }, i) => ({ plan, churnRate: rate, color: PLAN_COLORS[i % PLAN_COLORS.length] }));
 
   return (
     <div className="space-y-6">
@@ -120,8 +100,6 @@ export default function ChurnAnalyticsPage() {
         description="Monitor gym churn risk and retention metrics"
         breadcrumbs={[{ label: 'Analytics', href: '/analytics' }, { label: 'Churn' }]}
       />
-
-      {(isError || !analytics) && <LoadFailed />}
 
       {/* KPIs */}
       <ChurnKpis metrics={metrics} />
@@ -154,6 +132,7 @@ export default function ChurnAnalyticsPage() {
           columns={atRiskColumns}
           searchPlaceholder="Search at-risk gyms..."
           searchColumn="name"
+          emptyMessage="Which gyms are at risk is not measured yet."
         />
       </div>
     </div>
