@@ -9,4 +9,5 @@ public interface ISessionPackageTemplateRepository
     Task<IReadOnlyList<SessionPackageTemplate>> GetByGymIdAsync(Guid gymId, bool includeInactive = false, CancellationToken cancellationToken = default);
     Task AddAsync(SessionPackageTemplate template, CancellationToken cancellationToken = default);
     void Update(SessionPackageTemplate template);
+    void Remove(SessionPackageTemplate template);
 }

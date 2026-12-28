@@ -58,6 +58,9 @@ CreatePlanCommand
   TrainerLimit: a number, from 0
   StaffLimit: a number, from 0
   SortOrder: a number
+DeletePackageTemplateCommand
+  GymId: needed, a real one
+  TemplateId: needed, a real one
 DeletePlanCommand
   PlanId: optional
 DeployChangesCommand

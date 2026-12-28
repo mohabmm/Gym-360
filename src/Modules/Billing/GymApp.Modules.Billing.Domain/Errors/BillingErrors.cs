@@ -16,6 +16,9 @@ public static class BillingErrors
     public static readonly Error TemplateNotFound = new(
         "Billing.TemplateNotFound", "The specified session package template was not found.");
 
+    public static readonly Error TemplateWasSold = new(
+        "Billing.TemplateSold.Conflict", "Members already bought this package. Hide it instead.");
+
     public static readonly Error FeatureNotFound = new(
         "Billing.FeatureNotFound", "The specified feature was not found.");
 

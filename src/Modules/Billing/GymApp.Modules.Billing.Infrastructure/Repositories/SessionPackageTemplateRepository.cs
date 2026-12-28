@@ -40,4 +40,6 @@ internal sealed class SessionPackageTemplateRepository : ISessionPackageTemplate
     {
         _dbContext.SessionPackageTemplates.Update(template);
     }
+
+    public void Remove(SessionPackageTemplate template) => _dbContext.SessionPackageTemplates.Remove(template);
 }
