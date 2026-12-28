@@ -109,6 +109,14 @@ void main() {
     expect(_text(tester, 'lifted_breakdown_total'), '1,900 kg');
   });
 
+  // The board lists by exercise; a squat done again in session 2 came before session 1's bench.
+  test('what was lifted reads session by session, the first one on top', () {
+    final sessions = [for (final line in LiftedLine.of(trialBoard())) line.entry.sessionNumber];
+
+    expect(sessions.toSet().length, greaterThan(1));
+    expect(sessions, [...sessions]..sort());
+  });
+
   testWidgets('after an exercise is repeated the personal-best count shows', (tester) async {
     await _pump(tester, OverviewTotals(board: trialBoard()));
 
