@@ -108,8 +108,9 @@ class GoalRoadmapCard extends ConsumerWidget {
     final roadmap = GoalRoadmap.of(journey, DateTime.now());
     if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
 
-    final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-    final hasPaid = packages.any((p) => !p.isTrial);
+    // Packages that did not load say nothing: a member who paid must not be sold one again.
+    final packages = ref.watch(activePackagesProvider).valueOrNull;
+    final hasPaid = packages == null || packages.any((p) => !p.isTrial);
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     // An unbelievable saved target (a typo like 2 kg) never turns into "lose 81 kg".

@@ -4,6 +4,7 @@ import 'package:gymapp_core/gymapp_core.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/friendly_error.dart';
+import '../../../../core/last_data.dart';
 import '../../../../core/reloads.dart';
 import '../../../../core/providers.dart';
 import '../providers/checkin_providers.dart';
@@ -58,6 +59,7 @@ class CheckInScreen extends ConsumerWidget {
               builder: (context, ref, _) {
                 final historyAsync = ref.watch(checkInHistoryProvider);
                 return historyAsync.when(
+                  skipError: ref.watch(keepLastDataProvider),
                   data: (history) {
                     if (history.isEmpty) {
                       return SliverToBoxAdapter(

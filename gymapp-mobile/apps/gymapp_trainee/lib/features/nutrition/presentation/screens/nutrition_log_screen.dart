@@ -214,9 +214,12 @@ class _FoodEntryTile extends ConsumerWidget {
     final removing = ref.read(_removingFoodProvider.notifier);
     if (removing.state) return;
     removing.state = true;
+    final app = appOf(context);
     try {
-      await ref.read(nutritionRepositoryProvider).deleteFoodEntry(entry.id);
-      if (context.mounted) await awaitReloads([ref.refresh(foodLogProvider.future)]);
+      await app.read(nutritionRepositoryProvider).deleteFoodEntry(entry.id);
+      // Also when the member has left: a list that still holds it would remove the next food.
+      app.invalidate(foodLogProvider);
+      if (context.mounted) await awaitReloads([app.read(foodLogProvider.future)]);
     } catch (e) {
       if (context.mounted) showFriendlyError(context, e);
     } finally {
@@ -301,8 +304,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            onChanged: (v) =>
-                ref.read(foodSearchQueryProvider.notifier).state = v,
+            onChanged: _search,
           ),
 
           if (searchQuery.trim().isNotEmpty)
@@ -345,6 +347,13 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
         ],
       ),
     );
+  }
+
+  /// The food picked from the last search goes with it: it is on the list no more, and Add would
+  /// have logged it in place of what the member is looking for now.
+  void _search(String text) {
+    ref.read(foodSearchQueryProvider.notifier).state = text;
+    setState(() => _selectedFood = null);
   }
 
   Widget _mealTypeField() {
@@ -414,6 +423,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     final ratio = quantity / 100;
 
     setState(() => _isAdding = true);
+    final app = appOf(context);
     try {
       final authState = ref.read(authProvider).valueOrNull;
       final userId = authState?.user?.id;
@@ -444,7 +454,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
           },
         ],
       });
-      ref.invalidate(foodLogProvider);
+      app.invalidate(foodLogProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {

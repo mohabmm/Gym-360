@@ -259,7 +259,8 @@ void main() {
       container.read(memberDataRefresherProvider).refresh();
       await tester.pumpAndSettle();
 
-      expect(_loadError, findsOneWidget);
+      // "My sessions" says it twice: the packages and the sessions each have their own retry.
+      expect(_loadError, findsWidgets);
       expect(screen.shown, findsNothing);
     });
   }

@@ -130,6 +130,35 @@ void _detailTests() {
     expect(app.at, '/schedule/feedback/x4');
   });
 
+  for (final (what, log, shown) in const [
+    ('what to fix in the technique', {'id': 'l1', 'techniqueNotes': 'افرد ضهرك'}, 'افرد ضهرك'),
+    ('what to work on', {'id': 'l1', 'areasToImprove': 'النفس'}, 'النفس'),
+  ]) {
+    memberTest('with its exercises also shows $what', (tester, app) async {
+      await app.open(tester);
+
+      await _openSession(tester, app, {...sessionDetailJson('s3'), 'trainerLog': log});
+
+      expect(find.byKey(const Key('session_meta_line')), findsOneWidget);
+      expect(find.text(shown), findsOneWidget);
+    });
+  }
+
+  memberTest('with a coach no package names is with the coach the desk gave the member', (tester, app) async {
+    final membership = (member()['gymMemberships'] as List).single as Map<String, dynamic>;
+    app.server.answers[ApiEndpoints.profile] = {
+      ...member(),
+      'gymMemberships': [
+        {...membership, 'assignedTrainerId': 'trainer-2', 'assignedTrainerName': 'Sara'},
+      ],
+    };
+    await app.open(tester);
+
+    await _openSession(tester, app, {...sessionDetailJson('x4'), 'trainerId': 'trainer-2'});
+
+    expect(find.descendant(of: find.byKey(const Key('session_summary_card')), matching: find.text('Sara')), findsOneWidget);
+  });
+
   memberTest('that did not load can be asked for again', (tester, app) async {
     await app.open(tester);
     app.server.answers[ApiEndpoints.sessionById(const SessionId('x4'))] = _done;

@@ -131,26 +131,32 @@ class _ProgressTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(myPlanProgressProvider).when(
           skipError: ref.watch(keepLastDataProvider),
-          data: (progress) => RefreshIndicator(
-            onRefresh: () => reloadOrSay(context, [ref.refresh(myPlanProgressProvider.future)]),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _StatsRow(progress: progress, s: s),
-                const SizedBox(height: 16),
-                SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
-                if (progress.exercises.isEmpty) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
-                for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
-                const SizedBox(height: 16),
-                SectionHeader(title: s.history, icon: Icons.history_rounded),
-                if (progress.history.isEmpty) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
-                for (final workout in progress.history.where((w) => !w.isVoided)) _HistoryTile(workout: workout, s: s),
-              ],
-            ),
-          ),
+          data: (progress) => _content(context, ref, progress),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => AppErrorWidget(message: s.loadError, onRetry: () => ref.invalidate(myPlanProgressProvider), retryLabel: s.retry),
         );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref, PlanProgressModel progress) {
+    // A session the desk took back is not one the member did.
+    final done = progress.history.where((w) => !w.isVoided);
+    return RefreshIndicator(
+      onRefresh: () => reloadOrSay(context, [ref.refresh(myPlanProgressProvider.future)]),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _StatsRow(progress: progress, s: s),
+          const SizedBox(height: 16),
+          SectionHeader(title: s.weights, icon: TrendIcons.upRounded),
+          if (progress.exercises.isEmpty) Text(s.noWeights, style: Theme.of(context).textTheme.bodySmall),
+          for (final trend in progress.exercises) _TrendTile(trend: trend, s: s),
+          const SizedBox(height: 16),
+          SectionHeader(title: s.history, icon: Icons.history_rounded),
+          if (done.isEmpty) Text(s.noHistory, style: Theme.of(context).textTheme.bodySmall),
+          for (final workout in done) _HistoryTile(workout: workout, s: s),
+        ],
+      ),
+    );
   }
 }
 
