@@ -2,6 +2,7 @@ using GymApp.Modules.Identity.Shared;
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.DTOs;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
 using GymApp.Modules.Identity.Domain.Repositories;
@@ -13,15 +14,18 @@ internal sealed class GetProfileQueryHandler : IQueryHandler<GetProfileQuery, Us
     private readonly IUserRepository _userRepository;
     private readonly IUserDisplayLookup _userDisplayLookup;
     private readonly AssignedTrainerResolver _assignedTrainerResolver;
+    private readonly FirstPasswordPolicy _firstPassword;
 
     public GetProfileQueryHandler(
         IUserRepository userRepository,
         IUserDisplayLookup userDisplayLookup,
-        AssignedTrainerResolver assignedTrainerResolver)
+        AssignedTrainerResolver assignedTrainerResolver,
+        FirstPasswordPolicy firstPassword)
     {
         _userRepository = userRepository;
         _userDisplayLookup = userDisplayLookup;
         _assignedTrainerResolver = assignedTrainerResolver;
+        _firstPassword = firstPassword;
     }
 
     public async Task<Result<UserProfileResponse>> Handle(GetProfileQuery request, CancellationToken cancellationToken)
@@ -80,6 +84,6 @@ internal sealed class GetProfileQueryHandler : IQueryHandler<GetProfileQuery, Us
             user.Language.ToString(),
             gymMemberships);
 
-        return Result.Success(response);
+        return Result.Success(await _firstPassword.TellAsync(response, user, cancellationToken));
     }
 }

@@ -61,6 +61,9 @@ public static class IdentityModuleRegistration
         services.AddScoped<Application.Commands.Login.LoginUserResponseBuilder>();
         services.AddScoped<Application.Commands.Login.LoginAuthenticator>();
         services.AddScoped<Application.Services.RemovedCoachGate>();
+        services.AddScoped<Application.Services.FirstPasswordPolicy>();
+        services.AddScoped<Application.Services.FirstPasswordIssuer>();
+        services.AddScoped<Application.Services.SessionUserResponses>();
         services.AddScoped<Application.Contracts.ICoachGymStanding, CoachGymStanding>();
 
         // Register MediatR handlers from Application assembly.

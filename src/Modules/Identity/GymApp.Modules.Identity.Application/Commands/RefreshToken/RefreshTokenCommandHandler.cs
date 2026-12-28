@@ -1,5 +1,4 @@
 using GymApp.Common.Application.Messaging;
-using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Contracts;
@@ -23,20 +22,20 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
     private readonly IUserRepository _userRepository;
     private readonly IIdentityUnitOfWork _unitOfWork;
     private readonly IJwtTokenService _jwtTokenService;
-    private readonly IGymRegistry _gymRegistry;
+    private readonly SessionUserResponses _userResponses;
     private readonly RemovedCoachGate _removedCoachGate;
 
     public RefreshTokenCommandHandler(
         IUserRepository userRepository,
         IIdentityUnitOfWork unitOfWork,
         IJwtTokenService jwtTokenService,
-        IGymRegistry gymRegistry,
+        SessionUserResponses userResponses,
         RemovedCoachGate removedCoachGate)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
-        _gymRegistry = gymRegistry;
+        _userResponses = userResponses;
         _removedCoachGate = removedCoachGate;
     }
 
@@ -59,9 +58,7 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
         // Rotate: revoke old, issue new pair.
         existing!.Revoke();
 
-        var selectedGym = existing.SelectedGymId is { } gymId
-            ? await OwnerGymScope.FindOwnedGymAsync(_gymRegistry, user, gymId, cancellationToken)
-            : null;
+        var selectedGym = await _userResponses.ChosenGymAsync(user, existing.SelectedGymId, cancellationToken);
 
         var accessToken = selectedGym is null
             ? await _jwtTokenService.GenerateAccessTokenAsync(user, cancellationToken)
@@ -78,7 +75,7 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
             accessToken,
             newRefreshValue,
             _jwtTokenService.GetAccessTokenExpiryTime(),
-            selectedGym is null ? MembershipUserResponse(user) : OwnerUserResponse.For(user, selectedGym)));
+            await _userResponses.InGymAsync(user, selectedGym, cancellationToken)));
     }
 
     /// <summary>Why the account or token can't be refreshed, or null when it can.</summary>
@@ -98,14 +95,4 @@ internal sealed class RefreshTokenCommandHandler : ICommandHandler<RefreshTokenC
 
         return token.IsExpired ? UserErrors.RefreshTokenExpired : null;
     }
-
-    private static UserResponse MembershipUserResponse(User user) =>
-        new(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim(),
-            user.GymMemberships.FirstOrDefault(m => m.IsActive)?.GymId,
-            null);
 }

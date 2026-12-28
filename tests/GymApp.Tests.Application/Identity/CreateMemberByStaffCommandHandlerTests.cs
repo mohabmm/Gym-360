@@ -1,6 +1,8 @@
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateMemberByStaff;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -19,8 +21,11 @@ public class CreateMemberByStaffCommandHandlerTests
     public CreateMemberByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns("hashed");
-        _sut = new CreateMemberByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher);
+        _sut = Desk(FirstPasswordSwitches.Policy());
     }
+
+    private CreateMemberByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
+        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher));
 
     private static CreateMemberByStaffCommand Command(string? email = "new@example.com") =>
         new("Mohab", "Test", "01001596189", email);
@@ -61,17 +66,32 @@ public class CreateMemberByStaffCommandHandlerTests
     }
 
     [Fact]
-    public async Task Each_new_member_gets_a_password_of_their_own_and_the_desk_is_told_it()
+    public async Task Each_new_member_starts_with_the_shared_password_and_is_asked_for_a_new_one()
     {
+        var saved = new List<User>();
+        await _userRepository.AddAsync(Arg.Do<User>(saved.Add), Arg.Any<CancellationToken>());
+        _passwordHasher.Hash(StaffCreatedAccount.DefaultPassword).Returns("hashed-shared");
+
+        var told = await _sut.Handle(Command(), default);
+
+        told.Value.InitialPassword.Should().Be(StaffCreatedAccount.DefaultPassword);
+        saved.Should().ContainSingle(u => u.PasswordHash == "hashed-shared" && u.OnFirstPassword);
+    }
+
+    [Fact]
+    public async Task Once_switched_on_each_new_member_gets_a_password_of_their_own_and_the_desk_is_told_it()
+    {
+        var desk = Desk(FirstPasswordSwitches.OwnForEach);
         var saved = new List<User>();
         await _userRepository.AddAsync(Arg.Do<User>(saved.Add), Arg.Any<CancellationToken>());
         _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
 
-        var told = new[] { await _sut.Handle(Command(), default), await _sut.Handle(Command(), default) };
+        var told = new[] { await desk.Handle(Command(), default), await desk.Handle(Command(), default) };
 
         saved.Select(u => (u.Id, u.PasswordHash)).Should()
             .Equal(told.Select(t => (t.Value.UserId, $"hashed:{t.Value.InitialPassword}")));
         told[0].Value.InitialPassword.Should().NotBe(told[1].Value.InitialPassword);
+        saved.Should().OnlyContain(u => u.OnFirstPassword);
     }
 
     [Fact]

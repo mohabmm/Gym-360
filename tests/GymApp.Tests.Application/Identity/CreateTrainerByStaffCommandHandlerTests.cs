@@ -2,7 +2,9 @@ using GymApp.Common.Application.Messaging;
 using GymApp.Modules.Gyms.Shared;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.CreateTrainerByStaff;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -18,13 +20,16 @@ public class CreateTrainerByStaffCommandHandlerTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IIdentityUnitOfWork _unitOfWork = Substitute.For<IIdentityUnitOfWork>();
     private readonly IPasswordHasher _passwordHasher = Substitute.For<IPasswordHasher>();
-    private readonly CreateTrainerByStaffCommandHandler _sut;
+    private CreateTrainerByStaffCommandHandler _sut;
 
     public CreateTrainerByStaffCommandHandlerTests()
     {
         _passwordHasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
-        _sut = new CreateTrainerByStaffCommandHandler(_userRepository, _unitOfWork, _passwordHasher, Substitute.For<IGymSeats>());
+        _sut = Desk(FirstPasswordSwitches.Policy());
     }
+
+    private CreateTrainerByStaffCommandHandler Desk(FirstPasswordPolicy switches) =>
+        new(_userRepository, _unitOfWork, new FirstPasswordIssuer(switches, _passwordHasher), Substitute.For<IGymSeats>());
 
     private static CreateTrainerByStaffCommand Command() =>
         new(GymId, "Omar", "Coach", "01001596189", "omar@example.com");
@@ -88,12 +93,22 @@ public class CreateTrainerByStaffCommandHandlerTests
     }
 
     [Fact]
-    public async Task Two_new_coaches_never_get_the_same_password()
+    public async Task Each_new_coach_starts_with_the_shared_password_and_is_asked_for_a_new_one()
     {
+        var (told, coach) = await AddNewCoachAsync();
+
+        told.InitialPassword.Should().Be(StaffCreatedAccount.DefaultPassword);
+        coach.OnFirstPassword.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Once_switched_on_two_new_coaches_never_get_the_same_password()
+    {
+        _sut = Desk(FirstPasswordSwitches.OwnForEach);
         var first = (await AddNewCoachAsync()).Told.InitialPassword;
         var second = (await AddNewCoachAsync()).Told.InitialPassword;
 
-        second.Should().NotBe(first);
+        second.Should().NotBe(first).And.NotBe(StaffCreatedAccount.DefaultPassword);
     }
 
     [Fact]

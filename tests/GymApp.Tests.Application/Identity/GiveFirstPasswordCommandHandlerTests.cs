@@ -1,7 +1,9 @@
 using GymApp.Common.Domain;
 using GymApp.Modules.Identity.Application.Abstractions;
 using GymApp.Modules.Identity.Application.Commands.GiveFirstPassword;
+using GymApp.Modules.Identity.Application.Common;
 using GymApp.Modules.Identity.Application.Contracts;
+using GymApp.Modules.Identity.Application.Services;
 using GymApp.Modules.Identity.Domain.Entities;
 using GymApp.Modules.Identity.Domain.Enums;
 using GymApp.Modules.Identity.Domain.Errors;
@@ -22,6 +24,7 @@ public class GiveFirstPasswordCommandHandlerTests
     private readonly IUserRepository _users = Substitute.For<IUserRepository>();
     private readonly IIdentityUnitOfWork _unitOfWork = Substitute.For<IIdentityUnitOfWork>();
     private readonly IPasswordHasher _hasher = Substitute.For<IPasswordHasher>();
+    private FirstPasswordPolicy _switches = FirstPasswordSwitches.Policy();
 
     public GiveFirstPasswordCommandHandlerTests() =>
         _hasher.Hash(Arg.Any<string>()).Returns(ci => $"hashed:{ci.Arg<string>()}");
@@ -48,7 +51,7 @@ public class GiveFirstPasswordCommandHandlerTests
     }
 
     private Task<Result<GivenFirstPassword>> GiveAsync(User person, string? email = null) =>
-        new GiveFirstPasswordCommandHandler(_users, _unitOfWork, _hasher)
+        new GiveFirstPasswordCommandHandler(_users, _unitOfWork, new FirstPasswordIssuer(_switches, _hasher))
             .Handle(new GiveFirstPasswordCommand(GymId, person.Id, Receptionist, email), CancellationToken.None);
 
     private async Task RefusedAsync(User person, Error reason, string? email = null)
@@ -75,6 +78,28 @@ public class GiveFirstPasswordCommandHandlerTests
     }
 
     [Fact]
+    public async Task It_is_the_shared_one_again_while_everybody_starts_with_it()
+    {
+        var person = Person();
+
+        (await GiveAsync(person)).Value.InitialPassword.Should().Be(StaffCreatedAccount.DefaultPassword);
+
+        person.OnFirstPassword.Should().BeTrue("they are asked for a new one when they sign in with it");
+    }
+
+    [Fact]
+    public async Task It_is_one_of_their_own_each_time_once_that_is_switched_on()
+    {
+        var person = Person();
+        _switches = FirstPasswordSwitches.OwnForEach;
+
+        var given = new[] { (await GiveAsync(person)).Value.InitialPassword, (await GiveAsync(person)).Value.InitialPassword };
+
+        given.Should().OnlyHaveUniqueItems().And.NotContain(StaffCreatedAccount.DefaultPassword);
+        person.OnFirstPassword.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Who_gave_it_is_written_down_and_the_password_is_not()
     {
         var person = Person();
@@ -95,7 +120,7 @@ public class GiveFirstPasswordCommandHandlerTests
         await RefusedAsync(removed, UserErrors.NotFound(removed.Id));
 
         var unknown = Guid.NewGuid();
-        (await new GiveFirstPasswordCommandHandler(_users, _unitOfWork, _hasher)
+        (await new GiveFirstPasswordCommandHandler(_users, _unitOfWork, new FirstPasswordIssuer(_switches, _hasher))
             .Handle(new GiveFirstPasswordCommand(GymId, unknown, Receptionist, null), default)).Error.Should().Be(UserErrors.NotFound(unknown));
     }
 

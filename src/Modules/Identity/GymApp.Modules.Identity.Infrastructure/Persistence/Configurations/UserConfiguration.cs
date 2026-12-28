@@ -60,6 +60,10 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasColumnName("password_hash")
             .HasMaxLength(512)
             .IsRequired();
+
+        builder.Property(u => u.OnFirstPassword)
+            .HasColumnName("on_first_password")
+            .HasDefaultValue(false);
     }
 
     private static void ConfigurePersonalDetails(EntityTypeBuilder<User> builder)
