@@ -7,6 +7,10 @@ extension ProgressCounts on ExerciseProgressStrings {
   String _c(String ar, String en) => isArabic ? ar : en;
 
   String weeks(int n) => _c(ArabicNoun.weeks.beside(n), n == 1 ? 'week' : 'weeks');
+  /// The number and the word beside it; one and two weeks are a word of their own in Arabic.
+  (String, String?) streakTile(int n) =>
+      isArabic && (n == 1 || n == 2) ? (ArabicNoun.weeks.of(n), null) : ('$n', weeks(n));
+
   String bestStreak(int n) => _c('أفضل سلسلة: ${ArabicNoun.weeks.of(n)}', 'Best ever: $n ${weeks(n)}');
 
   String carsLine(int cars, ProgressAudience a) => a == ProgressAudience.member

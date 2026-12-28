@@ -52,6 +52,7 @@ class ProgressHero extends StatelessWidget {
 
   Widget _tiles() {
     final minutes = recap.minutes;
+    final (streakValue, streakUnit) = strings.streakTile(streak.current);
     final tiles = [
       _Tile(label: strings.coachedSessions, value: '${recap.sessions}', note: strings.sessionsVs(recap), noteColor: _noteColor(recap.sessionsChange)),
       _Tile(
@@ -64,8 +65,8 @@ class ProgressHero extends StatelessWidget {
       _Tile(
         label: strings.weeklyStreak,
         icon: Icons.local_fire_department,
-        value: '${streak.current}',
-        unit: strings.weeks(streak.current),
+        value: streakValue,
+        unit: streakUnit,
         note: streak.best > 0 ? strings.bestStreak(streak.best) : null,
       ),
       if (minutes != null && recap.sessions > 0)
