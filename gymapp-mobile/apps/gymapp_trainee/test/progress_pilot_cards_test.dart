@@ -122,6 +122,23 @@ void _coachNoteTests() {
 
 void _roadmapTests() {
   {
+    for (final (daysAgo, prompt) in const [(0, false), (1, true)]) {
+      testWidgets('$daysAgo days after the occasion: ${prompt ? 'asks for the next one' : 'only wishes them well'}', (tester) async {
+        final day = DateTime.now().subtract(Duration(days: daysAgo));
+        await _pump(
+          tester,
+          GoalRoadmapCard(onEditGoal: () {}),
+          _Member(
+            goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82, eventType: GoalEventType.wedding, eventDate: DateTime(day.year, day.month, day.day)),
+          ),
+        );
+        expect(find.byKey(const Key('goal_roadmap_prompt')), prompt ? findsOneWidget : findsNothing);
+        expect(find.textContaining('Your day is here'), prompt ? findsNothing : findsOneWidget);
+        expect(find.byKey(const Key('roadmap_cta')), findsNothing);
+        expect(find.text('Trial'), findsNothing);
+      });
+    }
+
     testWidgets('without a date it asks for one', (tester) async {
       await _pump(tester, GoalRoadmapCard(onEditGoal: () {}),
           const _Member(goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 82)));
@@ -171,6 +188,7 @@ void _roadmapTests() {
       );
       expect(find.byKey(const Key('roadmap_cta')), findsNothing);
       expect(find.textContaining('تقدير تلقائي بمعدل آمن'), findsOneWidget);
+      expect(find.text('التجربة'), findsNothing, reason: 'their trial is behind them');
       expect(tester.takeException(), isNull);
     });
   }

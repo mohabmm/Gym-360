@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymapp_core/gymapp_core.dart';
 import 'package:gymapp_core/src/progress_journey/widgets/goal_roadmap_fields.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('ar'));
+
   group('phases', () {
     test('week 1 is the trial, the rest splits 25/45/30 and covers every week', () {
       final phases = GoalRoadmap.phasesFor(13);
@@ -39,6 +42,56 @@ void main() {
     expect(GoalRoadmap.weeksUntil(DateTime(2026, 12, 23), now), 2);
     expect(GoalRoadmap.weeksUntil(DateTime(2026, 12, 24), now), 3);
     expect(GoalRoadmap.weeksUntil(DateTime(2026, 12, 10), now), 1);
+  });
+
+  group('a member already in a package', () {
+    test('has no trial week: the plan starts with the real work', () {
+      expect(GoalRoadmap.phasesFor(12, trial: false).map((p) => (p.phase, p.startWeek, p.endWeek)), [
+        (RoadmapPhase.foundation, 1, 3),
+        (RoadmapPhase.main, 4, 8),
+        (RoadmapPhase.finish, 9, 12),
+      ]);
+      expect(GoalRoadmap.phasesFor(1, trial: false).map((p) => (p.phase, p.startWeek, p.endWeek)), [(RoadmapPhase.finish, 1, 1)]);
+    });
+  });
+
+  group('around the day', () {
+    ProgressJourney wedding(DateTime day) => ProgressJourney.from(ProgressJourneyModel(
+          userId: 'm1',
+          entries: const [],
+          goal: ProgressGoalModel(goal: ProgressGoalType.loseFat, targetWeight: 80, eventType: GoalEventType.wedding, eventDate: day),
+        ));
+    final wed = DateTime(2027, 1, 17);
+    const s = GoalRoadmapStrings(true);
+    String countdown(DateTime now) => s.countdown(GoalRoadmap.of(wedding(wed), now)!).split(' · ').last;
+
+    test('the last week is counted in days', () {
+      expect(countdown(DateTime(2027, 1, 3, 23)), 'فاضل أسبوعين');
+      expect(countdown(DateTime(2027, 1, 12, 23)), 'فاضل 5 أيام');
+      expect(countdown(DateTime(2027, 1, 15, 9)), 'فاضل يومين');
+      expect(countdown(DateTime(2027, 1, 16, 23)), 'بكرة');
+      expect(countdown(DateTime(2027, 1, 17, 1)), 'النهارده');
+    });
+
+    test('on the day nobody is told what they still have to lose', () {
+      final today = GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 17, 9))!;
+
+      expect(today.isToday, isTrue);
+      expect(s.headline(ProgressGoalType.loseFat, today, 6), 'يومك جه! مبروك على كل اللي وصلتله');
+      expect(today.expected, isNull);
+    });
+
+    test('once it has passed there is no countdown to it any more', () {
+      expect(GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 18, 0, 5)), isNull);
+    });
+
+    test('an occasion with no name of its own reads as Arabic', () {
+      String before(GoalEventType type) => s.headline(
+          ProgressGoalType.loseFat, GoalRoadmap(eventType: type, eventDate: wed, weeksLeft: 3, phases: const []), 6);
+      expect(before(GoalEventType.wedding), 'تنزل 6 كجم قبل الفرح');
+      expect(before(GoalEventType.health), 'تنزل 6 كجم قبل معاد الدكتور');
+      expect(before(GoalEventType.other), 'تنزل 6 كجم قبل المناسبة');
+    });
   });
 
   group('expected result', () {

@@ -4,7 +4,7 @@ import '../utils/extensions.dart';
 import 'progress_journey.dart';
 import 'progress_journey_model.dart';
 
-/// The stretches of a roadmap: week 1 is the trial, then foundation → main work → final shape.
+/// The stretches of a roadmap: for a member still trying, week 1 is the trial; then foundation → main work → final shape.
 enum RoadmapPhase { trial, foundation, main, finish }
 
 /// One phase over weeks [startWeek]..[endWeek] (1-based, inclusive).
@@ -39,6 +39,9 @@ class GoalRoadmap {
   final DateTime eventDate;
   final String? eventLabel;
   final int weeksLeft;
+
+  /// Days to the event; 0 on the day itself.
+  final int? daysLeft;
   final List<RoadmapPhaseSpan> phases;
   final ExpectedResult? expected;
 
@@ -47,22 +50,30 @@ class GoalRoadmap {
     required this.eventDate,
     this.eventLabel,
     required this.weeksLeft,
+    this.daysLeft,
     required this.phases,
     this.expected,
   });
 
-  /// Null until the member has a goal with an event date.
-  static GoalRoadmap? of(ProgressJourney journey, DateTime now) {
+  /// The event is today: a day to enjoy, not to be told what is still to lose.
+  bool get isToday => daysLeft == 0;
+
+  /// Null until the member has a goal with an event date, and again once that day has passed.
+  /// [trial]: they have no paid package yet, so the first week is the trial.
+  static GoalRoadmap? of(ProgressJourney journey, DateTime now, {bool trial = true}) {
     final goal = journey.goal;
     if (goal == null || !goal.hasEvent) return null;
+    final days = goal.eventDate!.calendarDaysSince(now);
+    if (days < 0) return null;
     final weeks = weeksUntil(goal.eventDate!, now);
     return GoalRoadmap(
       eventType: goal.eventType!,
       eventDate: goal.eventDate!,
       eventLabel: goal.eventLabel,
       weeksLeft: weeks,
-      phases: phasesFor(weeks),
-      expected: expectedFor(goal, journey.currentWeight, weeks),
+      daysLeft: days,
+      phases: days == 0 ? const [] : phasesFor(weeks, trial: trial),
+      expected: days == 0 ? null : expectedFor(goal, journey.currentWeight, weeks),
     );
   }
 
@@ -71,14 +82,14 @@ class GoalRoadmap {
     return math.max(1, (eventDate.calendarDaysSince(now) / 7).ceil());
   }
 
-  /// Week 1 = trial; the rest split 25 / 45 / 30 % into foundation, main and finish. Empty phases are dropped.
-  static List<RoadmapPhaseSpan> phasesFor(int weeks) {
-    final rest = weeks - 1;
+  /// Week 1 = trial, unless it is behind them; the rest split 25 / 45 / 30 % into foundation, main and finish. Empty phases are dropped.
+  static List<RoadmapPhaseSpan> phasesFor(int weeks, {bool trial = true}) {
+    final rest = trial ? weeks - 1 : weeks;
     final foundation = rest >= 3 ? math.max(1, (rest * 0.25).round()) : 0;
     final main = rest >= 3 ? math.max(1, (rest * 0.45).round()) : 0;
     final finish = rest - foundation - main;
-    final spans = <RoadmapPhaseSpan>[const RoadmapPhaseSpan(RoadmapPhase.trial, 1, 1)];
-    var start = 2;
+    final spans = <RoadmapPhaseSpan>[if (trial) const RoadmapPhaseSpan(RoadmapPhase.trial, 1, 1)];
+    var start = trial ? 2 : 1;
     for (final (phase, length) in [
       (RoadmapPhase.foundation, foundation),
       (RoadmapPhase.main, main),

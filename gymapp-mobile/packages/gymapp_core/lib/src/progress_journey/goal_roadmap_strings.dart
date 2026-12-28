@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../utils/arabic_counts.dart';
 import 'goal_roadmap.dart';
 import 'progress_journey_model.dart';
 
@@ -54,9 +55,19 @@ class GoalRoadmapStrings {
       ? _t('أسبوع ${span.startWeek}', 'Week ${span.startWeek}')
       : '${span.startWeek} – ${span.endWeek}';
 
+  /// The occasion inside a sentence, when the member gave it no name: "قبل الفرح".
+  String _theEvent(GoalEventType type) => switch (type) {
+    GoalEventType.wedding => _t('الفرح', 'the wedding'),
+    GoalEventType.summer => _t('الصيف', 'the summer'),
+    GoalEventType.ramadan => _t('رمضان', 'Ramadan'),
+    GoalEventType.health => _t('معاد الدكتور', "the doctor's visit"),
+    GoalEventType.other => _t('المناسبة', 'the occasion'),
+  };
+
   /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
   String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
-    final what = roadmap.eventLabel ?? event(roadmap.eventType);
+    if (roadmap.isToday) return _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached');
+    final what = roadmap.eventLabel ?? _theEvent(roadmap.eventType);
     final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
     return switch (goal) {
       ProgressGoalType.loseFat =>
@@ -71,12 +82,17 @@ class GoalRoadmapStrings {
     };
   }
 
-  String countdown(GoalRoadmap roadmap) {
-    final date = DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate);
-    final weeks = roadmap.weeksLeft;
-    return _t(weeks == 1 ? '$date · الأسبوع ده' : '$date · فاضل ${weeksAr(weeks)}',
-        weeks == 1 ? '$date · this week' : '$date · $weeks weeks to go');
-  }
+  String countdown(GoalRoadmap roadmap) =>
+      '${DateFormat('d MMMM', isArabic ? 'ar' : 'en').format(roadmap.eventDate)} · ${_left(roadmap)}';
+
+  /// Weeks while it is far, days in the last week.
+  String _left(GoalRoadmap roadmap) => switch ((roadmap.daysLeft, roadmap.weeksLeft)) {
+    (0, _) => _t('النهارده', 'today'),
+    (1, _) => _t('بكرة', 'tomorrow'),
+    (final int days, 1) => _t('فاضل ${ArabicNoun.days.of(days)}', '$days days to go'),
+    (_, 1) => _t('الأسبوع ده', 'this week'),
+    (_, final weeks) => _t('فاضل ${weeksAr(weeks)}', '$weeks weeks to go'),
+  };
 
   /// "تقدير الكابتن أحمد: 7 – 11 كجم في 14 أسبوع".
   String expected(ExpectedResult result, int weeks, String? coachName) {

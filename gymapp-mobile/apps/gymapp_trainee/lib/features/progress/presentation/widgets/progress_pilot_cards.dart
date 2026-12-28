@@ -105,11 +105,11 @@ class GoalRoadmapCard extends ConsumerWidget {
     final journey = ref.watch(progressJourneyProvider).valueOrNull;
     if (journey == null) return const SizedBox.shrink();
     final s = GoalRoadmapStrings(_ar(context));
-    final roadmap = GoalRoadmap.of(journey, DateTime.now());
-    if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
-
     final packages = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
     final hasPaid = packages.any((p) => !p.isTrial);
+    final roadmap = GoalRoadmap.of(journey, DateTime.now(), trial: !hasPaid);
+    if (roadmap == null) return _SetDatePrompt(strings: s, onTap: onEditGoal);
+
     final text = Theme.of(context).textTheme;
     final goal = journey.goal!;
     final current = journey.currentWeight;
@@ -140,8 +140,10 @@ class GoalRoadmapCard extends ConsumerWidget {
             ),
             const SizedBox(height: 2),
             Text(s.countdown(roadmap), style: text.bodySmall),
-            const SizedBox(height: 12),
-            _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
+            if (roadmap.phases.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _PhaseStrip(roadmap: roadmap, strings: s, locked: !hasPaid),
+            ],
             if (roadmap.expected case final expected?) ...[
               const SizedBox(height: 12),
               Text(
@@ -151,7 +153,7 @@ class GoalRoadmapCard extends ConsumerWidget {
               ),
               Text(s.noPromise, style: text.bodySmall),
             ],
-            if (!hasPaid) ...[
+            if (!hasPaid && !roadmap.isToday) ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -218,7 +220,7 @@ class _PhaseStrip extends StatelessWidget {
                       Container(
                         height: 8,
                         decoration: BoxDecoration(
-                          color: span.phase == RoadmapPhase.trial
+                          color: span.startWeek == 1
                               ? AppColors.primary
                               : AppColors.primary.withValues(alpha: locked ? 0.18 : 0.5),
                           borderRadius: BorderRadius.circular(4),
