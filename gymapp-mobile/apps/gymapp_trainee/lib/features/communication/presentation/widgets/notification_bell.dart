@@ -28,7 +28,7 @@ class NotificationBell extends ConsumerWidget {
         IconButton(
           icon: const Icon(Icons.notifications_outlined),
           tooltip: isArabic ? 'الإشعارات' : 'Notifications',
-          onPressed: () => context.go(route),
+          onPressed: () => context.push(route),
         ),
         if (count > 0)
           Positioned(

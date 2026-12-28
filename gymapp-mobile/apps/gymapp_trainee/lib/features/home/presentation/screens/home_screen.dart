@@ -187,7 +187,7 @@ class _AnnouncementsFeed extends ConsumerWidget {
             SectionHeader(
               title: isArabic ? 'إعلانات الصالة' : 'Gym Announcements',
               actionText: isArabic ? 'عرض الكل' : 'View All',
-              onAction: () => context.go(AppRoutes.announcements),
+              onAction: () => context.push(AppRoutes.announcements),
               icon: Icons.campaign_rounded,
             ),
             ...recent.map(
@@ -211,7 +211,7 @@ class _AnnouncementsFeed extends ConsumerWidget {
                   subtitle: isArabic && a.contentAr != null
                       ? a.contentAr!
                       : a.content,
-                  onTap: () => context.go(AppRoutes.announcements),
+                  onTap: () => context.push(AppRoutes.announcements),
                 ),
               ),
             ),

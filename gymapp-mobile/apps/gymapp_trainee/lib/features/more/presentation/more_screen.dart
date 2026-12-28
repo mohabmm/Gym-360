@@ -180,7 +180,7 @@ class _MenuRow extends StatelessWidget {
     final accent = theme.colorScheme.primary;
     return InkWell(
       key: Key('more_${entry.route}'),
-      onTap: () => context.go(entry.route),
+      onTap: () => context.push(entry.route),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
