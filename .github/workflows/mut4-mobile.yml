@@ -1,6 +1,6 @@
 # Scratch only: mutation testing of the phone apps' tests.
-name: mut4-mobile6
-on: {push: {branches: [scratch/mut4-mobile6]}}
+name: mut4-mobile7
+on: {push: {branches: [scratch/mut4-mobile7]}}
 permissions: {contents: read, actions: read}
 env: {TZ: Africa/Cairo}
 jobs:
@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        s: [trainee 4/12, trainee 5/12, trainee 6/12, trainee 7/12]
+        s: [trainee 8/12, trainee 9/12, trainee 10/12]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
