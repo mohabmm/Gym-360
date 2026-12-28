@@ -6,6 +6,7 @@ using GymApp.Common.Infrastructure.Outbox;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Infrastructure.Data;
+using GymApp.Modules.Communication.Infrastructure.Data;
 using GymApp.Modules.Scheduling.IntegrationEvents;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -112,6 +113,27 @@ public sealed class JobsForEveryGymTests : HardTenancyTest
             await RunJobAsync(OutboxJob);
 
         (await Factory.LoadPackageAsync(healthy, package.Id)).RemainingSessions.Should().Be(9);
+    }
+
+    // One part of the work fails and is tried again: the part that worked must not run a second time.
+    [Fact]
+    public async Task A_session_counted_only_on_the_third_try_rings_the_members_phone_once()
+    {
+        var gym = await OpenGymAsync();
+        var package = await SellAsync(gym, null);
+        await TrainAsync(gym, package);
+
+        await using (await BrokenTable.TakeAsync(SqlAsync, $"{gym.SchemaPrefix}_billing", "session_packages"))
+        {
+            await RunJobAsync(OutboxJob);
+            await RunJobAsync(OutboxJob);
+        }
+        await RunJobAsync(OutboxJob);
+
+        (await Factory.LoadPackageAsync(gym, package.Id)).RemainingSessions.Should().Be(9);
+        using var scope = Factory.ScopeFor(gym);
+        (await scope.ServiceProvider.GetRequiredService<CommunicationDbContext>().Notifications.Select(n => n.UserId).ToListAsync())
+            .Should().BeEquivalentTo(new[] { package.MemberId, package.TrainerId }, "each hears of the session once");
     }
 
     // A payment that cannot be saved stayed in memory and was saved again with whatever came next,
