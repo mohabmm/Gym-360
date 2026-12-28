@@ -50,11 +50,15 @@ public sealed class SuccessStoryTests
         SuccessStory.Submit(Submission(before, after: before)).Error.Should().Be(ProgressErrors.StoryPhotoNotFound);
     }
 
-    // The member says which is before and which is after: the days only give the number of weeks.
+    // The member says which is before and which is after: the days only give the number of weeks,
+    // the nearest one, so 13 days never read as a result reached "in one week".
     [Theory]
     [InlineData(28, 4)]
-    [InlineData(27, 3)]
-    [InlineData(6, 0)]
+    [InlineData(27, 4)]
+    [InlineData(24, 3)]
+    [InlineData(13, 2)]
+    [InlineData(6, 1)]
+    [InlineData(3, 0)]
     [InlineData(0, 0)]
     [InlineData(-40, 0)]
     public void Any_two_photos_make_a_story_whatever_their_days(int daysLater, int weeks)
