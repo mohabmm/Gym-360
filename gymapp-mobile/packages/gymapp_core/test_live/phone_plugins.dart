@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -8,7 +9,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 /// Stands in for the parts of a real phone the apps talk to (key store, folders, gallery, links).
 /// Everything else in a live run is the real app.
 void installPhonePlugins(Directory home) {
-  // ignore: invalid_use_of_visible_for_testing_member
   FlutterSecureStorage.setMockInitialValues({});
   PackageInfo.setMockInitialValues(
       appName: 'Gym 360', packageName: 'live', version: '1.0.0', buildNumber: '1', buildSignature: '');
