@@ -1,6 +1,6 @@
 # Scratch only: mutation testing of the phone apps' tests.
-name: mut4-mobile2
-on: {push: {branches: [scratch/mut4-mobile2]}}
+name: mut4-mobile3
+on: {push: {branches: [scratch/mut4-mobile3]}}
 permissions: {contents: read, actions: read}
 env: {TZ: Africa/Cairo}
 jobs:
@@ -9,9 +9,9 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 6
       matrix:
-        s: [trainer 0/6, trainer 1/6, trainer 2/6, trainer 3/6, trainer 4/6, trainer 5/6]
+        s: [trainee 3/15, trainee 8/15, trainee 13/15, trainee 4/15, trainee 9/15, trainee 14/15]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -30,7 +30,7 @@ jobs:
   slow:
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy: {fail-fast: false, max-parallel: 5, matrix: {i: [6,7,8,9,10,11,12,13,14,15]}}
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {i: [0]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -56,6 +56,8 @@ jobs:
         with: {path: res}
       - uses: actions/download-artifact@v4
         with: {path: res, run-id: 52181599675, github-token: "${{github.token}}"}
+      - uses: actions/download-artifact@v4
+        with: {path: res, run-id: 52229818241, github-token: "${{github.token}}"}
       - run: |
           cd res; find . -name '*.json*' -size +200k -exec gzip -9 {} +; git init -q -b tmp .; git config user.name mut; git config user.email mut@users.noreply.github.com
           git add -A; git commit -qm "Scratch: phone results of run ${{github.run_id}}"
