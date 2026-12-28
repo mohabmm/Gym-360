@@ -8,9 +8,9 @@ process.env.NEXTAUTH_SECRET = SECRET;
 process.env.NEXTAUTH_URL = 'http://admin.test';
 
 /** Where the site sends a signed-in person who opens `path`; null = the page opens. */
-async function sentTo(path: string, token: object | null) {
+async function sentTo(path: string, token: object | null, otherCookies = '') {
   const headers = new Headers();
-  if (token) headers.set('cookie', `next-auth.session-token=${await encode({ token: token as never, secret: SECRET })}`);
+  if (token) headers.set('cookie', `${otherCookies}next-auth.session-token=${await encode({ token: token as never, secret: SECRET })}`);
   const open = middleware as unknown as (r: NextRequest, e: unknown) => Promise<Response>;
   const location = (await open(new NextRequest(`http://admin.test${path}`, { headers }), {})).headers.get('location');
   return location ? new URL(location).pathname : null;
@@ -57,4 +57,16 @@ test('the sign-in page and its pictures open for everyone; real pages are guarde
   const guarded = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
   expect(['/login', '/api/auth/session', '/logo.svg', '/favicon.ico'].filter(guarded)).toEqual([]);
   expect(PAGES.filter(guarded)).toEqual(PAGES);
+});
+
+test('an admin still on a password somebody gave them chooses one before any page, unless they skipped it', async () => {
+  const first = { sub: 'me', onFirstPassword: true, canSkipNewPassword: true };
+  for (const role of ['super_admin', 'analyst']) {
+    for (const path of ['/', '/settings', '/analytics']) expect(await sentTo(path, { ...as(role), ...first })).toBe('/new-password');
+    expect(await sentTo('/new-password', { ...as(role), ...first })).toBeNull();
+    expect(await sentTo('/new-password', as(role))).toBeNull();
+  }
+  expect(await sentTo('/', { ...as('super_admin'), ...first }, 'new-password-skipped=me; ')).toBeNull();
+  expect(await sentTo('/', { ...as('super_admin'), ...first, canSkipNewPassword: false }, 'new-password-skipped=me; ')).toBe('/new-password');
+  expect(await sentTo('/new-password', as('super_admin', 'trainee'))).toBe('/login');
 });

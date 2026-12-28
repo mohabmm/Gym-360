@@ -17,7 +17,7 @@ function api(reply: { status?: number; data?: unknown; errors?: { message: strin
   calls.length = 0;
   forgetRenewals();
   globalThis.fetch = (async (url: string, init: RequestInit) => {
-    calls.push({ path: String(url).split('/api/v1')[1], body: JSON.parse(String(init.body)) });
+    calls.push({ path: String(url).split('/api/v1')[1], body: init.body && JSON.parse(String(init.body)) });
     if (reply instanceof Error) throw reply;
     return new Response(JSON.stringify({ data: reply.data, errors: reply.errors }), { status: reply.status ?? 200 });
   }) as typeof fetch;
@@ -116,7 +116,7 @@ test('an admin signs in again after a day at the latest', () => {
 
 test('the pages get the token and the role', async () => {
   const build = authOptions.callbacks!.session as unknown as (a: object) => Promise<unknown>;
-  expect(await build({ session: { user: { name: 'Head' } }, token: session() })).toEqual({ accessToken: session().accessToken, user: { name: 'Head', role: 'admin', adminRole: 'support' } });
+  expect(await build({ session: { user: { name: 'Head' } }, token: session({ sub: 'me' }) })).toEqual({ accessToken: session().accessToken, user: { id: 'me', name: 'Head', role: 'admin', adminRole: 'support' } });
 });
 
 test('support and analysts only look; an admin and the super admin may change things', () => {
@@ -131,4 +131,30 @@ test('a page that wakes up after an hour asks many times at once: one renewal se
   const tokens = [...(await Promise.all([wakeUp(), wakeUp(), wakeUp()])), await wakeUp()];
   for (const token of tokens) expect(token).toMatchObject(renewed.data);
   expect(calls).toHaveLength(1);
+});
+
+const FIRST = { onFirstPassword: true, canSkipNewPassword: true };
+
+test('a new admin is known to use the password somebody gave them, until they choose their own', async () => {
+  api({ data: { user: { id: 'u1', role: 'admin', ...FIRST }, accessToken: accessToken(), refreshToken: 'r1' } });
+  const token = await jwt({ token: {}, user: await signIn() });
+  expect(token).toMatchObject(FIRST);
+  const shown = await (authOptions.callbacks!.session as unknown as (a: object) => Promise<object>)({ session: { user: {} }, token });
+  expect(shown).toMatchObject({ user: FIRST });
+
+  api({ data: { onFirstPassword: false, canSkipNewPassword: false } });
+  expect(await jwt({ token, trigger: 'update', session: { readAgain: true } })).toMatchObject({ onFirstPassword: false, canSkipNewPassword: false });
+  expect(calls).toEqual([{ path: '/identity/me', body: undefined }]);
+});
+
+test('while the server cannot be asked, or an older one says nothing, where they stand is kept', async () => {
+  for (const reply of [new Error('offline'), { status: 502 }, { data: {} }]) {
+    api(reply);
+    expect(await jwt({ token: session(FIRST), trigger: 'update', session: { readAgain: true } })).toMatchObject(FIRST);
+  }
+});
+
+test('an open site hears with the next renewal that skipping is over', async () => {
+  api({ data: { ...renewed.data, user: { onFirstPassword: true, canSkipNewPassword: false } } });
+  expect(await jwt({ token: session({ ...FIRST, expiresAt: NOW - MINUTE }) })).toMatchObject({ onFirstPassword: true, canSkipNewPassword: false });
 });

@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { SidebarNav, type NavSection, LocaleToggle, ThemeToggle } from '@gym360/ui';
+import { SidebarNav, type NavSection, LocaleToggle, NewPasswordLink, ThemeToggle } from '@gym360/ui';
 import Image from 'next/image';
 import {
   LayoutDashboard, Building2, Users, CreditCard, Layers, BarChart3, TrendingDown,
@@ -87,6 +87,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       />
       <main className="flex-1 ml-[260px] overflow-y-auto">
         <div className="sticky top-0 z-20 flex items-center justify-end gap-2 border-b border-border bg-background/80 px-6 py-3 backdrop-blur">
+          <NewPasswordLink />
           <LocaleToggle onAfterChange={() => router.refresh()} />
           <ThemeToggle />
         </div>

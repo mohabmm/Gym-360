@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import apiClient from '../api-client';
-import { hasNoEmail, loginMessage, loginWhatsApp, type LoginDetails } from '../login-details';
+import { existingLogin, hasNoEmail, loginMessage, loginWhatsApp, type LoginDetails } from '../login-details';
 import { useGiveFirstPassword } from '../hooks/useFirstPassword';
 import { ApiFailure, GYM, fakeNetwork, runMutation } from './support';
 
@@ -45,4 +45,12 @@ test('someone who keeps their password is told so, not given one', () => {
 test("the server's stand-in addresses count as no email", () => {
   expect(['imported-7-abc@gymapp.local', '010@placeholder.gymapp.local', '', undefined].map(hasNoEmail)).toEqual([true, true, true, true]);
   expect(hasNoEmail('mona@x.com')).toBe(false);
+});
+
+// The lookup hides a stranger's email and family name: the desk sent "s***@x.com" for them to sign in with.
+test('somebody who already had an account is told the email they really sign in with, and their number here', () => {
+  const found = { firstName: 'Sara', lastName: 'M.', email: 's***@x.com', phone: '01005556667' };
+  const login = existingLogin(found, { memberNumber: '0031', email: 'sara@x.com', firstName: 'Sara', lastName: 'Magdy' });
+  expect(login).toEqual({ name: 'Sara Magdy', email: 'sara@x.com', phone: '01005556667', memberNumber: '0031', password: null, app: 'member' });
+  expect(loginMessage(login)).toContain('sara@x.com');
 });

@@ -106,13 +106,13 @@ const FIRST_PASSWORD_SWITCHES: { which: FirstPasswordSwitch; label: string; does
   {
     which: 'ownFirstPassword',
     label: 'New people start with a password of their own',
-    does: 'Off: everybody a gym adds starts with the same first password. On: each one gets a random password, shown to whoever adds them.',
+    does: 'Off: everybody a gym adds starts with the same first password. On: each one gets a random password, shown to whoever adds them. A new password for somebody who lost theirs is always a random one.',
     atProduction: 'For real gyms: on.',
   },
   {
     which: 'canSkipNewPassword',
     label: 'The new-password screen can be skipped',
-    does: 'On: at the first sign-in people may skip choosing their own password. Off: they choose one before they can use the app, also those who skipped before.',
+    does: 'On: at the first sign-in people may skip choosing their own password. Off: they choose one before anything else, also those who skipped before. Versions of the phone apps from before this screen existed never show it: those people are asked once they update.',
     atProduction: 'For real gyms: off.',
   },
 ];

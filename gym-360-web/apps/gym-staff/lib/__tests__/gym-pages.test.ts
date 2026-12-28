@@ -75,6 +75,8 @@ test('the team list shows each role; an unknown role is treated as the desk', as
   const { data } = await runQuery(useStaff);
   expect(data.map((s) => [s.id, s.staffSubRole, s.status])).toEqual([['s1', 'manager', 'active'], ['s2', 'owner', 'active'], ['s3', 'receptionist', 'active']]);
   expect(data[0].phone).toBe('0100');
+  // A new password goes to the account, not to the line on the staff list.
+  expect(data.map((s) => s.userId)).toEqual(['', 's2', '']);
 });
 
 test('adding a team member creates the account in this gym, and their first password comes back to pass on', async () => {

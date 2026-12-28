@@ -1,6 +1,6 @@
 import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
-import { mustChoosePassword, NEW_PASSWORD_PATH, SKIPPED_COOKIE, type PasswordStanding } from './lib/new-password';
+import { mustChoosePassword, NEW_PASSWORD_PATH, SKIPPED_COOKIE, type PasswordStanding } from '@gym360/ui/lib/new-password';
 import { isReceptionistPathAllowed } from './lib/receptionist-paths';
 
 type StaffToken = (PasswordStanding & { sub?: string; role?: string; gymId?: unknown; staffSubRole?: string }) | null;

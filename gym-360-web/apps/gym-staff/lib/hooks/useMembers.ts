@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tansta
 import apiClient from '@/lib/api-client';
 import type { MemberListItem } from '@gym360/ui';
 import { listData, useGymId, useGymScope, type GymScope } from './query-helpers';
+import type { LinkedPerson } from '@/lib/login-details';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normaliseMember(m: any): MemberListItem {
@@ -207,12 +208,12 @@ export function useLinkExistingMember() {
   const gymId = useGymId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { phone: string; section?: string }) => {
+    mutationFn: async (data: { phone: string; section?: string }): Promise<LinkedPerson> => {
       const res = await apiClient.post('/identity/users/staff-link-existing', {
         phone: data.phone,
         section: data.section,
       });
-      return res.data;
+      return res.data?.data ?? {};
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['members', gymId] }),
   });

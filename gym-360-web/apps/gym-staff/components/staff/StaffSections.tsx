@@ -1,6 +1,8 @@
 import { StatusBadge } from '@gym360/ui';
 import { Shield } from 'lucide-react';
 import type { StaffMember, StaffPermission, StaffSubRole } from '@gym360/ui';
+import { GiveFirstPassword } from '@/components/login/GiveFirstPassword';
+import { mayGivePassword, type Giver } from '@/lib/staff-passwords';
 
 const allPermissions: { key: StaffPermission; label: string }[] = [
   { key: 'manage_members', label: 'Manage Members' },
@@ -46,7 +48,9 @@ function PermissionCell({ granted }: { granted: boolean }) {
   );
 }
 
-export function StaffTable({ staff: gymStaff }: { staff: StaffMember[] }) {
+const accountOf = (s: StaffMember) => ({ id: s.userId, name: `${s.firstName} ${s.lastName}`.trim(), email: s.email, phone: s.phone });
+
+export function StaffTable({ staff: gymStaff, me }: { staff: StaffMember[]; me: Giver }) {
   return (
     <table className="w-full text-sm">
       <thead>
@@ -56,6 +60,7 @@ export function StaffTable({ staff: gymStaff }: { staff: StaffMember[] }) {
           <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Email</th>
           <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Phone</th>
           <th className="text-left py-2.5 px-4 font-semibold text-muted-foreground">Status</th>
+          <th className="py-2.5 px-4"><span className="sr-only">Password</span></th>
         </tr>
       </thead>
       <tbody>
@@ -76,6 +81,9 @@ export function StaffTable({ staff: gymStaff }: { staff: StaffMember[] }) {
             <td className="py-3 px-4">{staff.email}</td>
             <td className="py-3 px-4">{staff.phone}</td>
             <td className="py-3 px-4"><StatusBadge variant={staff.status} dot /></td>
+            <td className="py-3 px-4 text-right">
+              {mayGivePassword(me, staff) && <GiveFirstPassword person={accountOf(staff)} app="staff" />}
+            </td>
           </tr>
         ))}
       </tbody>

@@ -7,9 +7,11 @@ import { useStaff } from '@/lib/hooks/useStaff';
 import { StaffTable, PermissionMatrix } from '@/components/staff/StaffSections';
 import { AddStaffModal } from '@/components/staff/AddStaffModal';
 import { useGymName } from '@/lib/hooks/query-helpers';
+import { useSession } from 'next-auth/react';
 
 export default function StaffPage() {
   const gymName = useGymName();
+  const { data: session } = useSession();
   const { data: gymStaff = [], isLoading } = useStaff();
   const [showAddStaff, setShowAddStaff] = useState(false);
 
@@ -30,7 +32,7 @@ export default function StaffPage() {
         {isLoading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Loading staff...</div>
         ) : (
-          <StaffTable staff={gymStaff} />
+          <StaffTable staff={gymStaff} me={{ userId: session?.user?.id, staffSubRole: session?.user?.staffSubRole }} />
         )}
       </div>
 

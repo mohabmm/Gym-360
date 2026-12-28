@@ -3,6 +3,7 @@ import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import type { AdminRole } from '@gym360/ui';
 import { logIn } from '@gym360/ui/lib/log-in';
+import type { PasswordStanding } from '@gym360/ui/lib/new-password';
 import { renewOnce } from '@gym360/ui/lib/renew-once';
 
 declare module 'next-auth' {
@@ -15,10 +16,10 @@ declare module 'next-auth' {
       role: string;
       adminRole: AdminRole;
       image?: string;
-    };
+    } & PasswordStanding;
   }
 
-  interface User {
+  interface User extends PasswordStanding {
     id: string;
     email: string;
     name: string;
@@ -30,7 +31,7 @@ declare module 'next-auth' {
 }
 
 declare module 'next-auth/jwt' {
-  interface JWT {
+  interface JWT extends PasswordStanding {
     accessToken: string;
     refreshToken: string;
     expiresAt: number;
@@ -58,22 +59,37 @@ function decodeJwtExpMs(accessToken: string): number | null {
   return typeof exp === 'number' ? exp * 1000 : null;
 }
 
-type TokenPair = Pick<JWT, 'accessToken' | 'refreshToken'>;
+type NewTokens = Pick<JWT, 'accessToken' | 'refreshToken'> & PasswordStanding;
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1';
+
+// Whether they still use a first password, as the server says it. Nothing when it does not say.
+function passwordStanding(user: PasswordStanding | undefined): PasswordStanding {
+  if (typeof user?.onFirstPassword !== 'boolean') return {};
+  return { onFirstPassword: user.onFirstPassword, canSkipNewPassword: user.canSkipNewPassword === true };
+}
+
+// Where they stand now, after they chose a password; nothing when the server cannot be asked.
+async function askPasswordStanding(accessToken: string): Promise<PasswordStanding> {
+  try {
+    const res = await fetch(`${API_URL}/identity/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    return res.ok ? passwordStanding((await res.json())?.data) : {};
+  } catch {
+    return {};
+  }
+}
 
 // Exchange a long-lived refresh token for a fresh access/refresh pair; null when refused.
-async function fetchNewTokens(refreshToken: string): Promise<TokenPair | null> {
+async function fetchNewTokens(refreshToken: string): Promise<NewTokens | null> {
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'}/identity/refresh-token`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      }
-    );
+    const res = await fetch(`${API_URL}/identity/refresh-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
     if (!res.ok) return null;
     const d = (await res.json())?.data;
-    return d?.accessToken && d?.refreshToken ? { accessToken: d.accessToken, refreshToken: d.refreshToken } : null;
+    return d?.accessToken && d?.refreshToken ? { accessToken: d.accessToken, refreshToken: d.refreshToken, ...passwordStanding(d.user) } : null;
   } catch {
     return null;
   }
@@ -97,7 +113,7 @@ function applySignIn(token: JWT, user: User): JWT {
   token.expiresAt = decodeJwtExpMs(user.accessToken) ?? 0;
   token.role = user.role;
   token.adminRole = user.adminRole;
-  return token;
+  return Object.assign(token, passwordStanding(user));
 }
 
 // True once the access token is inside the pre-expiry refresh window.
@@ -144,6 +160,7 @@ function toAdminUser({ user, accessToken, refreshToken }: any): User | null {
     role: user.role,
     // adminRole lives in the JWT payload, not the user object
     adminRole: (payload.adminRole ?? 'admin') as AdminRole,
+    ...passwordStanding(user),
   };
 }
 
@@ -163,8 +180,10 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) return applySignIn(token, user);
+      // After a new password: the server is asked where they stand, the page does not say it.
+      if (trigger === 'update' && session?.readAgain) return Object.assign(token, await askPasswordStanding(token.accessToken));
 
       // The NextAuth session cookie lives 24h (maxAge below) but a backend
       // access token lives ~1h. Without rotation the cookie outlives its token:
@@ -181,8 +200,10 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken;
+      session.user.id = token.sub ?? '';
       session.user.role = token.role;
       session.user.adminRole = token.adminRole;
+      Object.assign(session.user, passwordStanding(token));
       return session;
     },
   },

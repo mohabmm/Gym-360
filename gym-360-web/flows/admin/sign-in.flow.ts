@@ -10,8 +10,8 @@ async function signIn(page: Page, room: Room) {
   await button(page, 'Sign In').click();
 }
 
-const account = (room: Room, role: string, adminRole?: string) =>
-  room.answers({ 'POST /identity/login': { accessToken: accessToken(room.name, { adminRole }), refreshToken: 'r1', user: { id: 'me', firstName: 'Head', lastName: 'Admin', email: 'head@x.com', role } } });
+const account = (room: Room, role: string, adminRole?: string, standing: object = {}) =>
+  room.answers({ 'POST /identity/login': { accessToken: accessToken(room.name, { adminRole }), refreshToken: 'r1', user: { id: 'me', firstName: 'Head', lastName: 'Admin', email: 'head@x.com', role, ...standing } } });
 
 const REFUSED = 'Invalid credentials or insufficient permissions';
 
@@ -21,6 +21,32 @@ test('the super admin signs in and sees the platform', async ({ page, room }) =>
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.locator('aside')).toContainText('super admin');
   await expect(page.locator('aside a[href="/feature-flags"]')).toBeVisible();
+});
+
+test('a new admin chooses their own password before the dashboard, and is told it is saved', async ({ page, room }) => {
+  await account(room, 'admin', 'super_admin', { onFirstPassword: true, canSkipNewPassword: false });
+  await room.answers({ 'POST /identity/change-password': null, 'GET /identity/me': { onFirstPassword: false } });
+  await signIn(page, room);
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible();
+  await expect(button(page, 'Skip')).toHaveCount(0);
+  await page.getByLabel('New password').fill('mine-now-9');
+  await page.getByLabel('Type it again').fill('mine-now-9');
+  await button(page, 'Save').click();
+  await expect(page.getByRole('status')).toContainText('Your password is changed.');
+  await button(page, 'OK').click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  expect(await room.bodySent('POST /identity/change-password')).toEqual({ currentPassword: 'right-password', newPassword: 'mine-now-9', refreshToken: 'r1' });
+});
+
+test('any admin changes their password from the key at the top', async ({ page, room, enter }) => {
+  await enter('/analytics', 'analyst');
+  await room.refuses('POST /identity/change-password', 'Invalid credentials', 401, 'User.InvalidCredentials');
+  await page.getByRole('link', { name: 'Change password' }).click();
+  await page.getByLabel('Current password').fill('forgotten-1');
+  await page.getByLabel('New password').fill('mine-now-9');
+  await page.getByLabel('Type it again').fill('mine-now-9');
+  await button(page, 'Save').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The current password is not right.' })).toBeVisible();
 });
 
 test('a gym owner with a right password is still refused', async ({ page, room }) => {
