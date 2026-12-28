@@ -205,6 +205,19 @@ void _forgottenPasswordTests() {
     expect(app.server.sent('POST', ApiEndpoints.resetPassword), isEmpty);
   });
 
+  // The server takes 8 or more.
+  memberTest('a password of exactly 8 is enough, one of 7 is not', (tester, app) async {
+    await ask(tester, app);
+
+    await choose(tester, app, password: 'secret7');
+    expect(app.server.sent('POST', ApiEndpoints.resetPassword), isEmpty);
+
+    await choose(tester, app, password: 'secret78');
+    expect(app.server.sent('POST', ApiEndpoints.resetPassword), [
+      {'email': 'member@test.local', 'code': '123456', 'newPassword': 'secret78'},
+    ]);
+  });
+
   memberTest('when the code could not be asked for, the member is told and is not asked for one', (tester, app) async {
     app.server.refuse(ApiEndpoints.forgotPassword, 500);
 

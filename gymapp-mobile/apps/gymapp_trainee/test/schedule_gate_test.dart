@@ -45,6 +45,35 @@ void main() {
     });
   });
 
+  // Someone who paid must not read "no coach assigned yet" because the internet dropped.
+  group('when one of the two did not load', () {
+    Future<List<T>> fails<T>(Ref ref) async => throw const ApiException(message: 'offline');
+
+    Future<bool?> answer({required bool packages, required bool sessions}) async {
+      final phone = ProviderContainer(overrides: [
+        activePackagesProvider.overrideWith((ref) => packages ? Future.value(const []) : fails(ref)),
+        mySessionsAllProvider.overrideWith((ref) => sessions ? Future.value(const []) : fails(ref)),
+      ]);
+      addTearDown(phone.dispose);
+      final shown = phone.listen(hasCoachAssignedProvider, (_, __) {});
+      expect(shown.read(), isNull, reason: 'nothing is said before both are in');
+      await pumpEventQueue();
+      return shown.read();
+    }
+
+    test('the packages: the sessions stay open', () async {
+      expect(await answer(packages: false, sessions: true), isTrue);
+    });
+
+    test('the sessions: the sessions stay open', () async {
+      expect(await answer(packages: true, sessions: false), isTrue);
+    });
+
+    test('with both loaded and empty, there is no coach yet', () async {
+      expect(await answer(packages: true, sessions: true), isFalse);
+    });
+  });
+
   group('CoachAssignedGate', () {
     Future<void> pump(WidgetTester tester, List<SessionPackageModel> packages) => tester.pumpWidget(
           ProviderScope(

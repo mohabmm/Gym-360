@@ -8,12 +8,12 @@ import '../../../home/presentation/providers/home_providers.dart';
 import '../../../membership/presentation/providers/membership_providers.dart';
 import '../../../scheduling/presentation/widgets/pt_conversion_widgets.dart';
 
-/// The paid package that is about to run out (2 sessions or fewer left). None while another one
+/// The paid package that is running low, by the rule every screen shares. None while another one
 /// has more: that member already renewed.
 final lowPackageProvider = Provider.autoDispose<SessionPackageModel?>((ref) {
   final active = ref.watch(activePackagesProvider).valueOrNull ?? const <SessionPackageModel>[];
-  final paid = PackageBalance.newestFirst(active.where((p) => !p.isTrial && PackageBalance.isRunning(p)));
-  return paid.every((p) => p.remainingSessions <= 2) ? paid.firstOrNull : null;
+  final balance = PackageBalance.of(active);
+  return balance.isLow ? balance.renewPackage : null;
 });
 
 /// "2 sessions left in your package · I want to renew": shown when the paid package is nearly used.

@@ -101,6 +101,14 @@ void _firstSessionsTests() {
     expect(_text(tester, 'lifted_breakdown_total'), '1,900 kg');
   });
 
+  // The board lists by exercise: the bench of sessions 1 and 3, then the row of session 2.
+  test('what was lifted reads session by session, the first one on top', () {
+    final sessions = [for (final line in LiftedLine.of(trialBoard())) line.entry.sessionNumber];
+
+    expect(sessions.toSet().length, greaterThan(1));
+    expect(sessions, [...sessions]..sort());
+  });
+
   testWidgets('the word under the number of sessions agrees with it', (tester) async {
     for (final (attended, word) in const [(1, 'حصة'), (5, 'حصص'), (12, 'حصة')]) {
       await _pump(tester, OverviewTotals(board: _firstSessionBoard(), attendedSessions: attended), locale: 'ar');
