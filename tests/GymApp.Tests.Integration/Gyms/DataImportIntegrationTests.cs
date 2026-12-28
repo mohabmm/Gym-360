@@ -85,7 +85,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
             c => c.LinkToGym(_gymId, UserRole.Trainer, null, null));
         var saraPhone = AccountSeed.NewPhone();
         var sheet = new ImportSheet()
-            .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com", new DateTime(2024, 3, 1)))
+            .Member(new("7824", "Sara", "0" + saraPhone[3..], "sara@example.com") { JoinedAt = new DateTime(2024, 3, 1) })
             .Member(new("7825", "Hoda", AccountSeed.NewPhone()))
             .Payment(new("7824", 1500, "05/12/2026"))
             .Sessions(new("7824", "0" + coach.PhoneNumber.Value[3..], Total: 10, Remaining: 4))
@@ -159,7 +159,7 @@ public sealed class DataImportIntegrationTests : BaseIntegrationTest
         var sheet = new ImportSheet()
             .Member(new("1", "Sara", AccountSeed.NewPhone()) { Gender = "إناث", Born = "٢٠/٥/١٩٩٨" })
             .Member(new("2", "Noor", AccountSeed.NewPhone()) { Gender = "kids" })
-            .Member(new("3", "Hoda", AccountSeed.NewPhone(), JoinedAt: "last summer") { Gender = null })
+            .Member(new("3", "Hoda", AccountSeed.NewPhone()) { JoinedAt = "last summer", Gender = null })
             .Member(new("4", "Has an account", known.PhoneNumber.Value) { Gender = "kids" });
 
         var job = await ImportAsync(sheet.AsUpload());

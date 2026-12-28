@@ -18,6 +18,10 @@ async function askServer(credentials: Credentials): Promise<Response> {
   return answer;
 }
 
+const signedInAs = (body: { data?: object | null }) => body.data ?? {};
+
+const reasonIn = (body: { errors?: { message: string }[] }) => body.errors?.[0]?.message ?? CLOSED;
+
 /**
  * Signs in at the server. Gives an empty object when the email or password is wrong; throws with the reason, in words
  * for the person, when the server is down or the account is closed to them (403: the password was right).
@@ -25,7 +29,7 @@ async function askServer(credentials: Credentials): Promise<Response> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function logIn(credentials: Credentials): Promise<any> {
   const answer = await askServer(credentials);
-  const body = await answer.json().catch(() => null);
-  if (answer.status === 403) throw new Error(body?.errors?.[0]?.message ?? CLOSED);
-  return (answer.ok && body?.data) || {};
+  const body = (await answer.json().catch(() => null)) ?? {};
+  if (answer.status === 403) throw new Error(reasonIn(body));
+  return answer.ok ? signedInAs(body) : {};
 }

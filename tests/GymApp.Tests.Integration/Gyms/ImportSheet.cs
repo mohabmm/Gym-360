@@ -15,8 +15,9 @@ internal sealed class ImportSheet
     }
 
     /// <summary>The days are a real date, or what somebody typed.</summary>
-    public sealed record MemberRow(string Number, string FirstName, string Phone, string? Email = null, object? JoinedAt = null)
+    public sealed record MemberRow(string Number, string FirstName, string Phone, string? Email = null)
     {
+        public object? JoinedAt { get; init; }
         public object? Born { get; init; }
         public string? Gender { get; init; } = "Female";
     }
