@@ -19,8 +19,12 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
 {
     internal sealed record Request(string? Phone, string? Section);
 
-    /// <summary><c>Email</c> is what they sign in with: the lookup before it hides a stranger's.</summary>
-    internal sealed record Response(Guid UserId, string MemberNumber, string Email);
+    /// <summary>The email they sign in with and their full name: the lookup before it hides a stranger's.</summary>
+    internal sealed record Response(Guid UserId, string MemberNumber, string Email)
+    {
+        public required string FirstName { get; init; }
+        public required string LastName { get; init; }
+    }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -57,11 +61,11 @@ internal sealed class StaffLinkExistingMemberEndpoint : IEndpoint
         if (IsActiveElsewhere(lookup.Value.ActiveGymId, gymId))
             return ApiResults.Problem(UserErrors.AlreadyActiveInAnotherGym);
 
-        var userId = lookup.Value.UserId;
-        var joined = await desk.JoinAsync(new(gymId, userId, request.Section), ct);
+        var person = lookup.Value;
+        var joined = await desk.JoinAsync(new(gymId, person.UserId, request.Section), ct);
         return joined.IsFailure
             ? ApiResults.Problem(joined.Error)
-            : ApiResults.Created(new Response(userId, joined.Value, lookup.Value.Email));
+            : ApiResults.Created(new Response(person.UserId, joined.Value, person.Email) { FirstName = person.FirstName, LastName = person.LastName });
     }
 
     private static bool IsActiveElsewhere(Guid? activeGymId, Guid gymId) =>

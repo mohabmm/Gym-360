@@ -32,24 +32,8 @@ internal sealed class SessionUserResponses
         _firstPassword.TellAsync(chosenGym is null ? Member(user) : Owner(user, chosenGym), user, cancellationToken);
 
     private static UserResponse Owner(User user, GymRegistration gym) =>
-        new(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim(),
-            gym.GymId,
-            gym.Name,
-            PrincipalType: "Owner",
-            OwnerId: user.OwnerId);
+        UserResponse.Of(user) with { GymId = gym.GymId, GymName = gym.Name, PrincipalType = "Owner", OwnerId = user.OwnerId };
 
     private static UserResponse Member(User user) =>
-        new(
-            user.Id,
-            user.Email.Value,
-            user.FirstName,
-            user.LastName,
-            user.Role.ToRoleClaim(),
-            user.GymMemberships.FirstOrDefault(m => m.IsActive)?.GymId,
-            null);
+        UserResponse.Of(user) with { GymId = user.GymMemberships.FirstOrDefault(m => m.IsActive)?.GymId };
 }

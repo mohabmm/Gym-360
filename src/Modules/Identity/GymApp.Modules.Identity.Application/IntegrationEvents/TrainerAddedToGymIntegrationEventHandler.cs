@@ -38,7 +38,7 @@ internal sealed class TrainerAddedToGymIntegrationEventHandler
         if (user.GymMemberships.Any(m => m.IsActiveAs(n.GymId, UserRole.Trainer)))
             return;
 
-        var linkResult = user.LinkToGym(n.GymId, UserRole.Trainer, null, null);
+        var linkResult = user.LinkToGym(new() { GymId = n.GymId, Role = UserRole.Trainer });
         if (linkResult.IsFailure)
         {
             _logger.LogWarning(

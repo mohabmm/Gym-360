@@ -70,9 +70,9 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
     public async Task Someone_who_belongs_to_another_gym_stays_there()
     {
         var otherGym = Guid.NewGuid();
-        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(otherGym, UserRole.Trainee, null, "5"));
-        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, u => u.LinkToGym(otherGym, UserRole.GymStaff, null, null));
-        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, u => u.LinkToGym(otherGym, UserRole.Trainer, null, null));
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.Trainee, MemberNumber = "5" }));
+        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.GymStaff }));
+        var coach = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainer, u => u.LinkToGym(new() { GymId = otherGym, Role = UserRole.Trainer }));
         var last = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee);
 
         await _owner.PostAsync(Gym("members"), new { userId = member.Id });
@@ -108,6 +108,7 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
             "api/v1/identity/users/staff-link-existing", new { phone = member.PhoneNumber.Value })).DataAsync(HttpStatusCode.Created);
         back.GetProperty("memberNumber").GetString().Should().Be("7824");
         back.GetProperty("email").GetString().Should().Be(member.Email.Value, "the desk tells them what to sign in with");
+        $"{back.GetProperty("firstName")} {back.GetProperty("lastName")}".Should().Be($"{member.FirstName} {member.LastName}");
     }
 
     private async Task<(string LastName, string Email, string Phone)> LookUpAsync(Guid gymId, User person)
@@ -122,7 +123,7 @@ public sealed class GymPeopleIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task A_desk_checking_a_phone_sees_who_it_is_but_not_another_gyms_client_in_full()
     {
-        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(_gymId, UserRole.Trainee, null, "5"));
+        var member = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u => u.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainee, MemberNumber = "5" }));
 
         (await LookUpAsync(_gymId, member)).Should().Be((member.LastName, member.Email.Value, member.PhoneNumber.Value));
 

@@ -24,6 +24,8 @@ public abstract class NoticesTest
 
     protected IGymDeskLookup DeskList { get; } = Substitute.For<IGymDeskLookup>();
 
+    protected IPushNotificationService Push { get; } = Substitute.For<IPushNotificationService>();
+
     private protected PtNotifier Notifier { get; }
 
     protected List<Notification> Received { get; } = new();
@@ -40,7 +42,7 @@ public abstract class NoticesTest
             [Member] = new(Member, "Ahmed Ali", null),
             [Coach] = new(Coach, "Bassem", null),
         });
-        var push = new PtPushSender(Substitute.For<IPushNotificationService>(), NullLogger<PtPushSender>.Instance);
+        var push = new PtPushSender(Push, NullLogger<PtPushSender>.Instance);
         Notifier = new PtNotifier(inbox, Substitute.For<INotificationPreferenceRepository>(), push, users, Substitute.For<ICommunicationUnitOfWork>());
     }
 

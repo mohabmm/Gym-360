@@ -162,18 +162,18 @@ public sealed class UserTests
     {
         var user = CreateDefaultUser();
         var gymId = Guid.NewGuid();
-        user.LinkToGym(gymId, UserRole.Trainee, null, "MEM001");
+        user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, MemberNumber = "MEM001" });
 
-        return (user, user.LinkToGym(gymId, role, null, memberNumber));
+        return (user, user.LinkToGym(new() { GymId = gymId, Role = role, MemberNumber = memberNumber }));
     }
 
     // Creates a user with the role and links it, in that role, to two different gyms.
     private static (User User, Result Second) LinkToTwoGyms(UserRole role, MemberNumbers? memberNumbers = null)
     {
         var user = CreateDefaultUser(role);
-        user.LinkToGym(Guid.NewGuid(), role, null, memberNumbers?.First);
+        user.LinkToGym(new() { GymId = Guid.NewGuid(), Role = role, MemberNumber = memberNumbers?.First });
 
-        return (user, user.LinkToGym(Guid.NewGuid(), role, null, memberNumbers?.Second));
+        return (user, user.LinkToGym(new() { GymId = Guid.NewGuid(), Role = role, MemberNumber = memberNumbers?.Second }));
     }
 
     [Theory]
@@ -184,7 +184,7 @@ public sealed class UserTests
     {
         // Reception is never asked: everyone it adds is saved as a man.
         var member = CreateDefaultUser();
-        member.LinkToGym(Guid.NewGuid(), UserRole.Trainee, section, "0001");
+        member.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainee, Section = section, MemberNumber = "0001" });
 
         member.ProfileGender.Should().Be(shown);
     }
@@ -196,7 +196,7 @@ public sealed class UserTests
         user.ClearDomainEvents();
         var gymId = Guid.NewGuid();
 
-        var result = user.LinkToGym(gymId, UserRole.Trainee, "Mixed", "MEM001");
+        var result = user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, Section = "Mixed", MemberNumber = "MEM001" });
 
         result.IsSuccess.Should().BeTrue();
         user.GymMemberships.Should().ContainSingle();
@@ -230,7 +230,7 @@ public sealed class UserTests
     {
         var user = CreateDefaultUser();
         var gymId = Guid.NewGuid();
-        user.LinkToGym(gymId, UserRole.Trainee, null, "MEM001");
+        user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee, MemberNumber = "MEM001" });
 
         user.LeaveGym(Guid.NewGuid(), UserRole.Trainee);
         user.LeaveGym(gymId, UserRole.Trainer);
@@ -238,7 +238,7 @@ public sealed class UserTests
 
         user.LeaveGym(gymId, UserRole.Trainee);
         user.GymMemberships.Single().IsActive.Should().BeFalse();
-        user.LinkToGym(Guid.NewGuid(), UserRole.Trainee, null, "MEM002").IsSuccess.Should().BeTrue();
+        user.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainee, MemberNumber = "MEM002" }).IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class UserTests
         var user = CreateDefaultUser();
         var gymId = Guid.NewGuid();
 
-        var result = user.LinkToGym(gymId, UserRole.Trainee, null, memberNumber: null);
+        var result = user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainee });
 
         result.IsFailure.Should().BeTrue();
         result.Error.Code.Should().Be("User.TraineeMembershipMissingMemberNumber");
@@ -260,7 +260,7 @@ public sealed class UserTests
         var user = CreateDefaultUser();
         var gymId = Guid.NewGuid();
 
-        var result = user.LinkToGym(gymId, UserRole.Trainer, null, memberNumber: null);
+        var result = user.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainer });
 
         result.IsSuccess.Should().BeTrue();
         user.GymMemberships.Should().ContainSingle();

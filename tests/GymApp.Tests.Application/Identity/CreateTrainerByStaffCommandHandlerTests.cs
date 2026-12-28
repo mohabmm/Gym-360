@@ -59,7 +59,7 @@ public class CreateTrainerByStaffCommandHandlerTests
     public async Task Handle_TrainerStillAtAnotherGym_IsRefused()
     {
         var trainer = ExistingUser(UserRole.Trainer);
-        trainer.LinkToGym(Guid.NewGuid(), UserRole.Trainer, section: null, memberNumber: null);
+        trainer.LinkToGym(new() { GymId = Guid.NewGuid(), Role = UserRole.Trainer });
         PhoneBelongsTo(trainer);
 
         var result = await _sut.Handle(Command(), CancellationToken.None);
@@ -135,7 +135,7 @@ public class CreateTrainerByStaffCommandHandlerTests
     public async Task Handle_TrainerAlreadyAtThisGym_ReturnsThemWithoutSaving()
     {
         var trainer = ExistingUser(UserRole.Trainer);
-        trainer.LinkToGym(GymId, UserRole.Trainer, section: null, memberNumber: null);
+        trainer.LinkToGym(new() { GymId = GymId, Role = UserRole.Trainer });
         PhoneBelongsTo(trainer);
 
         var result = await _sut.Handle(Command(), CancellationToken.None);

@@ -192,7 +192,7 @@ public sealed class PeopleJoiningGymsTests : HardTenancyTest
     {
         await OpenGymAsync();
         var gone = Guid.NewGuid();
-        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, user => user.LinkToGym(gone, UserRole.GymStaff, null, null));
+        var staff = await AccountSeed.CreateAsync(Factory.Services, UserRole.GymStaff, user => user.LinkToGym(new() { GymId = gone, Role = UserRole.GymStaff }));
         var client = Factory.CreateClient();
 
         var signedIn = await DataAsync(await client.PostAsJsonAsync("api/v1/identity/login", new { email = staff.Email.Value, password = AccountSeed.Password }));

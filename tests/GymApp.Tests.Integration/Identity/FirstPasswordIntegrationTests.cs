@@ -22,7 +22,7 @@ public sealed class FirstPasswordIntegrationTests : BaseIntegrationTest
         : base(factory) { }
 
     private Task<User> MemberAsync(Guid? gym = null, UserRole role = UserRole.Trainee) =>
-        AccountSeed.CreateAsync(Factory.Services, role, u => u.LinkToGym(gym ?? _gymId, role, null, "0007"));
+        AccountSeed.CreateAsync(Factory.Services, role, u => u.LinkToGym(new() { GymId = gym ?? _gymId, Role = role, MemberNumber = "0007" }));
 
     private static string Url(User person) => $"api/v1/identity/users/{person.Id}/first-password";
 
@@ -66,7 +66,7 @@ public sealed class FirstPasswordIntegrationTests : BaseIntegrationTest
     {
         var person = await AccountSeed.CreateAsync(Factory.Services, UserRole.Trainee, u =>
         {
-            u.LinkToGym(_gymId, UserRole.Trainee, null, "0007");
+            u.LinkToGym(new() { GymId = _gymId, Role = UserRole.Trainee, MemberNumber = "0007" });
             u.SetSignInEmail(Email.Create($"imported-0007-{Guid.NewGuid():N}@gymapp.local").Value);
             u.UpdatePasswordHash(string.Empty);
         });

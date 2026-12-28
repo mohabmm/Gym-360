@@ -64,7 +64,7 @@ public sealed class RemovedCoachSignInTests
     private User CoachOf(Guid gymId)
     {
         var coach = NewUser(UserRole.Trainer);
-        coach.LinkToGym(gymId, UserRole.Trainer, section: null, memberNumber: null).IsSuccess.Should().BeTrue();
+        coach.LinkToGym(new() { GymId = gymId, Role = UserRole.Trainer }).IsSuccess.Should().BeTrue();
         return coach;
     }
 
@@ -73,7 +73,7 @@ public sealed class RemovedCoachSignInTests
     {
         var coach = CoachOf(_gymA);
         coach.GymMemberships.Single().Deactivate();
-        coach.LinkToGym(_gymB, UserRole.Trainer, section: null, memberNumber: null).IsSuccess.Should().BeTrue();
+        coach.LinkToGym(new() { GymId = _gymB, Role = UserRole.Trainer }).IsSuccess.Should().BeTrue();
         return coach;
     }
 
@@ -253,7 +253,7 @@ public sealed class RemovedCoachSignInTests
     public async Task Other_roles_are_never_checked(UserRole role)
     {
         var user = NewUser(role);
-        user.LinkToGym(_gymA, role, section: null, memberNumber: role == UserRole.Trainee ? "0001" : null);
+        user.LinkToGym(new() { GymId = _gymA, Role = role, MemberNumber = role == UserRole.Trainee ? "0001" : null });
         EveryGymSaysRemoved();
 
         var signIn = await SignIn(user);

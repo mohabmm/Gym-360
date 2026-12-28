@@ -70,19 +70,21 @@ internal sealed class GetProfileQueryHandler : IQueryHandler<GetProfileQuery, Us
             })
             .ToList();
 
-        var response = new UserProfileResponse(
-            user.Id,
-            user.Email.Value,
-            user.PhoneNumber.Value,
-            user.FirstName,
-            user.LastName,
-            user.ProfilePhotoUrl,
-            user.DateOfBirth?.ToString("yyyy-MM-dd"),
-            user.ProfileGender.ToString(),
-            user.Role.ToString(),
-            user.Status.ToString(),
-            user.Language.ToString(),
-            gymMemberships);
+        var response = new UserProfileResponse
+        {
+            Id = user.Id,
+            Email = user.Email.Value,
+            Phone = user.PhoneNumber.Value,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            ProfilePhotoUrl = user.ProfilePhotoUrl,
+            DateOfBirth = user.DateOfBirth?.ToString("yyyy-MM-dd"),
+            Gender = user.ProfileGender.ToString(),
+            Role = user.Role.ToString(),
+            Status = user.Status.ToString(),
+            Language = user.Language.ToString(),
+            GymMemberships = gymMemberships
+        };
 
         return Result.Success(await _firstPassword.TellAsync(response, user, cancellationToken));
     }
