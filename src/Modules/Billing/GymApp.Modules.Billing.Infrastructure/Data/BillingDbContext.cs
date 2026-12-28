@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Tenancy;
 using GymApp.Common.Domain;
 using GymApp.Common.Infrastructure.Outbox;
+using GymApp.Common.Infrastructure.Persistence;
 using GymApp.Modules.Billing.Application.Abstractions;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Infrastructure.Persistence.ReadModels;
@@ -47,6 +48,10 @@ public sealed class BillingDbContext : DbContext, IBillingUnitOfWork
     internal DbSet<GymSummaryReadModel> GymSummaries => Set<GymSummaryReadModel>();
 
     internal DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        FirstCopyWins.SaveAsync(this, () => base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

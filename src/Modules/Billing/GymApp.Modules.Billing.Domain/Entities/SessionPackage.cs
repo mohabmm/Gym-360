@@ -24,6 +24,16 @@ public sealed class SessionPackage : Entity
     public DateTime? ExpiresAt { get; private set; }
     public IReadOnlyList<PackageUsage> UsageHistory => _usageHistory.AsReadOnly();
     public Guid AssignedBy { get; private set; }
+
+    /// <summary>The desk said at the sale that the money is still to come.</summary>
+    public bool NotPaidYet { get; private set; }
+
+    /// <summary>The coach it was sold with, once its sessions were handed to another coach; null while it is the same one.</summary>
+    public Guid? SoldByTrainerId { get; private set; }
+
+    /// <summary>The coach the sale, and every session without a coach of its own, belongs to in the owner's reports.</summary>
+    public Guid SoldWith => SoldByTrainerId ?? TrainerId;
+
     public DateTime CreatedAt { get; private set; }
 
     /// <summary>Free trial package (pt.trial_sessions).</summary>
@@ -66,9 +76,23 @@ public sealed class SessionPackage : Entity
             ExpiresAt = details.ExpiresAt,
             AssignedBy = details.AssignedBy,
             CreatedAt = DateTime.UtcNow,
-            IsTrial = details.IsTrial
+            IsTrial = details.IsTrial,
+            NotPaidYet = details.NotPaidYet
         };
     }
+
+    /// <summary>
+    /// The coach left the gym: the sessions left are trained by another one. The sale and the
+    /// sessions already given stay with the coach they were with.
+    /// </summary>
+    public void HandOverTo(Guid trainerId)
+    {
+        SoldByTrainerId ??= TrainerId;
+        TrainerId = trainerId;
+    }
+
+    /// <summary>The coach who gave (or was given back) a session of this package.</summary>
+    public Guid CoachOf(PackageUsage usage) => usage.TrainerId ?? SoldWith;
 
     public Result UseSession(Guid sessionId) => CountSession(sessionId, PackageUsageType.Completed);
 
@@ -91,7 +115,7 @@ public sealed class SessionPackage : Entity
             return Result.Failure(Errors.BillingErrors.PackageExpired);
 
         RemainingSessions--;
-        _usageHistory.Add(PackageUsage.Create(Id, sessionId, usageType));
+        _usageHistory.Add(PackageUsage.Create(this, sessionId, usageType));
 
         CheckAndRaiseEvents();
 
@@ -141,15 +165,15 @@ public sealed class SessionPackage : Entity
     /// </summary>
     public Result RestoreSession(Guid sessionId)
     {
-        var counted = _usageHistory.Count(u => u.SessionId == sessionId
-            && u.UsageType is PackageUsageType.Completed or PackageUsageType.LateCancelled or PackageUsageType.NoShow);
+        var counted = _usageHistory.Where(u => u.SessionId == sessionId
+            && u.UsageType is PackageUsageType.Completed or PackageUsageType.LateCancelled or PackageUsageType.NoShow).ToList();
         var reversed = _usageHistory.Count(u => u.SessionId == sessionId && u.UsageType == PackageUsageType.Reversed);
 
-        if (counted <= reversed || RemainingSessions >= TotalSessions)
+        if (counted.Count <= reversed || RemainingSessions >= TotalSessions)
             return Result.Success();
 
         RemainingSessions++;
-        _usageHistory.Add(PackageUsage.Create(Id, sessionId, PackageUsageType.Reversed));
+        _usageHistory.Add(PackageUsage.Reversing(this, counted[^1]));
 
         if (Status == PackageStatus.Exhausted)
         {

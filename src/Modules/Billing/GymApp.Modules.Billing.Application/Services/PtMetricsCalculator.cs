@@ -24,7 +24,8 @@ public sealed record PtPackageFact(
     PtPackageKind Kind = PtPackageKind.Sold);
 
 /// <summary>One counted (or reversed) session on a package.</summary>
-public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal);
+/// <param name="TrainerId">Who gave it; null: the coach of the package.</param>
+public sealed record PtUsageFact(Guid PackageId, Guid SessionId, DateTime AtUtc, bool IsReversal, Guid? TrainerId = null);
 
 public sealed record PtCoachMetrics(
     Guid TrainerId,
@@ -77,10 +78,11 @@ public static class PtMetricsCalculator
         var paidInPeriod = packages.Where(p => IsSale(p) && p.CreatedAtUtc >= fromUtc && p.CreatedAtUtc < toUtc).ToList();
         var trainerOfPackage = packages.ToDictionary(p => p.PackageId, p => p.TrainerId);
         var usageInPeriod = usages.Where(u => u.AtUtc >= fromUtc && u.AtUtc < toUtc).ToList();
+        Guid CoachOf(PtUsageFact usage) => usage.TrainerId ?? trainerOfPackage.GetValueOrDefault(usage.PackageId);
 
         var coaches = finishedTrials.Select(p => p.TrainerId)
             .Concat(paidInPeriod.Select(p => p.TrainerId))
-            .Concat(usageInPeriod.Select(u => trainerOfPackage.GetValueOrDefault(u.PackageId)))
+            .Concat(usageInPeriod.Select(CoachOf))
             .Where(id => id != Guid.Empty)
             .Distinct();
 
@@ -92,7 +94,7 @@ public static class PtMetricsCalculator
                 var paid = paidInPeriod.Where(p => p.TrainerId == coach).ToList();
                 var renewals = paid.Count(p => IsRenewal(p, boughtByMember));
                 var sessions = usageInPeriod
-                    .Where(u => trainerOfPackage.GetValueOrDefault(u.PackageId) == coach)
+                    .Where(u => CoachOf(u) == coach)
                     .Sum(u => u.IsReversal ? -1 : 1);
 
                 return new PtCoachMetrics(

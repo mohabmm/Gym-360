@@ -17,7 +17,10 @@ internal sealed class QuickAssignSessionPackageEndpoint : IEndpoint
         decimal? TotalPrice,
         string? PaymentMethod,
         DateTime? ExpiresAt,
-        bool? IsTrial);
+        bool? IsTrial)
+    {
+        public bool? NotPaidYet { get; init; }
+    }
 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -39,7 +42,7 @@ internal sealed class QuickAssignSessionPackageEndpoint : IEndpoint
                 request.TotalPrice,
                 request.PaymentMethod,
                 request.ExpiresAt,
-                request.IsTrial ?? false);
+                request.IsTrial ?? false) { NotPaidYet = request.NotPaidYet ?? false };
 
             var result = await sender.Send(command);
 
@@ -54,7 +57,7 @@ internal sealed class QuickAssignSessionPackageEndpoint : IEndpoint
         .RequireAuthorization("gym_staff")
         .WithTags("Billing")
         .WithSummary("Quick-assign a trainer to a member with any session count (1–100, free or paid), or a free 1–20 session trial.")
-        .WithDescription("Creates an Active SessionPackage with the given SessionCount (1..100), no template required. Used by the staff app Add Member flow and the staff app/web 'Assign Trainer' flow on the member detail screen. TotalPrice is the lump-sum package price (per-session is derived); leave null for free assignments.")
+        .WithDescription("Creates an Active SessionPackage with the given SessionCount (1..100), no template required. Used by the staff app Add Member flow and the staff app/web 'Assign Trainer' flow on the member detail screen. TotalPrice is the lump-sum package price (per-session is derived); leave null for free assignments. `notPaidYet` says the money is still to come, so the package is listed as owed until it is recorded.")
         .Produces<ApiResponse<Guid>>(201)
         .Produces<ApiResponse<object>>(400)
         .Produces<ApiResponse<object>>(401)

@@ -10,4 +10,8 @@ public sealed record AssignSessionPackageCommand(
     Guid AssignedBy,
     DateTime? ExpiresAt,
     // How the member paid (Cash, Card, BankTransfer, Online). Null: not said, so no money is written.
-    string? PaymentMethod = null) : ICommand<Guid>;
+    string? PaymentMethod = null) : ICommand<Guid>
+{
+    /// <summary>The desk said the money is still to come, which is more than not saying how it was paid.</summary>
+    public bool NotPaidYet { get; init; }
+}

@@ -12,11 +12,15 @@ internal sealed class SoldPackages
 {
     private readonly List<SessionPackage> _sold = new();
 
-    public SoldPackages(ISessionPackageRepository packages)
+    public SoldPackages(ISessionPackageRepository packages, IPaymentRepository payments)
     {
+        var paid = new List<Payment>();
+        payments.AddAsync(Arg.Do<Payment>(paid.Add), Arg.Any<CancellationToken>());
+        payments.GetByMemberAsync(default, default, default).ReturnsForAnyArgs(_ => paid.ToList());
         packages.AddAsync(Arg.Do<SessionPackage>(_sold.Add), Arg.Any<CancellationToken>());
         packages.GetSoldSinceAsync(Arg.Any<PackageParticipants>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(call => Since(call.Arg<PackageParticipants>(), call.Arg<DateTime>()));
+        packages.GetByMemberAsync(default, default, default).ReturnsForAnyArgs(_ => _sold.ToList());
         packages.HasTrialAsync(Arg.Any<PackageOwner>(), Arg.Any<CancellationToken>())
             .Returns(_ => _sold.Any(p => p.IsTrial));
     }

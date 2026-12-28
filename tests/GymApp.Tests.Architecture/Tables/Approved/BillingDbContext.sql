@@ -185,6 +185,8 @@ CREATE TABLE [billing].[session_packages] (
     [Status] nvarchar(20) NOT NULL,
     [ExpiresAt] datetime2 NULL,
     [AssignedBy] uniqueidentifier NOT NULL,
+    [NotPaidYet] bit NOT NULL DEFAULT CAST(0 AS bit),
+    [SoldByTrainerId] uniqueidentifier NULL,
     [CreatedAt] datetime2 NOT NULL,
     [IsTrial] bit NOT NULL DEFAULT CAST(0 AS bit),
     [ExhaustedAt] datetime2 NULL,
@@ -240,6 +242,7 @@ CREATE TABLE [billing].[package_usage] (
     [SessionId] uniqueidentifier NOT NULL,
     [UsedAt] datetime2 NOT NULL,
     [UsageType] nvarchar(20) NOT NULL,
+    [TrainerId] uniqueidentifier NULL,
     CONSTRAINT [PK_package_usage] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_package_usage_session_packages_SessionPackageId] FOREIGN KEY ([SessionPackageId]) REFERENCES [billing].[session_packages] ([Id]) ON DELETE CASCADE
 );

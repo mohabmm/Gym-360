@@ -65,9 +65,6 @@ public class AssignSessionPackageCommandHandlerTests
             TotalPrice = Money.Create(1200),
             AssignedBy = Guid.NewGuid(),
         });
-        _packages.GetActiveByMemberAndTrainerAsync(
-                Arg.Is<PackageParticipants>(p => p.MemberId == MemberId && p.TrainerId == trainerId), Arg.Any<CancellationToken>())
-            .Returns(existing);
         _packages.GetByMemberAsync(GymId, MemberId, Arg.Any<CancellationToken>()).Returns(new[] { existing });
     }
 

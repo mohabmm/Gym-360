@@ -90,6 +90,12 @@ internal sealed class SessionPackageConfiguration : IEntityTypeConfiguration<Ses
 
         builder.Property(sp => sp.RecapSentAt);
 
+        builder.Property(sp => sp.NotPaidYet)
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(sp => sp.SoldByTrainerId);
+
         builder.Property(sp => sp.AssignedBy)
             .IsRequired();
 

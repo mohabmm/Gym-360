@@ -160,9 +160,7 @@ public class QuickAssignFreeSessionsTests
             TotalPrice = Money.Create(1200),
             AssignedBy = Guid.NewGuid(),
         });
-        _packages.GetActiveByMemberAndTrainerAsync(
-                Arg.Is<PackageParticipants>(p => p.MemberId == memberId && p.TrainerId == coachId), Arg.Any<CancellationToken>())
-            .Returns(current);
+        _packages.GetByMemberAsync(GymId, memberId, Arg.Any<CancellationToken>()).Returns(new[] { current });
     }
 
     // Quick-assign used to refuse any member with sessions left, even a renewal with their own coach

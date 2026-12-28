@@ -3,7 +3,7 @@ namespace GymApp.Modules.Billing.Domain.ValueObjects;
 /// <summary>A PT session package assigned to a member: trainer, size, pricing and expiry.</summary>
 public sealed record SessionPackageDetails
 {
-    /// <summary>Given by the import, so that the same row of the same sheet is never sold twice; null for a new sale.</summary>
+    /// <summary>Given so that one row of an imported sheet, or one sale sent twice, is one package (<see cref="PackageSale"/>); null makes a new one.</summary>
     public Guid? Id { get; init; }
 
     public required Guid GymId { get; init; }
@@ -23,4 +23,7 @@ public sealed record SessionPackageDetails
 
     /// <summary>Free trial package (pt.trial_sessions): price 0, one per member.</summary>
     public bool IsTrial { get; init; }
+
+    /// <summary>The desk said the money is still to come.</summary>
+    public bool NotPaidYet { get; init; }
 }

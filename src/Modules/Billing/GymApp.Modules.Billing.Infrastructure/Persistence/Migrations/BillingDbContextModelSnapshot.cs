@@ -315,6 +315,9 @@ namespace GymApp.Modules.Billing.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("SessionPackageId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("TrainerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("UsageType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -523,6 +526,11 @@ namespace GymApp.Modules.Billing.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("NotPaidYet")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("RecapNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -535,6 +543,9 @@ namespace GymApp.Modules.Billing.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("RemainingSessions")
                         .HasColumnType("int");
+
+                    b.Property<Guid?>("SoldByTrainerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()

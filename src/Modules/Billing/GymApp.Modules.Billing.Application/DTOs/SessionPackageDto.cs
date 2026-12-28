@@ -19,4 +19,14 @@ public sealed record SessionPackageDto(
     DateTime CreatedAt,
     bool IsTrial = false,
     string? MemberName = null,
-    string? TrainerName = null);
+    string? TrainerName = null)
+{
+    /// <summary>What was paid of <see cref="TotalPrice"/>. Null for a coach, who is not told.</summary>
+    public decimal? PaidAmount { get; init; }
+
+    /// <summary>
+    /// Free, Paid, PartPaid, NotPaid, or NotRecorded when nobody wrote anything about its money (which
+    /// is not a debt). Null for a coach.
+    /// </summary>
+    public string? MoneyState { get; init; }
+}

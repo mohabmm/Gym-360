@@ -33,7 +33,10 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> Handle(AssignSessionPackageCommand request, CancellationToken cancellationToken)
+    public Task<Result<Guid>> Handle(AssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<Guid>> HandleOnceAsync(AssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
         if (!await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtPackages, cancellationToken))
             return Result.Failure<Guid>(FeatureFlagErrors.FeatureDisabled(FeatureKeys.PtPackages));
@@ -43,10 +46,10 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
             return Result.Failure<Guid>(people.Error);
 
         // The desk repeating the sale after a timeout: the same member, coach and template.
-        var alreadySold = await _rules.FindRepeatAsync(
-            ParticipantsOf(request), sold => sold.TemplateId == request.TemplateId, cancellationToken);
+        var (newId, alreadySold) = await _rules.LookUpAsync(
+            new PackageSale(ParticipantsOf(request), SaleTerms.FromTheList(request.TemplateId)), cancellationToken);
         if (alreadySold is not null)
-            return Result.Success(alreadySold.Id);
+            return await AnswerRepeatAsync(alreadySold, request, cancellationToken);
 
         if (await _rules.HasOtherCoachAsync(ParticipantsOf(request), cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
@@ -54,14 +57,18 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
         var template = await _templateRepository.GetByIdAsync(request.TemplateId, cancellationToken);
         return template is null
             ? Result.Failure<Guid>(BillingErrors.TemplateNotFound)
-            : await SellAsync(request, template, cancellationToken);
+            : await SellAsync(request, new Offer(newId, template), cancellationToken);
     }
 
+    private sealed record Offer(Guid PackageId, SessionPackageTemplate Template);
+
     private async Task<Result<Guid>> SellAsync(
-        AssignSessionPackageCommand request, SessionPackageTemplate template, CancellationToken cancellationToken)
+        AssignSessionPackageCommand request, Offer offer, CancellationToken cancellationToken)
     {
+        var template = offer.Template;
         var package = SessionPackage.Create(new SessionPackageDetails
         {
+            Id = offer.PackageId,
             GymId = request.GymId,
             TrainerId = request.TrainerId,
             MemberId = request.MemberId,
@@ -71,17 +78,29 @@ internal sealed class AssignSessionPackageCommandHandler : ICommandHandler<Assig
             PricePerSession = template.PricePerSession,
             TotalPrice = template.TotalPrice,
             AssignedBy = request.AssignedBy,
-            ExpiresAt = await ExpiryAsync(request, template, cancellationToken)
+            ExpiresAt = await ExpiryAsync(request, template, cancellationToken),
+            NotPaidYet = request.NotPaidYet
         });
 
-        var paid = await _book.AddMoneyForAsync(package, request.PaymentMethod, cancellationToken);
+        var paid = await _book.SellAsync(package, new SaleMoney(request.PaymentMethod), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
-        await _book.AddPackageAsync(package, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
         return Result.Success(package.Id);
+    }
+
+    /// <summary>The first copy may have been saved as "not paid yet", and this one brings the money.</summary>
+    private async Task<Result<Guid>> AnswerRepeatAsync(
+        SessionPackage sold, AssignSessionPackageCommand request, CancellationToken cancellationToken)
+    {
+        var paid = await _book.TakeMoneyForAsync(sold, new SaleMoney(request.PaymentMethod), cancellationToken);
+        if (paid.IsFailure)
+            return Result.Failure<Guid>(paid.Error);
+
+        if (paid.Value.IsNew)
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success(sold.Id);
     }
 
     /// <summary>

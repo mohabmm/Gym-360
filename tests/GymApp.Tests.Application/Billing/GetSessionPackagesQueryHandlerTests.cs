@@ -1,6 +1,7 @@
 using GymApp.Modules.Billing.Application.DTOs;
 using GymApp.Modules.Billing.Application.Queries.SessionPackages;
 using GymApp.Modules.Billing.Domain.Entities;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Repositories;
 using GymApp.Modules.Billing.Domain.ValueObjects;
 using GymApp.Modules.Gyms.Shared;
@@ -23,7 +24,7 @@ public class GetSessionPackagesQueryHandlerTests
 
     public GetSessionPackagesQueryHandlerTests()
     {
-        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel"), (_karim, "Karim Adel")), _gym);
+        _handler = new GetSessionPackagesQueryHandler(_packageRepository, BillingSamples.Names((_mona, "Mona Adel"), (_karim, "Karim Adel")), _gym, new PackageMoneyLookup(Substitute.For<IPaymentRepository>()));
         _gym.GetMemberIdsAsync(_gymId, Arg.Any<CancellationToken>()).Returns(_roster);
     }
 

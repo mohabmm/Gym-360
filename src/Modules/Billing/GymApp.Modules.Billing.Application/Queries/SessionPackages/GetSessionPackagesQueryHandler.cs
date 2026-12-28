@@ -1,6 +1,7 @@
 using GymApp.Common.Application.Messaging;
 using GymApp.Common.Domain;
 using GymApp.Modules.Billing.Application.DTOs;
+using GymApp.Modules.Billing.Application.Services;
 using GymApp.Modules.Billing.Domain.Entities;
 using GymApp.Modules.Billing.Domain.Enums;
 using GymApp.Modules.Billing.Domain.Repositories;
@@ -14,10 +15,15 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
     private readonly ISessionPackageRepository _packageRepository;
     private readonly IUserDisplayLookup _users;
     private readonly IGymMembershipChecker _gym;
+    private readonly PackageMoneyLookup _money;
 
     public GetSessionPackagesQueryHandler(
-        ISessionPackageRepository packageRepository, IUserDisplayLookup users, IGymMembershipChecker gym)
+        ISessionPackageRepository packageRepository,
+        IUserDisplayLookup users,
+        IGymMembershipChecker gym,
+        PackageMoneyLookup money)
     {
+        _money = money;
         _packageRepository = packageRepository;
         _users = users;
         _gym = gym;
@@ -37,8 +43,21 @@ internal sealed class GetSessionPackagesQueryHandler : IQueryHandler<GetSessionP
         if (request.MemberId is null)
             filteredPackages = await _gym.OnlyTheirsAsync(request.GymId, filteredPackages, cancellationToken);
 
-        return Result.Success(
-            await _users.WithNamesAsync(filteredPackages.ToList(), cancellationToken));
+        var listed = filteredPackages.ToList();
+        return Result.Success(request.WithMoney
+            ? await WithMoneyAsync(listed, request.OnlyOwed, cancellationToken)
+            : await _users.WithNamesAsync(listed, cancellationToken));
+    }
+
+    private async Task<List<SessionPackageDto>> WithMoneyAsync(
+        List<SessionPackage> packages, bool onlyOwed, CancellationToken cancellationToken)
+    {
+        var money = await _money.OfAsync(packages, cancellationToken);
+        var listed = onlyOwed ? packages.Where(p => money[p.Id].IsOwed).ToList() : packages;
+
+        return (await _users.WithNamesAsync(listed, cancellationToken))
+            .Select(p => p with { PaidAmount = money[p.Id].Paid, MoneyState = money[p.Id].State.ToString() })
+            .ToList();
     }
 
     private async Task<IReadOnlyList<SessionPackage>> LoadAsync(

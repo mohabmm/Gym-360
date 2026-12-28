@@ -8,12 +8,18 @@ using GymApp.Modules.Gyms.Shared;
 
 namespace GymApp.Modules.Billing.Application.Commands.SessionPackages;
 
+/// <summary>The id a sale is saved under, or the package its first copy already saved.</summary>
+internal sealed record SaleAttempt(Guid PackageId, SessionPackage? AlreadySold);
+
 /// <summary>
 /// Who a package may be sold to, and with which coach. The same for every way the desk sells:
 /// from the list, quick-assign, and "record payment" for sessions.
 /// </summary>
 internal sealed class PackageSaleRules
 {
+    /// <summary>A repeat this soon after the first is the same sale again, not a second one.</summary>
+    internal static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(10);
+
     private readonly ISessionPackageRepository _packages;
     private readonly IGymMembershipChecker _gym;
     private readonly IRemovedTrainerLookup _removedCoaches;
@@ -54,8 +60,11 @@ internal sealed class PackageSaleRules
         if (!await HasSessionsLeftAsync(asked, cancellationToken))
             return false;
 
-        return await _packages.GetActiveByMemberAndTrainerAsync(asked, cancellationToken) is null
-            && !await EveryCoachLeftAsync(asked, cancellationToken);
+        var running = (await _packages.GetByMemberAsync(asked.GymId, asked.MemberId, cancellationToken))
+            .Where(p => p.Status == PackageStatus.Active)
+            .ToList();
+        return !running.Exists(p => p.TrainerId == asked.TrainerId)
+            && !await EveryCoachLeftAsync(running, cancellationToken);
     }
 
     public Task<bool> HasSessionsLeftAsync(PackageParticipants asked, CancellationToken cancellationToken) =>
@@ -65,33 +74,42 @@ internal sealed class PackageSaleRules
     public Task<bool> HasUsedTrialAsync(PackageParticipants asked, CancellationToken cancellationToken) =>
         _packages.HasTrialAsync(new PackageOwner(asked.GymId, asked.MemberId), cancellationToken);
 
-    /// <summary>The package this very sale already created minutes ago, see <see cref="RepeatedSale"/>.</summary>
-    public Task<SessionPackage?> FindRepeatAsync(
-        PackageParticipants soldTo, Func<SessionPackage, bool> isSameSale, CancellationToken cancellationToken) =>
-        RepeatedSale.FindAsync(_packages, soldTo, isSameSale, cancellationToken);
+    /// <summary>
+    /// Whether this very sale was saved already, and the id to save it under if not. The desk's sale
+    /// was saved but the phone timed out, so the app offers it again and reception repeats it: the
+    /// same sale to the same member with the same coach, minutes after the first, is that first one.
+    /// </summary>
+    public async Task<SaleAttempt> LookUpAsync(PackageSale sale, CancellationToken cancellationToken)
+    {
+        // Counted before looking for the repeat: a copy saved in between is then found, or asks for the same id.
+        var ofMember = await _packages.GetByMemberAsync(sale.SoldTo.GymId, sale.SoldTo.MemberId, cancellationToken);
+        var id = sale.PackageId(ofMember.Count(sale.IsSameAs));
+
+        // A package already used up or expired is never the repeat: answering with one would leave
+        // the member with no sessions for a sale that was paid.
+        var justSold = await _packages.GetSoldSinceAsync(sale.SoldTo, DateTime.UtcNow - RepeatWindow, cancellationToken);
+        return new SaleAttempt(id, justSold.FirstOrDefault(p => p.Status == PackageStatus.Active && sale.IsSameAs(p)));
+    }
 
     /// <summary>Whether the package a payment is for was sold to that member.</summary>
     public async Task<bool> IsTheirPackageAsync(PackageOwner member, Guid packageId, CancellationToken cancellationToken) =>
         await _packages.GetByIdAsync(packageId, cancellationToken) is { } package
         && new PackageOwner(package.GymId, package.MemberId) == member;
 
-    private async Task<bool> EveryCoachLeftAsync(PackageParticipants asked, CancellationToken cancellationToken)
+    private async Task<bool> EveryCoachLeftAsync(List<SessionPackage> running, CancellationToken cancellationToken)
     {
-        var coaches = (await _packages.GetByMemberAsync(asked.GymId, asked.MemberId, cancellationToken))
-            .Where(HasSessionsLeft)
-            .Select(p => p.TrainerId)
+        var coaches = running
+            .Where(p => p.RemainingSessions > 0)
+            .Select(p => (p.GymId, p.TrainerId))
             .Distinct()
             .ToList();
 
-        foreach (var coach in coaches)
+        foreach (var (gymId, coach) in coaches)
         {
-            if (!await _removedCoaches.IsRemovedAsync(asked.GymId, coach, cancellationToken))
+            if (!await _removedCoaches.IsRemovedAsync(gymId, coach, cancellationToken))
                 return false;
         }
 
         return coaches.Count > 0;
     }
-
-    private static bool HasSessionsLeft(SessionPackage package) =>
-        package.Status == PackageStatus.Active && package.RemainingSessions > 0;
 }

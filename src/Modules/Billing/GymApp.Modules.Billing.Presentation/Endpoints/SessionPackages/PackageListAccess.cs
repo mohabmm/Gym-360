@@ -15,22 +15,23 @@ internal static class PackageListAccess
 {
     /// <summary>
     /// Whether the caller may list <paramref name="gymId"/>'s packages, and the
-    /// trainer filter to apply (the requested one, or the caller's own id for a trainer).
+    /// trainer filter to apply (the requested one, or the caller's own id for a trainer), and whether
+    /// they are told what was paid: a coach is not.
     /// </summary>
-    public static (bool Allowed, Guid? TrainerId) Resolve(ClaimsPrincipal user, Guid gymId, Guid? requestedTrainerId)
+    public static (bool Allowed, Guid? TrainerId, bool SeesMoney) Resolve(ClaimsPrincipal user, Guid gymId, Guid? requestedTrainerId)
     {
         if (!string.IsNullOrEmpty(user.FindFirstValue("adminRole")))
-            return (true, requestedTrainerId);
+            return (true, requestedTrainerId, SeesMoney: true);
 
         if (!IsScopedToGym(user, gymId))
-            return (false, null);
+            return (false, null, false);
 
         if (!string.IsNullOrEmpty(user.FindFirstValue("staffRole")))
-            return (true, requestedTrainerId);
+            return (true, requestedTrainerId, SeesMoney: true);
 
         return IsTrainer(user) && TryGetUserId(user, out var self)
-            ? (true, self)
-            : (false, null);
+            ? (true, self, SeesMoney: false)
+            : (false, null, false);
     }
 
     private static bool IsScopedToGym(ClaimsPrincipal user, Guid gymId)

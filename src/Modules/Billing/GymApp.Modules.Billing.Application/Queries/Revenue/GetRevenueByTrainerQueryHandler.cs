@@ -28,7 +28,7 @@ internal sealed class GetRevenueByTrainerQueryHandler : IQueryHandler<GetRevenue
         var payments = await _paymentRepository.GetByGymIdAsync(
             request.GymId, from, to, 1, int.MaxValue, cancellationToken);
         var trainerOfPackage = (await _packageRepository.GetByGymAsync(request.GymId, cancellationToken))
-            .ToDictionary(p => p.Id, p => p.TrainerId);
+            .ToDictionary(p => p.Id, p => p.SoldWith);
 
         // A package payment references the package it paid for. This used to group by that
         // package id and call it the trainer, so every package came back as its own "trainer".

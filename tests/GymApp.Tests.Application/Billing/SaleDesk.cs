@@ -14,7 +14,7 @@ internal sealed record SaleDesk(ISessionPackageRepository Packages, IPaymentRepo
 
     public PackageSaleRules Rules => new(Packages, WithEveryone(), RemovedCoaches);
 
-    public SaleBook Book => new(Packages, Payments, Notices);
+    public SaleBook Book => new(Packages, Payments, Notices, new CoachHandover(Packages, RemovedCoaches));
 
     private static IGymMembershipChecker WithEveryone()
     {

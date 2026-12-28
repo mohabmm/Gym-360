@@ -56,6 +56,14 @@ internal sealed class PaymentRepository : IPaymentRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Payment>> GetForPackagesAsync(
+        IReadOnlyCollection<Guid> packageIds, CancellationToken cancellationToken = default) =>
+        await _dbContext.Payments
+            .AsNoTracking()
+            .Where(p => p.Purpose == PaymentPurpose.SessionPackage)
+            .Where(p => p.ReferenceId != null && packageIds.Contains(p.ReferenceId.Value))
+            .ToListAsync(cancellationToken);
+
     public async Task AddAsync(Payment payment, CancellationToken cancellationToken = default)
     {
         await _dbContext.Payments.AddAsync(payment, cancellationToken);

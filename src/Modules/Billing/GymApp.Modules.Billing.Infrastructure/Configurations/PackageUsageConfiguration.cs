@@ -30,6 +30,8 @@ internal sealed class PackageUsageConfiguration : IEntityTypeConfiguration<Packa
             .HasMaxLength(20)
             .IsRequired();
 
+        builder.Property(pu => pu.TrainerId);
+
         builder.HasIndex(pu => pu.SessionPackageId);
     }
 }

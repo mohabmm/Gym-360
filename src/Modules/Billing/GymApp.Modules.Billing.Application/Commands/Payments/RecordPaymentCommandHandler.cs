@@ -31,7 +31,10 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> Handle(RecordPaymentCommand request, CancellationToken cancellationToken)
+    public Task<Result<Guid>> Handle(RecordPaymentCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<Guid>> HandleOnceAsync(RecordPaymentCommand request, CancellationToken cancellationToken)
     {
         bool isEnabled = await _gymPlanService.IsFeatureEnabledAsync(
             request.GymId, "payment_recording", cancellationToken);
@@ -56,7 +59,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             return Result.Failure<Guid>(member.Error);
 
         return IsForNewSessions(request, purpose)
-            ? await SellSessionsAsync(request, method, cancellationToken)
+            ? await SellSessionsAsync(request, cancellationToken)
             : await RecordAsync(request, method, purpose, cancellationToken);
     }
 
@@ -67,8 +70,7 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
     private async Task<Result<Guid>> RecordAsync(
         RecordPaymentCommand request, PaymentMethod method, PaymentPurpose purpose, CancellationToken cancellationToken)
     {
-        if (purpose == PaymentPurpose.SessionPackage
-            && request.ReferenceId is { } packageId
+        if (PackagePaidFor(request, purpose) is { } packageId
             && !await _rules.IsTheirPackageAsync(MemberOf(request), packageId, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.PackageNotFound);
 
@@ -97,47 +99,38 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
     /// repeated after a timeout is the first one again).
     /// </summary>
     private async Task<Result<Guid>> SellSessionsAsync(
-        RecordPaymentCommand request, PaymentMethod method, CancellationToken cancellationToken)
+        RecordPaymentCommand request, CancellationToken cancellationToken)
     {
         var asked = new PackageParticipants(request.GymId, request.MemberId, request.TrainerId!.Value);
         var people = await _rules.CheckPeopleAsync(asked, cancellationToken);
         if (people.IsFailure)
             return Result.Failure<Guid>(people.Error);
 
-        var repeated = await _rules.FindRepeatAsync(asked, sold => IsSameSale(sold, request), cancellationToken);
-        if (repeated is not null)
-        {
-            return await _book.PaymentForAsync(repeated, cancellationToken) is { } paid
-                ? Result.Success(paid.Id)
-                : await RecordAsync(request with { ReferenceId = repeated.Id }, method, PaymentPurpose.SessionPackage, cancellationToken);
-        }
-
-        if (await _rules.HasOtherCoachAsync(asked, cancellationToken))
+        var money = new SaleMoney(request.PaymentMethod, request.PaymentId);
+        var terms = SaleTerms.OfAnySize(request.SessionCount!.Value, request.Amount);
+        var (newId, alreadySold) = await _rules.LookUpAsync(new PackageSale(asked, terms), cancellationToken);
+        if (alreadySold is null && await _rules.HasOtherCoachAsync(asked, cancellationToken))
             return Result.Failure<Guid>(BillingErrors.CoachAlreadyAssigned);
 
-        var package = NewPackage(request);
-        var payment = await _book.AddMoneyForAsync(package, request.PaymentMethod, cancellationToken);
-        if (payment.IsFailure)
-            return Result.Failure<Guid>(payment.Error);
+        var paid = alreadySold is null
+            ? await _book.SellAsync(NewPackage(request, newId), money, cancellationToken)
+            : await _book.TakeMoneyForAsync(alreadySold, money, cancellationToken);
+        if (paid.IsFailure)
+            return Result.Failure<Guid>(paid.Error);
 
-        await _book.AddPackageAsync(package, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return Result.Success(payment.Value);
+        if (paid.Value.IsNew)
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success(paid.Value.PaymentId);
     }
-
-    private static bool IsSameSale(SessionPackage sold, RecordPaymentCommand request) =>
-        sold.TemplateId == Guid.Empty
-        && !sold.IsTrial
-        && sold.TotalSessions == request.SessionCount
-        && sold.TotalPrice.Amount == decimal.Round(request.Amount, 2);
 
     // PricePerSession comes from Amount/SessionCount so trainer earnings + remaining sessions
     // are correct downstream.
-    private static SessionPackage NewPackage(RecordPaymentCommand request)
+    private static SessionPackage NewPackage(RecordPaymentCommand request, Guid id)
     {
         var sessionCount = request.SessionCount!.Value;
         return SessionPackage.Create(new SessionPackageDetails
         {
+            Id = id,
             GymId = request.GymId,
             TrainerId = request.TrainerId!.Value,
             MemberId = request.MemberId,
@@ -150,6 +143,9 @@ internal sealed class RecordPaymentCommandHandler : ICommandHandler<RecordPaymen
             ExpiresAt = null
         });
     }
+
+    private static Guid? PackagePaidFor(RecordPaymentCommand request, PaymentPurpose purpose) =>
+        purpose == PaymentPurpose.SessionPackage ? request.ReferenceId : null;
 
     private static PackageOwner MemberOf(RecordPaymentCommand request) => new(request.GymId, request.MemberId);
 

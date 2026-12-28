@@ -30,7 +30,10 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<Result<Guid>> Handle(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    public Task<Result<Guid>> Handle(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken) =>
+        SameMoment.RunAsync(() => HandleOnceAsync(request, cancellationToken));
+
+    private async Task<Result<Guid>> HandleOnceAsync(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
         var gate = await CheckFeaturesAsync(request, cancellationToken);
         if (gate.IsFailure)
@@ -40,17 +43,21 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         if (people.IsFailure)
             return Result.Failure<Guid>(people.Error);
 
-        var alreadySold = await FindRepeatedSaleAsync(request, cancellationToken);
+        // Looked up before the member rules, so a repeated trial is answered with the trial already
+        // saved instead of "trial already used".
+        var terms = SaleTerms.OfAnySize(request.SessionCount, request.TotalPrice ?? 0m, request.IsTrial);
+        var (newId, alreadySold) = await _rules.LookUpAsync(new PackageSale(ParticipantsOf(request), terms), cancellationToken);
         if (alreadySold is not null)
-            return Result.Success(alreadySold.Id);
+            return await AnswerRepeatAsync(alreadySold, request, cancellationToken);
 
         var allowed = await CheckMemberCanTakeItAsync(request, cancellationToken);
         return allowed.IsFailure
             ? Result.Failure<Guid>(allowed.Error)
-            : await SellAsync(request, cancellationToken);
+            : await SellAsync(request, newId, cancellationToken);
     }
 
-    private async Task<Result<Guid>> SellAsync(QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
+    private async Task<Result<Guid>> SellAsync(
+        QuickAssignSessionPackageCommand request, Guid packageId, CancellationToken cancellationToken)
     {
         // While pt.auto_expiry is off (default) packages never expire, so none gets an expiry date.
         var expiresAt = await _featureFlags.IsEnabledAsync(request.GymId, FeatureKeys.PtAutoExpiry, cancellationToken)
@@ -64,6 +71,7 @@ internal sealed class QuickAssignSessionPackageCommandHandler
         // so quick-assign passes Guid.Empty to mean "ad-hoc, no template".
         var package = SessionPackage.Create(new SessionPackageDetails
         {
+            Id = packageId,
             GymId = request.GymId,
             TrainerId = request.TrainerId,
             MemberId = request.MemberId,
@@ -74,48 +82,31 @@ internal sealed class QuickAssignSessionPackageCommandHandler
             TotalPrice = total,
             AssignedBy = request.AssignedBy,
             ExpiresAt = expiresAt,
-            IsTrial = request.IsTrial
+            IsTrial = request.IsTrial,
+            NotPaidYet = request.NotPaidYet
         });
 
         // The money is written with the package, so revenue dashboards, member payment history and
         // trainer earnings reflect the sale in the same transaction.
-        var paid = await _book.AddMoneyForAsync(package, request.PaymentMethod, cancellationToken);
+        var paid = await _book.SellAsync(package, new SaleMoney(request.PaymentMethod), cancellationToken);
         if (paid.IsFailure)
             return Result.Failure<Guid>(paid.Error);
 
-        await _book.AddPackageAsync(package, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
         return Result.Success(package.Id);
     }
 
-    /// <summary>
-    /// What makes two quick-assign sales to the same member with the same coach the same sale:
-    /// the same number of sessions, the same trial flag and the same total price.
-    /// </summary>
-    private sealed record SaleTerms(int SessionCount, bool IsTrial, decimal TotalPrice)
+    /// <summary>The first copy may have been saved as "not paid yet", and this one brings the money.</summary>
+    private async Task<Result<Guid>> AnswerRepeatAsync(
+        SessionPackage sold, QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
     {
-        public static SaleTerms Of(QuickAssignSessionPackageCommand request) =>
-            new(request.SessionCount, request.IsTrial, decimal.Round(request.TotalPrice ?? 0m, 2));
+        var paid = await _book.TakeMoneyForAsync(sold, new SaleMoney(request.PaymentMethod), cancellationToken);
+        if (paid.IsFailure)
+            return Result.Failure<Guid>(paid.Error);
 
-        public static SaleTerms Of(SessionPackage package) =>
-            new(package.TotalSessions, package.IsTrial, package.TotalPrice.Amount);
-    }
-
-    /// <summary>
-    /// The package this very sale already created minutes ago (the desk repeating it after a
-    /// timeout), see <see cref="RepeatedSale"/>. Looked up before the member rules, so a repeated
-    /// trial is answered with the trial already saved instead of "trial already used".
-    /// </summary>
-    private Task<SessionPackage?> FindRepeatedSaleAsync(
-        QuickAssignSessionPackageCommand request, CancellationToken cancellationToken)
-    {
-        var asked = SaleTerms.Of(request);
-        return _rules.FindRepeatAsync(
-            ParticipantsOf(request),
-            // A package sold from a template is another kind of sale, whatever its size and price.
-            sold => sold.TemplateId == Guid.Empty && SaleTerms.Of(sold) == asked,
-            cancellationToken);
+        if (paid.Value.IsNew)
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success(sold.Id);
     }
 
     /// <summary>One free trial per member, and one coach at a time.</summary>
