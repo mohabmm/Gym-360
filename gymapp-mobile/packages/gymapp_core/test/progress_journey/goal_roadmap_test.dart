@@ -29,6 +29,17 @@ void _aroundTheDayTests() {
     expect(today.expected, isNull);
   });
 
+  test('only a celebration is congratulated; a doctor and Ramadan have words of their own', () {
+    String onTheDay(GoalEventType type) => s.headline(
+        ProgressGoalType.loseFat, GoalRoadmap(eventType: type, eventDate: wed, weeksLeft: 0, daysLeft: 0, phases: const []), 6);
+
+    for (final happy in [GoalEventType.wedding, GoalEventType.summer, GoalEventType.other]) {
+      expect(onTheDay(happy), contains('مبروك'), reason: happy.name);
+    }
+    expect(onTheDay(GoalEventType.health), 'النهارده معادك. كمّل مع الكابتن، صحتك تستاهل.');
+    expect(onTheDay(GoalEventType.ramadan), 'رمضان كريم! كمّل مع الكابتن على اللي وصلتله.');
+  });
+
   test('once it has passed there is no countdown to it any more', () {
     expect(GoalRoadmap.of(wedding(wed), DateTime(2027, 1, 18, 0, 5)), isNull);
   });
@@ -37,7 +48,7 @@ void _aroundTheDayTests() {
     String before(GoalEventType type) => s.headline(
         ProgressGoalType.loseFat, GoalRoadmap(eventType: type, eventDate: wed, weeksLeft: 3, phases: const []), 6);
     expect(before(GoalEventType.wedding), 'تنزل 6 كجم قبل الفرح');
-    expect(before(GoalEventType.health), 'تنزل 6 كجم قبل معاد الدكتور');
+    expect(before(GoalEventType.health), 'تنزل 6 كجم بنصيحة دكتور');
     expect(before(GoalEventType.other), 'تنزل 6 كجم قبل المناسبة');
   });
 }

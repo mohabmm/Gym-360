@@ -29,7 +29,7 @@ void _loadFailureTests() {
 
   test('a coach of a suspended gym is told why the session was not saved', () {
     expect(failureText(const GymSuspendedException(), isArabic: true, ar: 'الحصة ماتسجلتش', en: 'Not saved'),
-        'اشتراك الجيم موقوف دلوقتي. كلّم إدارة الجيم.');
+        'التطبيق مش شغال في الجيم بتاعك دلوقتي. كلّم إدارة الجيم.');
   });
 
   final pages = <(String, Widget, Override)>[

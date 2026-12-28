@@ -22,13 +22,14 @@ class _App {
   UserModel? person;
   final String language;
   final double textScale;
+  final PasswordHelper helper;
   Object? refusal;
   final List<PasswordChange> sent = [];
   bool signedOut = false;
   final _changed = ValueNotifier(0);
   ProviderContainer container = ProviderContainer();
 
-  _App(this.person, {this.language = 'ar', this.textScale = 1});
+  _App(this.person, {this.language = 'ar', this.textScale = 1, this.helper = PasswordHelper.reception});
 
   Future<void> _save(PasswordChange change) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -60,7 +61,8 @@ class _App {
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
           child: ValueListenableBuilder(
             valueListenable: _changed,
-            builder: (_, __, ___) => NewPasswordGate(person: person, save: _save, signOut: _signOut, child: child!),
+            builder: (_, __, ___) => NewPasswordGate(
+                person: person, save: _save, signOut: _signOut, helper: helper, child: child!),
           ),
         ),
         home: const Scaffold(body: Text('الرئيسية')),
@@ -85,6 +87,15 @@ Future<void> _press(WidgetTester tester, String label) async {
 }
 
 void main() {
+  group('who is asked', _whoIsAskedTests);
+  group('skipping', _skipTests);
+  group('what is typed', _typedTests);
+  group('the server says no', _refusalTests);
+  group('large text', _largeTextTests);
+  test('a typed password never reaches a log', () => expect(const TypedPassword('secret-1').toString(), isNot(contains('secret'))));
+}
+
+void _whoIsAskedTests() {
   testWidgets('someone on a first password chooses their own before the home, without typing the old one again', (tester) async {
     final app = _App(_person());
     await app.open(tester);
@@ -110,7 +121,9 @@ void main() {
     await _App(null).open(tester);
     expect(find.text('الرئيسية'), findsOneWidget);
   });
+}
 
+void _skipTests() {
   testWidgets('skipped once, that person is not asked again on this phone; another one is', (tester) async {
     final app = _App(_person());
     await app.open(tester);
@@ -141,7 +154,9 @@ void main() {
     expect(find.text(_titleAr), findsOneWidget);
     expect(app.isHome, isFalse);
   });
+}
 
+void _typedTests() {
   testWidgets('an app opened again later asks for the current password too', (tester) async {
     final app = _App(_person(canSkip: false));
     await app.open(tester, typed: null);
@@ -170,7 +185,9 @@ void main() {
       expect(app.sent, isEmpty);
     });
   }
+}
 
+void _refusalTests() {
   for (final (code, said) in [
     ('User.PasswordIsTheSharedOne', 'بيبدأ بيها'),
     ('User.PasswordNotChanged', 'اختار كلمة مرور غير الحالية'),
@@ -224,6 +241,26 @@ void main() {
     expect(find.textContaining('كلمة المرور الحالية مش صح'), findsOneWidget);
   });
 
+  // "Ask reception" was said to the receptionist too.
+  for (final (helper, said) in const [
+    (PasswordHelper.reception, 'اطلب واحدة جديدة من الاستقبال'),
+    (PasswordHelper.managerOrOwner, 'اطلب واحدة جديدة من المدير أو المالك'),
+    (PasswordHelper.owner, 'اطلب واحدة جديدة من المالك'),
+    (PasswordHelper.gym360, 'اطلب واحدة جديدة من فريق جيم 360'),
+  ]) {
+    testWidgets('who forgot the current one is told who can give another: ${helper.name}', (tester) async {
+      final app = _App(_person(), helper: helper)
+        ..refusal = const UnauthorizedException(message: 'x', code: ApiException.wrongPasswordCode);
+      await app.open(tester);
+      await _type(tester, 'mine-now-9');
+      await _press(tester, 'حفظ');
+
+      expect(find.textContaining(said), findsOneWidget);
+    });
+  }
+}
+
+void _largeTextTests() {
   for (final language in ['ar', 'en']) {
     testWidgets('large text on a small phone fits ($language)', (tester) async {
       final app = _App(_person(), language: language, textScale: 1.6);
@@ -236,6 +273,4 @@ void main() {
       expect(find.text(language == 'ar' ? _titleAr : 'Choose a new password'), findsOneWidget);
     });
   }
-
-  test('a typed password never reaches a log', () => expect(const TypedPassword('secret-1').toString(), isNot(contains('secret'))));
 }

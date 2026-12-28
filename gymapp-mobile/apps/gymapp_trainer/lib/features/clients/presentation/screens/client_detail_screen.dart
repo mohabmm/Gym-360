@@ -629,7 +629,7 @@ const Map<String, _StatusLook> _statusLooks = {
   kSessionTakenBack: (color: AppColors.error, icon: Icons.cancel, ar: 'لم تُحتسب', en: 'Taken back'),
   'cancelled': _cancelled,
   'cancelledbytrainer': _cancelled,
-  'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاه المتدرب', en: 'Cancelled by trainee'),
+  'cancelledbymember': (color: AppColors.error, icon: Icons.cancel, ar: 'ألغاها المتدرب', en: 'Cancelled by trainee'),
   'latecancelled': (color: AppColors.error, icon: Icons.cancel, ar: 'إلغاء متأخر', en: 'Late Cancel'),
   'noshow': (color: AppColors.grey500, icon: Icons.person_off, ar: 'لم يحضر', en: 'No Show'),
 };

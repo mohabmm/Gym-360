@@ -21,6 +21,7 @@ export 'src/account/change_password_dialog.dart';
 export 'src/account/new_password_gate.dart';
 export 'src/account/new_password_skips.dart';
 export 'src/account/password_change.dart';
+export 'src/account/password_helper.dart';
 export 'src/account/typed_password.dart';
 
 // Models

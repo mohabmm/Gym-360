@@ -4,6 +4,7 @@ import '../network/api_exceptions.dart';
 import '../network/connection_error_text.dart';
 import '../widgets/app_text_field.dart';
 import 'password_change.dart';
+import 'password_helper.dart';
 
 /// What is typed to change a password and how sending it went: behind "change my password" in
 /// settings and "choose a new password" after the sign-in.
@@ -16,13 +17,16 @@ class PasswordForm extends ChangeNotifier {
   /// The new one is typed twice.
   final bool typesItTwice;
 
+  /// Whom to ask when they forgot the current one.
+  final PasswordHelper helper;
+
   /// The current one, when they typed it a moment ago; null shows a field for it.
   String? _known;
 
   bool _isSaving = false;
   Object? _refusal;
 
-  PasswordForm({this.typesItTwice = false, String? knownCurrent}) : _known = knownCurrent;
+  PasswordForm({this.typesItTwice = false, this.helper = PasswordHelper.reception, String? knownCurrent}) : _known = knownCurrent;
 
   bool get isSaving => _isSaving;
 
@@ -76,7 +80,7 @@ class PasswordFormFields extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: _fields(_Words(context)),
+            children: _fields(_Words(context, form.helper)),
           ),
         ),
       );
@@ -123,8 +127,9 @@ class PasswordFormFields extends StatelessWidget {
 
 class _Words {
   final BuildContext context;
+  final PasswordHelper helper;
 
-  const _Words(this.context);
+  const _Words(this.context, this.helper);
 
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
   String t(String ar, String en) => _isArabic ? ar : en;
@@ -134,10 +139,8 @@ class _Words {
   String refusal(Object error) =>
       ConnectionErrorText.of(error, isArabic: _isArabic) ??
       switch (error is ApiException ? error.errorCode : null) {
-        ApiException.wrongPasswordCode => t(
-            'كلمة المرور الحالية مش صح. لو ناسيها، اطلب واحدة جديدة من الاستقبال.',
-            'The current password is not right. If you forgot it, ask reception for a new one.',
-          ),
+        ApiException.wrongPasswordCode =>
+          '${t('كلمة المرور الحالية مش صح.', 'The current password is not right.')} ${helper.text(isArabic: _isArabic)}',
         ApiException.samePasswordCode => notChanged,
         ApiException.sharedPasswordCode => t(
             'دي كلمة المرور اللي الكل بيبدأ بيها. اختار واحدة انت بس اللي عارفها.',

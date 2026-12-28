@@ -20,9 +20,9 @@ const Map<String, (String, String)> _statusLabels = {
   'confirmed': ('مؤكدة', 'Confirmed'),
   'inprogress': ('جارية', 'In Progress'),
   'completed': ('مكتملة', 'Completed'),
-  'cancelled': ('ألغاه المدرب', 'Cancelled by trainer'),
-  'cancelledbytrainer': ('ألغاه المدرب', 'Cancelled by trainer'),
-  'cancelledbymember': ('ألغاه المتدرب', 'Cancelled by trainee'),
+  'cancelled': ('ألغاها المدرب', 'Cancelled by trainer'),
+  'cancelledbytrainer': ('ألغاها المدرب', 'Cancelled by trainer'),
+  'cancelledbymember': ('ألغاها المتدرب', 'Cancelled by trainee'),
   'latecancelled': ('إلغاء متأخر', 'Late Cancelled'),
   'noshow': ('لم يحضر', 'No Show'),
 };

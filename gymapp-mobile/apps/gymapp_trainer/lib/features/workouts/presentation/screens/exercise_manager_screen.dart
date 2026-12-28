@@ -204,7 +204,7 @@ class _CreateExerciseDialogState extends ConsumerState<_CreateExerciseDialog> {
                 ),
                 child: Text(
                   isArabic
-                      ? 'لا يوجد مدرب مسجل الدخول أو نادي نشط. يرجى تسجيل الدخول واختيار نادي.'
+                      ? 'لا يوجد مدرب مسجل الدخول أو جيم نشط. يرجى تسجيل الدخول واختيار جيم.'
                       : 'No authenticated trainer or active gym. Please sign in and select a gym.',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onErrorContainer,

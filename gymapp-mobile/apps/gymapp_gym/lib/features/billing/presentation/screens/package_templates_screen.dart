@@ -271,7 +271,7 @@ class _PackageFormDialogState extends State<_PackageFormDialog> {
 
     String? error;
     if (gymId.isEmpty) {
-      error = isArabic ? 'تعذر تحديد النادي الحالي' : 'Current gym is not set';
+      error = isArabic ? 'تعذر تحديد الجيم الحالي' : 'Current gym is not set';
     } else if (name.isEmpty) {
       error = isArabic ? 'أدخل اسم الباقة' : 'Enter a package name';
     } else if (sessionCount <= 0) {

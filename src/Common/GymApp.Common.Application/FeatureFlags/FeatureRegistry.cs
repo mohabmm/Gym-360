@@ -76,7 +76,7 @@ public static class FeatureRegistry
         new(K.MemFirstMonthChallenge, "mem",
             new FeatureText("First-month challenge", "تحدي الشهر الأول",
                 "New members who complete the target number of plan workouts in their first month earn a reward from the gym.",
-                "العضو الجديد الذي يُكمل عدد تمارين الخطة المطلوب في شهره الأول يحصل على مكافأة من النادي."),
+                "العضو الجديد الذي يُكمل عدد تمارين الخطة المطلوب في شهره الأول يحصل على مكافأة من الجيم."),
             FeatureApps.All, InPtModule: false, OptIn: true),
         new(K.PtStarterPlan, "pt",
             new FeatureText("3-day starter plan & unlocked programs", "خطة البداية 3 أيام والبرامج المفتوحة",
@@ -122,7 +122,7 @@ public static class FeatureRegistry
         Off(K.PtMonthlyReport, "pt", FeatureApps.All, new(
             "Monthly progress report", "تقرير التقدم الشهري",
             "Monthly progress report with the gym logo, shareable on WhatsApp.",
-            "تقرير تقدم شهري بشعار النادي قابل للمشاركة على واتساب.")),
+            "تقرير تقدم شهري بشعار الجيم قابل للمشاركة على واتساب.")),
         Off(K.PtCoachRatings, "pt", FeatureApps.Trainee | Staff | FeatureApps.Trainer, new(
             "Coach ratings", "تقييمات المدربين",
             "Anonymous combined coach ratings, owner only, shown after at least 5 ratings.",
@@ -204,7 +204,7 @@ public static class FeatureRegistry
         Off(K.CommunicationAnnouncements, "communication", FeatureApps.All, new(
             "Announcements & broadcast", "الإعلانات والرسائل الجماعية",
             "Gym announcements and coach broadcast messages.",
-            "إعلانات النادي ورسائل المدرب الجماعية.")),
+            "إعلانات الجيم ورسائل المدرب الجماعية.")),
         Off(K.GamificationMemberLeaderboard, "gamification", FeatureApps.Trainee | Staff, new(
             "Member leaderboards", "لوحات صدارة الأعضاء",
             "Attendance, weight-loss and consistency leaderboards.",
@@ -220,7 +220,7 @@ public static class FeatureRegistry
         Off(K.Analytics, "analytics", Staff, new(
             "Analytics", "التحليلات",
             "Gym analytics, peak hours, churn and the multi-gym owner view.",
-            "تحليلات النادي وأوقات الذروة ومعدل الانسحاب ولوحة المالك متعددة الفروع.")),
+            "تحليلات الجيم وأوقات الذروة ومعدل الانسحاب ولوحة المالك متعددة الفروع.")),
         Off(K.GymMemberRecords, "gym", FeatureApps.Trainer | Staff, new(
             "Member notes & onboarding", "ملاحظات العضو واستبيان البداية",
             "Coach and staff notes and the onboarding questionnaire.",

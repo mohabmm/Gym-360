@@ -59,7 +59,7 @@ void main() {
   });
 
   test('a member of a suspended gym is told so, not that something went wrong', () {
-    expect(friendlyError(const GymSuspendedException(), isArabic: true), 'اشتراك الجيم موقوف دلوقتي. كلّم إدارة الجيم.');
-    expect(friendlyError(const GymSuspendedException(), isArabic: false), "The gym's account is suspended. Please contact your gym.");
+    expect(friendlyError(const GymSuspendedException(), isArabic: true), 'التطبيق مش شغال في الجيم بتاعك دلوقتي. كلّم إدارة الجيم.');
+    expect(friendlyError(const GymSuspendedException(), isArabic: false), "The app is not running at your gym right now. Please ask the gym.");
   });
 }

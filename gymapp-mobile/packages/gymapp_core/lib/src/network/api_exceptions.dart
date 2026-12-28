@@ -124,7 +124,7 @@ class GymSuspendedException extends ApiException {
   static String? textOf(Object error, {required bool isArabic}) {
     if (error is! GymSuspendedException) return null;
     return isArabic
-        ? 'اشتراك الجيم موقوف دلوقتي. كلّم إدارة الجيم.'
-        : "The gym's account is suspended. Please contact your gym.";
+        ? 'التطبيق مش شغال في الجيم بتاعك دلوقتي. كلّم إدارة الجيم.'
+        : "The app is not running at your gym right now. Please ask the gym.";
   }
 }

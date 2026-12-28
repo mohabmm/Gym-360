@@ -55,30 +55,43 @@ class GoalRoadmapStrings {
       ? _t('أسبوع ${span.startWeek}', 'Week ${span.startWeek}')
       : '${span.startWeek} – ${span.endWeek}';
 
-  /// The occasion inside a sentence, when the member gave it no name: "قبل الفرح".
-  String _theEvent(GoalEventType type) => switch (type) {
-    GoalEventType.wedding => _t('الفرح', 'the wedding'),
-    GoalEventType.summer => _t('الصيف', 'the summer'),
-    GoalEventType.ramadan => _t('رمضان', 'Ramadan'),
-    GoalEventType.health => _t('معاد الدكتور', "the doctor's visit"),
-    GoalEventType.other => _t('المناسبة', 'the occasion'),
+  /// The occasion at the end of the sentence: "قبل فرح أختي", or by its kind when it has no name.
+  String _forTheEvent(GoalRoadmap roadmap) {
+    final name = roadmap.eventLabel;
+    if (name != null) return _t('قبل $name', 'before $name');
+    return switch (roadmap.eventType) {
+      GoalEventType.wedding => _t('قبل الفرح', 'before the wedding'),
+      GoalEventType.summer => _t('قبل الصيف', 'before the summer'),
+      GoalEventType.ramadan => _t('قبل رمضان', 'before Ramadan'),
+      GoalEventType.health => _t('بنصيحة دكتور', "on a doctor's advice"),
+      GoalEventType.other => _t('قبل المناسبة', 'before the occasion'),
+    };
+  }
+
+  /// On the day itself. Congratulations are for a celebration.
+  String _onTheDay(GoalEventType type) => switch (type) {
+    GoalEventType.health => _t('النهارده معادك. كمّل مع الكابتن، صحتك تستاهل.', 'Today is your date. Keep going with your coach: your health is worth it.'),
+    GoalEventType.ramadan => _t('رمضان كريم! كمّل مع الكابتن على اللي وصلتله.', 'Ramadan Kareem! Keep going with your coach from where you are.'),
+    GoalEventType.wedding ||
+    GoalEventType.summer ||
+    GoalEventType.other => _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached'),
   };
 
   /// "تنزل 8 كجم قبل فرح أختي" / "Lose 8 kg before the wedding".
   String headline(ProgressGoalType goal, GoalRoadmap roadmap, double? kgToTarget) {
-    if (roadmap.isToday) return _t('يومك جه! مبروك على كل اللي وصلتله', 'Your day is here! Well done for all you reached');
-    final what = roadmap.eventLabel ?? _theEvent(roadmap.eventType);
+    if (roadmap.isToday) return _onTheDay(roadmap.eventType);
+    final event = _forTheEvent(roadmap);
     final kg = kgToTarget == null || kgToTarget <= 0 ? null : _kg(kgToTarget);
     return switch (goal) {
       ProgressGoalType.loseFat =>
         kg == null
-            ? _t('تخس قبل $what', 'Lose weight before $what')
-            : _t('تنزل $kg كجم قبل $what', 'Lose $kg kg before $what'),
+            ? _t('تخس $event', 'Lose weight $event')
+            : _t('تنزل $kg كجم $event', 'Lose $kg kg $event'),
       ProgressGoalType.buildMuscle =>
         kg == null
-            ? _t('تبني عضل قبل $what', 'Build muscle before $what')
-            : _t('تزود $kg كجم عضل قبل $what', 'Gain $kg kg before $what'),
-      ProgressGoalType.generalFitness => _t('تبقى في أحسن حال قبل $what', 'Be at your best before $what'),
+            ? _t('تبني عضل $event', 'Build muscle $event')
+            : _t('تزود $kg كجم عضل $event', 'Gain $kg kg $event'),
+      ProgressGoalType.generalFitness => _t('تبقى في أحسن حال $event', 'Be at your best $event'),
     };
   }
 

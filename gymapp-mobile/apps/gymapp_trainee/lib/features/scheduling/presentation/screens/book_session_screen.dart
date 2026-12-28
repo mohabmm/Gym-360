@@ -67,7 +67,7 @@ class _BookSessionScreenState extends ConsumerState<BookSessionScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isArabic ? 'احجز جلسة' : 'Book Session'),
+        title: Text(isArabic ? 'احجز حصة' : 'Book Session'),
         actions: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
@@ -140,7 +140,7 @@ class _RemainingSessionsBanner extends ConsumerWidget {
             ? 'متبقي ${ArabicCount.sessions.of(remaining)} في باقتك'
             : '$remaining ${remaining == 1 ? 'session' : 'sessions'} remaining in your package')
         : (isArabic
-            ? 'لا توجد جلسات متبقية في باقتك. لا يمكنك الحجز.'
+            ? 'لا توجد حصص متبقية في باقتك. لا يمكنك الحجز.'
             : 'No remaining sessions in your package. Booking is disabled.');
     return Container(
       width: double.infinity,
@@ -432,7 +432,7 @@ class _SlotChip extends ConsumerWidget {
       ref.invalidate(mySessionsAllProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(isArabic ? 'تم حجز الجلسة' : 'Session booked'),
+          content: Text(isArabic ? 'تم حجز الحصة' : 'Session booked'),
         ));
         Navigator.of(context).pop();
       }
@@ -529,7 +529,7 @@ class _BookConfirmSheetState extends State<_BookConfirmSheet> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
-          Text(isArabic ? 'مدة الجلسة' : 'Duration'),
+          Text(isArabic ? 'مدة الحصة' : 'Duration'),
           const SizedBox(height: 4),
           SegmentedButton<int>(
             segments: const [

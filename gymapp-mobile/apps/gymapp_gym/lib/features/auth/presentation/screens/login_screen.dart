@@ -8,8 +8,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/router.dart';
 import '../widgets/saved_login_notice.dart';
 
-/// Staff have no self-service reset yet: say who can change the password instead of a
-/// button that does nothing.
+/// Staff have no self-service reset: say who can give each of them a new password.
 Future<void> showForgotPasswordHelp(BuildContext context) {
   final isArabic = Localizations.localeOf(context).languageCode == 'ar';
   return showDialog<void>(
@@ -17,8 +16,8 @@ Future<void> showForgotPasswordHelp(BuildContext context) {
     builder: (ctx) => AlertDialog(
       title: Text(isArabic ? 'نسيت كلمة المرور؟' : 'Forgot your password?'),
       content: Text(isArabic
-          ? 'اطلب من مدير الجيم يغيّر كلمة المرور.'
-          : 'Ask the gym manager to change your password.'),
+          ? 'موظف الاستقبال يطلب واحدة جديدة من المدير أو المالك. المدير يطلبها من المالك، والمالك من فريق جيم 360.'
+          : 'Reception asks the manager or the owner for a new one. A manager asks the owner, and an owner asks the Gym 360 team.'),
       actions: [
         FilledButton(
           onPressed: () => Navigator.pop(ctx),

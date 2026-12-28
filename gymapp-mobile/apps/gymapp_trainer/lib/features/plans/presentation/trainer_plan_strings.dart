@@ -11,8 +11,8 @@ class TrainerPlanStrings extends PlanStrings {
 
   String get plan => _t('الخطة', 'Plan');
   String get templates => _t('قوالب الخطط', 'Plan templates');
-  String get templatesSubtitle => _t('قوالب النادي وقوالبك', 'Gym templates and yours');
-  String get gymTemplates => _t('قوالب النادي', 'Gym templates');
+  String get templatesSubtitle => _t('قوالب الجيم وقوالبك', 'Gym templates and yours');
+  String get gymTemplates => _t('قوالب الجيم', 'Gym templates');
   String get myTemplates => _t('قوالبي', 'My templates');
   String get sample => _t('نموذج', 'Sample');
   String get givePlan => _t('اعطِ خطة', 'Give a plan');
@@ -58,7 +58,7 @@ class TrainerPlanStrings extends PlanStrings {
   String get saveChanges => _t('احفظ التعديلات', 'Save changes');
   String get saveTemplate => _t('احفظ القالب', 'Save template');
   String get makeMyCopy => _t('اعمل نسخة لي', 'Make my copy');
-  String get gymTemplateReadOnly => _t('قالب النادي يعدّله المدير فقط. اعمل نسخة لك وعدّلها.',
+  String get gymTemplateReadOnly => _t('قالب الجيم يعدّله المدير فقط. اعمل نسخة لك وعدّلها.',
       'Only the manager edits gym templates. Make your own copy to change it.');
   String get assigned => _t('تم إعطاء الخطة ✅ سيصل إشعار للعميل', 'Plan given ✅ the client is notified');
   String get saved => _t('تم الحفظ', 'Saved');

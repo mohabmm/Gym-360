@@ -79,7 +79,7 @@ void _homeActionTests() {
   });
 
   memberTest('the gym\'s logo opens checking in, only where the gym uses it', (tester, app) async {
-    final logo = find.bySemanticsLabel('الدخول إلى النادي');
+    final logo = find.bySemanticsLabel('الدخول إلى الجيم');
     await app.open(tester);
     await app.tap(tester, logo);
     expect(app.at, AppRoutes.checkin);

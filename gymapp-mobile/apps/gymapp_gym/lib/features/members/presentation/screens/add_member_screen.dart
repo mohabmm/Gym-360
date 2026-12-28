@@ -228,8 +228,8 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     }
 
     if (await _confirmLink(name, match['email']) != true) return null;
-    // Answers with the member number the gym gave them and the email they sign in with; the lookup
-    // hides most of it until they are this gym's member.
+    // Answers with the member number the gym gave them, their full name and the email they sign in
+    // with; the lookup hides most of it until they are this gym's member.
     final linked = await apiClient.post<Map<String, dynamic>>(
       ApiEndpoints.identityStaffLinkExisting,
       data: {'phone': phone},
@@ -240,7 +240,7 @@ class _AddMemberScreenState extends ConsumerState<AddMemberScreen> {
     return (
       id: userId,
       login: FirstLogin(
-        name: name,
+        name: '${linked['firstName'] ?? match['firstName'] ?? ''} ${linked['lastName'] ?? match['lastName'] ?? ''}'.trim(),
         memberNumber: linked['memberNumber'] as String?,
         email: _signInEmailOf(linked) ?? _signInEmailOf(match) ?? _emailController.text.trim(),
         phone: phone,

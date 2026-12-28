@@ -43,7 +43,7 @@ void _listTests() {
 
     double top(String text) => tester.getTopLeft(find.textContaining(text).first).dy;
     expect(find.text('7 متبقية من 10'), findsOneWidget);
-    expect(top('الجلسات القادمة'), lessThan(top('الجلسات السابقة')));
+    expect(top('الحصص الجاية'), lessThan(top('الحصص السابقة')));
     expect(top('15 نوفمبر'), lessThan(top('01 نوفمبر')));
     expect(find.text('Omar'), findsNWidgets(6));
   });
@@ -61,7 +61,7 @@ void _listTests() {
       given: _bookedAllSeven, (tester, app, isArabic) async {
     await app.go(tester, AppRoutes.schedule);
 
-    final button = find.widgetWithText(FilledButton, isArabic ? 'بلغت الحد الأقصى للجلسات المحجوزة' : 'Booking capacity reached');
+    final button = find.widgetWithText(FilledButton, isArabic ? 'بلغت الحد الأقصى للحصص المحجوزة' : 'Booking capacity reached');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
     expectOneLanguage(tester, app);
   });
@@ -177,7 +177,7 @@ void _cancelTests() {
 
     expect((app.server.sent('POST', _cancel).single as Map)['cancelledBy'], 'user-1');
     expect(find.text('تم إلغاء الحجز'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'احجز جلسة')).onPressed, isNotNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'احجز حصة')).onPressed, isNotNull);
   });
 
   memberTest('from the session goes back to the list, without it', (tester, app) async {
@@ -191,7 +191,7 @@ void _cancelTests() {
 
     expect(app.server.sent('POST', _cancel), hasLength(1));
     expect(app.at, AppRoutes.schedule);
-    expect(find.text('لا توجد جلسات قادمة'), findsOneWidget);
+    expect(find.text('مفيش حصص جاية'), findsOneWidget);
   });
 }
 
@@ -259,7 +259,7 @@ void _bookingTests() {
     final sent = app.server.sent('POST', ApiEndpoints.sessions).single as Map;
     expect((sent['trainerId'], sent['date'], sent['time']), ('trainer-1', day, '17:00:00'));
     expect((sent['durationMinutes'], sent['sessionType'], sent['focus']), (90, 'FollowUp', 'ركبتي تعباني'));
-    expect(find.text('تم حجز الجلسة'), findsOneWidget);
+    expect(find.text('تم حجز الحصة'), findsOneWidget);
   });
 
   memberTest('a taken time, or any time once the package is used up, opens nothing', (tester, app) async {
@@ -275,6 +275,6 @@ void _bookingTests() {
     await app.tap(tester, find.text('17:00'));
 
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text('لا توجد جلسات متبقية في باقتك. لا يمكنك الحجز.'), findsOneWidget);
+    expect(find.text('لا توجد حصص متبقية في باقتك. لا يمكنك الحجز.'), findsOneWidget);
   });
 }
